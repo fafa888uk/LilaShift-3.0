@@ -171,6 +171,21 @@ struct DVTLocationPage: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text(L("dvt.vpn.title"))
                     .font(GlassTokens.cardTitleFont)
+                Picker(LilaCopy.localized("隧道跳转应用", "Tunnel app"),
+                       selection: $viewModel.tunnelAppRaw) {
+                    ForEach(DVTTunnelApp.allCases) { app in
+                        Text(app.displayName).tag(app.rawValue)
+                    }
+                }
+                .pickerStyle(.menu)
+                Text(viewModel.tunnelApp.guidance)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                if let message = viewModel.tunnelMessage {
+                    Text(message)
+                        .font(.footnote)
+                        .foregroundStyle(GlassTokens.warningColor)
+                }
                 switch viewModel.vpnState {
                 case .unknown:
                     Text(L("dvt.vpn.not_checked"))
@@ -249,8 +264,10 @@ struct DVTLocationPage: View {
 
     private var vpnOpenRow: some View {
         HStack(spacing: 8) {
-            Button(L("dvt.vpn.open_button")) {
-                viewModel.openLocalDevVPN()
+            Button(viewModel.tunnelApp == .manual
+                   ? L("dvt.vpn.recheck")
+                   : LilaCopy.localized("打开 \(viewModel.tunnelApp.displayName)", "Open \(viewModel.tunnelApp.displayName)")) {
+                viewModel.openTunnelApp()
             }
             .buttonStyle(GlassPrimaryButtonStyle())
             Button(L("dvt.vpn.recheck")) {

@@ -33,6 +33,20 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             }
             let id = UUID()
             self.startID = id
+            // Built-in loopback (virtual location): reflect
+            // 10.7.0.1/32 back to this device, no proxy core.
+            if config == "lilashift-loopback-v1" {
+                self.setTunnelNetworkSettings(Self.loopbackSettings()) { error in
+                    self.lifecycle.async {
+                        guard self.startID == id else { completionHandler(CancellationError()); return }
+                        self.startID = nil
+                        if error != nil { completionHandler(TunnelError.networkSettings); return }
+                        self.reflectLoopback()
+                        completionHandler(nil)
+                    }
+                }
+                return
+            }
             self.setTunnelNetworkSettings(Self.settings()) { error in
                 self.lifecycle.async {
                     guard self.startID == id else { completionHandler(CancellationError()); return }
@@ -92,6 +106,83 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         settings.dnsSettings = dns
         settings.mtu = 1280
         return settings
+    }
+
+    private static func loopbackSettings() -> NEPacketTunnelNetworkSettings {
+        let settings = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: "10.7.0.1")
+        let ipv4 = NEIPv4Settings(addresses: ["10.7.0.2"], subnetMasks: ["255.255.255.255"])
+        ipv4.includedRoutes = [NEIPv4Route(destinationAddress: "10.7.0.1", subnetMask: "255.255.255.255")]
+        settings.ipv4Settings = ipv4
+        settings.mtu = 1280
+        return settings
+    }
+
+    /// Swap IPv4 source/destination and write packets back,
+    /// so traffic to 10.7.0.1 lands on this device's own
+    /// RemotePairing listener. Header checksum recomputed;
+    /// TCP/UDP checksums cover the pseudo-header, so they
+    /// are recomputed too when present.
+    private func reflectLoopback() {
+        packetFlow.readPackets { [weak self] packets, protocols in
+            guard let self else { return }
+            var reflected: [Data] = []
+            var reflectedProtocols: [NSNumber] = []
+            for (packet, proto) in zip(packets, protocols) {
+                if let swapped = Self.swapIPv4Endpoints(packet) {
+                    reflected.append(swapped)
+                    reflectedProtocols.append(proto)
+                }
+            }
+            if !reflected.isEmpty {
+                self.packetFlow.writePackets(reflected, withProtocols: reflectedProtocols)
+            }
+            self.reflectLoopback()
+        }
+    }
+
+    static func swapIPv4Endpoints(_ packet: Data) -> Data? {
+        var bytes = [UInt8](packet)
+        guard bytes.count >= 20, bytes[0] >> 4 == 4 else { return nil }
+        let headerLength = Int(bytes[0] & 0x0F) * 4
+        guard headerLength >= 20, bytes.count >= headerLength else { return nil }
+        bytes.swapAt(12, 16); bytes.swapAt(13, 17)
+        bytes.swapAt(14, 18); bytes.swapAt(15, 19)
+        bytes[10] = 0; bytes[11] = 0
+        let headerSum = checksum(Array(bytes[0..<headerLength]))
+        bytes[10] = UInt8(headerSum >> 8); bytes[11] = UInt8(headerSum & 0xFF)
+        let proto = bytes[9]
+        if proto == 6 || proto == 17, bytes.count > headerLength + 8 {
+            let checksumOffset = headerLength + (proto == 6 ? 16 : 6)
+            if bytes.count >= checksumOffset + 2 {
+                let original = UInt16(bytes[checksumOffset]) << 8 | UInt16(bytes[checksumOffset + 1])
+                if proto == 17, original == 0 {
+                    // UDP checksum disabled: stays disabled.
+                } else {
+                    bytes[checksumOffset] = 0; bytes[checksumOffset + 1] = 0
+                    var pseudo = Array(bytes[12..<20])
+                    pseudo += [0, proto]
+                    let length = bytes.count - headerLength
+                    pseudo += [UInt8(length >> 8), UInt8(length & 0xFF)]
+                    var sum = checksum(pseudo + Array(bytes[headerLength...]))
+                    if proto == 17, sum == 0 { sum = 0xFFFF }
+                    bytes[checksumOffset] = UInt8(sum >> 8)
+                    bytes[checksumOffset + 1] = UInt8(sum & 0xFF)
+                }
+            }
+        }
+        return Data(bytes)
+    }
+
+    private static func checksum(_ bytes: [UInt8]) -> UInt16 {
+        var sum: UInt32 = 0
+        var index = 0
+        while index + 1 < bytes.count {
+            sum += UInt32(bytes[index]) << 8 | UInt32(bytes[index + 1])
+            index += 2
+        }
+        if index < bytes.count { sum += UInt32(bytes[index]) << 8 }
+        while sum >> 16 != 0 { sum = (sum & 0xFFFF) + (sum >> 16) }
+        return UInt16(~sum & 0xFFFF)
     }
 
     private enum TunnelError: String, LocalizedError {

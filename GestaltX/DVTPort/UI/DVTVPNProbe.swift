@@ -128,19 +128,24 @@ enum DVTVPNProbe {
         budget: TimeInterval = probeBudget,
         discoverer: DVTPairingPortDiscovering = DVTPairingPortDiscovery()
     ) async -> Result {
+        // TCP-first (2026-12-22): proxy tunnels (Shadowrocket
+        // Include Route, Stash, Egern, sing-box) route
+        // 10.7.0.1/32 back without a 10.7.x utun address, so
+        // gating Layer B on Layer A misjudged them as down.
+        // The direct TCP probe to 10.7.0.1:49152 is the gate;
+        // the interface check is only a diagnostic that picks
+        // the failure copy.
         let deadline = Date().addingTimeInterval(budget)
         var sawInterface = false
         while Date() < deadline {
             if Task.isCancelled { break }
-            if hasLoopbackInterface() {
-                sawInterface = true
-                if await DVTLoopbackProbe.probe(timeout: layerBAttemptTimeout) {
-                    return .connected
-                }
+            sawInterface = sawInterface || hasLoopbackInterface()
+            if await DVTLoopbackProbe.probe(timeout: layerBAttemptTimeout) {
+                return .connected
             }
             try? await Task.sleep(nanoseconds: UInt64(pollInterval * 1_000_000_000))
         }
-        if sawInterface, !Task.isCancelled,
+        if !Task.isCancelled,
            await probeDiscoveredEndpoint(discoverer: discoverer) != nil {
             return .connected
         }

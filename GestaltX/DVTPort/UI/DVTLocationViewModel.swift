@@ -37,6 +37,7 @@ import Combine
 import CoreLocation
 import Foundation
 import MapKit
+import NetworkExtension
 import SwiftUI
 
 /// The DVT page's view model: one app-wide instance (see
@@ -73,6 +74,11 @@ final class DVTLocationViewModel: ObservableObject {
     /// fires the URL scheme or an App Intent by itself.
     @Published var showVPNPrompt = false
     @AppStorage("LilaShift.dvt.promptVPNOnLaunch") var promptVPNOnLaunch = false
+    /// Selected tunnel-jump app (WrapPin-style picker). Raw
+    /// value persisted; unknown values fall back to LocalDevVPN.
+    @AppStorage(DVTTunnelApp.defaultsKey) var tunnelAppRaw = DVTTunnelApp.localDevVPN.rawValue
+    var tunnelApp: DVTTunnelApp { DVTTunnelApp(rawValue: tunnelAppRaw) ?? .localDevVPN }
+    @Published private(set) var tunnelMessage: String?
     private var hasPromptedThisLaunch = false
 
     // MARK: - Pairing (M6/M7/M8)
@@ -327,6 +333,81 @@ final class DVTLocationViewModel: ObservableObject {
 
     func openLocalDevVPNAppStorePage() {
         DVTVPNProbe.openAppStorePage()
+    }
+
+    /// Jump to the selected tunnel app. Opening is never
+    /// connecting: the foreground probe decides. Manual just
+    /// re-probes; built-in starts LilaShift's own loopback
+    /// packet tunnel (Full only).
+    func openTunnelApp() {
+        tunnelMessage = nil
+        switch tunnelApp {
+        case .manual:
+            Task { await checkVPN() }
+        case .builtIn:
+            Task { await startBuiltInLoopback() }
+        case .localDevVPN:
+            openLocalDevVPN()
+        default:
+            if tunnelApp.open() {
+                awaitingVPNReturn = true
+            } else {
+                tunnelMessage = LilaCopy.localized(
+                    "打不开 \(tunnelApp.displayName)，可能未安装；请手动开启它的兼容隧道后回来重新检测。",
+                    "Could not open \(tunnelApp.displayName); it may not be installed. Turn on its compatible tunnel manually, then return and re-check.")
+            }
+        }
+    }
+
+    /// Built-in loopback: reflect 10.7.0.1/32 through the
+    /// app's own packet-tunnel extension. Full package only;
+    /// Free has no extension/entitlement and says so. This
+    /// replaces any running proxy VPN (one VPN at a time).
+    func startBuiltInLoopback() async {
+        guard let plugins = Bundle.main.builtInPlugInsURL,
+              let identifier = Bundle(url: plugins.appending(path: "LilaShiftPacketTunnel.appex"))?.bundleIdentifier else {
+            tunnelMessage = LilaCopy.localized(
+                "当前包不含隧道扩展，内置回环不可用：Free 版无 packet-tunnel 权限，请用 Full 版或改选其他隧道应用。",
+                "This package has no tunnel extension, so built-in loopback is unavailable: Free has no packet-tunnel entitlement. Use Full or pick another tunnel app.")
+            return
+        }
+        do {
+            let managers = try await NETunnelProviderManager.loadAllFromPreferences()
+            let manager = managers.first {
+                ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == identifier
+            } ?? NETunnelProviderManager()
+            let proto = NETunnelProviderProtocol()
+            proto.providerBundleIdentifier = identifier
+            proto.serverAddress = "LilaShift Loopback"
+            manager.protocolConfiguration = proto
+            manager.localizedDescription = "LilaShift Loopback"
+            manager.isEnabled = true
+            manager.isOnDemandEnabled = false
+            try await manager.saveToPreferences()
+            try await manager.loadFromPreferences()
+            guard let session = manager.connection as? NETunnelProviderSession else {
+                throw CancellationError()
+            }
+            if ![NEVPNStatus.disconnected, .invalid].contains(session.status) {
+                session.stopVPNTunnel()
+                for _ in 0..<50 where ![NEVPNStatus.disconnected, .invalid].contains(session.status) {
+                    try? await Task.sleep(for: .milliseconds(200))
+                }
+            }
+            try session.startTunnel(options: [
+                "LilaShift.configuration": Data("lilashift-loopback-v1".utf8) as NSData
+            ])
+            awaitingVPNReturn = true
+            // Give the extension a moment, then let the TCP
+            // probe be the judge.
+            try? await Task.sleep(for: .seconds(1))
+            awaitingVPNReturn = false
+            await checkVPN()
+        } catch {
+            tunnelMessage = LilaCopy.localized(
+                "内置回环启动失败：请确认用带 packet-tunnel 权限的证书签名 Full 版后重试。",
+                "Built-in loopback failed to start: sign the Full package with a packet-tunnel entitlement and retry.")
+        }
     }
 
     /// The launch prompt: shown once per app launch, only when
