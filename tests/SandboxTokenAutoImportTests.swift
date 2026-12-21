@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import UIKit
 import XCTest
 @testable import GestaltX
 
@@ -122,5 +123,66 @@ final class SandboxTokenAutoImportTests: XCTestCase {
             [ThemedIconRecord].self,
             from: JSONEncoder().encode([marked]))
         XCTAssertEqual(roundTrip.first?.pendingCleanup, true)
+    }
+}
+
+/// Wallet card entry crash guards (58000058 点钱包闪退): the scan
+/// must never full-decode unbounded artwork, render an uncapped
+/// PDF box, or build a zero-size thumbnail.
+final class WalletCardCrashGuardTests: XCTestCase {
+    func testThumbnailRejectsEmptyAndOversizedArt() {
+        XCTAssertNil(Skins.thumbnail(fromArtData: Data()))
+        XCTAssertNil(Skins.image(fromArt: Data()))
+        let oversized = Data(count: Skins.maxArtBytes + 1)
+        XCTAssertNil(Skins.thumbnail(fromArtData: oversized))
+        XCTAssertNil(Skins.image(fromArt: oversized))
+    }
+
+    func testThumbnailDownsamplesWithoutFullDecode() throws {
+        let image = Skins.testImage()
+        let png = try XCTUnwrap(image.pngData())
+        let thumb = try XCTUnwrap(Skins.thumbnail(fromArtData: png))
+        let decoded = try XCTUnwrap(UIImage(data: thumb))
+        XCTAssertLessThanOrEqual(max(decoded.size.width, decoded.size.height), 480)
+    }
+
+    func testThumbnailExtremeAspectKeepsPositiveSize() throws {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let tall = UIGraphicsImageRenderer(
+            size: CGSize(width: 2, height: 4000), format: format
+        ).image { ctx in
+            UIColor.red.setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: 2, height: 4000))
+        }
+        let thumb = try XCTUnwrap(Skins.thumbnail(fromImage: tall))
+        let decoded = try XCTUnwrap(UIImage(data: thumb))
+        XCTAssertGreaterThan(decoded.size.width, 0)
+        XCTAssertGreaterThan(decoded.size.height, 0)
+    }
+
+    func testPDFArtRenderIsCapped() throws {
+        // A PDF whose mediaBox is far larger than any real card:
+        // rendering must scale down to the cap, not allocate the
+        // raw box.
+        let huge = CGSize(width: 20000, height: 12000)
+        let format = UIGraphicsPDFRendererFormat()
+        let pdf = UIGraphicsPDFRenderer(
+            bounds: CGRect(origin: .zero, size: huge), format: format
+        ).pdfData { ctx in
+            ctx.beginPage()
+            UIColor.blue.setFill()
+            ctx.fill(CGRect(origin: .zero, size: huge))
+        }
+        let image = try XCTUnwrap(Skins.image(fromArt: pdf))
+        XCTAssertLessThanOrEqual(
+            max(image.size.width, image.size.height),
+            Skins.maxRenderDimension)
+        XCTAssertNotNil(Skins.thumbnail(fromArtData: pdf))
+    }
+
+    func testGarbageArtReturnsNil() {
+        XCTAssertNil(Skins.thumbnail(fromArtData: Data("not an image".utf8)))
+        XCTAssertNil(Skins.image(fromArt: Data("not an image".utf8)))
     }
 }
