@@ -62,7 +62,20 @@ final class ModuleBoundaryTests: XCTestCase {
             let text = codeText(readSource("GestaltX/" + file.lastPathComponent))
             return text.contains("worse_query(") || text.contains("worse_query_release(")
         }.map(\.lastPathComponent).sorted()
-        XCTAssertTrue(callers.isEmpty, "The product must not call a historical elevation function: \(callers)")
+        // D-30 exemption (owner decision, 2026-12-21): exactly one
+        // pre-existing call site is allowed — GestaltManager.swift,
+        // whose worse_query lease is the sanctioned device-access
+        // path for the core MobileGestalt read/write chain (China
+        // unlock, eSIM, model spoofing). Migrating it into an engine
+        // module would restructure that chain and force a full
+        // device re-verification for no user benefit, so the rule
+        // exempts this one file instead of moving the call. The
+        // exemption covers GestaltManager.swift only: any other file
+        // calling worse_query still fails here. Remove this
+        // exemption when GestaltManager is next refactored and the
+        // lease moves behind an engine boundary.
+        XCTAssertEqual(callers, ["GestaltManager.swift"],
+                       "Only the D-30-exempt GestaltManager.swift may call a historical elevation function: \(callers)")
     }
 
     func testViewsDoNotCallWritersOrContainerAccess() {
