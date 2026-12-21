@@ -35,6 +35,9 @@
 		A0D119FCB3963A4F9C1EAF17 /* SharedAppGroups.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4CE69FA6A4B81D2287B60D1 /* SharedAppGroups.swift */; };
 		C0E60E90A46F41C928987332 /* SharedAppGroups.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4CE69FA6A4B81D2287B60D1 /* SharedAppGroups.swift */; };
 		D57FEACAB810D3AA8EDA8E33 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 650DA52892F36D0BD4701C9E /* Foundation.framework */; };
+		A58000000000000000000012 /* DVTTunnelAppTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A58000000000000000000011 /* DVTTunnelAppTests.swift */; };
+		A58000000000000000000014 /* EMPResponderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A58000000000000000000013 /* EMPResponderTests.swift */; };
+		A58000000000000000000016 /* HomeTokenCertStatusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A58000000000000000000015 /* HomeTokenCertStatusTests.swift */; };
 		E1C114AE229D823851B72702 /* AIReadinessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A692040415136F3F6773FF7B /* AIReadinessTests.swift */; };
 		720DB149D09535A8336B643E /* AIBaselineFixTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8137FC8C21F01FCDA1076102 /* AIBaselineFixTests.swift */; };
 		6CA2ACDC0E04F88A8AFB4E1F /* AppArchiveEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B831EA60248B4944246EDB78 /* AppArchiveEngineTests.swift */; };
@@ -264,6 +267,9 @@
 		D8F975A2C87AA5E090A58F7F /* GXEntitlementsReader.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = GXEntitlementsReader.h; path = ../GestaltX/GXEntitlementsReader.h; sourceTree = "<group>"; };
 		E1681AAB87AE6E250D09FCD4 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		581186E75866138A97D667B8 /* GestaltXTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GestaltXTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A58000000000000000000011 /* DVTTunnelAppTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DVTTunnelAppTests.swift; sourceTree = "<group>"; };
+		A58000000000000000000013 /* EMPResponderTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EMPResponderTests.swift; sourceTree = "<group>"; };
+		A58000000000000000000015 /* HomeTokenCertStatusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeTokenCertStatusTests.swift; sourceTree = "<group>"; };
 		A692040415136F3F6773FF7B /* AIReadinessTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AIReadinessTests.swift; sourceTree = "<group>"; };
 		8137FC8C21F01FCDA1076102 /* AIBaselineFixTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AIBaselineFixTests.swift; sourceTree = "<group>"; };
 		B831EA60248B4944246EDB78 /* AppArchiveEngineTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppArchiveEngineTests.swift; sourceTree = "<group>"; };
@@ -559,6 +565,9 @@
 			isa = PBXGroup;
 			children = (
 				A52000000000000000000005 /* NetworkHubPlatformTests.swift */,
+				A58000000000000000000011 /* DVTTunnelAppTests.swift */,
+				A58000000000000000000013 /* EMPResponderTests.swift */,
+				A58000000000000000000015 /* HomeTokenCertStatusTests.swift */,
 				A692040415136F3F6773FF7B /* AIReadinessTests.swift */,
 				8137FC8C21F01FCDA1076102 /* AIBaselineFixTests.swift */,
 				B831EA60248B4944246EDB78 /* AppArchiveEngineTests.swift */,
@@ -918,6 +927,9 @@
 			files = (
 				AURORA000000000000000001 /* AuroraDesignSystemTests.swift in Sources */,
 				A52000000000000000000004 /* NetworkHubPlatformTests.swift in Sources */,
+				A58000000000000000000012 /* DVTTunnelAppTests.swift in Sources */,
+				A58000000000000000000014 /* EMPResponderTests.swift in Sources */,
+				A58000000000000000000016 /* HomeTokenCertStatusTests.swift in Sources */,
 				E1C114AE229D823851B72702 /* AIReadinessTests.swift in Sources */,
 				720DB149D09535A8336B643E /* AIBaselineFixTests.swift in Sources */,
 				6CA2ACDC0E04F88A8AFB4E1F /* AppArchiveEngineTests.swift in Sources */,

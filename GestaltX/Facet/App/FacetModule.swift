@@ -402,7 +402,7 @@ struct FacetTokenImportView: View {
         NavigationStack {
             Form {
                 Section {
-                    Text(L("If this build is signed with a certificate bound to another bundle id, install the LilaShift token helper, generate tokens there, copy them, and paste them here. The tokens are saved on this device and reused on launch."))
+                    Text(LilaCopy.localized("若本包用随机包名证书签名，安装紫序令牌助手，在助手里生成令牌后复制回这里导入。令牌保存在本机，下次启动自动复用。", "If this build is signed with a certificate bound to another bundle id, install the LilaShift token helper, generate tokens there, copy them, and paste them here. The tokens are saved on this device and reused on launch."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     Toggle(isOn: $autoImportOn) {
@@ -492,7 +492,7 @@ struct FacetTokenImportView: View {
                                 "令牌格式正确，但已被系统拒绝（错误 \(outcome.lastErrno)）：这是旧令牌，重启后已失效。回紫序令牌助手先重新生成，再复制新令牌导入，不要直接复制旧令牌。",
                                 "The token is well-formed but the system rejected it (error \(outcome.lastErrno)): it is a stale token from before the last reboot. In the LilaShift token helper generate a fresh token first, then copy and import the new one.")
                         } else {
-                            resultText = L("No valid token found. Copy the full token text from the LilaShift token helper and try again.")
+                            resultText = LilaCopy.localized("未找到有效令牌。请从紫序令牌助手复制完整令牌文本后重试。", "No valid token found. Copy the full token text from the LilaShift token helper and try again.")
                         }
                     }
                     .disabled(tokenText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
