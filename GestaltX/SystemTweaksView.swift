@@ -439,10 +439,33 @@ struct SystemTweaksView: View {
 /// failure reasons instead of a bare pass/fail.
 struct SigningHealthView: View {
     @State private var rows: [(String, String, Bool?)] = []
+    @State private var showTokenImport = false
+    @ObservedObject private var facetModule = FacetModuleModel.shared
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: LilaSpacing.large) {
+                // Token state + import live here too (2026-12-21
+                // group feedback: import was only reachable from
+                // the liquid-glass page). Same sheet the Facet
+                // pages use; importing updates the version-card
+                // section via the persisted-token defaults change.
+                LilaGlassCard {
+                    VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                        Label(LilaCopy.localized("沙盒令牌 (blobswap)", "Sandbox Token (blobswap)"),
+                              systemImage: "key.horizontal")
+                            .font(LilaTypography.cardTitle)
+                        Text(tokenStatusText)
+                            .font(.subheadline)
+                            .foregroundStyle(LilaColors.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button(LilaCopy.localized("导入令牌", "Import Token")) {
+                            showTokenImport = true
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .frame(minHeight: LilaSpacing.minTapTarget)
+                    }
+                }
                 LilaGlassCard {
                     VStack(alignment: .leading, spacing: LilaSpacing.medium) {
                         ForEach(rows, id: \.0) { row in
@@ -476,6 +499,44 @@ struct SigningHealthView: View {
         .navigationTitle(LilaCopy.localized("签名体检", "Signing Health Check"))
         .navigationBarTitleDisplayMode(.inline)
         .task { rows = Self.check() }
+        .sheet(isPresented: $showTokenImport, onDismiss: {
+            rows = Self.check()
+        }) {
+            FacetTokenImportView()
+                .environmentObject(facetModule)
+        }
+    }
+
+    /// Real token state: consume saved tokens before judging, so
+    /// a stale token says 已失效 instead of 已导入.
+    private var tokenStatusText: String {
+        if !Hotd0g.isUnsandboxed, Hotd0g.activeTokenPaths.isEmpty,
+           !Hotd0g.savedTokenStrings.isEmpty {
+            Hotd0g.consumeSavedTokens()
+        }
+        switch HomeTokenStatus.verdict(
+            unsandboxed: Hotd0g.isUnsandboxed,
+            savedCount: Hotd0g.savedTokenStrings.count,
+            activeCount: Hotd0g.activeTokenPaths.count) {
+        case .notNeeded:
+            return LilaCopy.localized(
+                "当前安装无需令牌，系统通道直接可用。",
+                "This install needs no token; the system channel works directly.")
+        case .usable:
+            return LilaCopy.localized(
+                "令牌已导入可用（覆盖 \(Hotd0g.activeTokenPaths.count) 个路径）。复制新令牌回紫序会自动识别导入。",
+                "Token imported and usable (\(Hotd0g.activeTokenPaths.count) path(s) covered). Copying a new token back to LilaShift auto-imports it.")
+        case .notImported:
+            return LilaCopy.localized(
+                "尚未导入令牌。随机包名证书需在 hotd0g 助手生成令牌，复制后回紫序自动识别，或点下方导入。",
+                "No token imported yet. With a random-bundle certificate, mint a token in the hotd0g helper and copy it back (auto-import), or import below.")
+        case .stale:
+            return LilaCopy.localized(
+                "已保存的令牌已被系统拒绝（多为重启后旧令牌失效）。回 hotd0g 助手点 Active 重新生成，再复制新令牌导入。",
+                "The saved token is rejected by the system (usually stale after a reboot). Tap Active in the hotd0g helper to mint a fresh one, then copy and import it.")
+        case .unchecked:
+            return LilaCopy.localized("令牌状态未检查。", "Token status not checked.")
+        }
     }
 
     private static func check() -> [(String, String, Bool?)] {

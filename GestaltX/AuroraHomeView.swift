@@ -263,7 +263,15 @@ struct AuroraHomeView: View {
                     .lilaEntrance(index: 0, key: "home.deviceOverview", enabled: entranceEnabled)
                     .lilaScrollFade()
                     readRecovery
+                    // Version card. Token + certificate state is
+                    // integrated inside it (2026-12-21 group
+                    // follow-up: 加到主页版本卡片里，不另起一块),
+                    // not a separate card, so 常用 keeps the
+                    // first screen.
                     homeStatusCard
+                        .lilaEntrance(index: 1, key: "home.statusCard",
+                                      enabled: entranceEnabled)
+                        .lilaScrollFade()
                     smartStatusSection
                         .lilaEntrance(index: 7, key: "home.smartStatus", enabled: entranceEnabled)
                     coreSlogan
@@ -563,25 +571,34 @@ struct AuroraHomeView: View {
     /// direct child of the home LazyVStack (flattened in `body`),
     /// so off-screen sections are not built until scrolled to —
     /// the old single VStack built every row up front.
-    /// Top status card: version, certificate expiry, VPN and
-    /// update state — each read for real, placeholder when the
-    /// read has not landed or is unavailable. Never invented.
+    /// Version card: version, certificate expiry, VPN and
+    /// update state, with the token + paid-certificate status
+    /// integrated below the grid in the same card (2026-12-21
+    /// group follow-up) — each read for real, placeholder when
+    /// the read has not landed or is unavailable. Never invented.
+    /// The token/certificate section taps through to 签名体检,
+    /// which hosts token import.
     private var homeStatusCard: some View {
         LilaGlassCard {
-            LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading),
-                                GridItem(.flexible(), alignment: .leading)],
-                      alignment: .leading, spacing: LilaSpacing.medium) {
-                statusItem(LilaCopy.localized("版本", "Version"), "app.badge",
-                           snapshotInputs?.versionLabel ?? "\(LilaResources.marketingVersion ?? "—") (\(LilaResources.buildNumber ?? "—"))")
-                statusItem(LilaCopy.localized("当前紫序剩余", "LilaShift signing left"), "signature",
-                           certExpiryText ?? LilaCopy.localized("读取中", "Loading"))
-                statusItem(LilaCopy.localized("VPN 状态", "VPN"), "lock.shield",
-                           vpnStatusText ?? LilaCopy.localized("读取中", "Loading"))
-                statusItem(LilaCopy.localized("更新状态", "Updates"), "arrow.down.circle",
-                           softwareUpdateDetail
-                               ?? LilaCopy.localized("未检查", "Not checked"))
+            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading),
+                                    GridItem(.flexible(), alignment: .leading)],
+                          alignment: .leading, spacing: LilaSpacing.medium) {
+                    statusItem(LilaCopy.localized("版本", "Version"), "app.badge",
+                               snapshotInputs?.versionLabel ?? "\(LilaResources.marketingVersion ?? "—") (\(LilaResources.buildNumber ?? "—"))")
+                    statusItem(LilaCopy.localized("当前紫序剩余", "LilaShift signing left"), "signature",
+                               certExpiryText ?? LilaCopy.localized("读取中", "Loading"))
+                    statusItem(LilaCopy.localized("VPN 状态", "VPN"), "lock.shield",
+                               vpnStatusText ?? LilaCopy.localized("读取中", "Loading"))
+                    statusItem(LilaCopy.localized("更新状态", "Updates"), "arrow.down.circle",
+                               softwareUpdateDetail
+                                   ?? LilaCopy.localized("未检查", "Not checked"))
+                }
+                Divider()
+                HomeTokenCertStatusSection(placeholder: snapshotInputs != nil)
             }
         }
+        .accessibilityIdentifier("aurora-home-status-card")
         .task { await loadHomeStatus() }
     }
 

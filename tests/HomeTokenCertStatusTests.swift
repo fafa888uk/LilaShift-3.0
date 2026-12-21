@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import Foundation
+import XCTest
+@testable import GestaltX
+
+/// Token/certificate status in the home version card
+/// (2026-12-21 group feedback): the verdict and classification
+/// are pure functions
+/// of observed facts — saved/active token counts and the
+/// embedded entitlements — so they are tested without a device.
+/// Unreadable state must stay 未读取到, never a guess.
+final class HomeTokenCertStatusTests: XCTestCase {
+
+    // MARK: Token verdict
+
+    func testTokenVerdictUnsandboxedNeedsNoToken() {
+        XCTAssertEqual(
+            HomeTokenStatus.verdict(unsandboxed: true, savedCount: 0,
+                                    activeCount: 0),
+            .notNeeded)
+    }
+
+    func testTokenVerdictActiveIsUsable() {
+        XCTAssertEqual(
+            HomeTokenStatus.verdict(unsandboxed: false, savedCount: 2,
+                                    activeCount: 1),
+            .usable)
+    }
+
+    func testTokenVerdictNothingSavedIsNotImported() {
+        XCTAssertEqual(
+            HomeTokenStatus.verdict(unsandboxed: false, savedCount: 0,
+                                    activeCount: 0),
+            .notImported)
+    }
+
+    func testTokenVerdictSavedButRejectedIsStale() {
+        XCTAssertEqual(
+            HomeTokenStatus.verdict(unsandboxed: false, savedCount: 1,
+                                    activeCount: 0),
+            .stale)
+    }
+
+    // MARK: Certificate classification
+
+    private func entitlements(
+        appID: String?, siri: Bool? = true,
+        network: [String]? = ["packet-tunnel-provider"],
+        healthKit: Bool? = true, getTaskAllow: Bool? = false
+    ) -> [String: Any] {
+        var dict: [String: Any] = [:]
+        if let appID { dict["application-identifier"] = appID }
+        if let siri { dict["com.apple.developer.siri"] = siri }
+        if let network {
+            dict["com.apple.developer.networking.networkextension"] = network
+        }
+        if let healthKit { dict["com.apple.developer.healthkit"] = healthKit }
+        if let getTaskAllow { dict["get-task-allow"] = getTaskAllow }
+        return dict
+    }
+
+    func testWildcardCertificate() {
+        let snap = HomeTokenCertSnapshot.classify(
+            entitlements: entitlements(appID: "TEAM123456.*"),
+            bundleID: "com.example.app", expiry: nil)
+        XCTAssertEqual(snap.method, .wildcard)
+        XCTAssertEqual(snap.bundleMatches, true)
+        XCTAssertEqual(snap.siri, true)
+        XCTAssertEqual(snap.packetTunnel, true)
+        XCTAssertEqual(snap.healthKit, true)
+    }
+
+    func testRandomBundleCertificateMismatch() {
+        let snap = HomeTokenCertSnapshot.classify(
+            entitlements: entitlements(appID: "TEAM123456.com.3QEef.vBeLt",
+                                       siri: true, network: [],
+                                       healthKit: nil),
+            bundleID: "com.example.app", expiry: nil)
+        XCTAssertEqual(snap.method, .randomBundle)
+        XCTAssertEqual(snap.bundleMatches, false)
+        XCTAssertEqual(snap.packetTunnel, false)
+        XCTAssertNil(snap.healthKit)
+    }
+
+    func testBoundBundleCertificate() {
+        let expiry = Date().addingTimeInterval(300 * 24 * 3600)
+        let snap = HomeTokenCertSnapshot.classify(
+            entitlements: entitlements(appID: "TEAM123456.com.example.app"),
+            bundleID: "com.example.app", expiry: expiry)
+        XCTAssertEqual(snap.method, .boundBundle)
+        XCTAssertEqual(snap.bundleMatches, true)
+        XCTAssertEqual(snap.expiry, expiry)
+    }
+
+    func testFreeOrDevSigningShortExpiry() {
+        let now = Date()
+        let snap = HomeTokenCertSnapshot.classify(
+            entitlements: entitlements(appID: "TEAM123456.com.example.app",
+                                       network: nil, healthKit: nil,
+                                       getTaskAllow: true),
+            bundleID: "com.example.app",
+            expiry: now.addingTimeInterval(6 * 24 * 3600), now: now)
+        XCTAssertEqual(snap.method, .freeOrDev)
+        XCTAssertNil(snap.packetTunnel)
+    }
+
+    func testUnreadEntitlementsStayUnread() {
+        let snap = HomeTokenCertSnapshot.classify(
+            entitlements: nil, bundleID: "com.example.app", expiry: nil)
+        XCTAssertEqual(snap.method, .unread)
+        XCTAssertNil(snap.bundleMatches)
+        XCTAssertNil(snap.siri)
+        XCTAssertNil(snap.packetTunnel)
+        XCTAssertNil(snap.healthKit)
+        XCTAssertTrue(snap.checked)
+    }
+
+    func testMissingAppIDStaysUnreadMethod() {
+        let snap = HomeTokenCertSnapshot.classify(
+            entitlements: entitlements(appID: nil),
+            bundleID: "com.example.app", expiry: nil)
+        XCTAssertEqual(snap.method, .unread)
+        XCTAssertNil(snap.bundleMatches)
+        XCTAssertEqual(snap.siri, true)
+    }
+}
