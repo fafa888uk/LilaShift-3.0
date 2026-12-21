@@ -58,6 +58,14 @@ NSDictionary<NSString *, id> *hd_connect(void);
 HD_SWIFT_NONISOLATED
 NSDictionary<NSString *, id> *hd_grant_path(NSString *path);
 
+/// Like hd_grant_path, but bypasses the granted-ancestor cache and
+/// always asks the daemon for an extension for `path` itself.
+/// A Library grant nominally covers Library/WebClips, yet unlink/
+/// rmdir inside WebClips still returned EPERM on device until the
+/// WebClips directory's own extension was consumed.
+HD_SWIFT_NONISOLATED
+NSDictionary<NSString *, id> *hd_grant_path_forced(NSString *path);
+
 /// Reads a whole file. Grants access to the parent directory first.
 ///
 /// Returns @{ @"ok": @YES/@NO, @"stage": NSString, @"detail": NSString,

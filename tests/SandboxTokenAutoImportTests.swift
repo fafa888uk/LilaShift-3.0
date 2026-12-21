@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import XCTest
 @testable import GestaltX
@@ -85,5 +86,41 @@ final class SandboxTokenAutoImportTests: XCTestCase {
 
         let missing = Hotd0g.removeDirectoryRecursiveDetailed(clip.path)
         XCTAssertTrue(missing.removed, missing.detail)
+    }
+
+    /// SpringBoard marks webclip contents immutable; removal
+    /// must clear the flag (and report errno when it cannot)
+    /// instead of failing unlink with a bare EPERM.
+    func testWebClipRemovalClearsImmutableChild() throws {
+        let fm = FileManager.default
+        let clip = fm.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString + ".webclip")
+        try fm.createDirectory(at: clip, withIntermediateDirectories: true)
+        let icon = clip.appendingPathComponent("icon.png")
+        try Data([0x89]).write(to: icon)
+        XCTAssertEqual(chflags(icon.path, UInt32(UF_IMMUTABLE)), 0)
+        defer { _ = chflags(icon.path, 0) }
+        let result = Hotd0g.removeDirectoryRecursiveDetailed(
+            clip.path, knownChildren: ["icon.png", "Info.plist"])
+        XCTAssertTrue(result.removed, result.detail)
+        XCTAssertFalse(fm.fileExists(atPath: clip.path))
+    }
+
+    /// Records saved before pendingCleanup existed must still
+    /// decode, and a marked record must round-trip.
+    func testThemedIconRecordPendingCleanupCoding() throws {
+        let legacy = "[{\"id\":\"\(UUID().uuidString)\","
+            + "\"bundleID\":\"com.tencent.xin\",\"webclipID\":\"ABC\","
+            + "\"title\":\"WeChat\",\"hideOriginal\":true,\"createdAt\":0}]"
+        let decoded = try JSONDecoder().decode(
+            [ThemedIconRecord].self, from: Data(legacy.utf8))
+        XCTAssertNil(decoded.first?.pendingCleanup)
+
+        var marked = try XCTUnwrap(decoded.first)
+        marked.pendingCleanup = true
+        let roundTrip = try JSONDecoder().decode(
+            [ThemedIconRecord].self,
+            from: JSONEncoder().encode([marked]))
+        XCTAssertEqual(roundTrip.first?.pendingCleanup, true)
     }
 }
