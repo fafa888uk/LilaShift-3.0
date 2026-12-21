@@ -15,9 +15,12 @@
 //  com.apple.CarPlayWallpaper 数据容器内
 //  Library/Caches/MappedImageCache/com.apple.CarPlayApp.wallpaper-images，
 //  文件名 CARWallpaper<颜色>-(Dark|Light)(-数字)?.cpbitmap。
-//  CPBitmap 为裸 32 位像素 + 可选 bplist 元数据 + 28 字节尾部
-//  （宽/高/格式/元数据长度/版本/签名），替换时保留原尾部与元数据，
-//  只重绘像素区，因此尺寸与系统预期严格一致。
+//  CPBitmap 尾部 28 字节（宽/高/格式/元数据长度/版本/签名）；
+//  裸像素格式（format<=1）可保留尾部只重绘像素区。真机缓存多为
+//  系统压缩格式，裸像素解析识别不了（2026-12-22 真机 4 个缓存
+//  全部不可识别即此因），必须走系统 CPBitmap 读写器
+//  （GXCPBitmapCodec，动态解析 UIImage 私有类目 + ABI 校验），
+//  裸像素模板只作兜底。
 //
 
 import CoreGraphics
@@ -97,7 +100,22 @@ struct CPBitmapTemplate: Equatable, Sendable {
             && (1...16_384).contains(Int(word(data, fromEnd: 16)))
     }
 
-    /// 解析裸像素模板；压缩或未知格式返回 nil，绝不猜测写入。
+    /// 尾部诊断：识别失败时记录各字段，真机可据此确认实际格式。
+    static func diagnostic(_ data: Data) -> String {
+        guard data.count >= 28 else { return "bytes=\(data.count) too-short" }
+        return "bytes=\(data.count) meta=\(word(data, fromEnd: 24)) "
+            + "w=\(word(data, fromEnd: 20)) h=\(word(data, fromEnd: 16)) "
+            + "format=\(word(data, fromEnd: 12)) ver=\(word(data, fromEnd: 8)) "
+            + "sig=\(String(word(data, fromEnd: 4), radix: 16))"
+    }
+
+    /// 尾部声明的像素尺寸（签名成立即可读，不要求裸像素布局）。
+    static func pixelSize(_ data: Data) -> (width: Int, height: Int)? {
+        guard hasValidSignature(data) else { return nil }
+        return (Int(word(data, fromEnd: 20)), Int(word(data, fromEnd: 16)))
+    }
+
+    /// 解析裸像素模板；压缩或未知格式返回 nil，改走系统编解码。
     static func parse(_ data: Data) -> CPBitmapTemplate? {
         guard hasValidSignature(data) else { return nil }
         let width = Int(word(data, fromEnd: 20))
@@ -167,6 +185,71 @@ struct CPBitmapTemplate: Equatable, Sendable {
                        space: CGColorSpaceCreateDeviceRGB(),
                        bitmapInfo: bitmapInfo, provider: provider,
                        decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+    }
+}
+
+// MARK: - 系统 CPBitmap 编解码（压缩缓存主路径）
+
+/// 真机缓存多为系统压缩格式：解码/编码都走系统读写器，
+/// 经本机临时文件中转，不依赖缓存路径的直接可读性。
+enum CPBitmapSystemCodec {
+    static var writerAvailable: Bool { GXCPBitmapWriterIsAvailable() }
+
+    /// 系统解码任意格式 CPBitmap；失败返回 nil。
+    static func decode(_ data: Data) -> CGImage? {
+        withTempFile(data) { url in
+            var error: NSError?
+            return GXCPBitmapCopyImage(url, &error)
+        }
+    }
+
+    /// 照片 aspect-fill 裁到目标尺寸后用系统写入器编码，
+    /// 产物须签名成立且尾部尺寸与目标一致才认。
+    static func encode(photo: CGImage, width: Int, height: Int) -> Data? {
+        guard writerAvailable,
+              let cropped = aspectFill(photo, width: width, height: height)
+        else { return nil }
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("lilashift-cpbitmap-\(UUID().uuidString).cpbitmap")
+        defer { try? FileManager.default.removeItem(at: url) }
+        var error: NSError?
+        guard GXCPBitmapWriteImage(cropped, url, &error),
+              let data = try? Data(contentsOf: url), !data.isEmpty,
+              let size = CPBitmapTemplate.pixelSize(data),
+              size.width == width, size.height == height
+        else { return nil }
+        return data
+    }
+
+    private static func withTempFile<T>(_ data: Data,
+                                        _ body: (URL) -> T?) -> T? {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("lilashift-cpbitmap-\(UUID().uuidString).cpbitmap")
+        defer { try? FileManager.default.removeItem(at: url) }
+        guard (try? data.write(to: url, options: .atomic)) != nil else { return nil }
+        return body(url)
+    }
+
+    private static func aspectFill(_ image: CGImage,
+                                   width: Int, height: Int) -> CGImage? {
+        guard width > 0, height > 0,
+              let context = CGContext(
+                data: nil, width: width, height: height,
+                bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                    | CGBitmapInfo.byteOrder32Big.rawValue)
+        else { return nil }
+        context.interpolationQuality = .high
+        let scale = max(CGFloat(width) / CGFloat(image.width),
+                        CGFloat(height) / CGFloat(image.height))
+        let drawnWidth = CGFloat(image.width) * scale
+        let drawnHeight = CGFloat(image.height) * scale
+        context.draw(image, in: CGRect(
+            x: (CGFloat(width) - drawnWidth) / 2,
+            y: (CGFloat(height) - drawnHeight) / 2,
+            width: drawnWidth, height: drawnHeight))
+        return context.makeImage()
     }
 }
 
@@ -390,18 +473,25 @@ enum CarPlayWallpaperStore {
                   let data = try Hotd0g.readOptional(path), !data.isEmpty
             else { continue }
             let template = CPBitmapTemplate.parse(data)
-            if template != nil {
-                ensureBackup(fileName: name, currentData: data)
+            // 压缩格式也先备份原图，恢复不依赖裸像素解析。
+            ensureBackup(fileName: name, currentData: data)
+            // 裸像素识别不了时走系统解码（真机压缩缓存主路径）。
+            let decoded = template == nil ? CPBitmapSystemCodec.decode(data) : nil
+            if template == nil, decoded == nil {
+                FacetLog.shared.append("[carplay] unrecognized \(name): "
+                    + CPBitmapTemplate.diagnostic(data))
             }
             let backup = try? Data(contentsOf: backupURL(for: name))
             result.entries.append(CarPlayCacheEntry(
                 fileName: name, path: path, color: parsed.color,
                 appearance: parsed.appearance,
-                width: template?.width, height: template?.height,
+                width: template?.width ?? decoded?.width,
+                height: template?.height ?? decoded?.height,
                 byteCount: data.count,
                 hasBackup: backup != nil,
                 isReplaced: backup.map { sha256($0) != sha256(data) } ?? false,
-                thumbnailPNG: template.flatMap { thumbnail(template: $0, data: data) }))
+                thumbnailPNG: template.flatMap { thumbnail(template: $0, data: data) }
+                    ?? decoded.flatMap { thumbnail(image: $0) }))
         }
         if result.entries.isEmpty {
             result.cacheMissing = true
@@ -411,6 +501,10 @@ enum CarPlayWallpaperStore {
 
     private static func thumbnail(template: CPBitmapTemplate, data: Data) -> Data? {
         guard let image = template.previewImage(from: data) else { return nil }
+        return thumbnail(image: image)
+    }
+
+    private static func thumbnail(image: CGImage) -> Data? {
         let maxWidth: CGFloat = 480
         let scale = min(1, maxWidth / CGFloat(image.width))
         let size = CGSize(width: CGFloat(image.width) * scale,
@@ -436,12 +530,27 @@ enum CarPlayWallpaperStore {
         }
         try grantContainersRoot()
         try? Hotd0g.grant(cacheDir)
-        guard let current = try Hotd0g.readOptional(entry.path), !current.isEmpty,
-              let template = CPBitmapTemplate.parse(current) else {
+        guard let current = try Hotd0g.readOptional(entry.path),
+              !current.isEmpty else {
             throw CarPlayWallpaperError.unsupportedFormat(entry.fileName)
         }
         ensureBackup(fileName: entry.fileName, currentData: current)
-        guard let rendered = template.render(image: cgImage, originalData: current),
+        // 裸像素：保留尾部重绘；压缩格式：系统解码取尺寸、系统写入器编码。
+        let rendered: Data?
+        let sizeDescription: String
+        if let template = CPBitmapTemplate.parse(current) {
+            rendered = template.render(image: cgImage, originalData: current)
+            sizeDescription = "\(template.width)x\(template.height) raw"
+        } else if let decoded = CPBitmapSystemCodec.decode(current) {
+            rendered = CPBitmapSystemCodec.encode(
+                photo: cgImage, width: decoded.width, height: decoded.height)
+            sizeDescription = "\(decoded.width)x\(decoded.height) system"
+        } else {
+            FacetLog.shared.append("[carplay] unrecognized \(entry.fileName): "
+                + CPBitmapTemplate.diagnostic(current))
+            throw CarPlayWallpaperError.unsupportedFormat(entry.fileName)
+        }
+        guard let rendered,
               CPBitmapTemplate.hasValidSignature(rendered) else {
             throw CarPlayWallpaperError.unsupportedFormat(entry.fileName)
         }
@@ -455,7 +564,7 @@ enum CarPlayWallpaperStore {
             throw CarPlayWallpaperError.verifyFailed(entry.fileName)
         }
         FacetLog.shared.append("[carplay] replaced \(entry.fileName) "
-            + "\(template.width)x\(template.height), read-back verified")
+            + "\(sizeDescription), read-back verified")
     }
 
     /// 一键恢复单个原图备份，写后回读校验。
@@ -464,8 +573,10 @@ enum CarPlayWallpaperStore {
         guard isAllowedCacheFile(entry.path, in: cacheDir) else {
             throw CarPlayWallpaperError.outsideWhitelist
         }
+        // 压缩原图备份同样可恢复：签名成立或系统可解码即认。
         guard let backup = try? Data(contentsOf: backupURL(for: entry.fileName)),
-              CPBitmapTemplate.parse(backup) != nil else {
+              CPBitmapTemplate.hasValidSignature(backup)
+                || CPBitmapSystemCodec.decode(backup) != nil else {
             throw CarPlayWallpaperError.noBackup(entry.fileName)
         }
         try grantContainersRoot()

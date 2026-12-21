@@ -145,6 +145,46 @@ final class CarPlayWallpaperTests: XCTestCase {
         XCTAssertNotNil(template.previewImage(from: rendered))
     }
 
+    /// 真机压缩缓存：裸像素解析拒绝，但尾部尺寸可读、诊断含 format。
+    func testCompressedFormatDiagnosticAndPixelSize() {
+        let data = makeCPBitmap(width: 1920, height: 1080,
+                                alignedWidth: 1920, format: 2)
+        XCTAssertNil(CPBitmapTemplate.parse(data))
+        XCTAssertTrue(CPBitmapTemplate.hasValidSignature(data))
+        XCTAssertEqual(CPBitmapTemplate.pixelSize(data)?.width, 1920)
+        XCTAssertEqual(CPBitmapTemplate.pixelSize(data)?.height, 1080)
+        XCTAssertTrue(CPBitmapTemplate.diagnostic(data).contains("format=2"))
+    }
+
+    /// 系统编解码往返：写入器可用时编码产物可被系统解码且尺寸一致。
+    func testSystemCodecRoundTrip() throws {
+        try XCTSkipUnless(CPBitmapSystemCodec.writerAvailable,
+                          "system CPBitmap writer unavailable")
+        var pixels = Data(count: 64 * 32 * 4)
+        pixels.withUnsafeMutableBytes { raw in
+            let bytes = raw.bindMemory(to: UInt8.self)
+            for index in stride(from: 0, to: bytes.count, by: 4) {
+                bytes[index] = 255
+                bytes[index + 3] = 255
+            }
+        }
+        let provider = try XCTUnwrap(CGDataProvider(data: pixels as CFData))
+        let photo = try XCTUnwrap(CGImage(
+            width: 64, height: 32, bitsPerComponent: 8, bitsPerPixel: 32,
+            bytesPerRow: 256, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGBitmapInfo(
+                rawValue: CGImageAlphaInfo.premultipliedLast.rawValue)
+                .union(.byteOrder32Big),
+            provider: provider, decode: nil, shouldInterpolate: false,
+            intent: .defaultIntent))
+        let encoded = try XCTUnwrap(
+            CPBitmapSystemCodec.encode(photo: photo, width: 64, height: 32))
+        XCTAssertTrue(CPBitmapTemplate.hasValidSignature(encoded))
+        let decoded = try XCTUnwrap(CPBitmapSystemCodec.decode(encoded))
+        XCTAssertEqual(decoded.width, 64)
+        XCTAssertEqual(decoded.height, 32)
+    }
+
     // MARK: 接线
 
     func testCatalogAndHomeWiring() {

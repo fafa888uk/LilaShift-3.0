@@ -823,8 +823,10 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   derives from placard (GPL-3.0). Upstream images carry no
   license and are not used. Only the product ideas were used:
   cache-path whitelist, CPBitmap trailer signature validation,
-  Light/Dark filename distinction, backup before overwrite and
-  read-back verification. GestaltX/CarPlayWallpaper.swift and
+  Light/Dark filename distinction, backup before overwrite,
+  read-back verification, and routing compressed caches through
+  the system's own CPBitmap reader/writer (dynamically resolved
+  UIImage category with ABI checks, GXCPBitmapCodec). GestaltX/CarPlayWallpaper.swift and
   CarPlayWallpaperView.swift are LilaShift's own independent
   implementation over the existing hotd0g channel; no upstream
   code or image assets are copied.
