@@ -2798,6 +2798,10 @@ App Source Store	应用源商店
 Subscribe to AltStore-format sources, browse apps, and one-tap download, sign and install. Before expiry, a newer source version is downloaded and re-signed automatically.	订阅 AltStore 格式源，浏览应用，一键下载、签名、安装。到期前自动下载源里新版并重签更新。
 Wi-Fi File Sharing	Wi-Fi 文件分享
 Share and receive files over your local Wi-Fi with a one-time PIN. Stops when you leave the page.	用一次性 PIN 在局域网分享与接收文件，离开页面自动停止。
+Home Screen Presets	桌面整套预设
+Save the whole desktop — layout plus applied custom-icon theme — under a name, switch between saved looks, and restore the original desktop. Switching auto-saves the current desktop first. Needs the hotd0g access channel.	整套保存桌面布局与当前图标主题，命名后随时切换，也可恢复原状；切换前自动保存当前桌面。需要 hotd0g 通道。
+Online Icon Themes	在线图标主题
+Browse Cowabunga-format online icon-theme sources, download a theme, and apply it to apps on this home screen with the original layout backed up. Clock and Calendar are skipped by default.	浏览 Cowabunga 格式在线图标主题源，下载后应用到本机桌面已有应用，原布局先备份可恢复；时钟与日历默认跳过。
 Plugin Injection	插件注入
 Import dylib, deb, framework, bundle and appex plugins into a library with dependency checks (ElleKit and friends), then inject the selected ones into other apps while signing. Missing dependencies block signing unless the weak-link downgrade is explicitly on.	把 dylib、deb、framework、bundle、appex 插件导入插件库并检查依赖（ElleKit 等），签名时把所选插件注入其他应用。缺少依赖会拦下签名，除非明确开启弱链接降级。
 '''

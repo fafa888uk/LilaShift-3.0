@@ -21313,6 +21313,70 @@
         }
       }
     },
+    "Browse Cowabunga-format online icon-theme sources, download a theme, and apply it to apps on this home screen with the original layout backed up. Clock and Calendar are skipped by default.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Browse Cowabunga-format online icon-theme sources, download a theme, and apply it to apps on this home screen with the original layout backed up. Clock and Calendar are skipped by default."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "浏览 Cowabunga 格式在线图标主题源，下载后应用到本机桌面已有应用，原布局先备份可恢复；时钟与日历默认跳过。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explora fuentes de temas de iconos en línea en formato Cowabunga, descarga un tema y aplícalo a las apps de esta pantalla con copia de la disposición original. Reloj y Calendario se omiten por defecto."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "منابع تم آیکون آنلاین با قالب Cowabunga را مرور کنید، یک تم دانلود و روی برنامه‌های این صفحه اصلی اعمال کنید؛ چیدمان اصلی پشتیبان گرفته می‌شود. ساعت و تقویم به‌طور پیش‌فرض رد می‌شوند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cowabunga 形式のオンラインアイコンテーマソースを閲覧し、テーマをダウンロードしてこのホーム画面のアプリに適用します。元のレイアウトはバックアップされます。時計とカレンダーは既定でスキップされます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cowabunga 형식 온라인 아이콘 테마 소스를 탐색하고 테마를 다운로드해 이 홈 화면 앱에 적용합니다. 원래 레이아웃은 백업됩니다. 시계와 캘린더는 기본으로 건너뜁니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Просматривайте онлайн-источники тем значков в формате Cowabunga, скачивайте тему и применяйте её к приложениям этого экрана с резервной копией исходной раскладки. Часы и Календарь по умолчанию пропускаются."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duyệt nguồn chủ đề biểu tượng trực tuyến định dạng Cowabunga, tải chủ đề và áp dụng cho ứng dụng trên màn hình này với bố cục gốc được sao lưu. Đồng hồ và Lịch được bỏ qua theo mặc định."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "瀏覽 Cowabunga 格式在線圖標主題源，下載後套用到本機桌面已有應用，原佈局先備份可恢復；時鐘與日曆預設略過。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "瀏覽 Cowabunga 格式線上圖示主題來源，下載後套用到本機桌面已有應用，原佈局先備份可恢復；時鐘與行事曆預設略過。"
+          }
+        }
+      }
+    },
     "Browse files and review selected folders. Storage figures are for reference only.": {
       "localizations": {
         "en": {
@@ -60033,6 +60097,70 @@
         }
       }
     },
+    "Home Screen Presets": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Screen Presets"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "桌面整套预设"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preajustes de pantalla de inicio"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیش‌تنظیم‌های صفحه اصلی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホーム画面プリセット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "홈 화면 프리셋"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пресеты домашнего экрана"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cài đặt sẵn màn hình chính"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "桌面整套預設"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "桌面整套預設"
+          }
+        }
+      }
+    },
     "Home Screen icons and layout": {
       "localizations": {
         "en": {
@@ -89089,6 +89217,70 @@
         }
       }
     },
+    "Online Icon Themes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Online Icon Themes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在线图标主题"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temas de iconos en línea"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم‌های آیکون آنلاین"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オンラインアイコンテーマ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "온라인 아이콘 테마"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Онлайн-темы значков"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chủ đề biểu tượng trực tuyến"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在線圖標主題"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "線上圖示主題"
+          }
+        }
+      }
+    },
     "Only a fake-supervision residue file was found (%@, IsSupervised with no MDM certificate chain). Cleaning it is safe.": {
       "localizations": {
         "en": {
@@ -114941,6 +115133,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "請先儲存或捨棄目前的更改，再開啟另一個 plist。"
+          }
+        }
+      }
+    },
+    "Save the whole desktop — layout plus applied custom-icon theme — under a name, switch between saved looks, and restore the original desktop. Switching auto-saves the current desktop first. Needs the hotd0g access channel.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the whole desktop — layout plus applied custom-icon theme — under a name, switch between saved looks, and restore the original desktop. Switching auto-saves the current desktop first. Needs the hotd0g access channel."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整套保存桌面布局与当前图标主题，命名后随时切换，也可恢复原状；切换前自动保存当前桌面。需要 hotd0g 通道。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarda todo el escritorio (disposición y tema de iconos aplicado) con un nombre, cambia entre aspectos guardados y restaura el original. Al cambiar se guarda primero el escritorio actual. Requiere el canal hotd0g."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کل دسکتاپ (چیدمان و تم آیکون اعمال‌شده) را با یک نام ذخیره کنید، میان نماهای ذخیره‌شده جابه‌جا شوید و دسکتاپ اصلی را بازگردانید. هنگام جابه‌جایی ابتدا دسکتاپ فعلی خودکار ذخیره می‌شود. به کانال hotd0g نیاز دارد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デスクトップ全体（レイアウトと適用中のアイコンテーマ）を名前付きで保存し、保存済みの見た目を切り替え、元のデスクトップに戻せます。切り替え時は現在のデスクトップを自動保存します。hotd0g チャネルが必要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "데스크톱 전체(레이아웃과 적용된 아이콘 테마)를 이름으로 저장하고, 저장된 모양 사이를 전환하며, 원래 데스크톱으로 복원합니다. 전환 시 현재 데스크톱이 먼저 자동 저장됩니다. hotd0g 채널이 필요합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните весь рабочий стол (раскладку и применённую тему значков) под именем, переключайтесь между сохранёнными видами и восстанавливайте исходный стол. Перед переключением текущий стол сохраняется автоматически. Нужен канал hotd0g."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lưu toàn bộ màn hình (bố cục và chủ đề biểu tượng đang áp dụng) theo tên, chuyển giữa các giao diện đã lưu và khôi phục màn hình gốc. Khi chuyển, màn hình hiện tại được tự động lưu trước. Cần kênh hotd0g."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整套保存桌面佈局與目前圖標主題，命名後隨時切換，也可恢復原狀；切換前自動保存目前桌面。需要 hotd0g 通道。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整套保存桌面佈局與目前圖示主題，命名後隨時切換，也可恢復原狀；切換前自動保存目前桌面。需要 hotd0g 通道。"
           }
         }
       }
