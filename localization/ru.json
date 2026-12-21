@@ -2792,5 +2792,19 @@
   "System Adjust": "Настройка системы",
   "Status-bar build number, Clock second-hand freeze and wallpaper parallax switches with original-value backup, read-back verification and restore. Items without a reliable iOS 27 write path are labelled not wired. Needs the hotd0g access channel; reboot to apply.": "Номер сборки в статус-баре, остановка секундной стрелки и параллакс обоев с резервной копией и восстановлением. Нужен hotd0g; перезагрузка для применения.",
   "Camera Adjust": "Настройка камеры",
-  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "Гистограмма, теле-PIP, про-индикаторы, одиночный снимок по таймеру, сохранение настроек, подавление бликов, C2PA и гид ориентации. Сначала резервная копия; перезагрузка."
+  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "Гистограмма, теле-PIP, про-индикаторы, одиночный снимок по таймеру, сохранение настроек, подавление бликов, C2PA и гид ориентации. Сначала резервная копия; перезагрузка.",
+  "Shortcuts Actions": "Действия «Быстрых команд»",
+  "Four Shortcuts actions wired to the real engines: set virtual location, stop virtual location, refresh all sideloaded apps and check sideload expiry. Run them from Shortcuts, Siri or an automation beside Auto Restore After Unlock.": "Четыре действия «Быстрых команд», подключённые к настоящим движкам: задать виртуальную геопозицию, остановить её, обновить все sideload-приложения и проверить срок. Запускайте из «Быстрых команд», Siri или автоматизации рядом с автовосстановлением.",
+  "Set Virtual Location": "Задать виртуальную геопозицию",
+  "Stop Virtual Location": "Остановить виртуальную геопозицию",
+  "Refresh All Sideloaded Apps": "Обновить все sideload-приложения",
+  "Sideload Expiry Check": "Проверка срока sideload",
+  "Favorite Place": "Избранное место",
+  "Latitude": "Широта",
+  "Longitude": "Долгота",
+  "Place Name": "Название места",
+  "Set the virtual location to a favorite place or typed coordinates through the DVT channel. LocalDevVPN must be connected and pairing finished first.": "Задаёт виртуальную геопозицию на избранное место или введённые координаты через канал DVT. Сначала подключите LocalDevVPN и завершите сопряжение.",
+  "Stop the running virtual location and let iOS return to the real location.": "Останавливает виртуальную геопозицию, iOS возвращается к реальной.",
+  "Re-sign every recorded sideloaded app and this LilaShift package with the saved signing material. Apps with paused renewal are skipped and reported.": "Переподписывает все записанные sideload-приложения и этот пакет LilaShift сохранённым материалом. Приложения с приостановленным обновлением пропускаются и указываются в результате.",
+  "Report when this LilaShift package and every recorded sideloaded app expire, soonest first.": "Сообщает, когда истекают этот пакет LilaShift и каждое записанное sideload-приложение, сначала ближайшее."
 }

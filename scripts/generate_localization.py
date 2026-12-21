@@ -2796,6 +2796,20 @@ Camera Adjust	相机调整
 Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.	相机直方图、长焦画中画、专业参数指示器、倒计时单拍、保留全部设置、夜景星芒抑制、C2PA 真实性凭证与方向指示叠加层。写入前备份；重启生效。
 Wi-Fi File Sharing	Wi-Fi 文件分享
 Share and receive files over your local Wi-Fi with a one-time PIN. Stops when you leave the page.	用一次性 PIN 在局域网分享与接收文件，离开页面自动停止。
+Shortcuts Actions	快捷指令动作集
+Four Shortcuts actions wired to the real engines: set virtual location, stop virtual location, refresh all sideloaded apps and check sideload expiry. Run them from Shortcuts, Siri or an automation beside Auto Restore After Unlock.	四个接通真实引擎的快捷指令动作：设定虚拟定位、停止虚拟定位、刷新全部侧载应用、侧载到期查询。可在快捷指令、Siri 或自动化中运行，与解锁后自动恢复配合。
+Set Virtual Location	设定虚拟定位
+Stop Virtual Location	停止虚拟定位
+Refresh All Sideloaded Apps	刷新全部侧载应用
+Sideload Expiry Check	侧载到期查询
+Favorite Place	收藏地点
+Latitude	纬度
+Longitude	经度
+Place Name	地点名称
+Set the virtual location to a favorite place or typed coordinates through the DVT channel. LocalDevVPN must be connected and pairing finished first.	经 DVT 通道把虚拟定位设定到收藏地点或填写的坐标。须先连接 LocalDevVPN 并完成配对。
+Stop the running virtual location and let iOS return to the real location.	停止正在运行的虚拟定位，系统恢复真实定位。
+Re-sign every recorded sideloaded app and this LilaShift package with the saved signing material. Apps with paused renewal are skipped and reported.	用已保存的签名资料重签全部已记录的侧载应用和紫序自身。续签已暂停的应用会跳过并在结果里说明。
+Report when this LilaShift package and every recorded sideloaded app expire, soonest first.	返回紫序自身和全部已记录侧载应用的到期时间，最早到期排最前。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

@@ -2792,5 +2792,19 @@
   "System Adjust": "Điều chỉnh hệ thống",
   "Status-bar build number, Clock second-hand freeze and wallpaper parallax switches with original-value backup, read-back verification and restore. Items without a reliable iOS 27 write path are labelled not wired. Needs the hotd0g access channel; reboot to apply.": "Công tắc số bản dựng, đóng băng kim giây và thị sai hình nền với sao lưu và khôi phục. Cần hotd0g; khởi động lại để áp dụng.",
   "Camera Adjust": "Điều chỉnh máy ảnh",
-  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "Biểu đồ, PIP tele, chỉ báo chuyên nghiệp, chụp đơn hẹn giờ, giữ cài đặt, giảm tia sáng đêm, C2PA và hướng dẫn định hướng. Sao lưu trước; khởi động lại."
+  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "Biểu đồ, PIP tele, chỉ báo chuyên nghiệp, chụp đơn hẹn giờ, giữ cài đặt, giảm tia sáng đêm, C2PA và hướng dẫn định hướng. Sao lưu trước; khởi động lại.",
+  "Shortcuts Actions": "Hành động Phím tắt",
+  "Four Shortcuts actions wired to the real engines: set virtual location, stop virtual location, refresh all sideloaded apps and check sideload expiry. Run them from Shortcuts, Siri or an automation beside Auto Restore After Unlock.": "Bốn hành động Phím tắt nối với engine thật: đặt vị trí ảo, dừng vị trí ảo, làm mới mọi ứng dụng sideload và kiểm tra hạn. Chạy từ Phím tắt, Siri hoặc tự động hoá cùng khôi phục sau mở khoá.",
+  "Set Virtual Location": "Đặt vị trí ảo",
+  "Stop Virtual Location": "Dừng vị trí ảo",
+  "Refresh All Sideloaded Apps": "Làm mới mọi ứng dụng sideload",
+  "Sideload Expiry Check": "Kiểm tra hạn sideload",
+  "Favorite Place": "Địa điểm yêu thích",
+  "Latitude": "Vĩ độ",
+  "Longitude": "Kinh độ",
+  "Place Name": "Tên địa điểm",
+  "Set the virtual location to a favorite place or typed coordinates through the DVT channel. LocalDevVPN must be connected and pairing finished first.": "Đặt vị trí ảo tới địa điểm yêu thích hoặc toạ độ nhập qua kênh DVT. Cần kết nối LocalDevVPN và ghép nối xong trước.",
+  "Stop the running virtual location and let iOS return to the real location.": "Dừng vị trí ảo đang chạy, iOS trở về vị trí thật.",
+  "Re-sign every recorded sideloaded app and this LilaShift package with the saved signing material. Apps with paused renewal are skipped and reported.": "Ký lại mọi ứng dụng sideload đã ghi và gói LilaShift này bằng tài liệu ký đã lưu. Ứng dụng tạm dừng gia hạn sẽ bị bỏ qua và được báo cáo.",
+  "Report when this LilaShift package and every recorded sideloaded app expire, soonest first.": "Báo cáo thời điểm gói LilaShift này và mọi ứng dụng sideload đã ghi hết hạn, sớm nhất trước."
 }

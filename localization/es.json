@@ -2792,5 +2792,19 @@
   "System Adjust": "Ajustes del sistema",
   "Status-bar build number, Clock second-hand freeze and wallpaper parallax switches with original-value backup, read-back verification and restore. Items without a reliable iOS 27 write path are labelled not wired. Needs the hotd0g access channel; reboot to apply.": "Interruptores de número de compilación, segundero del reloj y paralaje con copia de seguridad y restauración. Requiere hotd0g; reinicia para aplicar.",
   "Camera Adjust": "Ajustes de Cámara",
-  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "Histograma, PIP telefoto, indicadores pro, disparo único con temporizador, conservar ajustes, mitigación de destellos, C2PA y guía de orientación. Copia previa; reinicia para aplicar."
+  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "Histograma, PIP telefoto, indicadores pro, disparo único con temporizador, conservar ajustes, mitigación de destellos, C2PA y guía de orientación. Copia previa; reinicia para aplicar.",
+  "Shortcuts Actions": "Acciones de Atajos",
+  "Four Shortcuts actions wired to the real engines: set virtual location, stop virtual location, refresh all sideloaded apps and check sideload expiry. Run them from Shortcuts, Siri or an automation beside Auto Restore After Unlock.": "Cuatro acciones de Atajos conectadas a los motores reales: fijar ubicación virtual, detenerla, actualizar todas las apps sideload y consultar su caducidad. Úsalas desde Atajos, Siri o una automatización junto a la restauración automática.",
+  "Set Virtual Location": "Fijar ubicación virtual",
+  "Stop Virtual Location": "Detener ubicación virtual",
+  "Refresh All Sideloaded Apps": "Actualizar todas las apps sideload",
+  "Sideload Expiry Check": "Consulta de caducidad sideload",
+  "Favorite Place": "Lugar favorito",
+  "Latitude": "Latitud",
+  "Longitude": "Longitud",
+  "Place Name": "Nombre del lugar",
+  "Set the virtual location to a favorite place or typed coordinates through the DVT channel. LocalDevVPN must be connected and pairing finished first.": "Fija la ubicación virtual en un lugar favorito o en coordenadas escritas mediante el canal DVT. LocalDevVPN debe estar conectado y el emparejamiento terminado.",
+  "Stop the running virtual location and let iOS return to the real location.": "Detiene la ubicación virtual en curso y iOS vuelve a la ubicación real.",
+  "Re-sign every recorded sideloaded app and this LilaShift package with the saved signing material. Apps with paused renewal are skipped and reported.": "Vuelve a firmar todas las apps sideload registradas y este paquete de LilaShift con el material guardado. Las apps con renovación pausada se omiten y se informan.",
+  "Report when this LilaShift package and every recorded sideloaded app expire, soonest first.": "Informa cuándo caducan este paquete de LilaShift y cada app sideload registrada, primero la más próxima."
 }

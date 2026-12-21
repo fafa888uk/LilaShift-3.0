@@ -2792,5 +2792,19 @@
   "System Adjust": "تنظیمات سیستم",
   "Status-bar build number, Clock second-hand freeze and wallpaper parallax switches with original-value backup, read-back verification and restore. Items without a reliable iOS 27 write path are labelled not wired. Needs the hotd0g access channel; reboot to apply.": "کلیدهای شماره ساخت، عقربه ثانیه‌شمار و پارالاکس با پشتیبان و بازیابی. نیازمند hotd0g؛ برای اعمال راه‌اندازی مجدد کنید.",
   "Camera Adjust": "تنظیمات دوربین",
-  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "هیستوگرام، PIP تله‌فوتو، نشانگرهای حرفه‌ای، تک‌شات تایمر، حفظ تنظیمات، کاهش برق شب، C2PA و راهنمای جهت. پشتیبان‌گیری اول؛ راه‌اندازی مجدد."
+  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "هیستوگرام، PIP تله‌فوتو، نشانگرهای حرفه‌ای، تک‌شات تایمر، حفظ تنظیمات، کاهش برق شب، C2PA و راهنمای جهت. پشتیبان‌گیری اول؛ راه‌اندازی مجدد.",
+  "Shortcuts Actions": "اقدام‌های میانبر",
+  "Four Shortcuts actions wired to the real engines: set virtual location, stop virtual location, refresh all sideloaded apps and check sideload expiry. Run them from Shortcuts, Siri or an automation beside Auto Restore After Unlock.": "چهار اقدام میانبر متصل به موتورهای واقعی: تنظیم مکان مجازی، توقف آن، تازه‌سازی همه برنامه‌های سایدلود و بررسی انقضا. از میانبرها، Siri یا خودکارسازی کنار بازیابی خودکار اجرا کنید.",
+  "Set Virtual Location": "تنظیم مکان مجازی",
+  "Stop Virtual Location": "توقف مکان مجازی",
+  "Refresh All Sideloaded Apps": "تازه‌سازی همه برنامه‌های سایدلود",
+  "Sideload Expiry Check": "بررسی انقضای سایدلود",
+  "Favorite Place": "مکان مورد علاقه",
+  "Latitude": "عرض جغرافیایی",
+  "Longitude": "طول جغرافیایی",
+  "Place Name": "نام مکان",
+  "Set the virtual location to a favorite place or typed coordinates through the DVT channel. LocalDevVPN must be connected and pairing finished first.": "مکان مجازی را از طریق کانال DVT روی مکان مورد علاقه یا مختصات واردشده تنظیم می‌کند. LocalDevVPN باید متصل و جفت‌سازی تمام شده باشد.",
+  "Stop the running virtual location and let iOS return to the real location.": "مکان مجازی در حال اجرا را متوقف می‌کند و iOS به مکان واقعی برمی‌گردد.",
+  "Re-sign every recorded sideloaded app and this LilaShift package with the saved signing material. Apps with paused renewal are skipped and reported.": "همه برنامه‌های سایدلود ثبت‌شده و این بسته LilaShift را با مواد امضای ذخیره‌شده دوباره امضا می‌کند. برنامه‌های با تمدید متوقف رد و گزارش می‌شوند.",
+  "Report when this LilaShift package and every recorded sideloaded app expire, soonest first.": "زمان انقضای این بسته LilaShift و هر برنامه سایدلود ثبت‌شده را گزارش می‌کند، نزدیک‌ترین اول."
 }

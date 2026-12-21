@@ -54273,6 +54273,70 @@
         }
       }
     },
+    "Favorite Place": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favorite Place"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收藏地点"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lugar favorito"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مکان مورد علاقه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "お気に入りの場所"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "즐겨찾는 장소"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Избранное место"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Địa điểm yêu thích"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收藏地點"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收藏地點"
+          }
+        }
+      }
+    },
     "Favorites": {
       "localizations": {
         "en": {
@@ -56189,6 +56253,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "已找到"
+          }
+        }
+      }
+    },
+    "Four Shortcuts actions wired to the real engines: set virtual location, stop virtual location, refresh all sideloaded apps and check sideload expiry. Run them from Shortcuts, Siri or an automation beside Auto Restore After Unlock.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four Shortcuts actions wired to the real engines: set virtual location, stop virtual location, refresh all sideloaded apps and check sideload expiry. Run them from Shortcuts, Siri or an automation beside Auto Restore After Unlock."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四个接通真实引擎的快捷指令动作：设定虚拟定位、停止虚拟定位、刷新全部侧载应用、侧载到期查询。可在快捷指令、Siri 或自动化中运行，与解锁后自动恢复配合。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuatro acciones de Atajos conectadas a los motores reales: fijar ubicación virtual, detenerla, actualizar todas las apps sideload y consultar su caducidad. Úsalas desde Atajos, Siri o una automatización junto a la restauración automática."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "چهار اقدام میانبر متصل به موتورهای واقعی: تنظیم مکان مجازی، توقف آن، تازه‌سازی همه برنامه‌های سایدلود و بررسی انقضا. از میانبرها، Siri یا خودکارسازی کنار بازیابی خودکار اجرا کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実エンジンに接続した4つのショートカットアクション：仮想位置の設定・停止、全サイドロードアプリの更新、期限確認。ショートカット、Siri、オートメーションから実行でき、ロック解除後の自動復元と併用できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실제 엔진에 연결된 네 가지 단축어 동작: 가상 위치 설정, 가상 위치 중지, 모든 사이드로딩 앱 새로고침, 만료 확인. 단축어, Siri 또는 자동화에서 잠금 해제 후 자동 복원과 함께 실행하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Четыре действия «Быстрых команд», подключённые к настоящим движкам: задать виртуальную геопозицию, остановить её, обновить все sideload-приложения и проверить срок. Запускайте из «Быстрых команд», Siri или автоматизации рядом с автовосстановлением."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bốn hành động Phím tắt nối với engine thật: đặt vị trí ảo, dừng vị trí ảo, làm mới mọi ứng dụng sideload và kiểm tra hạn. Chạy từ Phím tắt, Siri hoặc tự động hoá cùng khôi phục sau mở khoá."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四個接通真實引擎的快捷指令動作：設定虛擬定位、停止虛擬定位、重新整理全部側載應用、側載到期查詢。可在快捷指令、Siri 或自動化中執行，與解鎖後自動恢復配合。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四個接通真實引擎的快捷指令動作：設定虛擬定位、停止虛擬定位、重新整理全部側載應用、側載到期查詢。可在快捷指令、Siri 或自動化中執行，與解鎖後自動恢復配合。"
           }
         }
       }
@@ -67009,6 +67137,70 @@
         }
       }
     },
+    "Latitude": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Latitude"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "纬度"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Latitud"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عرض جغرافیایی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "緯度"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "위도"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Широта"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vĩ độ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "緯度"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "緯度"
+          }
+        }
+      }
+    },
     "Launch image saved. Close and reopen the app to see it.": {
       "localizations": {
         "en": {
@@ -71037,6 +71229,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "日誌"
+          }
+        }
+      }
+    },
+    "Longitude": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Longitude"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "经度"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Longitud"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "طول جغرافیایی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "経度"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "경도"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Долгота"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kinh độ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "經度"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "經度"
           }
         }
       }
@@ -96641,6 +96897,70 @@
         }
       }
     },
+    "Place Name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place Name"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地点名称"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre del lugar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نام مکان"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "場所の名前"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "장소 이름"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Название места"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tên địa điểm"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地點名稱"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地點名稱"
+          }
+        }
+      }
+    },
     "Play Current Audio": {
       "localizations": {
         "en": {
@@ -100609,6 +100929,70 @@
         }
       }
     },
+    "Re-sign every recorded sideloaded app and this LilaShift package with the saved signing material. Apps with paused renewal are skipped and reported.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Re-sign every recorded sideloaded app and this LilaShift package with the saved signing material. Apps with paused renewal are skipped and reported."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用已保存的签名资料重签全部已记录的侧载应用和紫序自身。续签已暂停的应用会跳过并在结果里说明。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuelve a firmar todas las apps sideload registradas y este paquete de LilaShift con el material guardado. Las apps con renovación pausada se omiten y se informan."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "همه برنامه‌های سایدلود ثبت‌شده و این بسته LilaShift را با مواد امضای ذخیره‌شده دوباره امضا می‌کند. برنامه‌های با تمدید متوقف رد و گزارش می‌شوند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存済み署名素材で記録済みサイドロードアプリ全てとこの LilaShift パッケージを再署名します。更新一時停止中のアプリはスキップして報告します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장된 서명 자료로 기록된 모든 사이드로딩 앱과 이 LilaShift 패키지를 다시 서명합니다. 갱신이 일시중지된 앱은 건너뛰고 보고합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переподписывает все записанные sideload-приложения и этот пакет LilaShift сохранённым материалом. Приложения с приостановленным обновлением пропускаются и указываются в результате."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ký lại mọi ứng dụng sideload đã ghi và gói LilaShift này bằng tài liệu ký đã lưu. Ứng dụng tạm dừng gia hạn sẽ bị bỏ qua và được báo cáo."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用已儲存的簽名資料重簽全部已記錄的側載應用和紫序自身。續簽已暫停的應用會跳過並在結果裡說明。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用已儲存的簽名資料重簽全部已記錄的側載應用和紫序自身。續簽已暫停的應用會跳過並在結果裡說明。"
+          }
+        }
+      }
+    },
     "Re-verify support on this build before staging anything.": {
       "localizations": {
         "en": {
@@ -103937,6 +104321,70 @@
         }
       }
     },
+    "Refresh All Sideloaded Apps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh All Sideloaded Apps"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刷新全部侧载应用"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizar todas las apps sideload"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تازه‌سازی همه برنامه‌های سایدلود"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全サイドロードアプリを更新"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 사이드로딩 앱 새로고침"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновить все sideload-приложения"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Làm mới mọi ứng dụng sideload"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新整理全部側載應用"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新整理全部側載應用"
+          }
+        }
+      }
+    },
     "Refresh SpringBoard": {
       "localizations": {
         "en": {
@@ -106237,6 +106685,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "報告分區"
+          }
+        }
+      }
+    },
+    "Report when this LilaShift package and every recorded sideloaded app expire, soonest first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Report when this LilaShift package and every recorded sideloaded app expire, soonest first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回紫序自身和全部已记录侧载应用的到期时间，最早到期排最前。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informa cuándo caducan este paquete de LilaShift y cada app sideload registrada, primero la más próxima."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "زمان انقضای این بسته LilaShift و هر برنامه سایدلود ثبت‌شده را گزارش می‌کند، نزدیک‌ترین اول."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この LilaShift パッケージと記録済みサイドロードアプリ全ての期限を、早い順に報告します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 LilaShift 패키지와 기록된 모든 사이드로딩 앱의 만료 시점을 이른 순으로 보고합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сообщает, когда истекают этот пакет LilaShift и каждое записанное sideload-приложение, сначала ближайшее."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Báo cáo thời điểm gói LilaShift này và mọi ứng dụng sideload đã ghi hết hạn, sớm nhất trước."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回紫序自身和全部已記錄側載應用的到期時間，最早到期排最前。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回紫序自身和全部已記錄側載應用的到期時間，最早到期排最前。"
           }
         }
       }
@@ -118017,6 +118529,70 @@
         }
       }
     },
+    "Set Virtual Location": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set Virtual Location"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设定虚拟定位"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fijar ubicación virtual"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تنظیم مکان مجازی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想位置を設定"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가상 위치 설정"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Задать виртуальную геопозицию"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đặt vị trí ảo"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定虛擬定位"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定虛擬定位"
+          }
+        }
+      }
+    },
     "Set how many AOD flipbook entries are allowed.": {
       "localizations": {
         "en": {
@@ -118205,6 +118781,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "設定機型型號的銷售地區尾碼。"
+          }
+        }
+      }
+    },
+    "Set the virtual location to a favorite place or typed coordinates through the DVT channel. LocalDevVPN must be connected and pairing finished first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set the virtual location to a favorite place or typed coordinates through the DVT channel. LocalDevVPN must be connected and pairing finished first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "经 DVT 通道把虚拟定位设定到收藏地点或填写的坐标。须先连接 LocalDevVPN 并完成配对。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fija la ubicación virtual en un lugar favorito o en coordenadas escritas mediante el canal DVT. LocalDevVPN debe estar conectado y el emparejamiento terminado."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مکان مجازی را از طریق کانال DVT روی مکان مورد علاقه یا مختصات واردشده تنظیم می‌کند. LocalDevVPN باید متصل و جفت‌سازی تمام شده باشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DVT チャネル経由で仮想位置をお気に入りの場所または入力座標に設定します。先に LocalDevVPN 接続とペアリング完了が必要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DVT 채널로 가상 위치를 즐겨찾는 장소나 입력한 좌표로 설정합니다. 먼저 LocalDevVPN 연결과 페어링 완료가 필요합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Задаёт виртуальную геопозицию на избранное место или введённые координаты через канал DVT. Сначала подключите LocalDevVPN и завершите сопряжение."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đặt vị trí ảo tới địa điểm yêu thích hoặc toạ độ nhập qua kênh DVT. Cần kết nối LocalDevVPN và ghép nối xong trước."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "經 DVT 通道把虛擬定位設定到收藏地點或填寫的座標。須先連接 LocalDevVPN 並完成配對。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "經 DVT 通道把虛擬定位設定到收藏地點或填寫的座標。須先連接 LocalDevVPN 並完成配對。"
           }
         }
       }
@@ -119169,6 +119809,70 @@
         }
       }
     },
+    "Shortcuts Actions": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcuts Actions"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快捷指令动作集"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acciones de Atajos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اقدام‌های میانبر"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ショートカットアクション"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "단축어 동작"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Действия «Быстрых команд»"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hành động Phím tắt"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快捷指令動作集"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快捷指令動作集"
+          }
+        }
+      }
+    },
     "Show": {
       "localizations": {
         "en": {
@@ -120125,6 +120829,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "SideStore 已建立一份：iPhone 的「我的 iPhone」› SideStore › ALTPairingFile.mobiledevicepairing。Mac 上複製 /var/db/lockdown/<UDID>.plist；Windows 上從 Apple Lockdown 資料夾複製對應檔案，再傳送到此裝置。iOS 27 及以上可從「設定」›「隱私權與安全性」›「開發者模式」進行裝置自配對；紫序不執行該配對操作。"
+          }
+        }
+      }
+    },
+    "Sideload Expiry Check": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sideload Expiry Check"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "侧载到期查询"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consulta de caducidad sideload"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بررسی انقضای سایدلود"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サイドロード期限確認"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사이드로딩 만료 확인"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка срока sideload"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm tra hạn sideload"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "側載到期查詢"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "側載到期查詢"
           }
         }
       }
@@ -125633,6 +126401,70 @@
         }
       }
     },
+    "Stop Virtual Location": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop Virtual Location"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止虚拟定位"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener ubicación virtual"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "توقف مکان مجازی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仮想位置を停止"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가상 위치 중지"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Остановить виртуальную геопозицию"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dừng vị trí ảo"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止虛擬定位"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止虛擬定位"
+          }
+        }
+      }
+    },
     "Stop the live second hand on the Clock app icon. Backs up first; reboot to apply.": {
       "localizations": {
         "en": {
@@ -125693,6 +126525,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "停住時鐘圖示上的即時秒針。先備份，重新啟動生效。"
+          }
+        }
+      }
+    },
+    "Stop the running virtual location and let iOS return to the real location.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop the running virtual location and let iOS return to the real location."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止正在运行的虚拟定位，系统恢复真实定位。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detiene la ubicación virtual en curso y iOS vuelve a la ubicación real."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مکان مجازی در حال اجرا را متوقف می‌کند و iOS به مکان واقعی برمی‌گردد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実行中の仮想位置を停止し、iOS を実際の位置に戻します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실행 중인 가상 위치를 중지하고 iOS가 실제 위치로 돌아갑니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Останавливает виртуальную геопозицию, iOS возвращается к реальной."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dừng vị trí ảo đang chạy, iOS trở về vị trí thật."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止正在執行的虛擬定位，系統恢復真實定位。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止正在執行的虛擬定位，系統恢復真實定位。"
           }
         }
       }

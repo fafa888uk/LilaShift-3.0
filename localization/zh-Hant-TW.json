@@ -2792,5 +2792,19 @@
   "System Adjust": "系統調整",
   "Status-bar build number, Clock second-hand freeze and wallpaper parallax switches with original-value backup, read-back verification and restore. Items without a reliable iOS 27 write path are labelled not wired. Needs the hotd0g access channel; reboot to apply.": "狀態列建置號、時鐘秒針凍結與桌布視差開關，寫入前備份原值、回讀校驗、可還原。無可靠 iOS 27 寫路的項目標註未打通。需要 hotd0g 通道；重新啟動生效。",
   "Camera Adjust": "相機調整",
-  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "相機直方圖、長焦子母畫面、專業參數指示器、倒數單拍、保留全部設定、夜景星芒抑制、C2PA 真實性憑證與方向指示疊加層。寫入前備份；重新啟動生效。"
+  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "相機直方圖、長焦子母畫面、專業參數指示器、倒數單拍、保留全部設定、夜景星芒抑制、C2PA 真實性憑證與方向指示疊加層。寫入前備份；重新啟動生效。",
+  "Shortcuts Actions": "快捷指令動作集",
+  "Four Shortcuts actions wired to the real engines: set virtual location, stop virtual location, refresh all sideloaded apps and check sideload expiry. Run them from Shortcuts, Siri or an automation beside Auto Restore After Unlock.": "四個接通真實引擎的快捷指令動作：設定虛擬定位、停止虛擬定位、重新整理全部側載應用、側載到期查詢。可在快捷指令、Siri 或自動化中執行，與解鎖後自動恢復配合。",
+  "Set Virtual Location": "設定虛擬定位",
+  "Stop Virtual Location": "停止虛擬定位",
+  "Refresh All Sideloaded Apps": "重新整理全部側載應用",
+  "Sideload Expiry Check": "側載到期查詢",
+  "Favorite Place": "收藏地點",
+  "Latitude": "緯度",
+  "Longitude": "經度",
+  "Place Name": "地點名稱",
+  "Set the virtual location to a favorite place or typed coordinates through the DVT channel. LocalDevVPN must be connected and pairing finished first.": "經 DVT 通道把虛擬定位設定到收藏地點或填寫的座標。須先連接 LocalDevVPN 並完成配對。",
+  "Stop the running virtual location and let iOS return to the real location.": "停止正在執行的虛擬定位，系統恢復真實定位。",
+  "Re-sign every recorded sideloaded app and this LilaShift package with the saved signing material. Apps with paused renewal are skipped and reported.": "用已儲存的簽名資料重簽全部已記錄的側載應用和紫序自身。續簽已暫停的應用會跳過並在結果裡說明。",
+  "Report when this LilaShift package and every recorded sideloaded app expire, soonest first.": "返回紫序自身和全部已記錄側載應用的到期時間，最早到期排最前。"
 }

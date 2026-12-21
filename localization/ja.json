@@ -2792,5 +2792,19 @@
   "System Adjust": "システム調整",
   "Status-bar build number, Clock second-hand freeze and wallpaper parallax switches with original-value backup, read-back verification and restore. Items without a reliable iOS 27 write path are labelled not wired. Needs the hotd0g access channel; reboot to apply.": "ステータスバーのビルド番号、時計の秒針停止、壁紙パララックスのスイッチ。元の値をバックアップし復元可能。hotd0g が必要。再起動で適用。",
   "Camera Adjust": "カメラ調整",
-  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "ヒストグラム、望遠PIP、プロ指標、タイマー単写、設定保持、夜景スターバースト抑制、C2PA、方向ガイド。先にバックアップ。再起動で適用。"
+  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "ヒストグラム、望遠PIP、プロ指標、タイマー単写、設定保持、夜景スターバースト抑制、C2PA、方向ガイド。先にバックアップ。再起動で適用。",
+  "Shortcuts Actions": "ショートカットアクション",
+  "Four Shortcuts actions wired to the real engines: set virtual location, stop virtual location, refresh all sideloaded apps and check sideload expiry. Run them from Shortcuts, Siri or an automation beside Auto Restore After Unlock.": "実エンジンに接続した4つのショートカットアクション：仮想位置の設定・停止、全サイドロードアプリの更新、期限確認。ショートカット、Siri、オートメーションから実行でき、ロック解除後の自動復元と併用できます。",
+  "Set Virtual Location": "仮想位置を設定",
+  "Stop Virtual Location": "仮想位置を停止",
+  "Refresh All Sideloaded Apps": "全サイドロードアプリを更新",
+  "Sideload Expiry Check": "サイドロード期限確認",
+  "Favorite Place": "お気に入りの場所",
+  "Latitude": "緯度",
+  "Longitude": "経度",
+  "Place Name": "場所の名前",
+  "Set the virtual location to a favorite place or typed coordinates through the DVT channel. LocalDevVPN must be connected and pairing finished first.": "DVT チャネル経由で仮想位置をお気に入りの場所または入力座標に設定します。先に LocalDevVPN 接続とペアリング完了が必要です。",
+  "Stop the running virtual location and let iOS return to the real location.": "実行中の仮想位置を停止し、iOS を実際の位置に戻します。",
+  "Re-sign every recorded sideloaded app and this LilaShift package with the saved signing material. Apps with paused renewal are skipped and reported.": "保存済み署名素材で記録済みサイドロードアプリ全てとこの LilaShift パッケージを再署名します。更新一時停止中のアプリはスキップして報告します。",
+  "Report when this LilaShift package and every recorded sideloaded app expire, soonest first.": "この LilaShift パッケージと記録済みサイドロードアプリ全ての期限を、早い順に報告します。"
 }
