@@ -944,7 +944,7 @@ static BOOL IsGranted(NSString *directory);
 static BOOL HasGrantedAncestor(NSString *path);
 static void MarkGranted(NSString *directory, BOOL granted);
 
-NSDictionary *hd_grant_path(NSString *path) {
+static NSDictionary *GrantPath(NSString *path, BOOL forced) {
     if (!path.length) {
         return @{ @"ok": @NO, @"stage": @"path", @"detail": @"empty path" };
     }
@@ -963,7 +963,8 @@ NSDictionary *hd_grant_path(NSString *path) {
     // second grant re-asked the daemon and the consume failed
     // with "the sandbox extension could not be consumed" even
     // though access was already held.
-    if (IsGranted(canonical) || HasGrantedAncestor(canonical)) {
+    if (!forced &&
+        (IsGranted(canonical) || HasGrantedAncestor(canonical))) {
         return @{ @"ok": @YES, @"stage": @"done",
                   @"detail": @"already granted", @"path": canonical };
     }
@@ -1013,6 +1014,14 @@ NSDictionary *hd_grant_path(NSString *path) {
     NSDictionary *bookmarkGrant = hd_bookmark_grant(canonical);
     if ([bookmarkGrant[@"ok"] boolValue]) MarkGranted(canonical, YES);
     return bookmarkGrant;
+}
+
+NSDictionary *hd_grant_path(NSString *path) {
+    return GrantPath(path, NO);
+}
+
+NSDictionary *hd_grant_path_forced(NSString *path) {
+    return GrantPath(path, YES);
 }
 
 #pragma mark - grant cache

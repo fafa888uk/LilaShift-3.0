@@ -37,6 +37,11 @@ struct ThemedIconRecord: Identifiable, Codable, Equatable {
     let title: String
     let hideOriginal: Bool
     let createdAt: Date
+    /// Layout already restored but the .webclip directory could
+    /// not be deleted (EPERM); kept so the user can retry the
+    /// cleanup or long-press-delete the leftover icon. Optional
+    /// so records saved by older builds still decode.
+    var pendingCleanup: Bool? = nil
 }
 
 final class IconThemeStore {
@@ -323,11 +328,28 @@ final class IconThemeStore {
             log("removed \(record.webclipID) from IconState.plist")
         }
 
-        try removeWebClipDirectory(clipDir, log: log)
-        log("removed \(record.webclipID).webclip")
-        records.removeAll { $0.id == record.id }
+        let removal = removeWebClipDirectory(clipDir, log: log)
+        if removal.removed {
+            log("removed \(record.webclipID).webclip")
+            records.removeAll { $0.id == record.id }
+            try saveRecords(records)
+            removeThumbnail(webclipID: record.webclipID)
+            return
+        }
+        // The layout is already restored; a leftover .webclip
+        // must not fail the restore or lose the record. Mark it
+        // pending cleanup and tell the user the two real ways
+        // out: retry here, or long-press-delete the leftover
+        // icon (clips are created removable). Re-importing the
+        // token does not fix this EPERM and is not suggested.
+        if let index = records.firstIndex(where: { $0.id == record.id }) {
+            records[index].pendingCleanup = true
+        }
         try saveRecords(records)
-        removeThumbnail(webclipID: record.webclipID)
+        throw IconThemeError.io(
+            LilaCopy.localized(
+                "原图标已恢复到主屏幕记录，自定义图标文件待清理：\(removal.detail)。请刷新 SpringBoard 后长按主屏幕上的自定义图标删除残留，或稍后在本页点「重试清理」。",
+                "The original icon is back in the layout; the custom icon file is pending cleanup: \(removal.detail). Refresh SpringBoard, then long-press the custom icon on the Home Screen to delete the leftover, or retry cleanup here later."))
     }
 
     func restoreAll(log: (String) -> Void) throws {
@@ -350,14 +372,31 @@ final class IconThemeStore {
             log("restored original DesiredIconState.plist")
         }
 
+        var pending: [ThemedIconRecord] = []
+        var pendingDetails: [String] = []
         for rec in records {
-            try removeWebClipDirectory("\(webClipsDir)/\(rec.webclipID).webclip", log: log)
-            removeThumbnail(webclipID: rec.webclipID)
+            let removal = removeWebClipDirectory(
+                "\(webClipsDir)/\(rec.webclipID).webclip", log: log)
+            if removal.removed {
+                removeThumbnail(webclipID: rec.webclipID)
+            } else {
+                var marked = rec
+                marked.pendingCleanup = true
+                pending.append(marked)
+                pendingDetails.append(removal.detail)
+            }
         }
-        log("removed \(records.count) WebClip(s)")
-        try saveRecords([])
-        try? Hotd0g.remove(iconStateBackupURL.path)
-        try? Hotd0g.remove(desiredIconStateBackupURL.path)
+        log("removed \(records.count - pending.count) WebClip(s), \(pending.count) pending cleanup")
+        try saveRecords(pending)
+        if pending.isEmpty {
+            try? Hotd0g.remove(iconStateBackupURL.path)
+            try? Hotd0g.remove(desiredIconStateBackupURL.path)
+            return
+        }
+        throw IconThemeError.io(
+            LilaCopy.localized(
+                "原布局已恢复，\(pending.count) 个自定义图标文件待清理：\(pendingDetails.joined(separator: "；"))。请刷新 SpringBoard 后长按主屏幕上的自定义图标删除残留，或稍后在本页点「重试清理」。",
+                "The original layout is restored; \(pending.count) custom icon file(s) are pending cleanup: \(pendingDetails.joined(separator: "; ")). Refresh SpringBoard, then long-press the custom icons on the Home Screen to delete the leftovers, or retry cleanup here later."))
     }
 
     // MARK: - IconState.plist Helpers
@@ -533,10 +572,12 @@ final class IconThemeStore {
         }
     }
 
-    private func removeWebClipDirectory(_ dir: String, log: (String) -> Void) throws {
+    private func removeWebClipDirectory(
+        _ dir: String, log: (String) -> Void
+    ) -> (removed: Bool, detail: String) {
         guard fm.fileExists(atPath: dir) else {
             // A prior attempt may have removed this clip before saving the records.
-            return
+            return (true, "already gone")
         }
         // Deletion must go through hotd0g; plain FileManager is
         // EPERM. The old path granted WebClips (a no-op when a
@@ -551,7 +592,7 @@ final class IconThemeStore {
             dir, knownChildren: ["icon.png", "Info.plist"])
         if result.removed && !fm.fileExists(atPath: dir) {
             log("webclip delete: \(result.detail)")
-            return
+            return (true, result.detail)
         }
         log("webclip delete failed (\(result.detail)); renaming aside")
         // Last resort: rename out of the .webclip suffix so
@@ -562,12 +603,10 @@ final class IconThemeStore {
         let aside = Hotd0g.renameAsideAndRemove(dir)
         if aside.renamedTo != nil && !fm.fileExists(atPath: dir) {
             log("webclip \(aside.detail)")
-            return
+            return (true, aside.detail)
         }
-        throw IconThemeError.io(
-            LilaCopy.localized(
-                "自定义图标删除失败（\((dir as NSString).lastPathComponent)）：\(result.detail)；\(aside.detail)。原图标已恢复到主屏幕记录，令牌可能已失效，请重新导入令牌后重试恢复。",
-                "Could not remove \((dir as NSString).lastPathComponent): \(result.detail); \(aside.detail). The original icon is back in the layout; re-import the token and retry restore."))
+        return (false,
+                "自定义图标删除失败（\((dir as NSString).lastPathComponent)）：\(result.detail)；\(aside.detail)")
     }
 
     // MARK: - Friendly App Name Lookup

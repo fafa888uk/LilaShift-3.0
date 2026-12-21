@@ -38,9 +38,18 @@ struct IconThemeTool: View {
                                     .font(.caption.monospaced())
                                     .foregroundStyle(.secondary)
                                     .lineLimit(1)
+                                if rec.pendingCleanup == true {
+                                    Text(LilaCopy.localized(
+                                        "待清理：原图标已恢复，长按主屏幕自定义图标可删除残留",
+                                        "Pending cleanup: original restored; long-press the Home Screen icon to delete the leftover"))
+                                        .font(.caption)
+                                        .foregroundStyle(.orange)
+                                }
                             }
                             Spacer(minLength: 8)
-                            Button(L("Restore"), role: .destructive) {
+                            Button(rec.pendingCleanup == true
+                                   ? LilaCopy.localized("重试清理", "Retry Cleanup")
+                                   : L("Restore"), role: .destructive) {
                                 Task { await model.restore(rec) }
                             }
                             .buttonStyle(.bordered)
