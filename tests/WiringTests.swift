@@ -94,6 +94,33 @@ final class WiringTests: XCTestCase {
         }
     }
 
+    func testDiagnosticEditorAndVisibleRowsShareOneNormalizedOrder() {
+        typealias Section = HomeDiagnosticsSectionID
+        var settings = PersonalizationSettings.defaults
+        settings.homeSectionOrder = ["networkProbe", "gone", "restore", "networkProbe", "restore"]
+        settings.hiddenHomeSections = ["restore", "missing"]
+        let rows = Section.orderedSections(settings)
+        XCTAssertEqual(Array(rows.prefix(2)), [.networkProbe, .restore])
+        XCTAssertEqual(rows.count, Section.allCases.count)
+        XCTAssertEqual(Set(rows), Set(Section.allCases))
+        XCTAssertEqual(Section.orderedVisibleSections(settings), rows.filter { $0 != .restore })
+        if let appended = rows.dropFirst(2).first {
+            guard let moved = Section.movedOrder(settings, moving: appended, by: -1) else {
+                return XCTFail("A newly appended row must be movable")
+            }
+            settings.homeSectionOrder = moved
+            XCTAssertEqual(Array(Section.orderedSections(settings).prefix(3)), [.networkProbe, appended, .restore])
+            XCTAssertEqual(Section.orderedVisibleSections(settings).count, Section.allCases.count - 1)
+        }
+        XCTAssertNil(Section.movedOrder(settings, moving: .networkProbe, by: -1))
+        if let last = rows.last {
+            XCTAssertNil(Section.movedOrder(settings, moving: last, by: 1))
+        }
+        settings.hiddenHomeSections = Set(Section.allCases.map(\.rawValue))
+        XCTAssertTrue(Section.orderedVisibleSections(settings).isEmpty)
+        XCTAssertEqual(Section.orderedSections(settings).count, Section.allCases.count)
+    }
+
     func testHomeDiagnosticsNewSectionsDetailContentConstructs() {
         // Construction is the check: if a view type or its init
         // were wrong, this would not compile. Nothing is rendered.

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// 工具排序 (Tool Sorting, formerly 系统个性化) — read-only SwiftUI display.
+// Preset order and legacy card preferences. Aurora tool order is independent.
 //
 // Shows the user's custom presets (create / edit / delete, checked
 // by the dependency analyzer and the SafePatch simulator) and the
@@ -85,7 +85,7 @@ struct PersonalizationCenterCard: View {
                 HStack(spacing: GlassTokens.rowSpacing) {
                     GlassIconPedestal(systemImage: "paintpalette", tint: .gestaltAccent, size: GlassTokens.iconSize)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(LilaCopy.localized("工具排序", "Tool Sorting"))
+                        Text(LilaToolDirectory.presetPreferencesTitle)
                             .font(.headline)
                             .foregroundStyle(.primary)
                         Text(L("Custom presets, catalog sort and Tools page cards — saved on this device only."))
@@ -274,34 +274,16 @@ struct PersonalizationCenterCard: View {
     /// default order), including hidden ones so a hidden section can
     /// be re-shown. Missing sections are appended in default order.
     private var homeSectionRows: [HomeDiagnosticsSectionID] {
-        if settings.homeSectionOrder.isEmpty {
-            return HomeDiagnosticsSectionID.defaultOrder
-        }
-        let known = settings.homeSectionOrder.compactMap { HomeDiagnosticsSectionID(rawValue: $0) }
-        let missing = HomeDiagnosticsSectionID.defaultOrder.filter { !known.contains($0) }
-        return known + missing
+        HomeDiagnosticsSectionID.orderedSections(settings)
     }
 
-    /// Moves a section one position in the stored order. The stored
-    /// order is created from the default order on first use.
     private func moveHomeSection(_ section: HomeDiagnosticsSectionID, by offset: Int) {
-        var order = settings.homeSectionOrder.isEmpty
-            ? HomeDiagnosticsSectionID.defaultOrder.map(\.rawValue)
-            : settings.homeSectionOrder
-        guard let index = order.firstIndex(of: section.rawValue) else { return }
-        let target = index + offset
-        guard target >= 0 && target < order.count else { return }
-        order.swapAt(index, target)
+        guard let order = HomeDiagnosticsSectionID.movedOrder(settings, moving: section, by: offset) else { return }
         updateSettings { $0.homeSectionOrder = order }
     }
 
     private func canMoveHomeSection(_ section: HomeDiagnosticsSectionID, by offset: Int) -> Bool {
-        let order = settings.homeSectionOrder.isEmpty
-            ? HomeDiagnosticsSectionID.defaultOrder.map(\.rawValue)
-            : settings.homeSectionOrder
-        guard let index = order.firstIndex(of: section.rawValue) else { return false }
-        let target = index + offset
-        return target >= 0 && target < order.count
+        HomeDiagnosticsSectionID.movedOrder(settings, moving: section, by: offset) != nil
     }
 
     /// Applies a settings change in memory, persists it, and keeps

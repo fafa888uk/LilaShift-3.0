@@ -1992,7 +1992,7 @@
   "Structure Invalid": "構造が無効です",
   "Structure Valid": "構造は有効です",
   "Structured Log": "構造化ログ",
-  "Subscribe to AltStore-format sources, browse apps, and one-tap download, sign and install. Before expiry, a newer source version is downloaded and re-signed automatically.": "AltStore形式のソースを購読し、アプリを閲覧して、ワンタップでダウンロード・署名・インストール。期限前にソースの新しいバージョンを自動でダウンロードして再署名します。",
+  "Subscribe to AltStore-format sources, browse apps, and one-tap download, sign and install. Enable auto-update and auto-renewal to check for newer versions before expiry.": "AltStore形式のソースを購読し、アプリを閲覧して、ワンタップでダウンロード・署名・インストール。自動更新と署名の自動更新を有効にすると、期限前に新しいバージョンを確認します。",
   "Subscription address or HTTPS node?": "サブスクリプションアドレスですか、HTTPS ノードですか？",
   "Subtitle": "サブタイトル",
   "Suggested fix": "提案された修正方法",

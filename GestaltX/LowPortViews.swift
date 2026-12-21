@@ -337,6 +337,7 @@ struct DialerSkinView: View {
                         .font(.subheadline).foregroundStyle(.secondary)
                 } else {
                     Toggle(L("Circular buttons"), isOn: $circle)
+                        .accessibilityIdentifier("samae-dialer.circular")
                     Picker(L("Keypad appearance"), selection: $showDarkKeypads) {
                         Text(L("Light")).tag(false)
                         Text(L("Dark")).tag(true)
@@ -373,6 +374,7 @@ struct DialerSkinView: View {
                 Button(L("Refresh")) { load() }
                     .buttonStyle(GlassPrimaryButtonStyle())
                     .disabled(isBusy)
+                    .accessibilityIdentifier("samae-dialer.refresh")
             }
             .padding()
         }

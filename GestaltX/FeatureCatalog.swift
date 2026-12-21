@@ -164,13 +164,57 @@ struct FeatureCatalogItem: Equatable, Sendable, Identifiable {
     let symbol: String
     let categorySortRank: Double
 
+    /// Shared by directory summaries, detail cards and the preference pages.
+    /// Tab placement does not determine whether a tool writes to the device.
+    enum PreferencePage: String, CaseIterable, Sendable {
+        case system = "page.systemAdjust"
+        case camera = "page.funCameraPro"
+        case hud = "page.funMetalHUD"
+        case clock = "page.funClockFreeze"
+
+        var changes: String {
+            switch self {
+            case .system:
+                return LilaCopy.localized("写入状态栏构建号、时钟秒针及壁纸视差等系统偏好。未接入的项目保持禁用。",
+                                          "Writes system preferences for the build number, clock hand and parallax. Unavailable switches remain disabled.")
+            case .camera:
+                return LilaCopy.localized("写入相机偏好（直方图、长焦画中画等）。实际显示取决于机型和系统版本。",
+                                          "Writes Camera preferences such as histogram and telephoto picture-in-picture. Results depend on the device and OS.")
+            case .hud:
+                return LilaCopy.localized("写入 Metal 性能浮层偏好，仅在使用 Metal 的应用中显示。",
+                                          "Writes the performance overlay preference for Metal apps.")
+            case .clock:
+                return LilaCopy.localized("写入时钟图标秒针的全局偏好。",
+                                          "Writes the global Clock icon second-hand preference.")
+            }
+        }
+
+        var requirement: String {
+            LilaCopy.localized("需要 hotd0g 通道。", "Requires the hotd0g access channel.")
+        }
+
+        var recovery: String {
+            LilaCopy.localized("在原页面点「还原原始状态」，恢复已备份的值后重启设备。",
+                               "Use Restore original state on the original page, then reboot the device.")
+        }
+
+        var summary: String {
+            [changes, requirement, LilaCopy.localized(
+                "写入前备份，写入后回读校验，可在本页还原。重启设备生效。",
+                "Backed up before writing, verified by read-back and restorable here. Reboot to apply.")]
+                .joined(separator: " ")
+        }
+    }
+
+    var preferencePage: PreferencePage? { PreferencePage(rawValue: id) }
+
     /// The preset feature id, for preset items; `nil` for pages.
     var presetFeatureID: String? { kind == .preset ? id : nil }
 }
 
 // MARK: - Catalog
 
-/// The unified catalog: 46 preset items + 45 page items = 91.
+/// The unified catalog includes preset items and explicit pages.
 /// Built from `PresetCatalog.all` plus the explicit page table, so
 /// a preset added to the catalog appears here with no extra edit,
 /// and a preset dropped there disappears here (the count test fails
@@ -685,7 +729,7 @@ enum FeatureCatalog {
              destination: .officialTools, symbol: "puzzlepiece.extension.fill"),
         page(id: "page.appSourceStore", category: .advancedTools,
              title: "App Source Store",
-             subtitle: "Subscribe to AltStore-format sources, browse apps, and one-tap download, sign and install. Before expiry, a newer source version is downloaded and re-signed automatically.",
+             subtitle: "Subscribe to AltStore-format sources, browse apps, and one-tap download, sign and install. Enable auto-update and auto-renewal to check for newer versions before expiry.",
              destination: .officialTools, symbol: "storefront.fill"),
         page(id: "page.dvtLocation", category: .advancedTools,
              title: "dvt.catalog.title",
@@ -736,7 +780,7 @@ enum FeatureCatalog {
                 LilaCopy.localized($0, title)
             } ?? text(title),
             englishTitle: title,
-            chineseDescription: chineseSubtitle.map {
+            chineseDescription: FeatureCatalogItem.PreferencePage(rawValue: id)?.summary ?? chineseSubtitle.map {
                 LilaCopy.localized($0, subtitle)
             } ?? text(subtitle),
             riskLevel: nil,

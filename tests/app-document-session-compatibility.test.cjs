@@ -37,20 +37,23 @@ test('Aurora is the only window root and directly observes the one app-owned ses
 test('dashboard snapshots use the Aurora route owner and preserve the advanced suite', () => {
   const host = source('GestaltX/AuroraClassicPageHost.swift');
   const tests = source('tests/DashboardV3SnapshotTests.swift');
-  assert.match(tests, /AuroraHomeView\(snapshotInputs: state\)/);
+  // The closure keeps the same All Tools button visible in the snapshot host.
+  assert.match(tests, /AuroraHomeView\(snapshotInputs: state, selectCategory: \{ _ in \}\)/);
+  assert.match(source('GestaltX/AuroraRootView.swift'), /if category == \.tools \{ navigation\.openAllTools\(\) \}/);
   assert.doesNotMatch(tests, /struct DashboardV3Home|DashboardV3Home \{/);
   assert.match(tests, /NavigationStack \{ AuroraDashboardPage\(destination: section\) \}\s*\.environmentObject\(manager\)/);
   assert.doesNotMatch(tests, /ContentView\.dashboardSnapshot/);
   assert.match(tests, /destination\(\.advanced, try populatedManager\(\)\)/);
   assert.match(host, /case \.advanced:\s*AuroraAdvancedToolsView\(\)/);
   // The advanced suite is preserved, but the category groups are now
-  // filtered by the 工具排序 (Tool Sorting) visibleToolCards switches:
+  // filtered by the Preset Order & Cards visibleToolCards switches:
   // advancedDiagnostics always stays, categories render only when
   // visible, and hiding every category shows an empty state instead
   // of a bare section.
   assert.match(host, /private var visibleGroups: \[ToolGroup\] \{\s*let visible = Set\(PersonalizationCenter\.visibleToolCardIDs\(settings\)\)\s*return ToolGroup\.categories\.filter \{ visible\.contains\(\$0\.rawValue\) \}\s*\}/);
   assert.match(host, /groupRow\(\.advancedDiagnostics\)\s*ForEach\(visibleGroups\) \{ group in\s*groupRow\(group\)\s*\}/);
-  assert.match(host, /if visibleGroups\.isEmpty \{\s*Text\(LilaCopy\.localized\("工具页卡片已全部隐藏，请在工具排序重新开启。",\s*"All Tools cards are hidden\. Re-enable them in Tool Sorting\."\)\)/);
+  assert.match(host, /if visibleGroups\.isEmpty \{\s*Text\(LilaCopy\.localized\("工具页卡片已全部隐藏。请前往「整理工具」→「预设排序与卡片显示」重新开启。",\s*"All tool cards are hidden\. Go to Organize Tools → Preset Order & Cards to show them\."\)\)/);
+  assert.match(host, /if diagnosticsSections\.isEmpty \{\s*Text\(LilaCopy\.localized\("诊断分区已全部隐藏。请前往「整理工具」→「预设排序与卡片显示」重新开启。",\s*"All diagnostics sections are hidden\. Go to Organize Tools → Preset Order & Cards to show them\."\)\)/);
   assert.doesNotMatch(host, /ForEach\(\[ToolGroup\.advancedDiagnostics\] \+ ToolGroup\.categories\)/);
 });
 

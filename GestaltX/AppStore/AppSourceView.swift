@@ -74,9 +74,21 @@ struct AppSourceView: View {
         Section {
             Toggle(LilaCopy.localized("到期前自动更新", "Auto-update before expiry"),
                    isOn: Binding(
-                       get: { center.autoUpdateEnabled },
+                       get: { center.autoUpdateActive(renewalEnabled: signing.automatic) },
                        set: { value in Task { await center.setAutoUpdateEnabled(value) } }))
+                .disabled(center.changingAutoUpdate)
                 .accessibilityIdentifier("appSource.autoUpdateToggle")
+            if center.changingAutoUpdate {
+                ProgressView(LilaCopy.localized("正在确认自动续签…", "Checking auto-renewal…"))
+            } else if center.autoUpdateRequested && !signing.automatic {
+                Text(LilaCopy.localized("自动续签已关闭，应用源自动更新暂未生效。请重新开启或清除已保存的选择。",
+                                        "Auto-renewal is off. Source updates are paused. Enable again or clear your saved choice."))
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("appSource.autoUpdatePaused")
+                Button(LilaCopy.localized("清除已保存的选择", "Clear saved choice")) {
+                    Task { await center.setAutoUpdateEnabled(false) }
+                }
+            }
             if center.links.isEmpty {
                 Text(LilaCopy.localized(
                     "从源里安装应用后，这里会列出每个应用的到期时间和自动更新状态。",

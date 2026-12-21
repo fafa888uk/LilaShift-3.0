@@ -4,6 +4,42 @@ import XCTest
 @testable import GestaltX
 
 final class AppSourceStoreTests: XCTestCase {
+    @MainActor
+    func testFirstLaunchAndFailedEnableStayOffAcrossReopen() async throws {
+        let name = "source-auto-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let center = AppSourceCenter(defaults: defaults)
+        XCTAssertFalse(center.autoUpdateActive(renewalEnabled: true))
+        let enabled = await center.commitAutoUpdate(true) {
+            XCTAssertFalse(center.autoUpdateRequested)
+            XCTAssertTrue(center.changingAutoUpdate)
+            return "not ready"
+        }
+        XCTAssertFalse(enabled)
+        XCTAssertEqual(center.message, "not ready")
+        XCTAssertTrue(center.messageFailed)
+        XCTAssertFalse(center.changingAutoUpdate)
+        XCTAssertFalse(AppSourceCenter(defaults: defaults).autoUpdateRequested)
+    }
+
+    @MainActor
+    func testSavedIntentPausesWithRenewalAndDisablingDoesNotStartRenewal() async throws {
+        let name = "source-auto-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let center = AppSourceCenter(defaults: defaults)
+        let enabled = await center.commitAutoUpdate(true) { nil }
+        XCTAssertTrue(enabled)
+        let reopened = AppSourceCenter(defaults: defaults)
+        XCTAssertTrue(reopened.autoUpdateActive(renewalEnabled: true))
+        XCTAssertFalse(reopened.autoUpdateActive(renewalEnabled: false))
+        XCTAssertTrue(reopened.autoUpdateRequested)
+        let disabled = await reopened.commitAutoUpdate(false) { XCTFail("unexpected renewal"); return nil }
+        XCTAssertFalse(disabled)
+        XCTAssertFalse(AppSourceCenter(defaults: defaults).autoUpdateActive(renewalEnabled: true))
+    }
+
     private func parse(_ json: String) throws -> AppSourceCatalog {
         try AppSourceFormat.parse(Data(json.utf8))
     }
@@ -198,7 +234,8 @@ final class AppSourceStoreTests: XCTestCase {
 
     func testStoreIsRegisteredOnHomeSigningSection() {
         let signing = AuroraHomeCore.sections.first { $0.id == "signing" }
-        XCTAssertEqual(signing?.entryIDs.first, "page.appSourceStore")
+        // AuroraDesignSystemTests owns the whole-section ordering contract.
+        XCTAssertEqual(signing?.entryIDs.filter { $0 == "page.appSourceStore" }.count, 1)
         let feature = LilaFeatureRegistry.feature(id: "page.appSourceStore")
         XCTAssertNotNil(feature)
         XCTAssertEqual(feature?.auroraDestination, .official(.appSourceStore))

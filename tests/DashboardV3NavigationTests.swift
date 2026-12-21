@@ -159,6 +159,62 @@ final class DashboardV3NavigationTests: XCTestCase {
         XCTAssertEqual(navigation.networkRootRequest, 2)
     }
 
+    func testExplicitAllToolsResetsOnlyTheDirectory() {
+        var state = AuroraProductNavigation()
+        let backup = AuroraCatalogRoute(featureID: "page.backups")
+        state.replaceTrail([backup], for: .tools)
+        state.replaceTrail([backup], for: .profile)
+        state.selectCategory(.tools)
+        XCTAssertEqual(state.trail(for: .tools), [backup])
+        XCTAssertEqual(state.toolsRootRequest, 0)
+        state.selectCategory(.home)
+        state.openAllTools()
+        XCTAssertEqual(state.selectedTab, .tools)
+        XCTAssertEqual(state.toolsRootRequest, 1)
+        XCTAssertTrue(state.trail(for: .tools).isEmpty)
+        XCTAssertEqual(state.trail(for: .profile), [backup])
+        XCTAssertEqual(state.networkRootRequest, 0)
+    }
+
+    func testEveryHomeAndToolLinkUsesItsCanonicalStackAndPopsOnce() {
+        for tab in [LilaCategory.home, .tools] {
+            var navigation = AuroraProductNavigation(selectedTab: tab)
+            for feature in LilaFeatureRegistry.all {
+                let route = AuroraCatalogRoute(featureID: feature.id)
+                let canonical = AuroraCatalogRoute(featureID: LilaFeatureRegistry.canonicalID(feature.id))
+                if feature.auroraDestination == .networkHub {
+                    navigation.openExternalNetwork(route)
+                    XCTAssertEqual(navigation.selectedTab, .network)
+                    XCTAssertTrue(navigation.trail(for: .network).isEmpty)
+                    navigation.selectCategory(tab)
+                } else {
+                    navigation.replaceVisibleTrail([route, canonical], for: tab)
+                    XCTAssertEqual(navigation.trail(for: tab), [canonical], feature.id)
+                    XCTAssertEqual(navigation.selectedTab, tab)
+                    navigation.replaceVisibleTrail([], for: tab)
+                }
+                XCTAssertTrue(navigation.trail(for: tab).isEmpty)
+            }
+        }
+    }
+
+    func testOldDirectoryCallbacksCannotReopenOrPopAfterAllToolsReset() {
+        var state = AuroraProductNavigation(selectedTab: .tools)
+        let first = state.toolsRootRequest
+        let route = AuroraCatalogRoute(featureID: "page.personalization")
+        state.replaceVisibleTrail([route], for: .tools, toolsRequest: first)
+        state.selectCategory(.home)
+        state.openAllTools()
+        state.replaceVisibleTrail([route], for: .tools, toolsRequest: first)
+        XCTAssertTrue(state.trail(for: .tools).isEmpty)
+        let current = state.toolsRootRequest
+        state.replaceVisibleTrail([route], for: .tools, toolsRequest: current)
+        state.replaceVisibleTrail([], for: .tools, toolsRequest: first)
+        XCTAssertEqual(state.trail(for: .tools), [route])
+        state.replaceVisibleTrail([], for: .tools, toolsRequest: current)
+        XCTAssertTrue(state.trail(for: .tools).isEmpty)
+    }
+
     func testFiftyTabCyclesPreserveSelectionAndSeparateTheCatalogPaths() {
         var navigation = AuroraProductNavigation()
         let tool = AuroraCatalogRoute(featureID: "page.ipaAudit")

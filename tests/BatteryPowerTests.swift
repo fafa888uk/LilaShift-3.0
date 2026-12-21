@@ -6,6 +6,103 @@ import XCTest
 /// and sampling history that records percent points even when
 /// no cell watts are readable (58000050 history stayed at 0).
 final class BatteryPowerTests: XCTestCase {
+    private let start = Date(timeIntervalSince1970: 1_700_000_000)
+
+    private func log(_ offset: TimeInterval, level: Double? = 42) -> BatteryTelemetrySample {
+        .init(id: UUID(), timestamp: start.addingTimeInterval(offset), levelPercent: level,
+              rawMaxCapacitymAh: nil, nominalCapacitymAh: nil, designCapacitymAh: nil,
+              cycleCount: 23, voltagemV: 4000, amperagemA: 1500, temperatureCelsius: 32,
+              isCharging: true)
+    }
+
+    func testCompleteHIDPairSurvivesPartialAndCompleteRegistrySamples() {
+        var r = BatteryPowerReading()
+        BatteryPowerParser.mergeHIDSensors(["VQ0l": 4, "IQ0B": 1], sampledAt: start, into: &r)
+        for props in [["Amperage": 2000], ["Voltage": 3900, "Amperage": 2000]] {
+            BatteryPowerParser.mergeSmartBattery(props, into: &r)
+            XCTAssertEqual(r.cellPowerWatts, 4)
+            XCTAssertEqual(r.cellSource, "hid")
+            XCTAssertEqual(r.cellVoltageMillivolts, 4000)
+            XCTAssertEqual(r.cellAmperageMilliamps, 1000)
+            XCTAssertEqual(r.cellSampledAt, start)
+        }
+    }
+
+    func testPartialSamplesNeverFormAPairOrStealPowerSource() {
+        var r = BatteryPowerReading()
+        BatteryPowerParser.mergeHIDSensors(["VQ0l": 4, "TG0B": 32], into: &r)
+        BatteryPowerParser.mergeSmartBattery(["Amperage": 2000, "CycleCount": 20], into: &r)
+        BatteryPowerParser.mergeSmartBattery(["Voltage": 4000], into: &r)
+        XCTAssertNil(r.cellPowerWatts)
+        XCTAssertNil(r.cellSource)
+        XCTAssertNil(r.cellVoltageMillivolts)
+        XCTAssertNil(r.cellAmperageMilliamps)
+        BatteryPowerParser.mergeSmartBattery(["Voltage": 3900, "Amperage": -1000], into: &r)
+        BatteryPowerParser.mergeHIDSensors(["VQ0u": 9, "IQ0u": 2], into: &r)
+        XCTAssertEqual(r.cellSource, "registry")
+        XCTAssertEqual(r.cellPowerWatts, -3.9)
+        XCTAssertEqual(r.cellTemperatureCelsius, 32)
+        XCTAssertEqual(r.systemPowerInWatts, 18)
+    }
+
+    func testExpiredLogIsHistoryOnlyAndFutureLogIsIgnored() {
+        let limit = BatteryPowerParser.logFreshness
+        for offset in [-limit - 1, 1] {
+            var r = BatteryPowerReading()
+            BatteryPowerParser.mergePowerlog(log(offset), now: start, into: &r)
+            XCTAssertEqual(r.historicalPower?.watts, offset < 0 ? 6 : nil)
+            XCTAssertNil(r.cellPowerWatts)
+            XCTAssertNil(r.percent)
+            XCTAssertNil(r.cellTemperatureCelsius)
+            XCTAssertNil(r.cycleCount)
+            var history = BatteryPowerHistory()
+            history.append(r, at: start)
+            XCTAssertTrue(history.samples.isEmpty)
+            XCTAssertEqual(ChargingRate.source(reading: r, history: history), .unavailable)
+        }
+    }
+
+    func testFreshLogUsesObservationTimeNotRepeatedPollsOrUUIDs() {
+        var history = BatteryPowerHistory()
+        for (offset, poll) in [(0.0, 5.0), (0.0, 20.0), (30.0, 31.0), (0.0, 35.0)] {
+            let now = start.addingTimeInterval(poll)
+            var r = BatteryPowerReading()
+            BatteryPowerParser.mergePowerlog(log(offset), now: now, into: &r)
+            XCTAssertEqual(r.cellSource, "powerlog")
+            XCTAssertEqual(r.cellPowerWatts, 6)
+            history.append(r, at: now)
+        }
+        XCTAssertEqual(history.samples.map { $0.at }, [start, start.addingTimeInterval(30)])
+        XCTAssertEqual(history.energyWattHours ?? -1, 0.05, accuracy: 0.0001)
+    }
+
+    func testCachedPowerDoesNotSuppressIndependentPercentChanges() {
+        var history = BatteryPowerHistory()
+        for second in [0, 60] {
+            var r = BatteryPowerReading()
+            r.percent = second == 0 ? 38 : 40
+            let now = start.addingTimeInterval(Double(second))
+            BatteryPowerParser.mergePowerlog(log(0), now: now, into: &r)
+            history.append(r, at: now)
+        }
+        XCTAssertEqual(history.samples.compactMap { $0.cellPowerWatts }, [6])
+        XCTAssertNil(history.energyWattHours)
+        XCTAssertEqual(ChargingRate.percentPerHour(history: history), 120)
+    }
+
+    func testLivePairWinsOverLogAndRegistryCacheIsNotDoubleCounted() {
+        var history = BatteryPowerHistory()
+        var r = BatteryPowerReading()
+        BatteryPowerParser.mergeSmartBattery(["Voltage": 4000, "Amperage": 500],
+                                             sampledAt: start, into: &r)
+        BatteryPowerParser.mergePowerlog(log(-5, level: nil), now: start, into: &r)
+        history.append(r, at: start)
+        history.append(r, at: start.addingTimeInterval(1))
+        XCTAssertEqual(r.cellSource, "registry")
+        XCTAssertEqual(history.samples.count, 1)
+        XCTAssertEqual(history.averageWatts, 2)
+    }
+
     func testSmartBatteryParseComputesCellWatts() {
         var reading = BatteryPowerReading()
         let dict: [String: Any] = [

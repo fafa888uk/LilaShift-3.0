@@ -138,7 +138,7 @@ final class AppSourceCenter: ObservableObject {
     private static let autoUpdateKey = "aurora.appSource.autoUpdate.v1"
 
     private let reader = AppSourceReader()
-    private let defaults = UserDefaults.standard
+    private let defaults: UserDefaults
 
     @Published private(set) var subscriptions: [AppSourceSubscription] = []
     @Published private(set) var catalogs: [String: AppSourceCatalog] = [:]
@@ -150,7 +150,16 @@ final class AppSourceCenter: ObservableObject {
     @Published private(set) var busyAppID: String?
     @Published private(set) var message = ""
     @Published private(set) var messageFailed = false
-    @Published private(set) var autoUpdateEnabled: Bool
+    @Published private(set) var autoUpdateRequested: Bool
+    @Published private(set) var changingAutoUpdate = false
+
+    func autoUpdateActive(renewalEnabled: Bool) -> Bool {
+        autoUpdateRequested && renewalEnabled
+    }
+
+    private var autoUpdateEnabled: Bool {
+        autoUpdateActive(renewalEnabled: SigningCenter.shared.automatic)
+    }
     /// Set when an install is staged but the saved certificate
     /// can only sign a renamed identifier; the view asks the
     /// user to confirm one candidate, nothing renames silently.
@@ -167,8 +176,9 @@ final class AppSourceCenter: ObservableObject {
 
     private var autoUpdateRunning = false
 
-    private init() {
-        autoUpdateEnabled = defaults.object(forKey: Self.autoUpdateKey) as? Bool ?? true
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        autoUpdateRequested = defaults.bool(forKey: Self.autoUpdateKey)
         if let data = defaults.data(forKey: Self.subscriptionsKey),
            let decoded = try? JSONDecoder().decode([AppSourceSubscription].self, from: data) {
             subscriptions = decoded
@@ -354,46 +364,61 @@ final class AppSourceCenter: ObservableObject {
                     channel: .stable)
             } catch {
                 trackingNote = LilaCopy.localized(
-                    "（更新追踪未登记：源地址不符合追踪规则，到期自动更新仍有效。）",
-                    " (Update tracking not registered: the source URL does not meet its rules; expiry auto-update still works.)")
+                    "（更新追踪未登记：源地址不符合追踪规则。）",
+                    " (Update tracking not registered: the source URL does not meet its rules.)")
             }
         } else {
             trackingNote = LilaCopy.localized(
-                "（已改包名安装，更新追踪按原包名匹配不到，到期自动更新仍有效。）",
-                " (Installed under a renamed ID, so update tracking cannot match it; expiry auto-update still works.)")
+                "（已改包名安装，更新追踪按原包名匹配不到。）",
+                " (Installed under a renamed ID, so update tracking cannot match it.)")
         }
         record(LilaCopy.localized(
-            "\(app.name) \(version.version) 已签名安装。到期前会自动检查源里新版本并重签更新。\(trackingNote)",
-            "\(app.name) \(version.version) signed and installed. Before expiry it auto-checks the source and re-signs the newer version.\(trackingNote)"))
+            "\(app.name) \(version.version) 已签名安装。到期前的更新取决于自动更新和续签设置。\(trackingNote)",
+            "\(app.name) \(version.version) signed and installed. Updates before expiry depend on your update and renewal settings.\(trackingNote)"))
         return true
     }
 
     // MARK: Auto-update
 
     func setAutoUpdateEnabled(_ enabled: Bool) async {
-        autoUpdateEnabled = enabled
-        defaults.set(enabled, forKey: Self.autoUpdateKey)
-        guard enabled else {
-            record(LilaCopy.localized(
-                "应用源自动更新已关闭。已装应用仍按签名页的自动续签设置续签旧版本。",
-                "App-source auto-update is off. Installed apps still renew the old version per the Signing page."))
-            return
+        let active = await commitAutoUpdate(enabled) {
+            let signing = SigningCenter.shared
+            if !signing.automatic { await signing.setAutomatic(true) }
+            guard signing.automatic else {
+                return signing.message.isEmpty
+                    ? LilaCopy.localized("请先在签名页开启自动续签。", "Enable auto-renewal on the Signing page first.")
+                    : signing.message
+            }
+            return nil
         }
-        // The loop rides on SigningCenter's renewal scheduling,
-        // so turning this on also turns auto-renewal on; its
-        // blocker check names anything missing instead of
-        // enabling a switch that can only fail.
-        if !SigningCenter.shared.automatic {
-            await SigningCenter.shared.setAutomatic(true)
-        }
-        if SigningCenter.shared.automatic {
-            record(LilaCopy.localized(
-                "应用源自动更新已开启：签名到期前 2 天起检查源，有新版就下载重签安装，没有新版就续签当前版本。",
-                "App-source auto-update is on: from 2 days before expiry it checks the source, installs a newer version if present, otherwise renews the current one."))
-            await autoUpdateDue()
+        if active { await autoUpdateDue() }
+    }
+
+    /// Nil means renewal was confirmed. A failed request is never saved as
+    /// enabled. The dependency is injected for isolated preference tests.
+    func commitAutoUpdate(_ enabled: Bool, ensureRenewal: () async -> String?) async -> Bool {
+        guard !changingAutoUpdate else { return false }
+        changingAutoUpdate = true
+        defer { changingAutoUpdate = false }
+        let failure: String?
+        if enabled {
+            failure = await ensureRenewal()
         } else {
-            record(SigningCenter.shared.message, failed: true)
+            failure = nil
         }
+        let active = enabled && failure == nil
+        autoUpdateRequested = active
+        defaults.set(active, forKey: Self.autoUpdateKey)
+        if let failure {
+            record(failure, failed: true)
+        } else if active {
+            record(LilaCopy.localized("应用源自动更新已开启，到期前 2 天起检查新版本。",
+                                      "App-source auto-update is on. Checks start two days before expiry."))
+        } else {
+            record(LilaCopy.localized("应用源自动更新已关闭，签名页的自动续签设置保持不变。",
+                                      "App-source auto-update is off. Signing auto-renewal is unchanged."))
+        }
+        return active
     }
 
     func setLinkAutoUpdate(_ link: AppSourceInstalledLink, enabled: Bool) {
@@ -420,7 +445,7 @@ final class AppSourceCenter: ObservableObject {
               busyAppID == nil, !SigningCenter.shared.busy else { return }
         autoUpdateRunning = true
         defer { autoUpdateRunning = false }
-        guard await SigningCenter.shared.readOverview() == nil else { return }
+        guard await SigningCenter.shared.readOverview() == nil, autoUpdateEnabled else { return }
         let records = Dictionary(
             uniqueKeysWithValues: SigningCenter.shared.overview.signedApps.map {
                 ($0.bundleID, $0)
@@ -433,7 +458,9 @@ final class AppSourceCenter: ObservableObject {
             persist()
         }
         for link in links.values.sorted(by: { $0.appName < $1.appName }) {
-            guard let record = records[link.installedBundleID] else { continue }
+            guard autoUpdateEnabled else { return }
+            guard let record = records[link.installedBundleID],
+                  links[link.installedBundleID] == link else { continue }
             let firstPass = AppSourceUpdatePlanner.action(
                 link: link, expiry: record.expiry,
                 autoRenewActive: record.autoRenewActive,
@@ -454,7 +481,11 @@ final class AppSourceCenter: ObservableObject {
                 link: link, expiry: record.expiry,
                 autoRenewActive: record.autoRenewActive,
                 available: available, sourceChecked: true, now: now)
-            guard case .update(let version) = action, let app else { continue }
+            // The user may disable renewal, remove the link or pause this
+            // app while the source lookup is suspended.
+            guard autoUpdateEnabled else { return }
+            guard links[link.installedBundleID] == link,
+                  case .update(let version) = action, let app else { continue }
             let ok = await install(
                 app: app, version: version, from: link.sourceURL, automatic: true)
             if !ok, var stored = links[link.installedBundleID] {

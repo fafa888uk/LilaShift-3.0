@@ -107,7 +107,7 @@ final class AppGlassBatchTests: XCTestCase {
     }
 }
 
-final class BatteryPowerTests: XCTestCase {
+final class BatteryAdapterAndHistoryTests: XCTestCase {
     func testParserAdapterAndProfiles() {
         let adapter: [String: Any] = [
             "Name": "USB-C Power Adapter", "Manufacturer": "Apple",

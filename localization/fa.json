@@ -1992,7 +1992,7 @@
   "Structure Invalid": "ساختار نامعتبر است",
   "Structure Valid": "ساختار معتبر است",
   "Structured Log": "گزارش ساخت یافته",
-  "Subscribe to AltStore-format sources, browse apps, and one-tap download, sign and install. Before expiry, a newer source version is downloaded and re-signed automatically.": "در منابع با قالب AltStore مشترک شوید، برنامه‌ها را ببینید و با یک ضربه دانلود، امضا و نصب کنید. پیش از انقضا، نسخه جدیدتر منبع به‌طور خودکار دانلود و دوباره امضا می‌شود.",
+  "Subscribe to AltStore-format sources, browse apps, and one-tap download, sign and install. Enable auto-update and auto-renewal to check for newer versions before expiry.": "در منابع با قالب AltStore مشترک شوید، برنامه‌ها را ببینید و با یک ضربه دانلود، امضا و نصب کنید. برای بررسی نسخه‌های جدید پیش از انقضا، به‌روزرسانی و تمدید خودکار را فعال کنید.",
   "Subscription address or HTTPS node?": "نشانی اشتراک یا گره HTTPS؟",
   "Subtitle": "زیرعنوان",
   "Suggested fix": "راه‌حل پیشنهادی",

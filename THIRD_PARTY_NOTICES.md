@@ -554,7 +554,8 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
 ## Facet transplant (5.7 development)
 
 - **Facet v0.2.3** (bundled code, GPL-3.0) — Copyright (C) 2026 huami.
-  Source: Facet v0.2.3 release tree. License: GNU GPL v3; full text:
+  Source: https://github.com/huami1314/Facet/releases/tag/v0.2.3
+  License: GNU GPL v3; full text:
   GestaltX/Licenses/GestaltX-GPL-3.0.txt (identical to LICENSE).
   Transplanted into GestaltX/Facet/: Access/Hotd0gShim.{h,m},
   Access/StatusBar.{h,m}, Core/Hotd0g.swift, Core/PlistStore.swift,
@@ -692,7 +693,7 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   alpha, 30 fps changing content) after the legacy scheme
   failed on device. No source code was read or copied.
 
-- Nugget (leminlimez, GPL-3.0): thermalmonitord disabled.plist
+- Nugget (leminlimez, AGPL-3.0): thermalmonitord disabled.plist
   key and MobileAsset tvOS-seed OTA-block keys cross-checked
   2026-12-20; GestaltX/SystemTweaksView.swift is an independent
   implementation, no code copied.
@@ -715,7 +716,11 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   the 0xFFFF placeholder entry, and that adapter voltage x
   current is a negotiated ceiling, not live power. No MiniWatts
   code is copied; GestaltX/BatteryPowerDiagnostics.swift and
-  BatteryPowerView.swift are LilaShift's own. HID sensor arrays,
+  BatteryPowerView.swift are LilaShift's own. Since build 58000053
+  the reader also samples selected HID PMU and charger sensors for
+  cell and input power and temperature, following the approach
+  credited to ChargeSpeed (https://github.com/gregsramblings/ios-charging-monitor,
+  MIT) and MiniWatts (Apache-2.0). The full upstream sensor array,
   widgets and Live Activities are not included.
 
 - **AirBeepSwap** (research reference, GPL-3.0) — by FlechazoPh.

@@ -51,7 +51,17 @@ test('foreground inbox scans and cancellations never own tab selection', () => {
   assert.deepEqual(confirmed.map(match => match[1]).sort(), ['importOffer', 'wallpaperOffer']);
   assert.equal((intake.match(/\bselectHome\(\)/g) ?? []).length, confirmed.length);
   assert.match(intake, /case \.protectedNetwork:\s*selectNetwork\(\)/);
-  assert.match(swift('AuroraRootView.swift'), /set: \{ navigation\.replaceVisibleTrail\(\$0, for: tab\) \}/);
+  assert.match(swift('AuroraRootView.swift'), /set: \{ navigation\.replaceVisibleTrail\(\$0, for: tab, toolsRequest: request\) \}/);
+});
+
+test('All Tools resets only the directory and discards late callbacks from its old stack', () => {
+  const root = swift('AuroraRootView.swift');
+  const navigation = swift('AuroraProductNavigation.swift');
+  assert.match(root, /if category == \.tools \{ navigation\.openAllTools\(\) \}/);
+  assert.match(root, /\.id\(navigation\.toolsRootRequest\)/);
+  assert.match(root, /let request = navigation\.toolsRootRequest\s*let path = Binding\(/);
+  assert.match(navigation, /func openAllTools\(\) \{\s*trails\[\.tools\] = \[\]\s*toolsRootRequest &\+= 1\s*selectedTab = \.tools\s*\}/);
+  assert.match(navigation, /guard selectedTab == tab else \{ return \}\s*if tab == \.tools, let toolsRequest, toolsRequest != toolsRootRequest \{ return \}\s*replaceTrail\(trail, for: tab\)/);
 });
 
 test('all historical route IDs are mapped and aliases are not additional canonical routes', () => {

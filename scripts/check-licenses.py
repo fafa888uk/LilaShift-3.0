@@ -213,6 +213,69 @@ def check_notices_carry_sources():
     ok(f"notices name all {len(PROJECTS)} projects with their source URLs")
 
 
+def attribution_issues(notices, tweaks):
+    """Check reviewed labels separately from simple file synchronization."""
+    labels = re.findall(r"\bNugget \(leminlimez, ([^);]+)", notices + "\n" + tweaks)
+    if (len(labels) < 2 or set(labels) != {"AGPL-3.0"}
+            or "leminlimez/Nugget (AGPL-3.0)" not in notices
+            or "GoldenNugget by GoldensHQ, AGPL-3.0" not in notices):
+        yield "Inconsistent Nugget attribution in notices or SystemTweaksView"
+    if "https://github.com/huami1314/Facet/releases/tag/v0.2.3" not in notices:
+        yield "Missing Facet v0.2.3 source"
+    if ("https://github.com/gregsramblings/ios-charging-monitor" not in notices
+            or "selected HID PMU" not in notices):
+        yield "Missing selected battery sensor attribution"
+
+
+def license_rows(directory):
+    """Generate the navigation list, not a separate project-details screen."""
+    names = {p.stem for p in directory.glob("*.txt") if p.is_file()}
+    if not {"ThirdPartyNotices", "GestaltX-GPL-3.0"} <= names:
+        raise ValueError("Missing notices or project license")
+    ordered = ["ThirdPartyNotices", "GestaltX-GPL-3.0"]
+    ordered += sorted(names.difference(ordered), key=str.casefold)
+    rows = []
+    for name in ordered:
+        if not re.fullmatch(r"[A-Za-z0-9.+_-]+", name):
+            raise ValueError(f"Unexpected license filename: {name}")
+        if name == "ThirdPartyNotices":
+            title = 'L("Third-Party Notices")'
+        elif name == "GestaltX-GPL-3.0":
+            title = '"GNU GPL v3"'
+        else:
+            label = re.sub(r"-(AGPL-3\.0|GPL-3\.0(?:-or-later)?|MIT|Apache-2\.0)$",
+                           r" · \1", name)
+            title = f'"{label}"'
+        rows.append(f'                licenseRow({title}, file: "{name}")\n')
+    return "".join(rows)
+
+
+def with_license_rows(text):
+    begin = "                // BEGIN bundled license rows\n"
+    end = "                // END bundled license rows\n"
+    if text.count(begin) != 1 or text.count(end) != 1:
+        raise ValueError("Expected one bundled license list in AboutView")
+    prefix, rest = text.split(begin)
+    _, suffix = rest.split(end)
+    return prefix + begin + license_rows(LICENSES_DIR) + end + suffix
+
+
+def check_reviewed_attribution():
+    try:
+        notices = NOTICES.read_text(encoding="utf-8")
+        tweaks = (ROOT / "GestaltX/SystemTweaksView.swift").read_text(encoding="utf-8")
+        issues = list(attribution_issues(notices, tweaks))
+        for issue in issues:
+            fail(issue)
+        text = ABOUT_VIEW.read_text(encoding="utf-8")
+        if text != with_license_rows(text):
+            fail("License list is stale; run scripts/check-licenses.py --sync-license-rows")
+        elif not issues:
+            ok("Reviewed attribution and all bundled license links match")
+    except (OSError, ValueError) as error:
+        fail(str(error))
+
+
 def check_about_view():
     if not ABOUT_VIEW.is_file():
         fail("GestaltX/AboutView.swift is missing")
@@ -394,6 +457,7 @@ def main():
     check_notices_in_sync()
     check_bundled_license_texts()
     check_notices_carry_sources()
+    check_reviewed_attribution()
     check_about_view()
     check_reference_docs()
     check_respring_removed()
@@ -412,4 +476,7 @@ def main():
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--sync-license-rows"]:
+        rendered = with_license_rows(ABOUT_VIEW.read_text(encoding="utf-8"))
+        ABOUT_VIEW.write_bytes(rendered.encode("utf-8"))
     sys.exit(main())

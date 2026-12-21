@@ -511,23 +511,36 @@ enum FunSwitches {
     /// Writes one switch (plus companions), then reads back and
     /// verifies. PlistStore snapshots originals before writing,
     /// so `restore` can put the exact pre-edit state back.
-    static func set(_ item: FunSwitch, on: Bool) throws {
+    static func set(_ item: FunSwitch, on: Bool, owner: PreferenceBackup.Owner = .switches) throws -> Bool {
         var changes: [String: Any?] = [:]
         changes.updateValue(on ? true : nil, forKey: item.key)
         for extra in item.companionKeys { changes.updateValue(on ? true : nil, forKey: extra) }
-        try PlistStore.shared.write(item.domain, changes: changes, log: { _ in })
-        guard isOn(item) == on else {
-            throw FunToolsError.zh("写入后回读不一致，未确认生效。请重启后再看，或用还原恢复。",
-                                   "Read-back did not match the write; not confirmed. Reboot and check, or restore.")
+        return try confirmedValue(item, on: on) {
+            try PlistStore.shared.write(item.domain, changes: changes, owner: owner, log: { _ in })
+            return try PlistStore.shared.verifiedDictionary(for: item.domain)
         }
     }
 
-    static func hasBackup(_ domain: PlistDomain) -> Bool {
-        PlistStore.shared.hasBackup(domain)
+    /// Publish only a verified value. A failed read cannot confirm an "off".
+    static func confirmedValue(_ item: FunSwitch, on: Bool,
+                               commit: () throws -> [String: Any]) throws -> Bool {
+        let saved = try commit()
+        guard ([item.key] + item.companionKeys).allSatisfy({ key in
+            on ? (saved[key] as? Bool) == true : saved[key] == nil
+        }) else {
+            throw FunToolsError.zh("写入后回读不一致，未确认生效。请重启后再看，或用还原恢复。",
+                                   "Read-back did not match the write; not confirmed. Reboot and check, or restore.")
+        }
+        return on
     }
 
-    static func restore(_ domain: PlistDomain) throws {
-        let did = try PlistStore.shared.restore(domain, log: { _ in })
+    static func keys(for items: [FunSwitch], in domain: PlistDomain) -> Set<String> {
+        Set(items.filter { $0.domain == domain }.flatMap { [$0.key] + $0.companionKeys })
+    }
+
+    static func restore(_ domain: PlistDomain, items: [FunSwitch]) throws {
+        let did = try PlistStore.shared.restore(domain, keys: keys(for: items, in: domain),
+                                                owner: .switches, log: { _ in })
         guard did else {
             throw FunToolsError.zh("没有可还原的原始状态备份。",
                                    "No original-state backup to restore.")

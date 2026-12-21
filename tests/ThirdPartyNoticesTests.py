@@ -1,4 +1,5 @@
 import re
+import runpy
 import unittest
 from pathlib import Path
 
@@ -138,6 +139,25 @@ class ThirdPartyNoticesTests(unittest.TestCase):
         for name in REQUIRED_CREDIT_NAMES:
             with self.subTest(project=name):
                 self.assertIn(name, text)
+
+    def test_reviewed_attribution_detects_conflicts_even_when_copies_match(self):
+        module = runpy.run_path(str(ROOT / "scripts/check-licenses.py"))
+        issues = module["attribution_issues"]
+        text = NOTICES.read_text(encoding="utf-8")
+        tweaks = (ROOT / "GestaltX/SystemTweaksView.swift").read_text(encoding="utf-8")
+        self.assertEqual(list(issues(text, tweaks)), [])
+        self.assertTrue(list(issues(text.replace("AGPL-3.0", "GPL-3.0"), tweaks)))
+        self.assertTrue(list(issues(text, tweaks.replace("AGPL-3.0", "GPL-3.0"))))
+        self.assertTrue(list(issues(text.replace("Facet/releases/tag/v0.2.3", "Facet"), tweaks)))
+        self.assertTrue(list(issues(text.replace("selected HID PMU", "HID"), tweaks)))
+
+    def test_license_navigation_covers_every_text_once(self):
+        module = runpy.run_path(str(ROOT / "scripts/check-licenses.py"))
+        text = ABOUT_VIEW.read_text(encoding="utf-8")
+        self.assertEqual(module["with_license_rows"](text), text)
+        files = re.findall(r'licenseRow\([^\n]+file: "([^"]+)"', text)
+        self.assertCountEqual(files, [p.stem for p in LICENSES_DIR.glob("*.txt")])
+        self.assertEqual(files[0], "ThirdPartyNotices")
 
     def test_about_license_files_exist_in_bundle(self):
         text = ABOUT_VIEW.read_text(encoding="utf-8")

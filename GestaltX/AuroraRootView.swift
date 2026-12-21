@@ -165,13 +165,17 @@ struct AuroraProductTabs: View {
         // re-create selection, badges and accessibility.
         TabView(selection: $navigation.selectedTab) {
             stack(tab: .home) {
-                AuroraHomeView(snapshotInputs: homeInputs, selectCategory: { navigation.selectCategory($0) })
+                AuroraHomeView(snapshotInputs: homeInputs, selectCategory: { category in
+                    if category == .tools { navigation.openAllTools() }
+                    else { navigation.selectCategory(category) }
+                })
                     .accessibilityIdentifier("aurora-screen-home")
             }
             .tabItem { Label(LilaCategory.home.title, systemImage: LilaCategory.home.systemImage) }
             .tag(LilaCategory.home)
 
             stack(tab: .tools) { AuroraToolsView().accessibilityIdentifier("aurora-screen-tools") }
+                .id(navigation.toolsRootRequest)
             .tabItem { Label(LilaCategory.tools.title, systemImage: LilaCategory.tools.systemImage) }
             .tag(LilaCategory.tools)
 
@@ -202,9 +206,10 @@ struct AuroraProductTabs: View {
     }
 
     private func stack<Content: View>(tab: LilaCategory, @ViewBuilder content: () -> Content) -> some View {
+        let request = navigation.toolsRootRequest
         let path = Binding(
             get: { navigation.trail(for: tab) },
-            set: { navigation.replaceVisibleTrail($0, for: tab) }
+            set: { navigation.replaceVisibleTrail($0, for: tab, toolsRequest: request) }
         )
         return NavigationStack(path: path) {
             content()
@@ -576,11 +581,6 @@ struct AuroraSettingsView: View {
                 } label: {
                     Label(AL("Customize Quick Actions"), systemImage: "square.grid.2x2")
                 }
-                NavigationLink {
-                    AuroraToolsCustomization()
-                } label: {
-                    Label(LilaCopy.localized("整理工具", "Organize Tools"), systemImage: "slider.horizontal.3")
-                }
                 if let feature = LilaFeatureRegistry.feature(id: "page.personalization") {
                     AuroraFeatureLink(feature: feature) {
                         Label(feature.displayName, systemImage: feature.systemImage)
@@ -604,6 +604,7 @@ struct AuroraSettingsView: View {
 struct AuroraHomeCustomization: View {
     @AppStorage(LilaUsageStore.gridKey) private var enabled = LilaUsageStore.defaultGridEnabled
     @AppStorage(LilaUsageStore.shortcutsKey) private var raw = LilaUsageStore.recommended
+    @AppStorage(LilaUsageStore.toolsOrderKey) private var toolOrder = ""
     @AppStorage(LilaUsageStore.recentKey) private var recent = ""
     @State private var query = ""
     @State private var confirmingClear = false
@@ -613,7 +614,7 @@ struct AuroraHomeCustomization: View {
     private var ids: [String] { chosen.map(\.id) }
     private var available: [LilaFeature] {
         let selected = Set(ids)
-        return LilaFeatureRegistry.search(query).filter {
+        return LilaToolDirectory.search(query, order: toolOrder).filter {
             !selected.contains($0.id) && $0.status != .inDevelopment
                 && $0.auroraDestination != nil
                 && !AuroraHomeCore.commonIDs.contains($0.id)

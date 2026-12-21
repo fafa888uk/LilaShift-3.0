@@ -281,17 +281,36 @@ struct OpenSourceLegalView: View {
                     .padding(.vertical, 4)
             }
             Section {
+                // BEGIN bundled license rows
                 licenseRow(L("Third-Party Notices"), file: "ThirdPartyNotices")
                 licenseRow("GNU GPL v3", file: "GestaltX-GPL-3.0")
-                licenseRow("Erosion · GPL v3", file: "Erosion-GPL-3.0")
-                licenseRow("Gester · MIT", file: "Gester-MIT")
-                licenseRow("ZIPFoundation · MIT", file: "ZIPFoundation-MIT")
-                licenseRow("Primer Octicons · MIT", file: "Primer-Octicons-MIT")
                 licenseRow("AirCard · MIT", file: "AirCard-MIT")
+                licenseRow("AppleLens · MIT", file: "AppleLens-MIT")
+                licenseRow("Camlo · GPL-3.0", file: "Camlo-GPL-3.0")
+                licenseRow("DeviceKit · MIT", file: "DeviceKit-MIT")
+                licenseRow("Erosion · GPL-3.0", file: "Erosion-GPL-3.0")
+                licenseRow("GeoPort · GPL-3.0", file: "GeoPort-GPL-3.0")
+                licenseRow("Gester · MIT", file: "Gester-MIT")
+                licenseRow("idevice · MIT", file: "idevice-MIT")
+                licenseRow("ip-tools · MIT", file: "ip-tools-MIT")
+                licenseRow("LibYAML · MIT", file: "LibYAML-MIT")
+                licenseRow("MiniWatts · Apache-2.0", file: "MiniWatts-Apache-2.0")
+                licenseRow("OpenSSL · Apache-2.0", file: "OpenSSL-Apache-2.0")
+                licenseRow("Primer-Octicons · MIT", file: "Primer-Octicons-MIT")
+                licenseRow("pymobiledevice3 · GPL-3.0", file: "pymobiledevice3-GPL-3.0")
+                licenseRow("Reloc · AGPL-3.0", file: "Reloc-AGPL-3.0")
+                licenseRow("Signer · MIT", file: "Signer-MIT")
+                licenseRow("sing-box · GPL-3.0-or-later", file: "sing-box-GPL-3.0-or-later")
+                licenseRow("WQGuard · MIT", file: "WQGuard-MIT")
+                licenseRow("Yams · MIT", file: "Yams-MIT")
+                licenseRow("ZIPFoundation · MIT", file: "ZIPFoundation-MIT")
+                licenseRow("ZSign · MIT", file: "ZSign-MIT")
+                // END bundled license rows
             } header: {
                 Text(L("Third-Party Licenses"))
             } footer: {
-                Text(L("License texts shown here are bundled with the app. Research references and development tools are MIT- or GPL-licensed at their upstream repositories; their texts are not bundled because their code is not shipped in the app."))
+                Text(LilaCopy.localized("以上文本随应用提供。各项目的引用方式与来源见第三方声明。",
+                                        "These texts are bundled with the app. See Third-Party Notices for usage and sources."))
                     .font(.footnote)
             }
             Section(L("Full Source Code")) {
@@ -385,7 +404,8 @@ struct LicenseTextView: View {
     /// are rejoined on whitespace. Returns a fallback paragraph when
     /// the file cannot be loaded.
     nonisolated static func loadParagraphs(name: String) -> [String] {
-        guard let url = LilaResources.bundle.url(forResource: name, withExtension: "txt"),
+        guard let url = LilaResources.bundle.url(forResource: name, withExtension: "txt")
+                ?? LilaResources.bundle.url(forResource: name, withExtension: "txt", subdirectory: "Licenses"),
               let text = try? String(contentsOf: url, encoding: .utf8) else { return [L("License text could not be loaded.")] }
         return text.components(separatedBy: "\n\n").map { paragraph in
             paragraph.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")

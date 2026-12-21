@@ -25,6 +25,20 @@ let package = Package(name: "PortableUI", targets: [
             block(APP / "NetworkHub/NetworkHubProtectionView.swift", "struct NetworkHubEntry:"))
     (sources / "Rules.swift").write_text("import Foundation\n" + core, encoding="utf-8")
     (sources / "Input.swift").write_bytes((APP / "Signing/SigningFormInput.swift").read_bytes())
+    # Exercise snapshot preservation and ownership without UIKit or device access.
+    (sources / "PreferenceBackup.swift").write_bytes(
+        (APP / "Facet/Core/PreferenceBackup.swift").read_bytes())
+    (tests / "PreferenceBackupTests.swift").write_bytes(
+        (ROOT / "tests/PreferenceBackupTests.swift").read_bytes())
+    # Only stage the pure parser and history, never the device readers.
+    diagnostics = (APP / "BatteryPowerDiagnostics.swift").read_text(encoding="utf-8")
+    parser = diagnostics[diagnostics.index("struct AdapterPDProfile:"):
+                         diagnostics.index("/// Runtime dlsym reader")]
+    history = diagnostics[diagnostics.index("struct BatteryPowerHistory:"):]
+    (sources / "Battery.swift").write_text(
+        "import Foundation\n" + block(APP / "PowerTelemetry.swift", "struct BatteryTelemetrySample:")
+        + "\n" + parser + history, encoding="utf-8")
+    (tests / "BatteryPowerTests.swift").write_bytes((ROOT / "tests/BatteryPowerTests.swift").read_bytes())
     selected = ["LanguagePreferenceTests", "NetworkHubEntryTests", "ImportFormTests"]
     (tests / "PortableTests.swift").write_text("import Foundation\nimport XCTest\n@testable import GestaltX\n" +
         "\n".join(block(BASE / "PresentationTests.swift", "final class " + name + ":") for name in selected),

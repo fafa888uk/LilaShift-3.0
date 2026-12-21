@@ -1992,7 +1992,7 @@
   "Structure Invalid": "Структура недопустима",
   "Structure Valid": "Структура допустима",
   "Structured Log": "Структурированный журнал",
-  "Subscribe to AltStore-format sources, browse apps, and one-tap download, sign and install. Before expiry, a newer source version is downloaded and re-signed automatically.": "Подписывайтесь на источники в формате AltStore, просматривайте приложения и устанавливайте в одно касание: загрузка, подпись и установка. Перед истечением срока новая версия из источника загружается и переподписывается автоматически.",
+  "Subscribe to AltStore-format sources, browse apps, and one-tap download, sign and install. Enable auto-update and auto-renewal to check for newer versions before expiry.": "Подписывайтесь на источники в формате AltStore, просматривайте приложения и устанавливайте в одно касание: загрузка, подпись и установка. Включите автообновление и автопродление, чтобы проверять наличие новых версий до истечения срока действия.",
   "Subscription address or HTTPS node?": "Адрес подписки или узел HTTPS?",
   "Subtitle": "Подзаголовок",
   "Suggested fix": "Предлагаемое исправление",

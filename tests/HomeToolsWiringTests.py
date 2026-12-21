@@ -1,4 +1,5 @@
 import pathlib
+import re
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -6,6 +7,95 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 def read(relative):
     return (ROOT / relative).read_text(encoding="utf-8")
+
+
+# Renderer contracts, not another source of menu order. Distinguish pages
+# that use a shared host (e.g. the three modes of W7AppleLensCard).
+LEAVES = {
+    "diagnostic": {
+        "deviceDiagnostics": "DeviceDiagnosticsCard", "structuredLog": "StructuredLogView",
+        "networkProbe": "NetworkProbeCard", "reportLens": "W7AppleLensCard(tool: .report)",
+        "faultTranslator": "W7AppleLensCard(tool: .translator)", "egressProbe": "W7AppleLensCard(tool: .probe)",
+        "lilaIntelligence": "LilaIntelligenceCard", "healthScore": "SystemHealthScoreCard",
+        "dependencyAnalyzer": "DependencyAnalyzerCard", "faultDiagnosis": "SmartFaultDiagnosisCard",
+        "diagnosticsExpansion": "DiagnosticsExpansionCard",
+    },
+    "document": {
+        "backups": "BackupsView", "fileBrowser": "W6FileBrowserHomeView",
+        "launchArtwork": "AuroraLaunchArtworkPage", "safePatch": "SafePatchCard",
+        "deviceFingerprint": "DeviceFingerprintCard", "acceptance": "PostModificationAcceptanceCard",
+        "restoreIntelligence": "RestoreIntelligenceCard", "modifiedValues": "ModifiedValuesCard",
+        "personalization": "AuroraToolsCustomization",
+    },
+    "official": {
+        "brightnessWrite": "BrightnessWriteView", "intelligenceReport": "W7IntelligenceReportView",
+        "resourceMonitor": "W8ResourceMonitorView", "liveCharts": "W8LiveChartsView",
+        "networkCheck": "NetworkCheckView", "plistWorkspace": "LocalPlistWorkspaceView",
+        "sessionLog": "UnifiedOperationLogView", "passcodeTheme": "W10PasscodeThemeView",
+        "facetStatusBar": "StatusBarTool", "facetIconTheme": "IconThemeTool",
+        "facetBadges": "BadgeTool", "facetWalletCard": "WalletCardTool",
+        "facetRespring": "RespringTool", "facetBackups": "FacetBackupsView",
+        "appGlass": "AppGlassView", "liquidGlassCustom": "LiquidGlassCustomView",
+        "wechatLab": "WeChatLabView", "batteryPower": "BatteryPowerView",
+        "wallpaperCatalog": "WallpaperCatalogView", "funRingtone": "FunRingtoneView",
+        "funContainers": "FunContainersView", "funCacheClean": "FunCacheCleanView",
+        "funCameraPro": "FunCameraProView", "funMetalHUD": "FunMetalHUDView",
+        "funClockFreeze": "FunClockFreezeView", "funDataMigration": "FunMigrationView",
+        "funDuplicates": "FunDuplicatesView", "funWiFiShare": "FunWiFiShareView",
+        "funCallTone": "FunCallToneView", "funSpringBoard": "FunSpringBoardView",
+        "funHomeLayout": "FunHomeLayoutView", "funFontInstaller": "FunFontInstallerView",
+        "duoAdaptation": "DuoAdaptationView", "globalRefresh": "GlobalRefreshView",
+        "systemTweaks": "SystemTweaksView", "signingHealth": "SigningHealthView",
+        "autoRestore": "AutoRestoreView", "siriLLM": "SiriLLMView", "healthCenter": "HealthCenterView",
+        "systemAdjust": "SystemAdjustView", "dialerTheme": "DialerSkinView",
+        "homePreset": "SamaeHomePresetView", "iconThemeRepo": "SamaeIconThemeRepoView",
+        "pluginInject": "PluginInjectView", "appSourceStore": "AppSourceView",
+        "shortcutsActions": "ShortcutsActionsView",
+    },
+    "creative": {
+        "wallpaperStudio": "W9WallpaperStudioView", "camloMorph": "CamloMorphView",
+        "camloParallax": "CamloParallaxView", "camloCutout": "CamloCutoutView",
+        "camloParticles": "CamloParticlesView", "camloVideo": "CamloVideoView",
+        "camloDayNight": "CamloDayNightView", "camloPreview": "CamloPreviewView",
+        "camloInstalled": "CamloInstalledView", "camloXray": "CamloXRayView",
+    },
+}
+
+DIRECT = {
+    "home.signing": ("signing", "SigningView"),
+    "classic.fields": ("fields", "AuroraMGControlPage"),
+    "classic.about": ("about", "AboutView"),
+    "extra.networkHub": ("networkHub", "NetworkHubProtectedRoot"),
+    "extra.otaUpdateCenter": ("softwareUpdate", "OTAUpdateView"),
+    "page.appearance": ("settings", "AuroraSettingsView"),
+    "page.ipaAudit": ("ipaAudit", "IPAAuditView"),
+    "page.dvtLocation": ("dvt", "DVTLocationPage"),
+    "page.beautify": ("beautify", "AuroraBeautifyView"),
+}
+
+OVERVIEWS = {
+    "unlock": "ChinaUnlockCard", "aiOnly": "ChinaAIOnlyCard", "siriAIMode": "ChinaSiriAIModeCard",
+    "esimRegion": "ChinaESIMRegionCard", "diagnostics": "DeviceDiagnosticsCard",
+    "restore": "RestoreIntelligenceCard", "presets": "FeatureCatalogView",
+    "advanced": "AuroraAdvancedToolsView", "officialTools": "OfficialToolsPage",
+}
+
+
+def case_body(source, name):
+    # Look inside the specific switch arm, not just anywhere in the file.
+    source = re.sub(r"//[^\n]*", "", source)
+    match = re.search(r"^( *)case \." + re.escape(name) + r":", source, re.M)
+    if not match:
+        raise AssertionError(f"missing case .{name}")
+    boundary = r"^ {0,%d}(?:case |default:|})" % len(match[1])
+    return re.split(boundary, source[match.end():], maxsplit=1, flags=re.M)[0]
+
+
+def directory_groups():
+    directory = read("GestaltX/AuroraToolDirectory.swift")
+    table = directory.split("var orderedIDs:", 1)[1].split("private static let membership", 1)[0]
+    return {name: re.findall(r'"([\w.]+)"', ids) for name, ids in
+            re.findall(r"case \.(\w+):\s*return \[([^\]]+)\]", table)}
 
 
 class HomeToolsWiringTests(unittest.TestCase):
@@ -22,14 +112,22 @@ class HomeToolsWiringTests(unittest.TestCase):
         self.assertIn("Catalog preview:", views)
         self.assertEqual(views.count("%d of %d shown"), 2)
 
+    def test_diagnostic_sorting_and_move_buttons_share_the_complete_order(self):
+        ids = read("GestaltX/HomeDiagnosticsSection.swift")
+        view = read("GestaltX/PersonalizationCenterViews.swift")
+        self.assertIn("(known + defaultOrder).filter { seen.insert($0).inserted }", ids)
+        self.assertIn("orderedSections(settings).filter", ids)
+        self.assertIn("var order = orderedSections(settings)", ids)
+        self.assertIn("HomeDiagnosticsSectionID.orderedSections(settings)", view)
+        self.assertEqual(view.count("HomeDiagnosticsSectionID.movedOrder(settings,"), 2)
+        self.assertNotIn("settings.homeSectionOrder", view)
+
     def test_home_core_categories_keep_fixed_order(self):
         home = read("GestaltX/AuroraHomeView.swift")
         sections = home.split("static var sections", 1)[1].split(
             "static var orderedIDs", 1)[0]
-        # 常用 / 网络与代理 / 美化与系统 / 文件与清理 / 实用工具 /
-        # 实验功能, practical first, experimental last and labelled.
-        titles = ("常用", "解锁与适配", "应用增强", "签名与安装",
-                  "网络与代理", "美化与系统", "文件与清理", "实验功能")
+        titles = ("常用", "签名与安装", "系统与适配", "网络与定位", "健康与充电",
+                  "自动化与 Siri", "应用与声音", "桌面与个性化", "壁纸与启动图", "文件与清理", "实验功能")
         positions = [sections.index(title) for title in titles]
         self.assertEqual(positions, sorted(positions))
         self.assertIn("实验性功能，效果因机型与系统版本而异", sections)
@@ -50,14 +148,177 @@ class HomeToolsWiringTests(unittest.TestCase):
             self.assertIn(f'"{entry}"', sections, entry)
         self.assertNotIn('id: "newFeatures"', sections)
         self.assertNotIn("page.personalization", sections)
-        self.assertIn("sections.flatMap { $0.entryIDs } + [moreToolsID]", home)
-        # Direct home names + lazy rendering (no eager full list).
-        for text in ("液态玻璃", "网络环境检测", "壁纸与视频壁纸",
+        self.assertNotIn("home.moreTools", home)
+        self.assertEqual(home.count("selectCategory(.tools)"), 1)
+        self.assertNotIn('"dash.advanced"', home)
+        self.assertIn("NavigationLink { AuroraToolsView() }", home)
+        for text in ("Text(entry.displayName)", "AuroraFeatureLink(feature: entry,",
                      "LazyVStack(alignment: .leading, spacing: 0)",
                      "!AuroraHomeCore.featureIDs.contains($0.id)"):
             self.assertIn(text, home, text)
 
-    def test_home_entries_not_duplicated_and_sorting_renamed(self):
+    def test_all_canonical_routes_have_one_directory_position(self):
+        # Resolve registrations from their source tables, including native
+        # and dashboard routes, rather than counting strings in the UI.
+        registry = read("GestaltX/AuroraFeatureRegistry.swift")
+        extras = registry.split("private static var extraFeatures:", 1)[1]
+        native = re.findall(r'LilaFeature\(\s*id: "([\w.]+)"', extras)
+        pages = re.findall(r'page\(id: "([\w.]+)"', read("GestaltX/FeatureCatalog.swift"))
+        dashboard = read("GestaltX/DashboardV3.swift").split("enum DashboardV3Destination:", 1)[1]
+        dash = ["dash." + name.strip() for name in
+                re.search(r"^    case (.+)$", dashboard, re.M).group(1).split(",")]
+        aliases = registry.split("static let aliases:", 1)[1].split("\n    ]", 1)[0]
+        aliases = dict(re.findall(r'"([\w.]+)": "([\w.]+)"', aliases))
+        all_ids = native + pages + dash
+        expected = set(all_ids).difference(aliases)
+        self.assertEqual(len(set(all_ids)), len(all_ids))
+        self.assertTrue(set(aliases.values()) <= expected)
+
+        directory = read("GestaltX/AuroraToolDirectory.swift")
+        groups = directory.split("var orderedIDs:", 1)[1].split("private static let membership", 1)[0]
+        listed = re.findall(r'"([\w.]+)"', groups)
+        self.assertCountEqual(listed, expected)
+        self.assertEqual(len(expected), 94)
+        self.assertIn(r"LilaFeatureRegistry.visible.map(\.id)", directory)
+        self.assertIn("LilaFeatureRegistry.canonicalIDs", directory)
+        self.assertEqual(directory.count("ForEach(listing.groups)"), 2)
+        self.assertIn("listing.resolved(filter)", directory)
+        self.assertNotIn("flatOrder", directory)
+
+        home = read("GestaltX/AuroraHomeView.swift").split("static var sections:", 1)[1]
+        arrays = re.findall(r'entryIDs: \[([^\]]+)\]', home.split("static var orderedIDs", 1)[0])
+        entries = [re.findall(r'"([\w.]+)"', group.replace("signingID", '"home.signing"'))
+                   for group in arrays]
+        self.assertEqual(entries[0], ["dash.aiOnly", "dash.esimRegion", "home.signing", "page.backups",
+                                      "page.networkProbe", "page.beautify", "page.globalRefresh", "page.appGlass"])
+        flat = [name for group in entries for name in group]
+        self.assertEqual(len(flat), 50)
+        self.assertEqual(len(set(flat)), len(flat))
+        self.assertTrue(set(flat) <= expected)
+        self.assertTrue(all(entries))
+
+    def test_each_home_group_is_an_ordered_subset_of_its_directory_category(self):
+        home = read("GestaltX/AuroraHomeView.swift").split("static var sections:", 1)[1]
+        home = home.split("static var orderedIDs", 1)[0].replace("signingID", '"home.signing"')
+        sections = re.findall(r'Section\(id: "(\w+)".*?entryIDs: \[([^\]]+)\]', home, re.S)
+        mapping = {"health": "device", "enhance": "apps", "beauty": "personalization"}
+        groups = directory_groups()
+        self.assertEqual(list(groups), ["system", "backup", "signing", "network", "device",
+                                        "automation", "apps", "personalization", "creative",
+                                        "files", "diagnostics", "experimental", "more"])
+        self.assertEqual(len(sections), 11)
+        for section, ids in sections[1:]:  # Common is a deliberately mixed shortlist.
+            entries = re.findall(r'"([\w.]+)"', ids)
+            group = groups[mapping.get(section, section)]
+            self.assertEqual([item for item in group if item in entries], entries, section)
+
+    def test_every_page_routes_to_its_own_renderer_not_just_a_valid_id(self):
+        destination = read("GestaltX/AuroraDestination.swift")
+        resolver = destination.split("static func resolve(", 1)[1].split("var identifier:", 1)[0]
+        self.assertIn("let id = LilaFeatureRegistry.canonicalID(id)", resolver)
+        self.assertIn('id.hasPrefix("dash.")', resolver)
+        self.assertIn("return .dashboard(dashboard)", resolver)
+        self.assertIn('id.hasPrefix("page.")', resolver)
+        direct = re.findall(r'case "([\w.]+)": return \.(\w+)', resolver)
+        self.assertCountEqual(direct, [(key, route) for key, (route, _) in DIRECT.items()])
+        host = read("GestaltX/AuroraClassicPageHost.swift")
+        targets = []
+        for key, (route, view) in DIRECT.items():
+            with self.subTest(key=key):
+                self.assertIn(view + "(", case_body(host, route))
+            targets.append(key)
+        retired = {"walletCardSkin", "pairingFile", "devicePairingGuide", "notificationSoundCaptureGuide"}
+        for kind, leaves in LEAVES.items():
+            enum = "Aurora" + kind.capitalize() + "Page" + ("ID" if kind == "document" else "")
+            block = destination.split("enum " + enum + ":", 1)[1].split("\n}", 1)[0]
+            cases = re.findall(r"^    case (\w+)", block, re.M)
+            self.assertCountEqual(cases, list(leaves) + (list(retired) if kind == "official" else []))
+            self.assertIn(f"{enum}(rawValue: key) {{ return .{kind}(page) }}", resolver)
+            self.assertRegex(host, rf"case \.{kind}\(let tool\):\s*{kind}\(tool\)")
+            renderer = host.split("private func " + kind + "(", 1)[1].split("\n    }", 1)[0]
+            for name, view in leaves.items():
+                with self.subTest(kind=kind, name=name):
+                    suffix = "" if view.endswith(")") else r"(?:\(|\s*\{)"
+                    self.assertRegex(case_body(renderer, name), r"\b" + re.escape(view) + suffix)
+                targets.append("page." + name)
+        dash = read("GestaltX/SharedDashboardDestination.swift")
+        overview = host.split("struct AuroraDashboardPage:", 1)[1]
+        self.assertIn("SharedDashboardDestination(destination: destination", overview)
+        for name, view in OVERVIEWS.items():
+            self.assertIn(view, case_body(overview if name == "advanced" else dash, name), name)
+            targets.append("dash." + name)
+        self.assertCountEqual(targets, [item for group in directory_groups().values() for item in group])
+
+    def test_aliases_and_cross_tab_links_use_the_canonical_target(self):
+        registry = read("GestaltX/AuroraFeatureRegistry.swift")
+        aliases = registry.split("static let aliases:", 1)[1].split("\n    ]", 1)[0]
+        self.assertCountEqual(re.findall(r'"([\w.]+)": "([\w.]+)"', aliases), [
+            ("dash.dvtLocation", "page.dvtLocation"), ("classic.backups", "page.backups"),
+            ("extra.nodeSubscription", "extra.networkHub"), ("extra.studio", "page.wallpaperStudio")])
+        tabs = read("GestaltX/AuroraRootView.swift")
+        self.assertIn("navigation.openAllTools()", tabs)
+        self.assertIn("toolsRequest: request", tabs)
+        links = tabs.split("struct AuroraFeatureLink<", 1)[1].split(".contextMenu", 1)[0]
+        self.assertLess(links.index("openNetworkHub()"), links.index("NavigationLink(value:"))
+        self.assertIn("AuroraFeatureRouteView(feature: feature)", links)
+        self.assertIn("AuroraCatalogRoute(featureID: feature.id)", links)
+        directory = read("GestaltX/AuroraToolDirectory.swift")
+        self.assertIn("AuroraFeatureLink(feature: feature)", directory)
+        self.assertIn("networkTools(query)", directory)
+        self.assertIn("category: .network).filter { $0.auroraDestination != .networkHub }", directory)
+
+    def test_sort_links_open_the_directory_editor_before_legacy_preferences(self):
+        root = read("GestaltX/AuroraRootView.swift")
+        settings = root.split("struct AuroraSettingsView:", 1)[1].split("\n}", 1)[0]
+        self.assertEqual(settings.count('feature(id: "page.personalization")'), 1)
+        self.assertNotIn("AuroraToolsCustomization()", settings)
+        host = case_body(read("GestaltX/AuroraClassicPageHost.swift"), "personalization")
+        self.assertRegex(host, r"AuroraToolsCustomization\s*\{\s*AuroraDocumentSessionPage\(usesDiagnostics: true\)")
+        self.assertIn("PersonalizationCenterCard()", host)
+        directory = read("GestaltX/AuroraToolDirectory.swift")
+        self.assertIn("NavigationLink { preferences() }", directory)
+        self.assertIn("order = LilaUsageStore.encode(ids)", directory)
+        self.assertIn("hidden = LilaUsageStore.encode(updated.sorted())", directory)
+        self.assertIn("listing.members[group]", directory)
+
+    def test_home_and_directory_search_share_titles_and_ordering(self):
+        registry = read("GestaltX/AuroraFeatureRegistry.swift")
+        for key, title in {"appGlass": "应用液态玻璃", "networkProbe": "网络环境检测",
+                           "wallpaperStudio": "壁纸与视频壁纸", "batteryPower": "充电速率",
+                           "personalization": "整理工具"}.items():
+            self.assertIn(f'case "page.{key}": ("{title}",', registry)
+        self.assertIn("item.chineseName, item.englishTitle", registry)
+        for name in ("AuroraHomeView", "AuroraRootView", "AuroraToolDirectory"):
+            self.assertIn("LilaToolDirectory.search(query, order:", read("GestaltX/" + name + ".swift"))
+        self.assertIn("return exact + related", registry)
+
+    def test_four_page_deadline_includes_tap_and_keeps_failure_evidence(self):
+        ui = read("UITests/AuroraNavigationUITests.swift").split("func testSamaeBeautyPagesOpenDirectly()", 1)[1]
+        ui = ui.split("func testSigningPageReachableFromHome()", 1)[0]
+        self.assertLess(ui.index("let started ="), ui.index("feature.tap()"))
+        self.assertIn("elapsed() <= 4", ui)
+        self.assertIn(r"control.wait(for: \.isHittable", ui)
+        self.assertIn(r"control.wait(for: \.isEnabled", ui)
+        self.assertIn("evidence.lifetime = .keepAlways", ui)
+        self.assertNotIn("cache-status", ui)
+        for name, file in [("passcode.choose-photo", "W10AirCardViews"),
+                           ("dialer.refresh", "LowPortViews"),
+                           ("preset.name", "SamaeBeauty/SamaeBeautyViews"),
+                           ("icon-repo.load", "SamaeBeauty/SamaeBeautyViews")]:
+            identifier = "samae-" + name
+            self.assertIn(identifier, ui)
+            self.assertIn(f'.accessibilityIdentifier("{identifier}")', read(f"GestaltX/{file}.swift"))
+
+    def test_home_priorities_before_status_and_custom_actions(self):
+        home = read("GestaltX/AuroraHomeView.swift").split("var body: some View", 1)[1]
+        first = home.index("coreCategory(common,")
+        for later in ("quickActionsSection", "deviceOverviewCard", "homeStatusCard", "smartStatusSection"):
+            self.assertLess(first, home.index(later))
+        self.assertIn("aurora-home-all-tools", home)
+        self.assertIn("AuroraHomeCore.Layout(", home)
+        self.assertIn("layout.remaining.enumerated()", home)
+
+    def test_directory_includes_home_while_keeping_tab_ownership(self):
         registry = read("GestaltX/AuroraFeatureRegistry.swift")
         # Home-owned entries file under .home; 工具排序 under .profile.
         self.assertIn('"page.facetStatusBar", "page.facetIconTheme", "page.facetBadges"',
@@ -65,11 +326,11 @@ class HomeToolsWiringTests(unittest.TestCase):
         self.assertIn("return .home", registry)
         self.assertIn('"page.backups", "page.appearance", "page.personalization"',
                       registry)
-        self.assertIn('LilaCopy.localized("工具排序", "Tool Sorting")', registry)
+        self.assertIn('case "page.personalization": ("整理工具", "Organize Tools")', registry)
         directory = read("GestaltX/AuroraToolDirectory.swift")
         for entry in ("dash.aiOnly", "dash.esimRegion", "page.dvtLocation",
                       "page.facetStatusBar", "page.launchArtwork"):
-            self.assertNotIn(f'"{entry}"', directory)
+            self.assertIn(f'"{entry}"', directory)
         # 工具排序 stays reachable from the preferences.
         root = read("GestaltX/AuroraRootView.swift")
         self.assertIn('feature(id: "page.personalization")', root)

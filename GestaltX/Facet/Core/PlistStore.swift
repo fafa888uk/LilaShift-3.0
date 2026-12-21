@@ -31,6 +31,7 @@ final class PlistStore {
     static let shared = PlistStore()
 
     let accessMethod = "hotd0g · Library/Preferences"
+    private let transaction = NSLock()
     private let recordKey = "Facet.prefs.written.v1"
     private let inPlaceBackupDir = "/private/var/mobile/Library/SpringBoard/.facet-prefs"
 
@@ -51,67 +52,75 @@ final class PlistStore {
         inPlaceBackupDir + "/" + domain.rawValue + ".snapshot.plist"
     }
 
-    private func migrateLegacyIfNeeded(_ domain: PlistDomain) {
-        let legacy = legacySnapshotURL(domain)
-        guard FileManager.default.fileExists(atPath: legacy.path),
-              let data = try? Data(contentsOf: legacy) else { return }
-        let dest = snapshotPath(domain)
-        if !Hotd0g.fileExists(dest) {
-            try? Hotd0g.ensureDirectory(inPlaceBackupDir)
-            try? Hotd0g.writeCreating(dest, data)
-        }
-        if Hotd0g.fileExists(dest) {
-            try? FileManager.default.removeItem(at: legacy)
-        }
+    private func ownerKey(_ domain: PlistDomain) -> String {
+        "Facet.prefs.owners.v1." + domain.rawValue
     }
 
-    /// An empty array records an originally absent key. A single element preserves
-    /// its exact plist value, including an explicit false or an empty collection.
-    private func originals(_ domain: PlistDomain) throws -> [String: [Any]] {
-        migrateLegacyIfNeeded(domain)
-        let path = snapshotPath(domain)
-        let url = URL(fileURLWithPath: path)
-        guard let data = try Hotd0g.readOptional(path) else {
-            return [:]
-        }
-        guard let values = try StoredFile.dictionary(data, at: url) as? [String: [Any]],
-              !values.isEmpty, values.values.allSatisfy({ $0.count <= 1 }) else {
+    // Caller holds transaction. Only retire a legacy file after checking
+    // the new copy, never just because a destination exists.
+    private func backup(_ domain: PlistDomain) throws -> PreferenceBackup {
+        let metadata = UserDefaults.standard.object(forKey: ownerKey(domain))
+        guard metadata == nil || metadata is [String: String] else {
             throw CocoaError(.fileReadCorruptFile)
         }
-        return values
+        let legacyURL = legacySnapshotURL(domain)
+        let legacy = try StoredFile.readIfPresent(legacyURL)
+        let current = try Hotd0g.readOptional(snapshotPath(domain))
+        var saved = try PreferenceBackup(read: { current ?? legacy },
+                                         owners: metadata as? [String: String] ?? [:])
+        if let legacy {
+            if let current, current != legacy { throw CocoaError(.fileReadCorruptFile) }
+            if current == nil { try saveBytes(legacy, domain: domain) }
+            try FileManager.default.removeItem(at: legacyURL)
+        }
+        saved.includeLegacyKeys(recordedKeys(domain))
+        return saved
     }
 
-    private func snapshot(_ domain: PlistDomain, keys: [String], current: [String: Any]) throws {
-        var saved = (try? originals(domain)) ?? [:]
-        let legacy = Set(recordedKeys(domain))
-        for key in legacy where saved[key] == nil {
-            saved[key] = []
-        }
-        for key in keys where saved[key] == nil {
-            saved[key] = current[key].map { [$0] } ?? []
-        }
-        guard !saved.isEmpty else {
-            return
-        }
+    private func saveBytes(_ data: Data, domain: PlistDomain) throws {
         try Hotd0g.ensureDirectory(inPlaceBackupDir)
-        let bytes = try PropertyListSerialization.data(fromPropertyList: saved, format: .binary, options: 0)
-        try Hotd0g.writeCreating(snapshotPath(domain), bytes)
+        let path = snapshotPath(domain)
+        // A partial restore must not truncate another page's history.
+        try data.write(to: URL(fileURLWithPath: path), options: .atomic)
+        guard try Hotd0g.readOptional(path) == data else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+    }
+
+    private func persist(_ backup: PreferenceBackup, domain: PlistDomain) throws {
+        if let data = try backup.encoded() {
+            try saveBytes(data, domain: domain)
+        } else if try Hotd0g.readOptional(snapshotPath(domain)) != nil {
+            try Hotd0g.remove(snapshotPath(domain))
+        }
+        UserDefaults.standard.set(backup.owners, forKey: ownerKey(domain))
+        // Any remaining legacy names are in the persisted snapshot now.
+        clearRecorded(domain)
+    }
+
+    private func snapshot(_ domain: PlistDomain, keys: Set<String>, current: [String: Any],
+                          owner: PreferenceBackup.Owner) throws {
+        var saved = try backup(domain)
+        do {
+            try saved.capture(keys, current: current, owner: owner)
+        } catch is PreferenceBackup.Conflict {
+            throw PlistStoreError.io(LilaCopy.localized(
+                "此设置已有其他页面的备份。请先在原页面还原。",
+                "Another page owns this backup. Restore it there first."))
+        }
+        try persist(saved, domain: domain)
     }
 
     func backupDate(_ domain: PlistDomain) -> Date? {
-        migrateLegacyIfNeeded(domain)
-        return Hotd0g.modificationDate(snapshotPath(domain))
+        Hotd0g.modificationDate(snapshotPath(domain))
+            ?? (try? legacySnapshotURL(domain).resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
     }
 
-    /// Original values captured before the first write of each key,
-    /// scoped to `keys` so one tool can restore only its own keys
-    /// without touching other tools sharing the domain. A present
-    /// entry with an empty array means the key was originally
-    /// absent; a missing entry means it was never backed up.
-    func originalValues(for domain: PlistDomain,
-                        keys: [String]) -> [String: [Any]] {
-        let saved = (try? originals(domain)) ?? [:]
-        return saved.filter { keys.contains($0.key) }
+    func originalValues(for domain: PlistDomain, keys: Set<String>,
+                        owner: PreferenceBackup.Owner) throws -> [String: [Any]] {
+        transaction.lock()
+        defer { transaction.unlock() }
+        return try backup(domain).scoped(keys, owner: owner)
     }
 
     private func clearRecorded(_ domain: PlistDomain) {
@@ -135,6 +144,14 @@ final class PlistStore {
         readDiskDictionary(domain) ?? [:]
     }
 
+    /// Verification must distinguish a failed read from a genuinely empty plist.
+    func verifiedDictionary(for domain: PlistDomain) throws -> [String: Any] {
+        guard let dictionary = readDiskDictionary(domain) else {
+            throw CocoaError(.fileReadUnknown)
+        }
+        return dictionary
+    }
+
     func allKeys(_ domain: PlistDomain) -> [String] {
         Array(dictionary(for: domain).keys).sorted()
     }
@@ -149,8 +166,8 @@ final class PlistStore {
     }
 
     func hasBackup(_ domain: PlistDomain) -> Bool {
-        migrateLegacyIfNeeded(domain)
-        return !recordedKeys(domain).isEmpty || Hotd0g.fileExists(snapshotPath(domain))
+        !recordedKeys(domain).isEmpty || Hotd0g.fileExists(snapshotPath(domain))
+            || FileManager.default.fileExists(atPath: legacySnapshotURL(domain).path)
     }
 
     // MARK: - Write
@@ -159,18 +176,21 @@ final class PlistStore {
     /// Always returns `true` (direct-file write) because `cfprefsd` caches preferences in memory
     /// and requires a full device reboot to reload disk edits.
     @discardableResult
-    func write(_ domain: PlistDomain, changes: [String: Any?], log: (String) -> Void) throws -> Bool {
+    func write(_ domain: PlistDomain, changes: [String: Any?], owner: PreferenceBackup.Owner,
+               log: (String) -> Void) throws -> Bool {
         guard !changes.isEmpty else { return false }
+        transaction.lock()
+        defer { transaction.unlock() }
         for (key, value) in changes {
             FacetLog.shared.append("[prefs] set \(key) = \(value.map { "\($0)" } ?? "<remove>") in \(domain.fileName)")
         }
-        try writeFileFallback(domain, changes: changes, captureOriginals: true, log: log)
+        try writeFileFallback(domain, changes: changes, captureFor: owner, log: log)
         return true
     }
 
     /// Writes the plist file directly after granting `/private/var/mobile/Library`.
     private func writeFileFallback(_ domain: PlistDomain, changes: [String: Any?],
-                                   captureOriginals: Bool, log: (String) -> Void) throws {
+                                   captureFor owner: PreferenceBackup.Owner?, log: (String) -> Void) throws {
         do {
             try Hotd0g.grant("/private/var/mobile/Library")
         } catch {
@@ -180,8 +200,8 @@ final class PlistStore {
         let url = URL(fileURLWithPath: path)
         let existing = try StoredFile.readIfPresent(url)
         var dict = try existing.map { try StoredFile.dictionary($0, at: url) } ?? [:]
-        if captureOriginals {
-            try snapshot(domain, keys: Array(changes.keys), current: dict)
+        if let owner {
+            try snapshot(domain, keys: Set(changes.keys), current: dict, owner: owner)
         }
         for (key, value) in changes {
             if let value {
@@ -207,36 +227,41 @@ final class PlistStore {
 
     // MARK: - Restore
 
-    /// Legacy installations recorded key names only. Preserve their removal
-    /// behavior and restore exact pre-edit values for newly tracked keys.
+    /// Re-read under lock. A page's cached plan alone must never authorize
+    /// resetting a key or dropping its backup.
     @discardableResult
-    func restore(_ domain: PlistDomain, log: (String) -> Void) throws -> Bool {
-        let saved = try originals(domain)
-        var changes: [String: Any?] = [:]
-        for key in recordedKeys(domain) {
-            changes.updateValue(nil, forKey: key)
+    func restore(_ domain: PlistDomain, keys: Set<String>, owner: PreferenceBackup.Owner,
+                 requireAll: Bool = false,
+                 verify: (([String: Any]) throws -> Void)? = nil,
+                 log: (String) -> Void) throws -> Bool {
+        guard !keys.isEmpty else { return false }
+        transaction.lock()
+        defer { transaction.unlock() }
+        var saved = try backup(domain)
+        let restored = try saved.restore(keys, owner: owner) { changes in
+            guard !requireAll || changes.count == keys.count else {
+                throw PlistStoreError.io(LilaCopy.localized(
+                    "备份已变化，请重新读取。", "Backup changed; reload the page."))
+            }
+            try writeFileFallback(domain, changes: changes, captureFor: nil, log: log)
+            if let verify { try verify(verifiedDictionary(for: domain)) }
         }
-        for (key, values) in saved {
-            changes.updateValue(values.first, forKey: key)
-        }
-        guard !changes.isEmpty else {
-            return false
-        }
-        try writeFileFallback(domain, changes: changes, captureOriginals: false, log: log)
-        if !saved.isEmpty {
-            try? Hotd0g.remove(snapshotPath(domain))
-        }
-        clearRecorded(domain)
-        return true
+        if restored { try persist(saved, domain: domain) }
+        return restored
     }
 
     // MARK: - Diagnostics
 
     func diagnostics() -> String {
+        transaction.lock()
+        defer { transaction.unlock() }
         var lines: [String] = ["access: \(accessMethod)"]
         for domain in PlistDomain.allCases {
-            let saved = (try? originals(domain)) ?? [:]
-            let recorded = Set(recordedKeys(domain)).union(saved.keys).sorted()
+            guard let saved = try? backup(domain) else {
+                lines.append("\(domain.rawValue): backup read failed")
+                continue
+            }
+            let recorded = saved.originals.keys.sorted()
             lines.append("\(domain.rawValue): written=\(recorded.count)")
             var sample: [String] = []
             for key in recorded.prefix(6) {

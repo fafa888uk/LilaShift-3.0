@@ -269,6 +269,7 @@ struct W10PasscodeThemeView: View {
                 Button { isChoosing = true } label: {
                     Label(L("Choose Photo"), systemImage: "photo")
                 }
+                .accessibilityIdentifier("samae-passcode.choose-photo")
                 Picker(L("Slice Mode"), selection: $mode) {
                     Text(L("Poster Layout")).tag(W10AirCard.PasscodeSliceMode.poster)
                     Text(L("Circle Layout")).tag(W10AirCard.PasscodeSliceMode.individual)
