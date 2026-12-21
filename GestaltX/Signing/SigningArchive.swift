@@ -111,6 +111,38 @@ enum SigningArchive {
         }
     }
 
+    /// Main bundle Info.plist of an IPA, for the sign-time
+    /// enhancement preview and editor. Reads only the one
+    /// entry (Payload/<App>.app/Info.plist); the full
+    /// extract-and-verify path still runs at import and
+    /// signing, so a malformed package fails there by name.
+    static func readInfoPlist(fromIPA input: URL) throws -> [String: Any] {
+        let scoped = input.startAccessingSecurityScopedResource()
+        defer { if scoped { input.stopAccessingSecurityScopedResource() } }
+        let archive = try Archive(url: input, accessMode: .read)
+        for item in archive where item.type == .file {
+            let parts = item.path.split(separator: "/")
+            guard parts.count == 3, parts[0] == "Payload",
+                  parts[1].hasSuffix(".app"), parts[2] == "Info.plist"
+            else { continue }
+            guard item.uncompressedSize <= 2 << 20 else {
+                throw SigningLocalError.importLimit
+            }
+            var data = Data()
+            _ = try archive.extract(item, bufferSize: 65536) { chunk in
+                data.append(chunk)
+                guard data.count <= 2 << 20 else {
+                    throw SigningLocalError.importLimit
+                }
+            }
+            guard let info = try PropertyListSerialization.propertyList(
+                from: data, format: nil) as? [String: Any]
+            else { throw SigningLocalError.invalidArchive }
+            return info
+        }
+        throw SigningLocalError.invalidArchive
+    }
+
     static func package(_ app: URL, at output: URL, receipt: SignedReceipt, bundleID: String) throws {
         try FileManager.default.zipItem(at: app.deletingLastPathComponent(), to: output,
                                         shouldKeepParent: true, compressionMethod: .deflate)

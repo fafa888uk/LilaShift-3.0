@@ -669,3 +669,9 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
 - SigCheck (MIT, via hjbbn146/vellum; Vellum is not fully open
   source and no closed module is copied): signing-health check
   idea cross-checked 2026-12-20; implementation independent.
+
+- Signer (MIT, llamajose, github.com/llamajose/signer):
+  sign-time enhancement ideas (120 Hz, increased memory,
+  Info.plist editing, batch rename/re-icon) cross-checked
+  2026-12-21; implementation independent, no code copied.
+  Full MIT text in Signer-MIT.txt.

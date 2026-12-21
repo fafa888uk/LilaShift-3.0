@@ -260,6 +260,28 @@ final class AuroraNavigationUITests: XCTestCase {
         }
     }
 
+    /// Signing (with the sign-time enhancement section once
+    /// an IPA is pending) is reachable from the home signing
+    /// entry; the import button must be hittable within the
+    /// strict 4-second window, no sleep or retry masking.
+    func testSigningPageReachableFromHome() {
+        let app = launch()
+        open(0, in: app, round: 1)
+        let entry = app.descendants(matching: .any)[
+            "aurora-home-core.home.signing"].firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 4),
+                      "home signing entry missing")
+        for _ in 0..<4 where !entry.isHittable { app.swipeUp() }
+        XCTAssertTrue(entry.isHittable, "home signing entry not hittable")
+        entry.tap()
+        let importButton = app.buttons["signing-ipa"].firstMatch
+        XCTAssertTrue(importButton.waitForExistence(timeout: 4),
+                      "signing import button missing")
+        for _ in 0..<4 where !importButton.isHittable { app.swipeUp() }
+        XCTAssertTrue(importButton.isHittable,
+                      "signing import button not hittable")
+    }
+
     func testCaptureFiveTabs() {
         let app = launch(grid: true)
         for index in roots.indices {

@@ -207,7 +207,7 @@ enum LilaFeatureRegistry {
         case "page.devicePairingGuide": return ["设备配对指引"]
         case "page.notificationSoundCaptureGuide": return ["通知声音捕获指引"]
         case "page.autoRestore": return ["自动恢复", "自动连接", "开机自启", "重启恢复", "解锁后自动恢复", "小火箭自动连接", "autorestore"]
-        case "home.signing": return ["签名", "应用签名", "自动续签", "续签", "证书", "IPA签名", "signing", "auto-renew", "certificate", "qm", "zxq"]
+        case "home.signing": return ["签名", "应用签名", "自动续签", "续签", "证书", "IPA签名", "签名增强", "120Hz", "高刷", "大内存", "改名", "换图标", "批量签名", "Info.plist", "signing", "auto-renew", "certificate", "qm", "zxq"]
         case "page.signingHealth": return ["签名体检", "证书体检", "通配", "Siri权限", "signing check"]
         case "page.healthCenter": return ["健康", "健康中心", "步数", "心率", "静息心率", "HRV", "血氧", "呼吸", "睡眠", "体重", "血压", "血糖", "锻炼", "恢复评分", "Apple Watch", "手表", "HealthKit", "jk"]
         case "page.systemTweaks": return ["温控", "移除温控", "降频", "禁止升级", "屏蔽更新", "禁止系统升级", "thermal", "ota"]
@@ -458,9 +458,9 @@ enum LilaFeatureRegistry {
             id: "home.signing",
             nameZH: LilaCopy.localized("签名与自动续签", "Signing & Auto-Renewal"),
             nameEN: "Signing & Auto-Renewal",
-            summary: LilaCopy.localized("轻松签名，自动续签，到期提前提醒",
-                                        "Sign easily, renew automatically, get expiry reminders"),
-            keywords: ["signing", "certificate", "renewal", "ipa"],
+            summary: LilaCopy.localized("轻松签名，自动续签，到期提前提醒；签名前可开 120Hz、大内存、改名换图标、编辑 Info.plist 与批量签名",
+                                        "Sign easily, renew automatically, get expiry reminders; before signing enable 120 Hz, increased memory, rename, re-icon, edit Info.plist or batch-sign"),
+            keywords: ["signing", "certificate", "renewal", "ipa", "120hz", "memory", "plist"],
             initials: "qmyzdxq",
             category: .home,
             systemImage: "signature",
