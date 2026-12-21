@@ -19,18 +19,15 @@ final class BatteryPowerModel: ObservableObject {
 
     func refresh() {
         Task {
-            var value = await Task.detached(priority: .userInitiated) {
+            let value = await Task.detached(priority: .userInitiated) {
                 BatteryPowerReader.read()
             }.value
-            // Page percent must match the status bar: IOPS
-            // Current Capacity can differ by a couple of points
-            // (58000050 showed 40% vs status-bar 38%), so prefer
-            // UIDevice's displayed level when available.
-            UIDevice.current.isBatteryMonitoringEnabled = true
-            let level = UIDevice.current.batteryLevel
-            if level >= 0 {
-                value.percent = Int((level * 100).rounded())
-            }
+            // Percent comes from powerd (or the raw gauge ratio
+            // when the registry is readable). UIDevice is NOT
+            // used: its level is 5%-granular, so 88% displayed
+            // as 90% on device (58000052). powerd can still sit
+            // ~2 points above the status bar; the page labels
+            // the source instead of pretending they match.
             reading = value
             history.append(value)
         }
@@ -151,6 +148,12 @@ struct BatteryPowerView: View {
                     .font(.headline).foregroundStyle(LilaColors.ink)
                 row(LilaCopy.localized("电量", "Level"),
                     reading.percent.map { "\($0)%" })
+                if reading.percentSource == "powerd" {
+                    Text(LilaCopy.localized(
+                        "电量来源：系统 powerd 平滑值，可能与状态栏差约 2%。",
+                        "Level source: smoothed powerd value; may differ from the status bar by ~2%."))
+                        .font(.footnote).foregroundStyle(LilaColors.muted)
+                }
                 row(LilaCopy.localized("状态", "State"), stateText(reading))
                 row(LilaCopy.localized("预计剩余时间", "Time remaining"),
                     reading.timeRemainingMinutes.map {
@@ -244,9 +247,14 @@ struct BatteryPowerView: View {
                     reading.systemPowerInWatts.map { String(format: "%.2f W", $0) })
                 row(LilaCopy.localized("数据来源", "Source"),
                     reading.cellSource.map {
-                        $0 == "registry"
-                            ? LilaCopy.localized("电池传感器注册表", "Battery sensor registry")
-                            : "powerlog"
+                        switch $0 {
+                        case "hid":
+                            return LilaCopy.localized("PMU 传感器（HID）", "PMU sensors (HID)")
+                        case "registry":
+                            return LilaCopy.localized("电池传感器注册表", "Battery sensor registry")
+                        default:
+                            return "powerlog"
+                        }
                     })
                 row(LilaCopy.localized("电池温度", "Battery temperature"),
                     reading.cellTemperatureCelsius.map { String(format: "%.1f °C", $0) })
@@ -256,6 +264,14 @@ struct BatteryPowerView: View {
                     reading.cycleCount.map(String.init))
                 if let message = reading.powerlogMessage {
                     Text(message)
+                        .font(.footnote).foregroundStyle(LilaColors.muted)
+                }
+                if let diagnostic = reading.diagnostic {
+                    Divider()
+                    Text(LilaCopy.localized("读取诊断", "Read diagnostic"))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(LilaColors.ink)
+                    Text(diagnostic)
                         .font(.footnote).foregroundStyle(LilaColors.muted)
                 }
             }

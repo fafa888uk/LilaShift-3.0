@@ -104,4 +104,46 @@ final class BatteryPowerTests: XCTestCase {
         XCTAssertEqual(history.averageWatts ?? 0, 10, accuracy: 0.001)
         XCTAssertEqual(history.peakWatts ?? 0, 10, accuracy: 0.001)
     }
+
+    /// 58000053: HID PMU sensors are the real-watts path on
+    /// iOS (registry is sandbox-filtered). VQ0u×IQ0u = input,
+    /// IQ0B×VQ0l = into cell.
+    func testHIDSensorsComputeInputAndCellWatts() {
+        var reading = BatteryPowerReading()
+        let sensors = ["VQ0u": 9.0, "IQ0u": 2.0, "IQ0B": 3.5,
+                       "VQ0l": 4.0, "TG0B": 29.5]
+        XCTAssertTrue(BatteryPowerParser.mergeHIDSensors(sensors, into: &reading))
+        XCTAssertEqual(reading.systemPowerInWatts ?? 0, 18.0, accuracy: 0.001)
+        XCTAssertEqual(reading.cellPowerWatts ?? 0, 14.0, accuracy: 0.001)
+        XCTAssertEqual(reading.cellVoltageMillivolts, 4000)
+        XCTAssertEqual(reading.cellAmperageMilliamps, 3500)
+        XCTAssertEqual(reading.cellTemperatureCelsius ?? 0, 29.5, accuracy: 0.001)
+        XCTAssertEqual(reading.cellSource, "hid")
+    }
+
+    func testHIDSensorsOutOfWindowDropped() {
+        var reading = BatteryPowerReading()
+        let sensors = ["VQ0u": 14800.0, "IQ0u": -17000.0,
+                       "IQ0B": 0.0, "VQ0l": 99.0, "TG0B": 500.0]
+        XCTAssertFalse(BatteryPowerParser.mergeHIDSensors(sensors, into: &reading))
+        XCTAssertNil(reading.cellPowerWatts)
+        XCTAssertNil(reading.systemPowerInWatts)
+        XCTAssertNil(reading.cellSource)
+    }
+
+    /// Raw gauge ratio wins over smoothed powerd percent.
+    func testRawCapacityRatioPercent() {
+        var reading = BatteryPowerReading()
+        reading.percent = 90
+        reading.percentSource = "powerd"
+        let dict: [String: Any] = [
+            "AppleRawCurrentCapacity": NSNumber(value: 2992),
+            "AppleRawMaxCapacity": NSNumber(value: 3400),
+            "Voltage": NSNumber(value: 4100),
+            "Amperage": NSNumber(value: 1000),
+        ]
+        XCTAssertTrue(BatteryPowerParser.mergeSmartBattery(dict, into: &reading))
+        XCTAssertEqual(reading.percent, 88)
+        XCTAssertEqual(reading.percentSource, "registry-raw")
+    }
 }
