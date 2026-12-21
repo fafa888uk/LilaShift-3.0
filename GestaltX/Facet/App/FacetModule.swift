@@ -415,6 +415,22 @@ struct FacetTokenImportView: View {
                         module.tokenAutoImportEnabled = on
                         if on { runAutoImport() }
                     }
+                    // Direct download of the unsigned hotd0g helper from
+                    // the LilaShift fork's release assets. Publish the
+                    // fafa888uk/blobswap v1.1 release before shipping a
+                    // build with this link, or it will 404.
+                    Link(destination: URL(string: "https://github.com/fafa888uk/blobswap/releases/download/v1.1/hotd0g-unsigned-bc7e7de.ipa")!) {
+                        Label(
+                            LilaCopy.localized(
+                                "下载 hotd0g 令牌助手（未签名）",
+                                "Download the hotd0g token helper (unsigned)"),
+                            systemImage: "arrow.down.circle")
+                    }
+                    Text(LilaCopy.localized(
+                        "下载后用你自己的证书签名安装：包名改成证书绑定的包名，证书须带 Siri 权限，免费 Apple ID 不行。装好后打开助手点 Active 生成令牌，再复制回这里导入。",
+                        "Sign it with your own certificate before installing: change the bundle ID to the one bound to your certificate, which must carry the Siri entitlement — a free Apple ID will not work. Then open the helper, tap Active to mint a token, and copy it back here."))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
                 Section {
                     TextEditor(text: $tokenText)

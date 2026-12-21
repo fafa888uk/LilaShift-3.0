@@ -13,6 +13,7 @@
 // Library/Fonts/Managed and never touches AddedFontCache.
 import Combine
 import CoreText
+import Dispatch
 import Foundation
 import SwiftUI
 import UniformTypeIdentifiers
@@ -116,10 +117,56 @@ enum FontInstaller {
         return faces
     }
 
-    private static func describeErrors(_ errors: CFArray?) -> String {
-        guard let errors, let list = errors as? [NSError], !list.isEmpty else { return "" }
-        return list.map { "\($0.domain) \($0.code)：\($0.localizedDescription)" }
-            .joined(separator: "；")
+    private static func describeErrors(_ errors: [Error]) -> String {
+        errors.map { error in
+            let nsError = error as NSError
+            return "\(nsError.domain) \(nsError.code)：\(nsError.localizedDescription)"
+        }.joined(separator: "；")
+    }
+
+    /// iOS registration handler form: errors arrive through the
+    /// handler, not an out-parameter. Returns (ok, error detail).
+    /// The iOS form returns Void; the outcome arrives through the
+    /// handler (asynchronously for persistent scope, where the
+    /// system may ask the user). Wait for it off the main thread;
+    /// on the main thread (process-scope preview) the handler is
+    /// delivered synchronously.
+    private static func register(_ url: URL, scope: CTFontManagerScope) -> (Bool, String) {
+        var detail: String?
+        let semaphore = DispatchSemaphore(value: 0)
+        CTFontManagerRegisterFontURLs([url as CFURL] as CFArray, scope, true) { errors, done in
+            if done {
+                detail = describeErrors(errors as? [NSError] ?? [])
+                semaphore.signal()
+            }
+            return true
+        }
+        if detail == nil, !Thread.isMainThread {
+            _ = semaphore.wait(timeout: .now() + 120)
+        }
+        guard let detail else {
+            return (false, fontText("注册结果未在时限内返回。", "Registration did not report back in time."))
+        }
+        return (detail.isEmpty, detail)
+    }
+
+    private static func unregister(_ url: URL, scope: CTFontManagerScope) -> (Bool, String) {
+        var detail: String?
+        let semaphore = DispatchSemaphore(value: 0)
+        CTFontManagerUnregisterFontURLs([url as CFURL] as CFArray, scope) { errors, done in
+            if done {
+                detail = describeErrors(errors as? [NSError] ?? [])
+                semaphore.signal()
+            }
+            return true
+        }
+        if detail == nil, !Thread.isMainThread {
+            _ = semaphore.wait(timeout: .now() + 120)
+        }
+        guard let detail else {
+            return (false, fontText("注销结果未在时限内返回。", "Unregistration did not report back in time."))
+        }
+        return (detail.isEmpty, detail)
     }
 
     /// Process-scope registration for in-app preview only.
@@ -127,10 +174,8 @@ enum FontInstaller {
     /// An "already registered" error still leaves the font
     /// usable for preview, so it is reported as success.
     static func registerForPreview(_ url: URL) -> String? {
-        var errors: CFArray?
-        CTFontManagerRegisterFontURLs([url as CFURL] as CFArray, .process, true) { list, _ in errors = list; return true }
-        if describeErrors(errors).isEmpty { return nil }
-        let detail = describeErrors(errors)
+        let (ok, detail) = register(url, scope: .process)
+        if ok { return nil }
         if detail.localizedCaseInsensitiveContains("already") {
             return nil
         }
@@ -140,9 +185,7 @@ enum FontInstaller {
     }
 
     static func unregisterPreview(_ url: URL) {
-        var errors: CFArray?
-        CTFontManagerUnregisterFontURLs([url as CFURL] as CFArray, .process) { list, _ in errors = list; return true }
-        _ = describeErrors(errors)
+        _ = unregister(url, scope: .process)
     }
 
     /// Attempts persistent (system-wide) registration and
@@ -151,25 +194,21 @@ enum FontInstaller {
     /// always means this build's signature lacks the
     /// font-install entitlement.
     static func attemptPersistentInstall(_ url: URL) -> (installed: Bool, message: String) {
-        var errors: CFArray?
-        CTFontManagerRegisterFontURLs([url as CFURL] as CFArray, .persistent, true) { list, _ in errors = list; return true }
-        if describeErrors(errors).isEmpty {
+        let (ok, detail) = register(url, scope: .persistent)
+        if ok {
             return (true, fontText("系统级注册成功：支持选字体的 App 现在可以使用该字体（设置 → 通用 → 字体 中也可查看）。系统界面字体不会改变。",
                                    "System-wide registration succeeded: apps that offer font picking can now use this font (also visible in Settings → General → Fonts). The system UI font does not change."))
         }
-        let detail = describeErrors(errors)
         let suffix = detail.isEmpty ? "" : fontText("错误详情：\(detail)。", "Error detail: \(detail).")
         return (false, fontText("系统级注册失败。persistent 注册需要字体安装 entitlement，当前签名不支持系统级安装，因此该字体只能在本页预览、不能供其他 App 使用。\(suffix)",
                                 "System-wide registration failed. Persistent registration needs the font-install entitlement, which the current signature does not carry, so this font can only be previewed here and cannot be used by other apps. \(suffix)"))
     }
 
     static func attemptPersistentUninstall(_ url: URL) -> (removed: Bool, message: String) {
-        var errors: CFArray?
-        CTFontManagerUnregisterFontURLs([url as CFURL] as CFArray, .persistent) { list, _ in errors = list; return true }
-        if describeErrors(errors).isEmpty {
+        let (ok, detail) = unregister(url, scope: .persistent)
+        if ok {
             return (true, fontText("已注销系统级注册。", "System-wide registration removed."))
         }
-        let detail = describeErrors(errors)
         return (false, fontText("注销失败\(detail.isEmpty ? "" : "：\(detail)")。请到设置 → 通用 → 字体 手动移除。",
                                 "Unregister failed\(detail.isEmpty ? "" : ": \(detail)"). Remove it manually in Settings → General → Fonts."))
     }
