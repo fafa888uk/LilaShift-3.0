@@ -623,6 +623,54 @@ final class OTAUpdateCenterTests: XCTestCase {
         XCTAssertTrue(store.silencedAnnouncementIDs.contains("a1"))
     }
 
+    // MARK: - Announcement popup (show once per id)
+
+    func testAnnouncementPopupFirstTimePresents() {
+        let store = makeStore()
+        let candidate = OTAAnnouncementFilter.popupCandidate(
+            [makeAnnouncement(id: "release-5.8.0-58000054")], store: store,
+            now: Date(timeIntervalSince1970: 1764547200))
+        XCTAssertEqual(candidate?.id, "release-5.8.0-58000054")
+    }
+
+    func testAnnouncementPopupClosedDoesNotPresentAgain() {
+        let store = makeStore()
+        let list = [makeAnnouncement(id: "a1")]
+        let now = Date(timeIntervalSince1970: 1764547200)
+        XCTAssertEqual(
+            OTAAnnouncementFilter.popupCandidate(list, store: store, now: now)?.id, "a1")
+        store.markAnnouncementPopupClosed(id: "a1")
+        XCTAssertTrue(store.popupShownAnnouncementIDs.contains("a1"))
+        XCTAssertTrue(store.readAnnouncementIDs.contains("a1"))
+        XCTAssertNil(OTAAnnouncementFilter.popupCandidate(list, store: store, now: now))
+        // 已读记录持久化在同一 defaults 里，升级重开不重置。
+        let reopened = makeStore()
+        XCTAssertNil(OTAAnnouncementFilter.popupCandidate(list, store: reopened, now: now))
+    }
+
+    func testAnnouncementPopupNewIDPresentsAgain() {
+        let store = makeStore()
+        let now = Date(timeIntervalSince1970: 1764547200)
+        store.markAnnouncementPopupClosed(id: "a1")
+        let candidate = OTAAnnouncementFilter.popupCandidate(
+            [makeAnnouncement(id: "a1"), makeAnnouncement(id: "a2")],
+            store: store, now: now)
+        XCTAssertEqual(candidate?.id, "a2")
+    }
+
+    func testAnnouncementPopupFetchFailurePresentsNothing() {
+        let store = makeStore()
+        // 拉取失败时上层保留空集合：不弹窗。
+        XCTAssertNil(OTAAnnouncementFilter.popupCandidate(
+            [], store: store, now: Date(timeIntervalSince1970: 1764547200)))
+        // 已读（消息中心读过）或已关闭的公告也不弹。
+        store.markAnnouncementRead(id: "read")
+        store.markAnnouncementDismissed(id: "dismissed")
+        XCTAssertNil(OTAAnnouncementFilter.popupCandidate(
+            [makeAnnouncement(id: "read"), makeAnnouncement(id: "dismissed")],
+            store: store, now: Date(timeIntervalSince1970: 1764547200)))
+    }
+
     // MARK: - Feature flags
 
     func testFeatureFlagDisabledIsOff() {

@@ -20,6 +20,7 @@ final class OTAStore: @unchecked Sendable {
         static let readAnnouncements = "ota.announcements.read"
         static let dismissedAnnouncements = "ota.announcements.dismissed"
         static let silencedAnnouncements = "ota.announcements.silenced"
+        static let popupShownAnnouncements = "ota.announcements.popupShown"
         static let etagPrefix = "ota.etag."
     }
 
@@ -301,6 +302,25 @@ final class OTAStore: @unchecked Sendable {
         var set = silencedAnnouncementIDs
         set.insert(id)
         silencedAnnouncementIDs = set
+    }
+
+    /// 已弹窗显示并被关掉的公告标识集合。本地持久化，
+    /// 升级不重置：旧公告弹过一次后不再弹，新公告 id
+    /// 不在集合里，首次打开时再弹一次。
+    var popupShownAnnouncementIDs: Set<String> {
+        get { Set(defaults.stringArray(forKey: Keys.popupShownAnnouncements) ?? []) }
+        set { defaults.set(Array(newValue), forKey: Keys.popupShownAnnouncements) }
+    }
+
+    /// 关掉公告弹窗：同时记已弹与已读，同一公告不再弹。
+    func markAnnouncementPopupClosed(id: String) {
+        lock.lock(); defer { lock.unlock() }
+        var shown = popupShownAnnouncementIDs
+        shown.insert(id)
+        popupShownAnnouncementIDs = shown
+        var read = readAnnouncementIDs
+        read.insert(id)
+        readAnnouncementIDs = read
     }
 
     // MARK: - ETag 缓存
