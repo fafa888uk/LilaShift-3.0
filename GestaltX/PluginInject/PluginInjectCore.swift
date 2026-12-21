@@ -1160,10 +1160,14 @@ enum PluginInjector {
                         // The framework binary need not share the
                         // framework's name; read it from the
                         // payload's own Info.plist when present.
-                        let binary = (try? PluginInjector.bundleInfo(
-                            at: source, name: itemName))?["CFBundleExecutable"]
-                            as? String
-                            ?? (itemName as NSString).deletingPathExtension
+                        var binary = (itemName as NSString)
+                            .deletingPathExtension
+                        if let info = try? PluginInjector.bundleInfo(
+                            at: source, name: itemName),
+                           let executable =
+                               info["CFBundleExecutable"] as? String {
+                            binary = executable
+                        }
                         placements.append(Placement(
                             source: source, destination: destination,
                             loadInstallName:

@@ -203,12 +203,14 @@ struct PluginLibraryStore: Sendable {
                         at: destination.deletingLastPathComponent(),
                         withIntermediateDirectories: true)
                     try file.data.write(to: destination, options: .atomic)
-                    let frameworkExecutable = group.files.first {
+                    var frameworkExecutable: String?
+                    if let plist = group.files.first(where: {
                         ($0.path as NSString).lastPathComponent == "Info.plist"
-                    }.flatMap {
-                        (try? PropertyListSerialization.propertyList(
-                            from: $0.data, format: nil) as? [String: Any])?
-                            ["CFBundleExecutable"] as? String
+                    }), let info = try? PropertyListSerialization
+                        .propertyList(from: plist.data, format: nil)
+                        as? [String: Any] {
+                        frameworkExecutable =
+                            info["CFBundleExecutable"] as? String
                     }
                     if file.path.hasSuffix(".dylib")
                         || (group.itemName.hasSuffix(".framework")
