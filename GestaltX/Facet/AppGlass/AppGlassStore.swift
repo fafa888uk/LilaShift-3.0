@@ -32,6 +32,14 @@ enum AppGlassError: LocalizedError {
     case verificationFailed(String)
     case unknownFormat(String)
     case notWritable(String)
+    /// Snapshot into this app's own Documents failed; the target
+    /// container was never touched, so this must not be reported
+    /// as a container/token problem.
+    case backupFailed(app: String, detail: String)
+    /// A write step failed; stage and the raw underlying detail
+    /// are shown so the failure can be diagnosed instead of
+    /// collapsing into a generic "check the token" message.
+    case writeStageFailed(app: String, stage: String, detail: String)
     case tokenInvalid
     case notInstalled(String)
     case containerNotGenerated(String)
@@ -60,6 +68,14 @@ enum AppGlassError: LocalizedError {
             return LilaCopy.localized(
                 "无法写入 \(app) 的数据容器。请先彻底退出 \(app)，确认访问令牌有效后重试。",
                 "Could not write to the \(app) data container. Fully quit \(app), check the access token, then try again.")
+        case .backupFailed(let app, let detail):
+            return LilaCopy.localized(
+                "\(app) 原始状态备份失败，未写入任何数据：\(detail)。请确认紫序存储空间充足后重试。",
+                "Backing up the original \(app) state failed; nothing was written: \(detail). Check LilaShift storage space and try again.")
+        case .writeStageFailed(let app, let stage, let detail):
+            return LilaCopy.localized(
+                "\(app) 写入失败（阶段：\(stage)）：\(detail)。请先彻底退出 \(app) 后重试；仍失败请确认访问令牌有效，并把这行提示截图反馈。",
+                "\(app) write failed (stage: \(stage)): \(detail). Fully quit \(app) and try again; if it persists, check the access token and screenshot this message.")
         case .tokenInvalid:
             return LilaCopy.localized(
                 "访问令牌失效或不覆盖目标应用。请重新粘贴 blobswap 沙盒令牌后重试。",
@@ -580,17 +596,21 @@ enum AppGlassStore {
             let backup = backupDirectory(appID: "qq", tag: tag(for: plist.container))
                 .appendingPathComponent("state.plist")
             let hasBackup = FileManager.default.fileExists(atPath: backup.path)
+            // Report the real immutable flag: a locked prefs
+            // plist is exactly what used to make enable fail
+            // with a misleading generic error.
+            let locked = Hotd0g.isLocked(plist.path) ?? false
             if plist.uins.isEmpty {
                 accounts.append(AppGlassAccountStatus(
                     id: tag(for: plist.container), isOn: false, value: nil,
-                    locked: false, hasBackup: hasBackup))
+                    locked: locked, hasBackup: hasBackup))
             }
             for uin in plist.uins {
                 let key = qqKeyPrefix + uin
                 let on = (plist.dict[key] as? NSNumber)?.boolValue ?? false
                 accounts.append(AppGlassAccountStatus(
                     id: tag(for: plist.container + key), isOn: on,
-                    value: on ? "1" : "0", locked: false, hasBackup: hasBackup,
+                    value: on ? "1" : "0", locked: locked, hasBackup: hasBackup,
                     label: LilaCopy.localized("账号 ····\(uin.suffix(4))",
                                               "Account ····\(uin.suffix(4))")))
             }
@@ -620,21 +640,28 @@ enum AppGlassStore {
                         fromPropertyList: record, format: .binary, options: 0)
                     // Direct write, not .atomic: the atomic temp
                     // file + rename can fail with a destination
-                    // error the user cannot act on.
+                    // error the user cannot act on. This snapshot
+                    // lives in our own Documents; a failure here
+                    // is a backup problem, never a QQ container
+                    // or token problem, and is reported as such.
                     guard FileManager.default.createFile(
                         atPath: stateURL.path, contents: data) else {
-                        throw AppGlassError.notWritable("QQ")
+                        throw AppGlassError.backupFailed(
+                            app: "QQ", detail: "createFile state.plist")
                     }
                 } catch let error as AppGlassError {
                     throw error
                 } catch {
-                    throw AppGlassError.notWritable("QQ")
+                    throw AppGlassError.backupFailed(
+                        app: "QQ", detail: error.localizedDescription)
                 }
             }
+            var expected: [String: NSNumber] = [:]
             for uin in plist.uins {
                 plist.dict[qqKeyPrefix + uin] = NSNumber(value: enabled)
+                expected[qqKeyPrefix + uin] = NSNumber(value: enabled)
             }
-            try writeQQ(plist)
+            try writeQQ(plist, expected: expected, absentKeys: [])
             // Legacy gray switch in each account's UnitedConfig
             // MMKV: best-effort only (the pref key is the main
             // switch on current QQ). A gray failure must not
@@ -764,14 +791,20 @@ enum AppGlassStore {
                   let record = try? PropertyListSerialization.propertyList(
                       from: data, options: [], format: nil) as? [String: Any]
             else { continue }
+            var expected: [String: NSNumber] = [:]
+            var absentKeys: [String] = []
             for (key, value) in record {
                 if value is NSNull {
                     plist.dict.removeValue(forKey: key)
+                    absentKeys.append(key)
                 } else {
                     plist.dict[key] = value
+                    if let number = value as? NSNumber {
+                        expected[key] = number
+                    }
                 }
             }
-            try writeQQ(plist)
+            try writeQQ(plist, expected: expected, absentKeys: absentKeys)
             try? FileManager.default.removeItem(at: stateURL)
             restored += 1
         }
@@ -779,7 +812,44 @@ enum AppGlassStore {
         return try qqStatus()
     }
 
-    private static func writeQQ(_ plist: QQPlist) throws {
+    /// True when an underlying error text means permission was
+    /// denied. The shim/Darwin path reports strerror text such
+    /// as "Operation not permitted (open)" or "Permission
+    /// denied (open)", never the symbolic EPERM/EACCES names;
+    /// matching only the symbols misclassified every real
+    /// permission failure as a generic container error.
+    static func isPermissionDeniedText(_ text: String) -> Bool {
+        let lower = text.lowercased()
+        return lower.contains("operation not permitted")
+            || lower.contains("permission denied")
+            || lower.contains("eperm")
+            || lower.contains("eacces")
+            || lower.contains("permission")
+    }
+
+    /// Semantic read-back check for the QQ prefs plist: parse
+    /// the bytes and compare only the switch keys we own.
+    /// Byte equality is wrong here — cfprefsd may normalise
+    /// the file (key order, added keys) between write and
+    /// read, which used to fail verification and roll back a
+    /// write that had actually landed.
+    static func qqPlistMatches(_ data: Data,
+                               expected: [String: NSNumber],
+                               absentKeys: [String]) -> Bool {
+        guard let dict = try? PropertyListSerialization.propertyList(
+                from: data, options: [], format: nil) as? [String: Any]
+        else { return false }
+        for (key, value) in expected {
+            guard let actual = dict[key] as? NSNumber,
+                  actual.boolValue == value.boolValue else { return false }
+        }
+        for key in absentKeys where dict[key] != nil { return false }
+        return true
+    }
+
+    private static func writeQQ(_ plist: QQPlist,
+                                expected: [String: NSNumber],
+                                absentKeys: [String]) throws {
         let data: Data
         do {
             data = try PropertyListSerialization.data(
@@ -787,28 +857,79 @@ enum AppGlassStore {
         } catch {
             throw AppGlassError.unknownFormat("QQ")
         }
+        // Explicitly grant the container and its Preferences
+        // directory before writing; a grant on the Containers
+        // root does not cascade into this directory on device.
+        let prefsDir = (plist.path as NSString).deletingLastPathComponent
+        for target in [plist.container, prefsDir] {
+            do {
+                try Hotd0g.grant(target)
+            } catch {
+                if !Hotd0g.hasTokenCoverage(for: target)
+                    && !Hotd0g.isUnsandboxed {
+                    throw AppGlassError.tokenInvalid
+                }
+                // Token coverage exists; the write below is the
+                // real test and reports its own stage on failure.
+            }
+        }
+        // An immutable (UF_IMMUTABLE) prefs plist makes open
+        // fail with EPERM before any byte is written — the
+        // Weibo writer unlocks first, QQ never did. Unlock,
+        // write, then restore the original lock state.
+        let wasLocked = Hotd0g.isLocked(plist.path) ?? false
+        if wasLocked {
+            do {
+                try Hotd0g.setLocked(plist.path, false)
+            } catch {
+                throw AppGlassError.writeStageFailed(
+                    app: "QQ",
+                    stage: LilaCopy.localized("解锁配置文件", "unlock prefs file"),
+                    detail: error.localizedDescription)
+            }
+        }
+        func restoreLock() {
+            if wasLocked { try? Hotd0g.setLocked(plist.path, true) }
+        }
         do {
             // In-place write through the verified cross-container
             // channel (open O_WRONLY|O_TRUNC in the shim); never
             // Foundation atomic temp-file writes into QQ's container.
             try Hotd0g.write(plist.path, data)
-            guard try Hotd0g.readOptional(plist.path) == data else {
+            guard let readBack = try Hotd0g.readOptional(plist.path),
+                  qqPlistMatches(readBack, expected: expected,
+                                 absentKeys: absentKeys) else {
                 throw AppGlassError.verificationFailed("com.tencent.mqq.plist")
             }
         } catch let error as AppGlassError {
             try? Hotd0g.write(plist.path, plist.data)
+            restoreLock()
             throw error
         } catch {
+            // Roll back to the pre-write bytes (still unlocked),
+            // then restore the original lock state.
             try? Hotd0g.write(plist.path, plist.data)
-            // Own simplified-Chinese copy; never pass through the
-            // system error (which follows the phone's language).
+            restoreLock()
             let text = error.localizedDescription
-            if text.contains("EPERM") || text.contains("EACCES")
-                || text.contains("Permission") || text.contains("access") {
+            if let hotd0gError = error as? Hotd0gError,
+               case .access = hotd0gError {
                 throw AppGlassError.tokenInvalid
             }
-            throw AppGlassError.notWritable("QQ")
+            // Show the real stage and underlying reason instead
+            // of guessing "token invalid" from permission text:
+            // after grant + unlock, a permission failure can
+            // also mean QQ still holds the file or the token
+            // does not cover this container, and the screenshot
+            // of this line is what tells them apart.
+            throw AppGlassError.writeStageFailed(
+                app: "QQ",
+                stage: isPermissionDeniedText(text)
+                    ? LilaCopy.localized("打开配置文件（权限被拒）",
+                                         "open prefs file (permission denied)")
+                    : LilaCopy.localized("写入配置文件", "write prefs file"),
+                detail: text)
         }
+        restoreLock()
     }
 
     // MARK: - Douyin probe (read-only)

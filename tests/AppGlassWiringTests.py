@@ -113,9 +113,22 @@ class AppGlassWiringTests(unittest.TestCase):
         # QQ gray MMKV is v4-v7 append format, existing key only.
         self.assertIn("(4...7).contains(version)", qq)
         self.assertIn("existing.count == 1", qq)
-        # Own simplified-Chinese errors, no system-error passthrough.
-        self.assertIn("AppGlassError.notWritable", qq)
+        # Unlock the prefs plist before writing (immutable flag
+        # made open fail with EPERM), grant container + prefs
+        # dir explicitly, semantic read-back instead of byte
+        # equality (cfprefsd normalisation), restore lock state.
+        self.assertIn("Hotd0g.setLocked(plist.path, false)", qq)
+        self.assertIn("Hotd0g.grant(target)", qq)
+        self.assertIn("qqPlistMatches(readBack", qq)
+        self.assertIn("restoreLock()", qq)
+        # Backup failure is its own error; write failures carry
+        # the real stage and underlying detail instead of a
+        # generic container/token guess.
+        self.assertIn("AppGlassError.backupFailed", qq)
+        self.assertIn("AppGlassError.writeStageFailed", qq)
         self.assertIn("AppGlassError.tokenInvalid", qq)
+        self.assertIn("isPermissionDeniedText", qq)
+        self.assertIn("operation not permitted", qq)
         self.assertIn("无法写入", store)
 
     def test_unified_container_resolution(self):
