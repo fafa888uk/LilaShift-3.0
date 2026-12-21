@@ -61,9 +61,11 @@ final class BeautifyCenterTests: XCTestCase {
             "beauty.globalRefresh", "beauty.liquidGlass",
             // 状态栏与桌面
             "beauty.facetStatusBar", "beauty.facetIconTheme",
-            "beauty.facetBadges", "beauty.funHomeLayout",
+            "beauty.facetBadges", "beauty.homePreset",
+            "beauty.iconThemeRepo", "beauty.funHomeLayout",
             "beauty.facetRespring", "beauty.funClockFreeze",
             // 锁屏与屏幕
+            "beauty.passcodeTheme", "beauty.dialerTheme",
             "beauty.lockScreenText",
             "beauty.dynamicIsland", "beauty.aod", "beauty.aodVibrancy",
             "beauty.aodHighLuminance", "beauty.aodFlipbook",

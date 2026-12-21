@@ -173,6 +173,9 @@ struct AuroraFeatureRouteView: View {
         case .autoRestore: AutoRestoreView()
         case .siriLLM: SiriLLMView()
         case .healthCenter: HealthCenterView()
+        case .dialerTheme: DialerSkinView()
+        case .homePreset: FacetToolHost(title: LilaCopy.localized("桌面整套预设", "Home Screen Presets")) { SamaeHomePresetView() }
+        case .iconThemeRepo: SamaeIconThemeRepoView()
         }
     }
 

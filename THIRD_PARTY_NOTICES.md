@@ -733,3 +733,25 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   only, packs are validated with the existing tendies
   inspector, and no third-party wallpaper assets are bundled
   (artwork copyright stays with creators).
+
+- **Samae** (research reference and reused format facts,
+  GPL-3.0) — by Mikasa-san. Source:
+  https://github.com/Mikasa-san/Samae (checked at 307bdaa,
+  2026-12-21). License: GNU GPL v3 (full text as above).
+  Per-file check: the repository LICENSE is GPL v3 and the
+  Swift files examined (KeypadThemeStore, DialerThemeStore,
+  IconThemeStore, IconThemeRepoBrowser, DialerThemeTool)
+  carry SPDX GPL-3.0-only headers; Samae's own
+  THIRD_PARTY_NOTICES.md credits Facet (huami), hotd0g,
+  blobswap, NeoSpring, AirBeep and Nugget, and bundles
+  ZIPFoundation (MIT, already credited above). Only
+  interoperability facts and product ideas were used: the
+  TelephonyUI passcode-cache locations and digit-file naming,
+  whole-desktop presets (layout + applied icon theme), and
+  the Cowabunga-format online icon-theme repository shape
+  with its default public source. GestaltX/SamaeBeauty/ is
+  LilaShift's own implementation over its existing Facet
+  hotd0g / blobswap channel and container lease; no Samae
+  code or assets are copied, and no third-party theme
+  artwork is bundled (downloaded theme copyright stays with
+  its creators, credited in the list from the source JSON).

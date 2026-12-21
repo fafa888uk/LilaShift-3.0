@@ -28,11 +28,15 @@ import WatchConnectivity
 /// How an entry reaches the system. `local` never leaves the app
 /// sandbox (wallpaper creation, font install, previews);
 /// `mobileGestalt` stages a capability flag through the existing
-/// preset flow; `hotd0g` writes through the Facet access channel.
+/// preset flow; `hotd0g` writes through the Facet access channel;
+/// `containerLease` writes another app's container under the
+/// GXCustomizationAccess lease (the dialer keypad) — it needs
+/// no blobswap token, so it must not badge as 需令牌.
 enum BeautifyChannel: String, Sendable {
     case local
     case mobileGestalt
     case hotd0g
+    case containerLease
 }
 
 /// Hardware an entry genuinely needs. `none` means no specific
@@ -95,6 +99,12 @@ enum BeautifyCatalog {
             BeautifyEntry(id: "beauty.facetBadges", targetID: "page.facetBadges",
                           titleZH: "应用角标", titleEN: "App Badges",
                           symbol: "bell.badge", channel: .hotd0g),
+            BeautifyEntry(id: "beauty.homePreset", targetID: "page.homePreset",
+                          titleZH: "桌面整套预设", titleEN: "Home Screen Presets",
+                          symbol: "square.grid.3x3.fill", channel: .hotd0g),
+            BeautifyEntry(id: "beauty.iconThemeRepo", targetID: "page.iconThemeRepo",
+                          titleZH: "在线图标主题", titleEN: "Online Icon Themes",
+                          symbol: "paintpalette", channel: .hotd0g),
             BeautifyEntry(id: "beauty.funHomeLayout", targetID: "page.funHomeLayout",
                           titleZH: "桌面布局备份", titleEN: "Home Screen Layout Backup",
                           symbol: "square.grid.3x3", channel: .hotd0g),
@@ -106,6 +116,12 @@ enum BeautifyCatalog {
                           symbol: "clock", channel: .hotd0g),
         ]),
         BeautifyGroup(id: "lockScreen", titleZH: "锁屏与屏幕", titleEN: "Lock Screen & Display", entries: [
+            BeautifyEntry(id: "beauty.passcodeTheme", targetID: "page.passcodeTheme",
+                          titleZH: "锁屏密码键盘主题", titleEN: "Passcode Keypad Theme",
+                          symbol: "lock.rectangle.stack", channel: .hotd0g),
+            BeautifyEntry(id: "beauty.dialerTheme", targetID: "page.dialerTheme",
+                          titleZH: "拨号键盘主题", titleEN: "Dialer Keypad Theme",
+                          symbol: "phone.circle", channel: .containerLease),
             BeautifyEntry(id: "beauty.lockScreenText", targetID: "dash.advanced",
                           titleZH: "锁屏文字", titleEN: "Lock Screen Text",
                           symbol: "textformat", channel: .mobileGestalt),
