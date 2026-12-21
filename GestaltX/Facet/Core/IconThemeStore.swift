@@ -323,7 +323,7 @@ final class IconThemeStore {
             log("removed \(record.webclipID) from IconState.plist")
         }
 
-        try removeWebClipDirectory(clipDir)
+        try removeWebClipDirectory(clipDir, log: log)
         log("removed \(record.webclipID).webclip")
         records.removeAll { $0.id == record.id }
         try saveRecords(records)
@@ -351,7 +351,7 @@ final class IconThemeStore {
         }
 
         for rec in records {
-            try removeWebClipDirectory("\(webClipsDir)/\(rec.webclipID).webclip")
+            try removeWebClipDirectory("\(webClipsDir)/\(rec.webclipID).webclip", log: log)
             removeThumbnail(webclipID: rec.webclipID)
         }
         log("removed \(records.count) WebClip(s)")
@@ -533,18 +533,41 @@ final class IconThemeStore {
         }
     }
 
-    private func removeWebClipDirectory(_ dir: String) throws {
+    private func removeWebClipDirectory(_ dir: String, log: (String) -> Void) throws {
         guard fm.fileExists(atPath: dir) else {
             // A prior attempt may have removed this clip before saving the records.
             return
         }
-        // The WebClips directory lives under /var/mobile/Library, so deletion must go through
-        // hotd0g (which grants the parent and unlinks); plain FileManager here is EPERM ("no access").
-        try? Hotd0g.grant(webClipsDir)
-        Hotd0g.removeDirectoryRecursive(dir)
-        if fm.fileExists(atPath: dir) {
-            throw IconThemeError.io("could not remove \((dir as NSString).lastPathComponent)")
+        // Deletion must go through hotd0g; plain FileManager is
+        // EPERM. The old path granted WebClips (a no-op when a
+        // Library token already covered it), listed children
+        // (denied listing read as empty), swallowed every errno
+        // and reported only "could not remove <id>.webclip".
+        // Now: forced shim grants for WebClips and the clip
+        // itself, known children unlinked even if listing is
+        // denied, immutable flags cleared, retries, and the
+        // real errno in the error.
+        let result = Hotd0g.removeDirectoryRecursiveDetailed(
+            dir, knownChildren: ["icon.png", "Info.plist"])
+        if result.removed && !fm.fileExists(atPath: dir) {
+            log("webclip delete: \(result.detail)")
+            return
         }
+        log("webclip delete failed (\(result.detail)); renaming aside")
+        // Last resort: rename out of the .webclip suffix so
+        // SpringBoard stops recognising the clip, then retry
+        // deletion under the new name. Restore has already put
+        // the original icon back in IconState, so a renamed
+        // leftover is inert and must not fail the restore.
+        let aside = Hotd0g.renameAsideAndRemove(dir)
+        if aside.renamedTo != nil && !fm.fileExists(atPath: dir) {
+            log("webclip \(aside.detail)")
+            return
+        }
+        throw IconThemeError.io(
+            LilaCopy.localized(
+                "自定义图标删除失败（\((dir as NSString).lastPathComponent)）：\(result.detail)；\(aside.detail)。原图标已恢复到主屏幕记录，令牌可能已失效，请重新导入令牌后重试恢复。",
+                "Could not remove \((dir as NSString).lastPathComponent): \(result.detail); \(aside.detail). The original icon is back in the layout; re-import the token and retry restore."))
     }
 
     // MARK: - Friendly App Name Lookup

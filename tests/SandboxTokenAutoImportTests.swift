@@ -65,4 +65,25 @@ final class SandboxTokenAutoImportTests: XCTestCase {
         XCTAssertFalse(Hotd0g.isWellFormedSandboxToken(mac))
         XCTAssertTrue(Hotd0g.isWellFormedSandboxToken(validToken))
     }
+
+    /// Custom-icon restore failed on device with only
+    /// "could not remove <id>.webclip": removal swallowed every
+    /// errno and never unlinked known children when listing was
+    /// denied. The detailed path must remove a clip-shaped
+    /// directory and report a reason when it cannot.
+    func testWebClipRemovalDetailed() throws {
+        let fm = FileManager.default
+        let clip = fm.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString + ".webclip")
+        try fm.createDirectory(at: clip, withIntermediateDirectories: true)
+        try Data([0x89]).write(to: clip.appendingPathComponent("icon.png"))
+        try Data([0x62]).write(to: clip.appendingPathComponent("Info.plist"))
+        let result = Hotd0g.removeDirectoryRecursiveDetailed(
+            clip.path, knownChildren: ["icon.png", "Info.plist"])
+        XCTAssertTrue(result.removed, result.detail)
+        XCTAssertFalse(fm.fileExists(atPath: clip.path))
+
+        let missing = Hotd0g.removeDirectoryRecursiveDetailed(clip.path)
+        XCTAssertTrue(missing.removed, missing.detail)
+    }
 }
