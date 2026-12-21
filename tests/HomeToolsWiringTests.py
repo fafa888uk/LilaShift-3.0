@@ -178,7 +178,7 @@ class HomeToolsWiringTests(unittest.TestCase):
         groups = directory.split("var orderedIDs:", 1)[1].split("private static let membership", 1)[0]
         listed = re.findall(r'"([\w.]+)"', groups)
         self.assertCountEqual(listed, expected)
-        self.assertEqual(len(expected), 94)
+        self.assertEqual(len(expected), 95)
         self.assertIn(r"LilaFeatureRegistry.visible.map(\.id)", directory)
         self.assertIn("LilaFeatureRegistry.canonicalIDs", directory)
         self.assertEqual(directory.count("ForEach(listing.groups)"), 2)
@@ -192,7 +192,7 @@ class HomeToolsWiringTests(unittest.TestCase):
         self.assertEqual(entries[0], ["dash.aiOnly", "dash.esimRegion", "home.signing", "page.backups",
                                       "page.networkProbe", "page.beautify", "page.globalRefresh", "page.appGlass"])
         flat = [name for group in entries for name in group]
-        self.assertEqual(len(flat), 50)
+        self.assertEqual(len(flat), 51)
         self.assertEqual(len(set(flat)), len(flat))
         self.assertTrue(set(flat) <= expected)
         self.assertTrue(all(entries))

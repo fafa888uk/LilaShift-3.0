@@ -577,7 +577,7 @@ enum LilaUsageStore {
     /// Default home shortcuts. The categorized core entries are
     /// always on Home, so the defaults point at the
     /// next most useful pages instead of duplicating them.
-    static let recommended = "dash.unlock,extra.otaUpdateCenter,page.deviceDiagnostics,page.modifiedValues"
+    static let recommended = "dash.unlock,page.modifiedValues,page.healthCenter,page.appSourceStore"
 
     static func setFirstRunLayout(in defaults: UserDefaults) {
         if defaults.object(forKey: gridKey) == nil { defaults.set(defaultGridEnabled, forKey: gridKey) }
@@ -597,7 +597,7 @@ enum LilaUsageStore {
             .filter {
                 $0.status != .inDevelopment
                     && $0.auroraDestination != nil
-                    && !AuroraHomeCore.commonIDs.contains($0.id)
+                    && !AuroraHomeCore.fixedDisplayedIDs.contains($0.id)
             }.prefix(4))
     }
 
