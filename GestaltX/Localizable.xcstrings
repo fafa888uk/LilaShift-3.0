@@ -145281,6 +145281,70 @@
         }
       }
     },
+    "The only usable App Group belongs to the host app (such as LiveContainer), so access was refused to protect its certificate and data. Give the host an extra unused App Group, or install LilaShift standalone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The only usable App Group belongs to the host app (such as LiveContainer), so access was refused to protect its certificate and data. Give the host an extra unused App Group, or install LilaShift standalone."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "唯一可用的 App Group 属于宿主应用（如 LiveContainer），为保护其证书与数据已拒绝访问。请给宿主多签一个未使用的 App Group，或独立安装紫序。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El único App Group utilizable pertenece a la app anfitriona (como LiveContainer), por lo que se denegó el acceso para proteger su certificado y sus datos. Añade un App Group extra sin usar a la app anfitriona, o instala LilaShift de forma independiente."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تنها App Group قابل استفاده متعلق به برنامهٔ میزبان (مانند LiveContainer) است، بنابراین برای محافظت از گواهی و داده‌های آن، دسترسی رد شد. یک App Group اضافیِ بلااستفاده به میزبان بدهید، یا LilaShift را به‌صورت مستقل نصب کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "利用できる唯一の App Group はホストアプリ（LiveContainer など）のものであるため、その証明書とデータを保護するためにアクセスを拒否しました。ホストに未使用の App Group を追加で署名するか、LilaShift を単体でインストールしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용할 수 있는 유일한 App Group이 호스트 앱(LiveContainer 등)에 속해 있어, 해당 앱의 인증서와 데이터를 보호하기 위해 접근이 거부되었습니다. 호스트에 사용하지 않는 App Group을 추가로 서명하거나, LilaShift를 단독으로 설치하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Единственная доступная App Group принадлежит приложению-хосту (например, LiveContainer), поэтому доступ был отклонён для защиты его сертификата и данных. Подпишите хосту дополнительную неиспользуемую App Group или установите LilaShift отдельно."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Group khả dụng duy nhất thuộc về ứng dụng chủ (chẳng hạn LiveContainer), vì vậy quyền truy cập đã bị từ chối để bảo vệ chứng chỉ và dữ liệu của nó. Hãy ký thêm một App Group chưa dùng cho ứng dụng chủ, hoặc cài đặt LilaShift độc lập."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "唯一可用的 App Group 屬於宿主應用程式（如 LiveContainer），為保護其憑證與資料已拒絕存取。請給宿主多簽一個未使用的 App Group，或獨立安裝紫序。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "唯一可用的 App Group 屬於宿主應用程式（如 LiveContainer），為保護其憑證與資料已拒絕存取。請給宿主多簽一個未使用的 App Group，或獨立安裝紫序。"
+          }
+        }
+      }
+    },
     "The original backup is invalid or belongs to another file. It was kept unchanged.": {
       "localizations": {
         "en": {

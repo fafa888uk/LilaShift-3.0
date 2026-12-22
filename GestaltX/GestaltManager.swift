@@ -296,6 +296,9 @@ enum DeviceAccessProvider {
         if code == Int64(GXMGTokenError.consume.rawValue) {
             return "The kernel refused the sandbox extension token for this path."
         }
+        if code == Int64(GXMGTokenError.protectedGroup.rawValue) {
+            return "The only usable App Group belongs to the host app (such as LiveContainer), so access was refused to protect its certificate and data. Give the host an extra unused App Group, or install LilaShift standalone."
+        }
         let mode = diagnostics["mode"] as? String
         let canRace = diagnostics["canRace"] as? Bool
         if code == Int64(GXMGTokenError.parentGrant.rawValue) || (mode == "race" && canRace == false) {

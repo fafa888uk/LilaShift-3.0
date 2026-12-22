@@ -2902,5 +2902,6 @@
   "The write did not match the readback. The previous file was restored.": "寫入內容與回讀不一致，已恢復寫入前的檔案。",
   "This iOS build blocks the direct mechanism, but live access works": "此 iOS 構建封堵了直連機制，但實際存取可用",
   "Live device access was verified on this device; the newer access route is in use.": "已在本機驗證實際裝置存取可用，正在使用新存取通道。",
-  "No action is needed while live access keeps working.": "實際存取保持可用期間，無需任何操作。"
+  "No action is needed while live access keeps working.": "實際存取保持可用期間，無需任何操作。",
+  "The only usable App Group belongs to the host app (such as LiveContainer), so access was refused to protect its certificate and data. Give the host an extra unused App Group, or install LilaShift standalone.": "唯一可用的 App Group 屬於宿主應用程式（如 LiveContainer），為保護其憑證與資料已拒絕存取。請給宿主多簽一個未使用的 App Group，或獨立安裝紫序。"
 }

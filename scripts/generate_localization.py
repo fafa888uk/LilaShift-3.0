@@ -2900,6 +2900,7 @@ Already on from the factory — no change needed.	已原生开启，无需修改
 This slot could not be resolved on this device, so the switch is unavailable.	本机未能解析此功能槽位，开关不可用
 The iOS 27.3 MobileGestalt cache race did not obtain access. Try reading again. If it keeps failing, this iOS build or signing may not support the new cache channel.	iOS 27.3 的 MobileGestalt 缓存竞态通道未能取得访问权限。请重新读取一次；若反复失败，可能是当前 iOS 版本或签名不支持这条新通道。
 No App Group was found in the final signature.	最终签名中没有任何 App Group。
+The only usable App Group belongs to the host app (such as LiveContainer), so access was refused to protect its certificate and data. Give the host an extra unused App Group, or install LilaShift standalone.	唯一可用的 App Group 属于宿主应用（如 LiveContainer），为保护其证书与数据已拒绝访问。请给宿主多签一个未使用的 App Group，或独立安装紫序。
 Signed App Groups found in the final signature: %@	最终签名中读到的 App Group：%@
 Verified. This iOS build blocks the legacy mechanism, but live device access was granted, so the restore can proceed.	已验证。本系统构建封堵了旧机制，但实际设备访问已取得，可以继续恢复。
 This iOS build blocks the direct mechanism, but live access works	此 iOS 构建封堵了直连机制，但实际访问可用

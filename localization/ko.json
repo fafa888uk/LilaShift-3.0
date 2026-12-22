@@ -2902,5 +2902,6 @@
   "The write did not match the readback. The previous file was restored.": "쓰기 내용이 다시 읽은 내용과 일치하지 않았습니다. 이전 파일을 복원했습니다.",
   "This iOS build blocks the direct mechanism, but live access works": "이 iOS 빌드는 직접 메커니즘을 차단하지만 실제 기기 접근은 작동합니다",
   "Live device access was verified on this device; the newer access route is in use.": "이 기기에서 실제 기기 접근이 확인되었습니다. 새로운 접근 경로를 사용 중입니다.",
-  "No action is needed while live access keeps working.": "실제 기기 접근이 계속 작동하는 동안은 아무 조치도 필요 없습니다."
+  "No action is needed while live access keeps working.": "실제 기기 접근이 계속 작동하는 동안은 아무 조치도 필요 없습니다.",
+  "The only usable App Group belongs to the host app (such as LiveContainer), so access was refused to protect its certificate and data. Give the host an extra unused App Group, or install LilaShift standalone.": "사용할 수 있는 유일한 App Group이 호스트 앱(LiveContainer 등)에 속해 있어, 해당 앱의 인증서와 데이터를 보호하기 위해 접근이 거부되었습니다. 호스트에 사용하지 않는 App Group을 추가로 서명하거나, LilaShift를 단독으로 설치하세요."
 }
