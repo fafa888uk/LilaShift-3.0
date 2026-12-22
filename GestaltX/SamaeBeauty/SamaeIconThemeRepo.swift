@@ -297,15 +297,11 @@ enum SamaeIconThemeRepo {
     /// on large theme packs.
     static func renderedIconPNG(at file: URL) -> Data? {
         autoreleasepool {
-            let options: [CFString: Any] = [
-                kCGImageSourceCreateThumbnailFromImageAlways: true,
-                kCGImageSourceCreateThumbnailWithTransform: true,
-                kCGImageSourceThumbnailMaxPixelSize: 512,
-            ]
-            guard let source = CGImageSourceCreateWithURL(file as CFURL, nil),
-                  let image = CGImageSourceCreateThumbnailAtIndex(
-                      source, 0, options as CFDictionary),
-                  let png = UIImage(cgImage: image).pngData()
+            // The 512 px decode goes through the single image
+            // pipeline (P0-5); the 256 px square render stays
+            // with DialerSkin, whose validity check the apply
+            // path relies on.
+            guard let png = LilaImageService.thumbnailData(fromFile: file, maxSide: 512)
             else { return nil }
             let rendered = DialerSkin.resize(
                 png, to: CGSize(width: 256, height: 256))

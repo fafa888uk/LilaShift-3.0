@@ -306,17 +306,13 @@ struct AppSourceView: View {
     @ViewBuilder
     static func appIcon(_ url: URL?, size: CGFloat) -> some View {
         if let url {
-            AsyncImage(url: url) { phase in
-                switch phase {
-                case .success(let image):
-                    image.resizable().scaledToFill()
-                default:
-                    Image(systemName: "app.dashed")
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: size * 0.22))
+            // Icons go through the shared image pipeline cache
+            // (P0-5): decoded once, reused across rows and
+            // appearances, instead of AsyncImage re-downloading
+            // and re-decoding per render.
+            LilaCachedRemoteImage(url: url, maxSide: 160)
+                .frame(width: size, height: size)
+                .clipShape(RoundedRectangle(cornerRadius: size * 0.22))
         } else {
             Image(systemName: "app.dashed")
                 .frame(width: size, height: size)
