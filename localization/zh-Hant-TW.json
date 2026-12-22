@@ -2894,5 +2894,10 @@
   "这里只列出前25项。": "這裡只列出前 25 項。",
   "远程资源中心": "遠端資源中心",
   "透视.tendies包结构与清单，检查路径安全，导出原包。": "透視 .tendies 包結構與清單，檢查路徑安全，匯出原包。",
-  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "陀螺儀視差，立體深度 25%–100% 可調；匯出靜態 PNG。"
+  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "陀螺儀視差，立體深度 25%–100% 可調；匯出靜態 PNG。",
+  "The iOS 27.3 MobileGestalt cache race did not obtain access. Try reading again. If it keeps failing, this iOS build or signing may not support the new cache channel.": "iOS 27.3 的 MobileGestalt 快取競態通道未能取得存取權限。請重新讀取一次；若反覆失敗，可能是目前 iOS 版本或簽名不支援這條新通道。",
+  "No App Group was found in the final signature.": "最終簽名中沒有任何 App Group。",
+  "Signed App Groups found in the final signature: %@": "最終簽名中讀到的 App Group：%@",
+  "Verified. This iOS build blocks the legacy mechanism, but live device access was granted, so the restore can proceed.": "已驗證。本系統版本封堵了舊機制，但實際裝置存取已取得，可以繼續恢復。",
+  "The write did not match the readback. The previous file was restored.": "寫入內容與回讀不一致，已恢復寫入前的檔案。"
 }

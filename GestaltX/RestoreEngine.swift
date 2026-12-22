@@ -440,7 +440,11 @@ enum RestoreEngine {
     /// Runs the eight-step pipeline for `plan` against `snapshot`.
     /// `installationDeviceID` is the random installation ID (never
     /// the UDID); `currentBuild` is the device's iOS build string
-    /// for the version sentinel. `createPreWriteBackup` creates the
+    /// for the version sentinel. `accessGranted` (last, so existing
+    /// call sites keep their argument order) is the caller's
+    /// live-access probe (the same lease the restore itself will
+    /// write through): on a sentinel-gated build it is the real
+    /// check that can release the version step. `createPreWriteBackup` creates the
     /// step-5 backup; `execute` performs the restore given the
     /// backup record and the pre-write record and returns the
     /// restored document; `readBack` re-reads the device after the
@@ -454,7 +458,8 @@ enum RestoreEngine {
                     directory: URL? = nil,
                     createPreWriteBackup: (DocumentSnapshot) async throws -> BackupRecord,
                     execute: (BackupRecord, BackupRecord) async throws -> GestaltDocument,
-                    readBack: () async throws -> GestaltDocument) async -> Report {
+                    readBack: () async throws -> GestaltDocument,
+                    accessGranted: @Sendable () -> Bool = { false }) async -> Report {
         var outcomes: [StepOutcome] = []
         var preWriteBackup: BackupRecord?
         func record(_ step: Step, _ passed: Bool, _ detail: String) {
@@ -512,14 +517,19 @@ enum RestoreEngine {
         record(.verifyDeviceIdentity, true, L("This device."))
 
         // 3. Verify version compatibility: the iOS build must still
-        // grant the mechanism. The gate is the sentinel's one
-        // predicate (P1-1): blocked builds fail, and so does a
-        // build that cannot be read at all. An unparsable build
-        // string classifies as supported (fail-open, P0-3) — it is
-        // not evidence of a block — and the later lease steps
+        // grant a write route. The sentinel classifies the legacy
+        // worse_query mechanism only (P1-1): a gated build — blocked,
+        // or a build that cannot be read at all — fails here *unless*
+        // the caller's live-access probe granted the lease anyway
+        // (the GX D-layer route behind the same acquisition, the
+        // route the execute step itself writes through). The probe
+        // is the real check; when it denies, the step fails with
+        // the sentinel's reason, exactly as before. An unparsable
+        // build string classifies as supported (fail-open, P0-3) —
+        // it is not evidence of a block — and the later lease steps
         // decide on the device.
         let sentinel = VersionSentinel.state(forBuild: currentBuild)
-        if VersionSentinel.gatesFunction(sentinel) {
+        if VersionSentinel.gatesFunction(sentinel), !accessGranted() {
             switch sentinel {
             case .blocked(let build):
                 record(.verifyVersionCompatibility, false,
@@ -531,7 +541,14 @@ enum RestoreEngine {
                 return abort(L("iOS build could not be confirmed"))
             }
         }
-        record(.verifyVersionCompatibility, true, L("Verified. Cache layout matches this device."))
+        if VersionSentinel.gatesFunction(sentinel) {
+            // Released by the actual lease on a gated build: the
+            // pass detail says so, never a silent pass.
+            record(.verifyVersionCompatibility, true,
+                   L("Verified. This iOS build blocks the legacy mechanism, but live device access was granted, so the restore can proceed."))
+        } else {
+            record(.verifyVersionCompatibility, true, L("Verified. Cache layout matches this device."))
+        }
 
         // 4. Preview: the restore checklist must have no failed
         // check (unknown checks are shown, not passed silently).

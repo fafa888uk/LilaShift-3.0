@@ -1,110 +1,88 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //
 //  MGCacheExperiment.swift
-//  LilaShift — splork mgcache experimental path (feat/splork-mgcache)
+//  LilaShift — splork mgcache diagnostics (feat/splork-mgcache)
 //
-//  Minimal experimental entry for the splork MobileGestalt cache route
-//  (huami1314/splork, GPL-3.0; see CacheTokenAccess.{h,m} in this folder and
-//  the THIRD_PARTY_NOTICES.md splork entry).
+//  Diagnostics page for the splork MobileGestalt cache route —
+//  GestaltX 1.2.0's GX access layer (GXMGTokenAccess +
+//  GXHotd0gAccess, GPL-3.0; see GestaltX/Splork/ and the
+//  THIRD_PARTY_NOTICES.md splork entry).
 //
-//  Phase 1 scope ONLY:
-//    - read cache info
-//    - reversible R/W test (writes original bytes back, flips one byte,
-//      verifies, restores, verifies)
-//    - write the region code (CacheExtra key h63QSdBCiT/z0WU6rdQv6Q),
-//      with first-write backup of the original plist and full readback
-//    - restore the saved backup
+//  This page used to call the splork PoC's C cache entry points
+//  (the hd-cache actions) directly through the bridging header —
+//  the PoC ContentView's own wiring, kept alive by a
+//  hand-maintained Swift/ObjC annotation layer (the 0bf8b26
+//  alignment). That wiring is retired. GestaltX's own structure
+//  is the GX access layer, and the formal read/write paths and
+//  this page alike go through it: no Swift code calls those C
+//  entry points directly, and
+//  the bridging header no longer exposes CacheTokenAccess.h.
+//  The vendored CacheTokenAccess.{h,m} remains in the tree as
+//  part of the splork port (see THIRD_PARTY_NOTICES.md) but is
+//  unreachable from Swift and nothing in the app calls it.
 //
-//  This view is deliberately NOT wired into the home page, the Aurora
-//  registry, or any existing feature path. It is reached only from the
-//  developer/diagnostics area while the branch is under device testing.
-//  Nothing here touches GestaltManager's staged-document write path:
-//  results are reported as file-level evidence only and must not be
-//  presented as a feature having taken effect.
+//  Scope: diagnostics ONLY. One probe runs the same live-access
+//  acquisition the formal paths use (worse_query first, the GX
+//  D-layer route behind it) and shows the GX layer's own attempt
+//  diagnostics — route, parent-grant channel, the App Groups in
+//  the final signature. Nothing here writes anything, and a
+//  granted probe is file-level evidence about the access chain,
+//  not proof that any feature has taken effect.
 
 import SwiftUI
 
-enum MGCacheExperiment {
-    // Upstream splork接法 (huami1314/splork, ContentView.swift):
-    // hd_cache_* results are received as Any? and read through the
-    // asDict helper — the Swift side never annotates NSDictionary,
-    // and the region code goes in as a plain String. (The earlier
-    // NSDictionary / NSString annotations failed to compile in the
-    // splork test build, run 51080505161, in exactly five spots.)
-    // Only wiring difference from upstream: the converted result is
-    // adapted to this view's (ok, lines, info) tuple.
-    private static func run(_ body: @escaping () -> Any?) async -> (ok: Bool, lines: [String], info: [String: Any]) {
+enum MGCacheDiagnostics {
+    /// One probe of the formal live-access chain, followed by
+    /// the GX layer's diagnostics for that attempt. Runs off the
+    /// main thread: a failing 27.3+ race is slow by design.
+    static func probe() async -> (granted: Bool, lines: [String]) {
         await Task.detached(priority: .userInitiated) {
-            let r = asDict(body())
-            let lines = r["lines"] as? [String] ?? []
-            let ok = r.bool("ok")
-            let info: [String: Any] = Dictionary(uniqueKeysWithValues: r.compactMap { pair in
-                guard let key = pair.key as? String else { return nil }
-                return (key, pair.value)
-            })
-            return (ok, lines, info)
+            var lines: [String] = []
+            let granted = DeviceAccessProvider.liveAccessAvailable
+            lines.append("live access: \(granted ? "granted" : "denied")")
+            if !granted, let failure = DeviceAccessProvider.lastLiveReadFailureText {
+                lines.append("failure: \(failure)")
+            }
+            let signed = GXEntitlementsReader.signedAppGroups()
+            lines.append("signed App Groups: \(signed.isEmpty ? "(none in the final signature)" : signed.joined(separator: ", "))")
+            let diagnostics = GXMGTokenAccess.diagnostics()
+            for key in diagnostics.keys.sorted() {
+                lines.append("\(key): \(String(describing: diagnostics[key] ?? "-"))")
+            }
+            return (granted, lines)
         }.value
     }
-
-    static func readInfo() async -> (ok: Bool, lines: [String], info: [String: Any]) {
-        await run { hd_cache_read_info() }
-    }
-
-    static func rwTest() async -> (ok: Bool, lines: [String], info: [String: Any]) {
-        await run { hd_cache_rw_test() }
-    }
-
-    static func writeRegion(code: String) async -> (ok: Bool, lines: [String], info: [String: Any]) {
-        await run { hd_cache_write_region(code) }
-    }
-
-    static func restoreBackup() async -> (ok: Bool, lines: [String], info: [String: Any]) {
-        await run { hd_cache_restore_backup() }
-    }
-}
-
-/// Small helpers to read the shim's NSDictionary results without the repeated casting.
-/// (Verbatim from upstream splork, ContentView.swift.)
-private func asDict(_ v: Any?) -> [AnyHashable: Any] { v as? [AnyHashable: Any] ?? [:] }
-
-private extension Dictionary where Key == AnyHashable {
-    func str(_ k: String) -> String { self[k] as? String ?? "" }
-    func bool(_ k: String) -> Bool { self[k] as? Bool ?? false }
 }
 
 struct MGCacheExperimentView: View {
-    @State private var regionCode: String = "LL"
     @State private var log: [String] = []
     @State private var running = false
-    @State private var lastOK: Bool?
+    @State private var lastGranted: Bool?
 
     var body: some View {
         Form {
             Section {
-                Text(AL("Experimental path: splork MobileGestalt cache read/write (iOS 27.3+ race token). File-level verification only; this does not mean any feature has taken effect."))
+                Text(AL("Diagnostics for the splork MobileGestalt cache route (GestaltX GX access layer). Probing only — this page writes nothing, and a granted probe does not mean any feature has taken effect."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
-            Section(AL("Cache")) {
-                Button(AL("Read Cache Info")) { perform { await MGCacheExperiment.readInfo() } }
-                Button(AL("Reversible Read/Write Test")) { perform { await MGCacheExperiment.rwTest() } }
-            }
-            .disabled(running)
-            Section(AL("Region Code (CacheExtra)")) {
-                TextField(AL("Region Code"), text: $regionCode)
-                    .textInputAutocapitalization(.characters)
-                    .autocorrectionDisabled()
-                Button(AL("Write Region Code (Backs Up First, Verifies After)")) {
-                    let code = regionCode.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-                    perform { await MGCacheExperiment.writeRegion(code: code) }
+            Section(AL("Access Chain")) {
+                Button(AL("Probe Live Access")) {
+                    running = true
+                    Task {
+                        let result = await MGCacheDiagnostics.probe()
+                        log = result.lines
+                        lastGranted = result.granted
+                        running = false
+                    }
                 }
-                Button(AL("Restore Original Backup"), role: .destructive) { perform { await MGCacheExperiment.restoreBackup() } }
+                .disabled(running)
+                if running { ProgressView() }
             }
-            .disabled(running)
-            if let lastOK {
+            if let lastGranted {
                 Section(AL("Latest Result")) {
-                    Text(lastOK ? AL("Completed and Verified by Readback") : AL("Failed (See Log)"))
-                        .foregroundStyle(lastOK ? .green : .red)
+                    Text(lastGranted ? AL("Live access granted (see log)") : AL("Live access denied (see log)"))
+                        .foregroundStyle(lastGranted ? .green : .red)
                 }
             }
             if !log.isEmpty {
@@ -115,16 +93,6 @@ struct MGCacheExperimentView: View {
                 }
             }
         }
-        .navigationTitle(AL("MG Cache Experiment"))
-    }
-
-    private func perform(_ action: @escaping () async -> (ok: Bool, lines: [String], info: [String: Any])) {
-        running = true
-        Task {
-            let result = await action()
-            log = result.lines
-            lastOK = result.ok
-            running = false
-        }
+        .navigationTitle(AL("MG Cache Diagnostics"))
     }
 }

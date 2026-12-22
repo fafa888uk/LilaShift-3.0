@@ -23,9 +23,16 @@
 #import "Facet/Access/Hotd0gShim.h"
 #import "Facet/Access/StatusBar.h"
 
-// Splork transplant (2026-12-22, GPL-3.0): unified MobileGestalt cache
-// token + R/W helpers. See GestaltX/Splork/ and THIRD_PARTY_NOTICES.md.
-#import "Splork/CacheTokenAccess.h"
+// Splork transplant (2026-12-22, GPL-3.0): GestaltX 1.2.0's unified
+// MobileGestalt cache token route — the access layer the formal
+// read/write paths use. The splork PoC's CacheTokenAccess actions
+// header is deliberately NOT exposed to Swift: its hd_cache_* entry
+// points were the PoC experiment page's own wiring (a hand-maintained
+// annotation layer), not GestaltX's structure, and no Swift code may
+// call them directly. The vendored CacheTokenAccess.{h,m} stays in
+// the tree as part of the splork port but is unreachable from Swift.
+// See GestaltX/Splork/ and THIRD_PARTY_NOTICES.md.
+#import "Splork/GXMGTokenAccess.h"
 
 // Duo full-screen adaptation: CoreServicesStore validation.
 #import "GXDuoStoreChecksum.h"

@@ -81729,6 +81729,70 @@
         }
       }
     },
+    "No App Group was found in the final signature.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No App Group was found in the final signature."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最终签名中没有任何 App Group。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontró ningún App Group en la firma final."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هیچ App Groupی در امضای نهایی یافت نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最終署名に App Group が見つかりませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최종 서명에서 App Group을 찾을 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В итоговой подписи не найдено ни одной App Group."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tìm thấy App Group nào trong chữ ký cuối cùng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最終簽名中沒有任何 App Group。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最終簽名中沒有任何 App Group。"
+          }
+        }
+      }
+    },
     "No Backups": {
       "localizations": {
         "en": {
@@ -125185,6 +125249,70 @@
         }
       }
     },
+    "Signed App Groups found in the final signature: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed App Groups found in the final signature: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最终签名中读到的 App Group：%@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Groups encontrados en la firma final: %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Groupهای یافت‌شده در امضای نهایی: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最終署名で見つかった App Group: %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최종 서명에서 찾은 App Group: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Group, найденные в итоговой подписи: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các App Group tìm thấy trong chữ ký cuối cùng: %@"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最終簽名中讀到的 App Group：%@"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最終簽名中讀到的 App Group：%@"
+          }
+        }
+      }
+    },
     "Signing Health Check": {
       "localizations": {
         "en": {
@@ -143873,6 +144001,70 @@
         }
       }
     },
+    "The iOS 27.3 MobileGestalt cache race did not obtain access. Try reading again. If it keeps failing, this iOS build or signing may not support the new cache channel.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The iOS 27.3 MobileGestalt cache race did not obtain access. Try reading again. If it keeps failing, this iOS build or signing may not support the new cache channel."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 27.3 的 MobileGestalt 缓存竞态通道未能取得访问权限。请重新读取一次；若反复失败，可能是当前 iOS 版本或签名不支持这条新通道。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La carrera de la caché de MobileGestalt de iOS 27.3 no obtuvo acceso. Intenta leer de nuevo. Si sigue fallando, es posible que esta versión de iOS o la firma no admitan el nuevo canal de caché."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رقابت کش MobileGestalt در iOS 27.3 نتوانست دسترسی بگیرد. دوباره خواندن را امتحان کنید. اگر همچنان ناموفق بود، ممکن است این نسخهٔ iOS یا امضا از کانال جدید کش پشتیبانی نکند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 27.3 の MobileGestalt キャッシュ競合ではアクセスを取得できませんでした。もう一度読み取ってください。繰り返し失敗する場合は、この iOS ビルドまたは署名が新しいキャッシュチャネルに対応していない可能性があります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 27.3의 MobileGestalt 캐시 경합에서 접근 권한을 얻지 못했습니다. 다시 읽어 보세요. 계속 실패하면 이 iOS 빌드나 서명이 새 캐시 채널을 지원하지 않을 수 있습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Гонка кэша MobileGestalt в iOS 27.3 не получила доступ. Попробуйте прочитать ещё раз. Если ошибка повторяется, эта сборка iOS или подпись может не поддерживать новый канал кэша."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuộc đua bộ nhớ đệm MobileGestalt trên iOS 27.3 không lấy được quyền truy cập. Hãy thử đọc lại. Nếu vẫn thất bại, bản dựng iOS hoặc chữ ký này có thể không hỗ trợ kênh bộ nhớ đệm mới."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 27.3 的 MobileGestalt 快取競態通道未能取得存取權限。請重新讀取一次；若反覆失敗，可能是目前 iOS 版本或簽名不支援這條新通道。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 27.3 的 MobileGestalt 快取競態通道未能取得存取權限。請重新讀取一次；若反覆失敗，可能是目前 iOS 版本或簽名不支援這條新通道。"
+          }
+        }
+      }
+    },
     "The iOS build could not be confirmed, so the monitor cannot tell whether the mechanism is granted on this version.": {
       "localizations": {
         "en": {
@@ -148925,6 +149117,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "寫入內容與回讀結果不一致。"
+          }
+        }
+      }
+    },
+    "The write did not match the readback. The previous file was restored.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The write did not match the readback. The previous file was restored."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写入内容与回读不一致，已恢复写入前的文件。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La escritura no coincidió con la relectura. Se restauró el archivo anterior."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نوشتن با بازخوانی مطابقت نداشت. فایل قبلی بازیابی شد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き込み内容が読み戻しと一致しませんでした。以前のファイルを復元しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "쓰기 내용이 다시 읽은 내용과 일치하지 않았습니다. 이전 파일을 복원했습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запись не совпала с повторным чтением. Предыдущий файл восстановлен."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nội dung ghi không khớp với nội dung đọc lại. Tệp trước đó đã được khôi phục."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "寫入內容與回讀不一致，已恢復寫入前的檔案。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "寫入內容與回讀不一致，已恢復寫入前的檔案。"
           }
         }
       }
@@ -161469,6 +161725,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "已驗證。快取佈局與此裝置一致。"
+          }
+        }
+      }
+    },
+    "Verified. This iOS build blocks the legacy mechanism, but live device access was granted, so the restore can proceed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verified. This iOS build blocks the legacy mechanism, but live device access was granted, so the restore can proceed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已验证。本系统构建封堵了旧机制，但实际设备访问已取得，可以继续恢复。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verificado. Esta versión de iOS bloquea el mecanismo heredado, pero se obtuvo acceso real al dispositivo, así que la restauración puede continuar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تأیید شد. این نسخه iOS سازوکار قدیمی را مسدود می‌کند، اما دسترسی واقعی به دستگاه گرفته شد، پس بازیابی می‌تواند ادامه یابد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確認済み。この iOS ビルドは従来の仕組みをブロックしていますが、実際のデバイスアクセスが取得できたため、復元を続行できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확인되었습니다. 이 iOS 빌드는 기존 방식을 차단하지만 실제 기기 접근이 허용되어 복원을 계속할 수 있습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверено. Эта сборка iOS блокирует прежний механизм, но реальный доступ к устройству получен, поэтому восстановление можно продолжить."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã xác minh. Bản dựng iOS này chặn cơ chế cũ, nhưng quyền truy cập thiết bị thực tế đã được cấp nên quá trình khôi phục có thể tiếp tục."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已驗證。本系統版本封堵了舊機制，但實際裝置存取已取得，可以繼續恢復。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已驗證。本系統版本封堵了舊機制，但實際裝置存取已取得，可以繼續恢復。"
           }
         }
       }

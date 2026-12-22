@@ -280,6 +280,12 @@ struct BeautifyEnvironment: Equatable, Sendable {
     /// Wildcard certificate, or the signed bundle id matches this
     /// package — Facet works directly, no token needed.
     var directChannel: Bool
+    /// Whether the actual MobileGestalt lease was granted when
+    /// the probe ran (worse_query, or the GX D-layer route behind
+    /// it): `true` granted, `false` denied, `nil` not probed.
+    /// Only MobileGestalt-channel entries consult it — see
+    /// `BeautifyEvaluator.availability`.
+    var mgAccessAvailable: Bool? = nil
 
     static let unchecked = BeautifyEnvironment(
         osBuild: nil, dynamicIsland: nil, alwaysOn: nil,
@@ -318,11 +324,23 @@ enum BeautifyEvaluator {
     /// works), then known-missing hardware, then a missing token.
     /// Local entries are never blocked by the iOS build — wallpaper
     /// creation and font install keep working on 27.3 beta 2+.
+    ///
+    /// The build sentinel classifies the legacy worse_query
+    /// mechanism. A MobileGestalt entry writes through the
+    /// GestaltManager lease chain, where the D-layer fallback
+    /// makes the actual lease the real check: on a gated build
+    /// such an entry is blocked only when the probe could not
+    /// grant live access either. The hotd0g and container-lease
+    /// channels are not the MobileGestalt lease — this grants
+    /// them nothing, so the sentinel keeps gating them on the
+    /// build alone.
     static func availability(
         for entry: BeautifyEntry, in environment: BeautifyEnvironment
     ) -> BeautifyAvailability {
-        if entry.channel != .local,
-           VersionSentinel.gatesFunction(forBuild: environment.osBuild) {
+        let sentinelBlocks = entry.channel != .local
+            && VersionSentinel.gatesFunction(forBuild: environment.osBuild)
+            && !(entry.channel == .mobileGestalt && environment.mgAccessAvailable == true)
+        if sentinelBlocks {
             switch VersionSentinel.state(forBuild: environment.osBuild) {
             case .blocked(let build):
                 return .systemBlocked(reason: LilaCopy.localized(
@@ -590,6 +608,13 @@ enum BeautifyProber {
         result.channelConnected = channel
         result.localDevVPNTunnelAnswers = await DVTLoopbackProbe.probe()
 
+        // The actual MobileGestalt lease verdict, probed off the
+        // main actor like the other channel checks: on a
+        // sentinel-gated build this is what releases the
+        // MobileGestalt-channel badges (and only those).
+        let mgAccess = await Task.detached(priority: .utility) {
+            DeviceAccessProvider.liveAccessAvailable
+        }.value
         result.environment = BeautifyEnvironment(
             osBuild: result.osBuild,
             dynamicIsland: BeautifyHardwareKnowledge.dynamicIsland(
@@ -598,7 +623,8 @@ enum BeautifyProber {
                 identifier: identity.modelIdentifier),
             maximumRefreshRate: result.maximumRefreshRate,
             tokenReady: result.tokenSaved || Hotd0g.isUnsandboxed,
-            directChannel: signing.directChannel)
+            directChannel: signing.directChannel,
+            mgAccessAvailable: mgAccess)
         return result
     }
 

@@ -1,0 +1,142 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Static wiring checks for the splork D-layer read-path fallback.
+
+Pins the integration of GXMGTokenAccess (GestaltX 1.2.0's unified
+MobileGestalt cache route) into the formal read path:
+
+- the worse_query lease stays first and untouched — a working
+  27.0-27.2.1 lease is acquired exactly as before, and the D layer
+  is only consulted after every worse_query lease was denied;
+- the D-layer handle is released by the existing release path
+  (worse_query_release == sandbox_extension_release, the release
+  the GX header specifies);
+- a failed acquisition records the specific blocker (no App
+  Group / hotd0g parent grant / 27.3 race / consume), and the
+  manager surfaces that reason ahead of the direct-container
+  inspection's generic note;
+- a failed D-layer attempt is negatively cached for a few
+  seconds so the access probe cannot re-run a full race on every
+  view refresh.
+"""
+import json
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+MANAGER = ROOT / "GestaltX" / "GestaltManager.swift"
+BRIDGING = ROOT / "GestaltX" / "GestaltX-Bridging-Header.h"
+GENERATOR = ROOT / "scripts" / "generate_localization.py"
+CATALOG = ROOT / "GestaltX" / "Localizable.xcstrings"
+
+NO_GROUP_KEY = ("The signed app has no usable App Group. Enable its "
+                "App Group capability and sign it again.")
+PARENT_GRANT_KEY = (
+    "Could not obtain access through the hotd0g sandbox escape. "
+    "This iOS version may have patched it, or the app signature is "
+    "not accepted by the helper service. LilaShift's other features "
+    "are unaffected.")
+RACE_KEY = ("The iOS 27.3 MobileGestalt cache race did not obtain "
+            "access. Try reading again. If it keeps failing, this "
+            "iOS build or signing may not support the new cache "
+            "channel.")
+CONSUME_KEY = "The kernel refused the sandbox extension token for this path."
+
+
+def read(path):
+    return path.read_text(encoding="utf-8")
+
+
+class MGCacheReadPathWiringTests(unittest.TestCase):
+    def test_bridging_header_exposes_gxmg_token_access(self):
+        bridging = read(BRIDGING)
+        # Steer 2026-12-23 00:41: the PoC's CacheTokenAccess actions
+        # header is deliberately NOT exposed to Swift any more —
+        # the formal paths go through the GX access layer only.
+        self.assertNotIn('#import "Splork/CacheTokenAccess.h"', bridging)
+        self.assertIn('#import "Splork/GXMGTokenAccess.h"', bridging)
+
+    def test_worse_query_lease_stays_first_and_unchanged(self):
+        manager = read(MANAGER)
+        acquire = manager.split("static func acquireLiveAccess() throws -> Int64 {", 1)[1]
+        acquire = acquire.split("static func releaseLiveAccess", 1)[0]
+        # The legacy per-group lease loop is intact.
+        self.assertIn("var handle = worse_query(target, signedGroup, false, false)", acquire)
+        self.assertIn("if handle == -4", acquire)
+        # The D layer is consulted only after the loop, as a fallback.
+        loop_at = acquire.index("for signedGroup in signedGroups")
+        fallback_at = acquire.index("acquireMGCacheAccess(target: target)")
+        self.assertLess(loop_at, fallback_at)
+        # A successful legacy lease clears any recorded failure.
+        self.assertIn("if handle >= 0 { clearLiveReadFailure(); return handle }", acquire)
+
+    def test_d_layer_handle_uses_existing_release(self):
+        manager = read(MANAGER)
+        release = manager.split("static func releaseLiveAccess(_ handle: Int64) {", 1)[1]
+        release = release.split("}", 1)[0]
+        self.assertIn("worse_query_release(handle)", release)
+
+    def test_d_layer_acquisition_and_negative_cache(self):
+        manager = read(MANAGER)
+        self.assertIn("GXMGTokenAccess.acquire(forPath: target)", manager)
+        self.assertIn("GXMGTokenAccess.diagnostics()", manager)
+        # Failed attempts are remembered briefly (5 s window) so the
+        # probe cannot re-run a full race on every view refresh.
+        self.assertIn("Date().timeIntervalSince(failure.at) < 5", manager)
+        # The negative-cache tuple also carries the signed-group
+        # evidence (write line, 2026-12-23): the cached failure must
+        # replay the detail, not just the key.
+        self.assertIn("dLayerFailure = (code: handle, key: key, detail: detail, at: Date())",
+                      manager)
+
+    def test_failure_reasons_distinguish_blockers(self):
+        manager = read(MANAGER)
+        mapping = manager.split("private static func mgCacheFailureKey", 1)[1]
+        mapping = mapping.split("\n    }", 1)[0]
+        self.assertIn("GXMGTokenError.noGroup", mapping)
+        self.assertIn(NO_GROUP_KEY, mapping)
+        self.assertIn("GXMGTokenError.consume", mapping)
+        self.assertIn(CONSUME_KEY, mapping)
+        # Parent grant is read from the attempt diagnostics: on the
+        # race route it surfaces as canRace == false, not as its own
+        # result code.
+        self.assertIn('diagnostics["mode"]', mapping)
+        self.assertIn('diagnostics["canRace"]', mapping)
+        self.assertIn("GXMGTokenError.parentGrant", mapping)
+        self.assertIn(PARENT_GRANT_KEY, mapping)
+        self.assertIn("GXMGTokenError.raceFailed", mapping)
+        self.assertIn(RACE_KEY, mapping)
+
+    def test_manager_surfaces_specific_reason_first(self):
+        manager = read(MANAGER)
+        # Home-page note: lease-route reason beats the inspection's.
+        note = manager.split("private func updateMobileGestaltAccess", 1)[1]
+        note = note.split("func connect(", 1)[0]
+        # Write line (2026-12-23): the surfaced note is the combined
+        # failure text — localized reason plus the signed-App-Group
+        # evidence — not the bare key.
+        self.assertIn("DeviceAccessProvider.lastLiveReadFailureText", note)
+        self.assertIn("access.unavailableKey.map(AL)", note)
+        # Read failure detail: same precedence in connect()'s catch.
+        # Write line (2026-12-23): the catch reads the combined
+        # failure text (reason + signed-group evidence).
+        catch = manager.split("let latestAccess = inspectMobileGestaltAccess()", 1)[1]
+        self.assertIn("DeviceAccessProvider.lastLiveReadFailureText", catch)
+        self.assertLess(catch.index("lastLiveReadFailureText"),
+                        catch.index("latestAccess.unavailableKey"))
+
+    def test_race_failure_key_is_fully_localized(self):
+        self.assertIn(RACE_KEY, read(GENERATOR))
+        catalog = json.loads(read(CATALOG))["strings"]
+        self.assertIn(RACE_KEY, catalog)
+        locales = catalog[RACE_KEY]["localizations"]
+        self.assertEqual(
+            set(locales),
+            {"en", "es", "fa", "ja", "ko", "ru", "vi",
+             "zh-Hans", "zh-Hant-HK", "zh-Hant-TW"})
+        for locale, entry in locales.items():
+            with self.subTest(locale=locale):
+                self.assertTrue(entry["stringUnit"]["value"].strip())
+
+
+if __name__ == "__main__":
+    unittest.main()

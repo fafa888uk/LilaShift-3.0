@@ -2894,5 +2894,10 @@
   "这里只列出前25项。": "Chỉ 25 mục đầu tiên được liệt kê tại đây.",
   "远程资源中心": "Trung tâm tài nguyên từ xa",
   "透视.tendies包结构与清单，检查路径安全，导出原包。": "Soi cấu trúc và bản kê của gói .tendies, kiểm tra an toàn đường dẫn, xuất bản gốc.",
-  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "Parallax con quay hồi chuyển, độ sâu 25%–100% tùy chỉnh; xuất PNG tĩnh."
+  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "Parallax con quay hồi chuyển, độ sâu 25%–100% tùy chỉnh; xuất PNG tĩnh.",
+  "The iOS 27.3 MobileGestalt cache race did not obtain access. Try reading again. If it keeps failing, this iOS build or signing may not support the new cache channel.": "Cuộc đua bộ nhớ đệm MobileGestalt trên iOS 27.3 không lấy được quyền truy cập. Hãy thử đọc lại. Nếu vẫn thất bại, bản dựng iOS hoặc chữ ký này có thể không hỗ trợ kênh bộ nhớ đệm mới.",
+  "No App Group was found in the final signature.": "Không tìm thấy App Group nào trong chữ ký cuối cùng.",
+  "Signed App Groups found in the final signature: %@": "Các App Group tìm thấy trong chữ ký cuối cùng: %@",
+  "Verified. This iOS build blocks the legacy mechanism, but live device access was granted, so the restore can proceed.": "Đã xác minh. Bản dựng iOS này chặn cơ chế cũ, nhưng quyền truy cập thiết bị thực tế đã được cấp nên quá trình khôi phục có thể tiếp tục.",
+  "The write did not match the readback. The previous file was restored.": "Nội dung ghi không khớp với nội dung đọc lại. Tệp trước đó đã được khôi phục."
 }

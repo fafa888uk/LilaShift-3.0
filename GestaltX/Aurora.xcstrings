@@ -19182,6 +19182,216 @@
           }
         }
       }
+    },
+    "MG Cache Diagnostics": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MG Cache Diagnostics"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MG 缓存诊断"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MG 快取診斷"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MG 快取診斷"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MG 快取診斷"
+          }
+        }
+      }
+    },
+    "Access Chain": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access Chain"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "访问链"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存取鏈"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存取鏈"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存取鏈"
+          }
+        }
+      }
+    },
+    "Probe Live Access": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probe Live Access"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探测实际访问"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探測實際存取"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探測實際存取"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探測實際存取"
+          }
+        }
+      }
+    },
+    "Live access granted (see log)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live access granted (see log)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实际访问已取得（见日志）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "實際存取已取得（見日誌）"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "實際存取已取得（見日誌）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "實際存取已取得（見日誌）"
+          }
+        }
+      }
+    },
+    "Live access denied (see log)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live access denied (see log)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实际访问被拒绝（见日志）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "實際存取被拒絕（見日誌）"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "實際存取被拒絕（見日誌）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "實際存取被拒絕（見日誌）"
+          }
+        }
+      }
+    },
+    "Diagnostics for the splork MobileGestalt cache route (GestaltX GX access layer). Probing only — this page writes nothing, and a granted probe does not mean any feature has taken effect.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnostics for the splork MobileGestalt cache route (GestaltX GX access layer). Probing only — this page writes nothing, and a granted probe does not mean any feature has taken effect."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "splork MobileGestalt 缓存通道（GestaltX GX 访问层）诊断。本页只做探测，不写入任何内容；探测通过也不代表任何功能已经生效。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "splork MobileGestalt 快取通道（GestaltX GX 存取層）診斷。本頁只做探測，不寫入任何內容；探測通過也不代表任何功能已經生效。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "splork MobileGestalt 快取通道（GestaltX GX 存取層）診斷。本頁只做探測，不寫入任何內容；探測通過也不代表任何功能已經生效。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "splork MobileGestalt 快取通道（GestaltX GX 存取層）診斷。本頁只做探測，不寫入任何內容；探測通過也不代表任何功能已經生效。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
