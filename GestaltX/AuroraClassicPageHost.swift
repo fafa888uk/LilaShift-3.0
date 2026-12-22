@@ -154,6 +154,7 @@ struct AuroraFeatureRouteView: View {
         case .facetIconTheme: FacetToolHost(title: L("Custom App Icons")) { IconThemeTool() }
         case .facetBadges: FacetToolHost(title: L("App Badges")) { BadgeTool() }
         case .facetWalletCard: FacetToolHost(title: L("Wallet Card Face")) { WalletCardTool() }
+        case .adLock: AdLockView(osBuild: SystemDeviceIdentitySource().osBuild)
         case .facetRespring: FacetToolHost(title: L("Refresh SpringBoard")) { RespringTool() }
         case .facetBackups: FacetToolHost(title: L("Personalization Backups")) { FacetBackupsView() }
         case .appGlass: FacetToolHost(title: LilaCopy.localized("应用液态玻璃", "App Liquid Glass")) { AppGlassView() }

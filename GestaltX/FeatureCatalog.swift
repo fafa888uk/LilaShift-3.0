@@ -489,6 +489,14 @@ enum FeatureCatalog {
              title: "File Browser",
              subtitle: "Browse files and review selected folders. Storage figures are for reference only.",
              destination: .advanced, symbol: "folder"),
+        // Erosion-CN port (58000061): the write half of the W6
+        // splash-ad path table. Sentinel-gated in the page itself:
+        // on iOS 27.3 beta 2+ the container channel is blocked and
+        // the page says so instead of offering dead actions.
+        page(id: "page.adLock", category: .advancedTools,
+             title: "Splash Ad Cache Lock",
+             subtitle: "Clear and lock other apps' splash-ad cache folders so ad SDKs cannot rebuild them; restore anytime. Needs the container access channel (through iOS 27.3 beta 1); locally cached ads only.",
+             destination: .officialTools, symbol: "lock.shield"),
         // Localizable contains the shared translations. Short catalog
         // descriptions added in 5.6 are provided by the Aurora table.
         page(id: "page.brightnessWrite", category: .screenLock,

@@ -827,9 +827,10 @@ struct W6SplashAdMatch: Equatable, Sendable {
     let containerReachable: Bool
 }
 
-/// The updatable splash-ad path table (Erosion-CN v1.0.6/v1.0.7).
-/// Seven apps, fourteen container-relative paths, all pending
-/// verification on LilaShift until a real-device check lands.
+/// The updatable splash-ad path table (Erosion-CN v1.0.11).
+/// Twenty-three apps (27 bundle IDs), sixty-six container-relative
+/// paths, all pending verification on LilaShift until a real-device
+/// check lands.
 /// Generic ad-SDK directory names (Erosion-CN v1.0.2) are kept
 /// separate from the per-app table: they match inside any app's
 /// container, but only as a hint — an SDK directory name is not
@@ -837,7 +838,7 @@ struct W6SplashAdMatch: Equatable, Sendable {
 enum W6SplashAdPathTable {
     /// Table revision, for display and for the record: the
     /// upstream release the bundled paths were taken from.
-    static let tableVersion = "2026-11-28 (Erosion-CN v1.0.7, issue #58; Taobao v1.0.6)"
+    static let tableVersion = "2026-12-22 (Erosion-CN v1.0.11)"
 
     /// Generic ad-SDK directory names (Erosion-CN v1.0.2): matched
     /// by shallow scan inside any app's container as a hint only.
@@ -857,61 +858,269 @@ enum W6SplashAdPathTable {
     /// them on its own device yet.
     static let entries: [W6SplashAdPathEntry] = [
         W6SplashAdPathEntry(
+            bundleID: "com.sina.weibo", appName: "微博",
+            relativePath: "Documents/wb_ad_cache",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.sina.weibo", appName: "微博",
+            relativePath: "Library/Caches/wb_ad_cache",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.sina.weibo", appName: "微博",
+            relativePath: "Documents/WBAdCache",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.sina.weibo", appName: "微博",
+            relativePath: "Library/Caches/WBAdCache",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.sina.weibo", appName: "微博",
+            relativePath: "Library/Caches/wbad_splash",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.sina.weibolite", appName: "微博轻享版",
+            relativePath: "Documents/wb_ad_cache",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.sina.weibolite", appName: "微博轻享版",
+            relativePath: "Library/Caches/wb_ad_cache",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.sina.weibolite", appName: "微博轻享版",
+            relativePath: "Library/Caches/WBAdCache",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.zhihu.ios", appName: "知乎",
+            relativePath: "Library/Caches/ZHAdCache",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.zhihu.ios", appName: "知乎",
+            relativePath: "Library/Caches/ZHSplashAd",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.zhihu.ios", appName: "知乎",
+            relativePath: "Documents/ZHAdCache",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.zhihu.ios", appName: "知乎",
+            relativePath: "Library/Caches/LaunchAdCache",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.netease.cloudmusic", appName: "网易云音乐",
+            relativePath: "Library/Caches/NEAdCache",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.netease.cloudmusic", appName: "网易云音乐",
+            relativePath: "Library/Caches/AdCache",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.netease.cloudmusic", appName: "网易云音乐",
+            relativePath: "Documents/AdCache",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.tencent.QQMusic", appName: "QQ音乐",
+            relativePath: "Library/Caches/QMAdCache",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.tencent.QQMusic", appName: "QQ音乐",
+            relativePath: "Documents/QMAdCache",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.tencent.QQMusic", appName: "QQ音乐",
+            relativePath: "Library/Caches/TADCache",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "tv.danmaku.bilianime", appName: "哔哩哔哩",
+            relativePath: "Library/Caches/SplashAd",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "tv.danmaku.bilianime", appName: "哔哩哔哩",
+            relativePath: "Library/Caches/BiliSplashAd",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "tv.danmaku.bilianime", appName: "哔哩哔哩",
+            relativePath: "Documents/SplashAd",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.bilibili.app.in", appName: "哔哩哔哩国际版",
+            relativePath: "Library/Caches/SplashAd",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.xingin.discover", appName: "小红书",
+            relativePath: "Library/Caches/XYAdCache",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.xingin.discover", appName: "小红书",
+            relativePath: "Library/Caches/XHSSplashAd",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
             bundleID: "com.taobao.taobao4iphone", appName: "淘宝",
             relativePath: "Documents/TBDocuments/bootImagebiz",
-            source: "Erosion-CN v1.0.6 (#56)", verification: .pendingVerification, note: ""),
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
             bundleID: "com.taobao.taobao4iphone", appName: "淘宝",
             relativePath: "Documents/TBDocuments/bootImageDoc",
-            source: "Erosion-CN v1.0.6 (#56)", verification: .pendingVerification, note: ""),
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
             bundleID: "com.taobao.taobao4iphone", appName: "淘宝",
             relativePath: "Documents/TBDocuments/bootImagesDoc",
-            source: "Erosion-CN v1.0.7 (#58)", verification: .pendingVerification, note: ""),
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.taobao.taobao4iphone", appName: "淘宝",
+            relativePath: "Library/Caches/TanxAd",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.taobao.taobao4iphone", appName: "淘宝",
+            relativePath: "Library/Caches/TanxSDK",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.taobao.taobao4iphone", appName: "淘宝",
+            relativePath: "Documents/SplashAd",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.taobao.fleamarket", appName: "闲鱼",
+            relativePath: "Library/Caches/TanxAd",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.taobao.fleamarket", appName: "闲鱼",
+            relativePath: "Library/Caches/SplashAd",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
             bundleID: "com.360buy.jdmobile", appName: "京东",
             relativePath: "Library/Caches/startADImage",
-            source: "Erosion-CN v1.0.7 (#58)", verification: .pendingVerification, note: ""),
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.360buy.jdmobile", appName: "京东",
+            relativePath: "Library/Caches/JADYun",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.360buy.jdmobile", appName: "京东",
+            relativePath: "Library/Caches/JDAdSDK",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.jingdong.app.mall", appName: "京东",
+            relativePath: "Library/Caches/startADImage",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.jingdong.app.mall", appName: "京东",
+            relativePath: "Library/Caches/JADYun",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.jingdong.app.mall", appName: "京东",
+            relativePath: "Library/Caches/JDAdSDK",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.meituan.imeituan", appName: "美团",
+            relativePath: "Library/Caches/MTSplashAd",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.meituan.imeituan", appName: "美团",
+            relativePath: "Library/Caches/SplashAd",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
             bundleID: "com.dianping.dpscope", appName: "大众点评",
             relativePath: "Documents/splashes_new",
-            source: "Erosion-CN v1.0.7 (#58)", verification: .pendingVerification, note: ""),
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.dianping.dpscope", appName: "大众点评",
+            relativePath: "Library/Caches/DPSplashAd",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.dianping.dpscope", appName: "大众点评",
+            relativePath: "Library/Caches/SplashAd",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
             bundleID: "cn.10086.app", appName: "中国移动",
             relativePath: "Library/DownloadCenter",
-            source: "Erosion-CN v1.0.7 (#58)", verification: .pendingVerification, note: ""),
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
             bundleID: "com.tencent.live4iphone", appName: "腾讯视频",
             relativePath: "Library/Caches/QAD/PreloadImageAdOrderCache",
-            source: "Erosion-CN v1.0.7 (#58)", verification: .pendingVerification, note: ""),
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
             bundleID: "com.tencent.live4iphone", appName: "腾讯视频",
             relativePath: "Library/Caches/QAD/QADWatchHistoryAdCache",
-            source: "Erosion-CN v1.0.7 (#58)", verification: .pendingVerification, note: ""),
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
             bundleID: "com.tencent.live4iphone", appName: "腾讯视频",
             relativePath: "Library/Caches/QAD/maxViewAdCacheFolderName",
-            source: "Erosion-CN v1.0.7 (#58)", verification: .pendingVerification, note: ""),
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
             bundleID: "com.tencent.live4iphone", appName: "腾讯视频",
             relativePath: "Library/Caches/TAD/PushAdPendantCache",
-            source: "Erosion-CN v1.0.7 (#58)", verification: .pendingVerification, note: ""),
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
             bundleID: "com.tencent.live4iphone", appName: "腾讯视频",
             relativePath: "Library/Caches/TADCache",
-            source: "Erosion-CN v1.0.7 (#58)", verification: .pendingVerification, note: ""),
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.tencent.live4iphone", appName: "腾讯视频",
+            relativePath: "Documents/TADCache",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
             bundleID: "com.dragon.read", appName: "番茄小说",
             relativePath: "Documents/TTAdSplashSimpleCache",
-            source: "Erosion-CN v1.0.7 (#58)", verification: .pendingVerification, note: ""),
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
             bundleID: "ctrip.com", appName: "携程旅行",
             relativePath: "Library/Caches/LoadingImages",
-            source: "Erosion-CN v1.0.7 (#58)", verification: .pendingVerification, note: ""),
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
             bundleID: "ctrip.wireless", appName: "携程旅行",
             relativePath: "Library/Caches/LoadingImages",
-            source: "Erosion-CN v1.0.7 (#58)", verification: .pendingVerification, note: ""),
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.autonavi.amap", appName: "高德地图",
+            relativePath: "Library/Caches/AmapSplashAd",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.autonavi.amap", appName: "高德地图",
+            relativePath: "Library/Caches/SplashAd",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.baidu.BaiduMobile", appName: "百度",
+            relativePath: "Library/Caches/BaiduMobAd",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.baidu.BaiduMobile", appName: "百度",
+            relativePath: "Library/Caches/BDAdCache",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.baidu.tieba", appName: "百度贴吧",
+            relativePath: "Library/Caches/BaiduMobAd",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.baidu.tieba", appName: "百度贴吧",
+            relativePath: "Library/Caches/TBAdCache",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.baidu.netdisk", appName: "百度网盘",
+            relativePath: "Library/Caches/BaiduMobAd",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.baidu.netdisk", appName: "百度网盘",
+            relativePath: "Library/Caches/BDSplashAd",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.gemd.iting", appName: "喜马拉雅",
+            relativePath: "Library/Caches/XMLYAdCache",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.gemd.iting", appName: "喜马拉雅",
+            relativePath: "Documents/XMLYAdCache",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.hupu.games", appName: "虎扑",
+            relativePath: "Library/Caches/HupuAdCache",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.douban.frodo", appName: "豆瓣",
+            relativePath: "Library/Caches/DoubanAdCache",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.cainiao.cnwireless", appName: "菜鸟",
+            relativePath: "Library/Caches/com.pinterest.PINDiskCache.CNLaunchSplashFileDiskCache",
+            source: "Erosion-CN v1.0.11", verification: .pendingVerification, note: ""),
     ]
 
     /// The distinct apps in the table, in table order. Deduped by

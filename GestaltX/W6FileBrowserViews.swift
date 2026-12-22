@@ -40,7 +40,7 @@ struct W6FileBrowserHomeView: View {
                 } label: {
                     W6HomeRow(
                         title: L("Splash Ad Cache Paths"),
-                        detail: L("Known splash-ad paths for 7 apps, pending verification."))
+                        detail: L("Known splash-ad paths for 23 apps, pending verification."))
                 }
                 NavigationLink {
                     W6CrossAppCacheView(osBuild: osBuild)
@@ -776,7 +776,7 @@ struct W6SplashAdPathsView: View {
             }
             Section {
                 if installedTableApps.isEmpty {
-                    Text(L("None of the 7 table apps are installed, or their containers could not be listed on this device."))
+                    Text(L("None of the table apps are installed, or their containers could not be listed on this device."))
                         .font(.subheadline).foregroundStyle(.secondary)
                 } else {
                     Picker(L("Check against app"), selection: $checkedAppID) {

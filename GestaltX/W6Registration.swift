@@ -59,7 +59,7 @@ enum W6Registration {
             title: "开屏广告缓存路径识别",
             category: .deviceDiagnostics,
             viewKind: .splashAdPaths,
-            detail: "7 个应用的开屏广告缓存路径表（可更新），逐条标注待核实；只识别，不锁死、不清理。"),
+            detail: "23 个应用 66 条开屏广告缓存路径表（可更新，Erosion-CN v1.0.11），逐条标注待核实；此页只识别，锁死与恢复在「开屏广告缓存锁死」页。"),
         W6FeatureRegistration(
             id: "w6-cross-app-browse",
             title: "跨应用文件浏览",

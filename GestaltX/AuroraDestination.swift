@@ -91,6 +91,10 @@ enum AuroraOfficialPage: String, Equatable {
     case shortcutsActions
     // CarPlay wallpaper cache replacement (hotd0g).
     case carPlayWallpaper
+    // Splash-ad cache lock (Erosion-CN port, 58000061): the
+    // write half of the W6 splash-ad path table — lock/restore
+    // with read-back verification, sentinel-gated.
+    case adLock
 }
 
 enum AuroraCreativePage: String, Equatable {

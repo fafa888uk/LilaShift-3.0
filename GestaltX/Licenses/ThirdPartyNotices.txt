@@ -92,8 +92,9 @@ here; it is listed as a design reference from the same author.
 Author: Kianuni — https://github.com/Kianuni/Erosion-CN
 License: GNU GPL v3; full text: Erosion-GPL-3.0.txt (standard GPL v3 text,
 identical to LICENSE). Erosion-CN is a Simplified-Chinese fork of Erosion.
-No Erosion-CN code is copied verbatim. Its ideas were reimplemented for
-GestaltX, and three data tables were transcribed value-for-value:
+Except for the splash-ad lock port noted below, no Erosion-CN code is
+copied verbatim. Its ideas were reimplemented for GestaltX, and three
+data tables were transcribed value-for-value:
 - Design reference, reimplemented: the Apple Intelligence readiness
   checkup idea (GestaltX/AIReadinessCheckup.swift, adapted from
   Erosion-CN's AppleIntelligenceCheckupCard); the in-place device-plist
@@ -136,6 +137,20 @@ GestaltX, and three data tables were transcribed value-for-value:
   inferred from a name). The shared container-access and snapshot helpers
   (GestaltX/ContainerAccess.swift, GestaltX/SQLiteSnapshotHelper.swift)
   follow Erosion-CN's WorseQuery.grantAccess and SQLiteSnapshotHelper.
+- Ported code (LilaShift 5.8.0, build 58000061): the splash-ad cache
+  lock engine and page (GestaltX/AdLockEngine.swift,
+  GestaltX/AdLockView.swift), ported from Erosion-CN v1.0.11's
+  AdCacheBlockerView — the directory sentinel lock (purge, 0-byte
+  0444 `.erosion_adlock` placeholder, directory 0555), the
+  config-file lock (legal empty JSON/Plist payload, 0444), the
+  restore path with read-back verification, and the
+  never-touch safety list. Upstream's `wq` grant calls were adapted
+  to LilaShift's own GXCustomizationAccess lease; the user
+  interface was rewritten in LilaShift's style. The dedicated
+  per-app path table in GestaltX/W6FileBrowser.swift
+  (W6SplashAdPathTable) was upgraded to Erosion-CN v1.0.11's
+  23 apps / 66 paths, each entry keeping its upstream source
+  attribution and pending-verification status.
 - Design reference, reimplemented (LilaShift 3.0 LOW port): the
   lock-screen asset tag (GestaltX/AssetTag.swift, from Erosion-CN's
   `ConfigView`); the Phone dialer keypad skin (GestaltX/DialerSkin.swift,
