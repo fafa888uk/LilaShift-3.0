@@ -333,7 +333,12 @@ enum CarPlayWallpaperStore {
         "Library/Caches/MappedImageCache/com.apple.CarPlayApp.wallpaper-images"
 
     private static var backupDirectory: URL {
-        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        // `.first` with a temporary-directory fallback instead of
+        // the old `[0]` subscript (sweep item 11): the documents
+        // directory is always present on iOS in practice, but a
+        // forced subscript is a crash class, not a shortcut.
+        (FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory)
             .appendingPathComponent("CarPlayWallpaperBackups", isDirectory: true)
     }
 

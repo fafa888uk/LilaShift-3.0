@@ -32,6 +32,19 @@ struct OTASemanticVersion: Comparable, Equatable, Hashable, Sendable, CustomStri
         patch = numbers.count == 3 ? numbers[2] : 0
     }
 
+    /// Direct construction (the parsing init suppresses the
+    /// memberwise one). `zero` replaces the old force-unwrapped
+    /// `OTASemanticVersion("0.0.0")!` fallbacks: a fallback that
+    /// itself relies on a force unwrap is a crash waiting for a
+    /// parser change.
+    init(major: Int, minor: Int, patch: Int) {
+        self.major = major
+        self.minor = minor
+        self.patch = patch
+    }
+
+    static let zero = OTASemanticVersion(major: 0, minor: 0, patch: 0)
+
     /// 按主、次、修订依次比较大小。
     static func < (lhs: OTASemanticVersion, rhs: OTASemanticVersion) -> Bool {
         if lhs.major != rhs.major { return lhs.major < rhs.major }
@@ -51,7 +64,7 @@ enum OTACompatibility {
         let os = ProcessInfo.processInfo.operatingSystemVersion
         // operatingSystemVersion 的 patchVersion 即修订号，可直接组装。
         return OTASemanticVersion("\(os.majorVersion).\(os.minorVersion).\(os.patchVersion)")
-            ?? OTASemanticVersion("0.0.0")!
+            ?? .zero
     }
 
     /// 判断给定设备系统版本是否满足清单的最低系统要求。

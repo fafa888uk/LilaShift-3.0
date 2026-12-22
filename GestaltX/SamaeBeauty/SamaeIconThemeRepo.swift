@@ -312,8 +312,9 @@ enum SamaeIconThemeRepo {
     // MARK: - Saved themes (app sandbox, no channel needed)
 
     static var savedThemesDirectory: URL {
-        let directory = FileManager.default
-            .urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let directory = (FileManager.default
+            .urls(for: .documentDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory)
             .appendingPathComponent("SamaeBeauty/SavedIconThemes",
                                     isDirectory: true)
         try? FileManager.default.createDirectory(

@@ -143,7 +143,7 @@ final class OTAUpdateCenter: ObservableObject {
 
     /// 当前应用版本（取 Bundle 的 CFBundleShortVersionString，失败回退 0.0.0）。
     var currentVersion: OTASemanticVersion {
-        OTASemanticVersion(currentVersionString) ?? OTASemanticVersion("0.0.0")!
+        OTASemanticVersion(currentVersionString) ?? .zero
     }
 
     /// 当前应用版本字符串。
