@@ -3,6 +3,7 @@
 // it hosts.
 //
 // Aurora routes use one typed resolver for direct taps, detail actions and catalog links.
+import SafariServices
 import SwiftUI
 
 @MainActor
@@ -460,9 +461,27 @@ extension EnvironmentValues {
     @Entry var signingDestination: AuroraToolDestination? = nil
 }
 
+/// In-app browser for the one website tutorial (next-release
+/// item 8): the app ships no bundled tutorials any more, and the
+/// Profile row below presents the official tutorial page in a
+/// Safari view controller instead of leaving the app. No existing
+/// in-app web wrapper existed in the repo (external links use
+/// `Link(destination:)`), so this is the minimal standard wrapper.
+struct LilaSafariView: UIViewControllerRepresentable {
+    let url: URL
+
+    func makeUIViewController(context: Context) -> SFSafariViewController {
+        SFSafariViewController(url: url)
+    }
+
+    func updateUIViewController(_ controller: SFSafariViewController,
+                                  context: Context) {}
+}
+
 struct AuroraProfileView: View {
     @Environment(\.signingDestination) private var signingDestination
     @Environment(\.dynamicTypeSize) private var textSize
+    @State private var showingTutorial = false
 
     var body: some View {
         List {
@@ -486,6 +505,16 @@ struct AuroraProfileView: View {
             }
 
             Section {
+                // The one tutorial entry (next-release item 8):
+                // no in-app tutorial catalog remains; this row
+                // opens the website tutorial page in-app. First
+                // row of the first section so it is easy to find.
+                Button {
+                    showingTutorial = true
+                } label: {
+                    Label(LilaCopy.localized("使用教程", "Tutorials"), systemImage: "book")
+                }
+                .accessibilityIdentifier("aurora-profile-tutorials")
                 catalogRow("page.deviceDiagnostics", title: LilaCopy.localized("设备详情", "Device Details"))
                 catalogRow("extra.otaUpdateCenter")
                 if let signingDestination {
@@ -551,6 +580,10 @@ struct AuroraProfileView: View {
         .lilaContentWidth()
         .lilaPageBackground()
         .navigationTitle(LilaCategory.profile.title)
+        .sheet(isPresented: $showingTutorial) {
+            LilaSafariView(url: GestaltBrand.tutorial)
+                .ignoresSafeArea()
+        }
     }
 
     @ViewBuilder
