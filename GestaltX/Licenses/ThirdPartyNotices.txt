@@ -857,3 +857,11 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   CarPlayWallpaperView.swift are LilaShift's own independent
   implementation over the existing hotd0g channel; no upstream
   code or image assets are copied.
+- **siri-llm** (research reference, MIT) — by SirilLM.
+  Source: https://github.com/SirilLM/siri-llm (checked
+  2026-12-22). LilaShift bundles no siri-llm code: the Siri LLM
+  page only generates import links to the upstream proxy module
+  and rewrite files hosted in that repository, and stores the
+  user's own relay key in the Keychain. Interception runs in the
+  user's proxy app. (This entry consolidates the attribution
+  that used to sit on the Siri LLM page itself; 58000062.)

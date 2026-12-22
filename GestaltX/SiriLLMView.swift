@@ -83,10 +83,6 @@ struct SiriLLMView: View {
                 Button(LilaCopy.localized("复制接口地址", "Copy base URL")) { copy(baseURL) }
                 Button(LilaCopy.localized("复制模型名", "Copy model name")) { copy(model) }
             }
-            Section(LilaCopy.localized("关于", "About")) {
-                Text(LilaCopy.localized("Module by SirilLM/siri-llm (MIT). LilaShift only generates import links and stores your key in the Keychain; interception runs in your proxy app until the built-in tunnel gains an MITM layer.", "Module by SirilLM/siri-llm (MIT). LilaShift only generates import links and stores your key in the Keychain; interception runs in your proxy app until the built-in tunnel gains an MITM layer."))
-                    .font(.footnote)
-            }
         }
         .navigationTitle(LilaCopy.localized("Siri 大模型", "Siri LLM"))
     }

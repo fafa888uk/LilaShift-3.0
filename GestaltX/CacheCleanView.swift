@@ -66,18 +66,21 @@ struct CacheCleanSections: View {
 
     var body: some View {
         Group {
-            Section {
-                if capability.isExperimental {
+            // Status only: the tier explainer that used to sit
+            // here moved to the tutorial (58000062). The section
+            // renders solely when there is a capability limit to
+            // report, so a fully capable device shows no empty
+            // header block.
+            if capability.isExperimental {
+                Section {
                     Label(L("Experimental on this iOS version"),
                           systemImage: "exclamationmark.triangle")
                         .font(.headline)
                     Text(L("On iOS 27.3 the container access channel is restricted: the primary channel is blocked and only the fallback channel remains, which is not verified on this version. Scanning and cleaning still run, but every result is verified by read-back and failures show the real reason."))
                         .font(.subheadline).foregroundStyle(.secondary)
+                } header: {
+                    Text(L("Cache Cleanup & Storage Analysis"))
                 }
-                Text(L("Apps are cleaned in tiers: Library/Caches and tmp are the safe tier; folders outside them need per-item confirmation; Spotlight, Keychain, CloudKit and system databases are hard-excluded and never offered."))
-                    .font(.subheadline).foregroundStyle(.secondary)
-            } header: {
-                Text(L("Cache Cleanup & Storage Analysis"))
             }
 
             Section {

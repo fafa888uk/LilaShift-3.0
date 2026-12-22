@@ -71,15 +71,6 @@ struct AdLockView: View {
                 }
             } else {
                 Section {
-                    Text(L("Locking clears a splash-ad cache target, drops in a read-only placeholder and locks the folder so the ad SDK cannot rebuild it. Only locally cached splash ads are stopped; ads loaded live over the network can still appear — pair this with a proxy ad-blocking ruleset for both."))
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    Text(L("Restore also needs this access channel. After a reboot, open LilaShift and let access re-establish before restoring. Restoring a config file only restores write access; the app rebuilds its own ad config."))
-                        .font(.subheadline).foregroundStyle(.secondary)
-                } header: {
-                    Text(L("How it works"))
-                }
-
-                Section {
                     if installedTableApps.isEmpty {
                         Text(L("None of the table apps are installed, or their containers could not be listed on this device."))
                             .font(.subheadline).foregroundStyle(.secondary)

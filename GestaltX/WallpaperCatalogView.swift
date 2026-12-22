@@ -183,8 +183,8 @@ struct WallpaperCatalogView: View {
                                         "Wallpaper Catalog Source (off by default)"))
                     .font(.headline).foregroundStyle(LilaColors.ink)
                 Text(LilaCopy.localized(
-                    "填入你信任的 https 目录地址（JSON 数组：name/url/author）。开启并点载入后才联网；下载的壁纸包先校验再保存。素材版权归创作者，紫序不内置第三方壁纸。",
-                    "Enter a trusted https catalog URL (JSON array of name/url/author). It connects only after you enable and load; packs are validated before saving. Artwork copyright stays with creators; no third-party packs are bundled."))
+                    "素材版权归创作者，紫序不内置第三方壁纸。",
+                    "Artwork copyright stays with creators; no third-party packs are bundled."))
                     .font(.footnote).foregroundStyle(LilaColors.muted)
                 Toggle(LilaCopy.localized("开启目录源", "Enable catalog source"),
                        isOn: $model.sourceEnabled)

@@ -520,6 +520,15 @@ struct AuroraProfileView: View {
             }
 
             Section {
+                // Tutorials live here (58000062): one catalog for
+                // every feature, grouped like Home. First row of
+                // the first section so it is easy to find.
+                NavigationLink {
+                    LilaTutorialCatalogView()
+                } label: {
+                    Label(LilaCopy.localized("使用教程", "Tutorials"), systemImage: "book")
+                }
+                .accessibilityIdentifier("aurora-profile-tutorials")
                 catalogRow("page.deviceDiagnostics", title: LilaCopy.localized("设备详情", "Device Details"))
                 catalogRow("extra.otaUpdateCenter")
                 if let signingDestination {
