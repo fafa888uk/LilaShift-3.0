@@ -41,6 +41,8 @@ struct AboutView: View {
             Section {
                 contactRow(address: "fa@fafa888.uk", title: AL("Business Email"),
                            systemImage: "envelope.fill")
+                contactRow(address: "fafa5@muse.ai", title: AL("Backup Email"),
+                           systemImage: "envelope")
                 Link(destination: GestaltBrand.contact) { Label(GestaltBrand.developer, systemImage: "paperplane") }
             } header: {
                 Text(AL("Contact the Author"))
@@ -313,32 +315,12 @@ struct OpenSourceLegalView: View {
                                         "These texts are bundled with the app. See Third-Party Notices for usage and sources."))
                     .font(.footnote)
             }
-            Section(L("Full Source Code")) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(L("Original Project URL")).font(.caption).foregroundStyle(LilaColors.muted)
-                    Link(GestaltBrand.projects.absoluteString, destination: GestaltBrand.projects)
-                        .font(.subheadline)
-                }
-                .padding(.vertical, 4)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(L("Enhanced Source URL")).font(.caption).foregroundStyle(LilaColors.muted)
-                    Link("https://github.com/fafa888uk/LilaShift-3.0", destination: GestaltBrand.lilashift)
-                        .font(.subheadline)
-                }
-                .padding(.vertical, 4)
-            }
-            Section(L("Disclaimer")) {
-                Text(L("LilaShift is an unofficial enhancement project. It is not affiliated with Apple or any upstream project."))
-                    .font(.subheadline).foregroundStyle(LilaColors.muted)
-                Text(L("Modifying device features carries compatibility and data risks. Back up your device before applying changes."))
-                    .font(.subheadline).foregroundStyle(LilaColors.muted)
-                Text(L("The complete source code is provided under the applicable open-source licenses."))
-                    .font(.subheadline).foregroundStyle(LilaColors.muted)
-            }
-            Section {
-            } footer: {
-                aboutFooter.padding(.top, 8)
-            }
+            // 58000062: the Full Source Code card, the Disclaimer
+            // card and the upstream-attribution footer left this
+            // page's surface. Upstream copyright, the source
+            // addresses and the GPL text stay inside Third-Party
+            // Notices and the license rows above — the legal
+            // record is unchanged, only its placement.
         }
         .listSectionSpacing(20)
         .safeAreaPadding(.bottom, 20)
@@ -353,23 +335,6 @@ struct OpenSourceLegalView: View {
         }
     }
 
-    private var aboutFooter: some View {
-        let year = Calendar.current.component(.year, from: .now)
-        return VStack(spacing: 8) {
-            Text("\(L("LilaShift")) \(GestaltBrand.version) (\(GestaltBrand.build))")
-                .foregroundStyle(LilaColors.muted)
-            Text(LilaCopy.localized("原项目：huamidev 的 GestaltX · 增强版：\(GestaltBrand.developer)",
-                                    "Based on GestaltX by huamidev · Enhanced by \(GestaltBrand.developer)"))
-                .foregroundStyle(LilaColors.muted)
-            Text(LilaCopy.localized("© \(String(year)) huamidev。遵循 GNU GPL v3 许可。",
-                                    "© \(String(year)) huamidev. Licensed under the GNU GPL v3."))
-                .foregroundStyle(LilaColors.muted)
-        }
-        .font(.caption)
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 8)
-    }
 }
 
 struct CompatibilityView: View {
