@@ -55,6 +55,20 @@ class AdhocPresignWiringTests(unittest.TestCase):
         self.assertIn("packet-tunnel-provider", verifier)
         self.assertIn("com.apple.developer.healthkit", verifier)
 
+    def test_adhoc_verifier_pins_known_third_party_bundles(self):
+        # The Full package also carries the SigningEngine package's
+        # OpenSSL XCFramework and ZIPFoundation's resource bundle
+        # inside GestaltX.app. Their IDs are pinned as known extras:
+        # the bundle-set check stays exact, so an unknown bundle —
+        # or one of the known ones disappearing — still fails, and
+        # the version/build comparison covers only the project's
+        # own three bundles.
+        verifier = read("scripts/verify-adhoc-ipa.py")
+        self.assertIn("com.github.krzyzanowskim.OpenSSL", verifier)
+        self.assertIn("zipfoundation.ZIPFoundation.resources", verifier)
+        self.assertIn("KNOWN_EXTRA_IDS", verifier)
+        self.assertIn("Unexpected bundle set", verifier)
+
     def test_unsigned_line_untouched(self):
         unsigned = read(".github/scripts/package-unsigned-variant.sh")
         self.assertIn("verify-aurora-unsigned.py", unsigned)

@@ -25,6 +25,10 @@ Checks (any failure aborts):
   tunnel carries both groups and packet-tunnel-provider;
 - bundle identities (Bundle ID, marketing version, build) match
   the requested values; the filename is the resign name for them;
+  the only other bundles allowed inside the app are the pinned
+  third-party ones in KNOWN_EXTRA_IDS (the SigningEngine package's
+  OpenSSL XCFramework and ZIPFoundation's resource bundle), whose
+  own versions are not the project's and are not compared;
 - with ``--manifest``, the sidecar build manifest agrees:
   signature "ad-hoc", packet_tunnel_included true, and the IPA
   file name and SHA-256 recorded there match the package.
@@ -48,6 +52,14 @@ TUNNEL_ID = BUNDLE + ".PacketTunnel"
 AURORA_GROUP = "group." + BUNDLE
 MG_GROUP = "systemgroup.com.apple.mobilegestaltcache"
 MACH_LOOKUP = {"com.apple.siri.VoiceShortcuts.xpc", "com.apple.siriactionsd.xpc"}
+# Bundles that legitimately ride inside GestaltX.app without being
+# project bundles: the OpenSSL binary XCFramework linked by the
+# SigningEngine package, and the ZIPFoundation package's resource
+# bundle. Their identities are pinned exactly — any other extra
+# bundle, or one of these disappearing, fails the set check below.
+OPENSSL_ID = "com.github.krzyzanowskim.OpenSSL"
+ZIPFOUNDATION_RESOURCES_ID = "zipfoundation.ZIPFoundation.resources"
+KNOWN_EXTRA_IDS = {OPENSSL_ID, ZIPFOUNDATION_RESOURCES_ID}
 
 
 def fail(message):
@@ -109,9 +121,12 @@ def inspect(ipa, version, build, manifest_path=None):
             info = plistlib.loads(archive.read(path))
             identities[info.get("CFBundleIdentifier")] = info
     expected_ids = {BUNDLE, SHARE_ID, TUNNEL_ID}
-    if set(identities) != expected_ids:
+    if set(identities) != expected_ids | KNOWN_EXTRA_IDS:
         fail(f"Unexpected bundle set: {sorted(identities)}")
-    for bundle_id, info in identities.items():
+    # Version/build are the project's own; the known third-party
+    # bundles above carry their own versions and are not compared.
+    for bundle_id in sorted(expected_ids):
+        info = identities[bundle_id]
         if info.get("CFBundleShortVersionString") != version \
                 or str(info.get("CFBundleVersion")) != build:
             fail(f"Packaged version/build does not match project: {bundle_id}")
