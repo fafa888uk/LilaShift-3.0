@@ -1,4 +1,4 @@
-# 紫序 Aurora 5.5.0。iOS 构建、测试及截图使用个人免费 M2 与 Xcode 27.2。
+# 紫序 Aurora 6.0.0。iOS 构建、测试及截图使用个人免费 M2 与 Xcode 27.2。
 workflows:
   lilashift-ios:
     name: Aurora iOS validation and signed candidate (free M2)
@@ -171,7 +171,7 @@ workflows:
           trap 'for report in "$RUNNER_TEMP"/ios-acceptance/*.log; do [[ ! -f "$report" ]] || cp "$report" "$CM_BUILD_DIR/ci-evidence/signing/"; done; rm -rf -- "$RUNNER_TEMP"' EXIT
           bash .github/scripts/archive-ios-acceptance.sh
           mkdir -p "$CM_BUILD_DIR/ipa"
-          cp "$RUNNER_TEMP/ios-acceptance/LilaShift_5.5.0.ipa" "$RUNNER_TEMP/ios-acceptance/SHA256SUMS" "$CM_BUILD_DIR/ipa/"
+          cp "$RUNNER_TEMP/ios-acceptance/LilaShift_6.0.0.ipa" "$RUNNER_TEMP/ios-acceptance/SHA256SUMS" "$CM_BUILD_DIR/ipa/"
           cp "$RUNNER_TEMP/ios-acceptance/signing-report.json" "$CM_BUILD_DIR/ipa/"
           cp "$RUNNER_TEMP/ios-acceptance/build-info.json" "$CM_BUILD_DIR/ipa/build-manifest.json"
           (cd "$CM_BUILD_DIR/ipa" && shasum -a 256 -c SHA256SUMS)
@@ -181,7 +181,7 @@ workflows:
       - $CM_BUILD_DIR/ci-evidence/*.json
       - $CM_BUILD_DIR/ci-evidence/*.zip
       - $CM_BUILD_DIR/ci-evidence/signing/*.log
-      - $CM_BUILD_DIR/ipa/LilaShift_5.5.0.ipa
+      - $CM_BUILD_DIR/ipa/LilaShift_6.0.0.ipa
       - $CM_BUILD_DIR/ipa/SHA256SUMS
       - $CM_BUILD_DIR/ipa/build-manifest.json
       - $CM_BUILD_DIR/ipa/signing-report.json
@@ -249,7 +249,7 @@ workflows:
           trap 'for report in "$RUNNER_TEMP"/ios-acceptance/*.log; do [[ ! -f "$report" ]] || cp "$report" "$CM_BUILD_DIR/ci-evidence/signing/"; done; rm -rf -- "$RUNNER_TEMP"' EXIT
           bash .github/scripts/archive-ios-acceptance.sh
           mkdir -p "$CM_BUILD_DIR/ipa"
-          cp "$RUNNER_TEMP/ios-acceptance/LilaShift_5.5.0.ipa" "$RUNNER_TEMP/ios-acceptance/SHA256SUMS" "$CM_BUILD_DIR/ipa/"
+          cp "$RUNNER_TEMP/ios-acceptance/LilaShift_6.0.0.ipa" "$RUNNER_TEMP/ios-acceptance/SHA256SUMS" "$CM_BUILD_DIR/ipa/"
           cp "$RUNNER_TEMP/ios-acceptance/signing-report.json" "$CM_BUILD_DIR/ipa/"
           cp "$RUNNER_TEMP/ios-acceptance/build-info.json" "$CM_BUILD_DIR/ipa/build-manifest.json"
           (cd "$CM_BUILD_DIR/ipa" && shasum -a 256 -c SHA256SUMS)
@@ -259,7 +259,7 @@ workflows:
       - $CM_BUILD_DIR/ci-evidence/*.json
       - $CM_BUILD_DIR/ci-evidence/*.zip
       - $CM_BUILD_DIR/ci-evidence/signing/*.log
-      - $CM_BUILD_DIR/ipa/LilaShift_5.5.0.ipa
+      - $CM_BUILD_DIR/ipa/LilaShift_6.0.0.ipa
       - $CM_BUILD_DIR/ipa/SHA256SUMS
       - $CM_BUILD_DIR/ipa/build-manifest.json
       - $CM_BUILD_DIR/ipa/signing-report.json

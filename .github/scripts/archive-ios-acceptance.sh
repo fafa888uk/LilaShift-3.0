@@ -5,7 +5,7 @@ expected="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION = \([0-9]*\);/\1/p' G
 test "$CONFIRMED_BUILD" = "$expected" || { echo "Confirmed build differs from the project"; exit 1; }
 test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
 python3 scripts/verify-product-target.py
-python3 scripts/check-aurora-ota-identity.py 5.5.0 "$CONFIRMED_BUILD"
+python3 scripts/check-aurora-ota-identity.py 6.0.0 "$CONFIRMED_BUILD"
 out="$RUNNER_TEMP/ios-acceptance"
 signing="$(mktemp -d "$RUNNER_TEMP/ios-signing.XXXXXX")"
 keychain="$signing/build.keychain-db"
@@ -39,12 +39,12 @@ xcodebuild -exportArchive -archivePath "$archive" -exportPath "$RUNNER_TEMP/expo
   -exportOptionsPlist "$signing/ExportOptions.plist" 2>&1 | tee "$out/export.log"
 ipas=("$RUNNER_TEMP/exported/"*.ipa)
 [[ ${#ipas[@]} -eq 1 && -f "${ipas[0]}" ]] || { echo 'Expected exactly one exported IPA'; exit 1; }
-ipa="$out/LilaShift_5.5.0.ipa"
+ipa="$out/LilaShift_6.0.0.ipa"
 cp "${ipas[0]}" "$ipa"
-(cd "$out" && shasum -a 256 LilaShift_5.5.0.ipa > SHA256SUMS)
+(cd "$out" && shasum -a 256 LilaShift_6.0.0.ipa > SHA256SUMS)
 digest="$(cut -d ' ' -f 1 "$out/SHA256SUMS")"
 python3 scripts/verify-network-hub-signing.py "$ipa" --aurora --product-isolation \
-  --version 5.5.0 --build "$CONFIRMED_BUILD" --team "$APPLE_TEAM_ID" \
+  --version 6.0.0 --build "$CONFIRMED_BUILD" --team "$APPLE_TEAM_ID" \
   --sha256 "$digest" --report "$out/signing-report.json"
 python3 - "$ipa" "$digest" "$out/build-info.json" <<'PY'
 import json
@@ -57,7 +57,7 @@ ipa = Path(sys.argv[1])
 digest = sys.argv[2]
 report = Path(sys.argv[3])
 report.write_text(json.dumps({
-    "source": os.environ["SOURCE_SHA"], "version": "5.5.0",
+    "source": os.environ["SOURCE_SHA"], "version": "6.0.0",
     "build": os.environ["CONFIRMED_BUILD"], "bundleID": "com.fafa.lilashift.aurora",
     "sha256": digest, "bytes": ipa.stat().st_size, "ipa": ipa.name,
     "xcode": subprocess.check_output(["xcodebuild", "-version"], text=True).splitlines(),
