@@ -2,6 +2,12 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [6.0.0] - Build 60000001 · Version line opens at 6.0: the 58000065 combined release under the new major version
+
+- Major version bump: marketing version 5.8.0 → 6.0.0 and build 58000065 → 60000001, applied consistently to the Xcode project, the Aurora candidate identity (Configuration/AuroraCandidate.json) and the signed-candidate export chain (the acceptance archive is now produced and verified as LilaShift_6.0.0.ipa).
+- Carries everything in 58000065 unchanged, plus one fix: the live-announcement prompt and the OTA update prompt are kept out of UI-test launches, so the announcement sheet no longer blocks automated navigation checks on a fresh install (real-device behaviour unchanged).
+- Verification status: not device-verified. This build is packaged through the package-only Codemagic workflow without the XCTest gate (release decision for this round); the deferred test-side fixes and the full test pass return with the next version. 58000063 remains available for rollback.
+
 ## [5.8.0] - Build 58000065 · Combined release: everything in 58000064 + subscription-import fixes + the 5.0 look restored + performance batch + Custom Resolution + in-app tutorials removed + feature capability labels + high-refresh coverage on every tab
 
 - Carries everything in 58000064 unchanged: iOS 27.3+ read/write through the GestaltX route in the formal pages, and the ad-hoc pre-signed Full package with embedded entitlements.
