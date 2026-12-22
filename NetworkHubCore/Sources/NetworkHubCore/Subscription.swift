@@ -104,8 +104,10 @@ public enum HubSubscriptionParser {
             return schemes.contains(line[..<separator.lowerBound].lowercased())
         }
         if !uriLines.isEmpty, uriLines.count * 2 >= lines.count {
-            guard uriLines.count <= nodeLimit else { throw HubError.tooLarge }
-            return try collect(uriLines) { try parseURI($0) }
+            guard lines.count <= nodeLimit else { throw HubError.tooLarge }
+            // Lines that are not node URIs (unknown schemes, stray text)
+            // count as rejected instead of being silently dropped.
+            return try collect(lines) { try parseURI($0) }
         }
         // Conf files open with an INI section header ("[Proxy]"), so the
         // conf check must run before the "[" JSON prefix check.
