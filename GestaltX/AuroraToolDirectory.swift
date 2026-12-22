@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import Combine
 import SwiftUI
 
 /// Directory membership is independent of the destination's tab. One ordered
@@ -204,6 +205,14 @@ enum LilaToolDirectory {
 /// custom order or the hidden set) actually change.
 @MainActor
 final class LilaToolListingCache: ObservableObject {
+    /// Explicit publisher: same defect class as
+    /// AppSourceFilterCache (build #24 step 7) — no @Published
+    /// properties means no synthesized `objectWillChange`,
+    /// while AuroraToolsView holds this cache via @StateObject.
+    /// The cache never sends on it; refresh is driven by the
+    /// view's @AppStorage inputs, exactly as designed.
+    nonisolated let objectWillChange = ObservableObjectPublisher()
+
     private var inputs: (order: String, hidden: String)?
     private var cached: LilaToolDirectory.Listing?
 
