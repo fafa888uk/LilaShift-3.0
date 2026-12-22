@@ -95,6 +95,28 @@ identical to LICENSE). Erosion-CN is a Simplified-Chinese fork of Erosion.
 Except for the splash-ad lock port noted below, no Erosion-CN code is
 copied verbatim. Its ideas were reimplemented for GestaltX, and three
 data tables were transcribed value-for-value:
+- Design reference, reimplemented (LilaShift 5.8.0, build 58000062):
+  the media/health feature-slot method — the optional-feature slot
+  key set and its scan inclusion rules
+  (GestaltX/MobileGestaltCacheLayout.swift,
+  GestaltX/DeviceCacheOptions.swift, from Erosion-CN's
+  MGCacheLayout.swift `optionalFeatureSlotKeys` /
+  `mediaHealthSlotKeys`); the single-boolean slot validation
+  (validity byte, value byte, zero padding —
+  MobileGestaltCacheLayout.validateSingleBooleanSlot, from
+  `validateSingleBooleanSlot`); the factory-baseline structure —
+  first-record archive keyed by CacheUUID, recorded once and never
+  overwritten, behind one originalSlotValue oracle — and the
+  three-condition native test (slot resolves ∧ current bytes valid
+  ∧ baseline on) with close-writes-baseline switch semantics
+  (GestaltX/SlotBaseline.swift, GestaltX/GestaltManager.swift
+  `stageFeatureSlot`, GestaltX/ContentView.swift media/health
+  rows, from MGCacheDataCoordinator's `originalSlotValue`,
+  GestaltStore's `isFeatureSlotNativeEnabled` and
+  `mgFeatureSlotBinding`). The baseline archive itself is
+  LilaShift's own storage, not Erosion-CN's vault system, and the
+  #178/#266 anti-pollution baselines stay LilaShift's stricter
+  DeviceAIEligibility table rather than the upstream prefix rules.
 - Design reference, reimplemented: the Apple Intelligence readiness
   checkup idea (GestaltX/AIReadinessCheckup.swift, adapted from
   Erosion-CN's AppleIntelligenceCheckupCard); the in-place device-plist
