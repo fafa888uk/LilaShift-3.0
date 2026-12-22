@@ -21,11 +21,15 @@
 //  The region code (LL) exists for China-model Apple
 //  Intelligence; writing eSIMs does not need it and this wizard
 //  never touches it. The sales region is never changed either
-//  (it affects resale inspection). iOS 27.3 blocks new core
-//  writes (27.3 beta 2+, build 24C5049d): the self-check says so
-//  on the first page and the wizard cannot start — an eSIM that
-//  is already written may keep working, but no new one can be
-//  added, and the user must learn that before touching anything.
+//  (it affects resale inspection). iOS 27.3 beta 2+ (build
+//  24C5049d) blocks the legacy worse_query mechanism the
+//  sentinel classifies; since the GX D-layer route was
+//  integrated, the wizard follows the actual lease instead of
+//  the build number alone: a sentinel-blocked build whose live
+//  access is granted can start, a build where every route is
+//  denied cannot — the self-check says which one it is on the
+//  first page, and the user learns it before touching anything.
+//  An eSIM that is already written may keep working either way.
 
 import SwiftUI
 import UIKit
@@ -62,8 +66,21 @@ struct ESIMWizardEligibility: Equatable, Sendable {
         return .unknown
     }
 
-    /// New core writes are blocked on this iOS build.
-    var writeBlocked: Bool { VersionSentinel.gatesFunction(sentinel) }
+    /// Whether the actual device-access lease was granted at the
+    /// last authorization refresh (`GestaltManager.liveAccessVerdict`).
+    /// False until a refresh has probed — never assumed granted.
+    var liveAccessAvailable: Bool = false
+
+    /// New core writes are unavailable: the build sentinel gates
+    /// this build *and* no live access route granted a lease. The
+    /// sentinel classifies the legacy worse_query mechanism only;
+    /// with the GX D-layer route behind the same acquisition, a
+    /// sentinel-blocked build whose actual lease succeeds (27.3+)
+    /// can write, so the wizard follows the lease — the real
+    /// check — instead of the build number alone.
+    var writeBlocked: Bool {
+        VersionSentinel.gatesFunction(sentinel) && !liveAccessAvailable
+    }
 
     var canStart: Bool {
         !writeBlocked && (modelVerdict == .confirmed || modelVerdict == .likely)
@@ -93,7 +110,8 @@ struct ESIMWizardView: View {
             regionCode: document?.extra[GestaltKeys.regionCode] as? String,
             salesRegionSuffix: (document?.extra[GestaltKeys.regionInfo] as? String)
                 ?? (document?.extra[GestaltKeys.legacyRegionInfo] as? String),
-            sentinel: VersionSentinel.state(forBuild: identity.osBuild))
+            sentinel: VersionSentinel.state(forBuild: identity.osBuild),
+            liveAccessAvailable: model.liveAccessVerdict == true)
     }
 
     private var currentFlags: CachedOptionFlags? {
@@ -119,6 +137,7 @@ struct ESIMWizardView: View {
             .padding()
         }
         .navigationTitle(LilaCopy.localized("eSIM 写卡向导", "eSIM Setup Wizard"))
+        .task { model.refreshMobileGestaltAuthorization() }
     }
 
     // MARK: - Shared pieces
@@ -214,8 +233,11 @@ struct ESIMWizardView: View {
                 Label(check.writeBlocked
                       ? LilaCopy.localized("系统能力：不能新增 eSIM（核心写入已封堵）",
                                            "Capability: cannot add eSIMs (core writes blocked)")
-                      : LilaCopy.localized("系统能力：可以写入（iOS 27.0–27.2.1 范围）",
-                                           "Capability: writes supported (iOS 27.0–27.2.1 range)"),
+                      : check.sentinel != .supported
+                        ? LilaCopy.localized("系统能力：可以写入（经 iOS 27.3 新通道，实际访问已确认）",
+                                             "Capability: writes available (live access confirmed through the iOS 27.3 channel)")
+                        : LilaCopy.localized("系统能力：可以写入（iOS 27.0–27.2.1 范围）",
+                                             "Capability: writes supported (iOS 27.0–27.2.1 range)"),
                       systemImage: check.writeBlocked ? "xmark.circle" : "checkmark.circle")
                     .foregroundStyle(check.writeBlocked ? .red : .green)
                 Divider()
@@ -473,8 +495,8 @@ struct ESIMWizardView: View {
                                          "Both physical SIMs and the eSIMs you wrote should now appear under Settings → Cellular."),
                       systemImage: "checkmark.circle").foregroundStyle(.green)
                 Text(LilaCopy.localized(
-                    "再提醒一次：地区代码（LL）这次没有动，它只和国行 AI 有关；销售地区也没有改。以后系统升级到 iOS 27.3 后，新的 eSIM 就写不进去了，已经写好的可能还能用，但不保证，所以别急着升级系统。",
-                    "Reminder: the region code (LL) was not touched — it only concerns Apple Intelligence on China models — and neither was the sales region. After an upgrade to iOS 27.3 no new eSIM can be added; ones already written may keep working but that is not guaranteed, so do not rush to update iOS."))
+                    "再提醒一次：地区代码（LL）这次没有动，它只和国行 AI 有关；销售地区也没有改。以后升级系统后，新的 eSIM 能否写入要看当时的访问通道是否可用，先回到向导首页自检确认；已经写好的可能还能用，但不保证，所以别急着升级系统。",
+                    "Reminder: the region code (LL) was not touched — it only concerns Apple Intelligence on China models — and neither was the sales region. After a future iOS upgrade, whether new eSIMs can be added depends on whether an access channel is available then — check the wizard's first page first. Ones already written may keep working but that is not guaranteed, so do not rush to update iOS."))
                     .font(.subheadline)
             }
             HStack {

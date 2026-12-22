@@ -1,0 +1,241 @@
+"""Wiring pins for the splork D-layer *write* path (2026-12-23).
+
+The read line (af84ab3) put the GX D-layer route behind the
+worse_query lease in GestaltManager's acquisition, so reads on
+iOS 27.3+ flow through it. This line completes the write side:
+
+- writes share the one acquisition chain (commit already runs
+  inside acquireLiveAccess), and the real writer path gained a
+  fresh semantic read-back (verifyFreshReadback) — the injected
+  path already had one;
+- VersionSentinel points that existed only because the legacy
+  mechanism is dead on 27.3+ now release on the *actual* lease
+  verdict: the eSIM wizard's writeBlocked, the restore pipeline's
+  version step, and the BeautifyCenter .mobileGestalt badge.
+  Channel-independent sentinels (AdLock's container lease, the
+  container-lease sound/clean capabilities, the hotd0g Facet
+  channel, the profile-store gate) stay gated on the build alone;
+- D-layer failures surface the App Groups actually read from the
+  final signature (diagnostics `signedGroups` + the Swift failure
+  text), because the unsigned IPA ships no entitlements and the
+  re-signed result is whatever the certificate profile carries;
+- the splork PoC's hand-maintained hd_cache_* bridging is retired:
+  no Swift file calls hd_cache_* directly and the bridging header
+  no longer exposes CacheTokenAccess.h — the formal paths and the
+  diagnostics page go through the GX access layer only.
+
+These are wiring pins (this repo has no macOS toolchain in CI for
+Swift behaviour tests); they freeze the exact call shape so a
+future edit cannot silently drop the release conditions, the
+read-back, the group evidence, or the bridging constraint.
+"""
+
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+MANAGER = ROOT / "GestaltX" / "GestaltManager.swift"
+DOCUMENT = ROOT / "GestaltX" / "GestaltDocument.swift"
+ESIM = ROOT / "GestaltX" / "ESIMWizard.swift"
+RESTORE = ROOT / "GestaltX" / "RestoreEngine.swift"
+BEAUTIFY = ROOT / "GestaltX" / "BeautifyCenter.swift"
+EXPERIMENT = ROOT / "GestaltX" / "Splork" / "MGCacheExperiment.swift"
+BRIDGING = ROOT / "GestaltX" / "GestaltX-Bridging-Header.h"
+GXMG_M = ROOT / "GestaltX" / "Splork" / "GXMGTokenAccess.m"
+CATALOG = ROOT / "GestaltX" / "Localizable.xcstrings"
+
+
+def read(path):
+    return path.read_text(encoding="utf-8")
+
+
+def body(source, marker, span=2600):
+    start = source.index(marker)
+    return source[start:start + span]
+
+
+class MGCacheWritePathWiringTests(unittest.TestCase):
+
+    # -- shared chain + fresh read-back ----------------------------
+
+    def test_commit_writes_inside_the_shared_lease_and_verifies(self):
+        document = read(DOCUMENT)
+        commit = body(document, "func commit(_ edited: GestaltDocument", 9000)
+        # The write chain runs inside the store's access wrapper,
+        # whose production acquire closure is the one shared
+        # acquisition (worse_query first, GX D-layer behind it).
+        self.assertIn("return try withAccess {", commit)
+        manager = read(MANAGER)
+        self.assertIn("try DeviceAccessProvider.acquireLiveAccess()", manager)
+        self.assertIn("mayWriteDevice: { DeviceAccessProvider.liveAccessAvailable }",
+                      manager)
+        # No write without a verified pre-write backup of the
+        # exact current bytes.
+        self.assertIn("SecurityEngine.requirePreWriteBackup(preWriteBackup, covering: current)",
+                      commit)
+        self.assertIn("try saveBackup(current, source: .device,", commit)
+        # The real writer path now verifies with a fresh read-back;
+        # the injected path already did and still does.
+        self.assertIn("readback = try verifyFreshReadback(edited: edited, original: current)",
+                      commit)
+        self.assertIn("readback = try writeInjected(", commit)
+
+    def test_fresh_readback_compares_and_restores_on_mismatch(self):
+        document = read(DOCUMENT)
+        verify = body(document, "func verifyFreshReadback", 2200)
+        self.assertIn("Data(contentsOf: deviceURL)", verify)
+        self.assertIn("edited.matches(GestaltDocument(data: readback))", verify)
+        # A mismatch restores the pre-write bytes before failing,
+        # and a failed restore says to keep the backup.
+        self.assertIn("DevicePlistWriter.write(original, to: deviceURL", verify)
+        self.assertIn("The write did not match the readback. The previous file was restored.",
+                      verify)
+        self.assertIn("Write verification and recovery failed. Keep the backup",
+                      verify)
+
+    def test_write_gates_consult_the_shared_lease(self):
+        manager = read(MANAGER)
+        self.assertIn("inspectMobileGestaltAccess().canWrite || DeviceAccessProvider.liveAccessAvailable",
+                      manager)
+        self.assertIn("static var liveAccessAvailable: Bool {", manager)
+        # The published verdict the wizard consults is set from the
+        # same blocked computation as liveReadBlocked — never assumed.
+        self.assertIn("@Published private(set) var liveAccessVerdict: Bool?", manager)
+        self.assertIn("if liveAccessVerdict != !blocked { liveAccessVerdict = !blocked }",
+                      manager)
+
+    # -- sentinel releases ------------------------------------------
+
+    def test_esim_wizard_releases_on_actual_access(self):
+        esim = read(ESIM)
+        check = body(esim, "struct ESIMWizardEligibility", 2600)
+        self.assertIn("var liveAccessAvailable: Bool = false", check)
+        self.assertIn("VersionSentinel.gatesFunction(sentinel) && !liveAccessAvailable",
+                      check)
+        eligibility = body(esim, "private var eligibility: ESIMWizardEligibility", 1200)
+        self.assertIn("liveAccessAvailable: model.liveAccessVerdict == true", eligibility)
+        # The page refreshes the verdict when it appears, so the
+        # self-check is not a stale snapshot.
+        self.assertIn(".task { model.refreshMobileGestaltAuthorization() }", esim)
+        # The capability label distinguishes the three states.
+        self.assertIn("经 iOS 27.3 新通道，实际访问已确认", esim)
+        # The channel-independent gates stay: handset model door
+        # and the write/read-back flag comparison are untouched.
+        self.assertIn('productType == "iPhone19,7"', esim)
+        enable = body(esim, "private func enableAdditionalOptions() async", 1600)
+        self.assertIn("model.apply()", enable)
+        self.assertIn("if let flags = currentFlags, flags == .enabled", enable)
+
+    def test_restore_version_step_releases_on_actual_access(self):
+        restore = read(RESTORE)
+        self.assertIn("accessGranted: @Sendable () -> Bool = { false }", restore)
+        step = body(restore, "// 3. Verify version compatibility", 2600)
+        self.assertIn("if VersionSentinel.gatesFunction(sentinel), !accessGranted() {",
+                      step)
+        # A release by the lease is recorded as a pass with its own
+        # detail — never a silent pass.
+        self.assertIn("L(\"Verified. This iOS build blocks the legacy mechanism, but live device access was granted, so the restore can proceed.\")",
+                      step)
+        # The caller passes the real lease probe.
+        manager = read(MANAGER)
+        self.assertIn("accessGranted: { DeviceAccessProvider.liveAccessAvailable }",
+                      manager)
+
+    def test_beautify_mg_badge_releases_but_other_channels_do_not(self):
+        beautify = read(BEAUTIFY)
+        self.assertIn("var mgAccessAvailable: Bool? = nil", beautify)
+        evaluator = body(beautify, "static func availability(", 2600)
+        self.assertIn("!(entry.channel == .mobileGestalt && environment.mgAccessAvailable == true)",
+                      evaluator)
+        # The probe fills the field from the real lease.
+        probe = body(beautify, "static func probe(", 5200)
+        self.assertIn("DeviceAccessProvider.liveAccessAvailable", probe)
+        self.assertIn("mgAccessAvailable: mgAccess", probe)
+
+    def test_channel_independent_sentinels_stay_untouched(self):
+        # AdLock gates on its own container-lease outcome, not the
+        # MobileGestalt lease: the GX route cannot serve it.
+        adlock = read(ROOT / "GestaltX" / "AdLockView.swift")
+        self.assertIn("VersionSentinel.gatesFunction(sentinel)", adlock)
+        self.assertNotIn("liveAccessAvailable", adlock)
+        # The profile store's production acquire is a deliberate
+        # throwing stub for a different target directory.
+        settings = read(ROOT / "GestaltX" / "SystemSettingsView.swift")
+        self.assertIn("if VersionSentinel.gatesFunction(sentinel) {", settings)
+        self.assertNotIn("liveAccessAvailable", settings)
+        # Display-only diagnostics keep the plain sentinel read.
+        monitor = read(ROOT / "GestaltX" / "MGMonitorView.swift")
+        self.assertIn("model.monitorSentinel", monitor)
+        self.assertNotIn("liveAccessAvailable", monitor)
+        diagnostics = read(ROOT / "GestaltX" / "DiagnosticsEngine.swift")
+        self.assertIn("VersionSentinel.state(forBuild: input.device?.osBuild)",
+                      diagnostics)
+
+    # -- signed-group evidence ---------------------------------------
+
+    def test_diagnostics_carry_signed_groups(self):
+        gxmg = read(GXMG_M)
+        self.assertIn('diagnostics[@"signedGroups"] = [GXEntitlementsReader signedAppGroups];',
+                      gxmg)
+        self.assertIn("signed groups in final signature: %@", gxmg)
+
+    def test_failure_text_appends_signed_group_evidence(self):
+        manager = read(MANAGER)
+        self.assertIn("static var lastLiveReadFailureDetail: String?", manager)
+        self.assertIn("static var lastLiveReadFailureText: String?", manager)
+        evidence = body(manager, "func mgCacheGroupEvidence", 1400)
+        self.assertIn('diagnostics["signedGroups"]', evidence)
+        self.assertIn("GXMGTokenError.noGroup", evidence)
+        self.assertIn("GXMGTokenError.parentGrant", evidence)
+        helper = body(manager, "func signedGroupEvidence", 700)
+        self.assertIn('L("No App Group was found in the final signature.")', helper)
+        self.assertIn('L("Signed App Groups found in the final signature: %@")', helper)
+        # The negative cache replays the evidence, and both
+        # user-facing surfaces use the combined text.
+        self.assertIn("dLayerFailure = (code: handle, key: key, detail: detail, at: Date())",
+                      manager)
+        self.assertIn("DeviceAccessProvider.lastLiveReadFailureText ?? access.unavailableKey.map(AL)",
+                      manager)
+        catalog = read(CATALOG)
+        self.assertIn('"No App Group was found in the final signature."', catalog)
+        self.assertIn('"Signed App Groups found in the final signature: %@"', catalog)
+
+    # -- bridging retirement -----------------------------------------
+
+    def test_no_swift_code_calls_hd_cache_directly(self):
+        offenders = []
+        for path in ROOT.rglob("*.swift"):
+            if ".git" in path.parts:
+                continue
+            if "hd_cache_" in path.read_text(encoding="utf-8", errors="ignore"):
+                offenders.append(str(path.relative_to(ROOT)))
+        self.assertEqual(offenders, [])
+        bridging = read(BRIDGING)
+        self.assertNotIn('#import "Splork/CacheTokenAccess.h"', bridging)
+        self.assertIn('#import "Splork/GXMGTokenAccess.h"', bridging)
+
+    def test_experiment_page_is_diagnostics_through_the_gx_layer(self):
+        experiment = read(EXPERIMENT)
+        self.assertNotIn("hd_cache_", experiment)
+        self.assertIn("DeviceAccessProvider.liveAccessAvailable", experiment)
+        self.assertIn("GXMGTokenAccess.diagnostics()", experiment)
+        self.assertIn("GXEntitlementsReader.signedAppGroups()", experiment)
+        # Diagnostics only: the page performs no cache writes.
+        self.assertNotIn("commit(", experiment)
+        self.assertNotIn("GestaltManager.apply", experiment)
+
+    # -- legacy priority does not regress -----------------------------
+
+    def test_worse_query_lease_stays_first_and_unchanged(self):
+        manager = read(MANAGER)
+        acquire = manager.split("static func acquireLiveAccess() throws -> Int64 {", 1)[1][:4200]
+        self.assertLess(acquire.index("worse_query(target, signedGroup"),
+                        acquire.index("acquireMGCacheAccess(target: target)"))
+        # Both handle kinds release through the one C release —
+        # the D-layer handle is the same type3 scope handle.
+        self.assertIn("worse_query_release(handle)", manager)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -2895,5 +2895,9 @@
   "远程资源中心": "Centro de recursos remotos",
   "透视.tendies包结构与清单，检查路径安全，导出原包。": "Inspecciona la estructura y el manifiesto de un paquete .tendies, comprueba la seguridad de las rutas y exporta el original.",
   "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "Parallax por giroscopio con profundidad del 25 % al 100 %; exporta un PNG estático.",
-  "The iOS 27.3 MobileGestalt cache race did not obtain access. Try reading again. If it keeps failing, this iOS build or signing may not support the new cache channel.": "La carrera de la caché de MobileGestalt de iOS 27.3 no obtuvo acceso. Intenta leer de nuevo. Si sigue fallando, es posible que esta versión de iOS o la firma no admitan el nuevo canal de caché."
+  "The iOS 27.3 MobileGestalt cache race did not obtain access. Try reading again. If it keeps failing, this iOS build or signing may not support the new cache channel.": "La carrera de la caché de MobileGestalt de iOS 27.3 no obtuvo acceso. Intenta leer de nuevo. Si sigue fallando, es posible que esta versión de iOS o la firma no admitan el nuevo canal de caché.",
+  "No App Group was found in the final signature.": "No se encontró ningún App Group en la firma final.",
+  "Signed App Groups found in the final signature: %@": "App Groups encontrados en la firma final: %@",
+  "Verified. This iOS build blocks the legacy mechanism, but live device access was granted, so the restore can proceed.": "Verificado. Esta versión de iOS bloquea el mecanismo heredado, pero se obtuvo acceso real al dispositivo, así que la restauración puede continuar.",
+  "The write did not match the readback. The previous file was restored.": "La escritura no coincidió con la relectura. Se restauró el archivo anterior."
 }

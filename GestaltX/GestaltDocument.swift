@@ -1467,7 +1467,7 @@ actor GestaltFileStore {
                 } else {
                     try DevicePlistWriter.write(output, to: deviceURL, expectedURL: expectedDeviceURL,
                                                 expectedOriginal: current)
-                    readback = output
+                    readback = try verifyFreshReadback(edited: edited, original: current)
                 }
             } catch {
                 if let observed = try? Data(contentsOf: deviceURL) { journal.observe(observed) }
@@ -1488,6 +1488,39 @@ actor GestaltFileStore {
                                     wapiOriginal: originals.wapi, advAISlotOriginals: originals.advAISlots,
                                     provenance: record?.provenance ?? .unknown)
         }
+    }
+
+    /// Fresh read-back for the real writer path.
+    /// DevicePlistWriter already verified the bytes through its
+    /// pinned descriptor; this re-reads the file as a new observer
+    /// under the lease would see it and requires a semantic match
+    /// with the edited document. On the GX D-layer route (iOS
+    /// 27.3+) this is the proof the write is actually visible
+    /// under the lease, not only written — the same standard the
+    /// injected path below already enforces. A mismatch (or an
+    /// unreadable file) restores the pre-write bytes in place
+    /// before failing; a failed restore reports that the backup
+    /// must be kept.
+    private func verifyFreshReadback(edited: GestaltDocument, original: Data) throws -> Data {
+        let readback: Data
+        var verified = false
+        do {
+            readback = try Data(contentsOf: deviceURL)
+            verified = try edited.matches(GestaltDocument(data: readback))
+        } catch {
+            readback = Data()
+            verified = false
+        }
+        guard verified else {
+            do {
+                try DevicePlistWriter.write(original, to: deviceURL, expectedURL: expectedDeviceURL)
+            } catch {
+                throw GestaltFailure("Write verification and recovery failed. Keep the backup and recover the device file before trying again.")
+            }
+            eventSink("Recovery: previous bytes restored and verified")
+            throw GestaltFailure("The write did not match the readback. The previous file was restored.")
+        }
+        return readback
     }
 
     private func writeInjected(_ output: Data, edited: GestaltDocument, original: Data,

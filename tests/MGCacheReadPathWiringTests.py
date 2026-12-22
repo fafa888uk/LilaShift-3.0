@@ -82,7 +82,11 @@ class MGCacheReadPathWiringTests(unittest.TestCase):
         # Failed attempts are remembered briefly (5 s window) so the
         # probe cannot re-run a full race on every view refresh.
         self.assertIn("Date().timeIntervalSince(failure.at) < 5", manager)
-        self.assertIn("dLayerFailure = (code: handle, key: key, at: Date())", manager)
+        # The negative-cache tuple also carries the signed-group
+        # evidence (write line, 2026-12-23): the cached failure must
+        # replay the detail, not just the key.
+        self.assertIn("dLayerFailure = (code: handle, key: key, detail: detail, at: Date())",
+                      manager)
 
     def test_failure_reasons_distinguish_blockers(self):
         manager = read(MANAGER)
@@ -107,12 +111,17 @@ class MGCacheReadPathWiringTests(unittest.TestCase):
         # Home-page note: lease-route reason beats the inspection's.
         note = manager.split("private func updateMobileGestaltAccess", 1)[1]
         note = note.split("func connect(", 1)[0]
-        self.assertIn("DeviceAccessProvider.lastLiveReadFailureKey.map(L)", note)
+        # Write line (2026-12-23): the surfaced note is the combined
+        # failure text — localized reason plus the signed-App-Group
+        # evidence — not the bare key.
+        self.assertIn("DeviceAccessProvider.lastLiveReadFailureText", note)
         self.assertIn("access.unavailableKey.map(AL)", note)
         # Read failure detail: same precedence in connect()'s catch.
+        # Write line (2026-12-23): the catch reads the combined
+        # failure text (reason + signed-group evidence).
         catch = manager.split("let latestAccess = inspectMobileGestaltAccess()", 1)[1]
-        self.assertIn("DeviceAccessProvider.lastLiveReadFailureKey", catch)
-        self.assertLess(catch.index("lastLiveReadFailureKey"),
+        self.assertIn("DeviceAccessProvider.lastLiveReadFailureText", catch)
+        self.assertLess(catch.index("lastLiveReadFailureText"),
                         catch.index("latestAccess.unavailableKey"))
 
     def test_race_failure_key_is_fully_localized(self):

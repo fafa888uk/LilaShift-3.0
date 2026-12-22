@@ -472,6 +472,13 @@ static int64_t GXMGLegacyTokenForGroup(NSString *group, NSMutableDictionary<NSSt
         }
         NSArray<NSString *> *groups = [GXEntitlementsReader usableAppGroups];
         diagnostics[@"groups"] = groups;
+        // Every group in the final signature, usable or not: the
+        // unsigned IPA ships no entitlements of its own, so what a
+        // re-signing profile actually carried is the ground truth
+        // when an acquisition fails — a signature whose groups
+        // exist but resolve no container is a different problem
+        // from a signature with no groups at all.
+        diagnostics[@"signedGroups"] = [GXEntitlementsReader signedAppGroups];
         NSOperatingSystemVersion os = NSProcessInfo.processInfo.operatingSystemVersion;
         BOOL needRace = (os.majorVersion > 27) || (os.majorVersion == 27 && os.minorVersion >= 3);
         NSString *osText = [NSString stringWithFormat:@"%ld.%ld.%ld", (long)os.majorVersion, (long)os.minorVersion, (long)os.patchVersion];
@@ -479,7 +486,10 @@ static int64_t GXMGLegacyTokenForGroup(NSString *group, NSMutableDictionary<NSSt
         if (!groups.count) {
             gMGLogTag = selectedRoute == GXAccessRouteWorseQuery ? @"worse_query" :
                         (selectedRoute == GXAccessRouteHotd0g ? @"splork" : @"access");
-            GXMLog(@"acquire path=%@ os=%@ route=%@: no usable signed App Group", path, osText, GXAccessRouteName(selectedRoute));
+            NSArray<NSString *> *signedGroups = diagnostics[@"signedGroups"];
+            GXMLog(@"acquire path=%@ os=%@ route=%@: no usable signed App Group (signed groups in final signature: %@)",
+                   path, osText, GXAccessRouteName(selectedRoute),
+                   signedGroups.count ? [signedGroups componentsJoinedByString:@","] : @"none");
             return GXMGTokenErrorNoGroup;
         }
 
