@@ -31,7 +31,7 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .system:
             return ["dash.aiOnly", "dash.esimRegion", "page.esimWizard", "dash.unlock",
-                    "page.systemAdjust", "page.globalRefresh", "page.duoAdaptation",
+                    "page.systemAdjust", "page.globalRefresh", "page.customResolution", "page.duoAdaptation",
                     "dash.siriAIMode", "page.lilaIntelligence", "dash.presets",
                     "page.systemTweaks", "page.funSpringBoard", "page.facetRespring",
                     "page.brightnessWrite", "classic.fields"]

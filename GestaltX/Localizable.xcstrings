@@ -185920,6 +185920,1734 @@
           }
         }
       }
+    },
+    "After a respring, reopen LilaShift and confirm the display looks right within 90 seconds. Without a confirmation the override is cleared automatically and the native size comes back.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After a respring, reopen LilaShift and confirm the display looks right within 90 seconds. Without a confirmation the override is cleared automatically and the native size comes back."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "注销后重新打开紫序，在 90 秒内确认显示正常。没有确认，覆盖会被自动清除并恢复原生尺寸。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tras el respring, vuelve a abrir LilaShift y confirma en 90 segundos que la pantalla se ve bien. Sin confirmación, la anulación se borra automáticamente y vuelve el tamaño nativo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پس از ریسپرینگ، LilaShift را دوباره باز کنید و ظرف ۹۰ ثانیه درست بودن نمایش را تأیید کنید. بدون تأیید، بازنویسی به‌طور خودکار پاک و اندازه بومی بازگردانده می‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リスプリング後に LilaShift を開き直し、90秒以内に表示が正常であることを確認してください。確認がない場合、上書きは自動的に消去され、ネイティブサイズに戻ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "리스프링 후 LilaShift를 다시 열고 90초 이내에 화면이 정상임을 확인하세요. 확인이 없으면 덮어쓰기가 자동으로 지워지고 네이티브 크기로 돌아갑니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "После респринга снова откройте LilaShift и в течение 90 секунд подтвердите, что изображение в порядке. Без подтверждения переопределение автоматически сбрасывается и возвращается нативный размер."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sau khi respring, mở lại LilaShift và xác nhận màn hình bình thường trong vòng 90 giây. Nếu không xác nhận, phần ghi đè sẽ tự động bị xóa và kích thước gốc trở lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "註銷後重新打開紫序，在 90 秒內確認顯示正常。沒有確認，覆蓋會被自動清除並恢復原生尺寸。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "註銷後重新打開紫序，在 90 秒內確認顯示正常。沒有確認，覆蓋會被自動清除並恢復原生尺寸。"
+          }
+        }
+      }
+    },
+    "Apply this resolution?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply this resolution?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用这个分辨率？"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Aplicar esta resolución?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این وضوح اعمال شود؟"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この解像度を適用しますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 해상도를 적용할까요?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Применить это разрешение?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Áp dụng độ phân giải này?"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "套用這個分辨率？"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "套用這個分辨率？"
+          }
+        }
+      }
+    },
+    "Applying writes the canvas size and verifies it by read-back, then asks for a respring (sometimes a full reboot is needed). Before writing, the original preferences file is backed up inside LilaShift; restore always puts that backup back.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applying writes the canvas size and verifies it by read-back, then asks for a respring (sometimes a full reboot is needed). Before writing, the original preferences file is backed up inside LilaShift; restore always puts that backup back."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用会写入画布尺寸并回读校验，然后提示注销（个别情况需要整机重启）。写入前，原偏好文件会备份在紫序里；恢复永远是把那份备份放回去。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al aplicar se escribe el tamaño del lienzo y se verifica mediante relectura, y luego se pide un respring (a veces hace falta un reinicio completo). Antes de escribir, el archivo de preferencias original se guarda en LilaShift; restaurar siempre devuelve esa copia."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "با اعمال کردن، اندازه بوم نوشته و با بازخوانی بررسی می‌شود و سپس ریسپرینگ خواسته می‌شود (گاهی راه‌اندازی کامل لازم است). پیش از نوشتن، فایل تنظیمات اصلی داخل LilaShift پشتیبان‌گیری می‌شود؛ بازیابی همیشه همان نسخه پشتیبان را برمی‌گرداند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "適用するとキャンバスサイズを書き込み、読み戻して検証し、リスプリングを求めます（場合によっては完全な再起動が必要です）。書き込み前に元の設定ファイルが LilaShift 内にバックアップされ、復元は常に戻します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "적용하면 캔버스 크기를 쓰고 다시 읽어 검증한 뒤 리스프링을 요청합니다(경우에 따라 전체 재부팅이 필요합니다). 쓰기 전에 원본 환경설정 파일이 LilaShift 안에 백업되며, 복원은 항상 그 백업을 되돌립니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "При применении размер холста записывается и проверяется повторным чтением, затем предлагается респринг (иногда нужна полная перезагрузка). Перед записью исходный файл настроек сохраняется в LilaShift; восстановление всегда возвращает эту копию."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi áp dụng, kích thước canvas được ghi và kiểm tra bằng cách đọc lại, sau đó yêu cầu respring (đôi khi cần khởi động lại hoàn toàn). Trước khi ghi, tệp tùy chọn gốc được sao lưu trong LilaShift; khôi phục luôn đặt lại bản sao lưu đó."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "套用會寫入畫布尺寸並回讀驗證，然後提示註銷（個別情況需要整機重啟）。寫入前，原偏好檔案會備份在紫序裡；恢復永遠是把那份備份放回去。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "套用會寫入畫布尺寸並回讀驗證，然後提示註銷（個別情況需要整機重啟）。寫入前，原偏好檔案會備份在紫序裡；恢復永遠是把那份備份放回去。"
+          }
+        }
+      }
+    },
+    "Before you start": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before you start"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用前须知"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antes de empezar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیش از شروع"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始める前に"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시작하기 전에"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перед началом"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trước khi bắt đầu"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用前須知"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用前須知"
+          }
+        }
+      }
+    },
+    "Change the system rendering canvas size with model presets or a custom size. Experimental: the original preferences file is backed up first, sizes must stay within 50%–150% of native, and an unconfirmed apply restores the native size automatically.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change the system rendering canvas size with model presets or a custom size. Experimental: the original preferences file is backed up first, sizes must stay within 50%–150% of native, and an unconfirmed apply restores the native size automatically."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用机型预设或自定义尺寸修改系统渲染画布。实验功能：写前备份原文件，尺寸必须在原生的 50%–150% 内，应用后未确认会自动恢复原生。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambia el tamaño del lienzo de renderizado del sistema con ajustes por modelo o un tamaño personalizado. Experimental: primero se hace copia del archivo de preferencias original, los tamaños deben mantenerse entre el 50 % y el 150 % del nativo y, si no se confirma, la aplicación restaura el tamaño nativo automáticamente."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اندازه بوم رندر سیستم را با پیش‌تنظیم‌های مدل یا اندازه سفارشی تغییر دهید. آزمایشی: ابتدا از فایل تنظیمات اصلی نسخه پشتیبان گرفته می‌شود، اندازه‌ها باید بین ۵۰٪ تا ۱۵۰٪ اندازه بومی بمانند و در صورت تأییدنشدن، اندازه بومی به‌طور خودکار بازگردانده می‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モデル別プリセットまたはカスタムサイズでシステムのレンダリングキャンバスサイズを変更します。実験的機能：元の設定ファイルを先にバックアップし、サイズはネイティブの50%〜150%以内に制限され、未確認の場合は自動的にネイティブサイズへ復元されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모델 프리셋이나 사용자 지정 크기로 시스템 렌더링 캔버스 크기를 변경합니다. 실험 기능: 원본 환경설정 파일을 먼저 백업하고, 크기는 네이티브의 50%~150% 이내여야 하며, 확인하지 않으면 네이티브 크기로 자동 복원됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменяйте размер системного холста рендеринга по пресетам моделей или вручную. Экспериментально: исходный файл настроек сначала сохраняется в резервную копию, размер должен оставаться в пределах 50–150 % от нативного, а без подтверждения нативный размер восстанавливается автоматически."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thay đổi kích thước canvas hiển thị của hệ thống bằng preset theo mẫu máy hoặc kích thước tùy chỉnh. Thử nghiệm: tệp tùy chọn gốc được sao lưu trước, kích thước phải nằm trong 50%–150% của kích thước gốc và nếu không xác nhận sẽ tự động khôi phục kích thước gốc."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用機型預設或自訂尺寸修改系統渲染畫布。實驗功能：寫前備份原檔案，尺寸必須在原生的 50%–150% 內，套用後未確認會自動恢復原生。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用機型預設或自訂尺寸修改系統渲染畫布。實驗功能：寫前備份原檔案，尺寸必須在原生的 50%–150% 內，套用後未確認會自動恢復原生。"
+          }
+        }
+      }
+    },
+    "Custom Resolution": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom Resolution"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义分辨率"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resolución personalizada"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وضوح سفارشی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カスタム解像度"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용자 지정 해상도"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пользовательское разрешение"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Độ phân giải tùy chỉnh"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自訂分辨率"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自訂分辨率"
+          }
+        }
+      }
+    },
+    "Custom resolution is unavailable on this iOS version.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom resolution is unavailable on this iOS version."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前 iOS 版本不能用自定义分辨率。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La resolución personalizada no está disponible en esta versión de iOS."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وضوح سفارشی در این نسخه iOS در دسترس نیست."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この iOS バージョンではカスタム解像度を使用できません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 iOS 버전에서는 사용자 지정 해상도를 사용할 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пользовательское разрешение недоступно в этой версии iOS."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Độ phân giải tùy chỉnh không khả dụng trên phiên bản iOS này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前 iOS 版本不能用自訂分辨率。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前 iOS 版本不能用自訂分辨率。"
+          }
+        }
+      }
+    },
+    "Custom size": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom size"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义尺寸"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamaño personalizado"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اندازه سفارشی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カスタムサイズ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용자 지정 크기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свой размер"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kích thước tùy chỉnh"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自訂尺寸"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自訂尺寸"
+          }
+        }
+      }
+    },
+    "Each dimension must stay within 50%–150% of this device's native size; out-of-band values are blocked, not written.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each dimension must stay within 50%–150% of this device's native size; out-of-band values are blocked, not written."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "宽和高都必须在这台设备原生尺寸的 50%–150% 之间；超出范围的值会被拦截，不会写入。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada dimensión debe mantenerse entre el 50 % y el 150 % del tamaño nativo de este dispositivo; los valores fuera de rango se bloquean y no se escriben."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هر بُعد باید بین ۵۰٪ تا ۱۵۰٪ اندازه بومی این دستگاه بماند؛ مقادیر خارج از این بازه مسدود می‌شوند و نوشته نمی‌شوند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各寸法はこのデバイスのネイティブサイズの50%〜150%以内でなければなりません。範囲外の値はブロックされ、書き込まれません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "각 치수는 이 기기 네이티브 크기의 50%~150% 이내여야 합니다. 범위를 벗어난 값은 차단되어 쓰이지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каждое измерение должно оставаться в пределах 50–150 % от нативного размера устройства; значения вне диапазона блокируются и не записываются."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mỗi chiều phải nằm trong 50%–150% kích thước gốc của thiết bị này; giá trị ngoài dải sẽ bị chặn và không được ghi."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "寬和高都必須在這台設備原生尺寸的 50%–150% 之間；超出範圍的值會被攔截，不會寫入。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "寬和高都必須在這台設備原生尺寸的 50%–150% 之間；超出範圍的值會被攔截，不會寫入。"
+          }
+        }
+      }
+    },
+    "Experimental feature. Values shown here are always read back from the system preferences file, never remembered from the last write. iOS 27.3 writability of this channel is not verified yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experimental feature. Values shown here are always read back from the system preferences file, never remembered from the last write. iOS 27.3 writability of this channel is not verified yet."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实验功能。这里显示的值一律从系统偏好文件回读，不用上次写入的记忆值。iOS 27.3 上这条通道能否写通尚未实测。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Función experimental. Los valores mostrados siempre se releen del archivo de preferencias del sistema, nunca se recuerdan de la última escritura. La escritura en iOS 27.3 por este canal aún no está verificada."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قابلیت آزمایشی. مقادیر نمایش‌داده‌شده همیشه از فایل تنظیمات سیستم بازخوانی می‌شوند و از آخرین نوشتن به خاطر سپرده نمی‌شوند. قابل‌نوشتن بودن این کانال در iOS 27.3 هنوز بررسی نشده است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実験的機能。ここに表示される値は常にシステム設定ファイルから読み戻され、前回の書き込みを記憶したものではありません。iOS 27.3 でこのチャネルに書き込めるかは未検証です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실험 기능. 여기에 표시되는 값은 항상 시스템 환경설정 파일에서 다시 읽은 것이며 지난 쓰기를 기억한 값이 아닙니다. iOS 27.3에서 이 채널의 쓰기 가능 여부는 아직 검증되지 않았습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспериментальная функция. Значения здесь всегда перечитываются из системного файла настроек, а не берутся из памяти о прошлой записи. Возможность записи по этому каналу на iOS 27.3 ещё не проверена."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tính năng thử nghiệm. Giá trị hiển thị luôn được đọc lại từ tệp tùy chọn hệ thống, không bao giờ lấy từ lần ghi trước. Khả năng ghi của kênh này trên iOS 27.3 chưa được kiểm chứng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "實驗功能。這裡顯示的值一律從系統偏好檔案回讀，不用上次寫入的記憶值。iOS 27.3 上這條通道能否寫通尚未實測。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "實驗功能。這裡顯示的值一律從系統偏好檔案回讀，不用上次寫入的記憶值。iOS 27.3 上這條通道能否寫通尚未實測。"
+          }
+        }
+      }
+    },
+    "Height": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Height"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alto"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ارتفاع"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高さ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "높이"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Высота"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiều cao"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高"
+          }
+        }
+      }
+    },
+    "Known limitation: on notch and Dynamic Island models the status bar, sensor housing and Live Activity pill are positioned by hardware data, so a different canvas can leave them offset. Some apps also lay out poorly at non-native sizes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Known limitation: on notch and Dynamic Island models the status bar, sensor housing and Live Activity pill are positioned by hardware data, so a different canvas can leave them offset. Some apps also lay out poorly at non-native sizes."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已知限制：刘海与灵动岛机型的状态栏、传感器开孔与灵动岛药丸位置由硬件数据决定，画布不同可能让它们错位。部分应用在非原生尺寸下布局也会不适配。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limitación conocida: en los modelos con muesca y Dynamic Island, la barra de estado, el módulo de sensores y la píldora de Live Activity se posicionan con datos de hardware, por lo que un lienzo distinto puede dejarlos desplazados. Algunas apps también se ven mal en tamaños no nativos."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محدودیت شناخته‌شده: در مدل‌های دارای بریدگی و Dynamic Island، موقعیت نوار وضعیت، محفظه حسگر و کپسول Live Activity با داده سخت‌افزاری تعیین می‌شود، بنابراین بوم متفاوت می‌تواند آن‌ها را جابه‌جا کند. برخی برنامه‌ها نیز در اندازه‌های غیربومی چیدمان خوبی ندارند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "既知の制限：ノッチや Dynamic Island 搭載モデルでは、ステータスバー、センサー部、Live Activity のピルの位置がハードウェアデータで決まるため、異なるキャンバスではずれることがあります。一部のアプリは非ネイティブサイズでレイアウトが崩れます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "알려진 제한: 노치 및 Dynamic Island 모델에서는 상태 막대, 센서 하우징, Live Activity 알약의 위치가 하드웨어 데이터로 결정되므로 캔버스가 다르면 어긋날 수 있습니다. 일부 앱은 네이티브가 아닌 크기에서 레이아웃이 깨지기도 합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Известное ограничение: на моделях с вырезом и Dynamic Island положение строки состояния, модуля датчиков и плашки Live Activity задаётся аппаратными данными, поэтому другой холст может их сместить. Некоторые приложения также плохо компонуются при ненативном размере."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hạn chế đã biết: trên các mẫu có tai thỏ và Dynamic Island, vị trí thanh trạng thái, cụm cảm biến và viên thuốc Live Activity do dữ liệu phần cứng quyết định, nên canvas khác có thể khiến chúng bị lệch. Một số ứng dụng cũng hiển thị kém ở kích thước không phải gốc."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已知限制：瀏海與動態島機型的狀態欄、感測器開孔與動態島藥丸位置由硬體數據決定，畫布不同可能讓它們錯位。部分應用在非原生尺寸下佈局也會不適配。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已知限制：瀏海與動態島機型的狀態欄、感測器開孔與動態島藥丸位置由硬體數據決定，畫布不同可能讓它們錯位。部分應用在非原生尺寸下佈局也會不適配。"
+          }
+        }
+      }
+    },
+    "Lock aspect ratio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock aspect ratio"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁定宽高比"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquear relación de aspecto"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل نسبت تصویر"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アスペクト比を固定"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면 비율 고정"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зафиксировать соотношение"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khóa tỉ lệ khung hình"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖定寬高比"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖定寬高比"
+          }
+        }
+      }
+    },
+    "Model or dimensions": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model or dimensions"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "机型或尺寸"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelo o dimensiones"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مدل یا ابعاد"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モデルまたは寸法"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모델 또는 크기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Модель или размеры"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mẫu máy hoặc kích thước"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "機型或尺寸"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "機型或尺寸"
+          }
+        }
+      }
+    },
+    "Native (no override)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Native (no override)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机原生（无覆盖）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nativa (sin anulación)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بومی (بدون بازنویسی)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ネイティブ（上書きなし）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "네이티브(덮어쓰기 없음)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нативное (без переопределения)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gốc (không ghi đè)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機原生（無覆蓋）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機原生（無覆蓋）"
+          }
+        }
+      }
+    },
+    "Respring now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respring now"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即注销"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respring ahora"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ریسپرینگ اکنون"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今すぐリスプリング"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금 리스프링"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сделать респринг"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respring ngay"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即註銷"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即註銷"
+          }
+        }
+      }
+    },
+    "Respring to take effect": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respring to take effect"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "注销生效"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respring para aplicar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ریسپرینگ برای اعمال"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リスプリングして適用"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "적용하려면 리스프링"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Респринг для применения"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respring để áp dụng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "註銷生效"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "註銷生效"
+          }
+        }
+      }
+    },
+    "Restore from backup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore from backup"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从备份恢复"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar desde la copia"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازیابی از نسخه پشتیبان"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップから復元"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백업에서 복원"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановить из копии"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khôi phục từ bản sao lưu"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從備份恢復"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從備份恢復"
+          }
+        }
+      }
+    },
+    "Restore native resolution": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore native resolution"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复原生分辨率"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar resolución nativa"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازگرداندن وضوح بومی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ネイティブ解像度に戻す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "네이티브 해상도로 복원"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановить нативное разрешение"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khôi phục độ phân giải gốc"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復原生分辨率"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復原生分辨率"
+          }
+        }
+      }
+    },
+    "Restore the native resolution?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore the native resolution?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复原生分辨率？"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Restaurar la resolución nativa?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وضوح بومی بازگردانده شود؟"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ネイティブ解像度に戻しますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "네이티브 해상도로 복원할까요?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановить нативное разрешение?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khôi phục độ phân giải gốc?"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復原生分辨率？"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復原生分辨率？"
+          }
+        }
+      }
+    },
+    "Same-aspect presets are listed first. Tapping a preset only fills the fields below — nothing is written until you apply.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same-aspect presets are listed first. Tapping a preset only fills the fields below — nothing is written until you apply."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同宽高比的预设排在前面。点预设只是把宽高填进下面的输入框，点「应用」之前不会写入任何东西。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los ajustes con la misma relación de aspecto aparecen primero. Tocar un ajuste solo rellena los campos de abajo; no se escribe nada hasta que apliques."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیش‌تنظیم‌های هم‌نسبت ابتدا فهرست می‌شوند. لمس یک پیش‌تنظیم فقط فیلدهای زیر را پر می‌کند؛ تا زمانی که اعمال نکنید چیزی نوشته نمی‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同じアスペクト比のプリセットが先に表示されます。プリセットをタップしても下のフィールドに入力されるだけで、適用するまで何も書き込まれません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "같은 화면 비율의 프리셋이 먼저 표시됩니다. 프리셋을 눌러도 아래 입력란만 채워지며, 적용하기 전에는 아무것도 쓰이지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пресеты с тем же соотношением сторон идут первыми. Нажатие на пресет только заполняет поля ниже — ничего не записывается, пока вы не примените."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preset cùng tỉ lệ khung hình được liệt kê trước. Chạm vào preset chỉ điền vào các ô bên dưới — chưa ghi gì cho đến khi bạn áp dụng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同寬高比的預設排在前面。點預設只是把寬高填進下面的輸入框，點「套用」之前不會寫入任何東西。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同寬高比的預設排在前面。點預設只是把寬高填進下面的輸入框，點「套用」之前不會寫入任何東西。"
+          }
+        }
+      }
+    },
+    "The pre-write backup is put back and verified by read-back. A respring or reboot applies it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The pre-write backup is put back and verified by read-back. A respring or reboot applies it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写前备份会被放回并回读校验，注销或重启后生效。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La copia previa a la escritura se restaura y se verifica mediante relectura. Un respring o reinicio la aplica."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نسخه پشتیبان پیش از نوشتن بازگردانده و با بازخوانی بررسی می‌شود. با ریسپرینگ یا راه‌اندازی مجدد اعمال می‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き込み前のバックアップを戻し、読み戻して検証します。リスプリングまたは再起動で適用されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "쓰기 전 백업을 되돌리고 다시 읽어 검증합니다. 리스프링 또는 재부팅 후 적용됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Предварительная копия возвращается на место и проверяется повторным чтением. Применяется после респринга или перезагрузки."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản sao lưu trước khi ghi được đặt lại và kiểm tra bằng cách đọc lại. Respring hoặc khởi động lại sẽ áp dụng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "寫前備份會被放回並回讀驗證，註銷或重啟後生效。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "寫前備份會被放回並回讀驗證，註銷或重啟後生效。"
+          }
+        }
+      }
+    },
+    "The preferences file could not be read through the access channel. Check the token state on the Signing Health page, then reopen this page.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The preferences file could not be read through the access channel. Check the token state on the Signing Health page, then reopen this page."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通过访问通道读不到偏好文件。请到「签名体检」页核对令牌状态，然后重新打开本页。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo leer el archivo de preferencias a través del canal de acceso. Comprueba el estado del token en la página de salud de firma y vuelve a abrir esta página."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فایل تنظیمات از طریق کانال دسترسی خوانده نشد. وضعیت توکن را در صفحه سلامت امضا بررسی کنید و سپس این صفحه را دوباره باز کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセスチャネル経由で設定ファイルを読み取れませんでした。署名ヘルスページでトークンの状態を確認してから、このページを開き直してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "액세스 채널을 통해 환경설정 파일을 읽을 수 없습니다. 서명 상태 페이지에서 토큰 상태를 확인한 뒤 이 페이지를 다시 여세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось прочитать файл настроек через канал доступа. Проверьте состояние токена на странице проверки подписи и снова откройте эту страницу."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không đọc được tệp tùy chọn qua kênh truy cập. Hãy kiểm tra trạng thái token ở trang Tình trạng ký rồi mở lại trang này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "透過存取通道讀不到偏好檔案。請到「簽名體檢」頁核對令牌狀態，然後重新打開本頁。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "透過存取通道讀不到偏好檔案。請到「簽名體檢」頁核對令牌狀態，然後重新打開本頁。"
+          }
+        }
+      }
+    },
+    "This feature writes through the hotd0g token channel. On blocked builds the channel cannot be established, so no size can be written or restored here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This feature writes through the hotd0g token channel. On blocked builds the channel cannot be established, so no size can be written or restored here."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本功能通过 hotd0g 令牌通道写入。在被封堵的系统版本上通道无法建立，因此这里既不能写入也不能恢复尺寸。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta función escribe a través del canal de token hotd0g. En las versiones bloqueadas el canal no puede establecerse, por lo que aquí no se puede escribir ni restaurar ningún tamaño."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این قابلیت از طریق کانال توکن hotd0g می‌نویسد. در نسخه‌های مسدودشده کانال برقرار نمی‌شود، بنابراین اینجا نمی‌توان اندازه‌ای نوشت یا بازگرداند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この機能は hotd0g トークンチャネル経由で書き込みます。ブロックされたビルドではチャネルを確立できないため、ここではサイズの書き込みも復元もできません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기능은 hotd0g 토큰 채널을 통해 씁니다. 차단된 빌드에서는 채널을 만들 수 없어 여기에서 크기를 쓰거나 복원할 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эта функция пишет через токен-канал hotd0g. На заблокированных сборках канал установить нельзя, поэтому здесь нельзя ни записать, ни восстановить размер."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tính năng này ghi qua kênh token hotd0g. Trên các bản dựng bị chặn, kênh không thể thiết lập nên không thể ghi hay khôi phục kích thước tại đây."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本功能透過 hotd0g 令牌通道寫入。在被封堵的系統版本上通道無法建立，因此這裡既不能寫入也不能恢復尺寸。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本功能透過 hotd0g 令牌通道寫入。在被封堵的系統版本上通道無法建立，因此這裡既不能寫入也不能恢復尺寸。"
+          }
+        }
+      }
+    },
+    "This size changes the aspect ratio by more than 2%. The status bar and Dynamic Island may sit offset — this is structural on notch and Dynamic Island models.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This size changes the aspect ratio by more than 2%. The status bar and Dynamic Island may sit offset — this is structural on notch and Dynamic Island models."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个尺寸的宽高比与原生相差超过 2%。状态栏与灵动岛可能错位——在刘海与灵动岛机型上这是结构性的。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este tamaño cambia la relación de aspecto en más de un 2 %. La barra de estado y la Dynamic Island pueden quedar desplazadas: es estructural en los modelos con muesca y Dynamic Island."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این اندازه نسبت تصویر را بیش از ۲٪ تغییر می‌دهد. نوار وضعیت و Dynamic Island ممکن است جابه‌جا شوند — این در مدل‌های دارای بریدگی و Dynamic Island ساختاری است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このサイズはアスペクト比が2%以上変わります。ステータスバーや Dynamic Island がずれる場合があります — ノッチや Dynamic Island 搭載モデルでは構造的なものです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 크기는 화면 비율이 2% 넘게 달라집니다. 상태 막대와 Dynamic Island이 어긋날 수 있으며, 노치 및 Dynamic Island 모델에서는 구조적인 현상입니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот размер меняет соотношение сторон более чем на 2 %. Строка состояния и Dynamic Island могут сместиться — на моделях с вырезом и Dynamic Island это структурно."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kích thước này thay đổi tỉ lệ khung hình hơn 2%. Thanh trạng thái và Dynamic Island có thể bị lệch — đây là đặc điểm cấu trúc trên các mẫu có tai thỏ và Dynamic Island."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個尺寸的寬高比與原生相差超過 2%。狀態欄與動態島可能錯位——在瀏海與動態島機型上這是結構性的。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個尺寸的寬高比與原生相差超過 2%。狀態欄與動態島可能錯位——在瀏海與動態島機型上這是結構性的。"
+          }
+        }
+      }
+    },
+    "Width": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Width"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "宽"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancho"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عرض"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "幅"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "너비"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ширина"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiều rộng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "寬"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "寬"
+          }
+        }
+      }
+    },
+    "Write and verify": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write and verify"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写入并校验"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribir y verificar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نوشتن و بررسی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き込んで検証"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "쓰고 검증"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Записать и проверить"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi và kiểm tra"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "寫入並驗證"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "寫入並驗證"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
