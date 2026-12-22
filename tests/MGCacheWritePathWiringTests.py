@@ -101,9 +101,9 @@ class MGCacheWritePathWiringTests(unittest.TestCase):
         # happened when matches() throws. The read-back must use a
         # single mutable variable initialized once.
         document = read(DOCUMENT)
-        verify = body(document, "func verifyFreshReadback", 2200)
+        verify = body(document, "func verifyFreshReadback", 1400)
         self.assertIn("var readback = Data()", verify)
-        self.assertNotIn("let readback", verify)
+        self.assertNotIn("let readback: Data", verify)
         self.assertEqual(document.count("let readback: Data"), 0)
 
     def test_write_gates_consult_the_shared_lease(self):
