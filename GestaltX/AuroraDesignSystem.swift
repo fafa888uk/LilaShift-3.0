@@ -741,6 +741,8 @@ struct LilaFeatureGlyph: View {
 
 /// A catalog registration alone cannot establish device eligibility.
 /// Reserve checkmarks and success badges for measured results.
+/// Home-only card (quick actions / recent / search): icon, name and
+/// the honest status label — no summary line (58000063).
 struct LilaFeatureCard: View {
     let feature: LilaFeature
     var compact = false
@@ -758,10 +760,7 @@ struct LilaFeatureCard: View {
                     LilaFeatureGlyph(symbol: feature.systemImage, size: compact ? 36 : 40)
                     if stacked {
                         Spacer(minLength: LilaSpacing.small)
-                        // Leave the top-trailing corner to the
-                        // tutorial "?" AuroraFeatureLink overlays
-                        // inside the card.
-                        disclosure.padding(.trailing, 40)
+                        disclosure
                     }
                 }
                 VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
@@ -769,23 +768,18 @@ struct LilaFeatureCard: View {
                         .font(LilaTypography.cardTitle)
                         .foregroundStyle(LilaColors.ink)
                         .fixedSize(horizontal: false, vertical: true)
-                    if !feature.summary.isEmpty && feature.summary != feature.displayName {
-                        Text(feature.summary)
-                            .font(compact ? .footnote : .subheadline)
-                            .foregroundStyle(LilaColors.muted)
-                            .lineLimit(compact ? 2 : (stacked ? nil : 2))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                    // Icon + name only (58000063): the one-line
+                    // summary no longer renders on Home cards; it
+                    // survives as the VoiceOver hint below and in
+                    // the tutorial under 我的 → 使用教程.
                     if !compact { FeatureResultLabel(feature: feature) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                // Same corner reserve as the stacked header: the
-                // chevron column also keeps summary text clear of
-                // the overlaid tutorial "?".
-                if !stacked { disclosure.padding(.trailing, 40) }
+                if !stacked { disclosure }
             }
             .frame(maxWidth: .infinity, minHeight: NativeDesign.rowHeight, alignment: .topLeading)
             .accessibilityElement(children: .combine)
+            .accessibilityHint(feature.summary != feature.displayName ? feature.summary : "")
         }
         .contentShape(Rectangle())
     }

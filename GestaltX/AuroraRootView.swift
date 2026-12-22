@@ -277,7 +277,9 @@ struct AuroraFeatureLink<Content: View>: View {
     /// Where the tutorial "?" goes. `.automatic` follows
     /// `pressKind`; `.hidden` is for compact chrome (toolbar and
     /// empty-state buttons) where a corner "?" would cover the
-    /// label — the same feature keeps its "?" on its card/row.
+    /// label, and for every Home card/row (58000063: tutorials
+    /// live under 我的 → 使用教程) — the same feature keeps
+    /// its "?" on its tools/catalog rows.
     enum TutorialPlacement {
         case automatic
         case hidden

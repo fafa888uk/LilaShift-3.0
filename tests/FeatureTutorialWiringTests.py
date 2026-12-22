@@ -93,12 +93,24 @@ class FeatureTutorialWiringTests(unittest.TestCase):
         root = read("GestaltX/AuroraRootView.swift")
         self.assertIn("ZStack(alignment: .topTrailing)", root)
         self.assertIn("pressKind == .row", root)
-        # Card content reserves the corner so chevron/text never
-        # sit under the overlaid button.
+        # LilaFeatureCard renders on Home only, and Home cards no
+        # longer carry a "?" (58000063), so its chevron no longer
+        # reserves the corner for an overlaid button.
         design = read("GestaltX/AuroraDesignSystem.swift")
-        self.assertEqual(design.count("disclosure.padding(.trailing, 40)"), 2)
+        self.assertEqual(design.count("disclosure.padding(.trailing, 40)"), 0)
+
+    def test_home_has_no_tutorial_buttons_or_card_summaries(self):
+        # 58000063 user request: tutorials live under
+        # 我的 → 使用教程, so Home shows icon + name only — no
+        # "?" buttons on any home card/row variant and no visible
+        # summary line on the home feature card.
         home = read("GestaltX/AuroraHomeView.swift")
-        self.assertIn("ZStack(alignment: .topTrailing)", home)
+        self.assertNotIn("LilaTutorialButton(", home)
+        self.assertEqual(home.count("tutorialPlacement: .hidden"), 7)
+        self.assertNotIn("padding(.trailing, 40)", home)
+        design = read("GestaltX/AuroraDesignSystem.swift")
+        self.assertNotIn("Text(feature.summary)", design)
+        self.assertIn("accessibilityHint(feature.summary", design)
 
 
 if __name__ == "__main__":
