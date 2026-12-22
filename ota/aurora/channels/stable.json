@@ -6,20 +6,20 @@
   "releaseDate": "2026-12-22T01:24:33Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "signature": "jIPZ/thl/0XJ3J/QNjMtvT51xApxr8Df0RWcCovFiopUGvYxZCX5KStZUyfOmPCQMrzDA6lE2ViHo/E36ZmpDg==",
+  "signature": "c3cOTKQxoC3EKOCe9MfSXWKEp8zskHUIP0WECWUa/eO+c+k0D+6wrn2fZZ07sRnJU1XeehOx2qgsGYOl7uwYCQ==",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
       "5.8.0 正式版（Build 58000060）",
       "自定义图标新增修复：WebClips 目录创建前强制授权，解决新增图标 Operation not permitted",
       "含 58000059 全部内容：首页置顶、令牌助手 1.0.3、节点导入全格式、图标恢复与钱包闪退修复",
-      "本版未经真机验收，安装前请知悉；上一正式版 58000059 与 58000050 保留可回滚"
+      "本版未经真机验证，安装前请知悉；上一正式版 58000059 与 58000050 保留可回滚"
     ],
     "en": [
       "5.8.0 stable (Build 58000060)",
       "Custom icon creation fix: forced WebClips grant before mkdir, fixing Operation not permitted on new icons",
       "Includes all of 58000059: pinned home cards, Token Helper 1.0.3, full-format node import, icon restore and wallet crash fixes",
-      "Not yet device-verified; builds 58000059 and 58000050 remain available for rollback"
+      "Not yet verified on a real device; builds 58000059 and 58000050 remain available for rollback"
     ]
   },
   "rolloutPercentage": 100,
