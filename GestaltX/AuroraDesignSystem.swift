@@ -82,7 +82,7 @@ enum LilaThemeMode: String, CaseIterable, Identifiable, Sendable {
 /// plus the user's custom accent (used only in `.custom` mode).
 struct LilaTheme: Equatable, Sendable {
     var mode: LilaThemeMode = .system
-    var customAccentHex: String = "#8652DC"
+    var customAccentHex: String = "#B4791F"
 
     static let storageKey = LilaThemeMode.storageKey
 
@@ -129,15 +129,13 @@ extension EnvironmentValues {
 /// Legacy color names mapped onto the Native tokens. Small
 /// amber text uses the deepened tintInk, never the tint itself.
 enum LilaColors {
-    /// 5.0 brand purple (#8652DC): selected tab, the current
-    /// row, small marks. Legacy names now point at the purple
-    /// family in LiquidGlass.swift (single收口 in GlassTokens /
-    /// Color extensions); `.custom` accents and the contrast
-    /// guard in LilaTheme are unchanged.
-    static let brand = Color.gestaltAccent
-    static let brandLarge = Color.gestaltAccent
-    /// Deep purple for small text (#643ACB), the 5.0 gradient end.
-    static let selectedInk = Color.lavenderDeep
+    /// Native amber tint (#B4791F / #E9B45C): selected tab, the
+    /// current row, small marks. Never body text.
+    static let brand = NativeDesign.tint
+    static let brandLarge = NativeDesign.tint
+    /// Amber deepened for small text (#8A5A12 light: 5.46:1 on
+    /// canvas, 4.99:1 on well; #E9B45C dark: 10.44:1 on canvas).
+    static let selectedInk = NativeDesign.tintInk
     static let ink = NativeDesign.ink
     static let muted = NativeDesign.ink2
     static let secondarySurface = NativeDesign.glassOpaque
@@ -145,25 +143,25 @@ enum LilaColors {
     static let selection = NativeDesign.well
     static let divider = NativeDesign.hairline
     /// Legacy decorative names, remapped to Native light tokens.
-    static let lavender = Color.lavenderGlass
-    static let indigo = Color.lavenderBlue
-    static let auroraPink = Color.gestaltAccent
+    static let lavender = NativeDesign.glow
+    static let indigo = NativeDesign.tint
+    static let auroraPink = NativeDesign.glow
     static let night = Color(red: 11.0 / 255, green: 11.0 / 255, blue: 13.0 / 255)
     /// Page canvas (name kept for existing call sites).
     static let lightBackground = NativeDesign.canvas
     static let success = NativeDesign.success
-    static let warning: Color = .orange
+    static let warning = NativeDesign.tintInk
     static let error = NativeDesign.error
     /// Opaque glass stand-in (glass pre-composited over canvas).
     static let surface = NativeDesign.glassOpaque
 
-    /// Primary fill is the 5.0 purple gradient; the gradient
-    /// names stay for source compatibility.
-    static let primaryGradientStart = Color.gestaltAccent
-    static let primaryGradientMid = Color.lavenderBlue
-    static let primaryGradientEnd = Color.lavenderDeep
+    /// Primary fill is glow with ink text (DESIGN.md §4); the
+    /// gradient names stay for source compatibility.
+    static let primaryGradientStart = NativeDesign.glow
+    static let primaryGradientMid = NativeDesign.glow
+    static let primaryGradientEnd = NativeDesign.glow
     static let auroraGradient = LinearGradient(
-        colors: [Color.gestaltAccent, Color.lavenderDeep],
+        colors: [NativeDesign.glow, NativeDesign.glow],
         startPoint: .topLeading, endPoint: .bottomTrailing)
 
     /// Parses "#RRGGBB" (the stored custom-accent format). Returns
@@ -229,8 +227,8 @@ enum LilaSpacing {
     static let medium: CGFloat = 12
     static let large: CGFloat = 16
     static let xLarge: CGFloat = 20
-    static let cardRadius: CGFloat = GlassTokens.cardRadius
-    static let tileRadius: CGFloat = GlassTokens.tileRadius
+    static let cardRadius: CGFloat = NativeDesign.radiusPanel
+    static let tileRadius: CGFloat = NativeDesign.radiusTile
     static let badgeRadius: CGFloat = 999
     static let minTapTarget: CGFloat = 44
 }
@@ -309,8 +307,6 @@ struct LilaGlassCard<Content: View>: View {
     let tint: Color?
     let content: Content
 
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
     init(cornerRadius: CGFloat = LilaSpacing.cardRadius, tint: Color? = nil,
          @ViewBuilder content: () -> Content) {
         self.cornerRadius = cornerRadius
@@ -319,23 +315,15 @@ struct LilaGlassCard<Content: View>: View {
     }
 
     var body: some View {
-        // Single收口: Aurora cards render through the 5.0
-        // GlassCardModifier (glassEffect / ultraThinMaterial,
-        // white hairline, GlassTokens padding) instead of the
-        // Native panel tokens.
         content
-            .padding(GlassTokens.cardPadding)
-            .modifier(GlassCardModifier(cornerRadius: cornerRadius, tint: tint,
-                                        reduceTransparency: reduceTransparency))
+            .padding(NativeDesign.panelPadding)
+            .nativeGlassPanel(cornerRadius: cornerRadius)
     }
 }
 
-/// Purple-glass variant of the page backdrop: the Aurora shell
-/// now references the restored 5.0 background (lavender gradient
-/// + purple spots) in this one place.
 struct LilaAuroraBackground: View {
     var body: some View {
-        GlassBackground()
+        NativeBackdrop()
     }
 }
 
@@ -350,8 +338,8 @@ extension View {
 
 // MARK: - Buttons
 
-/// The primary action: 5.0 purple-gradient glass button.
-typealias LilaAuroraPrimaryButtonStyle = GlassPrimaryButtonStyle
+/// The primary action: glow capsule, ink text (Native).
+typealias LilaAuroraPrimaryButtonStyle = NativePrimaryButtonStyle
 
 /// Secondary action: glass capsule, ink text (Native).
 typealias LilaAuroraSecondaryButtonStyle = NativeSecondaryButtonStyle
@@ -733,26 +721,20 @@ struct LilaStatusDot: View {
         Image(systemName: status.systemImage)
             .font(.caption2.weight(.bold))
             .foregroundStyle(status.color)
-            .frame(width: GlassTokens.iconSizeCompact, height: 24)
+            .frame(width: NativeDesign.iconColumn, height: 24)
             .accessibilityLabel(status.title)
     }
 }
 
-/// Feature glyph on the 5.0 GlassIconPedestal spec (brand-purple
-/// tint fill 0.16 + same-colour stroke 0.35, corner radius 12).
-/// Callers pass 44 / 40 / 36 (or the device card's 48).
 struct LilaFeatureGlyph: View {
     let symbol: String
-    var size: CGFloat = GlassTokens.iconSizeSmall
+    var size: CGFloat = NativeDesign.iconColumn
 
     var body: some View {
         Image(systemName: symbol)
-            .font(.title3.weight(.semibold))
-            .foregroundStyle(Color.gestaltAccent)
+            .font(.body.weight(.medium))
+            .foregroundStyle(NativeDesign.ink2)
             .frame(width: size, height: size)
-            .background(Color.gestaltAccent.opacity(0.16), in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12)
-                .stroke(Color.gestaltAccent.opacity(0.35), lineWidth: 0.5))
             .accessibilityHidden(true)
     }
 }
@@ -816,7 +798,7 @@ struct LilaSectionHeader: View {
     var body: some View {
         Text(title)
             .font(LilaTypography.sectionTitle)
-            .foregroundStyle(Color.lavenderDeep)
+            .foregroundStyle(NativeDesign.ink2)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
     }

@@ -522,7 +522,6 @@ struct AuroraProfileView: View {
     var body: some View {
         List {
             Section {
-                LilaGlassCard(cornerRadius: GlassTokens.cardRadius, tint: GlassTokens.heroTint) {
                 HStack(spacing: LilaSpacing.medium) {
                     if !textSize.isAccessibilitySize { BrandMark(size: 52) }
                     VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
@@ -535,7 +534,7 @@ struct AuroraProfileView: View {
                             .foregroundStyle(LilaColors.muted)
                     }
                 }
-                }
+                .padding(.vertical, LilaSpacing.small)
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
             }

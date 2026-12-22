@@ -75,7 +75,7 @@ struct AppSourceView: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(LilaAuroraBackground())
+        .background(LilaColors.lightBackground)
         .navigationTitle(LilaCopy.localized("应用源商店", "App Source Store"))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -229,7 +229,6 @@ struct AppSourceView: View {
                 newSourceURL = ""
                 Task { await center.addSource(text) }
             }
-            .buttonStyle(GlassPrimaryButtonStyle())
             .accessibilityIdentifier("appSource.addButton")
             .disabled(newSourceURL.trimmingCharacters(in: .whitespaces).isEmpty)
         } header: {
@@ -491,7 +490,6 @@ struct AppSourceAppDetailView: View {
                                 }
                             }
                             .buttonStyle(.bordered)
-                            .tint(Color.gestaltAccent)
                             .accessibilityIdentifier(
                                 "appSource.installVersion.\(app.bundleIdentifier).\(version.version)")
                             .disabled(center.busyAppID != nil)
