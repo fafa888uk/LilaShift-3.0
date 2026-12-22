@@ -363,6 +363,36 @@ enum Hotd0g {
         return false
     }
 
+    /// Runs the shim grant for `path` on a background thread and
+    /// waits at most `timeout` seconds for its result dictionary.
+    /// The C entry point cannot be cancelled: when the shim/XPC
+    /// channel stalls (seen on iOS 27.3.1, where the call simply
+    /// never returns), the caller used to block forever — for the
+    /// wallet that meant the scan never finished, `busy` never
+    /// reset, and the busy overlay swallowed every tap until the
+    /// app was killed. On timeout this throws a readable `.xpc`
+    /// error and the caller falls back / reports as usual; the
+    /// parked thread is abandoned inside the C call and a later
+    /// grant retries on a fresh thread. The success path is
+    /// unchanged: the shim's result dictionary is returned as-is.
+    private static func grantPathResult(_ path: String,
+                                        timeout: TimeInterval = 8) throws -> [String: Any] {
+        final class ResultBox: @unchecked Sendable {
+            var result: [String: Any] = [:]
+        }
+        let box = ResultBox()
+        let done = DispatchSemaphore(value: 0)
+        DispatchQueue.global(qos: .userInitiated).async {
+            box.result = dict(hd_grant_path(path))
+            done.signal()
+        }
+        if done.wait(timeout: .now() + timeout) == .timedOut {
+            throw Hotd0gError.xpc(String(
+                format: "grant request timed out after %.0f seconds", timeout))
+        }
+        return box.result
+    }
+
     static func grant(_ path: String) throws {
         if isUnsandboxed { return }
         let target = normalizePath(path)
@@ -383,7 +413,7 @@ enum Hotd0g {
         tokenLock.unlock()
         if roots.contains(where: { $0.hasPrefix(target + "/") }) { return }
         do {
-            try check(dict(hd_grant_path(path)))
+            try check(grantPathResult(path))
             recordGranted(target)
         } catch {
             // The shim may report a consume failure for an
