@@ -12,6 +12,7 @@
 //  NOT been verified on a device — the page says so instead of
 //  implying support.
 
+import Combine
 import SwiftUI
 import UIKit
 
@@ -23,6 +24,14 @@ import UIKit
 /// leaves a one-shot notice explaining what happened.
 @MainActor
 final class ResolutionWatchdogCenter: ObservableObject {
+    /// Explicit publisher: build #24 step 7 reported this class
+    /// as not conforming to ObservableObject (missing
+    /// `objectWillChange`) despite its @Published properties, so
+    /// the conformance is satisfied explicitly. @Published sends
+    /// through this publisher, keeping the root view's
+    /// confirmation prompt updates unchanged.
+    nonisolated let objectWillChange = ObservableObjectPublisher()
+
     static let shared = ResolutionWatchdogCenter()
 
     @Published private(set) var confirmationNeeded = false
