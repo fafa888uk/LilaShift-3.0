@@ -115,20 +115,38 @@ enum Hotd0g {
     /// kernel a mangled string and reported "no valid token" for
     /// a complete token. A token is a 64-hex MAC followed by
     /// semicolon fields ending in an absolute path.
+    ///
+    /// Matching runs per whitespace-separated segment first: the
+    /// helper hands over one token per root (Application, Media,
+    /// Library), pasted side by side, and flattening the whole
+    /// input before matching glued the second token's MAC onto
+    /// the first token's path (the path charset excludes
+    /// whitespace, but flattened text has none), so the first
+    /// match swallowed every following token and only one root
+    /// was ever consumed. Flattening survives only as a fallback
+    /// for a single token wrapped across lines.
     static func extractTokens(from raw: String) -> [String] {
-        let flattened = raw
-            .replacingOccurrences(of: "\u{00A0}", with: " ")
-            .components(separatedBy: .whitespacesAndNewlines)
-            .joined()
-        var found: [String] = []
         let pattern = "[0-9a-fA-F]{64}(?:;[^;\\s\"'|,]+)+;/[^\\s\"'|,]+"
+        var found: [String] = []
         if let regex = try? NSRegularExpression(pattern: pattern) {
-            let range = NSRange(flattened.startIndex..., in: flattened)
-            for match in regex.matches(in: flattened, range: range) {
-                if let r = Range(match.range, in: flattened) {
-                    let token = String(flattened[r])
-                    if !found.contains(token) { found.append(token) }
+            func collect(in text: String) {
+                let range = NSRange(text.startIndex..., in: text)
+                for match in regex.matches(in: text, range: range) {
+                    if let r = Range(match.range, in: text) {
+                        let token = String(text[r])
+                        if !found.contains(token) { found.append(token) }
+                    }
                 }
+            }
+            let segments = raw
+                .replacingOccurrences(of: "\u{00A0}", with: " ")
+                .components(separatedBy: .whitespacesAndNewlines)
+                .filter { !$0.isEmpty }
+            for segment in segments {
+                collect(in: segment)
+            }
+            if found.isEmpty {
+                collect(in: segments.joined())
             }
         }
         // A label glued after the path (whitespace was flattened)

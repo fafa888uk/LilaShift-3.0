@@ -15,6 +15,13 @@ final class SandboxTokenAutoImportTests: XCTestCase {
             + "01;0100000c;0000000000000294;0e;"
             + "/private/var/mobile/Containers/Data/Application"
     }
+    private var mediaToken: String {
+        String(repeating: "b2", count: 32)
+            + ";00;00000000;00000000;00000000;"
+            + "0000000000000020;com.apple.app-sandbox.read-write;"
+            + "01;0100000c;0000000000000294;0e;"
+            + "/private/var/mobile/Media"
+    }
 
     func testValidTokenIsReady() {
         XCTAssertEqual(
@@ -66,6 +73,37 @@ final class SandboxTokenAutoImportTests: XCTestCase {
     func testWellFormedCheckRejectsRandomHex() {
         XCTAssertFalse(Hotd0g.isWellFormedSandboxToken(mac))
         XCTAssertTrue(Hotd0g.isWellFormedSandboxToken(validToken))
+    }
+
+    // MARK: Multi-token extraction (60000002 regression)
+
+    func testExtractTokensFindsBothSpaceSeparatedTokens() {
+        // The helper hands over one token per root, pasted side
+        // by side. Flattening the input before matching glued
+        // the second token's MAC onto the first token's path, so
+        // only the first root was ever consumed and the second
+        // token silently vanished.
+        let found = Hotd0g.extractTokens(
+            from: validToken + " " + mediaToken)
+        XCTAssertTrue(found.contains(validToken))
+        XCTAssertTrue(found.contains(mediaToken))
+    }
+
+    func testExtractTokensFindsBothNewlineSeparatedTokens() {
+        let found = Hotd0g.extractTokens(
+            from: mediaToken + "\n" + validToken)
+        XCTAssertTrue(found.contains(validToken))
+        XCTAssertTrue(found.contains(mediaToken))
+    }
+
+    func testExtractTokensReassemblesTokenWrappedAcrossLines() {
+        // The flattened fallback still exists for a single token
+        // wrapped mid-field across lines.
+        let mid = validToken.index(validToken.startIndex, offsetBy: 80)
+        let wrapped = String(validToken[..<mid]) + "\n"
+            + String(validToken[mid...])
+        XCTAssertTrue(
+            Hotd0g.extractTokens(from: wrapped).contains(validToken))
     }
 
     /// Custom-icon restore failed on device with only
