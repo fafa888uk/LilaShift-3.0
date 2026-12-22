@@ -176,8 +176,6 @@ struct HelpEntry: Identifiable, Sendable {
     }
 
     static let all: [HelpEntry] = [
-        HelpEntry(id: "help.tutorial", title: L("Tutorial"),
-                  symbol: "book", destination: nil),
         HelpEntry(id: "help.compatibility", title: L("Compatibility"),
                   symbol: "iphone.badge.checkmark", destination: .compatibility),
         HelpEntry(id: "help.faq", title: L("FAQ"),

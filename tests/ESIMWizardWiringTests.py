@@ -94,23 +94,5 @@ class ESIMWizardWiringTests(unittest.TestCase):
         self.assertIn("if group == .networkEsim", content)
         self.assertIn("ESIMWizardView()", content)
 
-    def test_tutorials_synced_to_wizard_flow(self):
-        data = json.loads(read(TUTORIALS))
-        for key in ("dash.esimRegion", "esim", "preset.esimRegion"):
-            entry = data["tutorials"][key]
-            blob = entry["purpose"] + "\n" + "\n".join(entry["steps"]) \
-                + "\n" + entry["expected"] + "\n" + entry["troubleshooting"]
-            # The tutorial now routes through the wizard.
-            self.assertIn("eSIM 写卡向导", blob, key)
-            # Settled flow, in order of the wizard's six steps.
-            for token in ("拔出卡托", "空卡", "附加选项", "滑动关机冷重启",
-                          "逐张添加", "恢复原值", "插回"):
-                self.assertIn(token, blob, key)
-            # Settled scope statements.
-            self.assertIn("地区代码 LL", blob, key)
-            self.assertIn("销售地区不要改", blob, key)
-            self.assertIn("27.3", blob, key)
-
-
 if __name__ == "__main__":
     unittest.main()

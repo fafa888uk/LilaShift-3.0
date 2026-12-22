@@ -132,16 +132,6 @@ class ResolutionWiringTests(unittest.TestCase):
         # after it (refresh-rate / resolution pair).
         self.assertIn('"page.globalRefresh", "page.customResolution"', directory)
 
-    def test_tutorial_covers_use_side_effects_and_rescue(self):
-        data = json.loads(read(TUTORIALS))
-        entry = data["tutorials"]["page.customResolution"]
-        blob = entry["purpose"] + "\n" + "\n".join(entry["steps"]) \
-            + "\n" + entry["expected"] + "\n" + entry["troubleshooting"]
-        for token in ("canvas_width", "备份", "50%–150%", "90 秒",
-                      "灵动岛", "状态栏", "恢复原生", "未实测",
-                      "com.apple.iokit.IOMobileGraphicsFamily.plist"):
-            self.assertIn(token, blob)
-
     def test_notices_record_mechanism_reference_only(self):
         notices = read(NOTICES)
         self.assertIn("ResSet27", notices)
