@@ -807,59 +807,101 @@ private struct GlassCustomPreview: View {
     }
 
     var body: some View {
-        VStack(spacing: 14) {
-            HStack(spacing: 12) {
+        // Visual polish pass (58000062): softer aurora backdrop
+        // with a vignette, real glass layering (specular pool,
+        // refraction rim, 1px inner top highlight, soft shadow),
+        // token radii shared with the app's other glass cards.
+        // State-driven behavior is unchanged — the switches still
+        // kill the rim, the shadows, the dock glass or the whole
+        // material exactly as before.
+        VStack(spacing: LilaSpacing.medium) {
+            HStack(spacing: LilaSpacing.medium) {
                 Image(systemName: "sparkles")
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(width: 38, height: 38)
-                    .background(Color.blue.gradient,
-                                in: RoundedRectangle(cornerRadius: 10,
-                                                     style: .continuous))
+                    .background {
+                        let tile = RoundedRectangle(cornerRadius: 12,
+                                                    style: .continuous)
+                        tile.fill(LinearGradient(
+                                colors: [Color(red: 0.36, green: 0.46, blue: 0.86),
+                                         Color(red: 0.55, green: 0.38, blue: 0.80)],
+                                startPoint: .topLeading, endPoint: .bottomTrailing))
+                            .overlay(tile.fill(LinearGradient(
+                                colors: [.white.opacity(0.28), .white.opacity(0)],
+                                startPoint: .top, endPoint: .center)))
+                            .overlay(tile.strokeBorder(.white.opacity(0.35),
+                                                       lineWidth: 1))
+                    }
+                    .shadow(color: .black.opacity(0.16), radius: 4, y: 2)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(glassText("液态玻璃预览", "Liquid Glass Preview"))
                         .font(.subheadline.weight(.semibold))
+                        .tracking(0.3)
                     Text(glassText("横幅与 Dock 示意", "Banner and Dock illustration"))
                         .font(.caption)
-                        .opacity(0.9)
+                        .opacity(0.72)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(12)
+            .padding(LilaSpacing.medium)
             .background { surface(cornerRadius: 20, rim: rimOff) }
-            .shadow(color: .black.opacity(shadowsOff ? 0 : 0.22),
-                    radius: 9, y: 4)
+            .shadow(color: .black.opacity(shadowsOff ? 0 : 0.16),
+                    radius: 12, y: 5)
 
             HStack(spacing: 16) {
                 ForEach(["phone.fill", "safari.fill",
                          "message.fill", "music.note"], id: \.self) { icon in
                     Image(systemName: icon)
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(.white)
-                        .frame(width: 40, height: 40)
-                        .background(.white.opacity(0.18),
-                                    in: RoundedRectangle(cornerRadius: 10,
-                                                         style: .continuous))
+                        .shadow(color: .black.opacity(0.20), radius: 3, y: 1.5)
+                        .frame(width: 38, height: 38)
+                        .background {
+                            let tile = RoundedRectangle(cornerRadius: 12,
+                                                        style: .continuous)
+                            tile.fill(.white.opacity(0.16))
+                                .overlay(tile.fill(LinearGradient(
+                                    colors: [.white.opacity(0.20), .white.opacity(0)],
+                                    startPoint: .top, endPoint: .center)))
+                                .overlay(tile.strokeBorder(.white.opacity(0.22),
+                                                           lineWidth: 1))
+                        }
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            .padding(.horizontal, LilaSpacing.large)
+            .padding(.vertical, LilaSpacing.small)
             .frame(maxWidth: .infinity)
-            .background { surface(cornerRadius: 24, rim: dockRimOff,
-                                  dock: true) }
-            .shadow(color: .black.opacity(shadowsOff ? 0 : 0.22),
-                    radius: 9, y: 4)
+            .background { surface(cornerRadius: LilaSpacing.tileRadius,
+                                  rim: dockRimOff, dock: true) }
+            .shadow(color: .black.opacity(shadowsOff ? 0 : 0.16),
+                    radius: 12, y: 5)
         }
         .foregroundStyle(.white)
-        .padding(16)
-        .background(
-            LinearGradient(
-                colors: [
-                    Color(red: 0.18, green: 0.36, blue: 0.80),
-                    Color(red: 0.50, green: 0.24, blue: 0.70),
-                    Color(red: 0.88, green: 0.44, blue: 0.30),
-                ],
-                startPoint: .topLeading, endPoint: .bottomTrailing))
+        .padding(LilaSpacing.large)
+        .background {
+            ZStack {
+                LinearGradient(
+                    stops: [
+                        .init(color: Color(red: 0.32, green: 0.40, blue: 0.78),
+                              location: 0),
+                        .init(color: Color(red: 0.47, green: 0.36, blue: 0.74),
+                              location: 0.38),
+                        .init(color: Color(red: 0.70, green: 0.40, blue: 0.64),
+                              location: 0.72),
+                        .init(color: Color(red: 0.88, green: 0.58, blue: 0.45),
+                              location: 1),
+                    ],
+                    startPoint: .topLeading, endPoint: .bottomTrailing)
+                // Vignette: edges fall off a touch so the glass
+                // surfaces stay the brightest thing on the card.
+                RadialGradient(
+                    colors: [.clear, .black.opacity(0.16)],
+                    center: .center, startRadius: 90, endRadius: 320)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: LilaSpacing.cardRadius,
+                                    style: .continuous))
         .animation(.easeInOut(duration: 0.2), value: state)
     }
 
@@ -876,19 +918,39 @@ private struct GlassCustomPreview: View {
                     .white.opacity(borderOpacity), lineWidth: 1))
         } else {
             shape
-                .fill(.ultraThinMaterial.opacity(0.75))
+                // The dock capsule sits thinner and clearer than
+                // the banner card above it.
+                .fill(.ultraThinMaterial.opacity(dock ? 0.55 : 0.72))
+                // Base sheen: light falling off top-leading to
+                // bottom-trailing.
                 .overlay(shape.fill(LinearGradient(
-                    colors: [.white.opacity(0.20), .white.opacity(0.04)],
+                    colors: [.white.opacity(0.22), .white.opacity(0.05)],
                     startPoint: .topLeading, endPoint: .bottomTrailing)))
+                // Specular pool gathered at the top-left corner.
+                .overlay(shape.fill(RadialGradient(
+                    colors: [.white.opacity(0.30), .white.opacity(0)],
+                    center: .topLeading, startRadius: 0, endRadius: 130)))
+                // Refraction rim: bright where the light enters,
+                // quiet along the inner edge, a softer bounce at
+                // the bottom-right.
                 .overlay(shape.strokeBorder(
                     LinearGradient(
                         colors: [
-                            .white.opacity(rim ? 0 : rimOpacity * 1.4),
+                            .white.opacity(rim ? 0 : rimOpacity * 1.5),
                             .white.opacity(borderOpacity),
-                            .white.opacity(rim ? 0 : rimOpacity * 0.9),
+                            .white.opacity(rim ? 0 : rimOpacity),
                         ],
                         startPoint: .topLeading, endPoint: .bottomTrailing),
-                    lineWidth: 1.25))
+                    lineWidth: 1))
+                // 1px inner top highlight, inset one point so it
+                // reads as the glass edge catching light.
+                .overlay(shape.strokeBorder(
+                    LinearGradient(
+                        colors: [.white.opacity(rim ? 0 : 0.38),
+                                 .white.opacity(0)],
+                        startPoint: .top, endPoint: .center),
+                    lineWidth: 1)
+                    .padding(1))
         }
     }
 }
