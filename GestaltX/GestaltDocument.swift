@@ -166,6 +166,22 @@ struct GestaltDocument: @unchecked Sendable {
         root["CacheData"] = data
     }
 
+    /// Stages one optional feature slot (the AdvAI pair or the
+    /// media/health five, 58000062) to `value`. The slot's current
+    /// bytes must pass the single-boolean validation first; an
+    /// unresolved or invalid slot is a no-op, never a guessed
+    /// write. The staged edit still goes through review, the
+    /// `validateEdit` byte whitelist and read-back like every
+    /// other CacheData change.
+    mutating func setFeatureSlot(_ key: String, value: Bool, using resolvedLayout: MobileGestaltCacheLayout? = nil) throws {
+        let layout = try resolvedLayout ?? LayoutResolver.resolve(cacheUUID: cacheUUID, cacheData: cacheData)
+        guard DeviceCacheOptions.featureSlotValue(key, in: self, using: layout) != nil,
+              let offset = layout.slotIndex(forKey: key).map({ $0 * 8 }),
+              var data = root["CacheData"] as? Data else { return }
+        data[offset] = value ? 1 : 0
+        root["CacheData"] = data
+    }
+
     mutating func preservePendingCacheData(_ pending: Self, comparedTo original: Self) {
         // Restoring an unrelated CacheExtra preset must retain staged cache edits.
         // The complete edit is validated again by GestaltFileStore before writing.

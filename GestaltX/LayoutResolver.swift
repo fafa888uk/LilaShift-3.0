@@ -49,6 +49,10 @@ enum LayoutResolver {
             guard (0..<layout.slotCount).contains(index), index != layout.greenTeaIndex, index != layout.notGreenTeaIndex,
                   index != layout.wapiIndex else { return false }
         }
+        for index in layout.featureSlotIndices.values {
+            guard (0..<layout.slotCount).contains(index), index != layout.greenTeaIndex, index != layout.notGreenTeaIndex,
+                  index != layout.wapiIndex else { return false }
+        }
         return layout.uuid.caseInsensitiveCompare(uuid) == .orderedSame && data.count == layout.byteCount
     }
 

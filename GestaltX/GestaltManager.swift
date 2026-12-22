@@ -443,6 +443,12 @@ final class GestaltManager: ObservableObject {
     }
     private func accept(_ loaded: DocumentSnapshot) {
         snapshot = loaded; working = loaded.document
+        // First-record factory baseline for feature slots
+        // (58000062): only a real device read may seed it — an
+        // imported file must never pose as factory state.
+        if loaded.source == .device {
+            SlotBaseline.recordIfNeeded(document: loaded.document)
+        }
         choices = [:]; regionID = "keep"; regionCodeID = "keep"; modelID = "keep"; changesName = false; subtype = 0
         userConfirmedUnverifiedAICombination = false
         cacheOptionChoice = .keep
@@ -1366,6 +1372,33 @@ final class GestaltManager: ObservableObject {
             try document.setWAPI(value)
             working = document
             wapiChoice = choice
+        } catch { failed(error) }
+    }
+
+    /// Stages one media/health feature slot (58000062). Turning a
+    /// slot on stages 1. Turning it off writes the factory
+    /// baseline value back (Erosion-CN's setter semantics), never
+    /// an unconditional 0 — a natively-on slot is never staged
+    /// off by this path (its row is locked anyway). With no
+    /// confirmed baseline, off restores the snapshot's current
+    /// value rather than inventing one; with nothing readable at
+    /// all the document's own validation makes the stage a no-op.
+    func stageFeatureSlot(key: String, value: Bool) {
+        guard !isBusy, var document = working, let snapshot else { return }
+        do {
+            let target: Bool
+            if value {
+                target = true
+            } else {
+                target = SlotBaseline.originalSlotValue(
+                    forKey: key,
+                    productType: snapshot.document.extra[GestaltKeys.productType] as? String ?? "",
+                    uuid: snapshot.document.cacheUUID)
+                    ?? DeviceCacheOptions.featureSlotValue(key, in: snapshot.document)
+                    ?? true
+            }
+            try document.setFeatureSlot(key, value: target)
+            working = document
         } catch { failed(error) }
     }
 

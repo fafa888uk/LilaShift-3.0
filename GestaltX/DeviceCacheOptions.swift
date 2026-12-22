@@ -78,6 +78,34 @@ enum DeviceCacheOptions {
     // MobileGestaltCacheLayout; never hardcoded slot numbers.
     static let audioIntelligenceKey = "rb2tKZxlj0Gm2tBmUQSLqQ"
     static let personalTranslatorKey = "M1n2sAqf33NAOgZRGxQYBA"
+    // Media/health CacheData slots (58000062): the same obfuscated
+    // keys the CacheExtra capabilities of these names carry,
+    // resolved as CacheData slots by the layout scan — for these
+    // features the slot is the layer the system reads (Erosion-CN's
+    // media/health slot group). The CacheExtra preset rows for the
+    // same names remain a separate layer, exactly as their effect
+    // hints already state.
+    static let audioMixKey = "aVL5GE3tx0LSCI/ErfrJGA"
+    static let spatialFaceTimeAudioKey = "/EVOCjM/Nmb2roP5ebtEFA"
+    static let spatialAudioRecordingKey = "X6NGcYcvHmbqlR8hLXASJA"
+    static let responsiveShutterKey = "gQDt76Te0SPw7N8oTLrBFw"
+    static let hypertensionNotificationsKey = "4fh9efw4o1yaFqkXNCXoeA"
+    static let mediaHealthSlotKeys = [audioMixKey, spatialFaceTimeAudioKey,
+                                      spatialAudioRecordingKey, responsiveShutterKey,
+                                      hypertensionNotificationsKey]
+    /// Every optional feature slot this build can read and stage:
+    /// the two AdvAI slots plus the media/health five.
+    static var allFeatureSlotKeys: [String] {
+        [audioIntelligenceKey, personalTranslatorKey] + mediaHealthSlotKeys
+    }
+    /// Review-sheet names for the media/health slots.
+    static let mediaHealthSlotNames: [String: String] = [
+        audioMixKey: "audio-mix",
+        spatialFaceTimeAudioKey: "spatial-facetime-audio",
+        spatialAudioRecordingKey: "spatial-audio-recording",
+        responsiveShutterKey: "responsive-shutter",
+        hypertensionNotificationsKey: "hypertension-notifications",
+    ]
 
     static func validatedData(in document: GestaltDocument, using resolvedLayout: MobileGestaltCacheLayout? = nil) throws -> Data {
         let layout = try resolvedLayout ?? LayoutResolver.resolve(cacheUUID: document.cacheUUID, cacheData: document.cacheData)
@@ -112,9 +140,10 @@ enum DeviceCacheOptions {
         }
         if let offset = layout.wapiOffset, (try? wapi(in: original)) != nil { fields.append(("wapi", offset)) }
         for (name, key) in [("audio-intelligence", audioIntelligenceKey),
-                            ("personal-translator", personalTranslatorKey)] {
+                            ("personal-translator", personalTranslatorKey)]
+            + mediaHealthSlotKeys.map({ (mediaHealthSlotNames[$0] ?? $0, $0) }) {
             if let offset = layout.slotIndex(forKey: key).map({ $0 * 8 }),
-               advAISlotValue(key, in: original, using: layout) != nil { fields.append((name, offset)) }
+               featureSlotValue(key, in: original, using: layout) != nil { fields.append((name, offset)) }
         }
         return fields.compactMap { name, offset in
             guard before[offset] != after[offset] else { return nil }
@@ -135,6 +164,9 @@ enum DeviceCacheOptions {
         for offset in [layout.wapiOffset, layout.audioIntellOffset, layout.personalTranslatorOffset].compactMap({ $0 }) {
             known.insert(offset)
         }
+        for key in mediaHealthSlotKeys {
+            if let offset = layout.slotIndex(forKey: key).map({ $0 * 8 }) { known.insert(offset) }
+        }
         let unexplained = before.indices.filter { before[$0] != after[$0] && !known.contains($0) }
         return CacheDataDiff(explained: changes(from: original, to: edited),
                              unexplainedChangedByteCount: unexplained.count,
@@ -153,7 +185,7 @@ enum DeviceCacheOptions {
         let changed = Set(before.indices.filter { before[$0] != after[$0] })
         var allowed: Set<Int> = [layout.greenTeaOffset, layout.notGreenTeaOffset]
         if let offset = layout.wapiOffset { allowed.insert(offset) }
-        for key in [audioIntelligenceKey, personalTranslatorKey] {
+        for key in allFeatureSlotKeys {
             if let offset = layout.slotIndex(forKey: key).map({ $0 * 8 }) { allowed.insert(offset) }
         }
         guard changed.isSubset(of: allowed) else {
@@ -167,10 +199,10 @@ enum DeviceCacheOptions {
             _ = try wapi(in: original, using: layout)
             _ = try wapi(in: edited, using: layout)
         }
-        for key in [audioIntelligenceKey, personalTranslatorKey] {
+        for key in allFeatureSlotKeys {
             if let offset = layout.slotIndex(forKey: key).map({ $0 * 8 }), changed.contains(offset) {
-                guard advAISlotValue(key, in: original, using: layout) != nil,
-                      advAISlotValue(key, in: edited, using: layout) != nil else {
+                guard featureSlotValue(key, in: original, using: layout) != nil,
+                      featureSlotValue(key, in: edited, using: layout) != nil else {
                     throw GestaltFailure("The cache layout or values do not match this preset.")
                 }
             }
@@ -198,17 +230,25 @@ enum DeviceCacheOptions {
     /// #178 note in AIReadinessCheckup.swift).
     static func advAISlotValue(_ key: String, in document: GestaltDocument,
                                using resolvedLayout: MobileGestaltCacheLayout? = nil) -> Bool? {
+        guard key == audioIntelligenceKey || key == personalTranslatorKey else { return nil }
+        return featureSlotValue(key, in: document, using: resolvedLayout)
+    }
+
+    /// Value of any resolved optional feature slot (the AdvAI pair
+    /// or the media/health five), or `nil` when the slot did not
+    /// resolve on this layout or its bytes fail the single-boolean
+    /// validation (validity byte, value byte, padding bytes).
+    /// Never guesses.
+    static func featureSlotValue(_ key: String, in document: GestaltDocument,
+                                 using resolvedLayout: MobileGestaltCacheLayout? = nil) -> Bool? {
+        guard allFeatureSlotKeys.contains(key) else { return nil }
         let layout: MobileGestaltCacheLayout?
         if let resolvedLayout { layout = resolvedLayout }
         else { layout = try? LayoutResolver.resolve(cacheUUID: document.cacheUUID, cacheData: document.cacheData) }
         guard let layout, LayoutResolver.matches(layout, cacheUUID: document.cacheUUID, cacheData: document.cacheData),
               let index = layout.slotIndex(forKey: key),
-              key == audioIntelligenceKey || key == personalTranslatorKey,
               let data = document.root["CacheData"] as? Data else { return nil }
-        let offset = index * 8
-        guard data[layout.validityOffset(for: index)] == 1, data[offset] <= 1,
-              data[(offset + 1)..<(offset + 8)].allSatisfy({ $0 == 0 }) else { return nil }
-        return data[offset] == 1
+        return layout.booleanSlotValue(index: index, in: data)
     }
 }
 

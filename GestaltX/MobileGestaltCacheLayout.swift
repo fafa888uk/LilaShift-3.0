@@ -14,6 +14,13 @@ struct MobileGestaltCacheLayout: Codable, Equatable, Sendable {
     /// not constants.
     var audioIntellIndex: Int? = nil
     var personalTranslatorIndex: Int? = nil
+    /// Media/health feature slots (58000062), resolved by the same
+    /// scan under the same uniqueness and alignment rules as the
+    /// AdvAI pair: obfuscated key → slot index for every key that
+    /// resolved. A key that did not resolve is absent from the
+    /// dictionary — never guessed. (Method follows Erosion-CN's
+    /// optional-feature-slot scan; see SlotBaseline.swift.)
+    var featureSlotIndices: [String: Int] = [:]
 
     var wapiOffset: Int? { wapiIndex.map { $0 * 8 } }
     var audioIntellOffset: Int? { audioIntellIndex.map { $0 * 8 } }
@@ -28,7 +35,7 @@ struct MobileGestaltCacheLayout: Codable, Equatable, Sendable {
         case DeviceCacheOptions.wapiKey: return wapiIndex
         case DeviceCacheOptions.audioIntelligenceKey: return audioIntellIndex
         case DeviceCacheOptions.personalTranslatorKey: return personalTranslatorIndex
-        default: return nil
+        default: return featureSlotIndices[key]
         }
     }
 
@@ -36,6 +43,26 @@ struct MobileGestaltCacheLayout: Codable, Equatable, Sendable {
     var greenTeaOffset: Int { greenTeaIndex * 8 }
     var notGreenTeaOffset: Int { notGreenTeaIndex * 8 }
     func validityOffset(for index: Int) -> Int { slotCount * 8 + index }
+
+    /// Single-boolean slot validation (Erosion-CN's
+    /// `validateSingleBooleanSlot`): the slot's validity byte is 1,
+    /// its value byte is 0 or 1, and the seven padding bytes after
+    /// the value are all zero. Anything else means the bytes at
+    /// that offset are not a trusted boolean slot on this device.
+    func validateSingleBooleanSlot(index: Int, in data: Data) -> Bool {
+        guard data.count == byteCount, (0..<slotCount).contains(index) else { return false }
+        let offset = index * 8
+        return data[validityOffset(for: index)] == 1
+            && data[offset] <= 1
+            && data[(offset + 1)..<(offset + 8)].allSatisfy { $0 == 0 }
+    }
+
+    /// The validated boolean at a slot, or `nil` when the slot's
+    /// bytes fail validation.
+    func booleanSlotValue(index: Int, in data: Data) -> Bool? {
+        guard validateSingleBooleanSlot(index: index, in: data) else { return nil }
+        return data[index * 8] == 1
+    }
 
     // Retain offline editing of the previously verified layout. Other layouts
     // are resolved from the device's own library, never selected by model/OS.
@@ -129,7 +156,8 @@ struct MobileGestaltCacheLayout: Codable, Equatable, Sendable {
                         targets[key, default: []].insert(index)
                         targetLocations[key, default: []].insert("\(sectionID):\(offset % 64)")
                     }
-                    if key == DeviceCacheOptions.audioIntelligenceKey || key == DeviceCacheOptions.personalTranslatorKey {
+                    if key == DeviceCacheOptions.audioIntelligenceKey || key == DeviceCacheOptions.personalTranslatorKey
+                        || DeviceCacheOptions.mediaHealthSlotKeys.contains(key) {
                         if type == 11, (0..<16384).contains(index) {
                             advTargets[key, default: []].insert(index)
                             advLocations[key, default: []].insert("\(sectionID):\(offset % 64)")
@@ -159,9 +187,14 @@ struct MobileGestaltCacheLayout: Codable, Equatable, Sendable {
                   index != wapi, advLocations[key] == greenLocation else { return nil }
             return index
         }
+        var mediaHealthIndices: [String: Int] = [:]
+        for key in DeviceCacheOptions.mediaHealthSlotKeys {
+            if let index = featureSlot(for: key) { mediaHealthIndices[key] = index }
+        }
         return Self(uuid: uuid, slotCount: maximum + 1, greenTeaIndex: greenIndex,
                     notGreenTeaIndex: notGreenIndex, wapiIndex: wapi,
                     audioIntellIndex: featureSlot(for: DeviceCacheOptions.audioIntelligenceKey),
-                    personalTranslatorIndex: featureSlot(for: DeviceCacheOptions.personalTranslatorKey))
+                    personalTranslatorIndex: featureSlot(for: DeviceCacheOptions.personalTranslatorKey),
+                    featureSlotIndices: mediaHealthIndices)
     }
 }
