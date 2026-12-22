@@ -121,6 +121,14 @@ struct DiagnosticsInput: Sendable {
     let fingerprintComparison: FingerprintComparison?
     /// Feature ids applied but not yet verified after a restart.
     let pendingRestartFeatureIDs: Set<String>
+    /// The caller's actual live-access verdict (merged routes:
+    /// direct container or the GX lease), when an access check has
+    /// run. `nil` means not evaluated — the sentinel rule then
+    /// falls back to the build-only judgement it has always made.
+    /// `true` is observed evidence that a live route works on this
+    /// device, which outranks the build gate for the direct
+    /// mechanism.
+    let liveAccessAvailable: Bool?
 
     init(device: DiagnosticsDevice? = nil,
          mgReadState: MGReadState = .notReadYet,
@@ -132,7 +140,8 @@ struct DiagnosticsInput: Sendable {
          restoreReports: [RestoreEngine.Report] = [],
          events: [OperationEvent] = [],
          fingerprintComparison: FingerprintComparison? = nil,
-         pendingRestartFeatureIDs: Set<String> = []) {
+         pendingRestartFeatureIDs: Set<String> = [],
+         liveAccessAvailable: Bool? = nil) {
         self.device = device
         self.mgReadState = mgReadState
         self.snapshotValues = snapshotValues
@@ -144,6 +153,7 @@ struct DiagnosticsInput: Sendable {
         self.events = events
         self.fingerprintComparison = fingerprintComparison
         self.pendingRestartFeatureIDs = pendingRestartFeatureIDs
+        self.liveAccessAvailable = liveAccessAvailable
     }
 
     /// The database keys' values in a document, keyed by MG key.
@@ -454,6 +464,26 @@ enum DiagnosticsEngine {
         case .supported:
             break
         case .blocked(let build):
+            if input.liveAccessAvailable == true {
+                // The build gate describes the direct mechanism
+                // only. The caller's merged verdict is observed
+                // evidence that a live route (the GX lease) works
+                // on this device, so the "blocked, no solution"
+                // error would contradict the actual state: report
+                // the gate as a note instead. The blocked error
+                // below is now reserved for devices where no live
+                // route has been shown to work.
+                add(DiagnosticsFinding(
+                    code: "sentinel-blocked-live-access",
+                    category: .device,
+                    severity: .info,
+                    title: L("This iOS build blocks the direct mechanism, but live access works"),
+                    evidence: [String(format: L("Build %@: %@"), build,
+                                      VersionSentinel.supportedRangeDescription(for: sentinel)),
+                               L("Live device access was verified on this device; the newer access route is in use.")],
+                    fix: .cannotConfirm(reason: L("No action is needed while live access keeps working."))))
+                break
+            }
             add(DiagnosticsFinding(
                 code: "sentinel-blocked",
                 category: .device,

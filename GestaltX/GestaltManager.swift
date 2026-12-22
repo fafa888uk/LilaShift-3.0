@@ -946,7 +946,8 @@ final class GestaltManager: ObservableObject {
             restoreReports: lastRestoreReport.map { [$0] } ?? [],
             events: await operationEvents.recordedEvents(),
             fingerprintComparison: fingerprintComparison,
-            pendingRestartFeatureIDs: pendingRestartFeatureIDs)
+            pendingRestartFeatureIDs: pendingRestartFeatureIDs,
+            liveAccessAvailable: liveAccessVerdict)
     }
 
     /// The unified diagnostics report for the Diagnostics Centre:
