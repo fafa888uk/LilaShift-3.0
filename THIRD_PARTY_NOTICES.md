@@ -611,7 +611,15 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   `GestaltX/Splork/GXHotd0gAccess.{h,m}` imported from GestaltX 1.2.0
   by huami1314, GPL-3.0-only, https://github.com/huami1314/GestaltX
   (build 12222100, imported 2026-12-22 under the user's explicit
-  approval to process that source). GXMGTokenAccess issues a
+  approval to process that source). GXMGTokenAccess was updated to
+  GestaltX 1.2.4 (build 12230121) on 2026-12-23 under the same
+  approval: the iOS 27.3.1 race resyncs the container path when
+  containermanagerd switches the App Group UUID, the swap backup
+  and restore are deterministic and crash-safe, the failed race no
+  longer falls back to the legacy route on iOS 27.3+, and groups
+  holding LiveContainer host/store data are refused
+  (GXMGTokenErrorProtectedGroup). GXHotd0gAccess is unchanged
+  upstream between 1.2.0 and 1.2.4. GXMGTokenAccess issues a
   containermanagerd type3 sandbox token for the MobileGestalt cache
   directory using only an ordinary signed App Group: legacy
   Library/Caches symlink query (class 7 / part 3, flags 0x8100000000)
@@ -627,9 +635,15 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   noted in the file headers: GXHotd0gAccess.m drops the unused
   `GXProbeShim.h` import, and GXMGTokenAccess.m's imports of
   `GXCacheDirectory.h` / `GXEntitlementsReader.h` resolve to
-  LilaShift's already-vendored copies (GXCacheDirectory byte-identical
-  to GestaltX 1.2.0's; the reader provides the same usableAppGroups
-  contract). The route additionally needs
+  LilaShift's already-vendored copies (GXCacheDirectory updated to
+  GestaltX 1.2.4, still byte-identical to upstream's; the reader
+  provides the same usableAppGroups contract and gained GestaltX
+  1.2.4's LiveContainer detection methods verbatim, while keeping
+  LilaShift's own candidate ordering). GestaltX 1.2.4's
+  protected-group guards are also carried into LilaShift's
+  worse_query (inside worse_query_impl, at the point upstream
+  places its own check) and into GXCustomizationAccess's
+  acquirePath: lease loop. The route additionally needs
   `com.apple.developer.siri` in the signing profile or the
   VoiceShortcuts mach-lookup exception (declared in the app
   entitlements) for the hotd0g connection on iOS 27.3+.
