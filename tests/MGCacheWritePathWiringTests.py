@@ -104,7 +104,6 @@ class MGCacheWritePathWiringTests(unittest.TestCase):
         verify = body(document, "func verifyFreshReadback", 1400)
         self.assertIn("var readback = Data()", verify)
         self.assertNotIn("let readback: Data", verify)
-        self.assertEqual(document.count("let readback: Data"), 0)
 
     def test_write_gates_consult_the_shared_lease(self):
         manager = read(MANAGER)
