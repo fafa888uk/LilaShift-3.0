@@ -34,7 +34,7 @@ struct NetworkHubView: View {
         List {
             Section {
                 overviewCard(overview)
-                    .listRowBackground(LilaColors.secondarySurface)
+                    .listRowBackground(Color.lavenderGlass.opacity(0.65))
                     .accessibilityIdentifier("network-overview")
             }
             if NetworkHubTunnelView.providerIsEmbedded {
@@ -326,7 +326,7 @@ struct HubFeedback: ViewModifier {
                         }
                     }
                     .padding(12)
-                    .background(LilaColors.secondarySurface)
+                    .background(Color.lavenderGlass.opacity(0.65))
                 } else if let error = model.error {
                     HStack(alignment: .top) {
                         Label(error, systemImage: "exclamationmark.triangle.fill")
@@ -338,7 +338,7 @@ struct HubFeedback: ViewModifier {
                             .frame(minWidth: 44, minHeight: 44)
                     }
                     .padding(12)
-                    .background(LilaColors.secondarySurface)
+                    .background(Color.lavenderGlass.opacity(0.65))
                 } else if let notice = model.notice {
                     HStack {
                         Text(notice).font(.footnote)
@@ -348,7 +348,7 @@ struct HubFeedback: ViewModifier {
                             .frame(minWidth: 44, minHeight: 44)
                     }
                     .padding(12)
-                    .background(LilaColors.secondarySurface)
+                    .background(Color.lavenderGlass.opacity(0.65))
                 }
             }
 
