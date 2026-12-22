@@ -195,6 +195,35 @@ enum AuroraHomeCore {
         }
     }
 
+    /// Memoizes `Layout` for the current preference inputs. Body
+    /// used to rebuild the shortcut/favorite/recent resolution on
+    /// every evaluation (optimization audit P1-1 #6); the inputs
+    /// are exactly the four values below — registry data is
+    /// static and usage stores are read through them — so an
+    /// unchanged key means the previous Layout is still correct.
+    final class LayoutCache {
+        struct Key: Equatable {
+            let gridEnabled: Bool
+            let shortcuts: String
+            let favoriteIDs: [String]
+            let recentIDs: [String]
+        }
+
+        private var key: Key?
+        private var cached: Layout?
+
+        func layout(for key: Key) -> Layout {
+            if let cached, self.key == key { return cached }
+            let built = AuroraHomeCore.Layout(gridEnabled: key.gridEnabled,
+                                              shortcuts: key.shortcuts,
+                                              favoriteIDs: key.favoriteIDs,
+                                              recentIDs: key.recentIDs)
+            self.key = key
+            cached = built
+            return built
+        }
+    }
+
     /// Resolve priority once per render. A hidden shortcut grid occupies no slots.
     struct Layout {
         let quick: [LilaFeature]
@@ -244,6 +273,7 @@ struct AuroraHomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var searchText = ""
+    @State private var layoutCache = AuroraHomeCore.LayoutCache()
     @StateObject private var searchDebouncer = SearchDebouncer()
     @State private var appliedSearch = ""
     @State private var searchMatches: [LilaFeature] = []
@@ -261,10 +291,10 @@ struct AuroraHomeView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NativeDesign.panelGap) {
                 if LilaFeatureRegistry.searchKey(searchText).isEmpty {
-                    let layout = AuroraHomeCore.Layout(
+                    let layout = layoutCache.layout(for: .init(
                         gridEnabled: gridEnabled, shortcuts: shortcutIDs,
                         favoriteIDs: snapshotInputs?.favoriteIDs ?? LilaUsageStore.decode(favoritesRaw),
-                        recentIDs: snapshotInputs?.recentIDs ?? LilaUsageStore.decode(recentRaw))
+                        recentIDs: snapshotInputs?.recentIDs ?? LilaUsageStore.decode(recentRaw)))
                     // Home cards carry no tutorial "?" (58000063
                     // user request): tutorials live under
                     // 我的 → 使用教程, so the device card is a
