@@ -1,23 +1,30 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Static wiring checks for the wallet card crash fixes.
+"""Static wiring checks pinning the wallet card code to upstream.
 
 Device reports, in order:
-- 58000060: opening Wallet Cards crashed instantly (scan path).
-- 58000061: the list opens and renders, but tapping ANY card crashes.
-  Older builds (transplant through 58000058) opened card details fine,
-  and CardDetailView itself has not changed since the transplant.
+- 58000059/58000060: opening Wallet Cards crashed (scan path).
+- 58000061: the list opens, tapping ANY card crashes.
+- 58000062: tapping a card STILL crashes, after scan thumbnail
+  production was reverted to image(fromArt:) -> thumbnail(fromImage:).
 
-Regression archaeology (git): the detail page's only input that changed
-in both regression builds is how scan() produces WalletCard.thumbnailPNG.
-58000059 (78ee9ae) switched production from the original pipeline
-(image(fromArt:) -> thumbnail(fromImage:)) to the ImageIO thumbnail path
-(thumbnail(fromArtData:)); 58000061 (ecb7c94) switched again to
-thumbnailPNG(fromArt:). Production therefore reverts to the proven
-pipeline, keeping the input gates both fixes added (byte-size check
-before the read; byte/pixel validation inside image(fromArt:) with its
-capped PDF rendering). These checks pin that arrangement so a merge
-cannot silently re-switch scan thumbnail production, and pin the
-detail page's photo-picker load to the bounded decoder.
+The 58000062 revert kept every non-upstream layer the two failed
+fixes had added around that pipeline (modified Skins.image(fromArt:)
+with pixel gates and capped PDF rendering, firstArtCandidate size
+gates, per-card autoreleasepool/logging, NSRecursiveLock, and the
+ImageIO thumbnail producers). Per the user's instruction the wallet
+implementation was re-checked against the original open-source
+source — Facet v0.2.3 by huami (GPL-3.0),
+https://github.com/huami1314/Facet/releases/tag/v0.2.3 — and the
+upstream files were ported back verbatim:
+
+- GestaltX/Facet/Core/CardStore.swift  (upstream Sources/Core/)
+- GestaltX/Facet/Core/Skins.swift      (upstream Sources/Core/)
+- GestaltX/Facet/Core/WalletCard.swift (upstream Sources/Core/,
+  one localisation adaptation: subtitle uses L("Artwork replaced"))
+
+These checks pin that arrangement so a merge cannot silently
+re-introduce the post-transplant wallet layers again. The detail
+page's stage marker stays (diagnostics only, not upstream logic).
 """
 import unittest
 from pathlib import Path
@@ -25,90 +32,56 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CARDSTORE = ROOT / "GestaltX" / "Facet" / "Core" / "CardStore.swift"
 SKINS = ROOT / "GestaltX" / "Facet" / "Core" / "Skins.swift"
+WALLETTOOL = ROOT / "GestaltX" / "Facet" / "App" / "WalletCardTool.swift"
 
 
 def read(path):
     return path.read_text(encoding="utf-8")
 
 
-WALLETTOOL = ROOT / "GestaltX" / "Facet" / "App" / "WalletCardTool.swift"
-
-
-class WalletCardScanWiringTests(unittest.TestCase):
-    def test_scan_uses_proven_thumbnail_pipeline(self):
-        # Regression revert: scan thumbnail production is the
-        # pipeline every working build used. The ImageIO thumbnail
-        # producers introduced by 78ee9ae / ecb7c94 must NOT be
-        # what scan() calls (they may exist for other callers).
+class WalletCardUpstreamPortTests(unittest.TestCase):
+    def test_scan_uses_upstream_pipeline_and_reader(self):
         store = read(CARDSTORE)
-        self.assertIn("Skins.image(fromArt: art).flatMap { Skins.thumbnail(fromImage: $0) }", store)
-        self.assertNotIn("Skins.thumbnailPNG(fromArt:", store)
-        self.assertNotIn("Skins.thumbnail(fromArtData:", store)
+        self.assertIn("let art = readFirstArt(dir)", store)
+        self.assertIn(
+            "let thumb = art.flatMap(Skins.image(fromArt:))"
+            ".flatMap { Skins.thumbnail(fromImage: $0) }", store)
+        self.assertIn("let hash = art.map { Self.digest($0) } ?? \"-\"", store)
 
-    def test_scan_checks_art_size_before_reading(self):
+    def test_scan_has_no_post_transplant_layers(self):
         store = read(CARDSTORE)
-        self.assertIn("firstArtCandidate", store)
-        self.assertIn("maxArtBytes", store)
-        self.assertIn("attributesOfItem", store)
-        # Size gate must be evaluated before the file is read into memory.
-        self.assertLess(store.index("candidate.byteCount <= Self.maxArtBytes"),
-                        store.index("fm.contents(atPath: candidate.path)"))
+        for token in ("firstArtCandidate", "NSRecursiveLock",
+                      "Skins.pixelSize(ofArt:", "BackupEngine.sha256Hex"):
+            self.assertNotIn(token, store)
+        # Upstream digest is CryptoKit SHA256 in-file.
+        self.assertIn("import CryptoKit", store)
+        self.assertIn("SHA256.hash(data: data)", store)
 
-    def test_scan_logs_art_metadata_per_card(self):
-        store = read(CARDSTORE)
-        for token in ("bytes=", "type=", "pixels="):
-            self.assertIn(token, store)
-
-    def test_skins_scan_pipeline_inputs_are_gated(self):
+    def test_skins_is_upstream_surface(self):
         skins = read(SKINS)
-        self.assertIn("ArtThumbnailSafety", skins)
-        self.assertIn("isSafePixelSize", skins)
-        self.assertIn("pdfRenderSize", skins)
-        # image(fromArt:) — the scan pipeline's decoder — refuses
-        # oversize byte counts before decoding anything.
-        start = skins.index("static func image(fromArt")
-        end = skins.index("static func pixelSize(ofArt")
-        branch = skins[start:end]
-        self.assertIn("data.count <= maxArtBytes", branch)
-        # Raster branch: pixel size validated after decode, before
-        # the image is handed to the thumbnail renderer.
-        self.assertIn("ArtThumbnailSafety.isSafePixelSize(px)", branch)
-        # thumbnail(fromImage:) refuses non-finite / zero sizes.
-        tstart = skins.index("static func thumbnail(fromImage")
-        tend = skins.index("static func boundedImage(fromPhotoData")
-        tbranch = skins[tstart:tend]
-        self.assertIn("size.width.isFinite", tbranch)
+        for token in ("ArtThumbnailSafety", "thumbnailPNG(fromArt",
+                      "thumbnail(fromArtData", "boundedImage(fromPhotoData",
+                      "pixelSize(ofArt", "maxArtBytes", "maxRenderDimension"):
+            self.assertNotIn(token, skins)
+        # Upstream image(fromArt:): raster first via UIImage(data:),
+        # PDF rendered at its raw media-box size.
+        self.assertIn("if let image = UIImage(data: data) { return image }", skins)
+        self.assertIn("UIGraphicsImageRenderer(size: rect.size, format: format)", skins)
+        self.assertIn("cg.scaleBy(x: 1, y: -1)", skins)
 
-    def test_image_from_art_pdf_branch_validates_size(self):
-        skins = read(SKINS)
-        start = skins.index("static func image(fromArt")
-        end = skins.index("static func pixelSize(ofArt")
-        branch = skins[start:end]
-        self.assertIn("ArtThumbnailSafety.isSafePixelSize(rect.size)", branch)
-
-    def test_detail_picker_load_is_bounded(self):
-        # The detail page's photo picker must decode through the
-        # bounded loader, never a full-size UIImage(data:) of the
-        # picked photo.
+    def test_detail_picker_matches_upstream(self):
         tool = read(WALLETTOOL)
-        self.assertIn("Skins.boundedImage(fromPhotoData: data)", tool)
-        skins = read(SKINS)
-        self.assertIn("static func boundedImage(fromPhotoData", skins)
-        bstart = skins.index("static func boundedImage(fromPhotoData")
-        bend = skins.index("static func thumbnail(fromArtData")
-        bbranch = skins[bstart:bend]
-        self.assertIn("ArtThumbnailSafety.isSafePixelSize", bbranch)
-        self.assertIn("kCGImageSourceThumbnailMaxPixelSize", bbranch)
+        self.assertIn("let image = UIImage(data: data)", tool)
+        self.assertNotIn("boundedImage", tool)
 
     def test_detail_open_leaves_stage_marker(self):
         tool = read(WALLETTOOL)
         self.assertIn('[wallet] detail open \\(cardID)', tool)
 
-    def test_swift_regression_tests_exist(self):
-        swift = read(ROOT / "tests" / "WalletCardThumbnailSafetyTests.swift")
-        self.assertIn("WalletCardThumbnailSafetyTests", swift)
-        self.assertIn("testRejectsExcessivePixelCountEvenWhenSidesPass", swift)
-        self.assertIn("testPDFRenderSizeRejectsAbnormalMediaBox", swift)
+    def test_swift_upstream_behavior_tests_exist(self):
+        swift = read(ROOT / "tests" / "SandboxTokenAutoImportTests.swift")
+        self.assertIn("WalletCardUpstreamBehaviorTests", swift)
+        self.assertIn("testImageFromArtRendersPDFArt", swift)
 
 
 if __name__ == "__main__":

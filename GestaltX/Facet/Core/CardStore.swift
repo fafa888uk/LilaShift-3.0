@@ -10,6 +10,7 @@
 
 import Foundation
 import UIKit
+import CryptoKit
 
 enum CardStoreError: LocalizedError {
     case lease(String)
@@ -31,13 +32,6 @@ final class CardStore {
     static let shared = CardStore()
 
     private let fm = FileManager.default
-    /// Serialises scan / backups / apply / restore: the wallet
-    /// page, the backups page and a manual refresh can all reach
-    /// the shared store from detached tasks, and unsynchronised
-    /// mutation of cardsRoot / accessMethod from two threads is
-    /// a hard exclusivity crash. Recursive because apply and
-    /// restore call backups() / acquire() internally.
-    private let lock = NSRecursiveLock()
     private(set) var cardsRoot: String?
     private(set) var passesRoot: String?
     private(set) var accessMethod = "hotd0g"
@@ -97,7 +91,6 @@ final class CardStore {
 
     @discardableResult
     func acquire() throws -> String {
-        lock.lock(); defer { lock.unlock() }
         if let root = cardsRoot, fm.fileExists(atPath: root) {
             return root
         }
@@ -134,7 +127,6 @@ final class CardStore {
     // MARK: - 扫描
 
     func scan() throws -> [WalletCard] {
-        lock.lock(); defer { lock.unlock() }
         let root = try acquire()
         let names: [String]
         do {
@@ -144,60 +136,13 @@ final class CardStore {
         }
         let applied = loadAppliedIndex()
         var cards: [WalletCard] = []
-        // Stage log first: if entry ever dies again, the session
-        // log shows whether it got past grant / listing / decode.
-        FacetLog.shared.append("[wallet] scan: listing \(names.count) entries in \(root)")
         for name in names.sorted() where name.hasSuffix(".pkpass") {
             let id = String(name.dropLast(".pkpass".count))
-            guard !id.isEmpty, !id.contains("/") else { continue }
             let dir = root + "/" + name
-            var isDir: ObjCBool = false
-            guard fm.fileExists(atPath: dir, isDirectory: &isDir),
-                  isDir.boolValue else { continue }
             let meta = readPassJSON(dir)
-            // Per-card fault tolerance (port of fix-all 440a8fd):
-            // one card's art failing may only cost that card its
-            // thumbnail — never the whole scan. Opening the page
-            // runs this path, so a crash here is "dies on tap".
-            // Art size is checked BEFORE reading; oversized art is
-            // skipped, never loaded whole for a list thumbnail.
-            //
-            // Thumbnail production is the pipeline every working
-            // build used (transplant through 58000058):
-            // image(fromArt:) → thumbnail(fromImage:). The scan's
-            // thumbnail data is the detail page's ONLY input that
-            // changed in the regression builds — 58000059
-            // (78ee9ae) switched production to the ImageIO
-            // thumbnail path and 58000061 (ecb7c94) to
-            // thumbnailPNG(fromArt:), while CardDetailView itself
-            // has not changed since the transplant; tapping any
-            // card started crashing in exactly those builds. So
-            // production reverts to the proven pipeline. The
-            // input gates stay: byte-size check before the read
-            // (below) and the byte/pixel validation inside
-            // image(fromArt:) with its capped PDF rendering.
-            var thumb: Data?
-            var hash = "-"
-            autoreleasepool {
-                guard let candidate = firstArtCandidate(in: dir) else {
-                    FacetLog.shared.append("[wallet] scan \(id): no art file")
-                    return
-                }
-                let kind = (candidate.name as NSString).pathExtension.lowercased()
-                guard candidate.byteCount <= Self.maxArtBytes else {
-                    FacetLog.shared.append("[wallet] scan \(id): skip oversized art \(candidate.name) bytes=\(candidate.byteCount) type=\(kind)")
-                    return
-                }
-                guard let art = fm.contents(atPath: candidate.path), !art.isEmpty else {
-                    FacetLog.shared.append("[wallet] scan \(id): art unreadable \(candidate.name) bytes=\(candidate.byteCount) type=\(kind)")
-                    return
-                }
-                hash = Self.digest(art)
-                let pixels = Skins.pixelSize(ofArt: art)
-                let pixelText = pixels.map { "\(Int($0.width))x\(Int($0.height))" } ?? "unknown"
-                thumb = Skins.image(fromArt: art).flatMap { Skins.thumbnail(fromImage: $0) }
-                FacetLog.shared.append("[wallet] scan \(id): art \(candidate.name) bytes=\(candidate.byteCount) type=\(kind) pixels=\(pixelText) thumb=\(thumb == nil ? "placeholder" : "ok")")
-            }
+            let art = readFirstArt(dir)
+            let thumb = art.flatMap(Skins.image(fromArt:)).flatMap { Skins.thumbnail(fromImage: $0) }
+            let hash = art.map { Self.digest($0) } ?? "-"
             cards.append(WalletCard(
                 id: id,
                 directory: dir,
@@ -227,7 +172,6 @@ final class CardStore {
     }
 
     func apply(pngData: Data, to card: WalletCard, log: @escaping (String) -> Void) throws -> ApplyResult {
-        lock.lock(); defer { lock.unlock() }
         let root = try acquire()
         let passDir = root + "/" + card.id + ".pkpass"
         guard fm.fileExists(atPath: passDir) else {
@@ -353,7 +297,6 @@ final class CardStore {
     // MARK: - 备份
 
     func backups() -> [BackupEntry] {
-        lock.lock(); defer { lock.unlock() }
         _ = try? acquire()
         let basePath = backupsDirectory.path
         let names = Hotd0g.listDirectory(basePath)
@@ -377,7 +320,6 @@ final class CardStore {
 
     @discardableResult
     func restore(backupID: String, log: @escaping (String) -> Void) throws -> Int {
-        lock.lock(); defer { lock.unlock() }
         let root = try acquire()
         let dir = backupsDirectory.appendingPathComponent(backupID, isDirectory: true)
         let manifestURL = dir.appendingPathComponent("manifest.json")
@@ -458,7 +400,6 @@ final class CardStore {
     }
 
     func deleteBackup(backupID: String) {
-        lock.lock(); defer { lock.unlock() }
         _ = try? acquire()
         Hotd0g.removeDirectoryRecursive(backupsDirectory.appendingPathComponent(backupID, isDirectory: true).path)
     }
@@ -466,7 +407,6 @@ final class CardStore {
     // MARK: - 诊断
 
     func diagnostics() -> String {
-        lock.lock(); defer { lock.unlock() }
         var lines: [String] = ["signing: " + Hotd0g.signingSummary()]
         lines.append("connect: " + (Hotd0g.connect() ? "ok" : "failed"))
         lines.append("cardsRoot: \(cardsRoot ?? "-")")
@@ -479,20 +419,8 @@ final class CardStore {
 
     // MARK: - 小工具
 
-    /// File size without reading the file; nil when unknown.
-    private func fileSize(_ path: String) -> Int? {
-        (try? fm.attributesOfItem(atPath: path))?[.size] as? Int
-    }
-
     private func readPassJSON(_ dir: String) -> (organization: String, title: String, network: String, passType: String) {
-        let path = dir + "/pass.json"
-        // pass.json is a few KB; refuse absurd sizes instead of
-        // loading them whole into the scan.
-        if let size = fileSize(path), size <= 0 || size > 1024 * 1024 {
-            return ("", "", "", "")
-        }
-        guard let data = fm.contents(atPath: path),
-              !data.isEmpty, data.count <= 1024 * 1024,
+        guard let data = fm.contents(atPath: dir + "/pass.json"),
               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             return ("", "", "", "")
         }
@@ -570,17 +498,9 @@ final class CardStore {
         "diffuse.png",
     ]
 
-    /// 首屏扫描允许读入的卡面资源上限；超过的一律先看大小就跳过，
-    /// 不整份读入内存（真实卡面 PNG/PDF 一般远小于此）。
-    private static let maxArtBytes = 16 * 1024 * 1024
-
-    /// 找到第一份卡面资源，只查文件大小不读内容，读不读由调用方按上限决定。
-    private func firstArtCandidate(in dir: String) -> (name: String, path: String, byteCount: Int)? {
+    private func readFirstArt(_ dir: String) -> Data? {
         for name in Self.artNames {
-            let path = dir + "/" + name
-            guard let attrs = try? fm.attributesOfItem(atPath: path),
-                  let size = attrs[.size] as? NSNumber, size.intValue > 0 else { continue }
-            return (name, path, size.intValue)
+            if let data = fm.contents(atPath: dir + "/" + name), !data.isEmpty { return data }
         }
         return nil
     }
@@ -606,7 +526,7 @@ final class CardStore {
     }
 
     private static func digest(_ data: Data) -> String {
-        BackupEngine.sha256Hex(of: data)
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 
     private static func stamp() -> String {

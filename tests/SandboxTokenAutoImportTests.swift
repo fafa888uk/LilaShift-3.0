@@ -126,63 +126,40 @@ final class SandboxTokenAutoImportTests: XCTestCase {
     }
 }
 
-/// Wallet card entry crash guards (58000058 点钱包闪退): the scan
-/// must never full-decode unbounded artwork, render an uncapped
-/// PDF box, or build a zero-size thumbnail.
-final class WalletCardCrashGuardTests: XCTestCase {
-    func testThumbnailRejectsEmptyAndOversizedArt() {
-        XCTAssertNil(Skins.thumbnail(fromArtData: Data()))
-        XCTAssertNil(Skins.image(fromArt: Data()))
-        let oversized = Data(count: Skins.maxArtBytes + 1)
-        XCTAssertNil(Skins.thumbnail(fromArtData: oversized))
-        XCTAssertNil(Skins.image(fromArt: oversized))
+/// Wallet card behaviour, pinned to the upstream Facet v0.2.3
+/// implementation restored on codex/wallet-upstream-port: scan
+/// thumbnails come from image(fromArt:) -> thumbnail(fromImage:),
+/// raster art decodes with UIImage(data:), PDF art renders at its
+/// media-box size, and garbage art yields nil.
+final class WalletCardUpstreamBehaviorTests: XCTestCase {
+    func testImageFromArtDecodesRasterArt() throws {
+        let png = try XCTUnwrap(Skins.testImage().pngData())
+        let image = try XCTUnwrap(Skins.image(fromArt: png))
+        XCTAssertEqual(image.size, Skins.cardSize)
     }
 
-    func testThumbnailDownsamplesWithoutFullDecode() throws {
-        let image = Skins.testImage()
-        let png = try XCTUnwrap(image.pngData())
-        let thumb = try XCTUnwrap(Skins.thumbnail(fromArtData: png))
+    func testThumbnailFromImageDownsamples() throws {
+        let thumb = try XCTUnwrap(Skins.thumbnail(fromImage: Skins.testImage()))
         let decoded = try XCTUnwrap(UIImage(data: thumb))
         XCTAssertLessThanOrEqual(max(decoded.size.width, decoded.size.height), 480)
     }
 
-    func testThumbnailExtremeAspectKeepsPositiveSize() throws {
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let tall = UIGraphicsImageRenderer(
-            size: CGSize(width: 2, height: 4000), format: format
-        ).image { ctx in
-            UIColor.red.setFill()
-            ctx.fill(CGRect(x: 0, y: 0, width: 2, height: 4000))
-        }
-        let thumb = try XCTUnwrap(Skins.thumbnail(fromImage: tall))
-        let decoded = try XCTUnwrap(UIImage(data: thumb))
-        XCTAssertGreaterThan(decoded.size.width, 0)
-        XCTAssertGreaterThan(decoded.size.height, 0)
-    }
-
-    func testPDFArtRenderIsCapped() throws {
-        // A PDF whose mediaBox is far larger than any real card:
-        // rendering must scale down to the cap, not allocate the
-        // raw box.
-        let huge = CGSize(width: 20000, height: 12000)
+    func testImageFromArtRendersPDFArt() throws {
+        let box = CGSize(width: 512, height: 323)
         let format = UIGraphicsPDFRendererFormat()
         let pdf = UIGraphicsPDFRenderer(
-            bounds: CGRect(origin: .zero, size: huge), format: format
+            bounds: CGRect(origin: .zero, size: box), format: format
         ).pdfData { ctx in
             ctx.beginPage()
             UIColor.blue.setFill()
-            ctx.fill(CGRect(origin: .zero, size: huge))
+            ctx.fill(CGRect(origin: .zero, size: box))
         }
         let image = try XCTUnwrap(Skins.image(fromArt: pdf))
-        XCTAssertLessThanOrEqual(
-            max(image.size.width, image.size.height),
-            Skins.maxRenderDimension)
-        XCTAssertNotNil(Skins.thumbnail(fromArtData: pdf))
+        XCTAssertEqual(image.size, box)
     }
 
     func testGarbageArtReturnsNil() {
-        XCTAssertNil(Skins.thumbnail(fromArtData: Data("not an image".utf8)))
         XCTAssertNil(Skins.image(fromArt: Data("not an image".utf8)))
+        XCTAssertNil(Skins.image(fromArt: Data()))
     }
 }

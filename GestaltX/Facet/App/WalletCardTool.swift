@@ -198,12 +198,12 @@ struct CardDetailView: View {
         .onChange(of: pickerItem) { item in
             guard let item else { return }
             Task {
-                // Bounded decode only: a picked photo must not go
-                // through a full-size UIImage(data:) decode — its
-                // pixel count is uncontrolled (same native-risk
-                // class as card art). See Skins.boundedImage.
+                // Upstream Facet v0.2.3 behaviour, restored verbatim:
+                // the picked photo decodes with UIImage(data:) and is
+                // normalised afterwards by Skins.normalize in the
+                // crop sheet (which caps at 2560 px).
                 if let data = try? await item.loadTransferable(type: Data.self),
-                   let image = Skins.boundedImage(fromPhotoData: data) {
+                   let image = UIImage(data: data) {
                     pickedImage = IdentifiableImage(image: image)
                 }
                 pickerItem = nil
