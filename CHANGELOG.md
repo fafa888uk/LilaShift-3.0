@@ -2,6 +2,15 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [5.8.0] - Build 58000061 · Development candidate, device acceptance pending (not a stable release)
+
+- New "Splash Ad Cache Lock" (ported from Erosion-CN, GPL-3.0): checks other apps' containers against a dedicated table of 66 paths across 23 apps, locks each target (purge + read-only placeholder + locked directory mode) or restores it, with read-back verification after every operation and real failure reasons. Stops locally cached splash ads only; live network ads still need a proxy ruleset. Needs the container access channel: from iOS 27.3 beta 2 that channel is blocked by the system, and the page says so instead of offering dead actions.
+- Fixed Wallet Cards crashing on open: the automatic scan on page entry is now per-card fault tolerant, checks file size before reading, validates pixel dimensions and builds bounded thumbnails; one malformed card loses only its own thumbnail instead of killing the page.
+- Fixed large app sources spinning forever while parsing: date formatters are now shared instances and parsing has a 20-second deadline that surfaces a concrete error (the 32MB source download cap is unchanged).
+- Token Helper download now points at the official self-hosted URL (the old GitHub repository went private and its link died).
+- New step-by-step eSIM wizard for the China-model iPhone 18 Pro Max (A3718): a device self-check and iOS capability label come first, then six guided pages with confirm-to-continue on key steps; steps that modify system values verify by read-back before advancing. iOS 27.3 blocks new core writes, so a 27.3 device is told on the first step that it cannot add eSIMs.
+- This build has not been verified on a real device; 58000060 remains available for rollback.
+
 ## [5.8.0] - Build 58000037 · Development candidate
 
 - Backup and plist imports now go through a copy-mode document picker with format sniffing and routing; an unverifiable own-backup proof warns instead of rejecting, preference restore asks for confirmation, and imports read asynchronously with a busy notice. Device acceptance pending.
