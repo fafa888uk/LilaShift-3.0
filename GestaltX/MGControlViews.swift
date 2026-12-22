@@ -90,9 +90,15 @@ struct FieldsView: View {
 
     private var accessDetails: some View {
         let access = model.mobileGestaltAccess
+        // Lease-aware merged verdict, same computation ContentView
+        // uses: the direct-container inspection alone reports
+        // "Unavailable" on iOS 27.3 even when the GX lease route
+        // read the cache fine, so the status follows
+        // `liveReadBlocked` (blocked only when neither route can
+        // read) once an access check has actually run.
         let readStatus = model.isReading ? "Cache Read In Progress" :
-            access.authorization == .unchecked ? "Authority Not Checked" :
-            access.canRead && model.lastLiveReadError == nil ? "Available" : "Unavailable"
+            access.authorization == .unchecked && model.liveAccessVerdict == nil ? "Authority Not Checked" :
+            !model.liveReadBlocked && model.lastLiveReadError == nil ? "Available" : "Unavailable"
         let source = switch model.snapshot?.source {
         case .device: AL("Live System Cache")
         case .local: AL("Local Plist")
@@ -113,7 +119,8 @@ struct FieldsView: View {
                     }
                 }
                 Text(AL(access.authorization.detailKey)).font(.footnote).foregroundStyle(.secondary)
-                if let error = model.lastLiveReadError ?? access.unavailableKey.map(AL) {
+                if let error = model.lastLiveReadError ??
+                    (model.liveReadBlocked ? access.unavailableKey.map(AL) : nil) {
                     LabeledContent(AL("Last Cache Read Error"), value: error)
                 }
             } label: {
@@ -124,7 +131,7 @@ struct FieldsView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
-            if model.hasDocument && access.canRead {
+            if model.hasDocument && !model.liveReadBlocked {
                 Button(L("Read MobileGestalt")) { Task { await model.connect() } }
                     .disabled(model.isBusy || model.changeCount != 0)
             }
