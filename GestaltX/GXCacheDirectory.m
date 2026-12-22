@@ -18,6 +18,30 @@ static BOOL GXWithTemporaryCacheLinkUnlocked(NSURL *caches, NSString *target,
         if (error) *error = GXCacheError(errno, caches);
         return NO;
     }
+    if (!existed || S_ISLNK(original.st_mode)) {
+        // Recover a Caches directory left behind by an interrupted swap instead
+        // of abandoning the saved original backup.
+        NSURL *parent = caches.URLByDeletingLastPathComponent;
+        NSArray<NSURL *> *entries = [files contentsOfDirectoryAtURL:parent includingPropertiesForKeys:nil options:0 error:nil];
+        NSMutableArray<NSURL *> *backups = [NSMutableArray array];
+        for (NSURL *entry in entries) {
+            NSString *name = entry.lastPathComponent;
+            if ([name hasPrefix:@".GestaltX-Caches-"] && [name hasSuffix:@".backup"]) [backups addObject:entry];
+        }
+        if (backups.count) {
+            [backups sortUsingComparator:^NSComparisonResult(NSURL *a, NSURL *b) {
+                NSDate *da = [[NSFileManager defaultManager] attributesOfItemAtPath:a.path error:nil][NSFileModificationDate];
+                NSDate *db = [[NSFileManager defaultManager] attributesOfItemAtPath:b.path error:nil][NSFileModificationDate];
+                return [da compare:db ?: NSDate.distantPast];
+            }];
+            NSURL *chosen = backups.lastObject;
+            NSFileManager *fm = NSFileManager.defaultManager;
+            if (existed && S_ISLNK(original.st_mode)) unlink(caches.fileSystemRepresentation);
+            if (rename(chosen.path.fileSystemRepresentation, caches.path.fileSystemRepresentation) == 0) {
+                existed = lstat(caches.fileSystemRepresentation, &original) == 0;
+            }
+        }
+    }
     NSURL *backup = [caches.URLByDeletingLastPathComponent URLByAppendingPathComponent:
                      [NSString stringWithFormat:@".GestaltX-Caches-%@.backup", NSUUID.UUID.UUIDString]];
     if (existed && ![files moveItemAtURL:caches toURL:backup error:error]) return NO;
