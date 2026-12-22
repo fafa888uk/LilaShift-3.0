@@ -239,30 +239,49 @@ workflows:
           ) 2>&1 | tee "$CM_BUILD_DIR/ci-evidence/network-tunnel-tests.log"
       - name: Reject reserved Aurora build numbers
         script: python3 scripts/check-aurora-ota-identity.py --project
-      - name: Export the signed Aurora candidate
+      - name: Export the ad-hoc pre-signed Aurora candidate
         script: |
           set -euo pipefail
-          export RUNNER_TEMP="$(mktemp -d)"
-          export SOURCE_SHA="$(git rev-parse HEAD)"
-          export CONFIRMED_BUILD="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION = \([0-9]*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u)"
-          mkdir -p "$CM_BUILD_DIR/ci-evidence/signing"
-          trap 'for report in "$RUNNER_TEMP"/ios-acceptance/*.log; do [[ ! -f "$report" ]] || cp "$report" "$CM_BUILD_DIR/ci-evidence/signing/"; done; rm -rf -- "$RUNNER_TEMP"' EXIT
-          bash .github/scripts/archive-ios-acceptance.sh
+          # The acceptance export chain (archive-ios-acceptance.sh) requires
+          # Apple signing inputs that have never been configured for this
+          # app, on either workflow. The project's delivery chain is the
+          # ad-hoc pre-signed carrier produced by build-ipa.sh — the same
+          # entry GitHub's build.yml uses. build-ipa.sh picks its
+          # dual-variant output from the REF suffix: *-full also packages
+          # the Full variant from the same built product and derives the
+          # ad-hoc pre-signed Full carrier (package-adhoc-variant.sh,
+          # entitlements embedded) as the primary output. REF here is only
+          # that variant selector; the manifests still record the real
+          # source commit from git rev-parse HEAD.
+          export BUILD_DATE="$(date -u +%F)"
+          export REF="codex/58000065-release-full"
+          version="$(sed -n 's/^[[:space:]]*MARKETING_VERSION = \(.*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u)"
+          build="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION = \([0-9]*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u)"
+          test -n "$version" && test -n "$build"
           mkdir -p "$CM_BUILD_DIR/ipa"
-          cp "$RUNNER_TEMP/ios-acceptance/LilaShift_6.0.0.ipa" "$RUNNER_TEMP/ios-acceptance/SHA256SUMS" "$CM_BUILD_DIR/ipa/"
-          cp "$RUNNER_TEMP/ios-acceptance/signing-report.json" "$CM_BUILD_DIR/ipa/"
-          cp "$RUNNER_TEMP/ios-acceptance/build-info.json" "$CM_BUILD_DIR/ipa/build-manifest.json"
-          (cd "$CM_BUILD_DIR/ipa" && shasum -a 256 -c SHA256SUMS)
+          bash .github/scripts/build-ipa.sh "$CM_BUILD_DIR/ipa"
+          test -f "$CM_BUILD_DIR/ipa/full/LilaShift_Full_${version}_${build}_resign.ipa"
+      - name: Verify the ad-hoc pre-signed candidate
+        script: |
+          set -euo pipefail
+          version="$(sed -n 's/^[[:space:]]*MARKETING_VERSION = \(.*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u)"
+          build="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION = \([0-9]*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u)"
+          python3 scripts/verify-adhoc-ipa.py \
+            "$CM_BUILD_DIR/ipa/full/LilaShift_Full_${version}_${build}_resign.ipa" \
+            --version "$version" --build "$build" \
+            --source "$(git rev-parse HEAD)" \
+            --manifest "$CM_BUILD_DIR/ipa/full/build-manifest.json"
     artifacts:
       - $CM_BUILD_DIR/ci-evidence/*.txt
       - $CM_BUILD_DIR/ci-evidence/*.log
       - $CM_BUILD_DIR/ci-evidence/*.json
       - $CM_BUILD_DIR/ci-evidence/*.zip
-      - $CM_BUILD_DIR/ci-evidence/signing/*.log
-      - $CM_BUILD_DIR/ipa/LilaShift_6.0.0.ipa
-      - $CM_BUILD_DIR/ipa/SHA256SUMS
+      - $CM_BUILD_DIR/ipa/*.ipa
+      - $CM_BUILD_DIR/ipa/*.sha256
       - $CM_BUILD_DIR/ipa/build-manifest.json
-      - $CM_BUILD_DIR/ipa/signing-report.json
+      - $CM_BUILD_DIR/ipa/full/*.ipa
+      - $CM_BUILD_DIR/ipa/full/*.sha256
+      - $CM_BUILD_DIR/ipa/full/build-manifest.json
   lilashift-snapshot-record:
     name: LilaShift snapshot re-record for 55000020 (one-off, free M2)
     instance_type: mac_mini_m2
