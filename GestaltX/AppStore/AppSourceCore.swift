@@ -330,19 +330,35 @@ public enum AppSourceFormat {
         return "esign." + String(hash, radix: 16)
     }
 
+    // Shared formatters: creating an ISO8601DateFormatter costs
+    // milliseconds, and the old parseDate built three of them
+    // per version date — a 4,883-entry source needed ~15,000
+    // formatter allocations and appeared to hang on "parsing".
+    // Formatters are thread-safe for date(from:) once configured,
+    // and parse() runs on the reader actor, so share them.
+    private static let fractionalISO8601: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter
+    }()
+    private static let plainISO8601: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter
+    }()
+    private static let dayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
+    }()
+
     static func parseDate(_ text: String) -> Date? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let fractional = ISO8601DateFormatter()
-        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = fractional.date(from: trimmed) { return date }
-        let plain = ISO8601DateFormatter()
-        plain.formatOptions = [.withInternetDateTime]
-        if let date = plain.date(from: trimmed) { return date }
-        let day = DateFormatter()
-        day.locale = Locale(identifier: "en_US_POSIX")
-        day.timeZone = TimeZone(secondsFromGMT: 0)
-        day.dateFormat = "yyyy-MM-dd"
-        return day.date(from: trimmed)
+        if let date = fractionalISO8601.date(from: trimmed) { return date }
+        if let date = plainISO8601.date(from: trimmed) { return date }
+        return dayFormatter.date(from: trimmed)
     }
 }
 
