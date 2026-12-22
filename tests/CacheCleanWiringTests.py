@@ -29,7 +29,6 @@ FUNVIEWS = ROOT / "GestaltX" / "FunTools" / "FunToolsViews.swift"
 CATALOG = ROOT / "GestaltX" / "FeatureCatalog.swift"
 HOST = ROOT / "GestaltX" / "AuroraClassicPageHost.swift"
 NOTICES = ROOT / "GestaltX" / "Licenses" / "ThirdPartyNotices.txt"
-TUTORIALS = ROOT / "GestaltX" / "FeatureTutorials.json"
 
 
 def read(path):

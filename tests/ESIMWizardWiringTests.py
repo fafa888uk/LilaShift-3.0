@@ -27,7 +27,6 @@ CATALOG = ROOT / "GestaltX" / "FeatureCatalog.swift"
 DESTINATION = ROOT / "GestaltX" / "AuroraDestination.swift"
 HOST = ROOT / "GestaltX" / "AuroraClassicPageHost.swift"
 CONTENT = ROOT / "GestaltX" / "ContentView.swift"
-TUTORIALS = ROOT / "GestaltX" / "FeatureTutorials.json"
 
 
 def read(path):

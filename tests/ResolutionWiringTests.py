@@ -31,7 +31,6 @@ HOST = ROOT / "GestaltX" / "AuroraClassicPageHost.swift"
 DIRECTORY = ROOT / "GestaltX" / "AuroraToolDirectory.swift"
 ROOTVIEW = ROOT / "GestaltX" / "AuroraRootView.swift"
 APPDIRS = ROOT / "GestaltX" / "AppDirectories.swift"
-TUTORIALS = ROOT / "GestaltX" / "FeatureTutorials.json"
 NOTICES = ROOT / "GestaltX" / "Licenses" / "ThirdPartyNotices.txt"
 
 
