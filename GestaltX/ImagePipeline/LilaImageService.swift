@@ -152,7 +152,7 @@ enum LilaImageService {
 /// instead of decoding in their bodies or re-downloading
 /// through AsyncImage on every appearance.
 @MainActor
-final class LilaImageLoader: ObservableObject {
+final class LilaImageLoader {
     static let shared = LilaImageLoader()
 
     /// The shared decoded-image cache (bounded by
