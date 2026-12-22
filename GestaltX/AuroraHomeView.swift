@@ -242,6 +242,7 @@ struct AuroraHomeView: View {
     @State private var certExpiryText: String?
     @State private var vpnStatusText: String?
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var searchText = ""
     @StateObject private var searchDebouncer = SearchDebouncer()
     @State private var appliedSearch = ""
@@ -316,7 +317,7 @@ struct AuroraHomeView: View {
             if phase == .idle { RefreshRateHint.shared.release() }
             else { RefreshRateHint.shared.activate() }
         }
-        .background(NativeBackdrop())
+        .background(LilaAuroraBackground())
         .navigationTitle(AL("Home"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -409,7 +410,7 @@ struct AuroraHomeView: View {
         let identity = LilaDeviceIdentity.current
         let device = snapshotInputs?.model ?? identity.marketingName
         let system = snapshotInputs?.system ?? identity.systemVersion
-        return LilaGlassCard {
+        return LilaGlassCard(cornerRadius: GlassTokens.cardRadius, tint: GlassTokens.heroTint) {
             VStack(alignment: .leading, spacing: LilaSpacing.medium) {
                 HStack(spacing: LilaSpacing.medium) {
                     if !textSize.isAccessibilitySize {
@@ -464,7 +465,8 @@ struct AuroraHomeView: View {
         }
         .padding(LilaSpacing.medium)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .nativeGlassPanel(cornerRadius: NativeDesign.radiusHero)
+        .modifier(GlassCardModifier(cornerRadius: GlassTokens.cardRadius, tint: nil,
+                                    reduceTransparency: reduceTransparency))
     }
 
     @ViewBuilder
