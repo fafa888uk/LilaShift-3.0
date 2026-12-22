@@ -505,6 +505,15 @@ struct FeatureCatalogView: View {
                 Text(item.category.title)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                // Item 9: the capability annotation's short line
+                // (badge + recommendation) on the row itself.
+                // Undetermined annotations show nothing here —
+                // the expanded card explains why.
+                if let shortLine = capabilityAnnotation(for: item).shortLine {
+                    Text(shortLine)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.gestaltAccent)
+                }
             }
             Spacer(minLength: 4)
             if let risk = item.riskLevel {
