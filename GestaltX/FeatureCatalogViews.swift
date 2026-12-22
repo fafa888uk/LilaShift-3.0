@@ -34,6 +34,47 @@ extension EnvironmentValues {
     }
 }
 
+/// Input-version cache for the catalog projection request
+/// (P1-1 item 4): the view body used to assemble a fresh
+/// `FeatureCatalogProjectionRequest` — including a Set copy of
+/// the favorite ids — on every evaluation. The request is now
+/// built in this state-layer cache and rebuilt only when one
+/// of its inputs actually changes; the body reads the cached
+/// request, and the projection task keeps keying off it.
+@MainActor
+final class FeatureCatalogRequestCache: ObservableObject {
+    private struct Inputs: Equatable {
+        var query: String
+        var category: FeatureCatalogCategory?
+        var riskLevel: CapabilityRiskLevel?
+        var group: FeatureCategoryGroup?
+        var settings: FeatureCatalogSettings
+        var sort: CatalogSort
+        var favoritesFirst: Bool
+        var favoriteIDs: [String]
+    }
+
+    private var inputs: Inputs?
+    private var cached: FeatureCatalogProjectionRequest?
+
+    func request(query: String, category: FeatureCatalogCategory?,
+                 riskLevel: CapabilityRiskLevel?, group: FeatureCategoryGroup?,
+                 settings: FeatureCatalogSettings, sort: CatalogSort,
+                 favoritesFirst: Bool, favoriteIDs: [String]) -> FeatureCatalogProjectionRequest {
+        let next = Inputs(query: query, category: category, riskLevel: riskLevel,
+                          group: group, settings: settings, sort: sort,
+                          favoritesFirst: favoritesFirst, favoriteIDs: favoriteIDs)
+        if inputs == next, let cached { return cached }
+        let built = FeatureCatalogProjectionRequest(
+            query: query, category: category, riskLevel: riskLevel,
+            group: group, settings: settings, sort: sort,
+            favoritesFirst: favoritesFirst, favoriteIDs: Set(favoriteIDs))
+        inputs = next
+        cached = built
+        return built
+    }
+}
+
 struct FeatureCatalogView: View {
     @Environment(\.usesAuroraCatalogRoutes) private var usesAuroraRoutes
     @Environment(\.featureCatalogSnapshotProjection) private var snapshotProjection
@@ -95,11 +136,16 @@ struct FeatureCatalogView: View {
     /// pause instead of once per keystroke.
     @StateObject private var searchDebouncer = SearchDebouncer()
 
+    /// The projection request, from the input-version cache:
+    /// rebuilt only when a filter input actually changes, never
+    /// reassembled per body evaluation.
+    @StateObject private var requestCache = FeatureCatalogRequestCache()
+
     private var projectionRequest: FeatureCatalogProjectionRequest {
-        FeatureCatalogProjectionRequest(
+        requestCache.request(
             query: searchDebouncer.debounced, category: selectedCategory, riskLevel: selectedRisk,
             group: selectedGroup, settings: catalogSettings, sort: settings.catalogSort,
-            favoritesFirst: settings.favoritesFirst, favoriteIDs: Set(favoriteIDs))
+            favoritesFirst: settings.favoritesFirst, favoriteIDs: favoriteIDs)
     }
 
     /// Whether the help group (G) is selected: the list area then
