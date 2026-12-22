@@ -375,7 +375,7 @@ enum Hotd0g {
     /// parked thread is abandoned inside the C call and a later
     /// grant retries on a fresh thread. The success path is
     /// unchanged: the shim's result dictionary is returned as-is.
-    private static func grantPathResult(_ path: String,
+    private static func timedShimGrantResult(_ path: String,
                                         timeout: TimeInterval = 8) throws -> [String: Any] {
         final class ResultBox: @unchecked Sendable {
             var result: [String: Any] = [:]
@@ -413,7 +413,7 @@ enum Hotd0g {
         tokenLock.unlock()
         if roots.contains(where: { $0.hasPrefix(target + "/") }) { return }
         do {
-            try check(grantPathResult(path))
+            try check(timedShimGrantResult(path))
             recordGranted(target)
         } catch {
             // The shim may report a consume failure for an
