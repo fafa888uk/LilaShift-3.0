@@ -595,6 +595,39 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   GestaltX/Licenses/Reloc-AGPL-3.0.txt. No Facet widget or
   TrollStore (.tipa) entitlement material is bundled.
 
+## Splork — MobileGestalt cache token route (experimental, 2026-12-22)
+
+- splork by huami1314, GPL-3.0-only,
+  https://github.com/huami1314/splork (commit 316686f, imported
+  2026-12-22). `GestaltX/Splork/CacheTokenAccess.{h,m}` is a verbatim
+  import with ONE adaptation: upstream's `hd_photos_grant()` parent-grant
+  call is routed through LilaShift's existing `hd_grant_path()` via the
+  `SplorkParentGrant` adapter (upstream shim functions are not imported;
+  LilaShift's Facet hotd0g shim has a different API surface). The route
+  issues a containermanagerd type3 sandbox token for the MobileGestalt
+  cache directory using only an ordinary signed App Group: legacy
+  Library/Caches symlink query (class 7 / part 3, flags 0x8100000000)
+  on iOS ≤ 27.2, and a single-App-Group symlink-swap race
+  (flags 0xA300000000) on iOS 27.3+, where
+  `-canonicalURLForPart:partDomain:error:` canonicalisation defeats the
+  legacy symlink. Phase 1 wires only: read cache info, a reversible
+  read/write self-test, writing the CacheExtra region code
+  (`h63QSdBCiT/z0WU6rdQv6Q`) with first-write backup and full readback,
+  and restoring that backup. No other CacheExtra key is written through
+  this route, and a verified file write is not, by itself, evidence
+  that any feature has taken effect.
+- Built on: hotd0g by Simon Münch (lostfnm), GPL-3.0,
+  https://github.com/lostfnm/hotd0g (commit 74196365) — sandbox-escape
+  research underlying both splork and LilaShift's existing Facet shim.
+- App Group container query / legacy symlink technique: worse_query by
+  Taj C (forcequitOS), GPL-3.0, https://github.com/forcequitOS/worse_query
+  (already vendored in LilaShift for the Tier-C lease path).
+- Unified MobileGestalt token route and hotd0g integration lineage:
+  GestaltX by huami1314, GPL-3.0, https://github.com/huami1314/GestaltX
+  (LilaShift's upstream).
+- GPL-3.0 full text: see `GestaltX/Licenses/GestaltX-GPL-3.0.txt`
+  (already bundled) and the LICENSE file in the splork repository.
+
 ## App Liquid Glass (WeChat/QQ experiment switches, 5.7 development)
 
 - **WCLab** (research reference and reused format facts, GPL-3.0-only) —
