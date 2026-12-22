@@ -1502,13 +1502,12 @@ actor GestaltFileStore {
     /// before failing; a failed restore reports that the backup
     /// must be kept.
     private func verifyFreshReadback(edited: GestaltDocument, original: Data) throws -> Data {
-        let readback: Data
+        var readback = Data()
         var verified = false
         do {
             readback = try Data(contentsOf: deviceURL)
             verified = try edited.matches(GestaltDocument(data: readback))
         } catch {
-            readback = Data()
             verified = false
         }
         guard verified else {
