@@ -2930,5 +2930,6 @@
   "This feature writes through the hotd0g token channel. On blocked builds the channel cannot be established, so no size can be written or restored here.": "Эта функция пишет через токен-канал hotd0g. На заблокированных сборках канал установить нельзя, поэтому здесь нельзя ни записать, ни восстановить размер.",
   "This size changes the aspect ratio by more than 2%. The status bar and Dynamic Island may sit offset — this is structural on notch and Dynamic Island models.": "Этот размер меняет соотношение сторон более чем на 2 %. Строка состояния и Dynamic Island могут сместиться — на моделях с вырезом и Dynamic Island это структурно.",
   "Width": "Ширина",
-  "Write and verify": "Записать и проверить"
+  "Write and verify": "Записать и проверить",
+  "The imported sandbox token does not cover /private/var/mobile/Library, which these tools need. In the token helper, also generate a token for /private/var/mobile/Library, then copy it back and import it here.": "Импортированный токен песочницы не покрывает /private/var/mobile/Library, который нужен этим инструментам. В помощнике токенов сгенерируйте также токен для /private/var/mobile/Library, затем скопируйте его и импортируйте здесь."
 }

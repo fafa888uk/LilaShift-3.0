@@ -2930,5 +2930,6 @@
   "This feature writes through the hotd0g token channel. On blocked builds the channel cannot be established, so no size can be written or restored here.": "Tính năng này ghi qua kênh token hotd0g. Trên các bản dựng bị chặn, kênh không thể thiết lập nên không thể ghi hay khôi phục kích thước tại đây.",
   "This size changes the aspect ratio by more than 2%. The status bar and Dynamic Island may sit offset — this is structural on notch and Dynamic Island models.": "Kích thước này thay đổi tỉ lệ khung hình hơn 2%. Thanh trạng thái và Dynamic Island có thể bị lệch — đây là đặc điểm cấu trúc trên các mẫu có tai thỏ và Dynamic Island.",
   "Width": "Chiều rộng",
-  "Write and verify": "Ghi và kiểm tra"
+  "Write and verify": "Ghi và kiểm tra",
+  "The imported sandbox token does not cover /private/var/mobile/Library, which these tools need. In the token helper, also generate a token for /private/var/mobile/Library, then copy it back and import it here.": "Token sandbox đã nhập không bao phủ /private/var/mobile/Library, đường dẫn mà các công cụ này cần. Trong trợ lý token, hãy tạo thêm một token cho /private/var/mobile/Library, rồi sao chép và nhập vào đây."
 }

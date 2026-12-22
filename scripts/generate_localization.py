@@ -2697,6 +2697,7 @@ Imported %d token(s). Checking access again…	已导入 %d 条令牌，正在�
 No valid token found. Copy the full token text from blobswap and try again.	没找到有效令牌。从 blobswap 复制完整的令牌文本再试。
 Clear Saved Tokens	清除已保存的令牌
 Or paste a blobswap sandbox token below — that works with any certificate.	或者在下面粘贴 blobswap 沙盒令牌，任何证书都能用。
+The imported sandbox token does not cover /private/var/mobile/Library, which these tools need. In the token helper, also generate a token for /private/var/mobile/Library, then copy it back and import it here.	已导入的沙盒令牌缺少 /private/var/mobile/Library 路径，而这些工具需要它。请回令牌助手补生成 Library 令牌，再复制回来导入。
 Customize the first screen when an app opens	自定义应用开启时的第一画面
 Customize the system look and experience	自定义系统外观与使用体验
 Check the network in one tap and pinpoint connection issues	一键检测网络，快速定位连接问题

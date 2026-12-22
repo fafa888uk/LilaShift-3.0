@@ -187648,6 +187648,70 @@
           }
         }
       }
+    },
+    "The imported sandbox token does not cover /private/var/mobile/Library, which these tools need. In the token helper, also generate a token for /private/var/mobile/Library, then copy it back and import it here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The imported sandbox token does not cover /private/var/mobile/Library, which these tools need. In the token helper, also generate a token for /private/var/mobile/Library, then copy it back and import it here."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入的沙盒令牌缺少 /private/var/mobile/Library 路径，而这些工具需要它。请回令牌助手补生成 Library 令牌，再复制回来导入。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El token de sandbox importado no cubre /private/var/mobile/Library, que estas herramientas necesitan. En el asistente de tokens, genera también un token para /private/var/mobile/Library, luego cópialo e impórtalo aquí."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "توکن سندباکس واردشده /private/var/mobile/Library را که این ابزارها به آن نیاز دارند پوشش نمی‌دهد. در دستیار توکن، یک توکن هم برای /private/var/mobile/Library بسازید، سپس آن را کپی کنید و اینجا وارد کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インポートしたサンドボックストークンには、これらのツールに必要な /private/var/mobile/Library が含まれていません。トークンヘルパーで /private/var/mobile/Library 用のトークンも生成し、コピーしてここにインポートしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가져온 샌드박스 토큰이 이 도구에 필요한 /private/var/mobile/Library를 포함하지 않습니다. 토큰 도우미에서 /private/var/mobile/Library용 토큰도 생성한 다음, 복사하여 여기에 가져오세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импортированный токен песочницы не покрывает /private/var/mobile/Library, который нужен этим инструментам. В помощнике токенов сгенерируйте также токен для /private/var/mobile/Library, затем скопируйте его и импортируйте здесь."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token sandbox đã nhập không bao phủ /private/var/mobile/Library, đường dẫn mà các công cụ này cần. Trong trợ lý token, hãy tạo thêm một token cho /private/var/mobile/Library, rồi sao chép và nhập vào đây."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已匯入的沙盒權杖缺少 /private/var/mobile/Library 路徑，而這些工具需要它。請回權杖助手補生成 Library 權杖，再複製回來匯入。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已匯入的沙盒權杖缺少 /private/var/mobile/Library 路徑，而這些工具需要它。請回權杖助手補生成 Library 權杖，再複製回來匯入。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

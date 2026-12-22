@@ -188,7 +188,19 @@ final class FacetModuleModel: ObservableObject {
             try Hotd0g.grant("/private/var/mobile/Library/SpringBoard")
             return .available
         } catch {
-            if Hotd0g.bundleMismatch() {
+            // Tokens are live but the probe's Library grant still
+            // failed: the helper mints one token per root, and a
+            // set without /private/var/mobile/Library can never
+            // pass this probe. Name the missing root instead of
+            // blaming the signature — the signature text sent
+            // token holders on a re-signing detour that could not
+            // change the outcome.
+            if !Hotd0g.activeTokenPaths.isEmpty,
+               !Hotd0g.hasTokenCoverage(for: "/private/var/mobile/Library") {
+                return .unavailable(
+                    L("The imported sandbox token does not cover /private/var/mobile/Library, which these tools need. In the token helper, also generate a token for /private/var/mobile/Library, then copy it back and import it here."))
+            }
+            if Hotd0g.activeTokenPaths.isEmpty, Hotd0g.bundleMismatch() {
                 return .unavailable(L("This build is signed with an application-identifier that belongs to another app, so the helper service refuses the connection. Re-sign with a wildcard profile or one whose app id matches this app.")
                     + "\n\n" + L("Or paste a blobswap sandbox token below — that works with any certificate."))
             }

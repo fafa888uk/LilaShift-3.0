@@ -2930,5 +2930,6 @@
   "This feature writes through the hotd0g token channel. On blocked builds the channel cannot be established, so no size can be written or restored here.": "本功能透過 hotd0g 令牌通道寫入。在被封堵的系統版本上通道無法建立，因此這裡既不能寫入也不能恢復尺寸。",
   "This size changes the aspect ratio by more than 2%. The status bar and Dynamic Island may sit offset — this is structural on notch and Dynamic Island models.": "這個尺寸的寬高比與原生相差超過 2%。狀態欄與動態島可能錯位——在瀏海與動態島機型上這是結構性的。",
   "Width": "寬",
-  "Write and verify": "寫入並驗證"
+  "Write and verify": "寫入並驗證",
+  "The imported sandbox token does not cover /private/var/mobile/Library, which these tools need. In the token helper, also generate a token for /private/var/mobile/Library, then copy it back and import it here.": "已匯入的沙盒權杖缺少 /private/var/mobile/Library 路徑，而這些工具需要它。請回權杖助手補生成 Library 權杖，再複製回來匯入。"
 }

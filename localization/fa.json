@@ -2930,5 +2930,6 @@
   "This feature writes through the hotd0g token channel. On blocked builds the channel cannot be established, so no size can be written or restored here.": "این قابلیت از طریق کانال توکن hotd0g می‌نویسد. در نسخه‌های مسدودشده کانال برقرار نمی‌شود، بنابراین اینجا نمی‌توان اندازه‌ای نوشت یا بازگرداند.",
   "This size changes the aspect ratio by more than 2%. The status bar and Dynamic Island may sit offset — this is structural on notch and Dynamic Island models.": "این اندازه نسبت تصویر را بیش از ۲٪ تغییر می‌دهد. نوار وضعیت و Dynamic Island ممکن است جابه‌جا شوند — این در مدل‌های دارای بریدگی و Dynamic Island ساختاری است.",
   "Width": "عرض",
-  "Write and verify": "نوشتن و بررسی"
+  "Write and verify": "نوشتن و بررسی",
+  "The imported sandbox token does not cover /private/var/mobile/Library, which these tools need. In the token helper, also generate a token for /private/var/mobile/Library, then copy it back and import it here.": "توکن سندباکس واردشده /private/var/mobile/Library را که این ابزارها به آن نیاز دارند پوشش نمی‌دهد. در دستیار توکن، یک توکن هم برای /private/var/mobile/Library بسازید، سپس آن را کپی کنید و اینجا وارد کنید."
 }
