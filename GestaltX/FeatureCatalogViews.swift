@@ -45,6 +45,33 @@ struct FeatureCatalogView: View {
     /// has not been read for.
     @Environment(\.homeDiagnosticsCache) private var diagnostics: HomeDiagnosticsCache?
 
+    /// The GestaltManager, for its live access verdict — one of
+    /// the capability annotation's real signals (item 9).
+    @EnvironmentObject private var model: GestaltManager
+
+    /// The capability-annotation signals, rebuilt when the device
+    /// report or the live access verdict changes (and on appear).
+    /// Rows and cards read this stored value; they never re-read
+    /// entitlements or token state per row.
+    @State private var capabilitySignals = FeatureCapabilitySignals.empty
+
+    private func refreshCapabilitySignals() {
+        let updated = FeatureCapabilitySignals.live(
+            report: diagnostics?.deviceReport,
+            liveAccessAvailable: model.liveAccessVerdict)
+        if updated != capabilitySignals { capabilitySignals = updated }
+    }
+
+    /// The capability annotation for one catalog item, from the
+    /// stored signals. Determined annotations show on the row;
+    /// undetermined ones stay off the row (the expanded card
+    /// explains why nothing could be determined).
+    private func capabilityAnnotation(for item: FeatureCatalogItem) -> FeatureCapabilityAnnotation {
+        FeatureCapabilityAnnotationResolver.annotation(
+            featureID: item.id, signals: capabilitySignals,
+            staticNote: item.chineseDescription)
+    }
+
     /// The unified compatibility status for one preset item, from
     /// the cached device report. `nil` when the device has not been
     /// read (no claim is shown), for page items (not a preset), and
@@ -246,6 +273,9 @@ struct FeatureCatalogView: View {
             .animation(reduceMotion ? nil : LilaMotion.standard, value: isSearching)
         }
         .disabled(snapshotProjection == nil && (!catalogReady || !preferencesReady || !favoritesReady))
+        .onAppear { refreshCapabilitySignals() }
+        .onChange(of: model.liveAccessVerdict) { _, _ in refreshCapabilitySignals() }
+        .onChange(of: diagnostics?.deviceReport) { _, _ in refreshCapabilitySignals() }
         .onReceive(NotificationCenter.default.publisher(for: .personalizationSettingsDidChange)) { _ in
             preferencesRead = UUID()
         }
@@ -341,7 +371,8 @@ struct FeatureCatalogView: View {
             for: item,
             entry: item.kind == .preset ? PresetCatalog.entry(for: item.id) : nil,
             status: statusDetail(for: item),
-            deviceRead: diagnostics?.deviceReport != nil)
+            deviceRead: diagnostics?.deviceReport != nil,
+            signals: capabilitySignals)
     }
 
     /// One group chip: the letter, the title and the item count

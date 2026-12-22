@@ -112,6 +112,12 @@ struct FeatureCardDetail: Equatable, Sendable {
     /// 11. Current verification status, plus the note behind it.
     let status: FeatureAvailabilityStatus
     let statusNote: String?
+    /// 12. The capability annotation (item 9): availability,
+    /// prerequisites and recommendation, resolved by
+    /// `FeatureCapabilityAnnotationResolver` from the caller's
+    /// real signals. With no signals it is the honest
+    /// undetermined/static annotation — never a guessed verdict.
+    let capabilityAnnotation: FeatureCapabilityAnnotation
 }
 
 /// Builds unified card details. Pure functions over the catalog,
@@ -161,12 +167,13 @@ enum FeatureCardDetailBuilder {
         for item: FeatureCatalogItem,
         entry: PresetEntry?,
         status: CompatibilityStatusDetail?,
-        deviceRead: Bool
+        deviceRead: Bool,
+        signals: FeatureCapabilitySignals = .empty
     ) -> FeatureCardDetail {
         if item.kind == .preset, let entry {
-            return presetDetail(for: item, entry: entry, status: status, deviceRead: deviceRead)
+            return presetDetail(for: item, entry: entry, status: status, deviceRead: deviceRead, signals: signals)
         }
-        return pageDetail(for: item)
+        return pageDetail(for: item, signals: signals)
     }
 
     // MARK: - Presets
@@ -175,7 +182,8 @@ enum FeatureCardDetailBuilder {
         for item: FeatureCatalogItem,
         entry: PresetEntry,
         status: CompatibilityStatusDetail?,
-        deviceRead: Bool
+        deviceRead: Bool,
+        signals: FeatureCapabilitySignals = .empty
     ) -> FeatureCardDetail {
         let availability = presetStatus(
             for: item, status: status, deviceRead: deviceRead)
@@ -193,7 +201,9 @@ enum FeatureCardDetailBuilder {
             riskReason: entry.riskReason,
             recovery: entry.restoreMethod,
             status: availability.status,
-            statusNote: availability.note)
+            statusNote: availability.note,
+            capabilityAnnotation: FeatureCapabilityAnnotationResolver.annotation(
+                featureID: item.id, signals: signals))
     }
 
     /// The preset's availability. The live compatibility status
@@ -237,7 +247,8 @@ enum FeatureCardDetailBuilder {
 
     // MARK: - Pages
 
-    private static func pageDetail(for item: FeatureCatalogItem) -> FeatureCardDetail {
+    private static func pageDetail(for item: FeatureCatalogItem,
+                                   signals: FeatureCapabilitySignals = .empty) -> FeatureCardDetail {
         let previewOnly = previewOnlyPageIDs.contains(item.id)
         let modifiesSystem = systemWritingPageIDs.contains(item.id)
         let status: FeatureAvailabilityStatus
@@ -262,7 +273,10 @@ enum FeatureCardDetailBuilder {
             riskReason: nil,
             recovery: pageRecovery(for: item, previewOnly: previewOnly, modifiesSystem: modifiesSystem),
             status: status,
-            statusNote: pageStatusNote(for: item, status: status))
+            statusNote: pageStatusNote(for: item, status: status),
+            capabilityAnnotation: FeatureCapabilityAnnotationResolver.annotation(
+                featureID: item.id, signals: signals,
+                staticNote: item.chineseDescription))
     }
 
     /// What a page actually changes: its own write target for the
