@@ -1,25 +1,27 @@
 {
   "schemaVersion": 2,
   "version": "5.8.0",
-  "buildNumber": 58000060,
+  "buildNumber": 58000063,
   "channel": "stable",
-  "releaseDate": "2026-12-22T01:24:33Z",
+  "releaseDate": "2026-12-22T16:14:37Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "signature": "c3cOTKQxoC3EKOCe9MfSXWKEp8zskHUIP0WECWUa/eO+c+k0D+6wrn2fZZ07sRnJU1XeehOx2qgsGYOl7uwYCQ==",
+  "signature": "Mwz26p2UfzO6eCmcRGIVySn09u8cvYMr6slYKUro73yu8XDw6Q/5ZgJrJulSzCL3QaIUA9AOHb/qQJeHhGBvDw==",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
-      "5.8.0 正式版（Build 58000060）",
-      "自定义图标新增修复：WebClips 目录创建前强制授权，解决新增图标 Operation not permitted",
-      "含 58000059 全部内容：首页置顶、令牌助手 1.0.3、节点导入全格式、图标恢复与钱包闪退修复",
-      "本版未经真机验证，安装前请知悉；上一正式版 58000059 与 58000050 保留可回滚"
+      "5.8.0 正式版（Build 58000063）",
+      "含 58000062 全部内容：钱包点卡、应用源、缓存页、节点导入四项回归修复，缓存真清理，签名体检精简，教程移入「我的」，影像与健康三态自动识别",
+      "钱包卡片对回 Facet 开源原版实现；首页移除问号与说明小字；性能优化第一批",
+      "新增 GestaltX 父授权移植（splork 路线，实验入口），为 iOS 27.3+ 提供令牌获取新通道",
+      "钱包点卡与父授权未经真机验证，安装前请知悉；Duo 抖音布局、温控回读不在本版修复范围；上一正式版 58000060 保留可回滚"
     ],
     "en": [
-      "5.8.0 stable (Build 58000060)",
-      "Custom icon creation fix: forced WebClips grant before mkdir, fixing Operation not permitted on new icons",
-      "Includes all of 58000059: pinned home cards, Token Helper 1.0.3, full-format node import, icon restore and wallet crash fixes",
-      "Not yet verified on a real device; builds 58000059 and 58000050 remain available for rollback"
+      "5.8.0 stable (Build 58000063)",
+      "Includes all of 58000062: four regression fixes (wallet cards, app sources, cache page, node import), real cache cleaning, streamlined signing health check, tutorials moved to the Me tab, three-state auto detection for media and health slots",
+      "Wallet cards restored to the original open-source Facet implementation; home screen help marks and captions removed; performance batch 1",
+      "Adds the GestaltX parent-grant port (splork route, experimental entry), a new token path for iOS 27.3+",
+      "Wallet cards and the parent grant are not yet verified on a real device; Douyin layout for Duo and thermal read-back are out of scope for this build; build 58000060 remains available for rollback"
     ]
   },
   "rolloutPercentage": 100,
@@ -27,9 +29,9 @@
   "resourceManifestURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
   "bundleIdentifier": "com.fafa.lilashift.aurora",
   "status": "published",
-  "sequence": 14,
+  "sequence": 15,
   "variant": "full",
-  "fileSize": 33685008,
-  "sha256": "f4b80c0d21d90a4afed76c52a7df19271575ae2d7a6e5cd4e09572924d4e54ee",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.8.0/LilaShift_Full_5.8.0_58000060_unsigned.ipa"
+  "fileSize": 34042820,
+  "sha256": "0254d090f4ff9c2204917c254d6f75a74ce3787046d64749dfd3ed2426e97e20",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.8.0/LilaShift_Full_5.8.0_58000063_unsigned.ipa"
 }
