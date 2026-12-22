@@ -2,6 +2,13 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [5.8.0] - Build 58000063 · Test build: wallet restored to the upstream implementation + Home cleanup + performance batch 1, not device-verified
+
+- Wallet: the whole wallet implementation is restored verbatim to the upstream Facet v0.2.3 original (Skins / CardStore / WalletCard / WalletCardTool). The 58000059–58000062 in-house thumbnail pipeline and scan rewrite — the layers that arrived together with the card detail-tap crash — are removed entirely; the earlier "revert" only swapped one call site and left the rewritten functions in place, which is why 58000062 still crashed. On top of the restored original, thumbnails are decoded once at scan time into a bounded cache before the cards are published, so list rows and the detail hero no longer decode on every render. If this build still crashes on card tap, a device .ips log is required to pin the exact frame.
+- Home cleanup: the "?" tutorial buttons leave every Home card (device overview card included) along with the corner padding reserved for them, and the visible one-line summaries leave the shortcut/recent/search cards — Home entries are icon + name only. Tutorials remain under Profile → Tutorials; feature pages keep their own help entries.
+- Performance batch 1: all foreground due checks (signing expiry, source refresh and friends) now run through a single coordinator with a 60-second minimum interval instead of firing independently on every appearance, and the Home status card reads SigningCenter's cached overview instead of recomputing it.
+- Test build only: not a stable release, no OTA / site change; 58000062 remains available for rollback. Not verified on a real device; Swift unit tests were not run (no local Xcode toolchain — CI proves compilation only).
+
 ## [5.8.0] - Build 58000062 · Stability build: regression fixes + Home grouping/sort adjustment (styling unchanged) + signing-check cleanup, not device-verified
 
 - Wallet card detail-tap crash: scan thumbnail production reverted to the long-proven pipeline (the 58000059 / 58000061 output changes were the regression's covariate; the detail open path is incompatible with the new output), and the detail photo picker now decodes bounded. The exact native crash frame still awaits a device .ips log; this build needs device re-verification.

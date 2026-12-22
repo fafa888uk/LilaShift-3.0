@@ -60,11 +60,16 @@ class WalletThumbnailCacheWiringTests(unittest.TestCase):
     def test_wallet_bodies_never_decode(self):
         tool = read(WALLET_TOOL)
         # No view in the wallet tool decodes thumbnail bytes in
-        # its body any more (the only remaining "UIImage(data:"
-        # text is a comment about the photo picker, which is
-        # pinned to the bounded loader by the scan wiring tests).
-        self.assertNotIn("UIImage(data: data)", tool)
+        # its body any more. The single remaining "UIImage(data:"
+        # decode is the photo picker's onChange handler, restored
+        # verbatim from upstream Facet v0.2.3 by the wallet port
+        # (58000063): it decodes a user-picked photo once in an
+        # event handler, not thumbnail bytes in a render body,
+        # and the wallet line's upstream fidelity wins that spot.
         self.assertNotIn("UIImage(data: card.thumbnailPNG", tool)
+        self.assertEqual(tool.count("UIImage(data: data)"), 1)
+        self.assertLess(tool.index(".onChange(of: pickerItem)"),
+                        tool.index("UIImage(data: data)"))
         self.assertIn("model.thumbnailImage(for: card)", tool)
         self.assertIn("CardThumbnail(image:", tool)
 
