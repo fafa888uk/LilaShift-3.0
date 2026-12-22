@@ -90,7 +90,12 @@ enum AuroraStatusRoute: String, CaseIterable {
 }
 
 /// Home is a curated subset of the directory. The first eight shortcuts
-/// keep their established order; the remaining sections are grouped by task.
+/// keep their established order; the remaining sections are grouped by
+/// user scenario (58000062 regrouping: signing, device, network,
+/// beautify and cleanup lead; high-frequency features sit at the front
+/// of each group, and the eSIM wizard, splash-ad lock and cache cleaner
+/// join their scenario group near the front). Sections stay mutually
+/// disjoint — a feature pinned in Common is not repeated below it.
 /// All Tools belongs to the header, not to the feature inventory.
 enum AuroraHomeCore {
     static let signingID = "home.signing"
@@ -120,38 +125,42 @@ enum AuroraHomeCore {
                                "page.globalRefresh", "page.appGlass"]),
             Section(id: "signing",
                     title: LilaCopy.localized("签名与安装", "Signing & Install"),
-                    entryIDs: ["page.pluginInject", "page.appSourceStore", "page.signingHealth",
-                               "page.ipaAudit"]),
+                    entryIDs: ["page.appSourceStore", "page.signingHealth",
+                               "page.pluginInject", "page.ipaAudit"]),
+            Section(id: "device",
+                    title: LilaCopy.localized("设备增强", "Device Boost"),
+                    entryIDs: ["page.esimWizard", "page.dvtLocation",
+                               "page.healthCenter", "page.batteryPower"]),
+            Section(id: "network",
+                    title: LilaCopy.localized("网络与定位", "Network & Location"),
+                    entryIDs: ["extra.networkHub", "page.networkCheck",
+                               "page.egressProbe"]),
+            Section(id: "beauty",
+                    title: LilaCopy.localized("美化", "Beautify"),
+                    entryIDs: ["page.facetIconTheme", "page.facetWalletCard",
+                               "page.wallpaperStudio", "page.wallpaperCatalog",
+                               "page.liquidGlassCustom", "page.facetStatusBar",
+                               "page.facetBadges", "page.passcodeTheme",
+                               "page.dialerTheme", "page.homePreset",
+                               "page.iconThemeRepo", "page.funHomeLayout",
+                               "page.funFontInstaller", "page.launchArtwork",
+                               "page.carPlayWallpaper"]),
+            Section(id: "files",
+                    title: LilaCopy.localized("清理与工具", "Cleanup & Tools"),
+                    entryIDs: ["page.funCacheClean", "page.adLock",
+                               "page.fileBrowser", "page.funContainers",
+                               "page.funDuplicates", "page.funDataMigration",
+                               "page.funWiFiShare"]),
             Section(id: "system",
                     title: LilaCopy.localized("系统与适配", "System & Adaptation"),
                     entryIDs: ["page.systemAdjust", "page.duoAdaptation", "page.systemTweaks",
                                "page.funSpringBoard", "page.facetRespring"]),
-            Section(id: "network",
-                    title: LilaCopy.localized("网络与定位", "Network & Location"),
-                    entryIDs: ["extra.networkHub", "page.dvtLocation"]),
-            Section(id: "health",
-                    title: LilaCopy.localized("健康与充电", "Health & Charging"),
-                    entryIDs: ["page.healthCenter", "page.batteryPower"]),
             Section(id: "automation",
                     title: LilaCopy.localized("自动化与 Siri", "Automation & Siri"),
                     entryIDs: ["page.autoRestore", "page.shortcutsActions", "page.siriLLM"]),
             Section(id: "enhance",
                     title: LilaCopy.localized("应用与声音", "Apps & Sound"),
                     entryIDs: ["page.wechatLab", "page.funCallTone", "page.funRingtone"]),
-            Section(id: "beauty",
-                    title: LilaCopy.localized("桌面与个性化", "Home Screen & Personalization"),
-                    entryIDs: ["page.liquidGlassCustom", "page.facetStatusBar", "page.facetIconTheme",
-                               "page.facetBadges", "page.facetWalletCard", "page.passcodeTheme",
-                               "page.dialerTheme", "page.homePreset", "page.iconThemeRepo",
-                               "page.funHomeLayout", "page.funFontInstaller"]),
-            Section(id: "creative",
-                    title: LilaCopy.localized("壁纸与启动图", "Wallpapers & Launch Images"),
-                    entryIDs: ["page.wallpaperStudio", "page.wallpaperCatalog", "page.launchArtwork",
-                               "page.carPlayWallpaper"]),
-            Section(id: "files",
-                    title: LilaCopy.localized("文件与清理", "Files & Cleanup"),
-                    entryIDs: ["page.fileBrowser", "page.funCacheClean", "page.funContainers",
-                               "page.funDuplicates", "page.funDataMigration", "page.funWiFiShare"]),
             Section(id: "experimental",
                     title: LilaCopy.localized("实验功能", "Experimental"),
                     note: LilaCopy.localized("实验性功能，效果因机型与系统版本而异",
@@ -806,18 +815,14 @@ struct AuroraHomeView: View {
         case .row, .rowCard:
             let row = HStack(spacing: LilaSpacing.medium) {
                 LilaFeatureGlyph(symbol: entry.systemImage, size: 32)
-                VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
-                    Text(entry.displayName)
-                        .font(LilaTypography.body.weight(.medium))
-                        .foregroundStyle(LilaColors.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(homeSubtitle(entry))
-                        .font(.footnote)
-                        .foregroundStyle(LilaColors.muted)
-                        .lineLimit(textSize.isAccessibilitySize ? nil : 2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                // Icon + name only (58000062): the one-line feature
+                // description moved to the tutorial; VoiceOver still
+                // receives it through the compact card's hint.
+                Text(entry.displayName)
+                    .font(LilaTypography.body.weight(.medium))
+                    .foregroundStyle(LilaColors.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 coreChevron
             }
             .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget, alignment: .leading)
