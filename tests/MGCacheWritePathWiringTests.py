@@ -94,6 +94,18 @@ class MGCacheWritePathWiringTests(unittest.TestCase):
         self.assertIn("Write verification and recovery failed. Keep the backup",
                       verify)
 
+    def test_fresh_readback_uses_one_mutable_readback_variable(self):
+        # Regression pin (CI run 51117269049): `let readback: Data`
+        # assigned in both the do and the catch block is a definite-
+        # initialization error — the do assignment may already have
+        # happened when matches() throws. The read-back must use a
+        # single mutable variable initialized once.
+        document = read(DOCUMENT)
+        verify = body(document, "func verifyFreshReadback", 2200)
+        self.assertIn("var readback = Data()", verify)
+        self.assertNotIn("let readback", verify)
+        self.assertEqual(document.count("let readback: Data"), 0)
+
     def test_write_gates_consult_the_shared_lease(self):
         manager = read(MANAGER)
         self.assertIn("inspectMobileGestaltAccess().canWrite || DeviceAccessProvider.liveAccessAvailable",
