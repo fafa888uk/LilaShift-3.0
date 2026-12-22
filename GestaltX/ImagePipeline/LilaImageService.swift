@@ -210,8 +210,11 @@ struct LilaCachedRemoteImage: View {
             }
         }
         .task(id: url) {
-            image = LilaImageLoader.shared.cachedImage(for: url, maxSide: maxSide)
-                ?? await LilaImageLoader.shared.image(for: url, maxSide: maxSide)
+            if let cached = LilaImageLoader.shared.cachedImage(for: url, maxSide: maxSide) {
+                image = cached
+            } else {
+                image = await LilaImageLoader.shared.image(for: url, maxSide: maxSide)
+            }
         }
     }
 }
