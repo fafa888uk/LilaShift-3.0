@@ -557,7 +557,9 @@ struct SigningHealthView: View {
         return HomeTokenStatus.verdict(
             unsandboxed: Hotd0g.isUnsandboxed,
             savedCount: Hotd0g.savedTokenStrings.count,
-            activeCount: Hotd0g.activeTokenPaths.count)
+            activeCount: Hotd0g.activeTokenPaths.count,
+            libraryCovered: Hotd0g.hasTokenCoverage(
+                for: "/private/var/mobile/Library"))
     }
 
     private var verdictText: String {
@@ -568,6 +570,9 @@ struct SigningHealthView: View {
         case .usable:
             return LilaCopy.localized("签名状态正常，令牌可用，全部功能可正常使用。",
                                       "Signing is healthy: the token works and every feature is available.")
+        case .partial(let coveredCount):
+            return LilaCopy.localized("令牌已导入（覆盖 \(coveredCount) 个路径），但缺 /private/var/mobile/Library 路径：需要 Library 的功能暂时用不了，回令牌助手补生成 Library 令牌再导入。",
+                                      "Token imported (\(coveredCount) path(s) covered), but /private/var/mobile/Library is not covered: features that need Library stay unavailable until a Library token is minted in the helper and imported.")
         case .notImported:
             return LilaCopy.localized("令牌还没导入，需要令牌的功能暂时用不了，先导入令牌再用。",
                                       "No token imported yet: features that need one stay unavailable until you import it.")
@@ -583,7 +588,7 @@ struct SigningHealthView: View {
     private var verdictSymbol: String {
         switch verdict {
         case .notNeeded, .usable: return "checkmark.shield.fill"
-        case .notImported, .stale: return "exclamationmark.shield"
+        case .partial, .notImported, .stale: return "exclamationmark.shield"
         case .unchecked: return "shield"
         }
     }
@@ -591,7 +596,7 @@ struct SigningHealthView: View {
     private var verdictColor: Color {
         switch verdict {
         case .notNeeded, .usable: return LilaColors.success
-        case .notImported, .stale: return LilaColors.warning
+        case .partial, .notImported, .stale: return LilaColors.warning
         case .unchecked: return LilaColors.muted
         }
     }
@@ -632,7 +637,9 @@ struct SigningHealthView: View {
         switch HomeTokenStatus.verdict(
             unsandboxed: Hotd0g.isUnsandboxed,
             savedCount: Hotd0g.savedTokenStrings.count,
-            activeCount: Hotd0g.activeTokenPaths.count) {
+            activeCount: Hotd0g.activeTokenPaths.count,
+            libraryCovered: Hotd0g.hasTokenCoverage(
+                for: "/private/var/mobile/Library")) {
         case .notNeeded:
             return LilaCopy.localized(
                 "当前安装无需令牌，系统通道直接可用。",
@@ -641,6 +648,10 @@ struct SigningHealthView: View {
             return LilaCopy.localized(
                 "令牌已导入可用（覆盖 \(Hotd0g.activeTokenPaths.count) 个路径）。复制新令牌回紫序会自动识别导入。",
                 "Token imported and usable (\(Hotd0g.activeTokenPaths.count) path(s) covered). Copying a new token back to LilaShift auto-imports it.")
+        case .partial(let coveredCount):
+            return LilaCopy.localized(
+                "令牌已导入（覆盖 \(coveredCount) 个路径），但缺 /private/var/mobile/Library 路径：回令牌助手补生成 Library 令牌，再复制回来导入。",
+                "Token imported (\(coveredCount) path(s) covered), but /private/var/mobile/Library is not covered: mint a Library token in the helper and copy it back to import.")
         case .notImported:
             return LilaCopy.localized(
                 "尚未导入令牌。随机包名证书需在 hotd0g 助手生成令牌，复制后回紫序自动识别，或点下方导入。",

@@ -27,6 +27,31 @@ final class HomeTokenCertStatusTests: XCTestCase {
             .usable)
     }
 
+    func testTokenVerdictActiveWithLibraryCoverageIsUsable() {
+        XCTAssertEqual(
+            HomeTokenStatus.verdict(unsandboxed: false, savedCount: 2,
+                                    activeCount: 2, libraryCovered: true),
+            .usable)
+    }
+
+    func testTokenVerdictActiveWithoutLibraryCoverageIsPartial() {
+        // The 60000001 device case: Application + Media tokens
+        // consumed fine, but no /private/var/mobile/Library root.
+        // The old any-path verdict said .usable and 签名体检
+        // declared every feature available while the Facet probe
+        // kept failing on exactly that missing root.
+        XCTAssertEqual(
+            HomeTokenStatus.verdict(unsandboxed: false, savedCount: 2,
+                                    activeCount: 2, libraryCovered: false),
+            .partial(coveredCount: 2))
+    }
+
+    func testTokenVerdictPartialIsNeitherHealthyNorBroken() {
+        let status = HomeTokenStatus.partial(coveredCount: 2)
+        XCTAssertNil(status.isHealthy)
+        XCTAssertTrue(status.label.contains("Library"))
+    }
+
     func testTokenVerdictNothingSavedIsNotImported() {
         XCTAssertEqual(
             HomeTokenStatus.verdict(unsandboxed: false, savedCount: 0,

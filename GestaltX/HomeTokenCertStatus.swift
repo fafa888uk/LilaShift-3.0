@@ -29,8 +29,17 @@ enum HomeTokenStatus: Equatable {
     /// No sandbox restriction (TrollStore-style install): no
     /// token is needed at all.
     case notNeeded
-    /// Saved token(s) consumed successfully this process.
+    /// Saved token(s) consumed successfully this process, and
+    /// the /private/var/mobile/Library root — the one the Facet
+    /// probe and most token-backed features actually need — is
+    /// covered.
     case usable
+    /// Token(s) are live, but /private/var/mobile/Library is not
+    /// among the covered roots: the helper minted a partial set
+    /// (Application/Media only), so Library-backed features stay
+    /// unavailable even though a token exists. Not "usable", not
+    /// broken — an intermediate state with its own remedy.
+    case partial(coveredCount: Int)
     /// No token has ever been imported.
     case notImported
     /// A token is saved but the kernel rejects it now (stale
@@ -41,10 +50,23 @@ enum HomeTokenStatus: Equatable {
 
     /// Pure verdict from observed facts, kept separate from the
     /// reader so it is unit-testable without a device.
+    ///
+    /// `libraryCovered` defaults to true so callers that cannot
+    /// observe root coverage (the capability annotation) keep
+    /// their previous semantics; the home card and 签名体检 pass
+    /// the real `Hotd0g.hasTokenCoverage` result, because a
+    /// token set without Library made the old any-path verdict
+    /// declare "全部功能可正常使用" while every Facet tool was
+    /// in fact gated off.
     static func verdict(unsandboxed: Bool, savedCount: Int,
-                        activeCount: Int) -> HomeTokenStatus {
+                        activeCount: Int,
+                        libraryCovered: Bool = true) -> HomeTokenStatus {
         if unsandboxed { return .notNeeded }
-        if activeCount > 0 { return .usable }
+        if activeCount > 0 {
+            return libraryCovered
+                ? .usable
+                : .partial(coveredCount: activeCount)
+        }
         if savedCount == 0 { return .notImported }
         return .stale
     }
@@ -55,6 +77,9 @@ enum HomeTokenStatus: Equatable {
             return LilaCopy.localized("无需令牌", "No token needed")
         case .usable:
             return LilaCopy.localized("已导入可用", "Imported, usable")
+        case .partial(let coveredCount):
+            return LilaCopy.localized("已导入，覆盖 \(coveredCount) 个路径，缺 Library",
+                                      "Imported, covers \(coveredCount) path(s), missing Library")
         case .notImported:
             return LilaCopy.localized("未导入", "Not imported")
         case .stale:
@@ -68,7 +93,7 @@ enum HomeTokenStatus: Equatable {
         switch self {
         case .notNeeded, .usable: return true
         case .notImported, .stale: return false
-        case .unchecked: return nil
+        case .partial, .unchecked: return nil
         }
     }
 }
@@ -266,7 +291,9 @@ final class HomeTokenCertStatusModel: ObservableObject {
         let token = HomeTokenStatus.verdict(
             unsandboxed: Hotd0g.isUnsandboxed,
             savedCount: Hotd0g.savedTokenStrings.count,
-            activeCount: Hotd0g.activeTokenPaths.count)
+            activeCount: Hotd0g.activeTokenPaths.count,
+            libraryCovered: Hotd0g.hasTokenCoverage(
+                for: "/private/var/mobile/Library"))
 
         var entitlements: [String: Any]?
         if let executable = Bundle.main.executableURL,
