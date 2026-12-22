@@ -433,18 +433,34 @@ struct SystemTweaksView: View {
 
 /// 签名体检 (2026-12-20; idea cross-checked against SigCheck,
 /// MIT, in hjbbn146/vellum — Vellum itself is not fully open
-/// source and no closed module is copied): does the signing
-/// identity match this Bundle ID, is it wildcard, and are the
-/// Siri / mobile-container entitlements present, with plain
-/// failure reasons instead of a bare pass/fail.
+/// source and no closed module is copied): one overall verdict,
+/// then only the readings that change what the user can do —
+/// bundle ID, signing identity, the Siri entitlement and the
+/// signing expiry. (58000062: the wildcard, container-entitlement
+/// and signing-summary rows were removed; for a random-bundle
+/// certificate plus token they reported the normal state as
+/// failures.)
 struct SigningHealthView: View {
     @State private var rows: [(String, String, Bool?)] = []
     @State private var showTokenImport = false
+    @State private var verdict: HomeTokenStatus = .unchecked
+    @State private var expiryText: String?
+    @State private var expiryResolved = false
+    @State private var expiryChecked = false
     @ObservedObject private var facetModule = FacetModuleModel.shared
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: LilaSpacing.large) {
+                // Overall verdict first (58000062 cleanup): one
+                // line that says whether signing works and what it
+                // affects, before any per-item detail.
+                LilaGlassCard {
+                    Label(verdictText, systemImage: verdictSymbol)
+                        .font(LilaTypography.cardTitle)
+                        .foregroundStyle(verdictColor)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 // Token state + import live here too (2026-12-21
                 // group feedback: import was only reachable from
                 // the liquid-glass page). Same sheet the Facet
@@ -452,7 +468,7 @@ struct SigningHealthView: View {
                 // section via the persisted-token defaults change.
                 LilaGlassCard {
                     VStack(alignment: .leading, spacing: LilaSpacing.medium) {
-                        Label(LilaCopy.localized("沙盒令牌 (blobswap)", "Sandbox Token (blobswap)"),
+                        Label(LilaCopy.localized("沙盒令牌", "Sandbox Token"),
                               systemImage: "key.horizontal")
                             .font(LilaTypography.cardTitle)
                         Text(tokenStatusText)
@@ -469,28 +485,28 @@ struct SigningHealthView: View {
                 LilaGlassCard {
                     VStack(alignment: .leading, spacing: LilaSpacing.medium) {
                         ForEach(rows, id: \.0) { row in
-                            HStack(alignment: .top, spacing: LilaSpacing.medium) {
-                                Image(systemName: row.2 == nil ? "questionmark.circle"
-                                      : (row.2! ? "checkmark.circle.fill" : "xmark.circle.fill"))
-                                    .foregroundStyle(row.2 == nil ? LilaColors.muted
-                                                     : (row.2! ? LilaColors.success : LilaColors.error))
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(row.0).font(LilaTypography.body.bold())
-                                    Text(row.1)
-                                        .font(.subheadline)
-                                        .foregroundStyle(LilaColors.muted)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                                Spacer(minLength: 0)
-                            }
+                            checkRow(title: row.0, detail: row.1, state: row.2)
+                        }
+                        if expiryChecked {
+                            checkRow(title: LilaCopy.localized("签名到期", "Signing expiry"),
+                                     detail: expiryText ?? LilaCopy.localized("未读取到", "Not read"),
+                                     state: expiryResolved ? true : nil)
                         }
                     }
                 }
-                Text(LilaCopy.localized(
-                    "失败原因对照：Bundle ID 不一致多为随机包名证书未改包名；缺 Siri 权限时 blobswap 令牌助手无法生成；缺容器权限时跨容器写入会被拒。容器自检文案统一区分未安装、找不到容器、取权失败、写入被拒、回读不一致。",
-                    "Reading failures: a Bundle ID mismatch usually means a random-bundle certificate was not renamed; missing Siri entitlement blocks the blobswap helper; missing container entitlement rejects cross-container writes."))
-                    .font(.subheadline)
-                    .foregroundStyle(LilaColors.muted)
+                // A Bundle ID mismatch is only worth one plain
+                // sentence when it actually costs the user
+                // something — here, the expiry read (58000062).
+                // Otherwise it is the normal state of a
+                // random-bundle certificate and stays unmentioned.
+                if expiryChecked, !expiryResolved, Hotd0g.bundleMismatch() {
+                    Text(LilaCopy.localized(
+                        "证书包名与紫序包名不一致，这个包的到期时间读不到；不影响令牌和其他功能使用。",
+                        "The certificate's bundle ID differs from LilaShift's, so this package's expiry cannot be read. Tokens and other features are unaffected."))
+                        .font(.subheadline)
+                        .foregroundStyle(LilaColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .padding(LilaSpacing.large)
             .lilaContentWidth()
@@ -498,13 +514,111 @@ struct SigningHealthView: View {
         .background(LilaAuroraBackground())
         .navigationTitle(LilaCopy.localized("签名体检", "Signing Health Check"))
         .navigationBarTitleDisplayMode(.inline)
-        .task { rows = Self.check() }
+        .task {
+            rows = Self.check()
+            verdict = Self.currentVerdict()
+            await loadExpiry()
+        }
         .sheet(isPresented: $showTokenImport, onDismiss: {
             rows = Self.check()
+            verdict = Self.currentVerdict()
         }) {
             FacetTokenImportView()
                 .environmentObject(facetModule)
         }
+    }
+
+    private func checkRow(title: String, detail: String, state: Bool?) -> some View {
+        HStack(alignment: .top, spacing: LilaSpacing.medium) {
+            Image(systemName: state == nil ? "questionmark.circle"
+                  : (state! ? "checkmark.circle.fill" : "xmark.circle.fill"))
+                .foregroundStyle(state == nil ? LilaColors.muted
+                                 : (state! ? LilaColors.success : LilaColors.error))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(LilaTypography.body.bold())
+                Text(detail)
+                    .font(.subheadline)
+                    .foregroundStyle(LilaColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    /// Same consume-then-judge sequence as `tokenStatusText`:
+    /// saved tokens are consumed before the verdict so a stale
+    /// token reports 已失效 instead of 已导入.
+    private static func currentVerdict() -> HomeTokenStatus {
+        if !Hotd0g.isUnsandboxed, Hotd0g.activeTokenPaths.isEmpty,
+           !Hotd0g.savedTokenStrings.isEmpty {
+            Hotd0g.consumeSavedTokens()
+        }
+        return HomeTokenStatus.verdict(
+            unsandboxed: Hotd0g.isUnsandboxed,
+            savedCount: Hotd0g.savedTokenStrings.count,
+            activeCount: Hotd0g.activeTokenPaths.count)
+    }
+
+    private var verdictText: String {
+        switch verdict {
+        case .notNeeded:
+            return LilaCopy.localized("签名状态正常，无需令牌，全部功能可直接使用。",
+                                      "Signing is healthy: no token needed, every feature works directly.")
+        case .usable:
+            return LilaCopy.localized("签名状态正常，令牌可用，全部功能可正常使用。",
+                                      "Signing is healthy: the token works and every feature is available.")
+        case .notImported:
+            return LilaCopy.localized("令牌还没导入，需要令牌的功能暂时用不了，先导入令牌再用。",
+                                      "No token imported yet: features that need one stay unavailable until you import it.")
+        case .stale:
+            return LilaCopy.localized("令牌已失效，需要令牌的功能暂时用不了，重新生成并导入新令牌即可恢复。",
+                                      "The token has expired: features that need one stay unavailable until a fresh token is imported.")
+        case .unchecked:
+            return LilaCopy.localized("签名状态还没有检查完成。",
+                                      "Signing status has not been checked yet.")
+        }
+    }
+
+    private var verdictSymbol: String {
+        switch verdict {
+        case .notNeeded, .usable: return "checkmark.shield.fill"
+        case .notImported, .stale: return "exclamationmark.shield"
+        case .unchecked: return "questionmark.circle"
+        }
+    }
+
+    private var verdictColor: Color {
+        switch verdict {
+        case .notNeeded, .usable: return LilaColors.success
+        case .notImported, .stale: return LilaColors.warning
+        case .unchecked: return LilaColors.muted
+        }
+    }
+
+    /// Same fallback chain as the Home version card: installed
+    /// package receipt first, then saved certificate/profile
+    /// material, labelled so saved material never impersonates
+    /// the package expiry.
+    private func loadExpiry() async {
+        defer { expiryChecked = true }
+        guard let overview = try? await SigningWorker().overview(),
+              let resolved = HomeExpirySource.resolve(
+                installed: overview.installed?.expiry,
+                savedCertificate: overview.certificateExpiry,
+                savedProfile: overview.earliestProfileExpiry)
+        else { return }
+        let remaining = signingRemainingText(expiry: resolved.date)
+            + LilaCopy.localized(" · 至 ", " · through ")
+            + resolved.date.formatted(date: .abbreviated, time: .omitted)
+        switch resolved.source {
+        case .installedPackage:
+            expiryText = remaining
+        case .savedCertificate:
+            expiryText = LilaCopy.localized("已保存证书 ", "Saved certificate ") + remaining
+        case .savedProfile:
+            expiryText = LilaCopy.localized("已保存描述文件 ", "Saved profile ") + remaining
+        }
+        expiryResolved = true
     }
 
     /// Real token state: consume saved tokens before judging, so
@@ -549,50 +663,30 @@ struct SigningHealthView: View {
         }
         let appID = entitlements?["application-identifier"] as? String
         let team = entitlements?["com.apple.developer.team-identifier"] as? String
-        let signedBundle = appID.flatMap { value -> String? in
-            guard let dot = value.firstIndex(of: ".") else { return nil }
-            return String(value[value.index(after: dot)...])
-        }
-        let wildcard = signedBundle?.contains("*") ?? false
-        let matches = signedBundle.map { $0 == bundleID || wildcard }
         let siri = entitlements?["com.apple.developer.siri"] as? Bool
-        let mcm = entitlements?.keys.contains {
-            $0.contains("mobile-container") || $0.contains("MobileContainer")
-        }
         func zh(_ chinese: String, _ english: String) -> String {
             LilaCopy.localized(chinese, english)
         }
+        // Only rows that change what the user can do (58000062
+        // cleanup): the wildcard / container-entitlement /
+        // signing-summary rows were deleted — for a random-bundle
+        // certificate plus token they report the normal state as
+        // failures. A bundle mismatch surfaces once, in plain
+        // words, only when it actually blocks the expiry read
+        // (see the note under the card in `body`).
         return [
             (zh("当前 Bundle ID", "Current Bundle ID"), bundleID, true),
             (zh("签名身份", "Signing identity"),
              appID ?? zh("未读取到签名 application-identifier（未签名或解析失败）",
                          "No application-identifier read (unsigned or parse failure)"),
              appID == nil ? nil : true),
-            (zh("Bundle ID 是否一致", "Bundle ID match"),
-             matches == nil ? zh("无法判断", "Unknown")
-                 : (matches! ? zh("一致", "Matches")
-                    : zh("不一致：签名属于 \(signedBundle ?? "—")，请按证书绑定包名重新签名",
-                         "Mismatch: signed for \(signedBundle ?? "—"); re-sign with the certificate's bundle ID")),
-             matches),
-            (zh("是否通配证书", "Wildcard certificate"),
-             entitlements == nil ? zh("无法判断", "Unknown")
-                 : (wildcard ? zh("通配，可直接使用 Facet", "Wildcard; Facet works directly")
-                    : zh("非通配，随机包名需 blobswap 令牌", "Not wildcard; random bundle IDs need a blobswap token")),
-             entitlements == nil ? nil : wildcard),
             (zh("Siri 权限", "Siri entitlement"),
              siri == nil ? zh("未读取到", "Not read")
                  : (siri! ? zh("已包含 com.apple.developer.siri", "com.apple.developer.siri present")
-                    : zh("缺失：令牌助手无法生成 blobswap 令牌", "Missing: the helper cannot mint a blobswap token")),
+                    : zh("缺失：令牌助手无法生成令牌", "Missing: the helper cannot mint a token")),
              siri),
-            (zh("容器权限 (MCM)", "Container entitlement (MCM)"),
-             mcm == nil ? zh("未读取到", "Not read")
-                 : (mcm! ? zh("已包含容器相关权限", "Container entitlement present")
-                    : zh("未发现容器权限，跨容器写入可能被拒", "No container entitlement found; cross-container writes may be rejected")),
-             mcm),
             (zh("团队标识", "Team identifier"), team ?? zh("未读取到", "Not read"),
              team == nil ? nil : true),
-            (zh("通道签名摘要", "Channel signing summary"),
-             Hotd0g.signingSummary(), !Hotd0g.bundleMismatch()),
         ]
     }
 }
