@@ -4,6 +4,21 @@
 // 再弹一次。离线或拉取失败不弹窗不报错。
 import SwiftUI
 
+/// UI-test isolation for live-feed prompts. Every other first-run
+/// gate in the app already accepts a launch-argument suppression
+/// (acceptedWelcome, sharedImportNotice, the Network Hub lock);
+/// the OTA announcement and update prompts were the exception —
+/// they present sheets over the root as soon as the live feed
+/// answers, so an XCUITest launch against the production feed is
+/// blocked by a sheet it cannot dismiss ("Root is hidden or
+/// blocked"). The UI tests pass `-LilaShift.UITesting YES`;
+/// real launches never set it, so user behaviour is unchanged.
+enum LilaUITesting {
+    static var isActive: Bool {
+        UserDefaults.standard.bool(forKey: "LilaShift.UITesting")
+    }
+}
+
 /// 公告弹窗修饰器，挂在根视图上，与更新提示弹窗同级。
 /// 公告独立拉取（不依赖更新检查成败）；有未读且未弹过
 /// 的公告时弹窗，一次一条，关掉后下一条接着弹。
@@ -37,6 +52,7 @@ struct OTAAnnouncementPopup: ViewModifier {
     }
 
     private func presentIfNeeded() {
+        guard !LilaUITesting.isActive else { return }
         guard presented == nil else { return }
         // 更新提示优先：新版本弹窗未被稍后时先让它弹，
         // 公告等下一次回前台再弹，不丢（未读状态保留）。

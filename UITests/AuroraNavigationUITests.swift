@@ -13,6 +13,7 @@ final class AuroraNavigationUITests: XCTestCase {
         app.launchArguments += ["-GestaltX.acceptedWelcome.v1", "YES",
                                 "-GestaltX.sharedImportNotice.v1", "YES",
                                 "-LilaShift.NetworkHub.LockEnabled", "NO",
+                                "-LilaShift.UITesting", "YES",
                                 "-LilaShift.aurora.themeMode.v1", "system",
                                 "-AppleLanguages", "(zh-Hans)"]
         if grid { app.launchArguments += ["-LilaShift.aurora.home.grid.v1", "YES"] }

@@ -147,6 +147,7 @@ struct OTAUpdatePrompt: ViewModifier {
     }
 
     private func presentIfNeeded() {
+        guard !LilaUITesting.isActive else { return }
         guard !center.isChecking, !closingForShare, shareURL == nil, pendingShareURL == nil else { return }
         guard let item = manifest else {
             presented = nil
