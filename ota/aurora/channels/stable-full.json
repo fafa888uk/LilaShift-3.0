@@ -1,23 +1,27 @@
 {
   "schemaVersion": 2,
   "version": "5.8.0",
-  "buildNumber": 58000050,
+  "buildNumber": 58000059,
   "channel": "stable",
-  "releaseDate": "2026-12-21T15:49:50Z",
+  "releaseDate": "2026-12-22T00:46:02Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "signature": "d4UQsLcj2GqhDTwBgjm3RrbzF6Za1oPp28nzdZ+B7Zh16abEjbe8Tw33xjqSrIqAVZ0mr5pG0h2KTQuIPRk2CA==",
+  "signature": "l3ULGiVSYRt3h5tTXMo7jEmqEVxC7zBmdZrXYMyQK9yNH4kuT2aOajJnERU/ajmaZcBFlZBxSyEqc8lgTLVsAw==",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
-      "5.8.0 正式版回退（Build 58000050）",
-      "58000054 问题较多已撤下，正式推荐回退 58000050",
-      "已装 58000054 的用户建议下载本版重新签名安装"
+      "5.8.0 正式版（Build 58000059）",
+      "首页置顶：设备卡第一、版本/令牌证书卡第二；令牌助手下载切换为紫序令牌助手 1.0.3",
+      "节点导入全格式：Clash/Shadowrocket/Surge/Loon/Quantumult X/sing-box 等自动识别",
+      "自定义图标恢复二修、钱包卡面闪退修复、CarPlay 壁纸编解码、系统调整假开关清除",
+      "本版未经真机验收，安装前请知悉；上一正式版 58000050 保留可回滚"
     ],
     "en": [
-      "5.8.0 stable rollback (Build 58000050)",
-      "Build 58000054 withdrawn due to issues; 58000050 is the recommended stable",
-      "Users on 58000054 should download this build and re-sign to install"
+      "5.8.0 stable (Build 58000059)",
+      "Home pinned cards; token helper download switched to LilaShift Token Helper 1.0.3",
+      "Node import supports Clash/Shadowrocket/Surge/Loon/Quantumult X/sing-box formats",
+      "Icon restore fix, wallet card crash fix, CarPlay wallpaper codec, fake system toggles removed",
+      "Not yet device-verified; build 58000050 remains available for rollback"
     ]
   },
   "rolloutPercentage": 100,
@@ -25,9 +29,9 @@
   "resourceManifestURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
   "bundleIdentifier": "com.fafa.lilashift.aurora",
   "status": "published",
-  "sequence": 12,
+  "sequence": 13,
   "variant": "full",
-  "fileSize": 31995977,
-  "sha256": "fb7a41152c771ee36f74fd4a48809756066141149f8f4429c56c7f25e81da4d9",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.8.0/LilaShift_Full_5.8.0_58000050_unsigned.ipa"
+  "fileSize": 33684937,
+  "sha256": "df39890ed09451d038150103e6fd168fa9ad5e10a03a44f0b600fdb33cd1f343",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.8.0/LilaShift_Full_5.8.0_58000059_unsigned.ipa"
 }
