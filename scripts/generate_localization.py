@@ -2894,6 +2894,10 @@ Storage Analysis	存储分析
 The crash log directory could not be opened.	崩溃日志目录打不开。
 The system data container is never cleaned.	系统数据容器从不清理。
 tmp files cannot be recovered after cleaning. The app rebuilds its cache as needed.	清理后 tmp 文件不可恢复。应用会按需重建缓存。
+Media & Health Slots	影像与健康槽位
+Built into this device	本机自带
+Already on from the factory — no change needed.	已原生开启，无需修改
+This slot could not be resolved on this device, so the switch is unavailable.	本机未能解析此功能槽位，开关不可用
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

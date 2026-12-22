@@ -1246,6 +1246,10 @@ struct ToolGroupView: View {
                     }
                 }
 
+                if group == .chargingButtons {
+                    mediaHealthSlotCard
+                }
+
                 if group.showsExperimentalNote {
                     Text(L("Experimental settings. Back up before applying."))
                         .font(.footnote).foregroundStyle(.secondary)
@@ -1286,6 +1290,30 @@ struct ToolGroupView: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var slotProductType: String {
+        model.snapshot?.document.extra[GestaltKeys.productType] as? String ?? ""
+    }
+
+    /// Media/health CacheData slot features (58000062): three-state
+    /// rows — native (locked, badge only), supported (a normal
+    /// switch), slot unresolvable (disabled, with the reason). The
+    /// card is hidden entirely when no feature passes its hardware
+    /// gate. Detection is the real slot read plus the first-record
+    /// factory baseline (`SlotBaseline`); nothing here judges from
+    /// the model name alone.
+    @ViewBuilder
+    private var mediaHealthSlotCard: some View {
+        let features = MediaHealthSlotFeature.visible(productType: slotProductType)
+        if model.hasDocument, !features.isEmpty {
+            sectionCard(title: L("Media & Health Slots")) {
+                ForEach(Array(features.enumerated()), id: \.element.id) { index, feature in
+                    MediaHealthSlotRow(feature: feature, productType: slotProductType)
+                    if index != features.count - 1 { Divider() }
+                }
+            }
         }
     }
 
@@ -1504,6 +1532,93 @@ private struct PresetRow: View {
         case "internalSettings": "gearshape.fill"
         default: "gearshape"
         }
+    }
+}
+
+/// One media/health CacheData slot feature (58000062): its slot
+/// key, the capability it mirrors, and its verified hardware gate
+/// where one exists.
+private struct MediaHealthSlotFeature: Identifiable {
+    let slotKey: String
+    let capabilityID: String
+    var id: String { slotKey }
+    var capability: Capability? { Capability.all.first { $0.id == capabilityID } }
+
+    static let all: [MediaHealthSlotFeature] = [
+        .init(slotKey: DeviceCacheOptions.audioMixKey, capabilityID: "audioMix"),
+        .init(slotKey: DeviceCacheOptions.spatialFaceTimeAudioKey, capabilityID: "spatialFaceTimeAudio"),
+        .init(slotKey: DeviceCacheOptions.spatialAudioRecordingKey, capabilityID: "spatialAudioRecording"),
+        .init(slotKey: DeviceCacheOptions.responsiveShutterKey, capabilityID: "responsiveShutter"),
+        .init(slotKey: DeviceCacheOptions.hypertensionNotificationsKey, capabilityID: "hypertensionNotifications"),
+    ]
+
+    /// Hardware gate: spatial audio recording is verified only
+    /// for the four-microphone models in
+    /// `FeatureEligibilityEvaluator.spatialAudioScope`; the other
+    /// four carry no model gate — their gate is whether the slot
+    /// itself resolves on this device.
+    func passesHardwareGate(productType: String) -> Bool {
+        guard capabilityID == "spatialAudioRecording" else { return true }
+        guard case .verifiedModels(let models) = FeatureEligibilityEvaluator.spatialAudioScope
+        else { return true }
+        return models.contains(productType)
+    }
+
+    static func visible(productType: String) -> [MediaHealthSlotFeature] {
+        all.filter { $0.passesHardwareGate(productType: productType) }
+    }
+}
+
+/// Three-state row for one media/health slot feature:
+/// ① factory-on (slot valid, current on, baseline on) — no
+/// switch at all, just the 本机自带 badge and one line; the row
+/// offers no action, so a native feature cannot be mistaken for
+/// a LilaShift change or switched off here;
+/// ② supported but off (or on by staging) — a normal switch;
+/// turning it off stages the factory baseline value, not 0;
+/// ③ slot unresolvable or bytes invalid — the switch stays
+/// visible but disabled, with the reason on the row.
+private struct MediaHealthSlotRow: View {
+    let feature: MediaHealthSlotFeature
+    let productType: String
+    @EnvironmentObject private var model: GestaltManager
+
+    var body: some View {
+        let document = model.preview
+        let current = document.flatMap { DeviceCacheOptions.featureSlotValue(feature.slotKey, in: $0) }
+        let native = document.map {
+            SlotBaseline.isNativeEnabled(key: feature.slotKey, in: $0, productType: productType)
+        } ?? false
+        HStack(alignment: .top, spacing: GlassTokens.rowSpacing) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(L(feature.capability?.title ?? feature.capabilityID))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                Text(L(feature.capability?.detail ?? ""))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if native {
+                    Text(L("Already on from the factory — no change needed."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else if current == nil {
+                    Text(L("This slot could not be resolved on this device, so the switch is unavailable."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 4)
+            if native {
+                GlassStatusBadge(text: L("Built into this device"), tint: .green)
+            } else {
+                Toggle(L(feature.capability?.title ?? feature.capabilityID), isOn: Binding(
+                    get: { current ?? false },
+                    set: { model.stageFeatureSlot(key: feature.slotKey, value: $0) }))
+                    .labelsHidden()
+                    .disabled(current == nil)
+            }
+        }
+        .padding(.vertical, 6)
     }
 }
 
