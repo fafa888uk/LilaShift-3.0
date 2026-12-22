@@ -487,8 +487,6 @@ private struct PresetEntryRow: View {
                     onToggleExpanded()
                 }
                 .font(.caption)
-                // Tutorial "?" beside the row: bottom sheet only.
-                LilaTutorialButton(featureID: entry.featureID, title: entry.chineseName)
             }
 
             if isExpanded {

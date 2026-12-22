@@ -265,10 +265,7 @@ struct AuroraHomeView: View {
                         gridEnabled: gridEnabled, shortcuts: shortcutIDs,
                         favoriteIDs: snapshotInputs?.favoriteIDs ?? LilaUsageStore.decode(favoritesRaw),
                         recentIDs: snapshotInputs?.recentIDs ?? LilaUsageStore.decode(recentRaw))
-                    // Home cards carry no tutorial "?" (58000063
-                    // user request): tutorials live under
-                    // 我的 → 使用教程, so the device card is a
-                    // plain navigation link again.
+                    // The device card is a plain navigation link.
                     NavigationLink(value: AuroraCatalogRoute(featureID: "page.deviceDiagnostics")) {
                         deviceOverviewCard
                     }
@@ -675,8 +672,7 @@ struct AuroraHomeView: View {
                 LilaGlassCard {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(Array(favorites.enumerated()), id: \.element.id) { index, feature in
-                            AuroraFeatureLink(feature: feature, pressKind: .row,
-                                              tutorialPlacement: .hidden) {
+                            AuroraFeatureLink(feature: feature, pressKind: .row) {
                                 HStack(spacing: LilaSpacing.medium) {
                                     LilaFeatureGlyph(symbol: feature.systemImage)
                                     Text(feature.displayName)
@@ -790,8 +786,7 @@ struct AuroraHomeView: View {
 
     @ViewBuilder
     private func coreCard(_ entry: LilaFeature, style: CoreCardStyle) -> some View {
-        AuroraFeatureLink(feature: entry, pressKind: style == .row ? .row : .card,
-                          tutorialPlacement: .hidden) {
+        AuroraFeatureLink(feature: entry, pressKind: style == .row ? .row : .card) {
             coreCardContent(entry, style: style)
         }
         .accessibilityIdentifier("aurora-home-core.\(entry.id)")
@@ -818,8 +813,8 @@ struct AuroraHomeView: View {
         case .row, .rowCard:
             let row = HStack(spacing: LilaSpacing.medium) {
                 LilaFeatureGlyph(symbol: entry.systemImage, size: 32)
-                // Icon + name only (58000062): the one-line feature
-                // description moved to the tutorial; VoiceOver still
+                // Icon + name only: the one-line feature summary
+                // is not rendered on the row; VoiceOver still
                 // receives it through the compact card's hint.
                 Text(entry.displayName)
                     .font(LilaTypography.body.weight(.medium))
@@ -870,7 +865,7 @@ struct AuroraHomeView: View {
                                      count: LilaLayout.gridColumns(horizontalSizeClass, accessibility: textSize.isAccessibilitySize)),
                       spacing: LilaSpacing.medium) {
                 ForEach(Array(quickActionFeatures.enumerated()), id: \.element.id) { index, feature in
-                    AuroraFeatureLink(feature: feature, tutorialPlacement: .hidden) {
+                    AuroraFeatureLink(feature: feature) {
                         LilaFeatureCard(feature: feature, compact: true)
                     }
                     .accessibilityIdentifier("aurora-quick-action.\(feature.id)")
@@ -931,8 +926,7 @@ struct AuroraHomeView: View {
                         }
                     }
                     if let feature = LilaFeatureRegistry.feature(id: "page.modifiedValues") {
-                        AuroraFeatureLink(feature: feature, pressKind: .row,
-                                          tutorialPlacement: .hidden) {
+                        AuroraFeatureLink(feature: feature, pressKind: .row) {
                             Label(AL("View All Modified Values"), systemImage: "list.bullet")
                                 .font(LilaTypography.body)
                                 .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget,
@@ -1065,8 +1059,7 @@ struct AuroraHomeView: View {
     @ViewBuilder
     private func statusRow(_ route: AuroraStatusRoute, label: String, status: LilaFeatureStatus, detail: String?) -> some View {
         if let feature = LilaFeatureRegistry.feature(id: route.rawValue) {
-            AuroraFeatureLink(feature: feature, pressKind: .row,
-                              tutorialPlacement: .hidden) {
+            AuroraFeatureLink(feature: feature, pressKind: .row) {
                 let stacked = textSize.isAccessibilitySize || textSize >= .xxxLarge
                 let layout = stacked
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: LilaSpacing.xSmall))
@@ -1106,7 +1099,7 @@ struct AuroraHomeView: View {
                 ScrollView(.horizontal) {
                     LazyHStack(spacing: LilaSpacing.medium) {
                         ForEach(Array(recentFeatures.enumerated()), id: \.element.id) { index, feature in
-                            AuroraFeatureLink(feature: feature, tutorialPlacement: .hidden) {
+                            AuroraFeatureLink(feature: feature) {
                                 LilaFeatureCard(feature: feature, compact: true)
                                     .frame(width: textSize.isAccessibilitySize ? 264 : (horizontalSizeClass == .regular ? 220 : 174))
                             }
@@ -1135,7 +1128,7 @@ struct AuroraHomeView: View {
                                          count: LilaLayout.rowColumns(horizontalSizeClass, accessibility: textSize.isAccessibilitySize)),
                           spacing: LilaSpacing.medium) {
                     ForEach(Array(searchMatches.enumerated()), id: \.element.id) { index, feature in
-                        AuroraFeatureLink(feature: feature, tutorialPlacement: .hidden) {
+                        AuroraFeatureLink(feature: feature) {
                             LilaFeatureCard(feature: feature)
                         }
                         .accessibilityIdentifier("aurora-home-search.\(feature.id)")

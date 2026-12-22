@@ -786,10 +786,9 @@ struct LilaFeatureCard: View {
                         .font(LilaTypography.cardTitle)
                         .foregroundStyle(LilaColors.ink)
                         .fixedSize(horizontal: false, vertical: true)
-                    // Icon + name only (58000063): the one-line
-                    // summary no longer renders on Home cards; it
-                    // survives as the VoiceOver hint below and in
-                    // the tutorial under 我的 → 使用教程.
+                    // Icon + name only: the one-line summary no
+                    // longer renders on Home cards; it survives as
+                    // the VoiceOver hint below.
                     if !compact { FeatureResultLabel(feature: feature) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

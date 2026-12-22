@@ -182,8 +182,7 @@ struct AppSourceView: View {
         } header: {
             Text(LilaCopy.localized("添加源", "Add Source"))
         } footer: {
-            // Limitation notice only (58000062): the format /
-            // how-to introduction moved to the tutorial.
+            // Limitation notice only.
             Text(LilaCopy.localized(
                 "源里的应用由源作者提供，紫序只负责下载、校验、签名和安装，不保证应用本身安全；ESign 源锁定条目需先在源方解锁才有下载链接。",
                 "Apps come from the source author; LilaShift downloads, verifies, signs and installs, and does not vouch for the apps themselves. Locked ESign entries need unlocking with the source first."))

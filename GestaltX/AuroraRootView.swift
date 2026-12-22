@@ -274,28 +274,14 @@ extension EnvironmentValues {
 // MARK: - Feature detail
 
 /// A feature link that opens the feature page directly (no detail step in
-/// between), with the tutorial "?" button inside its trailing edge:
-/// overlaid in the top-trailing corner of cards, beside rows inside
-/// their panel. Long-press offers favorites and the detail page.
+/// between). Long-press offers favorites and the detail page.
 struct AuroraFeatureLink<Content: View>: View {
-    /// Where the tutorial "?" goes. `.automatic` follows
-    /// `pressKind`; `.hidden` is for compact chrome (toolbar and
-    /// empty-state buttons) where a corner "?" would cover the
-    /// label, and for every Home card/row (58000063: tutorials
-    /// live under 我的 → 使用教程) — the same feature keeps
-    /// its "?" on its tools/catalog rows.
-    enum TutorialPlacement {
-        case automatic
-        case hidden
-    }
-
     let feature: LilaFeature
     /// Press feedback for the label: cards settle, rows inside
     /// a panel wash. Applied here, inside the link, because an
     /// outer `.buttonStyle` cannot reach the button this view
     /// builds.
     var pressKind: LilaPressKind = .card
-    var tutorialPlacement: TutorialPlacement = .automatic
     @ViewBuilder var label: () -> Content
 
     @Environment(\.usesAuroraCatalogRoutes) private var usesAuroraRoutes
@@ -307,34 +293,7 @@ struct AuroraFeatureLink<Content: View>: View {
         LilaFeatureRegistry.canonicalIDs(LilaUsageStore.decode(favoritesRaw)).contains(feature.id)
     }
 
-    var body: some View {
-        // The tutorial "?" is never inside the link itself:
-        // tapping the card/row still opens the feature directly,
-        // and tapping "?" only opens the tutorial bottom sheet.
-        // Cards overlay it in their own top-trailing corner (card
-        // content reserves that corner, so nothing sits under it)
-        // instead of floating outside the card in the grid gap;
-        // rows keep it beside the row, inside the panel.
-        if tutorialPlacement == .hidden {
-            link
-        } else if pressKind == .row {
-            HStack(spacing: LilaSpacing.xSmall) {
-                link
-                tutorialButton
-            }
-        } else {
-            ZStack(alignment: .topTrailing) {
-                link
-                tutorialButton
-                    .padding(.top, LilaSpacing.xSmall)
-                    .padding(.trailing, LilaSpacing.xSmall)
-            }
-        }
-    }
-
-    private var tutorialButton: some View {
-        LilaTutorialButton(featureID: feature.tutorialID, title: feature.displayName)
-    }
+    var body: some View { link }
 
     private var link: some View {
         Group {
@@ -527,15 +486,6 @@ struct AuroraProfileView: View {
             }
 
             Section {
-                // Tutorials live here (58000062): one catalog for
-                // every feature, grouped like Home. First row of
-                // the first section so it is easy to find.
-                NavigationLink {
-                    LilaTutorialCatalogView()
-                } label: {
-                    Label(LilaCopy.localized("使用教程", "Tutorials"), systemImage: "book")
-                }
-                .accessibilityIdentifier("aurora-profile-tutorials")
                 catalogRow("page.deviceDiagnostics", title: LilaCopy.localized("设备详情", "Device Details"))
                 catalogRow("extra.otaUpdateCenter")
                 if let signingDestination {
