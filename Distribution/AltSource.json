@@ -30,6 +30,7 @@
         "entitlements": [
           "com.apple.developer.networking.networkextension",
           "com.apple.security.application-groups",
+          "com.apple.security.exception.mach-lookup.global-name",
           "com.apple.developer.healthkit",
           "com.apple.developer.healthkit.background-delivery"
         ],
