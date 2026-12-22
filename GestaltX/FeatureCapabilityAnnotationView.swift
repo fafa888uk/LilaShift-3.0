@@ -22,12 +22,14 @@
 //    never upgrades an unknown into a claim.
 import SwiftUI
 
-extension FeatureCapabilitySignals {
-    /// Process-cached entitlement facts of the running build.
-    /// `HomeTokenCertSnapshot.classify` is pure; the read itself
-    /// mirrors `HomeTokenCertStatus.read` minus the token-consume
-    /// step (observing must not mutate token state).
-    private static let ownEntitlements: HomeTokenCertSnapshot = {
+/// Process-cached entitlement facts of the running build.
+/// `HomeTokenCertSnapshot.classify` is pure; the read itself
+/// mirrors `HomeTokenCertStatus.read` minus the token-consume
+/// step (observing must not mutate token state). Held in a
+/// file-scope namespace because extensions cannot store
+/// properties.
+private enum FeatureCapabilityEntitlementCache {
+    static let snapshot: HomeTokenCertSnapshot = {
         var entitlements: [String: Any]?
         if let executable = Bundle.main.executableURL,
            let data = try? Data(contentsOf: executable) {
@@ -39,6 +41,9 @@ extension FeatureCapabilitySignals {
             bundleID: Bundle.main.bundleIdentifier ?? "",
             expiry: nil)
     }()
+}
+
+extension FeatureCapabilitySignals {
 
     /// Builds the signals from the live readers. `report` is the
     /// shared diagnostics cache's device report (nil before the
@@ -55,7 +60,7 @@ extension FeatureCapabilitySignals {
             signals.osVersion = report.profile.osVersion.value
         }
         signals.liveAccessAvailable = liveAccessAvailable
-        let own = ownEntitlements
+        let own = FeatureCapabilityEntitlementCache.snapshot
         signals.packetTunnelEntitlement = own.packetTunnel
         signals.siriEntitlement = own.siri
         signals.healthKitEntitlement = own.healthKit
