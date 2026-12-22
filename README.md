@@ -1,148 +1,69 @@
-<p align="center"><img src="GestaltX/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="LilaShift" width="96"></p>
+<p align="center"><a href="https://fafa888.uk/"><img src="docs/images/lilashift.webp" width="80" alt="LilaShift"></a></p>
 
-# LilaShift · 紫序
+<h1 align="center">紫序 LilaShift</h1>
 
-[English](README.md) · [简体中文](README_ZH-CN.md) · [日本語](README_JA.md)
+<p align="center"><strong>iPhone 和 iPad 上的开源工具箱</strong></p>
 
-**LilaShift is an open-source, all-in-one toolkit for iPhone and iPad, bringing together device capability exploration, system personalization, developer tools, network diagnostics, IPA security auditing, creative wallpapers, and configuration backup & restore. Free and open source, with a modern Liquid Glass interface and local, privacy-first diagnostics.**
+<p align="center">
+  <a href="https://fafa888.uk/downloads/"><strong>下载 IPA</strong></a> · <a href="https://fafa888.uk/help/">安装指南</a> · <a href="https://fafa888.uk/compatibility/">兼容性</a> · <a href="https://github.com/fafa888uk/LilaShift-3.0/releases/latest">发布记录</a>
+</p>
 
-| Channel | Version | Download |
-| --- | --- | --- |
-| Latest release | **5.3.0** · `53000001` | [Download IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.3.0/LilaShift_5.3.0.ipa) · [Release notes](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.3.0) |
-| Network Hub development | **5.2.0 beta** · `52000001` | [Prerelease builds](https://github.com/fafa888uk/LilaShift-3.0/releases) |
+<p align="center"><a href="README_ZH-CN.md">中文入门</a> / <a href="README_EN.md">English</a> / <a href="README_JA.md">日本語</a></p>
 
-**7 groups · 45 tool pages · 46 feature presets · 91 catalog entries in total.** All four release CI workflows passed; 1,183 tests passed, zero failures or skips. On 2026-12-01, the user confirmed real-device installation, eSIM activation, Apple Intelligence availability, restoration of tested configuration and DVT pairing. Scrolling stutter was previously reported; broader device compatibility, actual map movement and reconnection remain unverified.
+用自己的照片做壁纸、换应用启动图，安装 IPA 前先检查签名。连上 Wi-Fi 却打不开网页时，网络中心会按连接阶段列出耗时，方便排查。
 
-[Full feature and usage guide (Chinese)](docs/GUIDE_5_1_2_ZH-CN.md) · [Telegram updates](https://t.me/LilaShiftUpdates)
+<p align="center">
+  <img src="docs/images/home.webp" width="26%" alt="首页：设备、存储与连接状态">　<img src="docs/images/network.webp" width="26%" alt="网络中心：当前网络与连接">　<img src="docs/images/backup.webp" width="26%" alt="我的：配置备份与恢复">
+</p>
+<p align="center"><sub>iPhone Air · 5.8.0 (58000047) / <a href="https://fafa888.uk/experience/">看真机录屏</a></sub></p>
 
-[Compatibility](docs/COMPATIBILITY_ZH-CN.md) · [User guide](docs/USER_GUIDE_ZH-CN.md) · [Backup and restore](docs/BACKUP_RESTORE_ZH-CN.md) · [Report an issue](https://github.com/fafa888uk/LilaShift-3.0/issues/new/choose) · [GPLv3](LICENSE)
+## 第一次安装
 
-**5.5.0 distribution:** one Aurora Pro app with the existing LilaShift app identity. Check a published prerelease before downloading; the historical Aurora standalone package is not a 5.5.0 build. See the [upgrade and migration notes](docs/AURORA_55_UNIFIED_RELEASE.md).
+紫序以**未签名 IPA** 发布。先看 [下载页](https://fafa888.uk/downloads/) 上的版本和构建号，再根据自己的签名条件选包。每次更新不一定同时发布两个包。
 
-Based on GestaltX. The repository name `LilaShift-3.0` is retained and is not the app version.
+- **Free**：适合用个人 Apple 账户签名。保留分享扩展，不含内置 VPN 隧道。
+- **Full**：包含 VPN 隧道，签名需要支持 `packet-tunnel`。主应用和网络扩展的权限都要匹配。
 
-[![Version](https://img.shields.io/badge/version-5.5.0-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml) [![Stars](https://img.shields.io/github/stars/fafa888uk/LilaShift-3.0)](https://github.com/fafa888uk/LilaShift-3.0/stargazers) [![Downloads](https://img.shields.io/github/downloads/fafa888uk/LilaShift-3.0/total)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![License](https://img.shields.io/github/license/fafa888uk/LilaShift-3.0)](LICENSE)
+**5.8 系列**支持在 iOS 或 iPadOS 26.0 及以上版本安装。核心预设主要适用于 27.0–27.2.1；27.3 正式版不支持 MobileGestalt 核心配置的新写入。仅更换证书不会改变这一限制。
 
----
+下载后先用发布页的 `SHA256SUMS` 核对原包，再自行签名。真机验证进度见 [发布说明](https://github.com/fafa888uk/LilaShift-3.0/releases/latest)。[安装与排错](README_ZH-CN.md)
 
-## Explore LilaShift
+## 常用功能
 
-| Group | Catalog items | Highlights |
-| --- | ---: | --- |
-| Smart enhancements | 14 | Apple Intelligence, eSIM capability, device fingerprint |
-| Location & device | 3 | DVT developer testing, pairing guidance, device identification |
-| System management | 22 | Capability inspection, presets, modification history |
-| Personalization | 27 | Wallpaper creation, cutout, appearance, theme previews |
-| Diagnostics & monitoring | 19 | Network probes, QUIC/TLS, local reports, app resource metrics |
-| Data & security | 6 | IPA static audit, backups, file and plist workspace |
-| About & help | 7 separate help entries | Compatibility, licensing, support links; in-app tutorial and FAQ are not implemented |
+| 想做什么 | 打开哪里 |
+| :-- | :-- |
+| 把一张照片做成壁纸，给常用 App 换个开场画面 | [壁纸工坊](https://fafa888.uk/features/53/) · [应用启动图](https://fafa888.uk/features/51/) · [主屏幕图标](https://fafa888.uk/features/107/) |
+| 看看手里的 IPA 包含哪些扩展，检查紫序的签名何时到期 | [IPA 检查](https://fafa888.uk/features/85/) · [签名体检](https://fafa888.uk/features/122/) |
+| 检查 DNS、IPv6 和连接耗时 | [网络环境](https://fafa888.uk/features/75/) · [端点检查](https://fafa888.uk/features/78/) |
+| 核对机型、存储空间与系统构建号 | [设备诊断](https://fafa888.uk/features/73/) |
+| 整理桌面前保留原布局，按记录恢复配置 | [布局备份](https://fafa888.uk/features/98/) · [配置备份](https://fafa888.uk/features/86/) · [恢复](https://fafa888.uk/features/87/) |
 
-## Screenshots
+[完整手册](https://fafa888.uk/guide/) · [官网](https://fafa888.uk/) · [更新频道](https://t.me/LilaShiftUpdates) · [反馈问题](COMMUNITY.md)
 
-<p align="center"><img src="GestaltX/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="LilaShift app icon" width="96"></p>
+> 修改系统配置前，请先用 iCloud 或电脑备份整机。紫序的配置备份只覆盖部分项目。功能是否可用还取决于设备硬件、系统、账户和运营商。
 
-There are currently **no publicly releasable, privacy-reviewed runtime screenshots** in this repository: no unreviewed real-device captures are published, and no mock-ups are presented as real app screens. The full audit of image assets that actually exist in the repository (paths, origin, privacy review, homepage suitability) is in the [screenshot asset audit (Chinese)](docs/SCREENSHOTS_ZH-CN.md). Any screenshots added later will state their source (real device / simulator / test snapshot) and pass a privacy check (no serial numbers, UDID, IMEI, Apple ID, pairing files or network keys).
+## 源码与贡献
 
-## Core features and dedicated guides
+[![main 源码版本](https://img.shields.io/badge/version-5.5.0-7954C8?label=main)](GestaltX.xcodeproj/project.pbxproj) · [更新记录](CHANGELOG_ZH-CN.md) · [参与开发](CONTRIBUTING.md) · [安全反馈](SECURITY.md)
 
-- **Smart enhancements** — Apple Intelligence, Siri AI, eSIM capability and the device capability fingerprint. A capability flag is not the same as a working feature; see the [91-entry manual (Chinese)](docs/FEATURES_ZH-CN.md).
-- **DVT developer tools** — device pairing, connection status and the map test surface. Pairing is user-confirmed on a real device; actual map movement and reconnection have no separate verification record — [DVT guide (Chinese)](docs/DVT_ZH-CN.md).
-- **IPA security audit** — static analysis of IPA structure, signing, entitlements and dynamic libraries; audited apps are never installed or executed — [IPA audit guide (Chinese)](docs/IPA_AUDIT_ZH-CN.md).
-- **Network diagnostics** — public IP, ping, traceroute, QUIC/TLS checks and report export — [network guide (Chinese)](docs/NETWORK_ZH-CN.md).
-- **Creative wallpaper studio** — parallax, cutout, particles and day/night wallpapers, mainly exporting static PNGs plus in-app animated previews; Wallet card and passcode-keypad designs are preview/export only — [wallpaper guide (Chinese)](docs/WALLPAPER_ZH-CN.md).
-- **Diagnostics & monitoring** — device overview, health score and live resource charts (this app's own process only, not whole-system monitoring) — [diagnostics guide (Chinese)](docs/DIAGNOSTICS_ZH-CN.md).
-- **Backup & restore** — dual-vault backups, SHA-256 verification, modification timeline and precise restore; a configuration backup is not a substitute for an iCloud or computer full-device backup — [backup and restore](docs/BACKUP_RESTORE_ZH-CN.md).
-- **OTA Update Center** (5.3.0) — in-app software update checks with Stable/Beta/Nightly channels, Ed25519-signed manifests, resumable downloads with SHA-256 verification, a remote resource center (rules, databases, tutorials and presets updated without a new IPA), announcements and feature flags — [OTA guide](docs/OTA.md) · [admin guide](docs/OTA-ADMIN.md) · [release guide](docs/OTA-RELEASE.md) · [OTA FAQ](docs/OTA-FAQ.md).
+`LilaShift-3.0` 是仓库名。上面的徽章对应 `main` 的工程版本，和 [正式发布的 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/latest) 可能不同。复现问题时请附上实际使用的版本和构建号；自行编译时请注明提交号。
 
-## Installation and quick start
+- **应用**：[SwiftUI 界面与工具](GestaltX/) · [共享模块](Shared/) · [分享扩展](ShareExtension/)
+- **网络**：[Network Hub](NetworkHubCore/) · [隧道扩展](NetworkHubPacketTunnel/) · [依赖与来源](docs/NETWORK_HUB_DEPENDENCIES.md)
+- **检查**：[构建](.github/workflows/build.yml) · [测试](.github/workflows/run-swift-tests.yml) · [许可检查](scripts/check-licenses.py)
 
-1. [Download the IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.3.0/LilaShift_5.3.0.ipa) and check its [SHA-256](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.3.0/LilaShift_5.3.0.ipa.sha256).
-2. Minimum installation target iOS/iPadOS 26.0, arm64. The IPA is ad-hoc signed, not App Store distributed; use valid provisioning and signing or a compatible container. On-device MobileGestalt access depends on the specific iOS 27.x build.
-3. Open the app, inspect compatibility and device status. Back up your device before configuration changes. Use read-only tools independently; do not apply unsupported settings.
-4. Read the [91-entry manual (Chinese)](docs/FEATURES_ZH-CN.md), [installation guide](docs/INSTALL_ZH-CN.md), [FAQ](docs/FAQ_ZH-CN.md), and [troubleshooting](docs/TROUBLESHOOTING_ZH-CN.md).
+<details>
+<summary>来源、修改记录与完整致谢</summary>
 
-## Real-device testing and compatibility
+紫序基于 [huamidev / GestaltX](https://github.com/huami1314/GestaltX) v1.0.7 (`dfd4a7e`) + PR #126 (`c60519c`)，增强版由 `@steam8871` 维护。
 
-Minimum iOS/iPadOS 26.0, arm64. On 2026-12-01 the user confirmed, on the tested device and configuration only (not an all-model compatibility certification): real-device installation, eSIM activation, Apple Intelligence actually working, DVT pairing, and restoration of the tested configuration. See [Compatibility](docs/COMPATIBILITY_ZH-CN.md) and the verification table below.
+早期版本在上游基础上增加了地区预设、写入前检查和备份，参考了 Erosion-CN 的实现思路。后续版本加入设备概览、兼容性判断、配置历史、诊断、壁纸创作和网络中心。仓库包含修改后的源码。
 
-## FAQ (summary)
-
-- **A flag is on but the feature does not appear?** A capability flag is not a working feature; hardware, OS version and Apple service eligibility also decide — see the [FAQ](docs/FAQ_ZH-CN.md).
-- **Installation fails or the certificate expired?** Verify the SHA-256 and your signing/provisioning first — see the [installation guide](docs/INSTALL_ZH-CN.md) and [troubleshooting](docs/TROUBLESHOOTING_ZH-CN.md).
-- **How do I restore the original configuration?** Use the in-app backup restore and each feature's own restore entry — see [Backup and restore](docs/BACKUP_RESTORE_ZH-CN.md).
-- **Where do updates appear?** [GitHub Releases](https://github.com/fafa888uk/LilaShift-3.0/releases/latest) and the [official Telegram channel](https://t.me/LilaShiftUpdates).
-
-## Release 5.1.2
-
-GitHub Latest · Build 51000003 · 10,365,119 bytes · [Release](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2). Four CI jobs passed for the original release source; user-confirmed hardware results are limited to tested devices. Scrolling stutter remains a known issue. **Known issue: the IPA security audit page renders blank on a real device in 5.1.2** (root cause located — it is the only List-rooted diagnostics page embedded in a ScrollView host; a later hotfix will address it). It is not fixed until a later version verifies it. DVT map movement and reconnect have not been separately confirmed. Wallet and passcode designs are preview/export only; creative wallpapers export static images; resource charts monitor this app, not the entire system.
-
-SHA-256: `d73a0e53b60db79c3a50d1b347df9df86dbaaded4b6d45bd39b367ccaf285c1f`
-
-[Complete validation record](docs/RELEASE_5_1_2.md) · [Changelog](CHANGELOG.md) · [Telegram](https://t.me/LilaShiftUpdates)
-
-## What is verified, and what is not
-
-| Area | Verification status |
-|---|---|
-| Source builds in CI (`Build LilaShift IPA`) | ✅ **Passed** — [Build #600](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/46650165658) |
-| Swift unit tests (`Run Swift Tests`) | ✅ **Passed** — [Tests #616](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/46650165683) · 1,183 / 0 / 0 |
-| License / attribution check (`Check Licenses`) | ✅ **Passed** — [Licenses #397](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/46650165654) |
-| Code style (`SwiftLint`) | ✅ **Passed** — [SwiftLint #335](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/46650165408) · 4 non-blocking warnings |
-| Real-device app use | ✅ **Passed (user-reported)** — tested device/configuration only. |
-| DVT pairing | User-reported success; actual map movement and reconnection pending. |
-| Scrolling | User-reported stutter; performance optimization pending. |
-| IPA security audit page (5.1.2, real device) | ❌ **Known issue** — renders blank on a real device; root cause located, hotfix pending. Not claimed as fixed. |
-| eSIM activation after unlocking | ✅ **Passed (user-reported)** — tested device/configuration only. |
-| Apple Intelligence actually appearing / working | ✅ **Passed (user-reported)** — tested device/configuration only. |
-| Restore returning a device to its exact prior state | ✅ **Passed (user-reported)** — tested device/configuration only. |
-
-Changing a MobileGestalt flag is **not** the same as the feature working: a flag can read as "on" while the hardware, OS version, or Apple services still say no. Nothing in this README claims every device can unlock everything.
-
-
-## Build it yourself
-
-- **Build LilaShift IPA** (`.github/workflows/build.yml`) builds the selected source on the configured branch, pull-request, tag, release and manual triggers. It uses the standard `xcode-27` runner and uploads the IPA, SHA-256 file and build manifest in `LilaShift-<version>-<run_id>-<run_attempt>`. Ordinary builds have read-only repository permissions and do not create or overwrite release assets.
-- **Run Swift Tests** (`.github/workflows/run-swift-tests.yml`) runs the XCTest suite on an iOS simulator using `xcode-27`. Snapshot artifacts are retained for seven days.
-- **SwiftLint** (`.github/workflows/swiftlint.yml`) uses `xcode-27` and verifies the checksum of the pinned 0.65.1 tool. Existing lint rules remain enabled.
-- **Check Licenses** (`.github/workflows/check-licenses.yml`) runs `scripts/check-licenses.py` on the standard `ubuntu-latest` runner.
-- **Prepare Draft Release** (`.github/workflows/prepare-release.yml`, manual dispatch only) builds the selected branch and creates a **draft** release targeted at the actual checked-out source commit. It rejects an existing version tag or release and does not publish automatically.
-
-The configured runners are [standard GitHub-hosted runners, free for public repositories](https://docs.github.com/en/actions/how-tos/write-workflows/choose-where-workflows-run/choose-the-runner-for-a-job). No paid runner fallback is configured. Build manifests identify the compiled source and toolchain; they do not certify real-device behavior.
-
-## Language support
-
-GestaltX follows your iOS language settings, with English as the default and fallback. Persian includes right-to-left layout support.
-
-| Language | Locale |
-|---|---|
-| English | `en` |
-| 简体中文 — Simplified Chinese | `zh-Hans` |
-| 繁體中文（台灣）— Traditional Chinese (Taiwan) | `zh-Hant-TW` |
-| 繁體中文（香港）— Traditional Chinese (Hong Kong) | `zh-Hant-HK` |
-| Tiếng Việt — Vietnamese | `vi` |
-| Русский — Russian | `ru` |
-| فارسی — Persian | `fa` |
-| 한국어 — Korean | `ko` |
-| Español — Spanish | `es` |
-| 日本語 — Japanese | `ja` |
-
-## Open source and license
-
-This project is distributed under the **GNU General Public License v3.0** — see [LICENSE](LICENSE) (byte-identical to upstream v1.0.7).
-
-- Upstream project: [huamidev/GestaltX](https://github.com/huami1314/GestaltX) (original `v1.0.7`, commit `dfd4a7e`, plus PR #126, commit `c60519c`)
-- Enhanced version maintainer: `@steam8871`
-- Modifications in this build: the China Unlock preset (10 items; 3 on native Apple Intelligence models) and its safety checks, the light-lavender Liquid Glass redesign, one-line purpose descriptions, the author badge and progress cards, the in-app source-repository link, the open-source compliance section, the Erosion-CN-inspired hardening (write path, dynamic layout resolution, diff preview, dual-vault backup, region mode, AI checkup), the LilaShift rebrand, and the cat app icon.
-- LilaShift 3.0 additions: the lightweight dashboard, the 58-item feature catalog, the unified compatibility model, the history/restore view, diagnostic caching, and the open-source contributor center (About page) with the per-project source record in `docs/OPEN_SOURCE_REFERENCES.md`. Also: Face ID recovery (restore only the four hardware-identity fields from a verified same-device backup, upstream GestaltX #128/#146, extended to iPhone 16/17/Air), clear-and-rebuild MobileGestalt cache (Erosion-CN mechanism, reimplemented; backup taken first), and a one-click AI baseline fix in the one-tap flow (Personal Translator slot #266 = 1, Audio Intelligence slot #178 = 0, absent AI keys filled).
-- The complete corresponding source is in this repository (full source, no patch step).
-
-## Credits
-
-- **huamidev** — GestaltX
+- **huamidev** —— GestaltX
 - [forcequitOS / Taj C — worse_query](https://github.com/forcequitOS/worse_query)
 - [neonmodder123](https://github.com/neonmodder123)
 - [skadz108](https://github.com/skadz108)
-- [rooootdev — NeoSpring](https://github.com/rooootdev/neospring) (no license stated; respring use suspended and removed 2026-11-14 — see `docs/OPEN_SOURCE_REFERENCES.md`)
+- [rooootdev — NeoSpring](https://github.com/rooootdev/neospring)（未声明许可证；respring 功能已于 2026-11-14 暂停使用并移除——详见 `docs/OPEN_SOURCE_REFERENCES.md`）
 - [Nouvborne — Ketamine](https://github.com/Nouvborne/Ketamine)
 - [huamidev — LCSign](https://sign.lc)
 - [Kianuni — Erosion-CN](https://github.com/Kianuni/Erosion-CN)
@@ -151,24 +72,24 @@ This project is distributed under the **GNU General Public License v3.0** — se
 - [Thomas Zoechling — ZIPFoundation](https://github.com/weichsel/ZIPFoundation)
 - [GitHub Inc. — Primer Octicons](https://github.com/primer/octicons)
 - [PoomSmart — MGKeys](https://github.com/PoomSmart/MGKeys)
-- [leminlimez — Nugget](https://github.com/leminlimez/Nugget) (AGPL-3.0, reference only — no code ported)
-- [rooootdev — mond](https://github.com/rooootdev/mond) (AGPL-3.0, reference only — no code ported)
+- [leminlimez — Nugget](https://github.com/leminlimez/Nugget)（AGPL-3.0，仅作参考，未移植代码）
+- [rooootdev — mond](https://github.com/rooootdev/mond)（AGPL-3.0，仅作参考，未移植代码）
 - [frs0n — GestaltEdit](https://github.com/frs0n/GestaltEdit)
-- [Point-Free — SnapshotTesting](https://github.com/pointfreeco/swift-snapshot-testing) (test tool, not shipped in the app)
-- [Realm — SwiftLint](https://github.com/realm/SwiftLint) (build tool, not shipped in the app)
+- [Point-Free — SnapshotTesting](https://github.com/pointfreeco/swift-snapshot-testing)（测试工具，未打包进 App）
+- [Realm — SwiftLint](https://github.com/realm/SwiftLint)（构建工具，未打包进 App）
 
-Full per-project record (license, evidence, relationship, files, IPA inclusion): [docs/OPEN_SOURCE_REFERENCES.md](docs/OPEN_SOURCE_REFERENCES.md). Per-feature origin map: [docs/FEATURE_ORIGIN_MATRIX.md](docs/FEATURE_ORIGIN_MATRIX.md).
+完整的逐项目记录（许可证、证据、关系、涉及文件、是否打包进 IPA）：[docs/OPEN_SOURCE_REFERENCES.md](docs/OPEN_SOURCE_REFERENCES.md)。逐功能来源对照表：[docs/FEATURE_ORIGIN_MATRIX.md](docs/FEATURE_ORIGIN_MATRIX.md)。
 
-## Reporting issues
+[Third-party notices](THIRD_PARTY_NOTICES.md) · [Network Hub source](docs/CORRESPONDING-SOURCE.md) · [W4 notices](W4NOTICES.md)
 
-Report bugs, documentation errors or compatibility problems via [GitHub Issues](https://github.com/fafa888uk/LilaShift-3.0/issues/new/choose), including the version (5.3.0 / build 53000001), device model and OS version. Never post serial numbers, UDIDs, Apple IDs or pairing files in a public issue. Release updates: [official Telegram channel](https://t.me/LilaShiftUpdates).
+</details>
 
-## Disclaimer
+## 免责声明
 
-This is an unofficial modified build, not affiliated with Apple or endorsed by the upstream author. For security research and educational purposes only. Use only on devices you own or are authorized to manage.
+本项目为非官方修改版本，与 Apple 无关，也未获得上游作者背书。仅用于安全研究与学习目的。请仅在你拥有或已获得授权管理的设备上使用。
 
-Back up your data before making changes. Modifying MobileGestalt may cause system instability or require a device restore. Capability flags do not guarantee features. You are responsible for the changes you apply and the resulting risks.
+修改前请备份你的数据。修改 MobileGestalt 可能导致系统不稳定，或需要恢复设备。能力标志位不保证功能一定可用。你需要对自己应用的更改及由此产生的风险负责。
 
 ## License
 
-[GNU GPL v3](LICENSE) · Copyright © 2026 huamidev. China Unlock enhancements maintained by `@steam8871`.
+[GNU GPL v3](LICENSE) · Copyright © 2026 huamidev。国行解锁增强功能由 `@steam8871` 维护。

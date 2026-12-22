@@ -1,50 +1,25 @@
-# Community
+# 紫序 · 反馈与交流
 
-LilaShift (紫序) is the China Unlock enhanced version of GestaltX, maintained
-by `@steam8871`, based on upstream [huamidev/GestaltX](https://github.com/huamidev/GestaltX)
-v1.0.7. This page explains where to get news, where to ask, and how to report
-problems — and where *not* to.
+[下载与版本](https://fafa888.uk/downloads/)　·　[常见问题](https://fafa888.uk/help/)　·　[官方社群](https://fafa888.uk/community/)　·　[Telegram 公告](https://t.me/LilaShiftUpdates)
 
-## Official announcement channel (Telegram)
+遇到安装或兼容性问题时，可以在 [社群](https://fafa888.uk/community/) 里附上以下信息。**Telegram 频道用于接收公告**，不接收讨论。
 
-- **LilaShift 紫序 · 更新公告** — https://t.me/LilaShiftUpdates
-- This is the official **announcement channel**: release notes, beta notices,
-  device compatibility and known issues.
-- It is a **channel, not a discussion group**. There is no official discussion
-  group, and no other `t.me` link is official. Do not trust download links
-  from anywhere else.
-- Source, downloads and feedback live on GitHub, not in Telegram.
+- **版本**：紫序版本、构建号、Full 或 Free。自行构建的版本请注明提交号。
+- **设备**：机型、系统版本、安装方式。
+- **过程**：从哪个页面进入、点了什么、预期看到什么、实际发生了什么。
+- **附件**：必要时附一张打码的截图或几行日志。请先遮住个人信息。
 
-## Feedback and bug reports (GitHub Issues)
+不要公开序列号、UDID、IMEI、ECID、Apple 账户、密码、验证码、订阅链接、证书、配对文件或完整日志。涉及安全问题时请按 [安全报告流程](SECURITY.md) 私下联系维护者，不要在群里公开细节。
 
-- **Issues:** https://github.com/fafa888uk/LilaShift-3.0/issues
-- Use the issue templates:
-  - **Bug report** — what happened, what you expected, steps to reproduce,
-    LilaShift version (e.g. 3.0.0-rc.1, build 30000002), iOS version, device
-    model, install method (LiveContainer / AltStore / SideStore / Sideloadly /
-    developer certificate / built from source). Attach a *redacted* log excerpt
-    if it helps.
-  - **Feature request** — what you want, why, and what device / system it
-    applies to. Requests that need hardware the device does not have (e.g.
-    adding an eSIM chip by software) will be closed as not possible.
-- Before opening an issue, check the docs first:
-  [INSTALL_ZH-CN.md](docs/INSTALL_ZH-CN.md),
-  [USER_GUIDE_ZH-CN.md](docs/USER_GUIDE_ZH-CN.md),
-  [COMPATIBILITY_ZH-CN.md](docs/COMPATIBILITY_ZH-CN.md),
-  [BACKUP_RESTORE_ZH-CN.md](docs/BACKUP_RESTORE_ZH-CN.md),
-  [TROUBLESHOOTING_ZH-CN.md](docs/TROUBLESHOOTING_ZH-CN.md),
-  [FAQ_ZH-CN.md](docs/FAQ_ZH-CN.md).
-  Most "eSIM menu disappeared" and "AI menu missing" reports are already
-  answered there.
-- Be honest about what you observed. "It works on my device" is useful only
-  with the device model, iOS version and install method attached.
-- Maintainers may close issues that ask for shady certificates, ask for
-  someone else's Apple ID password, or request changes to devices the reporter
-  does not own.
+## Community and updates
+
+LilaShift is maintained by `@steam8871` and based on [huamidev / GestaltX](https://github.com/huami1314/GestaltX). Use the [community page](https://fafa888.uk/community/) for questions, [Telegram](https://t.me/LilaShiftUpdates) for announcements and [GitHub Releases](https://github.com/fafa888uk/LilaShift-3.0/releases) for published builds.
+
+For bug reports, include the version and build number, package type, device model, OS, installation method, steps to reproduce and expected versus actual results. For a feature request, describe what you want to do and which devices it affects.
 
 ## Privacy reminder — read before you post
 
-**Never post in an issue, in Telegram, or anywhere public:**
+**Never post in Telegram or anywhere public:**
 
 - serial numbers, UDID, IMEI, ECID;
 - Apple ID, passwords, verification codes, account keys;
