@@ -155,12 +155,34 @@ final class CardStore {
             guard fm.fileExists(atPath: dir, isDirectory: &isDir),
                   isDir.boolValue else { continue }
             let meta = readPassJSON(dir)
-            let art = readFirstArt(dir)
-            // Downsampled thumbnail only: full-size decode of
-            // every card on entry stacked memory peaks and the
-            // page died before first paint on card-heavy wallets.
-            let thumb = art.flatMap { Skins.thumbnail(fromArtData: $0) }
-            let hash = art.map { Self.digest($0) } ?? "-"
+            // Per-card fault tolerance (port of fix-all 440a8fd):
+            // one card's art failing may only cost that card its
+            // thumbnail — never the whole scan. Opening the page
+            // runs this path, so a crash here is "dies on tap".
+            // Art size is checked BEFORE reading; oversized art is
+            // skipped, never loaded whole for a list thumbnail.
+            var thumb: Data?
+            var hash = "-"
+            autoreleasepool {
+                guard let candidate = firstArtCandidate(in: dir) else {
+                    FacetLog.shared.append("[wallet] scan \(id): no art file")
+                    return
+                }
+                let kind = (candidate.name as NSString).pathExtension.lowercased()
+                guard candidate.byteCount <= Self.maxArtBytes else {
+                    FacetLog.shared.append("[wallet] scan \(id): skip oversized art \(candidate.name) bytes=\(candidate.byteCount) type=\(kind)")
+                    return
+                }
+                guard let art = fm.contents(atPath: candidate.path), !art.isEmpty else {
+                    FacetLog.shared.append("[wallet] scan \(id): art unreadable \(candidate.name) bytes=\(candidate.byteCount) type=\(kind)")
+                    return
+                }
+                hash = Self.digest(art)
+                let pixels = Skins.pixelSize(ofArt: art)
+                let pixelText = pixels.map { "\(Int($0.width))x\(Int($0.height))" } ?? "unknown"
+                thumb = Skins.thumbnailPNG(fromArt: art)
+                FacetLog.shared.append("[wallet] scan \(id): art \(candidate.name) bytes=\(candidate.byteCount) type=\(kind) pixels=\(pixelText) thumb=\(thumb == nil ? "placeholder" : "ok")")
+            }
             cards.append(WalletCard(
                 id: id,
                 directory: dir,
@@ -533,15 +555,17 @@ final class CardStore {
         "diffuse.png",
     ]
 
-    private func readFirstArt(_ dir: String) -> Data? {
+    /// 首屏扫描允许读入的卡面资源上限；超过的一律先看大小就跳过，
+    /// 不整份读入内存（真实卡面 PNG/PDF 一般远小于此）。
+    private static let maxArtBytes = 16 * 1024 * 1024
+
+    /// 找到第一份卡面资源，只查文件大小不读内容，读不读由调用方按上限决定。
+    private func firstArtCandidate(in dir: String) -> (name: String, path: String, byteCount: Int)? {
         for name in Self.artNames {
             let path = dir + "/" + name
-            // Size-check before reading: a symlinked or corrupt
-            // artwork file must not be loaded whole into memory.
-            if let size = fileSize(path),
-               size <= 0 || size > Skins.maxArtBytes { continue }
-            if let data = fm.contents(atPath: path), !data.isEmpty,
-               data.count <= Skins.maxArtBytes { return data }
+            guard let attrs = try? fm.attributesOfItem(atPath: path),
+                  let size = attrs[.size] as? NSNumber, size.intValue > 0 else { continue }
+            return (name, path, size.intValue)
         }
         return nil
     }

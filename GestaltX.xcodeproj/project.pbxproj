@@ -143,6 +143,7 @@
 		0FE87F6511E5E57A90DAA8F3 /* PowerTelemetryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5219CD2F24836A5EA08496E8 /* PowerTelemetryTests.swift */; };
 		B51A00000000000000000001 /* BatteryPowerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B51A00000000000000000002 /* BatteryPowerTests.swift */; };
 		BA5510000000000000000001 /* AppSourceStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA5510000000000000000002 /* AppSourceStoreTests.swift */; };
+		CA7D00000000000000000001 /* WalletCardThumbnailSafetyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA7D00000000000000000002 /* WalletCardThumbnailSafetyTests.swift */; };
 		BA5520000000000000000001 /* LiquidGlassCustomTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA5520000000000000000002 /* LiquidGlassCustomTests.swift */; };
 		BA5530000000000000000001 /* WeChatLabTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA5530000000000000000002 /* WeChatLabTests.swift */; };
 		BA5540000000000000000001 /* PreferenceBackupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA5540000000000000000002 /* PreferenceBackupTests.swift */; };
@@ -374,6 +375,7 @@
 		5219CD2F24836A5EA08496E8 /* PowerTelemetryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PowerTelemetryTests.swift; sourceTree = "<group>"; };
 		B51A00000000000000000002 /* BatteryPowerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BatteryPowerTests.swift; sourceTree = "<group>"; };
 		BA5510000000000000000002 /* AppSourceStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppSourceStoreTests.swift; sourceTree = "<group>"; };
+		CA7D00000000000000000002 /* WalletCardThumbnailSafetyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WalletCardThumbnailSafetyTests.swift; sourceTree = "<group>"; };
 		BA5520000000000000000002 /* LiquidGlassCustomTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiquidGlassCustomTests.swift; sourceTree = "<group>"; };
 		BA5530000000000000000002 /* WeChatLabTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeChatLabTests.swift; sourceTree = "<group>"; };
 		BA5540000000000000000002 /* PreferenceBackupTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PreferenceBackupTests.swift; sourceTree = "<group>"; };
@@ -642,6 +644,7 @@
 				5219CD2F24836A5EA08496E8 /* PowerTelemetryTests.swift */,
 				B51A00000000000000000002 /* BatteryPowerTests.swift */,
 				BA5510000000000000000002 /* AppSourceStoreTests.swift */,
+				CA7D00000000000000000002 /* WalletCardThumbnailSafetyTests.swift */,
 				BA5520000000000000000002 /* LiquidGlassCustomTests.swift */,
 				BA5530000000000000000002 /* WeChatLabTests.swift */,
 				BA5540000000000000000002 /* PreferenceBackupTests.swift */,
@@ -1005,6 +1008,7 @@
 				0FE87F6511E5E57A90DAA8F3 /* PowerTelemetryTests.swift in Sources */,
 				B51A00000000000000000001 /* BatteryPowerTests.swift in Sources */,
 				BA5510000000000000000001 /* AppSourceStoreTests.swift in Sources */,
+				CA7D00000000000000000001 /* WalletCardThumbnailSafetyTests.swift in Sources */,
 				BA5520000000000000000001 /* LiquidGlassCustomTests.swift in Sources */,
 				BA5530000000000000000001 /* WeChatLabTests.swift in Sources */,
 				BA5540000000000000000001 /* PreferenceBackupTests.swift in Sources */,
