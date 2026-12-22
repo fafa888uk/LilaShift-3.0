@@ -95,6 +95,10 @@ enum AuroraOfficialPage: String, Equatable {
     // write half of the W6 splash-ad path table — lock/restore
     // with read-back verification, sentinel-gated.
     case adLock
+    // Guided eSIM card-writing wizard for the China-mainland
+    // iPhone 18 Pro Max (A3718), 58000061: self-check first,
+    // then the six settled steps over the real write paths.
+    case esimWizard
 }
 
 enum AuroraCreativePage: String, Equatable {

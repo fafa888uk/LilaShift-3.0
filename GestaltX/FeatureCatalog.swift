@@ -497,6 +497,17 @@ enum FeatureCatalog {
              title: "Splash Ad Cache Lock",
              subtitle: "Clear and lock other apps' splash-ad cache folders so ad SDKs cannot rebuild them; restore anytime. Needs the container access channel (through iOS 27.3 beta 1); locally cached ads only.",
              destination: .officialTools, symbol: "lock.shield"),
+        // Guided eSIM wizard (58000061): the settled A3718
+        // tutorial as a step-by-step flow with a device
+        // self-check and capability label up front. Filed under
+        // the eSIM category so it sits with the other eSIM
+        // entries on Home.
+        page(id: "page.esimWizard", category: .esimRegion,
+             title: "eSIM Setup Wizard (China 18 Pro Max)",
+             subtitle: "Step-by-step card writing for the China-mainland iPhone 18 Pro Max (A3718): self-check first, six guided steps, read-back verification. iOS 27.3 cannot add new eSIMs.",
+             chineseTitle: "国行 eSIM 写卡向导（18 Pro Max）",
+             chineseSubtitle: "国行 iPhone 18 Pro Max（A3718）分步写卡：先自检打标，再六步引导，写完回读校验；iOS 27.3 不能新增 eSIM。",
+             destination: .officialTools, symbol: "simcard.fill"),
         // Localizable contains the shared translations. Short catalog
         // descriptions added in 5.6 are provided by the Aurora table.
         page(id: "page.brightnessWrite", category: .screenLock,

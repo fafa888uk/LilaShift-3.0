@@ -912,6 +912,28 @@ struct ToolGroupView: View {
                     GlassReadProgressCard(title: L("Reading related settings…"))
                 }
 
+                if group == .networkEsim {
+                    sectionCard(title: LilaCopy.localized("eSIM 写卡向导", "eSIM Setup Wizard")) {
+                        Text(LilaCopy.localized(
+                            "国行 iPhone 18 Pro Max（A3718）写 eSIM：先自检，再一步一步跟着做，每一步做完才走下一步。第一次写卡强烈建议从这里走。",
+                            "Writing eSIMs on a China-mainland iPhone 18 Pro Max (A3718): self-check first, then one step at a time. Strongly recommended for a first card write."))
+                            .font(.subheadline).foregroundStyle(.secondary)
+                        NavigationLink {
+                            ESIMWizardView()
+                        } label: {
+                            HStack {
+                                Label(LilaCopy.localized("打开写卡向导", "Open the wizard"),
+                                      systemImage: "simcard.fill")
+                                Spacer(minLength: 8)
+                                Image(systemName: "chevron.right")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.tertiary)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+
                 if group == .advancedDiagnostics {
                     sectionCard(title: L("Device Information")) {
                         modelNameRow
