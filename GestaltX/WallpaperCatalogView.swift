@@ -24,11 +24,8 @@ final class WallpaperCatalogModel: ObservableObject {
 
     func saveSource() {
         do {
-            if sourceEnabled {
-                _ = try WallpaperCatalogSource.validatedSourceURL(sourceURLText)
-            }
-            WallpaperCatalogSource.sourceURLText = sourceURLText
-            WallpaperCatalogSource.setEnabled(sourceEnabled)
+            try WallpaperCatalogSource.commitDraft(enabled: sourceEnabled,
+                                                   urlText: sourceURLText)
             alertMessage = sourceEnabled
                 ? LilaCopy.localized("目录源已开启并保存。点“载入目录”才会联网。",
                                      "Catalog source enabled and saved. It only connects when you load the catalog.")
@@ -42,6 +39,18 @@ final class WallpaperCatalogModel: ObservableObject {
 
     func loadCatalog() {
         guard !busy else { return }
+        // Load acts on what the user sees: persist the current
+        // toggle/URL draft first, so an unsaved "on" toggle is
+        // never misreported as "source off" by the persisted
+        // check inside fetchCatalog.
+        do {
+            try WallpaperCatalogSource.commitDraft(enabled: sourceEnabled,
+                                                   urlText: sourceURLText)
+        } catch {
+            alertMessage = LilaCopy.localized("载入失败：", "Load failed: ")
+                + error.localizedDescription
+            return
+        }
         busy = true
         Task {
             do {

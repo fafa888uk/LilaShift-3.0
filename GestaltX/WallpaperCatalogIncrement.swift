@@ -150,15 +150,36 @@ enum WallpaperCatalogSource {
     }
 
     /// Validate a catalog source URL: HTTPS only, no credentials.
+    /// Empty text and malformed text are distinct failures so the
+    /// UI never blames the wrong thing.
     static func validatedSourceURL(_ text: String) throws -> URL {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            throw CustomizationFailure(
+                chinese: "目录地址还没填。请先填入 https 目录地址，再点载入。",
+                english: "No catalog URL entered yet. Enter an https catalog URL first, then load.")
+        }
         guard let url = URL(string: trimmed), url.scheme == "https",
               url.host != nil, url.user == nil, url.password == nil else {
             throw CustomizationFailure(
-                chinese: "目录源必须是 https 地址且不含账号密码，未保存。",
-                english: "Catalog source must be an https URL without credentials; not saved.")
+                chinese: "目录地址格式不对：必须是 https 地址且不含账号密码，请检查后重试。",
+                english: "Catalog URL is malformed: it must be an https URL without credentials. Check it and try again.")
         }
         return url
+    }
+
+    /// Persist the settings-card draft (toggle + URL) in one
+    /// step. When enabling, the URL is validated first, so a bad
+    /// draft never lands in defaults half-saved; when disabling,
+    /// the text is stored as-is for later editing. Load uses this
+    /// so it always acts on what the user sees on screen, not on
+    /// a stale saved state.
+    static func commitDraft(enabled: Bool, urlText: String) throws {
+        if enabled {
+            _ = try validatedSourceURL(urlText)
+        }
+        sourceURLText = urlText
+        setEnabled(enabled)
     }
 
     static func decodeCatalog(_ data: Data) throws -> [WallpaperCatalogEntry] {
@@ -172,17 +193,41 @@ enum WallpaperCatalogSource {
 
     static func fetchCatalog() async throws -> [WallpaperCatalogEntry] {
         guard isEnabled else {
-            throw CustomizationFailure(chinese: "壁纸目录源未开启，未联网。",
-                                       english: "Wallpaper catalog source is off; no network request made.")
+            throw CustomizationFailure(chinese: "目录源未开启。请先打开“开启目录源”开关，再点载入。",
+                                       english: "Catalog source is off. Turn on the catalog source switch first, then load.")
         }
         let url = try validatedSourceURL(sourceURLText)
-        let (data, response) = try await URLSession.shared.data(from: url)
-        guard let http = response as? HTTPURLResponse, http.statusCode == 200,
-              data.count <= 2 * 1024 * 1024 else {
-            throw CustomizationFailure(chinese: "目录源返回异常，未载入。",
-                                       english: "Catalog source returned an invalid response; not loaded.")
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await URLSession.shared.data(from: url)
+        } catch {
+            throw CustomizationFailure(
+                chinese: "联网失败：\(error.localizedDescription)",
+                english: "Network request failed: \(error.localizedDescription)")
         }
-        return try decodeCatalog(data)
+        guard let http = response as? HTTPURLResponse else {
+            throw CustomizationFailure(chinese: "目录源没有返回有效的 HTTP 响应，未载入。",
+                                       english: "Catalog source returned no valid HTTP response; not loaded.")
+        }
+        guard http.statusCode == 200 else {
+            throw CustomizationFailure(
+                chinese: "目录源返回 HTTP \(http.statusCode)，未载入。请确认地址可用。",
+                english: "Catalog source returned HTTP \(http.statusCode); not loaded. Check the URL.")
+        }
+        guard data.count <= 2 * 1024 * 1024 else {
+            throw CustomizationFailure(chinese: "目录文件过大（超过 2 MB），未载入。",
+                                       english: "Catalog file is too large (over 2 MB); not loaded.")
+        }
+        do {
+            return try decodeCatalog(data)
+        } catch let failure as CustomizationFailure {
+            throw failure
+        } catch {
+            throw CustomizationFailure(
+                chinese: "目录内容解析失败：不是约定的 JSON 数组格式（每项含 name/url/author）。",
+                english: "Catalog could not be parsed: expected a JSON array of name/url/author entries.")
+        }
     }
 
     /// Download one pack after an explicit tap, validate it as
@@ -191,9 +236,13 @@ enum WallpaperCatalogSource {
     /// the inspection report.
     static func downloadPack(_ entry: WallpaperCatalogEntry) async throws
         -> (url: URL, report: CamloTendiesReport) {
-        guard isEnabled, let packURL = entry.packURL else {
-            throw CustomizationFailure(chinese: "目录源未开启或地址无效，未下载。",
-                                       english: "Catalog source is off or the URL is invalid; nothing downloaded.")
+        guard isEnabled else {
+            throw CustomizationFailure(chinese: "目录源已关闭，未下载。请先开启目录源。",
+                                       english: "Catalog source is off; nothing downloaded. Enable it first.")
+        }
+        guard let packURL = entry.packURL else {
+            throw CustomizationFailure(chinese: "该条目的壁纸地址无效（须为 https），未下载。",
+                                       english: "This entry's pack URL is invalid (https required); nothing downloaded.")
         }
         let (data, response) = try await URLSession.shared.data(from: packURL)
         guard let http = response as? HTTPURLResponse, http.statusCode == 200,
