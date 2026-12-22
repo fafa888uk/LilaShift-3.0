@@ -32,6 +32,23 @@ struct WalletCard: Identifiable, Hashable {
     }
 }
 
+/// Identity of one card's decoded thumbnail in
+/// `FacetWalletModel.thumbnailCache`. The artwork hash and the
+/// thumbnail byte count are part of the key: applying or
+/// restoring a card face changes both, so a stale decoded image
+/// can never be served for new artwork under the same card id.
+struct WalletThumbnailKey: Hashable {
+    let cardID: String
+    let artworkHash: String
+    let byteCount: Int
+
+    init(_ card: WalletCard) {
+        cardID = card.id
+        artworkHash = card.artworkHash
+        byteCount = card.thumbnailPNG?.count ?? 0
+    }
+}
+
 struct BackupEntry: Identifiable, Hashable {
     let id: String            // 目录名
     let cardID: String

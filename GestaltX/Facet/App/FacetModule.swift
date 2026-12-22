@@ -213,6 +213,19 @@ final class FacetWalletModel: ObservableObject {
     @Published var busyTitle = ""
     @Published var diagnostics = ""
 
+    /// Decoded card thumbnails, filled once per scan (see
+    /// `rescan()`). List rows and the detail hero read the
+    /// decoded image back from here; their bodies must never
+    /// run `UIImage(data:)` on the thumbnail bytes again —
+    /// that re-decoded the same bytes on every render.
+    let thumbnailCache = PreviewImageCache(maxCount: 48, maxDecodedBytes: 32 * 1024 * 1024)
+
+    /// The decoded thumbnail for a card, or nil when the scan
+    /// produced no thumbnail for it (placeholder territory).
+    func thumbnailImage(for card: WalletCard) -> UIImage? {
+        thumbnailCache.image(for: WalletThumbnailKey(card))
+    }
+
     var cardsRoot: String? { CardStore.shared.cardsRoot }
     var accessMethod: String { CardStore.shared.accessMethod }
 
@@ -229,6 +242,21 @@ final class FacetWalletModel: ObservableObject {
         }.value
         switch result {
         case .success(let cards):
+            // Decode every thumbnail once, off the main thread,
+            // and store the decoded images BEFORE publishing the
+            // cards (the CustomizationModel.loadPreviews pattern):
+            // the render that follows always finds the image in
+            // the cache, so no view body ever decodes.
+            let decoded = await Task.detached(priority: .userInitiated) {
+                cards.compactMap { card -> (WalletThumbnailKey, UIImage)? in
+                    guard let data = card.thumbnailPNG,
+                          let image = UIImage(data: data) else { return nil }
+                    return (WalletThumbnailKey(card), image)
+                }
+            }.value
+            for (key, image) in decoded {
+                thumbnailCache.store(image, for: key)
+            }
             self.cards = cards
             self.errorText = nil
             FacetLog.shared.append("[wallet] scan: \(cards.count) cards via \(store.accessMethod)")

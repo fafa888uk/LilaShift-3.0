@@ -105,7 +105,7 @@ struct CardDetailView: View {
                     ZStack {
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
                             .fill(Color(uiColor: .secondarySystemFill))
-                        if let data = card.thumbnailPNG, let image = UIImage(data: data) {
+                        if let image = model.thumbnailImage(for: card) {
                             Image(uiImage: image)
                                 .resizable()
                                 .scaledToFill()
@@ -250,9 +250,11 @@ struct CardDetailView: View {
 struct CardRowContent: View {
     let card: WalletCard
 
+    @EnvironmentObject private var model: FacetWalletModel
+
     var body: some View {
         HStack(spacing: 14) {
-            CardThumbnail(data: card.thumbnailPNG)
+            CardThumbnail(image: model.thumbnailImage(for: card))
             VStack(alignment: .leading, spacing: 3) {
                 Text(card.displayName)
                     .font(.body.weight(.medium))
@@ -270,13 +272,15 @@ struct CardRowContent: View {
 }
 
 struct CardThumbnail: View {
-    let data: Data?
+    /// Already decoded by the model at scan time and read back
+    /// from its PreviewImageCache; this body never decodes.
+    let image: UIImage?
 
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(Color(uiColor: .secondarySystemFill))
-            if let data, let image = UIImage(data: data) {
+            if let image {
                 Image(uiImage: image).resizable().scaledToFill()
             } else {
                 Image(systemName: "creditcard")
