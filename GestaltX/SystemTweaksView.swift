@@ -285,8 +285,8 @@ struct SystemTweaksView: View {
                     symbol: "thermometer.sun.fill",
                     state: thermal, note: thermalNote,
                     body: LilaCopy.localized(
-                        "只在原 disabled.plist 字典合并 com.apple.thermalmonitord=true，保留全部原厂键，绝不清空文件；重启后生效，重启后请回来复查开关状态，关闭只删该键还原。警告：可能写不进（文件属 root，失败明确报错、绝不假装成功）；长期不降频加速电池与主板老化、可能出现电池未知部件提示、过热关机，A15 及以后机型不保证完全解除限频。",
-                        "Disables the thermalmonitord daemon; takes effect after reboot. Turning off removes the key. Warning: sustained no-throttle use accelerates battery and board aging. The file is root-owned and may not be writable from this app; failures are reported, never faked."),
+                        "只在原 disabled.plist 字典合并 com.apple.thermalmonitord=true，保留全部原厂键，绝不清空文件；重启后生效，重启后请回来复查开关状态，关闭只删该键还原。警告：可能写不进（文件属 root，失败明确报错、绝不假装成功）；长期不降频加速电池与主板老化、可能出现电池未知部件提示、过热关机，A15 及以后机型不保证完全解除限频。另请注意：若系统版本已封堵 worse_query 访问通道（如 iOS 27.3），本页读取与写入均不可用，此时重新导入令牌也无效，请勿反复重导令牌。",
+                        "Disables the thermalmonitord daemon; takes effect after reboot. Turning off removes the key. Warning: sustained no-throttle use accelerates battery and board aging. The file is root-owned and may not be writable from this app; failures are reported, never faked. Note: if your system version blocks the worse_query access channel (as on iOS 27.3), this page can neither read nor write, and re-importing the token will not help; do not keep re-importing it."),
                     toggle: { setThermal($0) })
                 card(
                     title: LilaCopy.localized("禁止系统升级", "Block System Updates"),
