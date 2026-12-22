@@ -34,6 +34,47 @@ extension EnvironmentValues {
     }
 }
 
+/// Input-version cache for the catalog projection request
+/// (P1-1 item 4): the view body used to assemble a fresh
+/// `FeatureCatalogProjectionRequest` — including a Set copy of
+/// the favorite ids — on every evaluation. The request is now
+/// built in this state-layer cache and rebuilt only when one
+/// of its inputs actually changes; the body reads the cached
+/// request, and the projection task keeps keying off it.
+@MainActor
+final class FeatureCatalogRequestCache: ObservableObject {
+    private struct Inputs: Equatable {
+        var query: String
+        var category: FeatureCatalogCategory?
+        var riskLevel: CapabilityRiskLevel?
+        var group: FeatureCategoryGroup?
+        var settings: FeatureCatalogSettings
+        var sort: CatalogSort
+        var favoritesFirst: Bool
+        var favoriteIDs: [String]
+    }
+
+    private var inputs: Inputs?
+    private var cached: FeatureCatalogProjectionRequest?
+
+    func request(query: String, category: FeatureCatalogCategory?,
+                 riskLevel: CapabilityRiskLevel?, group: FeatureCategoryGroup?,
+                 settings: FeatureCatalogSettings, sort: CatalogSort,
+                 favoritesFirst: Bool, favoriteIDs: [String]) -> FeatureCatalogProjectionRequest {
+        let next = Inputs(query: query, category: category, riskLevel: riskLevel,
+                          group: group, settings: settings, sort: sort,
+                          favoritesFirst: favoritesFirst, favoriteIDs: favoriteIDs)
+        if inputs == next, let cached { return cached }
+        let built = FeatureCatalogProjectionRequest(
+            query: query, category: category, riskLevel: riskLevel,
+            group: group, settings: settings, sort: sort,
+            favoritesFirst: favoritesFirst, favoriteIDs: Set(favoriteIDs))
+        inputs = next
+        cached = built
+        return built
+    }
+}
+
 struct FeatureCatalogView: View {
     @Environment(\.usesAuroraCatalogRoutes) private var usesAuroraRoutes
     @Environment(\.featureCatalogSnapshotProjection) private var snapshotProjection
@@ -44,6 +85,33 @@ struct FeatureCatalogView: View {
     /// any device read, and a row never claims a status the device
     /// has not been read for.
     @Environment(\.homeDiagnosticsCache) private var diagnostics: HomeDiagnosticsCache?
+
+    /// The GestaltManager, for its live access verdict — one of
+    /// the capability annotation's real signals (item 9).
+    @EnvironmentObject private var model: GestaltManager
+
+    /// The capability-annotation signals, rebuilt when the device
+    /// report or the live access verdict changes (and on appear).
+    /// Rows and cards read this stored value; they never re-read
+    /// entitlements or token state per row.
+    @State private var capabilitySignals = FeatureCapabilitySignals.empty
+
+    private func refreshCapabilitySignals() {
+        let updated = FeatureCapabilitySignals.live(
+            report: diagnostics?.deviceReport,
+            liveAccessAvailable: model.liveAccessVerdict)
+        if updated != capabilitySignals { capabilitySignals = updated }
+    }
+
+    /// The capability annotation for one catalog item, from the
+    /// stored signals. Determined annotations show on the row;
+    /// undetermined ones stay off the row (the expanded card
+    /// explains why nothing could be determined).
+    private func capabilityAnnotation(for item: FeatureCatalogItem) -> FeatureCapabilityAnnotation {
+        FeatureCapabilityAnnotationResolver.annotation(
+            featureID: item.id, signals: capabilitySignals,
+            staticNote: item.chineseDescription)
+    }
 
     /// The unified compatibility status for one preset item, from
     /// the cached device report. `nil` when the device has not been
@@ -95,11 +163,16 @@ struct FeatureCatalogView: View {
     /// pause instead of once per keystroke.
     @StateObject private var searchDebouncer = SearchDebouncer()
 
+    /// The projection request, from the input-version cache:
+    /// rebuilt only when a filter input actually changes, never
+    /// reassembled per body evaluation.
+    @StateObject private var requestCache = FeatureCatalogRequestCache()
+
     private var projectionRequest: FeatureCatalogProjectionRequest {
-        FeatureCatalogProjectionRequest(
+        requestCache.request(
             query: searchDebouncer.debounced, category: selectedCategory, riskLevel: selectedRisk,
             group: selectedGroup, settings: catalogSettings, sort: settings.catalogSort,
-            favoritesFirst: settings.favoritesFirst, favoriteIDs: Set(favoriteIDs))
+            favoritesFirst: settings.favoritesFirst, favoriteIDs: favoriteIDs)
     }
 
     /// Whether the help group (G) is selected: the list area then
@@ -246,6 +319,9 @@ struct FeatureCatalogView: View {
             .animation(reduceMotion ? nil : LilaMotion.standard, value: isSearching)
         }
         .disabled(snapshotProjection == nil && (!catalogReady || !preferencesReady || !favoritesReady))
+        .onAppear { refreshCapabilitySignals() }
+        .onChange(of: model.liveAccessVerdict) { _, _ in refreshCapabilitySignals() }
+        .onChange(of: diagnostics?.deviceReport) { _, _ in refreshCapabilitySignals() }
         .onReceive(NotificationCenter.default.publisher(for: .personalizationSettingsDidChange)) { _ in
             preferencesRead = UUID()
         }
@@ -322,9 +398,6 @@ struct FeatureCatalogView: View {
                     }
                     .buttonStyle(.plain)
                     .simultaneousGesture(TapGesture().onEnded { recordUse(item.id) })
-                    // Tutorial "?" beside the row: opens the bottom
-                    // sheet only, never navigates.
-                    LilaTutorialButton(featureID: item.tutorialID, title: item.chineseName)
                 }
                 if expandedID == item.id {
                     FeatureCardView(detail: cardDetail(for: item))
@@ -341,7 +414,8 @@ struct FeatureCatalogView: View {
             for: item,
             entry: item.kind == .preset ? PresetCatalog.entry(for: item.id) : nil,
             status: statusDetail(for: item),
-            deviceRead: diagnostics?.deviceReport != nil)
+            deviceRead: diagnostics?.deviceReport != nil,
+            signals: capabilitySignals)
     }
 
     /// One group chip: the letter, the title and the item count
@@ -441,9 +515,6 @@ struct FeatureCatalogView: View {
                     catalogRowContent(item)
                 }
                 .buttonStyle(.plain)
-                // Tutorial "?" beside the row: opens the bottom
-                // sheet only, never expands or stages the preset.
-                LilaTutorialButton(featureID: item.tutorialID, title: item.chineseName)
             }
             if expandedID == item.id {
                 // The unified card (stage 4): the eleven facts —
@@ -474,6 +545,15 @@ struct FeatureCatalogView: View {
                 Text(item.category.title)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                // Item 9: the capability annotation's short line
+                // (badge + recommendation) on the row itself.
+                // Undetermined annotations show nothing here —
+                // the expanded card explains why.
+                if let shortLine = capabilityAnnotation(for: item).shortLine {
+                    Text(shortLine)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.gestaltAccent)
+                }
             }
             Spacer(minLength: 4)
             if let risk = item.riskLevel {

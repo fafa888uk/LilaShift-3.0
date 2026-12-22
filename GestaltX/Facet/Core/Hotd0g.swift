@@ -621,12 +621,42 @@ enum Hotd0g {
     /// extension for the WebClips directory itself does not.
     /// `hd_grant_path_forced` always runs the fid grant for the
     /// exact path, even when an ancestor is already granted.
+    /// Runs the forced shim grant for `path` on a background
+    /// thread and waits at most `timeout` seconds, mirroring
+    /// `grantPathResult`. `hd_grant_path_forced` is the same
+    /// uncancellable synchronous C/XPC call as `hd_grant_path`;
+    /// on iOS 27.3.1 it can stall without returning, which left
+    /// WebClips deletion (IconThemeStore) blocked forever on the
+    /// calling thread. `grantForced` does not throw, so a timeout
+    /// comes back as a readable detail string and callers report
+    /// it like any other grant failure; the parked thread is
+    /// abandoned inside the C call. The success path is
+    /// unchanged: the shim's result dictionary is used as-is.
+    private static func grantPathForcedResult(_ path: String,
+                                              timeout: TimeInterval = 8) -> [String: Any]? {
+        final class ResultBox: @unchecked Sendable {
+            var result: [String: Any] = [:]
+        }
+        let box = ResultBox()
+        let done = DispatchSemaphore(value: 0)
+        DispatchQueue.global(qos: .userInitiated).async {
+            box.result = dict(hd_grant_path_forced(path))
+            done.signal()
+        }
+        if done.wait(timeout: .now() + timeout) == .timedOut {
+            return nil
+        }
+        return box.result
+    }
+
     @discardableResult
     static func grantForced(_ path: String) -> String {
         if isUnsandboxed { return "unsandboxed" }
         consumeSavedTokens()
         let target = normalizePath(path)
-        let result = dict(hd_grant_path_forced(path))
+        guard let result = grantPathForcedResult(path) else {
+            return "grant request timed out after 8 seconds"
+        }
         if result["ok"] as? Bool == true {
             recordGranted(target)
             return result["detail"] as? String ?? "granted"

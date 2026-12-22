@@ -59,6 +59,13 @@ struct FeatureCardView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            Rectangle().fill(NativeDesign.hairline).frame(height: 0.5)
+            // Item 9: the capability annotation — availability
+            // badge, recommendation with its reason, the
+            // prerequisites with their real states, and the
+            // evidence line. Undetermined annotations show their
+            // static note instead of a verdict.
+            FeatureCapabilityAnnotationSection(annotation: detail.capabilityAnnotation)
             if detail.modifiesSystem {
                 writeFlowRow
             }

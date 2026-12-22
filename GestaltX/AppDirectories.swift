@@ -67,4 +67,11 @@ enum AppDirectories {
     static var captureStorage: URL {
         applicationSupport.appendingPathComponent("GestaltX/Audio/Captured", isDirectory: true)
     }
+
+    /// Custom-resolution backups: the pre-write copy of the
+    /// IOMobileGraphicsFamily preferences plist (plus its
+    /// existed/absent record) that Restore Native puts back.
+    static var resolutionStorage: URL {
+        applicationSupport.appendingPathComponent("GestaltX/Resolution", isDirectory: true)
+    }
 }

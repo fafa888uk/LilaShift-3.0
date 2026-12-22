@@ -51,7 +51,7 @@ LEAVES = {
         "homePreset": "SamaeHomePresetView", "iconThemeRepo": "SamaeIconThemeRepoView",
         "pluginInject": "PluginInjectView", "appSourceStore": "AppSourceView",
         "shortcutsActions": "ShortcutsActionsView", "carPlayWallpaper": "CarPlayWallpaperView",
-        "adLock": "AdLockView", "esimWizard": "ESIMWizardView",
+        "adLock": "AdLockView", "esimWizard": "ESIMWizardView", "customResolution": "ResolutionView",
     },
     "creative": {
         "wallpaperStudio": "W9WallpaperStudioView", "camloMorph": "CamloMorphView",
@@ -179,7 +179,7 @@ class HomeToolsWiringTests(unittest.TestCase):
         groups = directory.split("var orderedIDs:", 1)[1].split("private static let membership", 1)[0]
         listed = re.findall(r'"([\w.]+)"', groups)
         self.assertCountEqual(listed, expected)
-        self.assertEqual(len(expected), 97)
+        self.assertEqual(len(expected), 98)
         self.assertIn(r"LilaFeatureRegistry.visible.map(\.id)", directory)
         self.assertIn("LilaFeatureRegistry.canonicalIDs", directory)
         self.assertEqual(directory.count("ForEach(listing.groups)"), 2)
@@ -357,7 +357,16 @@ class HomeToolsWiringTests(unittest.TestCase):
         for later in ("quickActionsSection", "smartStatusSection"):
             self.assertLess(home.index("coreCategory(common,"), home.index(later))
         self.assertIn("aurora-home-all-tools", home)
-        self.assertIn("AuroraHomeCore.Layout(", home)
+        # Priorities still resolve through AuroraHomeCore.Layout
+        # from the same four preference inputs; since the P1-1 #6
+        # memoization, body feeds those inputs to LayoutCache and
+        # the cache performs the construction. Both halves pinned.
+        self.assertIn("layoutCache.layout(for:", home)
+        for input_name in ("gridEnabled: gridEnabled", "shortcuts: shortcutIDs",
+                           "favoriteIDs:", "recentIDs:"):
+            self.assertIn(input_name, home)
+        whole = read("GestaltX/AuroraHomeView.swift")
+        self.assertIn("AuroraHomeCore.Layout(gridEnabled: key.gridEnabled", whole)
         self.assertIn("layout.remaining.enumerated()", home)
 
     def test_directory_includes_home_while_keeping_tab_ownership(self):

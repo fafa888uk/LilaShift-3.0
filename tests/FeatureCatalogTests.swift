@@ -45,8 +45,7 @@ final class FeatureCatalogTests: XCTestCase {
             chineseName: chineseName, englishTitle: id,
             chineseDescription: "", riskLevel: riskLevel,
             destination: .unlock, symbol: "sparkles",
-            categorySortRank: categorySortRank,
-            tutorialID: id)
+            categorySortRank: categorySortRank)
     }
 
     private func pageItem(id: String, category: FeatureCatalogCategory) -> FeatureCatalogItem {
@@ -55,8 +54,7 @@ final class FeatureCatalogTests: XCTestCase {
             chineseName: id, englishTitle: id,
             chineseDescription: "", riskLevel: nil,
             destination: .diagnostics, symbol: "stethoscope",
-            categorySortRank: category.pageSortRank,
-            tutorialID: id)
+            categorySortRank: category.pageSortRank)
     }
 
     private func ordered(

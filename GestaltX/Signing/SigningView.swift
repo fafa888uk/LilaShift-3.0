@@ -220,6 +220,7 @@ struct SigningView: View {
                                        weakDowngrade: $pluginWeakDowngrade)
                 Button(signCopy("签名并安装", "Sign and install")) { confirmInstall = true }
                     .disabled(center.overview.certificateExpiry == nil || center.busy)
+                    .buttonStyle(GlassPrimaryButtonStyle())
                     .accessibilityIdentifier("signing-install")
             }
             // Install progress and its outcome live beside

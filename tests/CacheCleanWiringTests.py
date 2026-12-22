@@ -103,11 +103,10 @@ class CacheCleanWiringTests(unittest.TestCase):
         # The new sections are embedded in the existing page.
         self.assertIn("CacheCleanSections()", read(FUNVIEWS))
 
-    def test_tutorial_and_license_credit(self):
-        tutorials = json.loads(read(TUTORIALS))["tutorials"]
-        entry = tutorials["page.funCacheClean"]
-        self.assertIn("存储分析", entry["title"])
-        self.assertIn("27.3", entry["purpose"])
+    def test_license_credit(self):
+        # The tutorial half of this test went away with the
+        # in-app tutorial removal (item 8); the WQ Files license
+        # credit below is independent and stays.
         notices = read(NOTICES)
         self.assertIn("WQ Files", notices)
         self.assertIn("CacheCleanEngine.swift", notices)

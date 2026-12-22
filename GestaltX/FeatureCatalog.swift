@@ -163,10 +163,6 @@ struct FeatureCatalogItem: Equatable, Sendable, Identifiable {
     let destination: DashboardV3Destination
     let symbol: String
     let categorySortRank: Double
-    /// Bundled tutorial id (`FeatureTutorials.json` key) shown by
-    /// the "?" button beside the catalog row. Required, like
-    /// `LilaFeature.tutorialID`: no tutorial, no listing.
-    let tutorialID: String
 
     /// Shared by directory summaries, detail cards and the preference pages.
     /// Tab placement does not determine whether a tool writes to the device.
@@ -371,8 +367,7 @@ enum FeatureCatalog {
             riskLevel: entry.riskLevel,
             destination: destination(for: entry),
             symbol: category(for: entry).symbol,
-            categorySortRank: rank,
-            tutorialID: entry.featureID)
+            categorySortRank: rank)
     }
 
     /// The fifty page items. Each reuses the localized title and
@@ -498,7 +493,7 @@ enum FeatureCatalog {
              subtitle: "Clear and lock other apps' splash-ad cache folders so ad SDKs cannot rebuild them; restore anytime. Needs the container access channel (through iOS 27.3 beta 1); locally cached ads only.",
              destination: .officialTools, symbol: "lock.shield"),
         // Guided eSIM wizard (58000061): the settled A3718
-        // tutorial as a step-by-step flow with a device
+        // flow as a step-by-step flow with a device
         // self-check and capability label up front. Filed under
         // the eSIM category so it sits with the other eSIM
         // entries on Home.
@@ -719,6 +714,18 @@ enum FeatureCatalog {
              title: "Global High Refresh",
              subtitle: "A tiny transparent Picture in Picture that lets scenes capped near 80 Hz return to the panel adaptive maximum, up to 120 Hz. Does not lock 120 fps and cannot help 60 fps-locked apps.",
              destination: .officialTools, symbol: "bolt.fill"),
+        // Custom rendering resolution (experimental, clean-room):
+        // writes canvas_width / canvas_height through the token
+        // channel with a pre-write backup, a 50%–150% native band
+        // guard and a post-apply confirmation watchdog. Filed
+        // next to Global High Refresh (refresh rate / resolution
+        // pair) in the same category.
+        page(id: "page.customResolution", category: .advancedTools,
+             title: "Custom Resolution",
+             subtitle: "Change the system rendering canvas size with model presets or a custom size. Experimental: the original preferences file is backed up first, sizes must stay within 50%–150% of native, and an unconfirmed apply restores the native size automatically.",
+             chineseTitle: "自定义分辨率",
+             chineseSubtitle: "用机型预设或自定义尺寸修改系统渲染画布。实验功能：写前备份原文件，尺寸必须在原生的 50%–150% 内，应用后未确认会自动恢复原生。",
+             destination: .officialTools, symbol: "aspectratio"),
         page(id: "page.systemTweaks", category: .advancedTools,
              title: "Thermal & Updates",
              subtitle: "High risk: disable thermal throttling (root-owned file, may not be writable on-device; reboot to apply) and block system updates via the tvOS seed channel. Original keys are backed up and restorable.",
@@ -813,8 +820,7 @@ enum FeatureCatalog {
             } ?? text(subtitle),
             riskLevel: nil,
             destination: destination, symbol: symbol,
-            categorySortRank: category.pageSortRank,
-            tutorialID: id)
+            categorySortRank: category.pageSortRank)
     }
 
     // MARK: Search and filter

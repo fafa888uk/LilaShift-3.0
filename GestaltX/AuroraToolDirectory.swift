@@ -31,7 +31,7 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .system:
             return ["dash.aiOnly", "dash.esimRegion", "page.esimWizard", "dash.unlock",
-                    "page.systemAdjust", "page.globalRefresh", "page.duoAdaptation",
+                    "page.systemAdjust", "page.globalRefresh", "page.customResolution", "page.duoAdaptation",
                     "dash.siriAIMode", "page.lilaIntelligence", "dash.presets",
                     "page.systemTweaks", "page.funSpringBoard", "page.facetRespring",
                     "page.brightnessWrite", "classic.fields"]
@@ -196,6 +196,28 @@ enum LilaToolDirectory {
     }
 }
 
+/// Input-version cache for the tools listing (P1-1 item 5):
+/// building a `Listing` groups the whole directory and computes
+/// the visible set, and the view body used to rebuild it on
+/// every evaluation. The listing is now built in this
+/// state-layer cache and rebuilt only when its inputs (the
+/// custom order or the hidden set) actually change.
+@MainActor
+final class LilaToolListingCache: ObservableObject {
+    private var inputs: (order: String, hidden: String)?
+    private var cached: LilaToolDirectory.Listing?
+
+    func listing(order: String, hidden: String) -> LilaToolDirectory.Listing {
+        if let inputs, inputs.order == order, inputs.hidden == hidden, let cached {
+            return cached
+        }
+        let built = LilaToolDirectory.Listing(order: order, hidden: hidden)
+        inputs = (order, hidden)
+        cached = built
+        return built
+    }
+}
+
 private enum LilaToolScope: String, CaseIterable, Identifiable {
     case all, favorites, recent
     var id: String { rawValue }
@@ -221,6 +243,7 @@ struct AuroraToolsView: View {
     @State private var scope: LilaToolScope = .all
     @State private var filter: LilaToolDirectory.Filter = .all
     @State private var query = ""
+    @StateObject private var listingCache = LilaToolListingCache()
 
     private var searching: Bool { !LilaFeatureRegistry.searchKey(query).isEmpty }
 
@@ -254,7 +277,7 @@ struct AuroraToolsView: View {
         .scrollDismissesKeyboard(.interactively)
         .onChange(of: order) { _, updated in
             guard !networkOnly else { return }
-            filter = LilaToolDirectory.Listing(order: updated, hidden: hidden).afterReordering(filter)
+            filter = listingCache.listing(order: updated, hidden: hidden).afterReordering(filter)
         }
         .lilaPageBackground()
         .navigationTitle(networkOnly ? AL("Network Tools Catalog") : LilaCategory.tools.title)
@@ -262,7 +285,7 @@ struct AuroraToolsView: View {
         .toolbar {
             if !networkOnly, let organizer = LilaFeatureRegistry.feature(id: "page.personalization") {
                 ToolbarItem(placement: .topBarTrailing) {
-                    AuroraFeatureLink(feature: organizer, tutorialPlacement: .hidden) {
+                    AuroraFeatureLink(feature: organizer) {
                         Label(organizer.displayName, systemImage: "slider.horizontal.3")
                             .frame(minWidth: 44, minHeight: 44)
                     }
@@ -283,7 +306,7 @@ struct AuroraToolsView: View {
 
     @ViewBuilder
     private var allTools: some View {
-        let listing = LilaToolDirectory.Listing(order: order, hidden: hidden)
+        let listing = listingCache.listing(order: order, hidden: hidden)
         let selection = listing.resolved(filter)
         groupPicker(listing)
             .onChange(of: selection, initial: true) { _, value in
@@ -368,12 +391,22 @@ struct AuroraToolsView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                             Text(feature.summary).font(.footnote)
                                 .foregroundStyle(LilaColors.muted).lineLimit(1)
+                            // Item 9: the capability annotation's
+                            // short line, from the static/registry
+                            // resolver only (this directory has no
+                            // device-read signals). Undetermined
+                            // annotations show nothing here.
+                            if let shortLine = FeatureCapabilityAnnotationResolver.annotation(
+                                featureID: feature.id, signals: .empty,
+                                registryStatus: feature.status,
+                                staticNote: feature.compatibility ?? feature.summary).shortLine {
+                                Text(shortLine).font(.caption.weight(.semibold))
+                                    .foregroundStyle(LilaColors.brand).lineLimit(1)
+                            }
                         }
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.forward").font(.footnote).foregroundStyle(LilaColors.muted)
                     }
-                    // Corner reserved for the tutorial "?"
-                    // overlaid inside the row's trailing edge.
                     .padding(.trailing, 36)
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .contentShape(Rectangle())
@@ -411,7 +444,7 @@ struct AuroraToolsView: View {
                            message: LilaCopy.localized("换一个分类，或在整理工具中重新显示。", "Choose another category or show hidden tools in Organize Tools."),
                            systemImage: "eye.slash")
             if let organizer = LilaFeatureRegistry.feature(id: "page.personalization") {
-                AuroraFeatureLink(feature: organizer, tutorialPlacement: .hidden) {
+                AuroraFeatureLink(feature: organizer) {
                     Label(organizer.displayName, systemImage: "slider.horizontal.3")
                 }
                 .buttonStyle(LilaAuroraSecondaryButtonStyle())

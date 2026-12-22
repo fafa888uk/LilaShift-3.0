@@ -3,6 +3,7 @@
 // it hosts.
 //
 // Aurora routes use one typed resolver for direct taps, detail actions and catalog links.
+import SafariServices
 import SwiftUI
 
 @MainActor
@@ -53,6 +54,7 @@ struct AuroraRootView: View {
         .modifier(OTAUpdatePrompt())
         .modifier(OTAAnnouncementPopup())
         .modifier(LilaLanguageMigrationPrompt(candidate: $languageToConfirm, selection: $appLanguage))
+        .modifier(ResolutionWatchdogPrompt())
         .environment(\.locale, LilaLanguage.locale(for: appLanguage))
         .id(appLanguage)
         .environment(\.sideloadDestination, AuroraToolDestination(id: .sideload) { AnyView(SideloadTrackingView()) })
@@ -60,6 +62,10 @@ struct AuroraRootView: View {
         .environment(\.doctorSection, AuroraToolDestination(id: .doctor) { AnyView(DoctorSection()) })
         .environment(\.signingDestination, AuroraToolDestination(id: .signing) { AnyView(SigningView()) })
         .task {
+            // A pending custom-resolution confirmation starts
+            // its 90-second window on the first launch after the
+            // respring; expiry restores the native size.
+            ResolutionWatchdogCenter.shared.noteAppLaunched()
             SharedLocalization.mirrorSelection(appLanguage)
             // The three due checks go through the foreground
             // coordinator: this .task and the didBecomeActive
@@ -85,17 +91,53 @@ struct AuroraRootView: View {
         })
         .onChange(of: navigation.selectedTab) { _, tab in storedTab = tab.rawValue }
         .onChange(of: appLanguage) { _, code in SharedLocalization.mirrorSelection(code) }
-        .onChange(of: document.snapshot?.data, initial: true) { _, _ in refreshDiagnostics() }
-        .onChange(of: document.backups) { _, _ in refreshDiagnostics() }
-        .onChange(of: document.changeCount) { _, _ in refreshDiagnostics() }
-        .onChange(of: document.working != nil) { _, _ in refreshDiagnostics() }
+        // Diagnostics refresh domains (P0-3): each trigger only
+        // invalidates the domains its change can affect, and the
+        // triggers are debounce-merged below, so a burst of
+        // changes (a read finishing, backups reloading, staging
+        // edits landing together) runs one pass for the union of
+        // the affected domains instead of one full pass each.
+        .onChange(of: document.snapshot?.data, initial: true) { _, _ in
+            scheduleDiagnosticsRefresh(.all)
+        }
+        .onChange(of: document.backups) { _, _ in
+            scheduleDiagnosticsRefresh([.backups, .simulationAndHealth])
+        }
+        .onChange(of: document.changeCount) { _, _ in
+            scheduleDiagnosticsRefresh([.historyAndFingerprint, .simulationAndHealth])
+        }
+        .onChange(of: document.working != nil) { _, _ in
+            scheduleDiagnosticsRefresh([.backups, .simulationAndHealth])
+        }
     }
 
-    private func refreshDiagnostics() {
+    /// Debounce window for diagnostics triggers: a new trigger
+    /// restarts the window and unions its domains into the
+    /// pending set; when the window closes, one refresh runs for
+    /// the union. The cache's own latest-request coalescing stays
+    /// as the second line of defence for slower passes.
+    private static let diagnosticsDebounce: Duration = .milliseconds(250)
+    @State private var diagnosticsDebounceTask: Task<Void, Never>?
+    @State private var pendingDiagnosticDomains: HomeDiagnosticsCache.RefreshDomains = []
+
+    private func scheduleDiagnosticsRefresh(_ domains: HomeDiagnosticsCache.RefreshDomains) {
+        pendingDiagnosticDomains.formUnion(domains)
+        diagnosticsDebounceTask?.cancel()
+        diagnosticsDebounceTask = Task { @MainActor in
+            try? await Task.sleep(for: Self.diagnosticsDebounce)
+            guard !Task.isCancelled else { return }
+            let domains = pendingDiagnosticDomains
+            pendingDiagnosticDomains = []
+            refreshDiagnostics(domains: domains)
+        }
+    }
+
+    private func refreshDiagnostics(domains: HomeDiagnosticsCache.RefreshDomains = .all) {
         diagnostics.refresh(
             snapshot: document.snapshot, working: document.working, backups: document.backups,
             monitorRows: document.monitorRows, monitorSentinel: document.monitorSentinel,
-            readAt: document.lastReadAt ?? document.monitorReadAt)
+            readAt: document.lastReadAt ?? document.monitorReadAt,
+            domains: domains)
     }
 }
 
@@ -269,28 +311,14 @@ extension EnvironmentValues {
 // MARK: - Feature detail
 
 /// A feature link that opens the feature page directly (no detail step in
-/// between), with the tutorial "?" button inside its trailing edge:
-/// overlaid in the top-trailing corner of cards, beside rows inside
-/// their panel. Long-press offers favorites and the detail page.
+/// between). Long-press offers favorites and the detail page.
 struct AuroraFeatureLink<Content: View>: View {
-    /// Where the tutorial "?" goes. `.automatic` follows
-    /// `pressKind`; `.hidden` is for compact chrome (toolbar and
-    /// empty-state buttons) where a corner "?" would cover the
-    /// label, and for every Home card/row (58000063: tutorials
-    /// live under 我的 → 使用教程) — the same feature keeps
-    /// its "?" on its tools/catalog rows.
-    enum TutorialPlacement {
-        case automatic
-        case hidden
-    }
-
     let feature: LilaFeature
     /// Press feedback for the label: cards settle, rows inside
     /// a panel wash. Applied here, inside the link, because an
     /// outer `.buttonStyle` cannot reach the button this view
     /// builds.
     var pressKind: LilaPressKind = .card
-    var tutorialPlacement: TutorialPlacement = .automatic
     @ViewBuilder var label: () -> Content
 
     @Environment(\.usesAuroraCatalogRoutes) private var usesAuroraRoutes
@@ -302,34 +330,7 @@ struct AuroraFeatureLink<Content: View>: View {
         LilaFeatureRegistry.canonicalIDs(LilaUsageStore.decode(favoritesRaw)).contains(feature.id)
     }
 
-    var body: some View {
-        // The tutorial "?" is never inside the link itself:
-        // tapping the card/row still opens the feature directly,
-        // and tapping "?" only opens the tutorial bottom sheet.
-        // Cards overlay it in their own top-trailing corner (card
-        // content reserves that corner, so nothing sits under it)
-        // instead of floating outside the card in the grid gap;
-        // rows keep it beside the row, inside the panel.
-        if tutorialPlacement == .hidden {
-            link
-        } else if pressKind == .row {
-            HStack(spacing: LilaSpacing.xSmall) {
-                link
-                tutorialButton
-            }
-        } else {
-            ZStack(alignment: .topTrailing) {
-                link
-                tutorialButton
-                    .padding(.top, LilaSpacing.xSmall)
-                    .padding(.trailing, LilaSpacing.xSmall)
-            }
-        }
-    }
-
-    private var tutorialButton: some View {
-        LilaTutorialButton(featureID: feature.tutorialID, title: feature.displayName)
-    }
+    var body: some View { link }
 
     private var link: some View {
         Group {
@@ -496,13 +497,32 @@ extension EnvironmentValues {
     @Entry var signingDestination: AuroraToolDestination? = nil
 }
 
+/// In-app browser for the one website tutorial (next-release
+/// item 8): the app ships no bundled tutorials any more, and the
+/// Profile row below presents the official tutorial page in a
+/// Safari view controller instead of leaving the app. No existing
+/// in-app web wrapper existed in the repo (external links use
+/// `Link(destination:)`), so this is the minimal standard wrapper.
+struct LilaSafariView: UIViewControllerRepresentable {
+    let url: URL
+
+    func makeUIViewController(context: Context) -> SFSafariViewController {
+        SFSafariViewController(url: url)
+    }
+
+    func updateUIViewController(_ controller: SFSafariViewController,
+                                  context: Context) {}
+}
+
 struct AuroraProfileView: View {
     @Environment(\.signingDestination) private var signingDestination
     @Environment(\.dynamicTypeSize) private var textSize
+    @State private var showingTutorial = false
 
     var body: some View {
         List {
             Section {
+                LilaGlassCard(cornerRadius: GlassTokens.cardRadius, tint: GlassTokens.heroTint) {
                 HStack(spacing: LilaSpacing.medium) {
                     if !textSize.isAccessibilitySize { BrandMark(size: 52) }
                     VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
@@ -515,17 +535,18 @@ struct AuroraProfileView: View {
                             .foregroundStyle(LilaColors.muted)
                     }
                 }
-                .padding(.vertical, LilaSpacing.small)
+                }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
             }
 
             Section {
-                // Tutorials live here (58000062): one catalog for
-                // every feature, grouped like Home. First row of
-                // the first section so it is easy to find.
-                NavigationLink {
-                    LilaTutorialCatalogView()
+                // The one tutorial entry (next-release item 8):
+                // no in-app tutorial catalog remains; this row
+                // opens the website tutorial page in-app. First
+                // row of the first section so it is easy to find.
+                Button {
+                    showingTutorial = true
                 } label: {
                     Label(LilaCopy.localized("使用教程", "Tutorials"), systemImage: "book")
                 }
@@ -595,6 +616,10 @@ struct AuroraProfileView: View {
         .lilaContentWidth()
         .lilaPageBackground()
         .navigationTitle(LilaCategory.profile.title)
+        .sheet(isPresented: $showingTutorial) {
+            LilaSafariView(url: GestaltBrand.tutorial)
+                .ignoresSafeArea()
+        }
     }
 
     @ViewBuilder

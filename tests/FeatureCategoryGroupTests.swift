@@ -87,10 +87,13 @@ final class FeatureCategoryGroupTests: XCTestCase {
 
     // MARK: - Help entries (group G)
 
-    func testHelpEntriesAreTheSevenTaskBookEntriesInOrder() {
+    func testHelpEntriesAreTheSixEntriesInOrder() {
+        // help.tutorial was removed with the in-app tutorials
+        // (item 8): the only tutorial entry left in the app is
+        // Profile -> website tutorial.
         XCTAssertEqual(
             HelpEntry.all.map(\.id),
-            ["help.tutorial", "help.compatibility", "help.faq",
+            ["help.compatibility", "help.faq",
              "help.openSource", "help.licenses", "help.updates",
              "help.feedback"])
         for entry in HelpEntry.all {
@@ -101,13 +104,10 @@ final class FeatureCategoryGroupTests: XCTestCase {
     }
 
     func testUnimplementedHelpEntriesDoNotNavigate() {
-        // Tutorial and FAQ have no page: they show "Not
-        // implemented" and must not navigate anywhere unrelated.
-        let tutorial = HelpEntry.all[0]
-        let faq = HelpEntry.all[2]
-        XCTAssertNil(tutorial.destination)
+        // FAQ has no page: it shows "Not implemented" and must
+        // not navigate anywhere unrelated.
+        let faq = HelpEntry.all[1]
         XCTAssertNil(faq.destination)
-        XCTAssertEqual(tutorial.status, .notImplemented)
         XCTAssertEqual(faq.status, .notImplemented)
     }
 
@@ -115,10 +115,10 @@ final class FeatureCategoryGroupTests: XCTestCase {
         for entry in HelpEntry.all where entry.destination != nil {
             XCTAssertEqual(entry.status, .available, "\(entry.id) must be available")
         }
-        XCTAssertEqual(HelpEntry.all[1].destination, .compatibility)
-        XCTAssertEqual(HelpEntry.all[3].destination, .about)
-        XCTAssertEqual(HelpEntry.all[4].destination, .license)
+        XCTAssertEqual(HelpEntry.all[0].destination, .compatibility)
+        XCTAssertEqual(HelpEntry.all[2].destination, .about)
+        XCTAssertEqual(HelpEntry.all[3].destination, .license)
+        XCTAssertEqual(HelpEntry.all[4].destination, .updatesChannel)
         XCTAssertEqual(HelpEntry.all[5].destination, .updatesChannel)
-        XCTAssertEqual(HelpEntry.all[6].destination, .updatesChannel)
     }
 }

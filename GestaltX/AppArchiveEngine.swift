@@ -158,10 +158,12 @@ enum AppArchiveEngine {
         let bundleID = Bundle.main.bundleIdentifier ?? "com.huami.gestultx"
         switch kind {
         case .ownDocuments:
-            let url = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            guard let url = fm.urls(for: .documentDirectory, in: .userDomainMask).first
+            else { return nil }
             return ArchiveSource(rootURL: url, kind: kind, sourceApp: bundleID)
         case .ownCache:
-            let url = fm.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            guard let url = fm.urls(for: .cachesDirectory, in: .userDomainMask).first
+            else { return nil }
             return ArchiveSource(rootURL: url, kind: kind, sourceApp: bundleID)
         case .appGroup:
             guard let url = fm.containerURL(forSecurityApplicationGroupIdentifier: GestaltKeys.group) else { return nil }

@@ -545,6 +545,24 @@ their values checked against the upstream file.
   MFi credential is bundled; DVT needs no MFi credential. See
   GestaltX/DVTPort/DVT-NOTICE.md.
 
+16. Custom Resolution (clean-room, mechanism reference only)
+- Jond-ie/ResSet27 (no declared licence for its original
+  contributions, per its own NOTICES.md):
+  https://github.com/Jond-ie/ResSet27
+  LilaShift's Custom Resolution (GestaltX/ResolutionEngine.swift,
+  GestaltX/ResolutionView.swift) copies NO ResSet27 code. Only the
+  publicly documented mechanism facts are followed: the two
+  integer keys `canvas_width` / `canvas_height` in
+  /private/var/mobile/Library/Preferences/com.apple.iokit.IOMobileGraphicsFamily.plist,
+  native size from UIScreen.nativeBounds, and write-then-read-back
+  verification. The write channel (LilaShift's own hotd0g token
+  channel), the preset data (compiled from published device
+  specifications), the pre-write backup, the 50%–150% native band
+  guard and the post-apply confirmation watchdog are LilaShift's
+  own design; the reference tool has no backup, no relative band
+  and no watchdog. Panel resolutions are published hardware facts,
+  not code.
+
 Not used here: Leaflet, gcoord, libimobiledevice, zsign, Feather,
 SideStore, AltStore and LiveContainer code does not appear in this
 tree (the app source store only reads the public AltStore source

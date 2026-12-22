@@ -63,34 +63,27 @@ actor SideloadReader {
         }
     }
 
+    /// One bounded download through the shared BoundedDownloader
+    /// (P0-6): same ephemeral session, redirect/size guards,
+    /// 25 s stall and size-based total budget as the copy this
+    /// replaces, with the tracker's own failures preserved —
+    /// a non-200 answer still surfaces as an NSError in the
+    /// "HTTP" domain carrying the status code, which
+    /// `SideloadIssue.message(for:)` maps to the invalid-feed
+    /// copy exactly as before.
     private func download(_ url: URL, maximum: Int64) async throws -> URL {
         guard SideloadHTTPS.allowed(url) else { throw SideloadIssue.unsafe }
-        let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 25
-        config.timeoutIntervalForResource = maximum > 10_000_000 ? 600 : 45
-        config.httpShouldSetCookies = false
-        config.urlCredentialStorage = nil
-        let delegate = SideloadHTTPS(limit: maximum)
-        let session = URLSession(configuration: config, delegate: delegate, delegateQueue: nil)
-        defer { session.invalidateAndCancel() }
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
-        // Read the installed version/build; never hard-code a
-        // release number that goes stale on the next bump.
-        request.setValue(
-            "LilaShift/\(GestaltBrand.version) (\(GestaltBrand.build))",
-            forHTTPHeaderField: "User-Agent")
-        let (temp, response) = try await session.download(for: request)
         do {
-            guard let http = response as? HTTPURLResponse, let final = http.url, SideloadHTTPS.allowed(final) else {
-                throw SideloadIssue.unsafe
+            return try await BoundedDownloader.shared.download(
+                url, maximum: maximum,
+                budget: .sizeBased(maximum: maximum),
+                validateURL: { SideloadHTTPS.allowed($0) })
+        } catch let error as BoundedDownloadError {
+            switch error {
+            case .unsafeURL: throw SideloadIssue.unsafe
+            case .tooLarge: throw SideloadIssue.large
+            case .httpStatus(let http): throw NSError(domain: "HTTP", code: http.statusCode)
             }
-            guard http.statusCode == 200 else { throw NSError(domain: "HTTP", code: http.statusCode) }
-            guard let count = try temp.resourceValues(forKeys: [.fileSizeKey]).fileSize,
-                  count > 0, count <= maximum else { throw SideloadIssue.large }
-            return temp
-        } catch {
-            try? FileManager.default.removeItem(at: temp)
-            throw error
         }
     }
 

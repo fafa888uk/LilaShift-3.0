@@ -639,6 +639,11 @@ struct DuoAdaptationView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: LilaSpacing.small) {
             Text(LilaCopy.localized(
+                "iOS 27.3 注意：本页读写依赖 worse_query 租约，该租约在 27.3 上可能获取失败；届时本页读取与写入都不会成功，也不会对任何应用做任何修改，反复重试无效。",
+                "iOS 27.3 note: this page reads and writes through the worse_query lease, which may fail to acquire on 27.3. If it does, nothing here can be read or written and no app will be modified; retrying will not help."))
+                .font(.footnote)
+                .foregroundStyle(LilaColors.muted)
+            Text(LilaCopy.localized(
                 "勾选应用后点「应用全屏」，紫序把目标 SDK 标记真实写入并回读确认，原值会记录可恢复。点应用名称查看内外屏实测记录。",
                 "Select apps and tap Apply fullscreen: LilaShift writes the target SDK tag and confirms it by re-reading; originals are recorded for restore. Tap an app name for display observations."))
                 .font(.subheadline)

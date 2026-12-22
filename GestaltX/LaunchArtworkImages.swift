@@ -32,10 +32,11 @@ enum LaunchArtworkImages {
               let sourceHeight = properties[kCGImagePropertyPixelHeight] as? Int,
               sourceWidth > 0, sourceHeight > 0, sourceWidth <= 15000, sourceHeight <= 15000,
               sourceWidth * sourceHeight <= 120_000_000,
-              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
-                kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
-                kCGImageSourceThumbnailMaxPixelSize: max(width, height), kCGImageSourceShouldCacheImmediately: true
-              ] as CFDictionary),
+              // Thumbnail production goes through the single
+              // image pipeline (P0-5); the source-dimension
+              // validation above and the exact-size matte
+              // rendering below stay launch-artwork specific.
+              let image = LilaImageService.thumbnailImage(from: photo, maxSide: max(width, height)),
               let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
                                       space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { throw invalid }
         context.setFillColor(CGColor(gray: 0, alpha: 1)); context.fill(CGRect(x: 0, y: 0, width: width, height: height))
@@ -66,11 +67,8 @@ enum LaunchArtworkImages {
         return try? png(image)
     }
     private static func png(_ image: CGImage) throws -> Data {
-        let data = NSMutableData()
-        guard let output = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { throw invalid }
-        CGImageDestinationAddImage(output, image, nil)
-        guard CGImageDestinationFinalize(output) else { throw invalid }
-        return data as Data
+        guard let data = LilaImageService.pngData(from: image) else { throw invalid }
+        return data
     }
     private static var invalid: CustomizationFailure { CustomizationFailure("This image could not be used. Choose another image.") }
 }
