@@ -6,6 +6,13 @@
 #import <Foundation/Foundation.h>
 NS_ASSUME_NONNULL_BEGIN
 @interface GXEntitlementsReader : NSObject
+/// YES when the current process is hosted inside LiveContainer / LiveProcess.
+/// (GestaltX 1.2.4: GXMGTokenAccess's protected-group checks read these.)
++ (BOOL)isRunningInLiveContainer;
+/// LiveContainer's active App Group identifier, or nil outside LiveContainer.
++ (nullable NSString *)liveContainerActiveAppGroup;
+/// LiveContainer's active App Group container path, or nil outside LiveContainer.
++ (nullable NSString *)liveContainerAppGroupPath;
 /// All accessible signed groups, so the app can find files sent by its extension.
 + (NSArray<NSString *> *)usableAppGroups;
 /// App Groups reported by iOS for this process. No embedded-signature fallback.

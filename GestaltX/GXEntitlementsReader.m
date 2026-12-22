@@ -5,11 +5,13 @@
 // stated for LCSign; none asserted here). No LCSign code is bundled.
 // GestaltX adds strict Mach-O bounds checks and effective SecTask lookup.
 #import "GXEntitlementsReader.h"
+#import <objc/message.h>
 #include <mach-o/dyld.h>
 #include <mach-o/loader.h>
 #include <mach-o/fat.h>
 #include <libkern/OSByteOrder.h>
 #include <dlfcn.h>
+#include <stdlib.h>
 
 static BOOL GXRange(NSUInteger offset, NSUInteger length, NSUInteger size) {
     return offset <= size && length <= size - offset;
@@ -161,6 +163,34 @@ static NSArray *GXRawSignedGroups(void) {
     }
     return candidates.array;
 }
++ (BOOL)isRunningInLiveContainer {
+    if (getenv("LC_HOME_PATH") != NULL) return YES;
+    if (NSClassFromString(@"LCSharedUtils") != nil) return YES;
+    SEL sel = NSSelectorFromString(@"lcAppGroupPath");
+    if ([NSUserDefaults respondsToSelector:sel]) return YES;
+    return NO;
+}
+
++ (nullable NSString *)liveContainerActiveAppGroup {
+    Class lcSharedUtils = NSClassFromString(@"LCSharedUtils");
+    SEL sel = NSSelectorFromString(@"appGroupID");
+    if (!lcSharedUtils || ![lcSharedUtils respondsToSelector:sel]) return nil;
+    id value = ((id (*)(id, SEL))objc_msgSend)((id)lcSharedUtils, sel);
+    if (![value isKindOfClass:NSString.class]) return nil;
+    NSString *group = (NSString *)value;
+    if (!group.length || [group isEqualToString:@"Unknown"]) return nil;
+    return group;
+}
+
++ (nullable NSString *)liveContainerAppGroupPath {
+    SEL sel = NSSelectorFromString(@"lcAppGroupPath");
+    if (![NSUserDefaults respondsToSelector:sel]) return nil;
+    id value = ((id (*)(id, SEL))objc_msgSend)((id)NSUserDefaults.class, sel);
+    if (![value isKindOfClass:NSString.class]) return nil;
+    NSString *path = (NSString *)value;
+    return path.length ? path : nil;
+}
+
 + (NSArray<NSString *> *)usableAppGroups {
     NSArray *groups = GXRawSignedGroups();
     NSBundle *bundle = NSBundle.mainBundle;
