@@ -328,6 +328,8 @@ struct SamaeHomePresetView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(LilaAuroraBackground())
         .navigationTitle(samaeText("桌面整套预设", "Home Screen Presets"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await refresh() }
@@ -515,6 +517,7 @@ struct SamaeIconThemeRepoView: View {
                         }
                     }
                     .buttonStyle(.borderedProminent)
+                    .tint(Color.gestaltAccent)
                     .disabled(loading || busy
                               || sourceURL.trimmingCharacters(
                                   in: .whitespacesAndNewlines).isEmpty)
@@ -629,6 +632,8 @@ struct SamaeIconThemeRepoView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(LilaAuroraBackground())
         .navigationTitle(samaeText("在线图标主题", "Online Icon Themes"))
         .navigationBarTitleDisplayMode(.inline)
         .task { saved = SamaeIconThemeRepo.savedThemes() }

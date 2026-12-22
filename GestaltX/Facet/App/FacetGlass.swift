@@ -69,7 +69,7 @@ extension View {
                 .overlay(
                     shape.strokeBorder(
                         LinearGradient(
-                            colors: [Color.primary.opacity(0.18), Color.primary.opacity(0.05)],
+                            colors: [Color.white.opacity(GlassTokens.borderOpacity), Color.white.opacity(0.15)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         ),
@@ -128,6 +128,7 @@ extension View {
             if prominent {
                 self.buttonStyle(.borderedProminent)
                     .buttonBorderShape(.capsule)
+                    .tint(Color.gestaltAccent)
             } else {
                 self.buttonStyle(.bordered)
                     .buttonBorderShape(.capsule)
