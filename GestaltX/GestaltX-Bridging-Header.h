@@ -23,6 +23,10 @@
 #import "Facet/Access/Hotd0gShim.h"
 #import "Facet/Access/StatusBar.h"
 
+// Splork transplant (2026-12-22, GPL-3.0): unified MobileGestalt cache
+// token + R/W helpers. See GestaltX/Splork/ and THIRD_PARTY_NOTICES.md.
+#import "Splork/CacheTokenAccess.h"
+
 // Duo full-screen adaptation: CoreServicesStore validation.
 #import "GXDuoStoreChecksum.h"
 
