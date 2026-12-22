@@ -1,52 +1,54 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 LilaShift
-// Legacy glass components, remapped onto the Native tokens
-// (NativeDesignTokens.swift, DESIGN.md): floating frosted-glass
-// panels, one amber tint, bare glyphs. Type names stay for the
-// many existing call sites; no behavior lives here.
+// LilaShift 5.0 light-lavender Liquid Glass design system,
+// restored for the 5.0 visual alignment (2026-12-23): purple
+// accent, lavender glass cards, purple-spot page background.
+// Type names stay for the many existing call sites; no
+// behavior lives here. Font sizes keep the current (5.5.x
+// accessibility) hierarchy — only colour and form align to 5.0.
 import SwiftUI
 import UIKit
 
 enum GlassTokens {
-    static let cornerRadius: CGFloat = NativeDesign.radiusPanel
-    static let smallRadius: CGFloat = NativeDesign.radiusTile
-    static let tileRadius: CGFloat = NativeDesign.radiusTile
-    static let barRadius: CGFloat = NativeDesign.radiusHero
-    static let borderOpacity: Double = 0.5
-    static let shadowOpacity: Double = 0.07
+    static let cornerRadius: CGFloat = 20
+    static let smallRadius: CGFloat = 14
+    static let tileRadius: CGFloat = 18
+    static let barRadius: CGFloat = 22
+    static let borderOpacity: Double = 0.35
+    static let shadowOpacity: Double = 0.12
     /// The corner radius of the main diagnostic cards on the home.
     /// Every full card uses this (not a per-card literal) so the
     /// radius stays uniform when the design is adjusted.
-    static let cardRadius: CGFloat = NativeDesign.radiusPanel
+    static let cardRadius: CGFloat = 22
     /// The vertical spacing between sections inside a card.
-    static let cardSpacing: CGFloat = NativeDesign.panelGap
+    static let cardSpacing: CGFloat = 14
     /// The spacing between items in a horizontal row, and between
     /// blocks in a vertical stack that is not a card section (card
     /// sections use `cardSpacing`). One source of truth so row
     /// spacing does not drift per card.
     static let rowSpacing: CGFloat = 12
-    static let heroTint: Color = NativeDesign.glassClear
+    static let heroTint: Color = Color.lavenderGlass.opacity(0.65)
     /// The inner padding of a card's content (the inset from the
     /// glass edge to the text). The cards apply this to their outer
     /// stack; the glass itself adds no padding, so the value lives
     /// here as the single source of truth.
-    static let cardPadding: CGFloat = NativeDesign.panelPadding
+    static let cardPadding: CGFloat = 16
     /// The icon pedestal sizes: full cards use `iconSize`, feature
     /// rows and progress cards use `iconSizeSmall`, compact apply
     /// steps use `iconSizeCompact`. One source of truth; callers
     /// read these, not literals.
-    static let iconSize: CGFloat = NativeDesign.iconColumn
-    static let iconSizeSmall: CGFloat = NativeDesign.iconColumn
-    static let iconSizeCompact: CGFloat = NativeDesign.iconColumn
+    static let iconSize: CGFloat = 44
+    static let iconSizeSmall: CGFloat = 40
+    static let iconSizeCompact: CGFloat = 36
     /// Page and section layout: the outer page margin, the spacing
     /// between home sections, the grid spacing between tiles, and
     /// the minimum height of a destination tile.
-    static let pageMargin: CGFloat = NativeDesign.pageMarginList
-    static let sectionSpacing: CGFloat = NativeDesign.panelGap
-    static let gridSpacing: CGFloat = NativeDesign.panelGap
+    static let pageMargin: CGFloat = 16
+    static let sectionSpacing: CGFloat = 20
+    static let gridSpacing: CGFloat = 12
     static let tileMinHeight: CGFloat = 106
     /// The inner padding of a category tile's content.
-    static let tilePadding: CGFloat = NativeDesign.panelPadding
+    static let tilePadding: CGFloat = 12
     /// Title / subtitle / detail text styles for card headers, as
     /// one source of truth so card headers do not drift per card.
     static let cardTitleFont: Font = .headline
@@ -65,21 +67,84 @@ enum GlassTokens {
 }
 
 extension Color {
-    static let gestaltAccent = NativeDesign.tint
+    /// Primary lavender accent (#8652DC), 5.0 original value.
+    static let gestaltAccent = Color(red: 0.53, green: 0.32, blue: 0.86)
 
-    static let lavenderBlue = NativeDesign.ink2
+    /// Soft periwinkle for the blue-ish category tints (5.0).
+    static let lavenderBlue = Color(red: 0.45, green: 0.42, blue: 0.88)
 
-    static let lavenderGlass = NativeDesign.glass
+    /// Light-purple glass tint (#EAE1FF light; deep purple dark, 5.0 W11).
+    static let lavenderGlass = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.16, green: 0.13, blue: 0.26, alpha: 1.0)
+            : UIColor(red: 0.92, green: 0.88, blue: 1.0, alpha: 1.0)
+    })
 
-    static let lilaOpaqueSurface = NativeDesign.glassOpaque
+    /// Opaque surface where glass cannot go (5.0 W11 adaptive).
+    static let lilaOpaqueSurface = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.11, green: 0.11, blue: 0.13, alpha: 1.0)
+            : UIColor.white
+    })
 
-    static let lavenderDeep = NativeDesign.tintInk
+    /// Deep purple end of the primary-button gradient (#643ACB, 5.0).
+    static let lavenderDeep = Color(red: 0.39, green: 0.23, blue: 0.80)
 }
 
-/// Existing destinations share the Native backdrop.
+/// 5.0 page background: light-lavender three-stop gradient with
+/// soft purple light spots; dark mode is a deep-purple family.
+/// Reduce Transparency drops the spots for the opaque surface.
 struct GlassBackground: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var gradientColors: [Color] {
+        if colorScheme == .dark {
+            return [Color(red: 0.10, green: 0.08, blue: 0.16),
+                    Color(red: 0.13, green: 0.10, blue: 0.22),
+                    Color(red: 0.08, green: 0.07, blue: 0.14)]
+        }
+        return [Color(red: 0.96, green: 0.95, blue: 1.0),
+                Color(red: 0.94, green: 0.91, blue: 1.0),
+                Color(red: 0.92, green: 0.88, blue: 1.0)]
+    }
+
     var body: some View {
-        LilaAuroraBackground()
+        if reduceTransparency {
+            Color.lilaOpaqueSurface.ignoresSafeArea()
+        } else {
+            ZStack {
+                LinearGradient(colors: gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing)
+                Circle().fill(Color.purple.opacity(0.10)).frame(width: 320, height: 320).blur(radius: 90).offset(x: -140, y: -260)
+                Circle().fill(Color.gestaltAccent.opacity(0.08)).frame(width: 280, height: 280).blur(radius: 90).offset(x: 150, y: 180)
+                Circle().fill(Color.purple.opacity(0.05)).frame(width: 220, height: 220).blur(radius: 80).offset(x: 120, y: -80)
+            }
+            .ignoresSafeArea()
+        }
+    }
+}
+
+/// 5.0 home background: the chosen library wallpaper with a
+/// lavender scrim so text stays readable, or the default
+/// lavender gradient when nothing is chosen. In-app only.
+struct HomeBackgroundView: View {
+    let image: UIImage?
+
+    var body: some View {
+        if let image {
+            ZStack {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .ignoresSafeArea()
+                LinearGradient(
+                    colors: [Color.lavenderGlass.opacity(0.55), Color.lavenderGlass.opacity(0.35)],
+                    startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea()
+            }
+        } else {
+            GlassBackground()
+        }
     }
 }
 
@@ -108,33 +173,89 @@ struct GlassCard<Content: View>: View {
     }
 }
 
-private struct GlassCardModifier: ViewModifier {
+struct GlassCardModifier: ViewModifier {
     let cornerRadius: CGFloat
     let tint: Color?
     let reduceTransparency: Bool
 
+    @ViewBuilder
     func body(content: Content) -> some View {
-        content.nativeGlassPanel(cornerRadius: cornerRadius)
+        if reduceTransparency {
+            content
+                .background(Color.lilaOpaqueSurface,
+                            in: RoundedRectangle(cornerRadius: cornerRadius))
+        } else if #available(iOS 26.0, *) {
+            content
+                .glassEffect(glassEffect(), in: RoundedRectangle(cornerRadius: cornerRadius))
+        } else {
+            content
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius))
+                .overlay(RoundedRectangle(cornerRadius: cornerRadius)
+                    .stroke(.white.opacity(GlassTokens.borderOpacity), lineWidth: 0.5))
+                .shadow(color: .black.opacity(GlassTokens.shadowOpacity), radius: 14, y: 5)
+        }
+    }
+
+    @available(iOS 26.0, *)
+    private func glassEffect() -> Glass {
+        if let tint {
+            return .regular.tint(tint).interactive()
+        }
+        return .regular.interactive()
     }
 }
 
 private struct FunctionalGlassModifier: ViewModifier {
     let cornerRadius: CGFloat
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
-        content.nativeGlassPanel(cornerRadius: cornerRadius)
+        content.modifier(GlassCardModifier(cornerRadius: cornerRadius, tint: nil,
+                                           reduceTransparency: reduceTransparency))
     }
 }
 
-/// Primary button: glow capsule, ink text (Native).
-typealias GlassPrimaryButtonStyle = NativePrimaryButtonStyle
+/// Primary button in a purple glass gradient (#8652DC → #643ACB),
+/// 5.0 original implementation restored from tag v5.0.0.
+struct GlassPrimaryButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 13)
+            .background { glassBackground }
+            .clipShape(RoundedRectangle(cornerRadius: GlassTokens.smallRadius))
+            .overlay(RoundedRectangle(cornerRadius: GlassTokens.smallRadius)
+                .stroke(.white.opacity(0.4), lineWidth: 0.5))
+            .shadow(color: Color.gestaltAccent.opacity(0.35), radius: 10, y: 4)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? LilaMotion.pressScale : 1)
+            .opacity(configuration.isPressed ? 0.88 : 1)
+            .animation(reduceMotion ? nil : LilaMotion.quick, value: configuration.isPressed)
+            .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, newValue in newValue }
+    }
+
+    private var glassBackground: some View {
+        Group {
+            if reduceTransparency {
+                Color.lavenderDeep
+            } else {
+                LinearGradient(colors: [Color.gestaltAccent, Color.lavenderDeep],
+                               startPoint: .leading, endPoint: .trailing)
+            }
+        }
+    }
+}
 
 /// Secondary button: glass capsule, ink text (Native).
 typealias GlassSecondaryButtonStyle = NativeSecondaryButtonStyle
 
-/// A bare glyph in the icon column (Native: no coloured tile or
-/// circle behind icons). The tint parameter stays for source
-/// compatibility; glyphs render in Ink 2.
+/// A feature icon on a translucent glass pedestal, tinted per
+/// category (5.0: tint fill 0.16 + same-colour stroke 0.35,
+/// corner radius 12, sizes 44 / 40 / 36 via GlassTokens).
 struct GlassIconPedestal: View {
     let systemImage: String
     let tint: Color
@@ -142,23 +263,30 @@ struct GlassIconPedestal: View {
 
     var body: some View {
         Image(systemName: systemImage)
-            .font(.body.weight(.medium))
-            .foregroundStyle(NativeDesign.ink2)
+            .font(.title3.weight(.semibold))
+            .foregroundStyle(tint)
             .frame(width: size, height: size)
+            .background(tint.opacity(0.16), in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12)
+                .stroke(tint.opacity(0.35), lineWidth: 0.5))
             .accessibilityHidden(true)
     }
 }
 
-/// Status as plain text (Native: no pills in rows); semantic
-/// colour only as 15pt text.
+/// Small status pill (5.0): text and translucent fill always
+/// come from the same tint so contrast is kept.
 struct GlassStatusBadge: View {
     let text: String
     let tint: Color
 
     var body: some View {
         Text(text)
-            .font(.subheadline)
+            .font(.caption.weight(.semibold))
             .foregroundStyle(tint)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(tint.opacity(0.14), in: Capsule())
+            .overlay(Capsule().stroke(tint.opacity(0.3), lineWidth: 0.5))
     }
 }
 
@@ -275,10 +403,10 @@ struct GlassFeatureRow<Menu: View>: View {
                 if let actionTitle {
                     Button(actionTitle, action: onAction)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(actionEnabled ? NativeDesign.onGlow : NativeDesign.ink3)
+                        .foregroundStyle(actionEnabled ? .white : .secondary)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 7)
-                        .background(actionEnabled ? NativeDesign.glow : NativeDesign.well,
+                        .background(actionEnabled ? Color.gestaltAccent : Color.secondary.opacity(0.18),
                                     in: Capsule())
                         .disabled(!actionEnabled)
                         .opacity(actionEnabled ? 1 : 0.7)

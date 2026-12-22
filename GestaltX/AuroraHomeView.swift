@@ -316,7 +316,7 @@ struct AuroraHomeView: View {
             if phase == .idle { RefreshRateHint.shared.release() }
             else { RefreshRateHint.shared.activate() }
         }
-        .background(NativeBackdrop())
+        .background(LilaAuroraBackground())
         .navigationTitle(AL("Home"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
