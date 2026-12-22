@@ -2907,6 +2907,33 @@ This iOS build blocks the direct mechanism, but live access works	此 iOS 构建
 Live device access was verified on this device; the newer access route is in use.	已在本机验证实际设备访问可用，正在使用新访问通道。
 No action is needed while live access keeps working.	实际访问保持可用期间，无需任何操作。
 The write did not match the readback. The previous file was restored.	写入内容与回读不一致，已恢复写入前的文件。
+Custom Resolution	自定义分辨率
+Custom resolution is unavailable on this iOS version.	当前 iOS 版本不能用自定义分辨率。
+This feature writes through the hotd0g token channel. On blocked builds the channel cannot be established, so no size can be written or restored here.	本功能通过 hotd0g 令牌通道写入。在被封堵的系统版本上通道无法建立，因此这里既不能写入也不能恢复尺寸。
+Apply this resolution?	应用这个分辨率？
+Write and verify	写入并校验
+Restore the native resolution?	恢复原生分辨率？
+Restore from backup	从备份恢复
+The pre-write backup is put back and verified by read-back. A respring or reboot applies it.	写前备份会被放回并回读校验，注销或重启后生效。
+Respring now	立即注销
+Native (no override)	本机原生（无覆盖）
+The preferences file could not be read through the access channel. Check the token state on the Signing Health page, then reopen this page.	通过访问通道读不到偏好文件。请到「签名体检」页核对令牌状态，然后重新打开本页。
+Experimental feature. Values shown here are always read back from the system preferences file, never remembered from the last write. iOS 27.3 writability of this channel is not verified yet.	实验功能。这里显示的值一律从系统偏好文件回读，不用上次写入的记忆值。iOS 27.3 上这条通道能否写通尚未实测。
+Model or dimensions	机型或尺寸
+Same-aspect presets are listed first. Tapping a preset only fills the fields below — nothing is written until you apply.	同宽高比的预设排在前面。点预设只是把宽高填进下面的输入框，点「应用」之前不会写入任何东西。
+Width	宽
+Height	高
+Lock aspect ratio	锁定宽高比
+This size changes the aspect ratio by more than 2%. The status bar and Dynamic Island may sit offset — this is structural on notch and Dynamic Island models.	这个尺寸的宽高比与原生相差超过 2%。状态栏与灵动岛可能错位——在刘海与灵动岛机型上这是结构性的。
+Custom size	自定义尺寸
+Each dimension must stay within 50%–150% of this device's native size; out-of-band values are blocked, not written.	宽和高都必须在这台设备原生尺寸的 50%–150% 之间；超出范围的值会被拦截，不会写入。
+Restore native resolution	恢复原生分辨率
+Respring to take effect	注销生效
+Applying writes the canvas size and verifies it by read-back, then asks for a respring (sometimes a full reboot is needed). Before writing, the original preferences file is backed up inside LilaShift; restore always puts that backup back.	应用会写入画布尺寸并回读校验，然后提示注销（个别情况需要整机重启）。写入前，原偏好文件会备份在紫序里；恢复永远是把那份备份放回去。
+After a respring, reopen LilaShift and confirm the display looks right within 90 seconds. Without a confirmation the override is cleared automatically and the native size comes back.	注销后重新打开紫序，在 90 秒内确认显示正常。没有确认，覆盖会被自动清除并恢复原生尺寸。
+Known limitation: on notch and Dynamic Island models the status bar, sensor housing and Live Activity pill are positioned by hardware data, so a different canvas can leave them offset. Some apps also lay out poorly at non-native sizes.	已知限制：刘海与灵动岛机型的状态栏、传感器开孔与灵动岛药丸位置由硬件数据决定，画布不同可能让它们错位。部分应用在非原生尺寸下布局也会不适配。
+Before you start	使用前须知
+Change the system rendering canvas size with model presets or a custom size. Experimental: the original preferences file is backed up first, sizes must stay within 50%–150% of native, and an unconfirmed apply restores the native size automatically.	用机型预设或自定义尺寸修改系统渲染画布。实验功能：写前备份原文件，尺寸必须在原生的 50%–150% 内，应用后未确认会自动恢复原生。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

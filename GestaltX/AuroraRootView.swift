@@ -53,6 +53,7 @@ struct AuroraRootView: View {
         .modifier(OTAUpdatePrompt())
         .modifier(OTAAnnouncementPopup())
         .modifier(LilaLanguageMigrationPrompt(candidate: $languageToConfirm, selection: $appLanguage))
+        .modifier(ResolutionWatchdogPrompt())
         .environment(\.locale, LilaLanguage.locale(for: appLanguage))
         .id(appLanguage)
         .environment(\.sideloadDestination, AuroraToolDestination(id: .sideload) { AnyView(SideloadTrackingView()) })
@@ -60,6 +61,10 @@ struct AuroraRootView: View {
         .environment(\.doctorSection, AuroraToolDestination(id: .doctor) { AnyView(DoctorSection()) })
         .environment(\.signingDestination, AuroraToolDestination(id: .signing) { AnyView(SigningView()) })
         .task {
+            // A pending custom-resolution confirmation starts
+            // its 90-second window on the first launch after the
+            // respring; expiry restores the native size.
+            ResolutionWatchdogCenter.shared.noteAppLaunched()
             SharedLocalization.mirrorSelection(appLanguage)
             // The three due checks go through the foreground
             // coordinator: this .task and the didBecomeActive

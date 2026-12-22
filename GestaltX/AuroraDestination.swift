@@ -99,6 +99,11 @@ enum AuroraOfficialPage: String, Equatable {
     // iPhone 18 Pro Max (A3718), 58000061: self-check first,
     // then the six settled steps over the real write paths.
     case esimWizard
+    // Custom rendering resolution (experimental, clean-room):
+    // canvas_width / canvas_height in the IOMobileGraphicsFamily
+    // preferences, with backup, native-band guard and a
+    // post-apply confirmation watchdog.
+    case customResolution
 }
 
 enum AuroraCreativePage: String, Equatable {

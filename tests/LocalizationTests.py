@@ -73,10 +73,10 @@ ALL_LOCALE_SCRIPTS = {
 
 class LocalizationTests(unittest.TestCase):
 
-    def test_all_82_catalog_page_titles_cover_every_product_language(self):
+    def test_all_83_catalog_page_titles_cover_every_product_language(self):
         text = (ROOT / "GestaltX/FeatureCatalog.swift").read_text(encoding="utf-8")
         pages = re.findall(r'page\(id: "(page\.\w+)", category: \.\w+,\s+title: "([^"]+)"', text)
-        self.assertEqual(len(pages), 82)
+        self.assertEqual(len(pages), 83)
         self.assertEqual(len({page for page, _ in pages}), len(pages))
         main, extra = [json.loads((ROOT / f"GestaltX/{table}.xcstrings").read_bytes())["strings"]
                        for table in ("Localizable", "Aurora")]
