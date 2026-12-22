@@ -128,6 +128,50 @@ final class AppSourceStoreTests: XCTestCase {
         XCTAssertEqual(app.installableVersion?.version, "1.0")
     }
 
+    func testParsesESignSourceWithoutBundleIDs() throws {
+        // Real ESign shape (apt.91ios.fun/appstore, 2.1MB,
+        // 4,883 entries): no bundleIdentifier anywhere, URLs
+        // as empty strings for locked entries, size as a
+        // string, lock as a string. The old decoder threw on
+        // the first "" URL and dropped every entry that had
+        // no bundle ID, so the source never loaded.
+        let catalog = try parse("""
+        {"name": "91Sign", "message": "banner", "apps": [
+          {"name": "Locked App", "subtitle": "工具", "type": 0,
+           "version": "3.2.1", "versionDate": "2026-12-09T02:56:00+00:00",
+           "versionDescription": "Notes", "lock": "1",
+           "downloadURL": "", "iconURL": "", "size": "504053266"},
+          {"name": "Open App", "subtitle": "游戏", "type": 0,
+           "version": "1.0", "versionDate": "2026-12-09T02:55:38+00:00",
+           "lock": "0", "downloadURL": "https://example.com/open.ipa",
+           "iconURL": "https://example.com/open.png", "size": "1024"}
+        ]}
+        """)
+        XCTAssertEqual(catalog.name, "91Sign")
+        XCTAssertEqual(catalog.message, "banner")
+        XCTAssertEqual(catalog.apps.count, 2)
+        let locked = try XCTUnwrap(catalog.apps.first)
+        XCTAssertTrue(locked.hasSyntheticBundleID)
+        XCTAssertTrue(locked.isLocked)
+        // Locked entries browse but expose no download.
+        XCTAssertNil(locked.latestVersion?.downloadURL)
+        XCTAssertFalse(locked.latestVersion?.isInstallable == true)
+        XCTAssertEqual(locked.latestVersion?.size, 504053266)
+        XCTAssertNotNil(locked.latestVersion?.date)
+        let open = try XCTUnwrap(catalog.apps.last)
+        XCTAssertTrue(open.hasSyntheticBundleID)
+        XCTAssertFalse(open.isLocked)
+        XCTAssertTrue(open.latestVersion?.isInstallable == true)
+        // Synthetic IDs are stable across parses of the same data.
+        let reparsed = try parse("""
+        {"apps": [{"name": "Locked App", "subtitle": "工具",
+                   "version": "3.2.1", "lock": "1", "downloadURL": "",
+                   "size": "504053266"}]}
+        """)
+        XCTAssertEqual(reparsed.apps.first?.bundleIdentifier,
+                       locked.bundleIdentifier)
+    }
+
     func testValidatedSourceURL() {
         XCTAssertNotNil(AppSourceFormat.validatedSourceURL(
             " https://example.com/apps.json "))
@@ -137,6 +181,16 @@ final class AppSourceStoreTests: XCTestCase {
         XCTAssertNil(AppSourceFormat.validatedSourceURL("https://user:pw@example.com/a.json"))
         XCTAssertNil(AppSourceFormat.validatedSourceURL("example.com/apps.json"))
         XCTAssertNil(AppSourceFormat.validatedSourceURL(""))
+        // The ESign host's catalog lives at /appstore; the bare
+        // root is completed instead of failing to parse as a source.
+        XCTAssertEqual(
+            AppSourceFormat.validatedSourceURL("https://apt.91ios.fun")?
+                .absoluteString,
+            "https://apt.91ios.fun/appstore")
+        XCTAssertEqual(
+            AppSourceFormat.validatedSourceURL("https://apt.91ios.fun/appstore")?
+                .absoluteString,
+            "https://apt.91ios.fun/appstore")
     }
 
     // MARK: Auto-update planner

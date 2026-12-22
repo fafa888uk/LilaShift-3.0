@@ -10,6 +10,7 @@ import Foundation
 enum AppSourceIssue: String, LocalizedError {
     case invalidURL, duplicate, unsafe, large, mismatch, encrypted
     case noDownload, busy, network, invalidSource, renameNeeded
+    case parseTimeout
     var errorDescription: String? {
         switch self {
         case .invalidURL:
@@ -40,6 +41,9 @@ enum AppSourceIssue: String, LocalizedError {
         case .invalidSource:
             return LilaCopy.localized("源内容无法解析，不是有效的 AltStore 格式源。",
                                       "The source could not be parsed; it is not a valid AltStore-format source.")
+        case .parseTimeout:
+            return LilaCopy.localized("源文件解析超时：源内容过大或格式异常，已停止读取，请稍后重试或联系源作者。",
+                                      "Timed out parsing the source: it is too large or malformed. Reading stopped; retry later or contact the source author.")
         case .renameNeeded:
             return LilaCopy.localized("当前证书不能按原包名签名，需要确认改包名后才能安装。",
                                       "The saved certificate cannot sign the original bundle ID; confirm a rename to install.")
@@ -94,10 +98,30 @@ actor AppSourceReader {
         }
     }
 
+    /// Parse deadline: the download is bounded (45s resource
+    /// timeout, 8MB cap) but parsing used to be unbounded, so a
+    /// pathological source could leave the row spinning forever
+    /// with no error. Parse on a detached task raced against a
+    /// deadline; expiry surfaces as a concrete failure message
+    /// in the source row instead of an endless spinner.
+    static let parseDeadlineSeconds: UInt64 = 20
+
     func fetchCatalog(_ url: URL) async throws -> AppSourceCatalog {
         let file = try await download(url, maximum: 8 << 20)
         defer { try? FileManager.default.removeItem(at: file) }
-        return try AppSourceFormat.parse(Data(contentsOf: file))
+        let data = try Data(contentsOf: file)
+        return try await withThrowingTaskGroup(of: AppSourceCatalog.self) { group in
+            group.addTask(priority: .userInitiated) {
+                try AppSourceFormat.parse(data)
+            }
+            group.addTask {
+                try await Task.sleep(nanoseconds: Self.parseDeadlineSeconds * 1_000_000_000)
+                throw AppSourceIssue.parseTimeout
+            }
+            let catalog = try await group.next()!
+            group.cancelAll()
+            return catalog
+        }
     }
 
     /// Download one IPA and verify it really is the app and
@@ -109,7 +133,11 @@ actor AppSourceReader {
         let file = try await download(url, maximum: 1 << 30)
         do {
             let info = try DVTIPAPackageInspector.inspect(file)
-            guard info.bundleID == app.bundleIdentifier else {
+            // ESign entries carry a synthetic identity, not a
+            // real bundle ID, so there is nothing to compare
+            // against; the version check below still applies.
+            guard app.hasSyntheticBundleID
+                    || info.bundleID == app.bundleIdentifier else {
                 throw AppSourceIssue.mismatch
             }
             if info.isFairPlayEncrypted { throw AppSourceIssue.encrypted }
