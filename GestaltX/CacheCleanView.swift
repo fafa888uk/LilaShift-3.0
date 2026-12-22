@@ -1,0 +1,276 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//
+//  CacheCleanView.swift
+//  缓存真清理 + 存储分析 (WQ Files design reference): the
+//  sections this file contributes to the True Cache Cleaner
+//  page (`page.funCacheClean`) — a ranked, batched storage
+//  analysis of every installed app's cache, per-app cleaning
+//  with read-back freed-space reporting, and crash-log
+//  cleaning, all through `CacheCleanEngine`.
+//
+//  Scanning is batched (`pageSize` apps per tap) and ranked,
+//  so a phone with hundreds of apps never sits on one giant
+//  measurement pass or one giant list — the failure mode the
+//  app-source catalog already hit once.
+//
+//  Capability honesty: on sentinel-supported builds
+//  (iOS 27.0–27.2.1) the capability is full. On iOS 27.3 the
+//  primary container channel is blocked and only the
+//  fallback remains, unverified from LilaShift's side: the
+//  page labels that as experimental up front, still runs,
+//  and lets read-back decide what gets reported — a failed
+//  operation shows its real reason, never a fake freed
+//  figure.
+
+import SwiftUI
+
+struct CacheCleanSections: View {
+    /// Apps measured per scan batch; the list grows on demand.
+    static let pageSize = 15
+
+    private let osBuild: String?
+
+    @State private var apps: [W6CrossAppTarget] = []
+    @State private var measured: [String: (caches: Int64, tmp: Int64)] = [:]
+    @State private var messages: [String: String] = [:]
+    @State private var scannedCount = 0
+    @State private var hasScanned = false
+    @State private var isWorking = false
+    @State private var pendingClean: W6CrossAppTarget?
+    @State private var crashLogBytes: Int64?
+    @State private var crashLogMessage: String?
+    @State private var confirmsCrashLogs = false
+
+    init() {
+        self.osBuild = SystemDeviceIdentitySource().osBuild
+    }
+
+    private var capability: CacheCleanCapability {
+        CacheCleanEngine.capability(osBuild: osBuild)
+    }
+
+    private var rankedApps: [W6CrossAppTarget] {
+        apps.filter { measured[$0.bundleID] != nil }.sorted {
+            total(of: $0) > total(of: $1)
+        }
+    }
+
+    private var totalCleanable: Int64 {
+        measured.values.reduce(0) { $0 + $1.caches + $1.tmp }
+    }
+
+    private func total(of app: W6CrossAppTarget) -> Int64 {
+        guard let m = measured[app.bundleID] else { return 0 }
+        return m.caches + m.tmp
+    }
+
+    var body: some View {
+        Group {
+            Section {
+                if capability.isExperimental {
+                    Label(L("Experimental on this iOS version"),
+                          systemImage: "exclamationmark.triangle")
+                        .font(.headline)
+                    Text(L("On iOS 27.3 the container access channel is restricted: the primary channel is blocked and only the fallback channel remains, which is not verified on this version. Scanning and cleaning still run, but every result is verified by read-back and failures show the real reason."))
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+                Text(L("Apps are cleaned in tiers: Library/Caches and tmp are the safe tier; folders outside them need per-item confirmation; Spotlight, Keychain, CloudKit and system databases are hard-excluded and never offered."))
+                    .font(.subheadline).foregroundStyle(.secondary)
+            } header: {
+                Text(L("Cache Cleanup & Storage Analysis"))
+            }
+
+            Section {
+                Button(L("Scan app caches")) { scanBatch(first: true) }
+                    .disabled(isWorking)
+                if hasScanned {
+                    Text(String(format: L("Measured %d apps · %@ cleanable in total"),
+                                measured.count, Self.byteText(totalCleanable)))
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+                ForEach(rankedApps) { app in
+                    appRow(app)
+                }
+                if scannedCount < apps.count {
+                    Button(L("Scan more apps")) { scanBatch(first: false) }
+                        .disabled(isWorking)
+                }
+                if isWorking { ProgressView() }
+            } header: {
+                Text(L("Storage Analysis"))
+            } footer: {
+                Text(L("tmp files cannot be recovered after cleaning. The app rebuilds its cache as needed."))
+            }
+
+            Section {
+                if let crashLogBytes {
+                    LabeledContent(L("Crash logs"),
+                                   value: Self.byteText(crashLogBytes))
+                }
+                Button(L("Measure crash logs")) { measureCrashLogs() }
+                    .disabled(isWorking)
+                Button(L("Clean crash logs"), role: .destructive) { confirmsCrashLogs = true }
+                    .disabled(isWorking || (crashLogBytes ?? 0) == 0)
+                if let crashLogMessage {
+                    Text(crashLogMessage).font(.caption).foregroundStyle(.secondary)
+                }
+            } header: {
+                Text(L("Crash logs"))
+            } footer: {
+                Text(L("Crash logs are diagnostic records under Library/Logs/CrashReporter. Deleting them loses troubleshooting material and nothing else."))
+            }
+        }
+        .confirmationDialog(L("Clean this app's cache?"),
+                            isPresented: Binding(get: { pendingClean != nil },
+                                                 set: { if !$0 { pendingClean = nil } }),
+                            titleVisibility: .visible) {
+            if let app = pendingClean {
+                Button(L("Clean"), role: .destructive) {
+                    pendingClean = nil
+                    clean(app)
+                }
+            }
+            Button(L("Cancel"), role: .cancel) { pendingClean = nil }
+        } message: {
+            Text(L("tmp files cannot be recovered after cleaning. The app rebuilds its cache as needed."))
+        }
+        .confirmationDialog(L("Clean crash logs?"),
+                            isPresented: $confirmsCrashLogs, titleVisibility: .visible) {
+            Button(L("Clean"), role: .destructive) { cleanCrashLogs() }
+            Button(L("Cancel"), role: .cancel) {}
+        }
+    }
+
+    @ViewBuilder
+    private func appRow(_ app: W6CrossAppTarget) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(app.name).font(.subheadline)
+            Text(app.bundleID).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            if let m = measured[app.bundleID] {
+                Text(String(format: L("Caches %@ · tmp %@"),
+                            Self.byteText(m.caches), Self.byteText(m.tmp)))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if let message = messages[app.bundleID] {
+                Text(message).font(.caption).foregroundStyle(.secondary)
+            }
+            Button(L("Clean"), role: .destructive) { pendingClean = app }
+                .font(.subheadline)
+                .disabled(isWorking || total(of: app) == 0)
+        }
+        .padding(.vertical, 2)
+    }
+
+    // MARK: - Work
+
+    private func scanBatch(first: Bool) {
+        isWorking = true
+        let snapshotApps = apps
+        let snapshotScanned = scannedCount
+        Task.detached(priority: .userInitiated) {
+            let all = first ? W6CrossAppBrowser.installedApps() : snapshotApps
+            let start = first ? 0 : snapshotScanned
+            let batch = Array(all.dropFirst(start).prefix(Self.pageSize))
+            var results: [String: (caches: Int64, tmp: Int64)] = [:]
+            for app in batch {
+                guard let root = app.containerURL else { continue }
+                if let m = CacheCleanEngine.measureAppCache(containerRoot: root) {
+                    results[app.bundleID] = m
+                }
+            }
+            let newScanned = start + batch.count
+            await MainActor.run {
+                if first {
+                    apps = all
+                    measured = [:]
+                    messages = [:]
+                }
+                measured.merge(results) { _, new in new }
+                scannedCount = newScanned
+                hasScanned = true
+                isWorking = false
+            }
+        }
+    }
+
+    private func clean(_ app: W6CrossAppTarget) {
+        guard let root = app.containerURL else { return }
+        isWorking = true
+        Task.detached(priority: .userInitiated) {
+            let result = CacheCleanEngine.cleanAppCache(containerRoot: root)
+            let remeasured = CacheCleanEngine.measureAppCache(containerRoot: root)
+            await MainActor.run {
+                if let remeasured {
+                    measured[app.bundleID] = remeasured
+                }
+                if !result.reachable {
+                    messages[app.bundleID] = result.failures.first
+                        ?? L("The app container could not be opened; the access channel is unavailable on this device or iOS version.")
+                } else if result.bytesAfter != nil && result.failures.isEmpty {
+                    messages[app.bundleID] = String(
+                        format: L("Freed %@ (verified by read-back)."),
+                        Self.byteText(result.freedBytes))
+                } else {
+                    messages[app.bundleID] = String(
+                        format: L("Clean failed: %@"),
+                        result.failures.first ?? L("The app container could not be opened; the access channel is unavailable on this device or iOS version."))
+                }
+                isWorking = false
+            }
+        }
+    }
+
+    private func measureCrashLogs() {
+        isWorking = true
+        Task.detached(priority: .userInitiated) {
+            var total: Int64 = 0
+            var anyReachable = false
+            for path in CacheCleanEngine.crashLogPaths {
+                if let bytes = CacheCleanEngine.measureDirectory(atPath: path) {
+                    total += bytes
+                    anyReachable = true
+                }
+            }
+            await MainActor.run {
+                crashLogBytes = anyReachable ? total : nil
+                crashLogMessage = anyReachable ? nil
+                    : L("The crash log directory could not be opened.")
+                isWorking = false
+            }
+        }
+    }
+
+    private func cleanCrashLogs() {
+        isWorking = true
+        Task.detached(priority: .userInitiated) {
+            let results = CacheCleanEngine.cleanCrashLogs()
+            let freed = results.reduce(Int64(0)) { $0 + $1.freedBytes }
+            let firstFailure = results.flatMap(\.failures).first
+            var remaining: Int64 = 0
+            var anyReachable = false
+            for path in CacheCleanEngine.crashLogPaths {
+                if let bytes = CacheCleanEngine.measureDirectory(atPath: path) {
+                    remaining += bytes
+                    anyReachable = true
+                }
+            }
+            await MainActor.run {
+                crashLogBytes = anyReachable ? remaining : nil
+                if firstFailure == nil && results.allSatisfy({ $0.bytesAfter != nil }) {
+                    crashLogMessage = String(
+                        format: L("Freed %@ (verified by read-back)."),
+                        Self.byteText(freed))
+                } else {
+                    crashLogMessage = String(
+                        format: L("Clean failed: %@"),
+                        firstFailure ?? L("The crash log directory could not be opened."))
+                }
+                isWorking = false
+            }
+        }
+    }
+
+    static func byteText(_ bytes: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+    }
+}

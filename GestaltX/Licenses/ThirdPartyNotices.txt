@@ -183,6 +183,18 @@ No Erosion code is copied. GestaltX adds its own native interface,
 bounded archive validation, runtime container identity checks, isolated
 wallpaper ownership records, verified writes and original-file recovery.
 
+6b. WQ Files (design reference, GPL-3.0)
+Author: kolbicz — https://github.com/kolbicz/WQFiles
+License: GNU GPL v3; full text: LICENSE (standard GPL v3 text).
+Design reference for the cache cleaner: per-app measurement and
+cleaning of `Library/Caches` + `tmp` over the container access
+channels, a freed-space report, and crash-log clearing
+(GestaltX/CacheCleanEngine.swift, GestaltX/CacheCleanView.swift).
+No WQ Files code is copied; the engine is LilaShift's own
+implementation over its existing container lease, with a tiered
+safety policy (safe / cautious / never-touch) and read-back
+verification that upstream does not have.
+
 7. Gester (design reference, MIT)
 Author: sasobhabha; copyright (c) 2026 KAMUI contributors
 Source: https://github.com/sasobhabha/Gester

@@ -665,7 +665,7 @@ enum FeatureCatalog {
              destination: .officialTools, symbol: "shippingbox"),
         page(id: "page.funCacheClean", category: .deviceDiagnostics,
              title: "True Cache Cleaner",
-             subtitle: "Measure and really delete safe cache files in this app and other apps, with a freed-space report.",
+             subtitle: "Ranked storage analysis of every app's cache, tiered real cleaning with read-back freed-space reports, and crash-log cleanup. Spotlight, Keychain, CloudKit and system data are never touched.",
              destination: .officialTools, symbol: "trash"),
         page(id: "page.funCameraPro", category: .personalization,
              title: "Camera Adjust",

@@ -338,6 +338,11 @@ struct FunCacheCleanView: View {
         FunPage(title: ft("真清缓存", "True Cache Cleaner"),
                 note: ft("真实删除并核实文件已消失，报告实际释放量。本应用缓存走 CacheAnalysis 保护规则；其他应用只清 Library/Caches 与 tmp，聊天/登录类文件受保护不删。需要 hotd0g 通道清其他应用。",
                          "Really deletes and verifies files are gone, reporting actual freed space. This app's cache uses CacheAnalysis protection; other apps only Library/Caches and tmp, with chat/login-like files protected. Needs hotd0g for other apps.")) {
+            // Ranked storage analysis, tiered per-app cleaning
+            // and crash-log cleaning (CacheCleanEngine, WQ Files
+            // design reference). The sections below keep the
+            // earlier own-cache and per-container tools.
+            CacheCleanSections()
             Section(ft("紫序自身缓存", "LilaShift's own cache")) {
                 if let ownReport {
                     LabeledContent(ft("可清理", "Cleanable"),
