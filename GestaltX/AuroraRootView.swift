@@ -594,9 +594,6 @@ struct AuroraProfileView: View {
                 NavigationLink { LilaShiftPrivacyView().lilaPageBackground() } label: {
                     Label(AL("Privacy Notice"), systemImage: "hand.raised")
                 }
-                Link(destination: GestaltBrand.help) {
-                    Label(LilaCopy.localized("帮助中心", "Help Center"), systemImage: "questionmark.circle")
-                }
                 catalogRow("classic.about")
                 NavigationLink { OpenSourceLegalView().lilaPageBackground() } label: {
                     Label(LilaCopy.localized("开源许可", "Open Source Licenses"), systemImage: "doc.text")

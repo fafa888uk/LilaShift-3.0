@@ -414,7 +414,7 @@ struct HomeTokenCertStatusSection: View {
     }
 
     private func chip(_ name: String, _ present: Bool?) -> some View {
-        let symbol = present == nil ? "questionmark.circle"
+        let symbol = present == nil ? "minus.circle"
             : (present! ? "checkmark.circle.fill" : "xmark.circle.fill")
         let text = present == nil
             ? name + LilaCopy.localized(" 未读取到", " unread")

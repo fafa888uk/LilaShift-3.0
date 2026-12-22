@@ -335,8 +335,11 @@ struct AuroraHomeView: View {
             }
             .padding(.horizontal, NativeDesign.pageMarginHero)
             .padding(.top, NativeDesign.panelGap)
-            // TabView and safeAreaInset already reserve the current bottom bar.
-            .padding(.bottom, NativeDesign.panelGap)
+            // The floating search capsule overlays the bottom of
+            // the scroll view (58000065 #27 render: it covered the
+            // last cards' text), so the content carries capsule
+            // clearance on top of the usual panel gap.
+            .padding(.bottom, NativeDesign.panelGap + NativeDesign.searchCapsuleClearance)
             .lilaContentWidth()
         }
         .scrollDismissesKeyboard(.interactively)
@@ -920,7 +923,7 @@ struct AuroraHomeView: View {
                     ForEach(records.prefix(2), id: \.id) { entry in
                         NavigationLink(value: AuroraCatalogRoute(featureID: "page.restoreIntelligence")) {
                             LilaGlassCard {
-                                VStack(alignment: .leading, spacing: 5) {
+                                VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
                                     Text(ModifiedValues.title(forKey: entry.key)).font(.headline)
                                     Text(entry.original.displayText + " → " + entry.new.displayText)
                                         .lineLimit(2).privacySensitive()

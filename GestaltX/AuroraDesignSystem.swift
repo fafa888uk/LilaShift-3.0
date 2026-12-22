@@ -391,7 +391,7 @@ enum LilaFeatureStatus: String, CaseIterable, Sendable {
         case .enabled: return "checkmark.circle.fill"
         case .notEnabled: return "circle"
         case .incompatible: return "xmark.circle"
-        case .needsVerification: return "questionmark.circle"
+        case .needsVerification: return "minus.circle"
         case .needsPairing: return "link.circle"
         case .failed: return "exclamationmark.circle"
         case .notChecked: return "minus.circle"

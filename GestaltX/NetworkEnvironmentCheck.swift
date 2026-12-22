@@ -933,7 +933,7 @@ struct NetworkEnvironmentSection: View {
                     Image(systemName: leak.status == .ok
                           ? "checkmark.shield.fill"
                           : (leak.status == .warning
-                             ? "exclamationmark.shield.fill" : "questionmark.circle.fill"))
+                             ? "exclamationmark.shield.fill" : "shield.fill"))
                         .foregroundStyle(leak.status == .ok
                                          ? .green
                                          : (leak.status == .warning ? .orange : .secondary))

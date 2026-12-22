@@ -506,7 +506,7 @@ private struct RestoreEntryDetailView: View {
     private func checklistRow(label: String, value: String, ok: Bool?) -> some View {
         HStack(spacing: 6) {
             Image(systemName: ok == true ? "checkmark.circle.fill"
-                  : ok == false ? "xmark.circle.fill" : "questionmark.circle.fill")
+                  : ok == false ? "xmark.circle.fill" : "minus.circle.fill")
                 .foregroundStyle(ok == true ? .green : ok == false ? .red : .secondary)
             VStack(alignment: .leading, spacing: 1) {
                 Text(label)
@@ -759,7 +759,7 @@ private struct FullBackupRestoreView: View {
     private func checklistRow(label: String, value: String, ok: Bool?) -> some View {
         HStack(spacing: 6) {
             Image(systemName: ok == true ? "checkmark.circle.fill"
-                  : ok == false ? "xmark.circle.fill" : "questionmark.circle.fill")
+                  : ok == false ? "xmark.circle.fill" : "minus.circle.fill")
                 .foregroundStyle(ok == true ? .green : ok == false ? .red : .secondary)
             VStack(alignment: .leading, spacing: 1) {
                 Text(label)

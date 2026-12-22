@@ -531,7 +531,7 @@ struct SigningHealthView: View {
 
     private func checkRow(title: String, detail: String, state: Bool?) -> some View {
         HStack(alignment: .top, spacing: LilaSpacing.medium) {
-            Image(systemName: state == nil ? "questionmark.circle"
+            Image(systemName: state == nil ? "minus.circle"
                   : (state! ? "checkmark.circle.fill" : "xmark.circle.fill"))
                 .foregroundStyle(state == nil ? LilaColors.muted
                                  : (state! ? LilaColors.success : LilaColors.error))
@@ -584,7 +584,7 @@ struct SigningHealthView: View {
         switch verdict {
         case .notNeeded, .usable: return "checkmark.shield.fill"
         case .notImported, .stale: return "exclamationmark.shield"
-        case .unchecked: return "questionmark.circle"
+        case .unchecked: return "shield"
         }
     }
 

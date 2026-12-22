@@ -230,7 +230,7 @@ struct OTAUpdateView: View {
                 .font(.caption)
                 .foregroundStyle(LilaColors.muted)
         case nil:
-            Label(AL("Updates Have Not Been Checked"), systemImage: "questionmark.circle")
+            Label(AL("Updates Have Not Been Checked"), systemImage: "minus.circle")
                 .foregroundStyle(LilaColors.muted)
         }
     }

@@ -280,7 +280,10 @@ struct AuroraToolsView: View {
                 }
             }
             .padding(.horizontal, LilaSpacing.large)
-            .padding(.vertical, LilaSpacing.small)
+            // Top rhythm matches Home (panelGap above the first
+            // group); the bottom keeps the compact list margin.
+            .padding(.top, NativeDesign.panelGap)
+            .padding(.bottom, LilaSpacing.small)
             .lilaContentWidth()
         }
         .scrollDismissesKeyboard(.interactively)

@@ -82,7 +82,7 @@ enum FeatureCategoryGroup: String, CaseIterable, Identifiable, Sendable {
         case .personalization: return "paintpalette"
         case .diagnosticsMonitoring: return "stethoscope"
         case .dataSecurity: return "shield.checkered"
-        case .aboutHelp: return "questionmark.circle"
+        case .aboutHelp: return "info.circle"
         }
     }
 
@@ -178,8 +178,6 @@ struct HelpEntry: Identifiable, Sendable {
     static let all: [HelpEntry] = [
         HelpEntry(id: "help.compatibility", title: L("Compatibility"),
                   symbol: "iphone.badge.checkmark", destination: .compatibility),
-        HelpEntry(id: "help.faq", title: L("FAQ"),
-                  symbol: "questionmark.circle", destination: nil),
         HelpEntry(id: "help.openSource", title: L("Open Source & Acknowledgements"),
                   symbol: "books.vertical", destination: .about),
         HelpEntry(id: "help.licenses", title: L("Third-Party Licenses"),

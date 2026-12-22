@@ -73,6 +73,12 @@ enum NativeDesign {
     static let iconColumn: CGFloat = 30
     static let toolbarCircle: CGFloat = 44
     static let tabBarHeight: CGFloat = 62
+    /// Extra bottom clearance for scroll content that lives under
+    /// the floating iOS 26 search capsule (Home's `.searchable`
+    /// docks at the bottom and overlays the last cards when the
+    /// content only carries `panelGap` of bottom padding, as seen
+    /// in the 58000065 #27 home render).
+    static let searchCapsuleClearance: CGFloat = 64
     static let primaryButtonHeight: CGFloat = 50
 
     // MARK: Type (system font only; figures medium, never bold)

@@ -268,7 +268,7 @@ struct ESIMWizardView: View {
                         : LilaCopy.localized("系统能力：可以写入（iOS 27.0–27.2.1 范围）",
                                              "Capability: writes supported (iOS 27.0–27.2.1 range)"),
                       systemImage: check.writeBlocked
-                        ? (accessChecked ? "xmark.circle" : "questionmark.circle")
+                        ? (accessChecked ? "xmark.circle" : "minus.circle")
                         : "checkmark.circle")
                     .foregroundStyle(check.writeBlocked
                                       ? (accessChecked ? .red : .secondary)

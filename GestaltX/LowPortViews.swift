@@ -545,7 +545,7 @@ struct SiriHubGuardView: View {
                             Label(L("SiriHub routing is off. Siri AI staging is not blocked by this guard."), systemImage: "checkmark.circle")
                                 .font(.subheadline).foregroundStyle(.green)
                         case .unknown:
-                            Label(SiriHubGuard.unknownNote, systemImage: "questionmark.circle")
+                            Label(SiriHubGuard.unknownNote, systemImage: "minus.circle")
                                 .font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
@@ -679,7 +679,7 @@ struct CompatibilityMatrixView: View {
             switch status {
             case .supported: return (L("Supported"), "checkmark.circle.fill", .green)
             case .unsupported: return (L("Unsupported"), "xmark.circle.fill", .red)
-            case .unverified: return (L("Unverified"), "questionmark.circle.fill", .secondary)
+            case .unverified: return (L("Unverified"), "minus.circle.fill", .secondary)
             case .conditional: return (L("Conditional"), "exclamationmark.circle.fill", .orange)
             }
         }()

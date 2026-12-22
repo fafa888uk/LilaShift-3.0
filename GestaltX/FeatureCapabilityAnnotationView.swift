@@ -151,7 +151,7 @@ struct FeatureCapabilityAnnotationSection: View {
         switch satisfied {
         case true: return "checkmark.circle.fill"
         case false: return "xmark.circle.fill"
-        case nil: return "questionmark.circle"
+        case nil: return "minus.circle"
         }
     }
 

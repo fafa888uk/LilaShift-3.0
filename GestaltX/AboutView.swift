@@ -11,7 +11,6 @@ struct AboutView: View {
         GestaltBrand.lilashift.appending(path: LilaLanguage.isChinese
                                         ? "blob/main/CHANGELOG_ZH-CN.md" : "blob/main/CHANGELOG.md")
     }
-    private static let help = GestaltBrand.help
     private static let feedback = GestaltBrand.lilashift.appending(path: "issues/new/choose")
 
     @State private var mailFallbackAddress: String?
@@ -77,9 +76,6 @@ struct AboutView: View {
                 Link(destination: Self.changelog) {
                     Label(LilaCopy.localized("更新日志（GitHub 主分支）", "Changelog (GitHub main)"),
                           systemImage: "doc.text")
-                }
-                Link(destination: Self.help) {
-                    Label(AL("Help Center"), systemImage: "questionmark.circle")
                 }
             } header: {
                 Text(AL("Resources"))

@@ -87,13 +87,15 @@ final class FeatureCategoryGroupTests: XCTestCase {
 
     // MARK: - Help entries (group G)
 
-    func testHelpEntriesAreTheSixEntriesInOrder() {
+    func testHelpEntriesAreTheFiveEntriesInOrder() {
         // help.tutorial was removed with the in-app tutorials
         // (item 8): the only tutorial entry left in the app is
-        // Profile -> website tutorial.
+        // Profile -> website tutorial. help.faq was removed with
+        // the question-mark icon purge: it had no destination and
+        // only ever showed "Not implemented".
         XCTAssertEqual(
             HelpEntry.all.map(\.id),
-            ["help.compatibility", "help.faq",
+            ["help.compatibility",
              "help.openSource", "help.licenses", "help.updates",
              "help.feedback"])
         for entry in HelpEntry.all {
@@ -103,12 +105,13 @@ final class FeatureCategoryGroupTests: XCTestCase {
         XCTAssertEqual(Set(HelpEntry.all.map(\.id)).count, HelpEntry.all.count)
     }
 
-    func testUnimplementedHelpEntriesDoNotNavigate() {
-        // FAQ has no page: it shows "Not implemented" and must
-        // not navigate anywhere unrelated.
-        let faq = HelpEntry.all[1]
-        XCTAssertNil(faq.destination)
-        XCTAssertEqual(faq.status, .notImplemented)
+    func testNoHelpEntryIsUnimplemented() {
+        // The one destination-less entry (FAQ) was removed, so
+        // every remaining help entry navigates somewhere real.
+        for entry in HelpEntry.all {
+            XCTAssertNotNil(entry.destination, "\(entry.id) must have a destination")
+            XCTAssertEqual(entry.status, .available, "\(entry.id) must be available")
+        }
     }
 
     func testImplementedHelpEntriesNavigateAndAreAvailable() {
@@ -116,9 +119,9 @@ final class FeatureCategoryGroupTests: XCTestCase {
             XCTAssertEqual(entry.status, .available, "\(entry.id) must be available")
         }
         XCTAssertEqual(HelpEntry.all[0].destination, .compatibility)
-        XCTAssertEqual(HelpEntry.all[2].destination, .about)
-        XCTAssertEqual(HelpEntry.all[3].destination, .license)
+        XCTAssertEqual(HelpEntry.all[1].destination, .about)
+        XCTAssertEqual(HelpEntry.all[2].destination, .license)
+        XCTAssertEqual(HelpEntry.all[3].destination, .updatesChannel)
         XCTAssertEqual(HelpEntry.all[4].destination, .updatesChannel)
-        XCTAssertEqual(HelpEntry.all[5].destination, .updatesChannel)
     }
 }

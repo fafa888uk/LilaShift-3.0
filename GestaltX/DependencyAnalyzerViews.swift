@@ -81,7 +81,7 @@ struct DependencyAnalyzerCard: View {
                     HStack(spacing: 6) {
                         Image(systemName: analysis.verdict == .safeToStage
                             ? "checkmark.circle.fill"
-                            : analysis.verdict == .unknown ? "questionmark.circle.fill" : "xmark.circle.fill")
+                            : analysis.verdict == .unknown ? "minus.circle.fill" : "xmark.circle.fill")
                             .foregroundStyle(analysis.verdict == .safeToStage ? .green
                                 : analysis.verdict == .unknown ? .secondary : .red)
                         Text(analysis.verdict.title)
