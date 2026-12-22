@@ -39,9 +39,12 @@ extension HubSubscriptionParser {
     // MARK: - Shadowrocket / Surge / Loon / Egern / Quantumult X conf
 
     static func looksLikeConf(_ text: String) -> Bool {
-        let lowered = text.lowercased()
-        if lowered.contains("[proxy]") || lowered.contains("[server_local]")
-            || lowered.contains("[server_remote]") || lowered.contains("[proxy group]") {
+        // Section headers only count as whole lines: a JSON document can
+        // contain "[proxy]" inside a string, but never as a bare line.
+        let sections = ["[proxy]", "[server_local]", "[server_remote]", "[proxy group]"]
+        if text.split(whereSeparator: \.isNewline).contains(where: { line in
+            sections.contains(line.trimmingCharacters(in: .whitespaces).lowercased())
+        }) {
             return true
         }
         return text.split(whereSeparator: \.isNewline).contains { line in

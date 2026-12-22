@@ -107,8 +107,10 @@ public enum HubSubscriptionParser {
             guard uriLines.count <= nodeLimit else { throw HubError.tooLarge }
             return try collect(uriLines) { try parseURI($0) }
         }
-        if text.hasPrefix("{") || text.hasPrefix("[") { return try parseJSON(text) }
+        // Conf files open with an INI section header ("[Proxy]"), so the
+        // conf check must run before the "[" JSON prefix check.
         if looksLikeConf(text) { return try parseConf(text) }
+        if text.hasPrefix("{") || text.hasPrefix("[") { return try parseJSON(text) }
         if allowBase64, let decoded = base64(text), let decodedText = String(data: decoded, encoding: .utf8) {
             return try parse(decodedText.trimmingCharacters(in: .whitespacesAndNewlines), allowBase64: false)
         }
