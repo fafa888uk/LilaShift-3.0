@@ -525,6 +525,11 @@ final class SigningCenter: ObservableObject {
     private let notifications = UNUserNotificationCenter.current()
 
     @Published private(set) var overview = SigningOverview()
+    /// When the held overview was last read successfully;
+    /// nil until the first successful read. Cache readers
+    /// (the home status card) use it to tell a populated
+    /// cache from a never-read one without re-reading.
+    private(set) var overviewReadAt: Date?
     /// True when the last overview read failed: `overview`
     /// still holds the previous reading for display only
     /// and must not drive renewal, reminder or scheduling
@@ -609,6 +614,7 @@ final class SigningCenter: ObservableObject {
     func readOverview() async -> String? {
         do {
             overview = try await worker.overview()
+            overviewReadAt = Date()
             overviewStale = false
             overviewError = ""
             defaults.set(0, forKey: Self.overviewFailuresKey)

@@ -607,33 +607,42 @@ struct AuroraHomeView: View {
         // readable receipt; then fall back to the saved
         // certificate/profile expiry, labelled as saved
         // material so it never impersonates the package expiry.
-        do {
-            let overview = try await SigningWorker().overview()
-            if let resolved = HomeExpirySource.resolve(
-                installed: overview.installed?.expiry,
-                savedCertificate: overview.certificateExpiry,
-                savedProfile: overview.earliestProfileExpiry) {
-                let remaining = signingRemainingText(expiry: resolved.date)
-                    + LilaCopy.localized(" · 至 ", " · through ")
-                    + resolved.date.formatted(date: .abbreviated, time: .omitted)
-                switch resolved.source {
-                case .installedPackage:
-                    certExpiryText = remaining
-                case .savedCertificate:
-                    certExpiryText = LilaCopy.localized(
-                        "已保存证书 ", "Saved certificate ") + remaining
-                case .savedProfile:
-                    certExpiryText = LilaCopy.localized(
-                        "已保存描述文件 ", "Saved profile ") + remaining
-                }
-            } else {
+        //
+        // The overview comes from SigningCenter's cache: the
+        // foreground checks and the Signing page keep it
+        // populated, so this card must not spin up a fresh
+        // SigningWorker read of its own. A refresh is only
+        // triggered when the cache was never populated or
+        // the last read marked it stale.
+        let signing = SigningCenter.shared
+        if signing.overviewReadAt == nil || signing.overviewStale {
+            _ = await signing.readOverview()
+        }
+        let overview = signing.overview
+        if let resolved = HomeExpirySource.resolve(
+            installed: overview.installed?.expiry,
+            savedCertificate: overview.certificateExpiry,
+            savedProfile: overview.earliestProfileExpiry) {
+            let remaining = signingRemainingText(expiry: resolved.date)
+                + LilaCopy.localized(" · 至 ", " · through ")
+                + resolved.date.formatted(date: .abbreviated, time: .omitted)
+            switch resolved.source {
+            case .installedPackage:
+                certExpiryText = remaining
+            case .savedCertificate:
                 certExpiryText = LilaCopy.localized(
-                    "当前包到期未读取到 · 见签名页",
-                    "Package expiry unread · see Signing")
+                    "已保存证书 ", "Saved certificate ") + remaining
+            case .savedProfile:
+                certExpiryText = LilaCopy.localized(
+                    "已保存描述文件 ", "Saved profile ") + remaining
             }
-        } catch {
+        } else if signing.overviewStale {
             certExpiryText = LilaCopy.localized(
                 "读取失败 · 见签名页", "Read failed · see Signing")
+        } else {
+            certExpiryText = LilaCopy.localized(
+                "当前包到期未读取到 · 见签名页",
+                "Package expiry unread · see Signing")
         }
         // Same state source as the network hub (our tunnel config),
         // not NEVPNManager.shared() personal VPN.

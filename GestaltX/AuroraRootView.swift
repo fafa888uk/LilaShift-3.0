@@ -61,19 +61,18 @@ struct AuroraRootView: View {
         .environment(\.signingDestination, AuroraToolDestination(id: .signing) { AnyView(SigningView()) })
         .task {
             SharedLocalization.mirrorSelection(appLanguage)
-            // Source auto-update first: a due app with a newer
-            // source version updates before renewal would
-            // re-sign the old cached package.
-            await AppSourceCenter.shared.autoUpdateDue()
-            _ = await SigningCenter.shared.checkDue()
-            await SideloadCenter.shared.refreshIfDue()
+            // The three due checks go through the foreground
+            // coordinator: this .task and the didBecomeActive
+            // below both fire on a cold launch, and only one
+            // coordinated round may run.
+            await ForegroundChecksCoordinator.shared.runDueChecks()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             // Any tab returning to the foreground continues
             // an unfinished auto-restore session; the engine
             // coalesces duplicate triggers.
             AutoRestoreEngine.shared.appBecameActive()
-            Task { await AppSourceCenter.shared.autoUpdateDue(); _ = await SigningCenter.shared.checkDue(); await SideloadCenter.shared.refreshIfDue() }
+            Task { await ForegroundChecksCoordinator.shared.runDueChecks() }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
             AutoRestoreEngine.shared.scenePhaseChanged(active: false)
