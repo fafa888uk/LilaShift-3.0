@@ -595,6 +595,31 @@ final class RefreshRateHint {
     @objc private func tick() {}
 }
 
+/// The RefreshRateHint as a reusable scroll modifier, so every
+/// primary scroll surface asks for the high rate the same way:
+/// activate while the surface is scrolling, release when it
+/// settles, and release when the surface leaves the screen (a
+/// tab switch mid-scroll must not leave the hint running).
+private struct LilaRefreshRateHintModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .onScrollPhaseChange { _, phase in
+                if phase == .idle { RefreshRateHint.shared.release() }
+                else { RefreshRateHint.shared.activate() }
+            }
+            .onDisappear { RefreshRateHint.shared.release() }
+    }
+}
+
+extension View {
+    /// Ask the panel for up to 120 Hz while this scroll surface
+    /// is scrolling (see RefreshRateHint). Apply to the scroll
+    /// view itself (ScrollView / List), not to a wrapper.
+    func lilaRefreshRateHint() -> some View {
+        modifier(LilaRefreshRateHintModifier())
+    }
+}
+
 /// Never choose the first key window across all connected scenes.
 private struct RefreshWindowReader: UIViewRepresentable {
     final class Anchor { weak var view: UIView? }

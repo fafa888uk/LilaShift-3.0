@@ -252,6 +252,7 @@ struct AuroraToolsView: View {
             .lilaContentWidth()
         }
         .scrollDismissesKeyboard(.interactively)
+        .lilaRefreshRateHint()
         .onChange(of: order) { _, updated in
             guard !networkOnly else { return }
             filter = LilaToolDirectory.Listing(order: updated, hidden: hidden).afterReordering(filter)

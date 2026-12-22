@@ -593,6 +593,7 @@ struct AuroraProfileView: View {
             }
         }
         .lilaContentWidth()
+        .lilaRefreshRateHint()
         .lilaPageBackground()
         .navigationTitle(LilaCategory.profile.title)
     }
