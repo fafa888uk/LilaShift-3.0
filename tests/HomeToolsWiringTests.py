@@ -51,6 +51,7 @@ LEAVES = {
         "homePreset": "SamaeHomePresetView", "iconThemeRepo": "SamaeIconThemeRepoView",
         "pluginInject": "PluginInjectView", "appSourceStore": "AppSourceView",
         "shortcutsActions": "ShortcutsActionsView", "carPlayWallpaper": "CarPlayWallpaperView",
+        "adLock": "AdLockView", "esimWizard": "ESIMWizardView",
     },
     "creative": {
         "wallpaperStudio": "W9WallpaperStudioView", "camloMorph": "CamloMorphView",
@@ -178,7 +179,7 @@ class HomeToolsWiringTests(unittest.TestCase):
         groups = directory.split("var orderedIDs:", 1)[1].split("private static let membership", 1)[0]
         listed = re.findall(r'"([\w.]+)"', groups)
         self.assertCountEqual(listed, expected)
-        self.assertEqual(len(expected), 95)
+        self.assertEqual(len(expected), 97)
         self.assertIn(r"LilaFeatureRegistry.visible.map(\.id)", directory)
         self.assertIn("LilaFeatureRegistry.canonicalIDs", directory)
         self.assertEqual(directory.count("ForEach(listing.groups)"), 2)

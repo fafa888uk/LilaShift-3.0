@@ -30,7 +30,7 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
     var orderedIDs: [String] {
         switch self {
         case .system:
-            return ["dash.aiOnly", "dash.esimRegion", "dash.unlock",
+            return ["dash.aiOnly", "dash.esimRegion", "page.esimWizard", "dash.unlock",
                     "page.systemAdjust", "page.globalRefresh", "page.duoAdaptation",
                     "dash.siriAIMode", "page.lilaIntelligence", "dash.presets",
                     "page.systemTweaks", "page.funSpringBoard", "page.facetRespring",
@@ -51,7 +51,7 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
         case .automation:
             return ["page.autoRestore", "page.shortcutsActions", "page.siriLLM"]
         case .apps:
-            return ["page.appGlass", "page.wechatLab", "page.funCallTone", "page.funRingtone"]
+            return ["page.appGlass", "page.wechatLab", "page.adLock", "page.funCallTone", "page.funRingtone"]
         case .personalization:
             return ["page.beautify", "page.liquidGlassCustom", "page.facetStatusBar",
                     "page.facetIconTheme", "page.facetBadges", "page.facetWalletCard",

@@ -22209,70 +22209,6 @@
         }
       }
     },
-    "CarPlay Wallpaper": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CarPlay Wallpaper"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CarPlay 壁纸"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fondo de CarPlay"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "پس‌زمینه CarPlay"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CarPlayの壁紙"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CarPlay 배경화면"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Обои CarPlay"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hình nền CarPlay"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CarPlay 壁紙"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CarPlay 壁紙"
-          }
-        }
-      }
-    },
     "CVE Radar": {
       "localizations": {
         "en": {
@@ -25277,6 +25213,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在採集——現在讓一條通知播放它的聲音。"
+          }
+        }
+      }
+    },
+    "CarPlay Wallpaper": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay Wallpaper"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay 壁纸"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fondo de CarPlay"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پس‌زمینه CarPlay"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlayの壁紙"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay 배경화면"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обои CarPlay"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hình nền CarPlay"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay 壁紙"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay 壁紙"
           }
         }
       }
@@ -28413,6 +28413,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "請檢查上方預覽，然後確認以恢復整個備份。"
+          }
+        }
+      }
+    },
+    "Check this app's splash-ad targets": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check this app's splash-ad targets"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查这个应用的开屏广告目标"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobar los objetivos de anuncios de pantalla de inicio de esta app"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بررسی اهداف تبلیغات آغازین این برنامه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアプリの起動広告ターゲットを確認"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 앱의 스플래시 광고 대상 확인"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить цели стартовой рекламы этого приложения"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm tra các mục tiêu quảng cáo mở màn của ứng dụng này"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查這個應用的開屏廣告目標"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查這個應用的開屏廣告目標"
           }
         }
       }
@@ -47297,6 +47361,70 @@
         }
       }
     },
+    "Each found target will be cleared and locked, then verified by read-back. Whitelisted or missing targets are skipped.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each found target will be cleared and locked, then verified by read-back. Whitelisted or missing targets are skipped."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个找到的目标都会先清空并锁死，然后回读校验。在白名单里或不存在的目标会跳过。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada objetivo encontrado se vaciará y bloqueará, y luego se verificará mediante relectura. Los objetivos en la lista blanca o inexistentes se omiten."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هر هدف یافت‌شده پاک و قفل می‌شود و سپس با بازخوانی بررسی می‌شود. اهداف موجود در فهرست سفید یا یافت‌نشده رد می‌شوند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "見つかったターゲットはすべて消去してロックし、読み戻して検証します。ホワイトリスト登録済み、または存在しないターゲットはスキップします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "찾은 대상은 모두 비우고 잠근 뒤 다시 읽어 확인합니다. 화이트리스트에 있거나 없는 대상은 건너뜁니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каждая найденная цель будет очищена и заблокирована, а затем проверена повторным чтением. Цели из белого списка или отсутствующие пропускаются."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mỗi mục tiêu tìm thấy sẽ bị xóa sạch và khóa, sau đó xác minh bằng cách đọc lại. Các mục tiêu trong danh sách trắng hoặc không tồn tại sẽ bị bỏ qua."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每個找到的目標都會先清空並鎖死，然後回讀校驗。在白名單裡或不存在的目標會跳過。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每個找到的目標都會先清空並鎖死，然後回讀校驗。在白名單裡或不存在的目標會跳過。"
+          }
+        }
+      }
+    },
     "Edit": {
       "localizations": {
         "en": {
@@ -50621,6 +50749,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "即時查看資料庫中的每個索引鍵：並列顯示首次讀取值、暫存值及系統即時回傳值。差異表示已有變更暫存，或即時回傳值與其不一致。"
+          }
+        }
+      }
+    },
+    "Every lock and restore is verified by reading the target back. A failure shows the real reason and changes nothing else.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every lock and restore is verified by reading the target back. A failure shows the real reason and changes nothing else."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次锁死和恢复都会回读目标来校验。失败时会显示真实原因，并且不改动其他任何东西。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada bloqueo y restauración se verifica releyendo el objetivo. Si algo falla, se muestra el motivo real y no se cambia nada más."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هر قفل و بازیابی با بازخوانی هدف بررسی می‌شود. در صورت خطا، دلیل واقعی نمایش داده می‌شود و هیچ چیز دیگری تغییر نمی‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロックと復元はすべて、ターゲットを読み戻して検証します。失敗した場合は本当の理由を表示し、それ以外は何も変更しません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 잠금과 복원은 대상을 다시 읽어 확인합니다. 실패하면 실제 이유를 표시하고 다른 것은 아무것도 변경하지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каждое блокирование и восстановление проверяется повторным чтением цели. При сбое показывается настоящая причина, и больше ничего не изменяется."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mỗi lần khóa và khôi phục đều được xác minh bằng cách đọc lại mục tiêu. Nếu thất bại, lý do thực sự sẽ hiển thị và không thay đổi bất cứ điều gì khác."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次鎖死和恢復都會回讀目標來校驗。失敗時會顯示真實原因，並且不改動其他任何東西。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次鎖死和恢復都會回讀目標來校驗。失敗時會顯示真實原因，並且不改動其他任何東西。"
           }
         }
       }
@@ -56449,6 +56641,70 @@
         }
       }
     },
+    "Found · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已找到 · %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encontrados · %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یافت شد · %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "見つかりました · %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "찾음 · %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найдено · %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã tìm thấy · %@"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已找到 · %@"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已找到 · %@"
+          }
+        }
+      }
+    },
     "Four Shortcuts actions wired to the real engines: set virtual location, stop virtual location, refresh all sideloaded apps and check sideload expiry. Run them from Shortcuts, Siri or an automation beside Auto Restore After Unlock.": {
       "localizations": {
         "en": {
@@ -60797,6 +61053,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "主機名稱或 IP 位址"
+          }
+        }
+      }
+    },
+    "How it works": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How it works"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作原理"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo funciona"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نحوه کار"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仕組み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "작동 방식"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Как это работает"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cách hoạt động"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作原理"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作原理"
           }
         }
       }
@@ -65409,6 +65729,70 @@
         }
       }
     },
+    "Invalid target path.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid target path."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标路径不合法。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruta de destino no válida."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسیر هدف نامعتبر است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターゲットのパスが無効です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대상 경로가 잘못되었습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Недопустимый путь цели."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đường dẫn mục tiêu không hợp lệ."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標路徑不合法。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標路徑不合法。"
+          }
+        }
+      }
+    },
     "Invalid target:": {
       "localizations": {
         "en": {
@@ -66685,6 +67069,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "已知工具"
+          }
+        }
+      }
+    },
+    "Known splash-ad paths for 23 apps, pending verification.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Known splash-ad paths for 23 apps, pending verification."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已收录 23 个应用的开屏广告路径，待真机验证。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rutas de anuncios de pantalla de inicio conocidas de 23 apps, pendientes de verificación."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسیرهای شناخته‌شده تبلیغات آغازین برای 23 برنامه، در انتظار بررسی."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "23個のアプリの起動広告パスを収録済み、検証待ちです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "23개 앱의 스플래시 광고 경로가 수록되어 있으며 확인 대기 중입니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Известные пути стартовой рекламы для 23 приложений, ожидают проверки."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã thu thập đường dẫn quảng cáo mở màn của 23 ứng dụng, đang chờ xác minh."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已收錄 23 個應用的開屏廣告路徑，待真機驗證。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已收錄 23 個應用的開屏廣告路徑，待真機驗證。"
           }
         }
       }
@@ -69057,6 +69505,70 @@
         }
       }
     },
+    "Listing the directory failed: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listing the directory failed: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "列出目录失败：%@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo listar el directorio: %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فهرست‌کردن پوشه ناموفق بود: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディレクトリの一覧取得に失敗しました: %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "디렉터리 목록을 가져오지 못했습니다: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось получить список каталога: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể liệt kê thư mục: %@"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "列出目錄失敗：%@"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "列出目錄失敗：%@"
+          }
+        }
+      }
+    },
     "Live": {
       "localizations": {
         "en": {
@@ -71169,6 +71681,70 @@
         }
       }
     },
+    "Lock": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁死"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquear"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠금"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заблокировать"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khóa"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖死"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖死"
+          }
+        }
+      }
+    },
     "Lock Screen Display": {
       "localizations": {
         "en": {
@@ -71293,6 +71869,198 @@
           "stringUnit": {
             "state": "translated",
             "value": "鎖定畫面底部文字"
+          }
+        }
+      }
+    },
+    "Lock all": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock all"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部锁死"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquear todo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل همه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべてロック"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모두 잠금"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заблокировать все"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khóa tất cả"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部鎖死"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部鎖死"
+          }
+        }
+      }
+    },
+    "Lock all found targets": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock all found targets"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁死全部找到的目标"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquear todos los objetivos encontrados"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل همه اهداف یافت‌شده"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "見つかったターゲットをすべてロック"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "찾은 대상 모두 잠금"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заблокировать все найденные цели"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khóa tất cả mục tiêu đã tìm thấy"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖死全部找到的目標"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖死全部找到的目標"
+          }
+        }
+      }
+    },
+    "Lock all found targets?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock all found targets?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁死全部找到的目标？"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Bloquear todos los objetivos encontrados?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "همه اهداف یافت‌شده قفل شوند؟"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "見つかったターゲットをすべてロックしますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "찾은 대상을 모두 잠그시겠습니까?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заблокировать все найденные цели?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khóa tất cả mục tiêu đã tìm thấy?"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖死全部找到的目標？"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖死全部找到的目標？"
           }
         }
       }
@@ -71485,6 +72253,518 @@
           "stringUnit": {
             "state": "translated",
             "value": "鎖定畫面文字已更新。"
+          }
+        }
+      }
+    },
+    "Lock verification failed: the directory mode did not read back as 0555.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock verification failed: the directory mode did not read back as 0555."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁死校验失败：目录权限回读不是 0555。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La verificación del bloqueo falló: el modo del directorio no se releyó como 0555."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بررسی قفل ناموفق بود: حالت پوشه به‌صورت 0555 بازخوانی نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック検証に失敗しました: ディレクトリのモードが0555として読み戻されませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠금 확인 실패: 디렉터리 모드가 0555로 다시 읽히지 않았습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка блокировки не пройдена: режим каталога не прочитался как 0555."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xác minh khóa thất bại: chế độ thư mục không đọc lại được là 0555."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖死校驗失敗：目錄權限回讀不是 0555。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖死校驗失敗：目錄權限回讀不是 0555。"
+          }
+        }
+      }
+    },
+    "Lock verification failed: the emptied file no longer parses.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock verification failed: the emptied file no longer parses."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁死校验失败：清空后的文件已无法解析。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La verificación del bloqueo falló: el archivo vaciado ya no se puede analizar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بررسی قفل ناموفق بود: فایل خالی‌شده دیگر قابل تجزیه نیست."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック検証に失敗しました: 空にしたファイルを解析できなくなりました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠금 확인 실패: 비운 파일을 더 이상 해석할 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка блокировки не пройдена: очищенный файл больше не разбирается."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xác minh khóa thất bại: tệp đã làm trống không còn phân tích được nữa."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖死校驗失敗：清空後的檔案已無法解析。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖死校驗失敗：清空後的檔案已無法解析。"
+          }
+        }
+      }
+    },
+    "Lock verification failed: the file mode did not read back as 0444.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock verification failed: the file mode did not read back as 0444."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁死校验失败：文件权限回读不是 0444。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La verificación del bloqueo falló: el modo del archivo no se releyó como 0444."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بررسی قفل ناموفق بود: حالت فایل به‌صورت 0444 بازخوانی نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック検証に失敗しました: ファイルのモードが0444として読み戻されませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠금 확인 실패: 파일 모드가 0444로 다시 읽히지 않았습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка блокировки не пройдена: режим файла не прочитался как 0444."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xác minh khóa thất bại: chế độ tệp không đọc lại được là 0444."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖死校驗失敗：檔案權限回讀不是 0444。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖死校驗失敗：檔案權限回讀不是 0444。"
+          }
+        }
+      }
+    },
+    "Lock verification failed: the placeholder did not read back as an empty 0444 file.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock verification failed: the placeholder did not read back as an empty 0444 file."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁死校验失败：占位符回读不是空的 0444 文件。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La verificación del bloqueo falló: el marcador no se releyó como un archivo vacío 0444."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بررسی قفل ناموفق بود: فایل جایگزین به‌صورت فایل خالی 0444 بازخوانی نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック検証に失敗しました: プレースホルダが空の0444ファイルとして読み戻されませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠금 확인 실패: 자리 표시자가 빈 0444 파일로 다시 읽히지 않았습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка блокировки не пройдена: заглушка не прочиталась как пустой файл 0444."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xác minh khóa thất bại: tệp giữ chỗ không đọc lại được dưới dạng tệp trống 0444."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖死校驗失敗：佔位符回讀不是空的 0444 檔案。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖死校驗失敗：佔位符回讀不是空的 0444 檔案。"
+          }
+        }
+      }
+    },
+    "Locked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locked"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已锁死"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloqueado"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل شد"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック済み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠김"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заблокировано"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã khóa"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已鎖死"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已鎖死"
+          }
+        }
+      }
+    },
+    "Locked: contents cleared, placeholder in place, directory read back as 0555.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locked: contents cleared, placeholder in place, directory read back as 0555."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已锁死：内容已清空，占位符已就位，目录回读为 0555。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloqueado: contenido vaciado, marcador en su lugar, directorio releído como 0555."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل شد: محتوا پاک شد، فایل جایگزین قرار گرفت و پوشه به‌صورت 0555 بازخوانی شد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック済み: 内容を消去し、プレースホルダを配置し、ディレクトリは0555として読み戻されました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠김: 내용이 비워지고 자리 표시자가 배치되었으며 디렉터리가 0555로 다시 읽혔습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заблокировано: содержимое очищено, заглушка на месте, каталог прочитался как 0555."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã khóa: nội dung đã xóa, tệp giữ chỗ đã đặt, thư mục đọc lại là 0555."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已鎖死：內容已清空，佔位符已就位，目錄回讀為 0555。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已鎖死：內容已清空，佔位符已就位，目錄回讀為 0555。"
+          }
+        }
+      }
+    },
+    "Locked: file emptied to a legal payload and read back as 0444.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locked: file emptied to a legal payload and read back as 0444."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已锁死：文件已清空为合法内容，回读为 0444。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloqueado: archivo vaciado a un contenido válido y releído como 0444."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل شد: فایل به محتوای معتبر خالی شد و به‌صورت 0444 بازخوانی شد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック済み: ファイルは有効な内容に空にされ、0444として読み戻されました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠김: 파일이 유효한 내용으로 비워지고 0444로 다시 읽혔습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заблокировано: файл очищен до допустимого содержимого и прочитался как 0444."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã khóa: tệp đã làm trống thành nội dung hợp lệ và đọc lại là 0444."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已鎖死：檔案已清空為合法內容，回讀為 0444。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已鎖死：檔案已清空為合法內容，回讀為 0444。"
+          }
+        }
+      }
+    },
+    "Locking clears a splash-ad cache target, drops in a read-only placeholder and locks the folder so the ad SDK cannot rebuild it. Only locally cached splash ads are stopped; ads loaded live over the network can still appear — pair this with a proxy ad-blocking ruleset for both.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locking clears a splash-ad cache target, drops in a read-only placeholder and locks the folder so the ad SDK cannot rebuild it. Only locally cached splash ads are stopped; ads loaded live over the network can still appear — pair this with a proxy ad-blocking ruleset for both."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁死会清空一个开屏广告缓存目标，放入一个只读占位符，并把文件夹锁住，让广告 SDK 没法再重建它。只能拦住本地缓存的开屏广告；纯联网实时加载的广告仍可能出现——建议再配合代理去广告规则，两边一起用。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquear vacía un objetivo de caché de anuncios de pantalla de inicio, coloca un marcador de solo lectura y bloquea la carpeta para que el SDK de anuncios no pueda reconstruirla. Solo se detienen los anuncios de pantalla de inicio almacenados localmente; los anuncios cargados en vivo por la red aún pueden aparecer: combínalo con un conjunto de reglas de bloqueo de anuncios por proxy para cubrir ambos casos."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل‌کردن یک هدف حافظه پنهان تبلیغات آغازین را پاک می‌کند، یک فایل جایگزین فقط‌خواندنی قرار می‌دهد و پوشه را قفل می‌کند تا SDK تبلیغات نتواند آن را بازسازی کند. فقط تبلیغات آغازینی که به‌صورت محلی ذخیره شده‌اند متوقف می‌شوند؛ تبلیغاتی که زنده از شبکه بارگیری می‌شوند ممکن است همچنان نمایش داده شوند — برای هر دو حالت، آن را با یک مجموعه‌قواعد مسدودسازی تبلیغات پروکسی همراه کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロックすると、起動広告キャッシュのターゲットを消去し、読み取り専用のプレースホルダを配置してフォルダをロックし、広告SDKが再構築できないようにします。止められるのはローカルにキャッシュされた起動広告だけです。ネットワークからリアルタイムに読み込まれる広告は表示される場合があります。両方に対応するには、プロキシの広告ブロックルールと併用してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠그면 스플래시 광고 캐시 대상을 비우고 읽기 전용 자리 표시자를 넣은 뒤 폴더를 잠가 광고 SDK가 다시 만들 수 없게 합니다. 로컬에 캐시된 스플래시 광고만 막을 수 있습니다. 네트워크에서 실시간으로 불러오는 광고는 여전히 나타날 수 있으니, 프록시 광고 차단 규칙과 함께 사용하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Блокировка очищает цель кэша стартовой рекламы, помещает заглушку только для чтения и запирает папку, чтобы рекламный SDK не мог её пересоздать. Останавливается только локально кэшированная стартовая реклама; реклама, загружаемая по сети в реальном времени, всё ещё может появляться — сочетайте с набором правил блокировки рекламы через прокси для обоих случаев."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khóa sẽ xóa một mục tiêu bộ nhớ đệm quảng cáo mở màn, đặt một tệp giữ chỗ chỉ đọc và khóa thư mục để SDK quảng cáo không thể tạo lại. Chỉ chặn được quảng cáo mở màn đã lưu trong máy; quảng cáo tải trực tiếp qua mạng vẫn có thể xuất hiện — hãy kết hợp với bộ quy tắc chặn quảng cáo qua proxy để xử lý cả hai."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖死會清空一個開屏廣告快取目標，放入一個唯讀佔位符，並把資料夾鎖住，讓廣告 SDK 沒法再重建它。只能攔住本機快取的開屏廣告；純網路即時載入的廣告仍可能出現——建議再配合代理去廣告規則，兩邊一起用。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖死會清空一個開屏廣告快取目標，放入一個唯讀佔位符，並把資料夾鎖住，讓廣告 SDK 沒法再重建它。只能攔住本機快取的開屏廣告；純網路即時載入的廣告仍可能出現——建議再配合代理去廣告規則，兩邊一起用。"
           }
         }
       }
@@ -85825,6 +87105,70 @@
         }
       }
     },
+    "None of the table apps are installed, or their containers could not be listed on this device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None of the table apps are installed, or their containers could not be listed on this device."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表格里的应用都没有安装，或者这台设备列不出它们的容器。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguna de las apps de la tabla está instalada, o no se pudieron listar sus contenedores en este dispositivo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هیچ‌یک از برنامه‌های جدول نصب نشده‌اند، یا کانتینرهای آن‌ها در این دستگاه قابل فهرست‌کردن نیست."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表のアプリがどれもインストールされていないか、このデバイスでそのコンテナを一覧できませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "표의 앱이 하나도 설치되어 있지 않거나, 이 기기에서 해당 컨테이너를 나열할 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ни одно из приложений таблицы не установлено, либо их контейнеры не удалось перечислить на этом устройстве."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không ứng dụng nào trong bảng được cài đặt, hoặc không thể liệt kê vùng chứa của chúng trên thiết bị này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表格裡的應用都沒有安裝，或者這台裝置列不出它們的容器。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表格裡的應用都沒有安裝，或者這台裝置列不出它們的容器。"
+          }
+        }
+      }
+    },
     "Normal": {
       "localizations": {
         "en": {
@@ -99969,6 +101313,70 @@
         }
       }
     },
+    "Protected path component: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protected path component: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "受保护的路径组件：%@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Componente de ruta protegido: %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جزء مسیر محافظت‌شده: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保護されたパス要素: %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보호된 경로 구성 요소: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Защищённый компонент пути: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thành phần đường dẫn được bảo vệ: %@"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "受保護的路徑元件：%@"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "受保護的路徑元件：%@"
+          }
+        }
+      }
+    },
     "Protected: looks like chat, login or account data.": {
       "localizations": {
         "en": {
@@ -100541,70 +101949,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "快捷操作"
-          }
-        }
-      }
-    },
-    "Replace cached CarPlay Light and Dark wallpapers with your own photos. Originals are backed up first and can be restored in one tap. Needs the hotd0g access channel; connect to your car first to generate the cache.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Replace cached CarPlay Light and Dark wallpapers with your own photos. Originals are backed up first and can be restored in one tap. Needs the hotd0g access channel; connect to your car first to generate the cache."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用自己的照片替换已缓存的 CarPlay 深色与浅色壁纸。原图先备份，可一键恢复。需要 hotd0g 通道；先连车机生成缓存。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reemplaza los fondos claros y oscuros de CarPlay en caché con tus fotos. Los originales se respaldan primero y se pueden restaurar con un toque. Necesita el canal hotd0g; conecta primero el coche para generar la caché."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "پس‌زمینه‌های روشن و تیره CarPlay در حافظه پنهان را با عکس‌های خود جایگزین کنید. نسخه‌های اصلی ابتدا پشتیبان‌گیری می‌شوند و با یک ضربه قابل بازیابی هستند. به کانال hotd0g نیاز دارد؛ ابتدا به خودرو وصل شوید تا حافظه پنهان ساخته شود."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "キャッシュされたCarPlayのライトとダークの壁紙を自分の写真に置き換えます。元の画像は先にバックアップされ、ワンタップで復元できます。hotd0gチャネルが必要です。先に車に接続してキャッシュを生成してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "캐시된 CarPlay 라이트 및 다크 배경화면을 내 사진으로 교체합니다. 원본은 먼저 백업되며 한 번의 탭으로 복원할 수 있습니다. hotd0g 채널이 필요하며, 먼저 차량에 연결해 캐시를 생성하세요."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Заменяйте кэшированные светлые и тёмные обои CarPlay своими фотографиями. Оригиналы сначала резервируются и восстанавливаются одним нажатием. Нужен канал hotd0g; сначала подключитесь к автомобилю, чтобы создать кэш."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thay hình nền CarPlay sáng và tối trong bộ nhớ đệm bằng ảnh của bạn. Bản gốc được sao lưu trước và khôi phục bằng một chạm. Cần kênh hotd0g; hãy kết nối xe trước để tạo bộ nhớ đệm."
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用自己的照片取代已快取的 CarPlay 深色與淺色壁紙。原圖先備份，可一鍵還原。需要 hotd0g 通道；先連車機產生快取。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用自己的照片取代已快取的 CarPlay 深色與淺色壁紙。原圖先備份，可一鍵還原。需要 hotd0g 通道；先連車機產生快取。"
           }
         }
       }
@@ -106881,6 +108225,70 @@
         }
       }
     },
+    "Replace cached CarPlay Light and Dark wallpapers with your own photos. Originals are backed up first and can be restored in one tap. Needs the hotd0g access channel; connect to your car first to generate the cache.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace cached CarPlay Light and Dark wallpapers with your own photos. Originals are backed up first and can be restored in one tap. Needs the hotd0g access channel; connect to your car first to generate the cache."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用自己的照片替换已缓存的 CarPlay 深色与浅色壁纸。原图先备份，可一键恢复。需要 hotd0g 通道；先连车机生成缓存。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reemplaza los fondos claros y oscuros de CarPlay en caché con tus fotos. Los originales se respaldan primero y se pueden restaurar con un toque. Necesita el canal hotd0g; conecta primero el coche para generar la caché."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پس‌زمینه‌های روشن و تیره CarPlay در حافظه پنهان را با عکس‌های خود جایگزین کنید. نسخه‌های اصلی ابتدا پشتیبان‌گیری می‌شوند و با یک ضربه قابل بازیابی هستند. به کانال hotd0g نیاز دارد؛ ابتدا به خودرو وصل شوید تا حافظه پنهان ساخته شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャッシュされたCarPlayのライトとダークの壁紙を自分の写真に置き換えます。元の画像は先にバックアップされ、ワンタップで復元できます。hotd0gチャネルが必要です。先に車に接続してキャッシュを生成してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캐시된 CarPlay 라이트 및 다크 배경화면을 내 사진으로 교체합니다. 원본은 먼저 백업되며 한 번의 탭으로 복원할 수 있습니다. hotd0g 채널이 필요하며, 먼저 차량에 연결해 캐시를 생성하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заменяйте кэшированные светлые и тёмные обои CarPlay своими фотографиями. Оригиналы сначала резервируются и восстанавливаются одним нажатием. Нужен канал hotd0g; сначала подключитесь к автомобилю, чтобы создать кэш."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thay hình nền CarPlay sáng và tối trong bộ nhớ đệm bằng ảnh của bạn. Bản gốc được sao lưu trước và khôi phục bằng một chạm. Cần kênh hotd0g; hãy kết nối xe trước để tạo bộ nhớ đệm."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用自己的照片取代已快取的 CarPlay 深色與淺色壁紙。原圖先備份，可一鍵還原。需要 hotd0g 通道；先連車機產生快取。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用自己的照片取代已快取的 CarPlay 深色與淺色壁紙。原圖先備份，可一鍵還原。需要 hotd0g 通道；先連車機產生快取。"
+          }
+        }
+      }
+    },
     "Replace the artwork of a real Wallet card. Needs the hotd0g access channel; the original artwork is backed up in place before writing.": {
       "localizations": {
         "en": {
@@ -110145,6 +111553,70 @@
         }
       }
     },
+    "Restore all": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore all"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部恢复"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar todo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازیابی همه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべて復元"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모두 복원"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановить все"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khôi phục tất cả"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部恢復"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部恢復"
+          }
+        }
+      }
+    },
     "Restore all custom icons?": {
       "localizations": {
         "en": {
@@ -110205,6 +111677,198 @@
           "stringUnit": {
             "state": "translated",
             "value": "還原全部自訂圖示？"
+          }
+        }
+      }
+    },
+    "Restore all locked targets": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore all locked targets"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复全部已锁死的目标"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar todos los objetivos bloqueados"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازیابی همه اهداف قفل‌شده"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック済みターゲットをすべて復元"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠긴 대상 모두 복원"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановить все заблокированные цели"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khôi phục tất cả mục tiêu đã khóa"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復全部已鎖死的目標"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復全部已鎖死的目標"
+          }
+        }
+      }
+    },
+    "Restore all locked targets?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore all locked targets?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复全部已锁死的目标？"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Restaurar todos los objetivos bloqueados?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "همه اهداف قفل‌شده بازیابی شوند؟"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック済みターゲットをすべて復元しますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠긴 대상을 모두 복원하시겠습니까?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановить все заблокированные цели?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khôi phục tất cả mục tiêu đã khóa?"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復全部已鎖死的目標？"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復全部已鎖死的目標？"
+          }
+        }
+      }
+    },
+    "Restore also needs this access channel. After a reboot, open LilaShift and let access re-establish before restoring. Restoring a config file only restores write access; the app rebuilds its own ad config.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore also needs this access channel. After a reboot, open LilaShift and let access re-establish before restoring. Restoring a config file only restores write access; the app rebuilds its own ad config."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复也需要这条访问通道。重启后，先打开紫序让访问重新建立，再执行恢复。恢复配置文件只会恢复写入权限；应用会自己重建它的广告配置。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La restauración también necesita este canal de acceso. Después de reiniciar, abre LilaShift y deja que el acceso se restablezca antes de restaurar. Restaurar un archivo de configuración solo restaura el acceso de escritura; la app reconstruye su propia configuración de anuncios."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازیابی نیز به همین کانال دسترسی نیاز دارد. پس از راه‌اندازی مجدد، LilaShift را باز کنید و بگذارید دسترسی پیش از بازیابی دوباره برقرار شود. بازیابی یک فایل پیکربندی فقط دسترسی نوشتن را برمی‌گرداند؛ برنامه پیکربندی تبلیغات خود را بازسازی می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復元にもこのアクセスチャネルが必要です。再起動後は、LilaShiftを開いてアクセスが再確立されてから復元してください。設定ファイルの復元は書き込みアクセスを戻すだけです。広告設定はアプリ自身が再構築します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "복원에도 이 접근 채널이 필요합니다. 재시작 후에는 LilaShift를 열어 접근이 다시 확립된 뒤 복원하세요. 구성 파일을 복원하면 쓰기 접근만 돌아갑니다. 광고 구성은 앱이 스스로 다시 만듭니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для восстановления тоже нужен этот канал доступа. После перезагрузки откройте LilaShift и дайте доступу восстановиться перед восстановлением. Восстановление файла конфигурации возвращает только доступ на запись; приложение пересоздаёт свою рекламную конфигурацию само."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khôi phục cũng cần kênh truy cập này. Sau khi khởi động lại, hãy mở LilaShift và để quyền truy cập thiết lập lại trước khi khôi phục. Khôi phục tệp cấu hình chỉ khôi phục quyền ghi; ứng dụng sẽ tự tạo lại cấu hình quảng cáo của nó."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復也需要這條存取通道。重啟後，先打開紫序讓存取重新建立，再執行恢復。恢復設定檔只會恢復寫入權限；應用會自己重建它的廣告設定。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復也需要這條存取通道。重啟後，先打開紫序讓存取重新建立，再執行恢復。恢復設定檔只會恢復寫入權限；應用會自己重建它的廣告設定。"
           }
         }
       }
@@ -111745,6 +113409,198 @@
         }
       }
     },
+    "Restore verification failed: the directory mode did not read back as 0755.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore verification failed: the directory mode did not read back as 0755."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复校验失败：目录权限回读不是 0755。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La verificación de la restauración falló: el modo del directorio no se releyó como 0755."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بررسی بازیابی ناموفق بود: حالت پوشه به‌صورت 0755 بازخوانی نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復元検証に失敗しました: ディレクトリのモードが0755として読み戻されませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "복원 확인 실패: 디렉터리 모드가 0755로 다시 읽히지 않았습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка восстановления не пройдена: режим каталога не прочитался как 0755."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xác minh khôi phục thất bại: chế độ thư mục không đọc lại được là 0755."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復校驗失敗：目錄權限回讀不是 0755。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復校驗失敗：目錄權限回讀不是 0755。"
+          }
+        }
+      }
+    },
+    "Restore verification failed: the file mode did not read back as 0644.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore verification failed: the file mode did not read back as 0644."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复校验失败：文件权限回读不是 0644。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La verificación de la restauración falló: el modo del archivo no se releyó como 0644."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بررسی بازیابی ناموفق بود: حالت فایل به‌صورت 0644 بازخوانی نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復元検証に失敗しました: ファイルのモードが0644として読み戻されませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "복원 확인 실패: 파일 모드가 0644로 다시 읽히지 않았습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка восстановления не пройдена: режим файла не прочитался как 0644."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xác minh khôi phục thất bại: chế độ tệp không đọc lại được là 0644."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復校驗失敗：檔案權限回讀不是 0644。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復校驗失敗：檔案權限回讀不是 0644。"
+          }
+        }
+      }
+    },
+    "Restore verification failed: the placeholder is still present.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore verification failed: the placeholder is still present."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复校验失败：占位符仍然存在。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La verificación de la restauración falló: el marcador sigue presente."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بررسی بازیابی ناموفق بود: فایل جایگزین هنوز وجود دارد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復元検証に失敗しました: プレースホルダがまだ残っています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "복원 확인 실패: 자리 표시자가 여전히 남아 있습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка восстановления не пройдена: заглушка всё ещё присутствует."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xác minh khôi phục thất bại: tệp giữ chỗ vẫn còn."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復校驗失敗：佔位符仍然存在。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復校驗失敗：佔位符仍然存在。"
+          }
+        }
+      }
+    },
     "Restored": {
       "localizations": {
         "en": {
@@ -111997,6 +113853,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "已還原；iOS 重新產生的啟動畫面保持不變。"
+          }
+        }
+      }
+    },
+    "Restored: directory read back as 0755 and the placeholder is gone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restored: directory read back as 0755 and the placeholder is gone."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢复：目录回读为 0755，占位符已移除。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurado: el directorio se releyó como 0755 y el marcador ya no está."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازیابی شد: پوشه به‌صورت 0755 بازخوانی شد و فایل جایگزین حذف شده است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復元済み: ディレクトリは0755として読み戻され、プレースホルダは消えました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "복원됨: 디렉터리가 0755로 다시 읽혔고 자리 표시자가 사라졌습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановлено: каталог прочитался как 0755, а заглушка исчезла."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã khôi phục: thư mục đọc lại là 0755 và tệp giữ chỗ đã biến mất."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢復：目錄回讀為 0755，佔位符已移除。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢復：目錄回讀為 0755，佔位符已移除。"
+          }
+        }
+      }
+    },
+    "Restored: file read back as 0644. Its previous contents are not restored; the app rebuilds its own ad config.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restored: file read back as 0644. Its previous contents are not restored; the app rebuilds its own ad config."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢复：文件回读为 0644。它之前的内容不会被还原；应用会自己重建它的广告配置。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurado: el archivo se releyó como 0644. Su contenido anterior no se restaura; la app reconstruye su propia configuración de anuncios."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازیابی شد: فایل به‌صورت 0644 بازخوانی شد. محتوای قبلی آن برگردانده نمی‌شود؛ برنامه پیکربندی تبلیغات خود را بازسازی می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復元済み: ファイルは0644として読み戻されました。以前の内容は復元されません。広告設定はアプリ自身が再構築します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "복원됨: 파일이 0644로 다시 읽혔습니다. 이전 내용은 복원되지 않습니다. 광고 구성은 앱이 스스로 다시 만듭니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановлено: файл прочитался как 0644. Его прежнее содержимое не восстанавливается; приложение пересоздаёт свою рекламную конфигурацию само."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã khôi phục: tệp đọc lại là 0644. Nội dung trước đó của nó không được khôi phục; ứng dụng sẽ tự tạo lại cấu hình quảng cáo của nó."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢復：檔案回讀為 0644。它之前的內容不會被還原；應用會自己重建它的廣告設定。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢復：檔案回讀為 0644。它之前的內容不會被還原；應用會自己重建它的廣告設定。"
           }
         }
       }
@@ -124417,6 +126401,70 @@
         }
       }
     },
+    "Splash Ad Cache Lock": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Splash Ad Cache Lock"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开屏广告缓存锁死"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloqueo de caché de anuncios de pantalla de inicio"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل حافظه پنهان تبلیغات آغازین"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動広告キャッシュロック"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스플래시 광고 캐시 잠금"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Блокировка кэша стартовой рекламы"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khóa bộ nhớ đệm quảng cáo mở màn"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開屏廣告快取鎖死"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開屏廣告快取鎖死"
+          }
+        }
+      }
+    },
     "Splash Ad Cache Paths": {
       "localizations": {
         "en": {
@@ -124477,6 +126525,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "開屏廣告快取路徑"
+          }
+        }
+      }
+    },
+    "Splash ad locking is unavailable on this iOS version.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Splash ad locking is unavailable on this iOS version."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前 iOS 版本不能用开屏广告锁死。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El bloqueo de anuncios de pantalla de inicio no está disponible en esta versión de iOS."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل تبلیغات آغازین در این نسخه iOS در دسترس نیست."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このiOSバージョンでは起動広告のロックを利用できません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 iOS 버전에서는 스플래시 광고 잠금을 사용할 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Блокировка стартовой рекламы недоступна в этой версии iOS."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khóa quảng cáo mở màn không khả dụng trên phiên bản iOS này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前 iOS 版本不能用開屏廣告鎖死。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前 iOS 版本不能用開屏廣告鎖死。"
           }
         }
       }
@@ -126717,6 +128829,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "狀態列建置號、時鐘秒針凍結與桌布視差開關，寫入前備份原值、回讀校驗、可還原。無可靠 iOS 27 寫路的項目標註未打通。需要 hotd0g 通道；重新啟動生效。"
+          }
+        }
+      }
+    },
+    "Step %@ failed on %@: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %@ failed on %@: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "步骤 %@ 在 %@ 上失败：%@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El paso %@ falló en %@: %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "گام %@ روی %@ ناموفق بود: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ステップ%@が%@で失敗しました: %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 단계가 %@에서 실패했습니다: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шаг %@ не выполнен на %@: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bước %@ thất bại trên %@: %@"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "步驟 %@ 在 %@ 上失敗：%@"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "步驟 %@ 在 %@ 上失敗：%@"
           }
         }
       }
@@ -130625,6 +132801,326 @@
         }
       }
     },
+    "Target does not exist.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target does not exist."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标不存在。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El objetivo no existe."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هدف وجود ندارد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターゲットが存在しません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대상이 존재하지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цель не существует."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mục tiêu không tồn tại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標不存在。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標不存在。"
+          }
+        }
+      }
+    },
+    "Target escapes the app container.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target escapes the app container."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标超出了应用容器范围。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El objetivo se sale del contenedor de la app."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هدف از کانتینر برنامه خارج می‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターゲットがアプリのコンテナの外に出ています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대상이 앱 컨테이너를 벗어납니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цель выходит за пределы контейнера приложения."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mục tiêu vượt ra ngoài vùng chứa của ứng dụng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標超出了應用容器範圍。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標超出了應用容器範圍。"
+          }
+        }
+      }
+    },
+    "Target is a symbolic link; refused.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target is a symbolic link; refused."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标是符号链接，已拒绝。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El objetivo es un enlace simbólico; rechazado."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هدف یک پیوند نمادین است؛ رد شد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターゲットはシンボリックリンクのため拒否しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대상이 심볼릭 링크입니다. 거부되었습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цель является символьной ссылкой; отказано."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mục tiêu là liên kết tượng trưng; đã từ chối."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標是符號連結，已拒絕。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標是符號連結，已拒絕。"
+          }
+        }
+      }
+    },
+    "Target is not owned by the mobile user; refused.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target is not owned by the mobile user; refused."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标不属于 mobile 用户，已拒绝。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El objetivo no pertenece al usuario mobile; rechazado."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هدف متعلق به کاربر mobile نیست؛ رد شد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターゲットはmobileユーザーの所有ではないため拒否しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대상이 mobile 사용자 소유가 아닙니다. 거부되었습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цель не принадлежит пользователю mobile; отказано."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mục tiêu không thuộc về người dùng mobile; đã từ chối."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標不屬於 mobile 使用者，已拒絕。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標不屬於 mobile 使用者，已拒絕。"
+          }
+        }
+      }
+    },
+    "Target is owned by %@, not mobile; refused.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target is owned by %@, not mobile; refused."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标属于 %@，不是 mobile，已拒绝。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El objetivo pertenece a %@, no a mobile; rechazado."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هدف متعلق به %@ است، نه mobile؛ رد شد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターゲットは%@の所有で、mobileではないため拒否しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대상이 mobile이 아닌 %@ 소유입니다. 거부되었습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цель принадлежит %@, а не mobile; отказано."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mục tiêu thuộc về %@, không phải mobile; đã từ chối."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標屬於 %@，不是 mobile，已拒絕。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標屬於 %@，不是 mobile，已拒絕。"
+          }
+        }
+      }
+    },
     "Target path is empty.": {
       "localizations": {
         "en": {
@@ -130685,6 +133181,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "目標路徑為空。"
+          }
+        }
+      }
+    },
+    "Targets": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Targets"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Objetivos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اهداف"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターゲット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대상"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цели"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mục tiêu"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標"
           }
         }
       }
@@ -133505,6 +136065,70 @@
         }
       }
     },
+    "The app container could not be opened on this device, so no target state can be read.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app container could not be opened on this device, so no target state can be read."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备打不开应用容器，所以读不到目标状态。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo abrir el contenedor de la app en este dispositivo, así que no se puede leer el estado de ningún objetivo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کانتینر برنامه در این دستگاه باز نشد، بنابراین وضعیت هیچ هدفی قابل خواندن نیست."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスでアプリのコンテナを開けなかったため、ターゲットの状態を読み取れません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기에서 앱 컨테이너를 열 수 없어 대상 상태를 읽을 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Контейнер приложения не удалось открыть на этом устройстве, поэтому состояние целей прочитать нельзя."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể mở vùng chứa của ứng dụng trên thiết bị này, nên không đọc được trạng thái mục tiêu nào."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台裝置打不開應用容器，所以讀不到目標狀態。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台裝置打不開應用容器，所以讀不到目標狀態。"
+          }
+        }
+      }
+    },
     "The app container could not be opened on this device.": {
       "localizations": {
         "en": {
@@ -133569,6 +136193,70 @@
         }
       }
     },
+    "The app container could not be opened, so the restore could not run. The target stays locked; restore also needs this access channel.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app container could not be opened, so the restore could not run. The target stays locked; restore also needs this access channel."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用容器打不开，恢复没法执行。目标会保持锁死；恢复也需要这条访问通道。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo abrir el contenedor de la app, así que la restauración no se pudo ejecutar. El objetivo permanece bloqueado; la restauración también necesita este canal de acceso."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کانتینر برنامه باز نشد، بنابراین بازیابی اجرا نشد. هدف قفل باقی می‌ماند؛ بازیابی نیز به همین کانال دسترسی نیاز دارد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリのコンテナを開けなかったため、復元を実行できませんでした。ターゲットはロックされたままです。復元にもこのアクセスチャネルが必要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 컨테이너를 열 수 없어 복원을 실행하지 못했습니다. 대상은 잠긴 상태로 유지됩니다. 복원에도 이 접근 채널이 필요합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Контейнер приложения не удалось открыть, поэтому восстановление не выполнилось. Цель остаётся заблокированной; для восстановления тоже нужен этот канал доступа."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể mở vùng chứa của ứng dụng, nên khôi phục không chạy được. Mục tiêu vẫn bị khóa; khôi phục cũng cần kênh truy cập này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "應用容器打不開，恢復沒法執行。目標會保持鎖死；恢復也需要這條存取通道。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "應用容器打不開，恢復沒法執行。目標會保持鎖死；恢復也需要這條存取通道。"
+          }
+        }
+      }
+    },
     "The app container could not be opened.": {
       "localizations": {
         "en": {
@@ -133629,6 +136317,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法開啟 App 容器。"
+          }
+        }
+      }
+    },
+    "The app container could not be opened; the access channel is unavailable on this device or iOS version.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app container could not be opened; the access channel is unavailable on this device or iOS version."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用容器打不开；这台设备或当前 iOS 版本上访问通道不可用。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo abrir el contenedor de la app; el canal de acceso no está disponible en este dispositivo o versión de iOS."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کانتینر برنامه باز نشد؛ کانال دسترسی در این دستگاه یا نسخه iOS در دسترس نیست."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリのコンテナを開けませんでした。このデバイスまたはiOSバージョンではアクセスチャネルを利用できません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 컨테이너를 열 수 없습니다. 이 기기 또는 iOS 버전에서는 접근 채널을 사용할 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Контейнер приложения не удалось открыть; канал доступа недоступен на этом устройстве или версии iOS."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể mở vùng chứa của ứng dụng; kênh truy cập không khả dụng trên thiết bị hoặc phiên bản iOS này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "應用容器打不開；這台裝置或目前 iOS 版本上存取通道不可用。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "應用容器打不開；這台裝置或目前 iOS 版本上存取通道不可用。"
           }
         }
       }
@@ -147585,6 +150337,70 @@
         }
       }
     },
+    "This feature reaches other apps' containers through the same access channel as the cross-app browser. From iOS 27.3 beta 2 that channel is blocked, so locking cannot run here. This is an access-channel limit, not a MobileGestalt limit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This feature reaches other apps' containers through the same access channel as the cross-app browser. From iOS 27.3 beta 2 that channel is blocked, so locking cannot run here. This is an access-channel limit, not a MobileGestalt limit."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个功能走的是和跨应用浏览器同一条访问通道，去访问其他应用的容器。从 iOS 27.3 beta 2 起这条通道被封堵，所以在这里锁死跑不了。这是访问通道的限制，不是 MobileGestalt 的限制。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta función llega a los contenedores de otras apps por el mismo canal de acceso que el navegador entre apps. Desde iOS 27.3 beta 2 ese canal está bloqueado, así que el bloqueo no puede ejecutarse aquí. Es un límite del canal de acceso, no un límite de MobileGestalt."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این قابلیت از همان کانال دسترسی مرورگر میان‌برنامه‌ای به کانتینرهای برنامه‌های دیگر می‌رسد. از iOS 27.3 beta 2 این کانال مسدود شده است، بنابراین قفل‌کردن اینجا اجرا نمی‌شود. این محدودیت کانال دسترسی است، نه محدودیت MobileGestalt."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この機能は、アプリ間ブラウザと同じアクセスチャネルで他のアプリのコンテナにアクセスします。iOS 27.3 beta 2以降、そのチャネルはブロックされているため、ここではロックを実行できません。これはアクセスチャネルの制限であり、MobileGestaltの制限ではありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기능은 앱 간 브라우저와 같은 접근 채널로 다른 앱의 컨테이너에 접근합니다. iOS 27.3 beta 2부터 그 채널이 차단되어 여기서는 잠금을 실행할 수 없습니다. 이는 MobileGestalt 제한이 아니라 접근 채널의 제한입니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эта функция обращается к контейнерам других приложений по тому же каналу доступа, что и межапповый браузер. Начиная с iOS 27.3 beta 2 этот канал заблокирован, поэтому блокировка здесь не выполнится. Это ограничение канала доступа, а не ограничение MobileGestalt."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tính năng này truy cập vùng chứa của các ứng dụng khác qua cùng kênh truy cập với trình duyệt liên ứng dụng. Từ iOS 27.3 beta 2, kênh đó đã bị chặn, nên khóa không chạy được ở đây. Đây là giới hạn của kênh truy cập, không phải giới hạn của MobileGestalt."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個功能走的是和跨應用瀏覽器同一條存取通道，去存取其他應用的容器。從 iOS 27.3 beta 2 起這條通道被封堵，所以在這裡鎖死跑不了。這是存取通道的限制，不是 MobileGestalt 的限制。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個功能走的是和跨應用瀏覽器同一條存取通道，去存取其他應用的容器。從 iOS 27.3 beta 2 起這條通道被封堵，所以在這裡鎖死跑不了。這是存取通道的限制，不是 MobileGestalt 的限制。"
+          }
+        }
+      }
+    },
     "This file type is not supported. Share a MobileGestalt plist, an IPA, a .p12 certificate, a provisioning profile, a GPX route, a network configuration, or a wallpaper pack.": {
       "localizations": {
         "en": {
@@ -153277,6 +156093,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法存取"
+          }
+        }
+      }
+    },
+    "Unavailable on this device": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unavailable on this device"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备不可用"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No disponible en este dispositivo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در این دستگاه در دسترس نیست"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスでは利用できません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기에서 사용할 수 없음"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Недоступно на этом устройстве"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không khả dụng trên thiết bị này"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台裝置不可用"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台裝置不可用"
           }
         }
       }
@@ -160317,6 +163197,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "寫入"
+          }
+        }
+      }
+    },
+    "Writing the empty payload failed: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writing the empty payload failed: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写入空内容失败：%@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo escribir el contenido vacío: %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نوشتن محتوای خالی ناموفق بود: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空の内容の書き込みに失敗しました: %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "빈 내용을 쓰지 못했습니다: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось записать пустое содержимое: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể ghi nội dung trống: %@"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "寫入空內容失敗：%@"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "寫入空內容失敗：%@"
           }
         }
       }
@@ -172285,6 +175229,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "eSIM（not-green-tea）"
+          }
+        }
+      }
+    },
+    "eSIM Setup Wizard (China 18 Pro Max)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eSIM Setup Wizard (China 18 Pro Max)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "国行 eSIM 写卡向导（18 Pro Max）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asistente de configuración de eSIM (18 Pro Max de China)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "راهنمای گام‌به‌گام eSIM (18 Pro Max چین)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eSIM設定ウィザード（中国版18 Pro Max）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eSIM 설정 마법사(중국 18 Pro Max)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мастер настройки eSIM (18 Pro Max для Китая)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trình hướng dẫn thiết lập eSIM (18 Pro Max Trung Quốc)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "國行 eSIM 寫卡嚮導（18 Pro Max）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "國行 eSIM 寫卡嚮導（18 Pro Max）"
           }
         }
       }

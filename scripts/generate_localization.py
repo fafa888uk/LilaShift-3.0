@@ -2820,6 +2820,53 @@ Set the virtual location to a favorite place or typed coordinates through the DV
 Stop the running virtual location and let iOS return to the real location.	停止正在运行的虚拟定位，系统恢复真实定位。
 Re-sign every recorded sideloaded app and this LilaShift package with the saved signing material. Apps with paused renewal are skipped and reported.	用已保存的签名资料重签全部已记录的侧载应用和紫序自身。续签已暂停的应用会跳过并在结果里说明。
 Report when this LilaShift package and every recorded sideloaded app expire, soonest first.	返回紫序自身和全部已记录侧载应用的到期时间，最早到期排最前。
+Check this app's splash-ad targets	检查这个应用的开屏广告目标
+Each found target will be cleared and locked, then verified by read-back. Whitelisted or missing targets are skipped.	每个找到的目标都会先清空并锁死，然后回读校验。在白名单里或不存在的目标会跳过。
+Every lock and restore is verified by reading the target back. A failure shows the real reason and changes nothing else.	每次锁死和恢复都会回读目标来校验。失败时会显示真实原因，并且不改动其他任何东西。
+Found · %@	已找到 · %@
+How it works	工作原理
+Invalid target path.	目标路径不合法。
+Known splash-ad paths for 23 apps, pending verification.	已收录 23 个应用的开屏广告路径，待真机验证。
+Listing the directory failed: %@	列出目录失败：%@
+Lock	锁死
+Lock all	全部锁死
+Lock all found targets	锁死全部找到的目标
+Lock all found targets?	锁死全部找到的目标？
+Lock verification failed: the directory mode did not read back as 0555.	锁死校验失败：目录权限回读不是 0555。
+Lock verification failed: the emptied file no longer parses.	锁死校验失败：清空后的文件已无法解析。
+Lock verification failed: the file mode did not read back as 0444.	锁死校验失败：文件权限回读不是 0444。
+Lock verification failed: the placeholder did not read back as an empty 0444 file.	锁死校验失败：占位符回读不是空的 0444 文件。
+Locked	已锁死
+Locked: contents cleared, placeholder in place, directory read back as 0555.	已锁死：内容已清空，占位符已就位，目录回读为 0555。
+Locked: file emptied to a legal payload and read back as 0444.	已锁死：文件已清空为合法内容，回读为 0444。
+Locking clears a splash-ad cache target, drops in a read-only placeholder and locks the folder so the ad SDK cannot rebuild it. Only locally cached splash ads are stopped; ads loaded live over the network can still appear — pair this with a proxy ad-blocking ruleset for both.	锁死会清空一个开屏广告缓存目标，放入一个只读占位符，并把文件夹锁住，让广告 SDK 没法再重建它。只能拦住本地缓存的开屏广告；纯联网实时加载的广告仍可能出现——建议再配合代理去广告规则，两边一起用。
+None of the table apps are installed, or their containers could not be listed on this device.	表格里的应用都没有安装，或者这台设备列不出它们的容器。
+Protected path component: %@	受保护的路径组件：%@
+Restore all	全部恢复
+Restore all locked targets	恢复全部已锁死的目标
+Restore all locked targets?	恢复全部已锁死的目标？
+Restore also needs this access channel. After a reboot, open LilaShift and let access re-establish before restoring. Restoring a config file only restores write access; the app rebuilds its own ad config.	恢复也需要这条访问通道。重启后，先打开紫序让访问重新建立，再执行恢复。恢复配置文件只会恢复写入权限；应用会自己重建它的广告配置。
+Restore verification failed: the directory mode did not read back as 0755.	恢复校验失败：目录权限回读不是 0755。
+Restore verification failed: the file mode did not read back as 0644.	恢复校验失败：文件权限回读不是 0644。
+Restore verification failed: the placeholder is still present.	恢复校验失败：占位符仍然存在。
+Restored: directory read back as 0755 and the placeholder is gone.	已恢复：目录回读为 0755，占位符已移除。
+Restored: file read back as 0644. Its previous contents are not restored; the app rebuilds its own ad config.	已恢复：文件回读为 0644。它之前的内容不会被还原；应用会自己重建它的广告配置。
+Splash Ad Cache Lock	开屏广告缓存锁死
+Splash ad locking is unavailable on this iOS version.	当前 iOS 版本不能用开屏广告锁死。
+Step %@ failed on %@: %@	步骤 %@ 在 %@ 上失败：%@
+Target does not exist.	目标不存在。
+Target escapes the app container.	目标超出了应用容器范围。
+Target is a symbolic link; refused.	目标是符号链接，已拒绝。
+Target is not owned by the mobile user; refused.	目标不属于 mobile 用户，已拒绝。
+Target is owned by %@, not mobile; refused.	目标属于 %@，不是 mobile，已拒绝。
+Targets	目标
+The app container could not be opened on this device, so no target state can be read.	这台设备打不开应用容器，所以读不到目标状态。
+The app container could not be opened, so the restore could not run. The target stays locked; restore also needs this access channel.	应用容器打不开，恢复没法执行。目标会保持锁死；恢复也需要这条访问通道。
+The app container could not be opened; the access channel is unavailable on this device or iOS version.	应用容器打不开；这台设备或当前 iOS 版本上访问通道不可用。
+This feature reaches other apps' containers through the same access channel as the cross-app browser. From iOS 27.3 beta 2 that channel is blocked, so locking cannot run here. This is an access-channel limit, not a MobileGestalt limit.	这个功能走的是和跨应用浏览器同一条访问通道，去访问其他应用的容器。从 iOS 27.3 beta 2 起这条通道被封堵，所以在这里锁死跑不了。这是访问通道的限制，不是 MobileGestalt 的限制。
+Unavailable on this device	这台设备不可用
+Writing the empty payload failed: %@	写入空内容失败：%@
+eSIM Setup Wizard (China 18 Pro Max)	国行 eSIM 写卡向导（18 Pro Max）
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():
