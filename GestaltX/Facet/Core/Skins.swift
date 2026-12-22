@@ -5,7 +5,42 @@
 //  1536×969（@3x）、1024×646（@2x）、512×323（1x）三种尺寸，PDF 用 @3x 尺寸。
 //
 
+import ImageIO
 import UIKit
+import UniformTypeIdentifiers
+
+/// 卡面资源的像素安全边界。打开钱包页时 scan() 会自动解码已有卡面，
+/// 一张尺寸异常的 PDF/PNG 若按原始尺寸整页渲染会在原生层崩溃或被系统
+/// 因内存终止，那不是 Swift Error，调用方的 do/catch 拦不住。所以任何
+/// 来自卡包文件的尺寸在解码/渲染前必须先过这道校验。
+enum ArtThumbnailSafety {
+    /// 单边像素上限（真实卡面最大 1536，留足余量）。
+    static let maxPixelSide: CGFloat = 8192
+    /// 总像素上限：8192×8192 的整图渲染也足以拖垮内存，卡面远小于此。
+    static let maxPixelCount: CGFloat = 40_000_000
+
+    static func isSafePixelSize(width: CGFloat, height: CGFloat) -> Bool {
+        guard width.isFinite, height.isFinite, width >= 1, height >= 1 else { return false }
+        guard width <= maxPixelSide, height <= maxPixelSide else { return false }
+        return width * height <= maxPixelCount
+    }
+
+    static func isSafePixelSize(_ size: CGSize) -> Bool {
+        isSafePixelSize(width: size.width, height: size.height)
+    }
+
+    /// PDF 缩略图的实际渲染尺寸：先校验 media box，再按最长边反算缩放，
+    /// 只缩小不放大。尺寸异常（非有限、超限、为零）返回 nil，调用方用占位图。
+    static func pdfRenderSize(mediaBox: CGSize, maxDimension: CGFloat = 480) -> CGSize? {
+        guard isSafePixelSize(mediaBox), maxDimension >= 1 else { return nil }
+        let longest = max(mediaBox.width, mediaBox.height)
+        let scale = min(1, maxDimension / longest)
+        let target = CGSize(width: floor(mediaBox.width * scale),
+                            height: floor(mediaBox.height * scale))
+        guard target.width >= 1, target.height >= 1, isSafePixelSize(target) else { return nil }
+        return target
+    }
+}
 
 enum Skins {
     static let cardSize = CGSize(width: 1536, height: 969)
@@ -84,13 +119,16 @@ enum Skins {
     }
 
     /// 读卡面：可能是 PNG，也可能是 PDF（八达通这类只有 PDF 的卡）。
+    /// 注意：PDF 分支历史上按 media box 原始尺寸整页渲染，尺寸异常的卡面
+    /// 会在原生层崩溃；现在先过 ArtThumbnailSafety，异常直接返回 nil。
+    /// 列表扫描请用 thumbnailPNG(fromArt:)，不要先整图再缩。
     static func image(fromArt data: Data) -> UIImage? {
         if let image = UIImage(data: data) { return image }
         guard let provider = CGDataProvider(data: data as CFData),
               let document = CGPDFDocument(provider),
               let page = document.page(at: 1) else { return nil }
         let rect = page.getBoxRect(.mediaBox)
-        guard rect.width > 0, rect.height > 0 else { return nil }
+        guard ArtThumbnailSafety.isSafePixelSize(rect.size) else { return nil }
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
@@ -100,6 +138,74 @@ enum Skins {
             cg.scaleBy(x: 1, y: -1)
             cg.drawPDFPage(page)
         }
+    }
+
+    /// 卡面资源的像素尺寸（不解码像素）：光栅图读 ImageIO 元数据，
+    /// PDF 读第一页 media box。读不到返回 nil。
+    static func pixelSize(ofArt data: Data) -> CGSize? {
+        if let source = CGImageSourceCreateWithData(data as CFData,
+                                                      [kCGImageSourceShouldCache: false] as CFDictionary),
+           let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+           let width = props[kCGImagePropertyPixelWidth] as? NSNumber,
+           let height = props[kCGImagePropertyPixelHeight] as? NSNumber {
+            return CGSize(width: CGFloat(truncating: width), height: CGFloat(truncating: height))
+        }
+        guard let provider = CGDataProvider(data: data as CFData),
+              let document = CGPDFDocument(provider),
+              let page = document.page(at: 1) else { return nil }
+        return page.getBoxRect(.mediaBox).size
+    }
+
+    /// 列表首屏用的有界缩略图（PNG 数据）：光栅图走 ImageIO 有界缩略，
+    /// PDF 按目标尺寸反算后直接渲染。全程不整图全量解码、不按原始尺寸
+    /// 整页渲染；任何一步尺寸异常都返回 nil，调用方保留卡片占位图。
+    static func thumbnailPNG(fromArt data: Data, maxDimension: Int = 480) -> Data? {
+        if let raster = rasterThumbnailPNG(data, maxDimension: maxDimension) { return raster }
+        return pdfThumbnailPNG(data, maxDimension: maxDimension)
+    }
+
+    private static func rasterThumbnailPNG(_ data: Data, maxDimension: Int) -> Data? {
+        guard maxDimension > 0,
+              let source = CGImageSourceCreateWithData(data as CFData,
+                                                       [kCGImageSourceShouldCache: false] as CFDictionary),
+              CGImageSourceGetCount(source) >= 1,
+              let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = props[kCGImagePropertyPixelWidth] as? NSNumber,
+              let height = props[kCGImagePropertyPixelHeight] as? NSNumber,
+              ArtThumbnailSafety.isSafePixelSize(width: CGFloat(truncating: width),
+                                                 height: CGFloat(truncating: height)),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                  kCGImageSourceCreateThumbnailFromImageAlways: true,
+                  kCGImageSourceCreateThumbnailWithTransform: true,
+                  kCGImageSourceThumbnailMaxPixelSize: maxDimension,
+                  kCGImageSourceShouldCacheImmediately: true,
+              ] as CFDictionary) else { return nil }
+        let output = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(
+            output, UTType.png.identifier as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(destination, image, nil)
+        return CGImageDestinationFinalize(destination) ? output as Data : nil
+    }
+
+    private static func pdfThumbnailPNG(_ data: Data, maxDimension: Int) -> Data? {
+        guard let provider = CGDataProvider(data: data as CFData),
+              let document = CGPDFDocument(provider),
+              let page = document.page(at: 1) else { return nil }
+        let rect = page.getBoxRect(.mediaBox)
+        guard let target = ArtThumbnailSafety.pdfRenderSize(mediaBox: rect.size,
+                                                            maxDimension: CGFloat(maxDimension))
+        else { return nil }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let image = UIGraphicsImageRenderer(size: target, format: format).image { ctx in
+            let cg = ctx.cgContext
+            cg.translateBy(x: 0, y: target.height)
+            cg.scaleBy(x: target.width / rect.width, y: -target.height / rect.height)
+            cg.translateBy(x: -rect.origin.x, y: -rect.origin.y)
+            cg.drawPDFPage(page)
+        }
+        return image.pngData()
     }
 
     /// 列表缩略图：不占太多内存。
