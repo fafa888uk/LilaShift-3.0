@@ -161,6 +161,21 @@ final class CardStore {
             // runs this path, so a crash here is "dies on tap".
             // Art size is checked BEFORE reading; oversized art is
             // skipped, never loaded whole for a list thumbnail.
+            //
+            // Thumbnail production is the pipeline every working
+            // build used (transplant through 58000058):
+            // image(fromArt:) → thumbnail(fromImage:). The scan's
+            // thumbnail data is the detail page's ONLY input that
+            // changed in the regression builds — 58000059
+            // (78ee9ae) switched production to the ImageIO
+            // thumbnail path and 58000061 (ecb7c94) to
+            // thumbnailPNG(fromArt:), while CardDetailView itself
+            // has not changed since the transplant; tapping any
+            // card started crashing in exactly those builds. So
+            // production reverts to the proven pipeline. The
+            // input gates stay: byte-size check before the read
+            // (below) and the byte/pixel validation inside
+            // image(fromArt:) with its capped PDF rendering.
             var thumb: Data?
             var hash = "-"
             autoreleasepool {
@@ -180,7 +195,7 @@ final class CardStore {
                 hash = Self.digest(art)
                 let pixels = Skins.pixelSize(ofArt: art)
                 let pixelText = pixels.map { "\(Int($0.width))x\(Int($0.height))" } ?? "unknown"
-                thumb = Skins.thumbnailPNG(fromArt: art)
+                thumb = Skins.image(fromArt: art).flatMap { Skins.thumbnail(fromImage: $0) }
                 FacetLog.shared.append("[wallet] scan \(id): art \(candidate.name) bytes=\(candidate.byteCount) type=\(kind) pixels=\(pixelText) thumb=\(thumb == nil ? "placeholder" : "ok")")
             }
             cards.append(WalletCard(

@@ -242,6 +242,31 @@ enum Skins {
         return png(from: image, size: target)
     }
 
+    /// 有界解码用户从相册选的照片：先用 ImageIO 读像素尺寸做
+    /// 安全校验，再按上限降采样生成位图，全程不整图全量解码。
+    /// 详情页选图入口用这条——一张超大或异常的照片此前走
+    /// UIImage(data:) 整图解码，像素不受控，和卡面解码是
+    /// 同一类原生层风险。maxPixelDimension 与 normalize 的
+    /// 2560 上限对齐，选完的图随后仍走 normalize/crop。
+    static func boundedImage(fromPhotoData data: Data, maxPixelDimension: Int = 2560) -> UIImage? {
+        guard !data.isEmpty, data.count <= maxArtBytes, maxPixelDimension > 0,
+              let source = CGImageSourceCreateWithData(data as CFData,
+                                                       [kCGImageSourceShouldCache: false] as CFDictionary),
+              CGImageSourceGetCount(source) >= 1,
+              let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = props[kCGImagePropertyPixelWidth] as? NSNumber,
+              let height = props[kCGImagePropertyPixelHeight] as? NSNumber,
+              ArtThumbnailSafety.isSafePixelSize(width: CGFloat(truncating: width),
+                                                 height: CGFloat(truncating: height)),
+              let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                  kCGImageSourceCreateThumbnailFromImageAlways: true,
+                  kCGImageSourceCreateThumbnailWithTransform: true,
+                  kCGImageSourceThumbnailMaxPixelSize: maxPixelDimension,
+                  kCGImageSourceShouldCacheImmediately: true,
+              ] as CFDictionary) else { return nil }
+        return UIImage(cgImage: cg)
+    }
+
     /// 缩略图直达：位图走 ImageIO 降采样，不先整图解码；
     /// PDF 走封顶渲染。扫描列表时只用这条，避免每张卡
     /// 全尺寸解码叠加内存峰值。
