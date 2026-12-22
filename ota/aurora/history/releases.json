@@ -14,13 +14,13 @@
           "5.8.0 正式版（Build 58000060）",
           "自定义图标新增修复：WebClips 强制授权后建目录",
           "含 58000059 全部内容",
-          "本版未经真机验收"
+          "本版未经真机验证"
         ],
         "en": [
           "5.8.0 stable (Build 58000060)",
           "Custom icon creation fix: forced WebClips grant before mkdir",
           "Includes all of 58000059",
-          "Not yet device-verified"
+          "Not yet verified on a real device"
         ]
       }
     },
@@ -39,14 +39,14 @@
           "首页置顶：设备卡第一、版本/令牌证书卡第二；令牌助手下载切换为紫序令牌助手 1.0.3",
           "节点导入全格式：Clash/Shadowrocket/Surge/Loon/Quantumult X/sing-box 等自动识别",
           "自定义图标恢复二修、钱包卡面闪退修复、CarPlay 壁纸编解码、系统调整假开关清除",
-          "本版未经真机验收，安装前请知悉；上一正式版 58000050 保留可回滚"
+          "本版未经真机验证，安装前请知悉；上一正式版 58000050 保留可回滚"
         ],
         "en": [
           "5.8.0 stable (Build 58000059)",
           "Home pinned cards; token helper download switched to LilaShift Token Helper 1.0.3",
           "Node import supports Clash/Shadowrocket/Surge/Loon/Quantumult X/sing-box formats",
           "Icon restore fix, wallet card crash fix, CarPlay wallpaper codec, fake system toggles removed",
-          "Not yet device-verified; build 58000050 remains available for rollback"
+          "Not yet verified on a real device; build 58000050 remains available for rollback"
         ]
       }
     },
