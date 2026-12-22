@@ -7,6 +7,18 @@
 		<string>group.com.fafa.lilashift.aurora</string>
 		<string>systemgroup.com.apple.mobilegestaltcache</string>
 	</array>
+	<!-- Splork D-layer (2026-12-22): same mach-lookup exception as the
+	     Full variant, for the iOS 27.3+ hotd0g parent grant. Free
+	     profiles grant neither Siri nor this exception at provisioning
+	     time; like the HealthKit declaration below, whether it takes
+	     effect depends on the signing certificate, and the route
+	     reports NoGroup/parent-grant failures explicitly when it
+	     cannot proceed. -->
+	<key>com.apple.security.exception.mach-lookup.global-name</key>
+	<array>
+		<string>com.apple.siri.VoiceShortcuts.xpc</string>
+		<string>com.apple.siriactionsd.xpc</string>
+	</array>
 	<key>com.apple.developer.healthkit</key>
 	<true/>
 	<key>com.apple.developer.healthkit.background-delivery</key>

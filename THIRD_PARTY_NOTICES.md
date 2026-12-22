@@ -599,26 +599,44 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
 
 - splork by huami1314, GPL-3.0-only,
   https://github.com/huami1314/splork (commit 316686f, imported
-  2026-12-22). `GestaltX/Splork/CacheTokenAccess.{h,m}` is a verbatim
-  import with ONE adaptation: upstream's `hd_photos_grant()` parent-grant
-  call is routed through LilaShift's existing `hd_grant_path()` via the
-  `SplorkParentGrant` adapter (upstream shim functions are not imported;
-  LilaShift's Facet hotd0g shim has a different API surface). The route
-  issues a containermanagerd type3 sandbox token for the MobileGestalt
-  cache directory using only an ordinary signed App Group: legacy
+  2026-12-22). `GestaltX/Splork/CacheTokenAccess.{h,m}` carries
+  splork's MobileGestalt cache read/write actions (read cache info, a
+  reversible read/write self-test, writing the CacheExtra region code
+  `h63QSdBCiT/z0WU6rdQv6Q` with first-write backup and full readback,
+  and restoring that backup). No other CacheExtra key is written
+  through this route, and a verified file write is not, by itself,
+  evidence that any feature has taken effect.
+- Token acquisition and the iOS 27.3+ parent grant:
+  `GestaltX/Splork/GXMGTokenAccess.{h,m}` and
+  `GestaltX/Splork/GXHotd0gAccess.{h,m}` imported from GestaltX 1.2.0
+  by huami1314, GPL-3.0-only, https://github.com/huami1314/GestaltX
+  (build 12222100, imported 2026-12-22 under the user's explicit
+  approval to process that source). GXMGTokenAccess issues a
+  containermanagerd type3 sandbox token for the MobileGestalt cache
+  directory using only an ordinary signed App Group: legacy
   Library/Caches symlink query (class 7 / part 3, flags 0x8100000000)
-  on iOS ≤ 27.2, and a single-App-Group symlink-swap race
-  (flags 0xA300000000) on iOS 27.3+, where
-  `-canonicalURLForPart:partDomain:error:` canonicalisation defeats the
-  legacy symlink. Phase 1 wires only: read cache info, a reversible
-  read/write self-test, writing the CacheExtra region code
-  (`h63QSdBCiT/z0WU6rdQv6Q`) with first-write backup and full readback,
-  and restoring that backup. No other CacheExtra key is written through
-  this route, and a verified file write is not, by itself, evidence
-  that any feature has taken effect.
+  on iOS ≤ 27.2, and on iOS 27.3+ — where
+  `-canonicalURLForPart:partDomain:error:` canonicalisation defeats
+  the legacy symlink — a single-App-Group symlink-swap race
+  (flags 0xA300000000) after GXHotd0gAccess grants the App Group
+  parent directory (direct bookmark first, then the
+  PhotosFileProvider traversal and LocalStorage fid channels).
+  This replaces the earlier `SplorkParentGrant` adapter that routed
+  splork's parent grant through LilaShift's Facet `hd_grant_path()`;
+  the adapter is removed. Port adaptations are wiring only, each
+  noted in the file headers: GXHotd0gAccess.m drops the unused
+  `GXProbeShim.h` import, and GXMGTokenAccess.m's imports of
+  `GXCacheDirectory.h` / `GXEntitlementsReader.h` resolve to
+  LilaShift's already-vendored copies (GXCacheDirectory byte-identical
+  to GestaltX 1.2.0's; the reader provides the same usableAppGroups
+  contract). The route additionally needs
+  `com.apple.developer.siri` in the signing profile or the
+  VoiceShortcuts mach-lookup exception (declared in the app
+  entitlements) for the hotd0g connection on iOS 27.3+.
 - Built on: hotd0g by Simon Münch (lostfnm), GPL-3.0,
   https://github.com/lostfnm/hotd0g (commit 74196365) — sandbox-escape
-  research underlying both splork and LilaShift's existing Facet shim.
+  research underlying splork, GestaltX's backend above, and
+  LilaShift's existing Facet shim.
 - App Group container query / legacy symlink technique: worse_query by
   Taj C (forcequitOS), GPL-3.0, https://github.com/forcequitOS/worse_query
   (already vendored in LilaShift for the Tier-C lease path).

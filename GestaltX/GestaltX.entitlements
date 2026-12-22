@@ -11,6 +11,20 @@
 		<string>group.com.fafa.lilashift.aurora</string>
 		<string>systemgroup.com.apple.mobilegestaltcache</string>
 	</array>
+	<!-- Splork D-layer (2026-12-22): the hotd0g parent grant on iOS
+	     27.3+ connects to siriactionsd (com.apple.siri.VoiceShortcuts.xpc)
+	     and needs com.apple.developer.siri in the signing profile OR
+	     this VoiceShortcuts mach-lookup exception. LilaShift declares
+	     the exception (GestaltX 1.2.0's signer-template values) because
+	     Siri is a profile-gated entitlement: declaring it app-side
+	     would break signing for profiles that do not grant it, while
+	     profiles that do carry Siri satisfy the requirement without
+	     any app-side declaration. -->
+	<key>com.apple.security.exception.mach-lookup.global-name</key>
+	<array>
+		<string>com.apple.siri.VoiceShortcuts.xpc</string>
+		<string>com.apple.siriactionsd.xpc</string>
+	</array>
 	<key>com.apple.developer.healthkit</key>
 	<true/>
 	<key>com.apple.developer.healthkit.background-delivery</key>
