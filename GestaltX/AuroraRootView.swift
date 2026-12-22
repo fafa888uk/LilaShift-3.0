@@ -90,17 +90,53 @@ struct AuroraRootView: View {
         })
         .onChange(of: navigation.selectedTab) { _, tab in storedTab = tab.rawValue }
         .onChange(of: appLanguage) { _, code in SharedLocalization.mirrorSelection(code) }
-        .onChange(of: document.snapshot?.data, initial: true) { _, _ in refreshDiagnostics() }
-        .onChange(of: document.backups) { _, _ in refreshDiagnostics() }
-        .onChange(of: document.changeCount) { _, _ in refreshDiagnostics() }
-        .onChange(of: document.working != nil) { _, _ in refreshDiagnostics() }
+        // Diagnostics refresh domains (P0-3): each trigger only
+        // invalidates the domains its change can affect, and the
+        // triggers are debounce-merged below, so a burst of
+        // changes (a read finishing, backups reloading, staging
+        // edits landing together) runs one pass for the union of
+        // the affected domains instead of one full pass each.
+        .onChange(of: document.snapshot?.data, initial: true) { _, _ in
+            scheduleDiagnosticsRefresh(.all)
+        }
+        .onChange(of: document.backups) { _, _ in
+            scheduleDiagnosticsRefresh([.backups, .simulationAndHealth])
+        }
+        .onChange(of: document.changeCount) { _, _ in
+            scheduleDiagnosticsRefresh([.historyAndFingerprint, .simulationAndHealth])
+        }
+        .onChange(of: document.working != nil) { _, _ in
+            scheduleDiagnosticsRefresh([.backups, .simulationAndHealth])
+        }
     }
 
-    private func refreshDiagnostics() {
+    /// Debounce window for diagnostics triggers: a new trigger
+    /// restarts the window and unions its domains into the
+    /// pending set; when the window closes, one refresh runs for
+    /// the union. The cache's own latest-request coalescing stays
+    /// as the second line of defence for slower passes.
+    private static let diagnosticsDebounce: Duration = .milliseconds(250)
+    @State private var diagnosticsDebounceTask: Task<Void, Never>?
+    @State private var pendingDiagnosticDomains: HomeDiagnosticsCache.RefreshDomains = []
+
+    private func scheduleDiagnosticsRefresh(_ domains: HomeDiagnosticsCache.RefreshDomains) {
+        pendingDiagnosticDomains.formUnion(domains)
+        diagnosticsDebounceTask?.cancel()
+        diagnosticsDebounceTask = Task { @MainActor in
+            try? await Task.sleep(for: Self.diagnosticsDebounce)
+            guard !Task.isCancelled else { return }
+            let domains = pendingDiagnosticDomains
+            pendingDiagnosticDomains = []
+            refreshDiagnostics(domains: domains)
+        }
+    }
+
+    private func refreshDiagnostics(domains: HomeDiagnosticsCache.RefreshDomains = .all) {
         diagnostics.refresh(
             snapshot: document.snapshot, working: document.working, backups: document.backups,
             monitorRows: document.monitorRows, monitorSentinel: document.monitorSentinel,
-            readAt: document.lastReadAt ?? document.monitorReadAt)
+            readAt: document.lastReadAt ?? document.monitorReadAt,
+            domains: domains)
     }
 }
 

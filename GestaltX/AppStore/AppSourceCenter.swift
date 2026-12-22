@@ -180,33 +180,30 @@ private final class DeadlineGate<T>: @unchecked Sendable {
 /// sideload tracker's redirect/size guard; a source never
 /// receives any local inventory or signing material.
 actor AppSourceReader {
+    /// One bounded download through the shared BoundedDownloader
+    /// (P0-6): the transport, redirect/size guards, status check
+    /// and temp-file handling live there now. This wrapper keeps
+    /// the source-specific semantics: the catalog budget is
+    /// passed explicitly by `fetchCatalog`, everything else uses
+    /// the size-based budget, and the downloader's typed failures
+    /// map onto the existing AppSourceIssue codes unchanged.
     private func download(_ url: URL, maximum: Int64,
                           requestTimeout: TimeInterval = 25,
                           resourceTimeout: TimeInterval? = nil) async throws -> URL {
         guard AppSourceFormat.isSafeHTTPS(url) else { throw AppSourceIssue.unsafe }
-        let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = requestTimeout
-        config.timeoutIntervalForResource = resourceTimeout ?? (maximum > 10_000_000 ? 600 : 45)
-        config.httpShouldSetCookies = false
-        config.urlCredentialStorage = nil
-        let delegate = SideloadHTTPS(limit: maximum)
-        let session = URLSession(configuration: config, delegate: delegate, delegateQueue: nil)
-        defer { session.invalidateAndCancel() }
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
-        request.setValue(
-            "LilaShift/\(GestaltBrand.version) (\(GestaltBrand.build))",
-            forHTTPHeaderField: "User-Agent")
-        let (temp, response) = try await session.download(for: request)
+        let budget = BoundedDownloadBudget(
+            requestTimeout: requestTimeout,
+            resourceTimeout: resourceTimeout ?? (maximum > 10_000_000 ? 600 : 45))
         do {
-            guard let http = response as? HTTPURLResponse, let final = http.url,
-                  AppSourceFormat.isSafeHTTPS(final) else { throw AppSourceIssue.unsafe }
-            guard http.statusCode == 200 else { throw AppSourceIssue.httpStatus(http.statusCode) }
-            guard let count = try temp.resourceValues(forKeys: [.fileSizeKey]).fileSize,
-                  count > 0, count <= maximum else { throw AppSourceIssue.large }
-            return temp
-        } catch {
-            try? FileManager.default.removeItem(at: temp)
-            throw error
+            return try await BoundedDownloader.shared.download(
+                url, maximum: maximum, budget: budget,
+                validateURL: { AppSourceFormat.isSafeHTTPS($0) })
+        } catch let error as BoundedDownloadError {
+            switch error {
+            case .unsafeURL: throw AppSourceIssue.unsafe
+            case .tooLarge: throw AppSourceIssue.large
+            case .httpStatus(let http): throw AppSourceIssue.httpStatus(http.statusCode)
+            }
         }
     }
 
@@ -324,6 +321,27 @@ final class AppSourceCenter: ObservableObject {
 
     @Published private(set) var subscriptions: [AppSourceSubscription] = []
     @Published private(set) var catalogs: [String: AppSourceCatalog] = [:]
+    /// When each source's catalog was last fetched successfully,
+    /// and a per-source version counter bumped on every fetch.
+    /// The page renders the in-memory catalog immediately
+    /// (snapshot-first, P0-4) and only refetches stale sources;
+    /// the version keys the page's filter-result cache.
+    @Published private(set) var catalogFetchedAt: [String: Date] = [:]
+    private var catalogVersions: [String: Int] = [:]
+    /// A catalog older than this is stale: entering the page
+    /// refetches it, a fresher one is shown as-is.
+    static let catalogStaleInterval: TimeInterval = 900
+    /// Upper bound on simultaneous source refreshes in a
+    /// refresh-all pass (P0-4): sources are independent, but an
+    /// unbounded fan-out lets slow sources crowd each other out.
+    static let maxConcurrentSourceRefreshes = 3
+
+    func catalogVersion(for sourceID: String) -> Int { catalogVersions[sourceID] ?? 0 }
+
+    func catalogIsStale(_ subscription: AppSourceSubscription, now: Date = Date()) -> Bool {
+        guard let fetchedAt = catalogFetchedAt[subscription.id] else { return true }
+        return now.timeIntervalSince(fetchedAt) > Self.catalogStaleInterval
+    }
     @Published private(set) var sourceErrors: [String: String] = [:]
     @Published private(set) var loadingSources: Set<String> = []
     /// In-flight catalog fetch per source, so the row can offer
@@ -415,6 +433,8 @@ final class AppSourceCenter: ObservableObject {
     func removeSource(_ subscription: AppSourceSubscription) {
         subscriptions.removeAll { $0.id == subscription.id }
         catalogs[subscription.id] = nil
+        catalogFetchedAt[subscription.id] = nil
+        catalogVersions[subscription.id] = nil
         sourceErrors[subscription.id] = nil
         // Links into a removed source can no longer auto-update;
         // the signed apps themselves keep renewing from cache.
@@ -443,6 +463,8 @@ final class AppSourceCenter: ObservableObject {
             let catalog = try await task.value
             guard subscriptions.contains(where: { $0.id == subscription.id }) else { return }
             catalogs[subscription.id] = catalog
+            catalogFetchedAt[subscription.id] = Date()
+            catalogVersions[subscription.id, default: 0] += 1
             sourceErrors[subscription.id] = nil
             if let name = catalog.name, !name.isEmpty,
                let index = subscriptions.firstIndex(where: { $0.id == subscription.id }),
@@ -464,10 +486,26 @@ final class AppSourceCenter: ObservableObject {
         refreshTasks[subscription.id]?.cancel()
     }
 
-    func refreshAllSources() async {
-        for subscription in subscriptions {
-            await refreshSource(subscription)
+    /// Refreshes every subscribed source with bounded
+    /// concurrency (`maxConcurrentSourceRefreshes` in flight).
+    /// With `onlyStale`, sources whose catalog is still fresh —
+    /// or already on screen from a previous visit — are skipped:
+    /// that is the page-entry path (P0-4), while the toolbar's
+    /// manual refresh calls this with the default and always
+    /// refetches everything.
+    func refreshAllSources(onlyStale: Bool = false) async {
+        let targets = subscriptions.filter {
+            !onlyStale || catalogs[$0.id] == nil || catalogIsStale($0)
         }
+        var running: [Task<Void, Never>] = []
+        for subscription in targets {
+            if running.count >= Self.maxConcurrentSourceRefreshes {
+                _ = await running.first?.value
+                running.removeFirst()
+            }
+            running.append(Task { await self.refreshSource(subscription) })
+        }
+        for task in running { _ = await task.value }
     }
 
     // MARK: One-tap install (download -> verify -> sign -> install)

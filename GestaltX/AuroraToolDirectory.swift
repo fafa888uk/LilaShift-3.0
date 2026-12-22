@@ -196,6 +196,28 @@ enum LilaToolDirectory {
     }
 }
 
+/// Input-version cache for the tools listing (P1-1 item 5):
+/// building a `Listing` groups the whole directory and computes
+/// the visible set, and the view body used to rebuild it on
+/// every evaluation. The listing is now built in this
+/// state-layer cache and rebuilt only when its inputs (the
+/// custom order or the hidden set) actually change.
+@MainActor
+final class LilaToolListingCache: ObservableObject {
+    private var inputs: (order: String, hidden: String)?
+    private var cached: LilaToolDirectory.Listing?
+
+    func listing(order: String, hidden: String) -> LilaToolDirectory.Listing {
+        if let inputs, inputs.order == order, inputs.hidden == hidden, let cached {
+            return cached
+        }
+        let built = LilaToolDirectory.Listing(order: order, hidden: hidden)
+        inputs = (order, hidden)
+        cached = built
+        return built
+    }
+}
+
 private enum LilaToolScope: String, CaseIterable, Identifiable {
     case all, favorites, recent
     var id: String { rawValue }
@@ -221,6 +243,7 @@ struct AuroraToolsView: View {
     @State private var scope: LilaToolScope = .all
     @State private var filter: LilaToolDirectory.Filter = .all
     @State private var query = ""
+    @StateObject private var listingCache = LilaToolListingCache()
 
     private var searching: Bool { !LilaFeatureRegistry.searchKey(query).isEmpty }
 
@@ -254,7 +277,7 @@ struct AuroraToolsView: View {
         .scrollDismissesKeyboard(.interactively)
         .onChange(of: order) { _, updated in
             guard !networkOnly else { return }
-            filter = LilaToolDirectory.Listing(order: updated, hidden: hidden).afterReordering(filter)
+            filter = listingCache.listing(order: updated, hidden: hidden).afterReordering(filter)
         }
         .lilaPageBackground()
         .navigationTitle(networkOnly ? AL("Network Tools Catalog") : LilaCategory.tools.title)
@@ -283,7 +306,7 @@ struct AuroraToolsView: View {
 
     @ViewBuilder
     private var allTools: some View {
-        let listing = LilaToolDirectory.Listing(order: order, hidden: hidden)
+        let listing = listingCache.listing(order: order, hidden: hidden)
         let selection = listing.resolved(filter)
         groupPicker(listing)
             .onChange(of: selection, initial: true) { _, value in

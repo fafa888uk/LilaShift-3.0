@@ -4,11 +4,50 @@
 // manage expiry auto-update per installed app.
 import SwiftUI
 
+/// Cached app-list filtering for the source page (P0-4).
+/// Filtering a large catalog used to run inline in the view
+/// body on every evaluation; here the result is computed once
+/// per (source id, catalog version, query) and reused until one
+/// of those inputs changes. The cap matches the page's old
+/// behaviour: first 200 matches, in catalog order.
+@MainActor
+final class AppSourceFilterCache: ObservableObject {
+    struct Key: Hashable {
+        let sourceID: String
+        let catalogVersion: Int
+        let query: String
+    }
+
+    private var cache: [Key: [AppSourceApp]] = [:]
+
+    func filteredApps(sourceID: String, catalogVersion: Int,
+                      catalog: AppSourceCatalog, query: String) -> [AppSourceApp] {
+        let key = Key(sourceID: sourceID, catalogVersion: catalogVersion, query: query)
+        if let cached = cache[key] { return cached }
+        let result = Array(catalog.apps.filter { app in
+            query.isEmpty
+                || app.name.localizedCaseInsensitiveContains(query)
+                || (app.subtitle?.localizedCaseInsensitiveContains(query) ?? false)
+        }.prefix(200))
+        // One source's previous-query results are the only ones
+        // worth keeping; a new catalog version or a new source
+        // drops the rest instead of growing without bound.
+        cache = cache.filter { $0.key.sourceID == sourceID && $0.key.catalogVersion == catalogVersion }
+        cache[key] = result
+        return result
+    }
+}
+
 struct AppSourceView: View {
     @ObservedObject private var center = AppSourceCenter.shared
     @ObservedObject private var signing = SigningCenter.shared
     @State private var newSourceURL = ""
     @State private var appSearch = ""
+    /// Debounced search text (the repo's SearchDebouncer
+    /// pattern): the filter runs on the settled query, not on
+    /// every keystroke.
+    @StateObject private var searchDebouncer = SearchDebouncer()
+    @StateObject private var filterCache = AppSourceFilterCache()
 
     var body: some View {
         Form {
@@ -42,9 +81,14 @@ struct AppSourceView: View {
             }
         }
         .task {
+            // Snapshot-first (P0-4): catalogs the centre already
+            // holds render immediately from `center.catalogs`;
+            // only missing or stale sources go to the network.
+            // The toolbar button remains the manual full refresh.
             _ = await signing.readOverview()
-            await center.refreshAllSources()
+            await center.refreshAllSources(onlyStale: true)
         }
+        .onChange(of: appSearch) { _, newValue in searchDebouncer.submit(newValue) }
         .confirmationDialog(
             LilaCopy.localized("需要改包名才能签名", "Rename required to sign"),
             isPresented: Binding(
@@ -226,11 +270,11 @@ struct AppSourceView: View {
                         "\(catalog.apps.count) apps; showing first 200 matches, search to narrow."))
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                ForEach(Array(catalog.apps.filter { app in
-                    appSearch.isEmpty
-                        || app.name.localizedCaseInsensitiveContains(appSearch)
-                        || (app.subtitle?.localizedCaseInsensitiveContains(appSearch) ?? false)
-                }.prefix(200))) { app in
+                ForEach(filterCache.filteredApps(
+                    sourceID: subscription.id,
+                    catalogVersion: center.catalogVersion(for: subscription.id),
+                    catalog: catalog,
+                    query: searchDebouncer.debounced)) { app in
                     NavigationLink {
                         AppSourceAppDetailView(app: app, sourceURL: subscription.url)
                     } label: {
@@ -307,17 +351,13 @@ struct AppSourceView: View {
     @ViewBuilder
     static func appIcon(_ url: URL?, size: CGFloat) -> some View {
         if let url {
-            AsyncImage(url: url) { phase in
-                switch phase {
-                case .success(let image):
-                    image.resizable().scaledToFill()
-                default:
-                    Image(systemName: "app.dashed")
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: size * 0.22))
+            // Icons go through the shared image pipeline cache
+            // (P0-5): decoded once, reused across rows and
+            // appearances, instead of AsyncImage re-downloading
+            // and re-decoding per render.
+            LilaCachedRemoteImage(url: url, maxSide: 160)
+                .frame(width: size, height: size)
+                .clipShape(RoundedRectangle(cornerRadius: size * 0.22))
         } else {
             Image(systemName: "app.dashed")
                 .frame(width: size, height: size)
