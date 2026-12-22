@@ -43,7 +43,7 @@ func TestDNSFallbackChainUsesBackupWhenPrimaryIsDead(t *testing.T) {
 	deadPort := fixturePort(t, false)
 
 	config := fmt.Sprintf(`{
-	  "inbounds":[{"type":"tun","tag":"packet-flow","mtu":1500,"stack":"gvisor",
+	  "inbounds":[{"type":"tun","tag":"packet-flow","mtu":1280,"stack":"gvisor",
 	    "address":["172.19.0.1/30","fdfe:dcba:9876::1/126"],"auto_route":true,"dns_mode":"hijack",
 	    "dns_address":["172.19.0.2","fdfe:dcba:9876::2"]}],
 	  "outbounds":[{"type":"direct","tag":"direct","domain_resolver":{"server":"bootstrap","strategy":"prefer_ipv4"}}],
@@ -154,7 +154,7 @@ func TestGeneratedConfigShapeAccepted(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			config := `{
-			  "inbounds":[{"type":"tun","tag":"packet-flow","mtu":1500,"stack":"gvisor",
+			  "inbounds":[{"type":"tun","tag":"packet-flow","mtu":1280,"stack":"gvisor",
 			    "address":["172.19.0.1/30","fdfe:dcba:9876::1/126"],"auto_route":true,"dns_mode":"hijack",
 			    "dns_address":["172.19.0.2","fdfe:dcba:9876::2"]}],
 			  "outbounds":[{"type":"direct","tag":"direct",

@@ -23,7 +23,7 @@ import (
 )
 
 const testConfig = `{
-  "inbounds":[{"type":"tun","tag":"packet-flow","mtu":1500,"stack":"gvisor",
+  "inbounds":[{"type":"tun","tag":"packet-flow","mtu":1280,"stack":"gvisor",
     "address":["172.19.0.1/30","fdfe:dcba:9876::1/126"],"auto_route":true,"dns_mode":"hijack",
     "dns_address":["172.19.0.2","fdfe:dcba:9876::2"]}],
   "outbounds":[{"type":"direct","tag":"direct"}],
@@ -113,7 +113,7 @@ func TestPacketFlowForwardsRealTCPAndUDP(t *testing.T) {
 func TestInlineCIDRRuleFeedOverridesProxyDefault(t *testing.T) {
 	address := hostIPv4(t)
 	config := fmt.Sprintf(`{
-		"inbounds":[{"type":"tun","tag":"packet-flow","mtu":1500,"stack":"gvisor","address":["172.19.0.1/30"]}],
+		"inbounds":[{"type":"tun","tag":"packet-flow","mtu":1280,"stack":"gvisor","address":["172.19.0.1/30"]}],
 		"outbounds":[{"type":"direct","tag":"direct"},{"type":"socks","tag":"proxy","server":"127.0.0.1","server_port":1,"version":"5"}],
 		"route":{"rules":[{"rule_set":["feed"],"outbound":"direct"}],"final":"proxy",
 		         "rule_set":[{"type":"inline","tag":"feed","rules":[{"ip_cidr":["%s/32"]}]}]}
@@ -133,7 +133,7 @@ func TestInlineCIDRRuleFeedOverridesProxyDefault(t *testing.T) {
 
 func overrideIPv6TestRoute() string {
 	return `{
-"inbounds":[{"type":"tun","tag":"packet-flow","mtu":1500,"stack":"gvisor","address":["fdfe:dcba:9876::1/126"]}],
+"inbounds":[{"type":"tun","tag":"packet-flow","mtu":1280,"stack":"gvisor","address":["fdfe:dcba:9876::1/126"]}],
 "outbounds":[{"type":"direct","tag":"direct"}],
 "route":{"rules":[{"action":"route","override_address":"::1","outbound":"direct"}],"final":"direct"}
 }`
