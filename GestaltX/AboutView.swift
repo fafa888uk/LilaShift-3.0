@@ -22,7 +22,7 @@ struct AboutView: View {
         List {
             // The transparent mark is shared with onboarding and the profile.
             Section {
-                LilaGlassCard(cornerRadius: GlassTokens.cardRadius, tint: GlassTokens.heroTint) {
+                LilaGlassCard {
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: LilaSpacing.large) {
                             BrandMark(size: 64)

@@ -368,7 +368,6 @@ struct FacetToolHost<Content: View>: View {
                 } actions: {
                     Button(L("Retry")) { module.probeIfNeeded(force: true) }
                         .buttonStyle(.borderedProminent)
-                        .tint(Color.gestaltAccent)
                     Button(L("Paste Sandbox Token (blobswap)")) { showTokenImport = true }
                         .buttonStyle(.bordered)
                 }

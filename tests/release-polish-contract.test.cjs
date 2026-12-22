@@ -6,26 +6,16 @@ const { resolve } = require('node:path');
 const test = require('node:test');
 const source = file => readFileSync(resolve(__dirname, '..', file), 'utf8');
 
-test('Glass panels turn opaque in reduce-transparency and lightweight mode', () => {
+test('Native glass panels turn opaque in reduce-transparency and lightweight mode via the shared panel', () => {
   const app = source('GestaltX/GestaltXApp.swift');
   assert.equal([...app.matchAll(/\.modifier\(LilaSystemEffects\(\)\)/g)].length, 1);
   const policy = source('GestaltX/LilaSystemEffects.swift');
   assert.match(policy, /lowPower \|\| thermalState == \.serious \|\| thermalState == \.critical/);
   assert.match(policy, /NSProcessInfoPowerStateDidChange/);
-  // The Native panel still turns opaque via the shared policy.
-  // Since the 5.0 visual restoration, the classic/Aurora cards no
-  // longer delegate to that panel: they render through the 5.0
-  // GlassCardModifier, which must apply the same shared policy
-  // (Reduce Transparency OR lightweight -> opaque surface). This
-  // assertion moved with the behaviour; it is not weaker — the
-  // modifier, the policy call and the opaque fill are all pinned.
+  // Native: both card systems delegate to the shared frosted-glass
+  // panel, which turns opaque under Reduce Transparency / lightweight.
   const legacy = source('GestaltX/LiquidGlass.swift');
-  const modifier = legacy.slice(legacy.indexOf('struct GlassCardModifier'),
-                                legacy.indexOf('private struct FunctionalGlassModifier'))
-                         .replace(/\/\/[^\n]*/g, '').replace(/\s+/g, ' ');
-  assert.match(modifier, /@Environment\(\\\.lilaLightweightEffects\)/);
-  assert.match(modifier, /LilaEffectsPolicy\.opaqueSurfaces\(reduceTransparency: reduceTransparency, lightweight: lightweight\)/);
-  assert.match(modifier, /background\(Color\.lilaOpaqueSurface/);
+  assert.equal([...legacy.matchAll(/\.nativeGlassPanel\(/g)].length, 2);
   const aurora = source('GestaltX/AuroraDesignSystem.swift');
   assert.doesNotMatch(aurora, /\.glassEffect\(/);
   assert.match(aurora, /\.nativeGlassPanel\(/);
