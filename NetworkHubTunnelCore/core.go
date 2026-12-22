@@ -4,6 +4,7 @@ package hubcore
 
 import (
 	"errors"
+	"fmt"
 	"runtime/debug"
 	"sync"
 	"time"
@@ -71,7 +72,7 @@ func (c *Core) Start(config string) error {
 	options, err := json.UnmarshalExtendedContext[option.Options](ctx, []byte(config))
 	if err != nil {
 		_ = packets.Close()
-		return errors.New("packet core configuration rejected")
+		return fmt.Errorf("packet core configuration rejected: %w", err)
 	}
 	if len(options.Inbounds) != 1 || options.Inbounds[0].Type != "tun" ||
 		len(options.Services) != 0 || len(options.Endpoints) != 0 || options.Experimental != nil {
@@ -82,14 +83,14 @@ func (c *Core) Start(config string) error {
 	instance, err := box.New(box.Options{Options: options, Context: ctx})
 	if err != nil {
 		_ = packets.Close()
-		return errors.New("packet core initialization failed")
+		return fmt.Errorf("packet core initialization failed: %w", err)
 	}
 	traffic := &routeTraffic{}
 	instance.Router().AppendTracker(traffic)
 	if err := instance.Start(); err != nil {
 		_ = instance.Close()
 		_ = packets.Close()
-		return errors.New("packet core startup failed")
+		return fmt.Errorf("packet core startup failed: %w", err)
 	}
 	c.run = &runningCore{box: instance, packets: packets, traffic: traffic}
 	return nil
