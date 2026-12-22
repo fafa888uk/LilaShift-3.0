@@ -178,9 +178,19 @@ struct GlassCardModifier: ViewModifier {
     let tint: Color?
     let reduceTransparency: Bool
 
+    /// Lightweight mode (low power / serious thermal) must also
+    /// collapse cards to an opaque surface — the shared policy the
+    /// old Native panel path applied (LilaEffectsPolicy
+    /// .opaqueSurfaces). The 5.0 modifier originally only knew
+    /// Reduce Transparency; without this, the 5.0 restoration
+    /// silently dropped the low-power opaque fallback for every
+    /// card routed through here (GlassCard, LilaGlassCard).
+    @Environment(\.lilaLightweightEffects) private var lightweight
+
     @ViewBuilder
     func body(content: Content) -> some View {
-        if reduceTransparency {
+        if LilaEffectsPolicy.opaqueSurfaces(reduceTransparency: reduceTransparency,
+                                            lightweight: lightweight) {
             content
                 .background(Color.lilaOpaqueSurface,
                             in: RoundedRectangle(cornerRadius: cornerRadius))
