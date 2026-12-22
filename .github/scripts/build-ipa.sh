@@ -292,6 +292,44 @@ Path(manifest).write_text(json.dumps({
 }, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 VARIANT_MANIFEST
   echo "==> Primary output is the $variant unsigned variant: $ipa"
+  if [[ "$variant" == full ]]; then
+    # 58000064: the Full primary output is the ad-hoc pre-signed
+    # carrier (GestaltX's distribution shape), derived from the
+    # unsigned package above. The unsigned package stays in the
+    # artifact for reference; the resign package is what ships.
+    unsigned_ipa="$ipa"
+    unsigned_name="$(basename "$unsigned_ipa")"
+    unsigned_sha="$(shasum -a 256 "$unsigned_ipa" | awk '{print $1}')"
+    bash .github/scripts/package-adhoc-variant.sh "$unsigned_ipa" "$out/$variant"
+    ipa="$out/$variant/LilaShift_Full_${version}_${build}_resign.ipa"
+    test -f "$ipa"
+    checksum="$ipa.sha256"
+    (cd "$(dirname "$ipa")" && shasum -a 256 "$(basename "$ipa")" > "$checksum")
+    manifest="$out/$variant/build-manifest.json"
+    python3 - "$ipa" "$version" "$build" "$source_commit" "$manifest" "$unsigned_name" "$unsigned_sha" <<'ADHOC_MANIFEST'
+import hashlib, json, sys
+from pathlib import Path
+ipa, version, build, source_commit, manifest, unsigned_name, unsigned_sha = sys.argv[1:]
+data = Path(ipa).read_bytes()
+Path(manifest).write_text(json.dumps({
+    "schema_version": 1,
+    "app": "LilaShift",
+    "variant": "full",
+    "marketing_version": version,
+    "build": build,
+    "source_commit": source_commit,
+    "signature": "ad-hoc",
+    "packet_tunnel_included": True,
+    "derived_from": {"file": unsigned_name, "sha256": unsigned_sha},
+    "ipa": {"file": Path(ipa).name,
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "size_bytes": len(data)},
+}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+ADHOC_MANIFEST
+    python3 scripts/verify-adhoc-ipa.py "$ipa" \
+      --version "$version" --build "$build" --manifest "$manifest"
+    echo "==> Primary output is the full ad-hoc pre-signed variant: $ipa"
+  fi
 fi
 
 if [[ -n "${GITHUB_OUTPUT:-}" ]]; then

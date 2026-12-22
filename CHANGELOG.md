@@ -2,6 +2,15 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [5.8.0] - Build 58000064 · Formal release: iOS 27.3+ read/write via the GestaltX route in the formal pages + ad-hoc pre-signed package with embedded entitlements
+
+- iOS 27.3+ reads wired into the formal pages: Device Info, the China eSIM wizard, feature-page read-backs and the other formal pages now fall back to GestaltX's MobileGestalt cache route (parent grant + race, legacy fallback) when the legacy read channel fails; iOS 27.0–27.2.1 read behaviour is unchanged. In 58000063 that route was only reachable from the developer/diagnostics experiment entry while the formal pages kept using the legacy channel iOS 27.3 sealed off — the direct cause of "device read failed" / "not read yet" on 27.3 / 27.3.1.
+- iOS 27.3+ writes on the same chain: writes and reads share one access chain, and the version sentinel now releases by actual access result (a writable handle opens the gate; without one the write stays blocked with the reason shown). Every write is verified by an immediate fresh read-back, a write with no verified pre-write backup never proceeds, and restores travel the same chain.
+- Bridge cleanup: the in-house bridged direct-call wiring is removed; the formal read/write paths call only through the GestaltX access layer, matching the upstream structure.
+- Package shape aligned with GestaltX's official package: the IPA is now ad-hoc pre-signed with embedded entitlements (the App Groups and the VoiceShortcuts / siriactionsd mach-lookup exceptions travel with the package), so re-signing tools can detect and keep them; the 58000063 unsigned package carried no embedded entitlements at all, leaving the final signature entirely to the certificate's provisioning profile.
+- Read/write failures now state the reason, including the App Groups actually found in the final signature — a group missing from the signing profile is visible at once instead of a bare "read failed".
+- Verification status: Wallet card taps and the iOS 27.3+ parent-grant channel are not verified on a real device; Swift unit tests were not run (no local Xcode toolchain — CI proves compilation only). 58000063 remains available for rollback.
+
 ## [5.8.0] - Build 58000063 · Test build: wallet restored to the upstream implementation + Home cleanup + performance batch 1 + GestaltX parent-grant port (experimental), not device-verified
 
 - Wallet: the whole wallet implementation is restored verbatim to the upstream Facet v0.2.3 original (Skins / CardStore / WalletCard / WalletCardTool). The 58000059–58000062 in-house thumbnail pipeline and scan rewrite — the layers that arrived together with the card detail-tap crash — are removed entirely; the earlier "revert" only swapped one call site and left the rewritten functions in place, which is why 58000062 still crashed. On top of the restored original, thumbnails are decoded once at scan time into a bounded cache before the cards are published, so list rows and the detail hero no longer decode on every render. If this build still crashes on card tap, a device .ips log is required to pin the exact frame.

@@ -504,9 +504,9 @@ enum FeatureCatalog {
         // entries on Home.
         page(id: "page.esimWizard", category: .esimRegion,
              title: "eSIM Setup Wizard (China 18 Pro Max)",
-             subtitle: "Step-by-step card writing for the China-mainland iPhone 18 Pro Max (A3718): self-check first, six guided steps, read-back verification. iOS 27.3 cannot add new eSIMs.",
+             subtitle: "Step-by-step card writing for the China-mainland iPhone 18 Pro Max (A3718): self-check first, six guided steps, read-back verification. On iOS 27.3+, availability follows the new channel's actual access result.",
              chineseTitle: "国行 eSIM 写卡向导（18 Pro Max）",
-             chineseSubtitle: "国行 iPhone 18 Pro Max（A3718）分步写卡：先自检打标，再六步引导，写完回读校验；iOS 27.3 不能新增 eSIM。",
+             chineseSubtitle: "国行 iPhone 18 Pro Max（A3718）分步写卡：先自检打标，再六步引导，写完回读校验；iOS 27.3 起以新通道实际访问结果为准。",
              destination: .officialTools, symbol: "simcard.fill"),
         // Localizable contains the shared translations. Short catalog
         // descriptions added in 5.6 are provided by the Aurora table.
