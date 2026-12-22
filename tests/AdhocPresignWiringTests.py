@@ -60,6 +60,16 @@ class AdhocPresignWiringTests(unittest.TestCase):
         self.assertIn("verify-aurora-unsigned.py", unsigned)
         self.assertNotIn("package-adhoc-variant", unsigned)
 
+    def test_adhoc_verifier_ignores_payload_directory_entry(self):
+        # Regression pin (GitHub run 51125559184): the IPA zip
+        # contains a bare "Payload/" directory entry; counting it
+        # as an app made the verifier report a second app and fail
+        # a correctly packaged IPA. The app set must only include
+        # real .app bundle entries below Payload/.
+        verifier = read("scripts/verify-adhoc-ipa.py")
+        self.assertIn('p.split("/")[1].endswith(".app")', verifier)
+        self.assertIn('len(p.split("/")) > 2', verifier)
+
 
 if __name__ == "__main__":
     unittest.main()

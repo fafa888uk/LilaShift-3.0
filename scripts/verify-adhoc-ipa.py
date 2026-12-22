@@ -95,7 +95,8 @@ def inspect(ipa, version, build, manifest_path=None):
             fail("IPA ZIP integrity check failed")
         names = set(archive.namelist())
         apps = {p.split("/")[1] for p in names
-                if p.startswith("Payload/") and len(p.split("/")) > 1}
+                if p.startswith("Payload/") and len(p.split("/")) > 2
+                and p.split("/")[1].endswith(".app")}
         if apps != {"GestaltX.app"}:
             fail("Expected exactly one GestaltX.app in Payload")
         for required in ("Payload/GestaltX.app/PlugIns/GestaltXShare.appex/Info.plist",
