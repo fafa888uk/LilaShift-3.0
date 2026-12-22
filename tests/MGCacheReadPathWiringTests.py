@@ -49,7 +49,10 @@ def read(path):
 class MGCacheReadPathWiringTests(unittest.TestCase):
     def test_bridging_header_exposes_gxmg_token_access(self):
         bridging = read(BRIDGING)
-        self.assertIn('#import "Splork/CacheTokenAccess.h"', bridging)
+        # Steer 2026-12-23 00:41: the PoC's CacheTokenAccess actions
+        # header is deliberately NOT exposed to Swift any more —
+        # the formal paths go through the GX access layer only.
+        self.assertNotIn('#import "Splork/CacheTokenAccess.h"', bridging)
         self.assertIn('#import "Splork/GXMGTokenAccess.h"', bridging)
 
     def test_worse_query_lease_stays_first_and_unchanged(self):
