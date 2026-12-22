@@ -940,7 +940,7 @@ static NSDictionary *hd_bookmark_grant(NSString *path) {
               @"handle": @(handle) };
 }
 
-NSDictionary *hd_grant_path(NSString *path) {
+static NSDictionary *GrantPathImpl(NSString *path) {
     if (!path.length) {
         return @{ @"ok": @NO, @"stage": @"path", @"detail": @"empty path" };
     }
@@ -978,6 +978,19 @@ NSDictionary *hd_grant_path(NSString *path) {
         }
     }
     return hd_bookmark_grant(canonical);
+}
+
+NSDictionary *hd_grant_path(NSString *path) {
+    return GrantPathImpl(path);
+}
+
+NSDictionary *hd_grant_path_forced(NSString *path) {
+    // This branch's grant flow never consults the IsGranted cache
+    // inside hd_grant_path (only EnsureGranted does), so the forced
+    // entry point runs the identical fid/bookmark grant for the
+    // exact path. The Swift side pairs it with bypassing its own
+    // token-coverage early-return (Hotd0g.grantForced).
+    return GrantPathImpl(path);
 }
 
 #pragma mark - grant cache

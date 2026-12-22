@@ -272,6 +272,26 @@ enum Hotd0g {
         try check(dict(hd_grant_path(path)))
     }
 
+    /// Asks the shim for a fresh extension for `path` itself,
+    /// bypassing the token-coverage early-return in `grant`.
+    /// Coverage meant a Library grant was treated as enough for
+    /// WebClips deletion, yet unlink/rmdir there still came back
+    /// EPERM on device (custom-icon restore): the Library extension
+    /// allows creating the clip but the sandbox denies removing it,
+    /// while a shim-issued extension for the WebClips directory
+    /// itself does not. `hd_grant_path_forced` always runs the fid
+    /// grant for the exact path, even when an ancestor is covered.
+    @discardableResult
+    static func grantForced(_ path: String) -> String {
+        if isUnsandboxed { return "unsandboxed" }
+        _ = consumeSavedTokens()
+        let result = dict(hd_grant_path_forced(path))
+        if result["ok"] as? Bool == true {
+            return result["detail"] as? String ?? "granted"
+        }
+        return result["detail"] as? String ?? "grant failed"
+    }
+
     // MARK: - File I/O
 
     /// Reads a whole file, or nil when it does not exist.
@@ -455,20 +475,218 @@ enum Hotd0g {
     }
 
     static func removeDirectoryRecursive(_ path: String) {
+        _ = removeDirectoryRecursiveDetailed(path)
+    }
+
+    /// Recursive removal that reports why it failed instead of
+    /// swallowing every errno. `knownChildren` are unlinked even
+    /// when listing the directory is denied (opendir EPERM made
+    /// the old version see an empty clip, rmdir then failed
+    /// ENOTEMPTY, and the UI only said "could not remove").
+    ///
+    /// Grant order matters: the parent (WebClips) and the clip
+    /// itself get forced shim extensions *before* anything
+    /// grants Library, whose ancestor coverage otherwise makes
+    /// every later grant a cache no-op. Parent, clip and every
+    /// child have immutable/append flags cleared and are made
+    /// writable, with each failure's errno kept for the report.
+    /// Children are removed with unlinkat against an open dirfd
+    /// so a denied path walk cannot block deletion, and a
+    /// failure carries stat diagnostics (uid/mode/flags) for
+    /// the parent and the clip.
+    @discardableResult
+    static func removeDirectoryRecursiveDetailed(
+        _ path: String, knownChildren: [String] = []
+    ) -> (removed: Bool, detail: String) {
         let norm = normalizePath(path)
-        let dir = (norm as NSString).deletingLastPathComponent
-        try? grant(dir)
-        try? grant("/private/var/mobile/Library")
+        let parent = (norm as NSString).deletingLastPathComponent
+        // WebClips first, clip second, Library never: granting
+        // Library first poisoned the ancestor cache and the
+        // WebClips extension was never actually requested.
+        let parentGrant = grantForced(parent)
         var st = stat()
-        guard lstat(norm, &st) == 0 else { return }
-        if (st.st_mode & S_IFMT) == S_IFDIR {
-            for child in listDirectory(norm) {
-                removeDirectoryRecursive(norm + "/" + child)
-            }
-            _ = rmdir(norm)
-        } else {
-            _ = unlink(norm)
+        if lstat(norm, &st) != 0 {
+            let code = errno
+            return code == ENOENT
+                ? (true, "already gone")
+                : (false, "lstat \(norm): \(String(cString: strerror(code)))"
+                    + " (errno \(code)); grant \(parent): \(parentGrant); "
+                    + statDetail(parent))
         }
+        let clipGrant = (st.st_mode & S_IFMT) == S_IFDIR
+            ? grantForced(norm) : "not a directory"
+
+        var lastDetail = ""
+        for attempt in 0..<3 {
+            if attempt > 0 {
+                _ = grantForced(parent)
+                if (st.st_mode & S_IFMT) == S_IFDIR { _ = grantForced(norm) }
+            }
+            let result = removeOnce(norm, knownChildren: knownChildren)
+            if result.removed { return result }
+            lastDetail = result.detail
+        }
+        return (false, lastDetail
+            + "; grant \(parent): \(parentGrant)"
+            + "; grant clip: \(clipGrant)"
+            + "; parent \(statDetail(parent))"
+            + "; clip \(statDetail(norm))")
+    }
+
+    /// uid/mode/flags of `path` for deletion-failure reports,
+    /// so EPERM can be told apart: wrong owner, read-only mode
+    /// and immutable flags each need a different fix.
+    private static func statDetail(_ path: String) -> String {
+        var st = stat()
+        guard lstat(path, &st) == 0 else {
+            let code = errno
+            return "stat \((path as NSString).lastPathComponent) failed: "
+                + "\(String(cString: strerror(code))) (errno \(code))"
+        }
+        return String(
+            format: "%@ uid=%d mode=%04o flags=0x%x",
+            (path as NSString).lastPathComponent,
+            Int(st.st_uid), Int(st.st_mode & 0o7777), Int(st.st_flags))
+    }
+
+    /// Clears immutable/append-only flags and makes `path`
+    /// writable, returning every failure with its errno instead
+    /// of swallowing it. Either condition makes unlink/rmdir
+    /// fail with EPERM even under a valid sandbox extension.
+    private static func unlockForRemoval(_ path: String, isDirectory: Bool) -> [String] {
+        var failures: [String] = []
+        let name = (path as NSString).lastPathComponent
+        if chflags(path, 0) != 0 {
+            let code = errno
+            failures.append(
+                "chflags \(name): \(String(cString: strerror(code))) (errno \(code))")
+        }
+        do {
+            try setLocked(path, false)
+        } catch {
+            failures.append("unlock \(name): \(error.localizedDescription)")
+        }
+        if chmod(path, isDirectory ? 0o755 : 0o644) != 0 {
+            let code = errno
+            failures.append(
+                "chmod \(name): \(String(cString: strerror(code))) (errno \(code))")
+        }
+        return failures
+    }
+
+    private static func removeOnce(
+        _ norm: String, knownChildren: [String]
+    ) -> (removed: Bool, detail: String) {
+        let parent = (norm as NSString).deletingLastPathComponent
+        let name = (norm as NSString).lastPathComponent
+        // rmdir/unlink need write access on the parent, not just
+        // on the clip; the old version never unlocked WebClips.
+        var unlockFailures = unlockForRemoval(parent, isDirectory: true)
+        let parentFd = open(parent, O_RDONLY | O_DIRECTORY)
+        defer { if parentFd >= 0 { close(parentFd) } }
+        let result = removeEntry(
+            parentFd: parentFd, name: name, path: norm,
+            knownChildren: knownChildren)
+        unlockFailures.append(contentsOf: result.unlockFailures)
+        if result.removed { return (true, "removed") }
+        var detail = result.detail
+        if !unlockFailures.isEmpty {
+            detail += "; " + unlockFailures.joined(separator: "; ")
+        }
+        return (false, detail)
+    }
+
+    /// Removes one entry, recursing into directories. Children
+    /// go through unlinkat on the open dirfd when available so
+    /// deletion does not depend on re-walking a denied path.
+    private static func removeEntry(
+        parentFd: Int32, name: String, path: String,
+        knownChildren: [String]
+    ) -> (removed: Bool, detail: String, unlockFailures: [String]) {
+        var st = stat()
+        guard lstat(path, &st) == 0 else {
+            let code = errno
+            return code == ENOENT
+                ? (true, "already gone", [])
+                : (false, "lstat \(name): \(String(cString: strerror(code)))"
+                    + " (errno \(code)); \(statDetail(path))", [])
+        }
+        let isDirectory = (st.st_mode & S_IFMT) == S_IFDIR
+        var unlockFailures = unlockForRemoval(path, isDirectory: isDirectory)
+
+        if isDirectory {
+            let dirFd = open(path, O_RDONLY | O_DIRECTORY)
+            var names = Set(listDirectory(path))
+            names.formUnion(knownChildren)
+            var childDetail = ""
+            for childName in names.sorted() {
+                let child = removeEntry(
+                    parentFd: dirFd, name: childName,
+                    path: path + "/" + childName, knownChildren: [])
+                unlockFailures.append(contentsOf: child.unlockFailures)
+                if !child.removed { childDetail = child.detail }
+            }
+            if dirFd >= 0 { close(dirFd) }
+            let removed = parentFd >= 0
+                ? unlinkat(parentFd, name, AT_REMOVEDIR) == 0
+                : rmdir(path) == 0
+            if removed || errno == ENOENT {
+                return (true, "removed", unlockFailures)
+            }
+            let code = errno
+            let detail = "rmdir \(name): \(String(cString: strerror(code)))"
+                + " (errno \(code)); \(statDetail(path))"
+            return (false,
+                    childDetail.isEmpty ? detail : childDetail + "; " + detail,
+                    unlockFailures)
+        }
+
+        let removed = parentFd >= 0
+            ? unlinkat(parentFd, name, 0) == 0
+            : unlink(path) == 0
+        if removed || errno == ENOENT {
+            return (true, "removed", unlockFailures)
+        }
+        let code = errno
+        return (false, "unlink \(name): \(String(cString: strerror(code)))"
+            + " (errno \(code)); \(statDetail(path))", unlockFailures)
+    }
+
+    /// Renames `path` aside within the same parent so a
+    /// `.webclip` SpringBoard no longer recognises it even when
+    /// rmdir is denied, then retries deletion of the renamed
+    /// directory. Returns the new path on rename success.
+    /// Rename needs the same parent write access as rmdir, so
+    /// the parent is force-granted and unlocked first; without
+    /// that this fallback failed with the same EPERM.
+    static func renameAsideAndRemove(_ path: String) -> (renamedTo: String?, detail: String) {
+        let norm = normalizePath(path)
+        let parent = (norm as NSString).deletingLastPathComponent
+        let parentGrant = grantForced(parent)
+        _ = grantForced(norm)
+        var unlockFailures = unlockForRemoval(parent, isDirectory: true)
+        unlockFailures.append(
+            contentsOf: unlockForRemoval(norm, isDirectory: true))
+        let stamp = Int(Date().timeIntervalSince1970)
+        let aside = norm + ".facet-removed-\(stamp)"
+        let parentFd = open(parent, O_RDONLY | O_DIRECTORY)
+        defer { if parentFd >= 0 { close(parentFd) } }
+        let renamed = parentFd >= 0
+            ? renameat(parentFd, (norm as NSString).lastPathComponent,
+                       parentFd, (aside as NSString).lastPathComponent) == 0
+            : rename(norm, aside) == 0
+        guard renamed else {
+            let code = errno
+            var detail = "rename: \(String(cString: strerror(code)))"
+                + " (errno \(code)); grant \(parent): \(parentGrant)"
+                + "; parent \(statDetail(parent)); clip \(statDetail(norm))"
+            if !unlockFailures.isEmpty {
+                detail += "; " + unlockFailures.joined(separator: "; ")
+            }
+            return (nil, detail)
+        }
+        let r = removeDirectoryRecursiveDetailed(aside)
+        return (aside, r.removed ? "renamed and removed" : "renamed aside; delete: \(r.detail)")
     }
 
     // MARK: - Immutable flag

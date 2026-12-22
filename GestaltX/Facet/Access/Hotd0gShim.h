@@ -58,6 +58,18 @@ NSDictionary<NSString *, id> *hd_connect(void);
 HD_SWIFT_NONISOLATED
 NSDictionary<NSString *, id> *hd_grant_path(NSString *path);
 
+/// Like hd_grant_path, but the caller (Hotd0g.grantForced) uses it
+/// when a cached/coverage answer is not good enough: WebClips
+/// deletion needs a sandbox extension issued for the WebClips
+/// directory itself, because a Library-level grant allows creating
+/// a clip there yet unlink/rmdir still returns EPERM. On this
+/// branch hd_grant_path does not consult the IsGranted cache
+/// itself (that is EnsureGranted's job), so both entry points run
+/// the same grant flow; the separate name keeps the forced intent
+/// explicit at the call site and mirrors the release line.
+HD_SWIFT_NONISOLATED
+NSDictionary<NSString *, id> *hd_grant_path_forced(NSString *path);
+
 /// Reads a whole file. Grants access to the parent directory first.
 ///
 /// Returns @{ @"ok": @YES/@NO, @"stage": NSString, @"detail": NSString,
