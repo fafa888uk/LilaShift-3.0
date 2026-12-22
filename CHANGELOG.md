@@ -2,6 +2,20 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [5.8.0] - Build 58000062 · Stability build: regression fixes + Home grouping/sort adjustment (styling unchanged) + signing-check cleanup, not device-verified
+
+- Wallet card detail-tap crash: scan thumbnail production reverted to the long-proven pipeline (the 58000059 / 58000061 output changes were the regression's covariate; the detail open path is incompatible with the new output), and the detail photo picker now decodes bounded. The exact native crash frame still awaits a device .ips log; this build needs device re-verification.
+- App source loading chain: catalog downloads get their own timeout budget (30 s stall / 60 s total, no longer inheriting the 600 s IPA branch), the parse deadline is a real race, network errors surface the underlying URLError code and stage, and loading can be cancelled. The 91Sign source itself is slow (2–7 s TTFB); the old generic message hid the real cause.
+- Cross-App Cache Usage page now scans in batches of 10 with partial results, an 8 s per-app deadline, progress text and a stop button — no more endless spinner.
+- Node import page gains a visible subscription address field with a paste button (the old field was an unlabelled secure field whose input was masked by dots); an empty address now focuses the field with an inline hint.
+- New tiered cache cleaner + storage analysis (design reference: WQ Files, no code copied): per-app cache ranking, a safe tier (Library/Caches, tmp), a per-item confirmation tier, and hard-excluded system areas; freed space is reported from read-back deltas only. On iOS 27.3 the page labels itself experimental.
+- Wallpaper catalog errors split by cause, and loading auto-saves the source draft first.
+- Home grouping and sort adjustment (styling unchanged): scenario groups — Signing & Install, Device Boost, Network & Location, Beautify, Cleanup & Tools — lead, high-frequency features sit at the front of each group, and the eSIM wizard, splash-ad lock and cache cleaner join their groups near the front.
+- Signing Health cleanup: the wildcard-certificate, container-entitlement (MCM) and channel-signing-summary rows and the English debug footer are removed, the token card title drops the "(blobswap)" jargon, a one-line overall verdict heads the page, and a Bundle ID mismatch is explained in one plain sentence only when it actually blocks the expiry read — no more red cross.
+- Usage-copy cleanup: Home entries show icon + name only; standalone how-to paragraphs leave feature pages, and all tutorials live under the new "Tutorials" entry on the Profile tab, grouped with the same names and order as Home.
+- About cleanup: the Full Source Code and Disclaimer cards and the upstream-attribution footer leave the legal page surface; upstream copyright, the full GPL-3.0 text and source addresses remain inside Third-Party Notices and the license pages.
+- This build has not been verified on a real device; 58000060 / 58000061 remain available for rollback.
+
 ## [5.8.0] - Build 58000061 · Development candidate, device acceptance pending (not a stable release)
 
 - New "Splash Ad Cache Lock" (ported from Erosion-CN, GPL-3.0): checks other apps' containers against a dedicated table of 66 paths across 23 apps, locks each target (purge + read-only placeholder + locked directory mode) or restores it, with read-back verification after every operation and real failure reasons. Stops locally cached splash ads only; live network ads still need a proxy ruleset. Needs the container access channel: from iOS 27.3 beta 2 that channel is blocked by the system, and the page says so instead of offering dead actions.

@@ -127,8 +127,8 @@ class HomeToolsWiringTests(unittest.TestCase):
         home = read("GestaltX/AuroraHomeView.swift")
         sections = home.split("static var sections", 1)[1].split(
             "static var orderedIDs", 1)[0]
-        titles = ("常用", "签名与安装", "系统与适配", "网络与定位", "健康与充电",
-                  "自动化与 Siri", "应用与声音", "桌面与个性化", "壁纸与启动图", "文件与清理", "实验功能")
+        titles = ("常用", "签名与安装", "设备增强", "网络与定位", "美化",
+                  "清理与工具", "系统与适配", "自动化与 Siri", "应用与声音", "实验功能")
         positions = [sections.index(title) for title in titles]
         self.assertEqual(positions, sorted(positions))
         self.assertIn("实验性功能，效果因机型与系统版本而异", sections)
@@ -193,7 +193,7 @@ class HomeToolsWiringTests(unittest.TestCase):
         self.assertEqual(entries[0], ["dash.aiOnly", "dash.esimRegion", "home.signing", "page.backups",
                                       "page.networkProbe", "page.beautify", "page.globalRefresh", "page.appGlass"])
         flat = [name for group in entries for name in group]
-        self.assertEqual(len(flat), 51)
+        self.assertEqual(len(flat), 55)
         self.assertEqual(len(set(flat)), len(flat))
         self.assertTrue(set(flat) <= expected)
         self.assertTrue(all(entries))
@@ -202,16 +202,54 @@ class HomeToolsWiringTests(unittest.TestCase):
         home = read("GestaltX/AuroraHomeView.swift").split("static var sections:", 1)[1]
         home = home.split("static var orderedIDs", 1)[0].replace("signingID", '"home.signing"')
         sections = re.findall(r'Section\(id: "(\w+)".*?entryIDs: \[([^\]]+)\]', home, re.S)
-        mapping = {"health": "device", "enhance": "apps", "beauty": "personalization"}
         groups = directory_groups()
         self.assertEqual(list(groups), ["system", "backup", "signing", "network", "device",
                                         "automation", "apps", "personalization", "creative",
                                         "files", "diagnostics", "experimental", "more"])
-        self.assertEqual(len(sections), 11)
+        # 58000062: Home is grouped by user scenario, so a section
+        # may draw from several directory categories. Each section
+        # pins its exact membership here; sections stay mutually
+        # disjoint (a Common-pinned feature is never repeated).
+        expected = {
+            "signing": ["page.appSourceStore", "page.signingHealth",
+                        "page.pluginInject", "page.ipaAudit"],
+            "device": ["page.esimWizard", "page.dvtLocation",
+                       "page.healthCenter", "page.batteryPower"],
+            "network": ["extra.networkHub", "page.networkCheck", "page.egressProbe"],
+            "beauty": ["page.facetIconTheme", "page.facetWalletCard",
+                       "page.wallpaperStudio", "page.wallpaperCatalog",
+                       "page.liquidGlassCustom", "page.facetStatusBar",
+                       "page.facetBadges", "page.passcodeTheme",
+                       "page.dialerTheme", "page.homePreset",
+                       "page.iconThemeRepo", "page.funHomeLayout",
+                       "page.funFontInstaller", "page.launchArtwork",
+                       "page.carPlayWallpaper"],
+            "files": ["page.funCacheClean", "page.adLock", "page.fileBrowser",
+                      "page.funContainers", "page.funDuplicates",
+                      "page.funDataMigration", "page.funWiFiShare"],
+            "system": ["page.systemAdjust", "page.duoAdaptation", "page.systemTweaks",
+                       "page.funSpringBoard", "page.facetRespring"],
+            "automation": ["page.autoRestore", "page.shortcutsActions", "page.siriLLM"],
+            "enhance": ["page.wechatLab", "page.funCallTone", "page.funRingtone"],
+            "experimental": ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"],
+        }
+        self.assertEqual([name for name, _ in sections],
+                         ["common", "signing", "device", "network", "beauty", "files",
+                          "system", "automation", "enhance", "experimental"])
         for section, ids in sections[1:]:  # Common is a deliberately mixed shortlist.
             entries = re.findall(r'"([\w.]+)"', ids)
-            group = groups[mapping.get(section, section)]
-            self.assertEqual([item for item in group if item in entries], entries, section)
+            self.assertEqual(entries, expected[section], section)
+        # Sections that draw from a single directory category keep
+        # that category's relative order (same feature, same name,
+        # same order in Home and in the tool directory).
+        signing_group = [item for item in groups["signing"] if item != "home.signing"]
+        self.assertEqual(signing_group, expected["signing"])
+        network_group = [item for item in groups["network"]
+                         if item in expected["network"]]
+        self.assertEqual(network_group, expected["network"])
+        system_group = [item for item in groups["system"]
+                        if item in expected["system"]]
+        self.assertEqual(system_group, expected["system"])
 
     def test_every_page_routes_to_its_own_renderer_not_just_a_valid_id(self):
         destination = read("GestaltX/AuroraDestination.swift")
