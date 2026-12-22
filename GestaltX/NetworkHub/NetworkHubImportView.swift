@@ -19,6 +19,12 @@ struct NetworkHubImportView: View {
     @State private var camera = false
     @State private var photo: PhotosPickerItem?
     @State private var submitted: UUID?
+    /// Address-field focus + inline hint for the empty-address
+    /// submit: tapping Import with no address focuses the field
+    /// and says what is missing there, instead of only floating
+    /// an error at the bottom of the page.
+    @FocusState private var addressFocused: Bool
+    @State private var addressHint = false
     /// A single-line HTTPS value waiting for the user to say whether it
     /// is a subscription address or an HTTPS proxy node.
     @State private var pendingAmbiguous: String?
@@ -39,8 +45,51 @@ struct NetworkHubImportView: View {
                     Label(hubText("手动填写节点", "Enter node details"), systemImage: "slider.horizontal.3")
                 }.disabled(model.busy)
                 if remote {
-                    SecureField("https://", text: $address)
-                        .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    // The subscription address gets its own labelled
+                    // section, a visible text field and a paste
+                    // button. The previous build used a bare
+                    // SecureField whose only label was the "https://"
+                    // placeholder and which masked the typed address
+                    // as dots — users could not find where to type
+                    // the address the Import error then demanded.
+                    // A subscription URL must stay verifiable while
+                    // typing; privacySensitive still redacts it from
+                    // screenshots and screen captures.
+                    Section {
+                        HStack(spacing: 8) {
+                            TextField(hubText("粘贴订阅地址（https:// 或 sub://）", "Paste the subscription address (https:// or sub://)"), text: $address)
+                                .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+                                .focused($addressFocused)
+                                .privacySensitive()
+                                .onChange(of: address) { _, value in
+                                    if !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                        addressHint = false
+                                    }
+                                }
+                            Button {
+                                if let value = UIPasteboard.general.string,
+                                   !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                    accept(value)
+                                } else {
+                                    model.error = hubText("剪贴板中没有可粘贴的文本。请先复制节点或订阅地址。",
+                                                          "The clipboard has no text to paste. Copy a node or subscription address first.")
+                                }
+                            } label: {
+                                Image(systemName: "doc.on.clipboard")
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel(hubText("从剪贴板粘贴", "Paste from clipboard"))
+                            .disabled(model.busy)
+                        }
+                        if addressHint {
+                            Text(hubText("先填订阅地址", "Enter the subscription address first."))
+                                .font(.footnote).foregroundStyle(.red)
+                        }
+                    } header: {
+                        Text(hubText("订阅地址", "Subscription address"))
+                    } footer: {
+                        Text(hubText("导入时会连接你提供的订阅服务器。订阅地址和节点凭据仅保存在本机。", "Import contacts the subscription server you provide. LilaShift stores the URL and node credentials on this device."))
+                    }
                 } else {
                     TextEditor(text: $text)
                         .frame(minHeight: 120)
@@ -74,10 +123,7 @@ struct NetworkHubImportView: View {
                         }
                     }
                 }.disabled(model.busy)
-                if remote {
-                    Text(hubText("导入时会连接你提供的订阅服务器。订阅地址和节点凭据仅保存在本机。", "Import contacts the subscription server you provide. LilaShift stores the URL and node credentials on this device."))
-                        .font(.footnote).foregroundStyle(LilaColors.muted)
-                } else {
+                if !remote {
                     Text(hubText("本地文本只在本机解析，不会向任何服务器发送请求。节点凭据仅保存在本机。",
                                  "Local text is parsed only on this device and sends no request to any server. Node credentials stay on this device."))
                         .font(.footnote).foregroundStyle(LilaColors.muted)
@@ -94,6 +140,7 @@ struct NetworkHubImportView: View {
                         text = ""
                         address = ""
                         name = ""
+                        addressHint = false
                         pendingAmbiguous = nil
                         pendingFile = nil
                         fileInspection = nil
@@ -103,8 +150,17 @@ struct NetworkHubImportView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(hubText("导入", "Import")) {
+                        // Empty address in remote mode: focus the
+                        // address field and show the hint beside it
+                        // instead of leaving the button dead or only
+                        // reporting the problem at the page bottom.
+                        if remote, address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            addressHint = true
+                            addressFocused = true
+                            return
+                        }
                         submitted = model.importText(input, remote: remote, name: name)
-                    }.disabled(model.busy || input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }.disabled(model.busy || (!remote && input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
                 }
             }
             .fileImporter(isPresented: $filePicker, allowedContentTypes: [.data]) { result in
