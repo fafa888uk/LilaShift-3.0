@@ -186,8 +186,8 @@ workflows:
       - $CM_BUILD_DIR/ipa/build-manifest.json
       - $CM_BUILD_DIR/ipa/signing-report.json
   lilashift-ios-package:
-    name: Aurora iOS package only, no tests (free M2)
-    instance_type: mac_mini_m2
+    name: Aurora iOS package only, no tests (M4)
+    instance_type: mac_mini_m4
     max_build_duration: 60
     environment:
       xcode: "27.2"
