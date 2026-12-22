@@ -1,6 +1,6 @@
-# 紫序 LilaShift 5.1.2 · 91 项功能逐项说明（完整手册）
+# 紫序 LilaShift 5.1.2 · 91 项功能手册
 
-[首页](../README_ZH-CN.md) · [下载](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [更新频道](https://t.me/LilaShiftUpdates)
+> **历史版本 · 5.1.2**　本文记录的是 5.1.2 的界面和测试结果。新安装请看 [选包与安装](../README_ZH-CN.md) · [在线手册](https://fafa888.uk/guide/) · [下载紫序](https://fafa888.uk/downloads/)。
 
 专项教程：[DVT 开发者工具](DVT_ZH-CN.md) · [创意壁纸工坊](WALLPAPER_ZH-CN.md) · [网络诊断](NETWORK_ZH-CN.md) · [IPA 安全审计](IPA_AUDIT_ZH-CN.md) · [设备诊断与监控](DIAGNOSTICS_ZH-CN.md) · [使用指南](USER_GUIDE_ZH-CN.md) · [备份与恢复](BACKUP_RESTORE_ZH-CN.md) · [故障排查](TROUBLESHOOTING_ZH-CN.md)
 
@@ -12,7 +12,7 @@
 
 ## 阅读方式
 
-在首页或全部工具进入对应分类，搜索名称或 ID。每项按统一字段说明：用途、适用条件、权限、入口、步骤、预期结果、确认生效方法、常见失败原因、恢复方法、风险等级与真机验证状态。具体按钮名称以 App 内实际界面为准，本手册不编造按钮名。涉及系统设置的预设，先检查兼容性、原值和备份，不支持或读取失败时不要应用。仅在自己的或获授权设备上使用。
+在首页或全部工具进入对应分类，搜索名称或 ID。每项按统一字段说明：用途、适用条件、权限、入口、步骤、预期结果、确认生效方法、常见失败原因、恢复方法、风险等级与真机验证状态。具体按钮名称以 App 内实际界面为准。涉及系统设置的预设，先检查兼容性、原值和备份，不支持或读取失败时不要应用。仅在自己的或获授权设备上使用。
 
 ## A · 智能增强（14 项）
 
@@ -1114,9 +1114,9 @@
 - **具体使用步骤：** 1. 打开紫序并等待设备读取完成。 2. 选择创作方案，手指拖动预览。 3. 按页面提示完成查看、导出或记录，需要时截图或导出结果留存。
 - **预期结果：** 页面显示与当前设备／所选文件相符的结果：拖动体验变身及视差。 若数据不可读，页面应显示不可用或空状态，而不是推测值。
 - **如何确认实际生效：** 重新进入页面复查读数／结果是否稳定一致；涉及文件的，核对导出文件的名称、大小与内容摘要。
-- **常见失败原因：** 只预览，不写入系统，不宣称帧率。 另：设备或系统不支持、硬件缺失、缓存布局无法解析、读取失败、重启后系统重建缓存、所需模型／资源未下载、网络或 Apple 服务不可用，均可导致无效果；出现任一情况先停止并核对兼容性页。
+- **常见失败原因：** 只支持预览，不写入系统；帧率未经测试。 另：设备或系统不支持、硬件缺失、缓存布局无法解析、读取失败、重启后系统重建缓存、所需模型／资源未下载、网络或 Apple 服务不可用，均可导致无效果；出现任一情况先停止并核对兼容性页。
 - **如何恢复原始状态：** 本页为只读／预览／本地导出，不写入系统，无需恢复；如曾导出文件，删除导出副本即可。
-- **风险等级：** 低。注意事项：仅应用内预览与静态文件导出，不直接写入系统壁纸、Wallet 或密码键盘；导出结果需自行设置或使用。原始限制：只预览，不写入系统，不宣称帧率。
+- **风险等级：** 低。注意事项：仅应用内预览与静态文件导出，不直接写入系统壁纸、Wallet 或密码键盘；导出结果需自行设置或使用。原始限制：只支持预览，不写入系统；帧率未经测试。
 - **真机验证状态：** 未单独真机验证。
 - **截图：** 暂无已审核截图，见 docs/SCREENSHOTS_ZH-CN.md 索引。
 
@@ -1674,10 +1674,10 @@
 - **开源与致谢 Open Source & Acknowledgements（help.openSource）：** 查看关于页及贡献者与第三方署名。
 - **第三方许可证 Third-Party Licenses（help.licenses）：** 打开应用内附带的许可证文本查看。
 - **Telegram 更新频道 Telegram Updates Channel（help.updates）：** https://t.me/LilaShiftUpdates ，查看发布公告，不是讨论群。
-- **反馈 Feedback（help.feedback）：** 应用内入口指向更新频道；提交问题请使用 GitHub Issues：https://github.com/fafa888uk/LilaShift-3.0/issues 。
+- **反馈 Feedback（help.feedback）：** 应用内入口指向更新频道；问题反馈请看[反馈说明](../COMMUNITY.md)。
 
 ## 源码与核对依据
 
 GestaltX/FeatureCatalog.swift（46 预设 + 45 页面 = 91）· GestaltX/FeatureCategoryGroup.swift（七大分类 A–G 与计数断言）· GestaltX/PresetCatalog.swift（预设中文内容、适用范围与风险原因）· GestaltX/Capabilities.swift（能力英文标题）。历史版本记录见 CHANGELOG 与各版本 Release 文档，本手册只描述 5.1.2。
 
-[返回首页](../README_ZH-CN.md) · [下载最新版](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [安装教程](INSTALL_ZH-CN.md) · [更新频道](https://t.me/LilaShiftUpdates)
+[文档首页](README.md) · [5.1.2 教程目录](GUIDE_5_1_2_ZH-CN.md) · [5.1.2 发布记录](RELEASE_5_1_2.md) · [反馈问题](../COMMUNITY.md)

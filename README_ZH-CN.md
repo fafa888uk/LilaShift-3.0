@@ -1,12 +1,12 @@
 # 紫序入门 · 选包、安装与恢复
 
-[项目首页](README.md) · [English](README_EN.md) · [日本語](README_JA.md)
+[项目首页](README.md) · [文档目录](docs/README.md) · [真机演示](https://fafa888.uk/experience/) · [English](README_EN.md) · [日本語](README_JA.md)
 
 ## 该下载哪一个包？
 
 用个人 Apple 账户签名时选 **Free**。检查设备、制作壁纸、查看 IPA 信息都不需要内置 VPN。需要内置 VPN 隧道时，先确认签名支持 `packet-tunnel`，再选 **Full**。
 
-同一版本可能有多个构建。[5.8.0 的发布页](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.8.0) 有多份 IPA，文件名中的 `Full` 或 `Free` 表示包型，后面的八位数字是构建号。以 `58000060` 为例，这次只发布了 Full 包，发布时尚未完成真机验证。需要 Free 的用户请按发布说明选择可用构建。
+同一版本可能有多个构建。以 [5.8.0](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.8.0) 为例，`LilaShift_Full_5.8.0_58000060_unsigned.ipa` 中的 `Full` 是包型，`58000060` 是构建号。该构建仅有 Full 包，发布时尚未完成真机验证。需要 Free 的用户请按发布说明选择对应的构建，别只看版本号。
 
 ## 安装前的三件事
 

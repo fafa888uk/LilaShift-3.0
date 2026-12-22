@@ -10,23 +10,23 @@
 
 <p align="center"><a href="README_ZH-CN.md">中文入门</a> / <a href="README_EN.md">English</a> / <a href="README_JA.md">日本語</a></p>
 
-用自己的照片做壁纸、换应用启动图，安装 IPA 前先检查签名。连上 Wi-Fi 却打不开网页时，网络中心会按连接阶段列出耗时，方便排查。
+一张照片可以做成壁纸，也可以用作 App 启动图。安装 IPA 前，先看看它带了哪些扩展、用了什么签名。连上 Wi-Fi 却打不开网页时，网络中心会列出域名解析和建立连接各花了多久。
 
 <p align="center">
   <img src="docs/images/home.webp" width="26%" alt="首页：设备、存储与连接状态">　<img src="docs/images/network.webp" width="26%" alt="网络中心：当前网络与连接">　<img src="docs/images/backup.webp" width="26%" alt="我的：配置备份与恢复">
 </p>
-<p align="center"><sub>iPhone Air · 5.8.0 (58000047) / <a href="https://fafa888.uk/experience/">看真机录屏</a></sub></p>
+<p align="center"><sub>iPhone Air · 5.8.0 (58000047) · <a href="docs/SCREENSHOTS_ZH-CN.md">查看截图</a> · <a href="https://fafa888.uk/experience/">真机录屏</a></sub></p>
 
 ## 第一次安装
 
-紫序以**未签名 IPA** 发布。先看 [下载页](https://fafa888.uk/downloads/) 上的版本和构建号，再根据自己的签名条件选包。每次更新不一定同时发布两个包。
+紫序以**未签名 IPA** 发布。在 [下载页](https://fafa888.uk/downloads/) 选择适合自己签名条件的包。Free 和 Full 的构建号可能不同。[安装与排错](README_ZH-CN.md)
 
 - **Free**：适合用个人 Apple 账户签名。保留分享扩展，不含内置 VPN 隧道。
 - **Full**：包含 VPN 隧道，签名需要支持 `packet-tunnel`。主应用和网络扩展的权限都要匹配。
 
 **5.8 系列**支持在 iOS 或 iPadOS 26.0 及以上版本安装。核心预设主要适用于 27.0–27.2.1；27.3 正式版不支持 MobileGestalt 核心配置的新写入。仅更换证书不会改变这一限制。
 
-下载后先用发布页的 `SHA256SUMS` 核对原包，再自行签名。真机验证进度见 [发布说明](https://github.com/fafa888uk/LilaShift-3.0/releases/latest)。[安装与排错](README_ZH-CN.md)
+下载后先用发布页的 `SHA256SUMS` 核对原包，再自行签名。各构建的真机测试进度见 [发布说明](https://github.com/fafa888uk/LilaShift-3.0/releases/latest)。
 
 ## 常用功能
 
@@ -38,7 +38,7 @@
 | 核对机型、存储空间与系统构建号 | [设备诊断](https://fafa888.uk/features/73/) |
 | 整理桌面前保留原布局，按记录恢复配置 | [布局备份](https://fafa888.uk/features/98/) · [配置备份](https://fafa888.uk/features/86/) · [恢复](https://fafa888.uk/features/87/) |
 
-[完整手册](https://fafa888.uk/guide/) · [官网](https://fafa888.uk/) · [更新频道](https://t.me/LilaShiftUpdates) · [反馈问题](COMMUNITY.md)
+[在线手册](https://fafa888.uk/guide/) · [文档目录](docs/README.md) · [更新频道](https://t.me/LilaShiftUpdates) · [反馈问题](COMMUNITY.md)
 
 > 修改系统配置前，请先用 iCloud 或电脑备份整机。紫序的配置备份只覆盖部分项目。功能是否可用还取决于设备硬件、系统、账户和运营商。
 

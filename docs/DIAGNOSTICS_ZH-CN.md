@@ -1,9 +1,8 @@
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
-
 # 紫序 LilaShift 5.1.2 · 设备诊断与实时监控教程
 
+> **历史版本 · 5.1.2**　本文记录的是 5.1.2 的界面和测试结果。新安装请看 [选包与安装](../README_ZH-CN.md) · [在线手册](https://fafa888.uk/guide/) · [下载紫序](https://fafa888.uk/downloads/)。
+
 > 对应分类：E · 诊断与监控，以及 A · 智能增强中的设备能力指纹。
-> 本页所有按钮名称以 App 内实际界面为准；本文不编造界面文案。
 
 ## 0. 先读：监控口径（最重要）
 
@@ -129,4 +128,4 @@
 
 - [完整功能手册](FEATURES_ZH-CN.md) · [网络诊断](NETWORK_ZH-CN.md) · [备份与恢复](BACKUP_RESTORE_ZH-CN.md) · [故障排查](TROUBLESHOOTING_ZH-CN.md)
 
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
+[文档首页](README.md) · [5.1.2 教程目录](GUIDE_5_1_2_ZH-CN.md) · [5.1.2 发布记录](RELEASE_5_1_2.md) · [反馈问题](../COMMUNITY.md)

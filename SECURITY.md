@@ -1,8 +1,27 @@
 # Security Policy
 
-## Version and report scope
+发现安全问题时，请通过 [官网反馈页](https://fafa888.uk/help/#feedback) 的邮件入口联系维护者，先确认私下沟通方式。请勿在社群、公开讨论或拉取请求中披露漏洞细节。普通安装问题请看 [使用帮助](https://fafa888.uk/help/)。
 
-**Status checked 2026-11-30:** the current source is 5.1.1, build `51000001`, prepared as a patch update (DVT pairing fix, compile fixes, snapshot re-record). [v5.1.0](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.0) is the most recent published release verified when this record was prepared. See the [5.1.1 verification record](docs/RELEASE_5_1_1.md) for the integrated source and build evidence. Preparing source or passing CI does not publish a release or establish real-device safety.
+## Report privately
+
+Use the email link on the [official contact page](https://fafa888.uk/help/#feedback) to ask the maintainer (`@steam8871`) for a private channel. Keep the first message brief. Do not post vulnerability details in a public issue, pull request, comment or group chat. If GitHub shows **Security → Report a vulnerability** for this repository, you may also use that private form.
+
+Once a private channel is established, include:
+
+- what the vulnerability is and what it affects (e.g. backup integrity,
+  plist import, App Group handling, write path);
+- steps to reproduce (without personal data);
+- the LilaShift version, build number, exact source commit and iOS version; include the workflow URL or build manifest when available;
+- the impact you believe it has, and any suggested fix.
+
+## Affected versions
+
+Report the exact version and build you tested, even if it is not the newest. For a published IPA, identify the [release](https://github.com/fafa888uk/LilaShift-3.0/releases) and asset name. For a local build, include the source commit. The default branch, release builds and screenshots may refer to different revisions. A successful build alone does not verify behavior on a real device.
+
+<details>
+<summary>Historical version references through 5.1.1 (2026-11-30)</summary>
+
+See the [5.1.1 verification record](docs/RELEASE_5_1_1.md) for the integration and build evidence available at that time.
 
 | Version | Reporting context |
 | --- | --- |
@@ -13,27 +32,9 @@
 | Published 4.2.0 / build `42000001` | Source commit `3152fc7c49ccb00f80f97da90666a65fb66a6d89`; include this version when reporting against the published IPA. |
 | 3.x and older | Historical versions; identify the exact version and commit. The old support declarations do not establish an ongoing maintenance commitment for these versions. |
 
-Security reports should identify the affected version even when it is not the latest source. This record does not promise a fix deadline or claim that an unverified build is production-safe.
+</details>
 
-## How to report a vulnerability
-
-**Do not open a public GitHub Issue for a security vulnerability.**
-
-Report it privately to the maintainer (`@steam8871`) via GitHub:
-
-1. Open a **private** vulnerability report on the repository
-   (GitHub → Security → Report a vulnerability), or
-2. If private reports are unavailable, open an issue titled
-   "Security report — please contact me privately" with **no details**,
-   and wait for the maintainer to reach out.
-
-Include in the private report:
-
-- what the vulnerability is and what it affects (e.g. backup integrity,
-  plist import, App Group handling, write path);
-- steps to reproduce (without personal data);
-- the LilaShift version, build number, exact source commit and iOS version; include the workflow URL or build manifest when available;
-- the impact you believe it has, and any suggested fix.
+These references do not promise continued support for older versions, a deadline for fixes or production readiness for unverified builds.
 
 ## What happens next
 
@@ -55,8 +56,8 @@ report them as security issues:
   compatibility risk, not a vulnerability in LilaShift.
 - Restoring a backup returns the values the app recorded; if a value was
   already changed before the app's first backup, the backup contains the
-  already-changed value. This is documented in
-  `docs/BACKUP_RESTORE_ZH-CN.md`.
+  already-changed value. This is described in the
+  [restore guide](https://fafa888.uk/features/87/) and the [5.1.2 notes](docs/BACKUP_RESTORE_ZH-CN.md).
 - The app can only modify MobileGestalt flags on a device it runs on with
   the user's consent; it cannot add hardware (e.g. an eSIM chip).
 
@@ -91,7 +92,7 @@ revoked and removed.
 
 ## OTA update signing, key rotation and revocation
 
-The OTA Update Center (5.3.0, pending release) distributes release
+The OTA Update Center (5.3.0) distributes release
 manifests, channel manifests and remote resources as signed data only —
 never executable code, dynamic libraries or scripts.
 

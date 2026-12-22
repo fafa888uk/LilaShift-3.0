@@ -1,9 +1,8 @@
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
+# 紫序 LilaShift 5.1.2 · 创意壁纸工坊
 
-# 紫序 LilaShift 5.1.2 · 创意壁纸工坊逐项教程
+> **历史版本 · 5.1.2**　本文记录的是 5.1.2 的界面和测试结果。新安装请看 [选包与安装](../README_ZH-CN.md) · [在线手册](https://fafa888.uk/guide/) · [下载紫序](https://fafa888.uk/downloads/)。
 
 > 对应分类：D · 个性化。入口：个性化中心（`page.personalization`）及各工坊页面。
-> 本页所有按钮与参数名称以 App 内实际界面为准；本文不编造界面文案，不提供伪造截图。
 
 ## 0. 先分清四件事（最重要）
 
@@ -133,4 +132,4 @@
 
 - [完整功能手册](FEATURES_ZH-CN.md) · [使用指南](USER_GUIDE_ZH-CN.md) · [备份与恢复](BACKUP_RESTORE_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md)
 
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
+[文档首页](README.md) · [5.1.2 教程目录](GUIDE_5_1_2_ZH-CN.md) · [5.1.2 发布记录](RELEASE_5_1_2.md) · [反馈问题](../COMMUNITY.md)

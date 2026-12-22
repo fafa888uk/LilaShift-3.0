@@ -1,8 +1,12 @@
-# 5.5.0 核心性能批次：文件归属
+# 紫序 5.5.0 · 核心性能改动索引
 
-独立分支 `codex/5.5.0-core-performance` / PR #38 继承 PR #37（`f34be14`）、PR #36（`75a2358`）与功能分支（`f3d3fd7`），从 `f6bdbd4` 续接。已核查 Muse 在 `3e0d6ba7` 创建的 [文件归属](https://github.com/fafa888uk/LilaShift-3.0/blob/3e0d6ba7bf1f278a39727f9477a40c8a16505326/docs/engineering/5.5.0/FILE_OWNERSHIP.md)。保留该文件和协作目录，不改 AuroraHomeView、AuroraRootView 或 AuroraFeatureRegistry。
+PR #38 · [5.5.0 工程记录](engineering/5.5.0/README.md) · [文档目录](README.md)
 
-| 本批由 Codex 修改 | 用途 |
+独立分支 `codex/5.5.0-core-performance` / PR #38 继承 PR #37（`f34be14`）、PR #36（`75a2358`）与功能分支（`f3d3fd7`），从 `f6bdbd4` 续接。文件范围参照 Muse 在 `3e0d6ba7` 创建的 [文件归属](https://github.com/fafa888uk/LilaShift-3.0/blob/3e0d6ba7bf1f278a39727f9477a40c8a16505326/docs/engineering/5.5.0/FILE_OWNERSHIP.md)。该批次保留分工文件和协作目录，未修改 AuroraHomeView、AuroraRootView 或 AuroraFeatureRegistry。
+
+改动文件（Codex）：
+
+| 文件 | 用途 |
 | --- | --- |
 | `GestaltX/HomeDiagnosticsCache.swift`、`GestaltX/SafePatch.swift` | 诊断快照、共享预检计算 |
 | `GestaltX/SearchDebouncer.swift`、`GestaltX/W8LiveChartsStore.swift` | 页面任务生命周期、监测数据投影 |
@@ -16,7 +20,7 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| `AuroraDestination.swift`、`AuroraIntegrationAdapters.swift`、`SharedDashboardDestination.swift`；`AuroraClassicPageHost.swift`、`ContentView.swift` 的路由分发 | 规范目的地、复用总览、给 Muse 的会话/外部入口适配器 |
+| `AuroraDestination.swift`、`AuroraIntegrationAdapters.swift`、`SharedDashboardDestination.swift`；`AuroraClassicPageHost.swift`、`ContentView.swift` 的路由分发 | 规范目的地、复用总览、会话与外部入口适配器（供 Muse 集成） |
 | `W5SharedEgress.swift`、`W5NetworkProbe.swift`、`W8ResourceMetrics.swift`、`GestaltXApp.swift` 计数器接线、`NetworkCheckView.swift` 查询入口 | 共享网络资源、生命周期、统计 |
 | `NetworkHubModel.swift`、`NetworkHubRequests.swift` 和 NetworkHubCore 的 `HubRequestPool`、`HubProbeTargets`、`HubNodeListProjection` | 网络调度、缓存和数据投影 |
 | `FeatureCatalogProjection.swift`、`FeatureCatalog.swift`、`FeatureCatalogViews.swift`、`SearchDebouncer.swift` | 后台数据读取、搜索、排序、取消和失败回退 |

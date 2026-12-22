@@ -1,6 +1,6 @@
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
+# 紫序 LilaShift 5.1.2 · 常见问题
 
-# 紫序 LilaShift 5.1.2 · 常见问题（扩写版）
+> **历史版本 · 5.1.2**　本文记录的是 5.1.2 的界面和测试结果。新安装请看 [选包与安装](../README_ZH-CN.md) · [在线手册](https://fafa888.uk/guide/) · [下载紫序](https://fafa888.uk/downloads/)。
 
 > 适用版本：5.1.2 正式版，Build 51000003。本页回答概念与判断类问题；具体故障的排查步骤见 [故障排查](TROUBLESHOOTING_ZH-CN.md)。
 
@@ -12,15 +12,17 @@
 
 ### 在哪里下载最新版？
 
-只从官方仓库 Releases 下载当前正式版 v5.1.2：[发布页](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2) 或 [直接下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa)（10,365,119 字节，SHA-256：`d73a0e53b60db79c3a50d1b347df9df86dbaaded4b6d45bd39b367ccaf285c1f`）。不要再下载 4.2.0 当「最新版」，也不要把 Actions 构建附件当正式版。完整步骤见 [安装教程](INSTALL_ZH-CN.md)。
+新安装请到 [官网下载页](https://fafa888.uk/downloads/) 或 [最新正式版](https://github.com/fafa888uk/LilaShift-3.0/releases/latest)，按包型和构建号核对文件。不要把测试构建或旧版本当作最新版。
+
+仅核对旧包时，请查看 [v5.1.2 发布页](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2)。该版 IPA 大小为 10,365,119 字节，SHA-256 为 `d73a0e53b60db79c3a50d1b347df9df86dbaaded4b6d45bd39b367ccaf285c1f`。
 
 ### 91 项功能都能用吗？
 
-不能这样理解。91 项 = 46 项功能预设 + 45 个工具页面，是**目录数量**。每一项的实际可用性取决于兼容性、权限与硬件：有些是只读诊断，有些只是预览/导出，有些是需要硬件与服务资格的能力标记。逐项状态见 [完整功能手册](FEATURES_ZH-CN.md)。
+91 项指的是 46 项功能预设和 45 个工具页面。每一项的实际可用性取决于兼容性、权限与硬件：有些是只读诊断，有些只是预览/导出，有些是需要硬件与服务资格的能力标记。逐项状态见 [完整功能手册](FEATURES_ZH-CN.md)。
 
-### 仓库名为什么是 LilaShift-3.0，版本却是 5.1.2？
+### 仓库名为什么是 LilaShift-3.0？
 
-仓库名沿用历史命名，不代表应用版本。应用当前正式版是 5.1.2（Build 51000003），以 App 内显示与 Release 页为准。
+仓库名沿用历史命名，不代表应用版本。这份文档对应 5.1.2（构建 51000003）。请以应用内的版本信息和发布页为准。
 
 ## 安装
 
@@ -114,7 +116,7 @@ UDP 443 不通时，支持 QUIC 的服务通常回退到 TCP/TLS，表现为建�
 
 ### 为什么滑动列表时卡顿？
 
-5.1.2 真机已有滑动卡顿反馈，这是**已知问题，目前未修复**，具体根因未经性能工具确认，本文不提供「已定位到某行代码」式的伪结论。反馈时请注明页面、操作、设备与系统，并附脱敏日志；不要相信任何声称「改个设置就能彻底解决卡顿」的说法。
+5.1.2 存在滑动卡顿，发布时尚未修复，具体原因还需性能测试确认。请注明出现卡顿的页面、操作步骤、设备型号和系统版本，必要时附几行脱敏日志。
 
 ### 深色/浅色模式都验证过了吗？
 
@@ -156,10 +158,10 @@ UDP 443 不通时，支持 QUIC 的服务通常回退到 TCP/TLS，表现为建�
 
 ### 在哪里反馈问题？
 
-[GitHub Issues](https://github.com/fafa888uk/LilaShift-3.0/issues)：写明版本与 Build、设备型号、系统版本、复现步骤、期望与实际结果，并附**脱敏**日志。不要上传证书、配对文件、序列号、UDID、IMEI 或含个人信息的原图与日志。
+[官方社群](https://fafa888.uk/community/)：写明版本与 Build、设备型号、系统版本、复现步骤、期望与实际结果，并附**脱敏**日志。不要上传证书、配对文件、序列号、UDID、IMEI 或含个人信息的原图与日志。
 
 ## 相关教程
 
 - [安装](INSTALL_ZH-CN.md) · [使用指南](USER_GUIDE_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [故障排查](TROUBLESHOOTING_ZH-CN.md) · [备份与恢复](BACKUP_RESTORE_ZH-CN.md)
 
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
+[文档首页](README.md) · [5.1.2 教程目录](GUIDE_5_1_2_ZH-CN.md) · [5.1.2 发布记录](RELEASE_5_1_2.md) · [反馈问题](../COMMUNITY.md)

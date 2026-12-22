@@ -1,15 +1,15 @@
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
+# 紫序 LilaShift 5.1.2 · IPA 安全审计
 
-# 紫序 LilaShift 5.1.2 · IPA 安全审计专业教程
+> **历史版本 · 5.1.2**　本文记录的是 5.1.2 的界面和测试结果。新安装请看 [选包与安装](../README_ZH-CN.md) · [在线手册](https://fafa888.uk/guide/) · [下载紫序](https://fafa888.uk/downloads/)。
 
 > 对应功能：IPA 安全审计，目录 ID `page.ipaAudit`（分类 F · 数据与安全）。
-> 本页所有按钮名称以 App 内实际界面为准；本文不编造界面文案，不提供伪造截图。文中演示一律使用**测试夹具 / 示例 IPA** 的概念进行说明，不虚构真实审计结果数字。
+> 下文以示例 IPA 介绍报告字段，示例不代表某个应用的检测结果。
 
 ## ⚠️ 已知问题（5.1.2，务必先读）
 
 - **现象**：在 5.1.2 真机上，曾发现从首页诊断区进入时 **IPA 安全稽核页完全空白**（页面打开但内容不显示）。
 - **已定位的原因**：该页是诊断区中唯一以 `List` 为根视图的页面，而它的宿主页面（首页诊断区详情页等）把它嵌在 `ScrollView` 里，`List` 在滚动容器中高度塌陷为零，于是看起来整页空白。自动化测试一直单独渲染该页、从未在 `ScrollView` 宿主中渲染，所以未检出。
-- **状态**：**已定位，将在后续热修版本中处理；5.1.2 本身尚未修复。** 本文不假装它已修复。
+- **状态**：**已定位，将在后续热修版本中处理；5.1.2 本身尚未修复。**
 - **你现在能做什么**：若你打开稽核页是空白的，这正是上述已知问题，不代表你的 IPA 有问题，也不是你操作错误；可尝试从其他入口进入该页核对（是否有效以实际表现为准），并等待热修版本。反馈时注明「稽核页空白」与进入路径即可，不要反复重装。
 - 其余页面在真机上显示正常（用户已确认），该问题只影响这一个页面。
 
@@ -100,7 +100,7 @@ Mach-O 是 iOS 可执行文件与动态库的二进制格式。静态分析主�
 2. 报告应包含：文件基本信息（名称、大小、哈希）、结构清点、Mach-O 摘要、签名与权限、动态库清单、风险特征与 CVE 提示（以报告实际内容为准）。
 3. 导出后先自查：报告中如包含设备信息或本地路径，先脱敏再分享。
 4. 存档建议：报告与被检 IPA 的哈希一起保存；日后同一文件再次出现时，先比哈希，哈希一致就不必重复审计。
-5. 反馈问题时附报告是好习惯，但**不要**把可疑 IPA 原件上传到公开 Issue。
+5. 反馈问题时附报告摘要即可，**不要**把可疑 IPA 原件上传到公开渠道。
 
 ## 10. 用测试夹具演练（推荐流程）
 
@@ -113,4 +113,4 @@ Mach-O 是 iOS 可执行文件与动态库的二进制格式。静态分析主�
 
 - [完整功能手册](FEATURES_ZH-CN.md) · [备份与恢复](BACKUP_RESTORE_ZH-CN.md) · [故障排查](TROUBLESHOOTING_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md)
 
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
+[文档首页](README.md) · [5.1.2 教程目录](GUIDE_5_1_2_ZH-CN.md) · [5.1.2 发布记录](RELEASE_5_1_2.md) · [反馈问题](../COMMUNITY.md)

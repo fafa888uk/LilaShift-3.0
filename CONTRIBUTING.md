@@ -1,10 +1,8 @@
 # Contributing to LilaShift
 
-LilaShift (紫序) is the China Unlock enhanced version of GestaltX, maintained
-by `@steam8871`, based on upstream [huamidev/GestaltX](https://github.com/huamidev/GestaltX)
-v1.0.7 and distributed under the **GNU General Public License v3.0**.
-Contributions are welcome — these rules exist because this project modifies
-system behavior on real devices and carries strict open-source obligations.
+紫序的文档、翻译、测试和代码都欢迎提交。大改动请先在 [社群](https://fafa888.uk/community/) 说明计划。涉及安全问题，请按 [安全报告流程](SECURITY.md) 私下联系维护者。
+
+LilaShift (紫序) is an iPhone and iPad toolbox maintained by `@steam8871`. It started as the China Unlock enhanced version of [huamidev/GestaltX](https://github.com/huami1314/GestaltX) v1.0.7. The project is distributed under the **GNU General Public License v3.0**.
 
 ## Before you start
 
@@ -14,10 +12,10 @@ system behavior on real devices and carries strict open-source obligations.
    license, relationship and evidence.
 2. Read [SECURITY.md](SECURITY.md) before touching the write path, backups,
    plist import, or App Group handling.
-3. Check open issues and pull requests so you do not duplicate work.
-4. For large changes, open an issue first and describe the plan.
+3. Check [open pull requests](https://github.com/fafa888uk/LilaShift-3.0/pulls) for related changes.
+4. For larger changes, discuss your plan with the maintainer through the [community](https://fafa888.uk/community/) before starting.
 
-## License and attribution — non-negotiable
+## License and attribution
 
 - All contributions are licensed under **GPL-3.0**, the same as the project.
   By submitting, you agree your contribution is distributed under GPL-3.0.
@@ -43,8 +41,7 @@ system behavior on real devices and carries strict open-source obligations.
 
 ## How to contribute
 
-1. Fork the repository and create a branch from `feature/lilashift-3.0-dashboard`
-   (for 3.0 work) or `main` (for anything else).
+1. Fork the repository and branch from `main`, unless a maintainer has identified a specific target branch.
 2. Make focused changes: one concern per pull request.
 3. Follow the existing code style; SwiftLint runs on every PR to `main`
    (`.swiftlint.yml` — minimal rule set, only rules the current codebase
@@ -55,9 +52,11 @@ system behavior on real devices and carries strict open-source obligations.
    Snapshot references are recorded on the first CI run and must be committed
    in a follow-up — see `docs/SNAPSHOT_TESTING.md`.
 5. Update docs in the same PR when behavior, compatibility, or install steps
-   change: README (EN + ZH-CN), CHANGELOG (EN + ZH-CN), and the relevant
-   `docs/*_ZH-CN.md` guide. Do not claim real-device verification, test
-   results, timings, or screenshots you do not have.
+   change. Check the [project page](README.md), [Chinese guide](README_ZH-CN.md),
+   [English](README_EN.md) and [Japanese](README_JA.md) pages, the changelogs
+   and the [documentation index](docs/README.md). Keep version-specific
+   guides tied to the build they describe. Distinguish real-device results,
+   simulator runs and checks still pending.
 6. Do not commit secrets, certificates, provisioning profiles, or Apple IDs.
 7. Open the pull request against the same branch you branched from, with a
    clear description: what changed, why, how it was tested, and what is
@@ -83,13 +82,12 @@ system behavior on real devices and carries strict open-source obligations.
    manual dispatch only) with the PR list; it builds the IPA and creates a
    **DRAFT** GitHub Release. It never publishes and fails loudly if the tag
    already exists.
-3. Fill the release notes from `docs/RELEASE_NOTES_TEMPLATE.md`, verify the
-   IPA SHA-256 against the release manifest, and confirm the verification
-   table honestly (unverified items stay "unverified").
+3. Fill the release notes from [the release template](docs/RELEASE_NOTES_TEMPLATE.md), verify the
+   IPA SHA-256 against the release manifest, and mark any checks
+   not performed as "unverified".
 4. A human publishes the draft on GitHub. Pre-releases are marked
    **Pre-release** and are never called stable.
 
 ## Questions
 
-Open a GitHub Issue (not Telegram — the channel is announcements only):
-https://github.com/fafa888uk/LilaShift-3.0/issues
+For installation help and bug reports, see [Community and feedback](COMMUNITY.md). The Telegram channel is for announcements only. Report security concerns [privately](SECURITY.md).

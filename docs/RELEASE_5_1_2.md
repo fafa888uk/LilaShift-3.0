@@ -1,11 +1,9 @@
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
-
 # LilaShift 5.1.2 · 发布与验证记录
 
-> **状态：正式版（GitHub Latest）。** 本页是 5.1.2 的现行发布记录；文末「历史候选阶段记录」为发布前材料，已明确标注为历史，不代表现行状态。
+> **历史版本 · 5.1.2**　本文记录的是 5.1.2 的界面和测试结果。新安装请看 [选包与安装](../README_ZH-CN.md) · [在线手册](https://fafa888.uk/guide/) · [下载紫序](https://fafa888.uk/downloads/)。
 
 - 正式发布页：[Release v5.1.2](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2)
-- IPA 下载：[LilaShift_5.1.2.ipa](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa)
+- 发布附件：`LilaShift_5.1.2.ipa`
 - 完整指南：[GUIDE_5_1_2_ZH-CN.md](GUIDE_5_1_2_ZH-CN.md) · [91 项功能手册](FEATURES_ZH-CN.md) · [安装教程](INSTALL_ZH-CN.md)
 - 更新频道：[Telegram @LilaShiftUpdates](https://t.me/LilaShiftUpdates)
 
@@ -20,13 +18,13 @@
 | 架构 / 最低系统 | arm64 / iOS 26.0 |
 | 签名形态 | ad-hoc（非 App Store 分发，安装需自备合法签名，见安装教程） |
 | SHA-256 | `d73a0e53b60db79c3a50d1b347df9df86dbaaded4b6d45bd39b367ccaf285c1f` |
-| GitHub 状态 | **Latest 正式版**（不是预发布，不再以 4.2.0 或 5.1.1 临时构建附件作为现行下载推荐） |
+| 发布类型 | 正式版（历史版本） |
 
 ## 2. 本版内容概览
 
 - 七大功能分类（A 智能增强 14 / B 定位与设备 3 / C 系统管理 22 / D 个性化 27 / E 诊断与监控 19 / F 数据与安全 6 / G 关于与帮助另有 7 个辅助入口），共 91 项功能目录（46 项预设 + 45 个工具页面）。
 - Liquid Glass 界面与统一卡片布局、窄屏与大字号适配（以发布说明与源码为准）。
-- DVT 开发者定位测试为现行路线；**Reloc / 自备 MFi 证书路线已移除**。
+- 5.1.2 采用 DVT 开发者定位测试；**Reloc / 自备 MFi 证书路线已移除**。
 - 钱包卡面与密码键盘主题仅预览/导出；创作工坊主要输出静态图片；资源监控仅统计紫序本应用进程。
 
 ## 3. 已确认的测试与验证记录
@@ -46,7 +44,7 @@
 
 说明：真机类结果均为**用户实测报告**，限当次设备与配置，不代表独立复现或全机型兼容性认证；CI 结果对应发布提交，换提交即需重跑，不得挪用。
 
-## 4. 已知问题（如实记录）
+## 4. 已知问题
 
 ### 4.1 IPA 安全稽核页空白
 
@@ -57,7 +55,7 @@
 ### 4.2 滑动卡顿
 
 - 现象：真机上滑动列表/页面时出现卡顿、掉帧；点击与页面切换正常（用户反馈）。
-- 状态：**已知问题，未修复**；怀疑方向（逐帧玻璃合成成本等）未经 Instruments 等性能工具实测确认，本文不把未测结论写成根因。
+- 状态：**已知问题，未修复**。逐帧玻璃合成成本只是可能的因素之一，当时尚无 Instruments 等性能工具的测量结果。
 - 用户指引：记录复现页面与操作并反馈脱敏日志，见 [故障排查](TROUBLESHOOTING_ZH-CN.md)。
 
 ## 5. 尚未验证（不得宣传为已通过）
@@ -71,7 +69,7 @@
 
 ## 6. 历史候选阶段记录（历史，仅供追溯）
 
-> 以下内容写于 5.1.2 正式发布**之前**的候选验证阶段，其中「尚未发布、真机未验证」等表述是**当时的状态**，已被第 1–3 节的现行记录取代。保留原文是为构建来源追溯，不得引用为现行状态。
+> 以下保留发布前的验证记录。5.1.2 正式发布时的构建与测试结果见第 1–5 节。
 
 ### LilaShift 5.1.2 candidate verification（历史）
 
@@ -86,10 +84,10 @@
 
 在 iOS 27.0.1 真机上用有效开发者签名安装后，检查启动、Bonjour 发现、配对与重新连接、地图蓝点、三种主题、滚动、导航，以及网络异常后的恢复。模拟器通过不等同于真机通过。
 
-> 历史记录结束。现行状态以本页第 1–5 节为准；其中第 5 节列出的项目（地图移动、重连、三模式、性能等）至今仍属未验证，与历史清单的对应项一致。
+> 截至 5.1.2 发布，第 5 节所列项目（地图移动、重连、三模式、性能等）仍未验证。
 
 ## 相关文档
 
 - [总览与教程索引](GUIDE_5_1_2_ZH-CN.md) · [完整功能手册](FEATURES_ZH-CN.md) · [安装教程](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md)
 
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
+[文档首页](README.md) · [5.1.2 教程目录](GUIDE_5_1_2_ZH-CN.md) · [反馈问题](../COMMUNITY.md)

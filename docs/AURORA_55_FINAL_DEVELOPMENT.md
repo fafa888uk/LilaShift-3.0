@@ -1,10 +1,10 @@
-# 5.5.0 Aurora Pro · 接管后的首个验证候选
+# Aurora Pro 5.5.0 · 首个集成验证候选
 
-> 历史交接档案：下文双模式与双包调度记录已被 [Aurora 单界面、单安装包](AURORA_55_UNIFIED_RELEASE.md) 取代，不应用于最新候选。
+> [5.5.0 工程记录](engineering/5.5.0/README.md) · 下文记录早期双模式、双安装包的构建安排。后续采用了 [Aurora 单界面、单安装包方案](AURORA_55_UNIFIED_RELEASE.md)。
 
 ## 源码继承
 
-从 Muse 冻结提交 `7233699a1072226cf18ed3b2e9662d65656e5f0f` 独立接管；父提交是 Muse 的 `0cdec7fa` 和 PR #42 的 `5b6f76a4`。#36、#37、#38、#40、#41、#42 都已经是 Git 祖先；不重新合并 Draft。#39 的 D-07 文档内容已在集成中，最终交接与分工记录保留在 [Muse 的交接提交](https://github.com/fafa888uk/LilaShift-3.0/blob/fbf97d6115883c38659cb97cf101a1a96304a5e3/docs/engineering/5.5.0/FINAL_HANDOVER_TO_CODEX.md)。
+该候选从 Muse 冻结提交 `7233699a1072226cf18ed3b2e9662d65656e5f0f` 继续开发；父提交是 Muse 的 `0cdec7fa` 和 PR #42 的 `5b6f76a4`。#36、#37、#38、#40、#41、#42 都已经是 Git 祖先；不重新合并 Draft。#39 的 D-07 文档内容已在集成中，最终交接与分工记录保留在 [Muse 的交接提交](https://github.com/fafa888uk/LilaShift-3.0/blob/fbf97d6115883c38659cb97cf101a1a96304a5e3/docs/engineering/5.5.0/FINAL_HANDOVER_TO_CODEX.md)。
 
 旧 `docs/AURORA_55_ROOT_HANDOFF.patch` 保留作证据，**不可重放**：在 `0cdec7fa` 上实际无法应用；`7233699a` 已手工接入其中的导航及会话逻辑。重做自动合并即使退出 0，也会重复定义 `AppDocumentSessionKey`。
 
@@ -19,7 +19,7 @@
 | 语言与 DVT 真实性 | 两版设置一致地进入 iOS 的 LilaShift 应用设置；只有 iOS 提供「首选语言」时由用户在那里切换。不会伪装应用内实时语言切换。DVT 离开有效会话后不再显示上一轮确认成功；**不声称解决 D-01 一分钟复位**，未改变后台权限、配对或传输机制。 |
 | 性能 | 复用既有图片、节点、日志和搜索夹具；保留请求合并、节点异步投影、图库补图及取消。没有新增性能数字；不能把脚本运行时间当成 iOS 性能。 |
 
-## 构建请求 · 只由 Muse 调度
+## 构建计划（由 Muse 统一调度）
 
 - 在 PR 给出的**实际候选 SHA**运行仓库现有 `lilashift-ios`，保留完整日志和 `.xcresult`。不重复构建、不开新付费额度。
 - 先跑普通 `swift test --package-path NetworkHubCore --force-resolved-versions`（macOS 13 下限已在基线）；再跑 `GestaltXTests`，关注 `ModuleBoundaryTests`、`AuroraDesignSystemTests`、`DashboardV3NavigationTests`、`Stage8AcceptanceTests` 及图库 Xcode 测试目标实际含测试的清单。

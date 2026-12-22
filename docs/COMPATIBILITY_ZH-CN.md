@@ -1,9 +1,8 @@
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
+# 紫序 LilaShift 5.1.2 · 兼容性说明
 
-# 紫序 LilaShift 5.1.2 · 兼容性完整说明（扩写版）
+> **历史版本 · 5.1.2**　本文记录的是 5.1.2 的界面和测试结果。新安装请看 [选包与安装](../README_ZH-CN.md) · [在线手册](https://fafa888.uk/guide/) · [下载紫序](https://fafa888.uk/downloads/)。
 
 > 适用版本：5.1.2 正式版，Build 51000003，arm64，最低 iOS / iPadOS 26.0。
-> 本页所有状态文案以 App 内实际界面为准；本文不编造界面文案。
 
 ## 0. 先分清三层「兼容」
 
@@ -122,4 +121,4 @@
 
 - [安装](INSTALL_ZH-CN.md) · [完整功能手册](FEATURES_ZH-CN.md) · [使用指南](USER_GUIDE_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [故障排查](TROUBLESHOOTING_ZH-CN.md)
 
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
+[文档首页](README.md) · [5.1.2 教程目录](GUIDE_5_1_2_ZH-CN.md) · [5.1.2 发布记录](RELEASE_5_1_2.md) · [反馈问题](../COMMUNITY.md)

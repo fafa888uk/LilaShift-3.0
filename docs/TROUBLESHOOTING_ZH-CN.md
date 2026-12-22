@@ -1,8 +1,8 @@
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
+# 紫序 LilaShift 5.1.2 · 故障排查
 
-# 紫序 LilaShift 5.1.2 · 故障排查（扩写版）
+> **历史版本 · 5.1.2**　本文记录的是 5.1.2 的界面和测试结果。新安装请看 [选包与安装](../README_ZH-CN.md) · [在线手册](https://fafa888.uk/guide/) · [下载紫序](https://fafa888.uk/downloads/)。
 
-> 通用原则：先保护数据（备份还在不在），再定位问题；一次只改一个变量；记录完整报错原文；不要用反复卸载重装代替排查——那会删掉容器内备份。
+> 通用原则：先保护数据（备份还在不在），再定位问题；一次只改一个变量；记录脱敏后的报错原文；不要用反复卸载重装代替排查——那会删掉容器内备份。
 > 本页所有界面文案以 App 内 / 系统实际界面为准。
 
 ## 1. 安装与启动
@@ -103,7 +103,7 @@
 
 ## 11. 反馈时请提供什么
 
-到 [GitHub Issues](https://github.com/fafa888uk/LilaShift-3.0/issues) 提交，并包含：紫序版本与 Build（5.1.2 / 51000003）、设备型号、系统版本、问题现象、复现步骤、完整报错原文、脱敏后的结构化/会话日志。
+在[官方社群](https://fafa888.uk/community/)反馈时请附上：紫序版本与构建号（本页为 5.1.2 / 51000003）、设备型号、系统版本、问题现象、复现步骤、脱敏后的报错原文、脱敏后的结构化/会话日志。
 
 **不要提供**：证书与私钥、配对文件、Apple ID 与密码、序列号、UDID、IMEI、完整公网 IP、含个人信息的原图或原始报告文件。
 
@@ -111,4 +111,4 @@
 
 - [安装](INSTALL_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [备份与恢复](BACKUP_RESTORE_ZH-CN.md) · [DVT 教程](DVT_ZH-CN.md) · [IPA 审计教程](IPA_AUDIT_ZH-CN.md)
 
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
+[文档首页](README.md) · [5.1.2 教程目录](GUIDE_5_1_2_ZH-CN.md) · [5.1.2 发布记录](RELEASE_5_1_2.md) · [反馈问题](../COMMUNITY.md)

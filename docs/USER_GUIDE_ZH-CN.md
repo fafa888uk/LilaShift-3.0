@@ -1,9 +1,8 @@
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
+# 紫序 LilaShift 5.1.2 · 日常使用指南
 
-# 紫序 LilaShift 5.1.2 · 日常使用指南（扩写版）
+> **历史版本 · 5.1.2**　本文记录的是 5.1.2 的界面和测试结果。新安装请看 [选包与安装](../README_ZH-CN.md) · [在线手册](https://fafa888.uk/guide/) · [下载紫序](https://fafa888.uk/downloads/)。
 
 > 适用版本：5.1.2 正式版，Build 51000003。7 大分类 · 45 个工具页面 · 46 项功能预设 · 共 91 项功能目录。
-> 本页所有按钮名称以 App 内实际界面为准；本文不编造界面文案。
 
 ## 0. 先建立三个概念
 
@@ -25,7 +24,7 @@
 4. **先玩只读工具**：网络出口检查、设备诊断、资源监控，熟悉界面与日志。
 5. **再玩创作工具**：壁纸工坊导出第一张图，走一遍「导入→预览→调参→导出→自己在系统里设壁纸」的完整链路（见 [壁纸工坊教程](WALLPAPER_ZH-CN.md)）。
 6. **最后才碰配置类**：选一项你真正需要的，读完 [完整功能手册](FEATURES_ZH-CN.md) 对应条目的全部注意事项，小步尝试，改后验收。
-7. **出问题先查文档**：[常见问题](FAQ_ZH-CN.md) → [故障排查](TROUBLESHOOTING_ZH-CN.md) → 再去 GitHub Issues 提问（附脱敏日志）。
+7. **出问题先查文档**：[常见问题](FAQ_ZH-CN.md) → [故障排查](TROUBLESHOOTING_ZH-CN.md) → 再去[官方社群](https://fafa888.uk/community/)提问（附脱敏日志）。
 
 ## 2. 七大分类速览
 
@@ -117,8 +116,8 @@
 
 - 结构化日志看本次会话的事件流水，会话日志可按级别筛选并导出 JSON；
 - 导出前先脱敏：删除序列号、UDID、IMEI、完整公网 IP、账号、配对文件相关内容；
-- 反馈到 GitHub Issues 时写清：紫序版本与 Build、设备型号、系统版本、复现步骤、期望与实际结果、脱敏日志；
-- Telegram 频道（https://t.me/LilaShiftUpdates）是**更新公告**渠道，不是客服群，不要在那里索要一对一支持。
+- 反馈到[官方社群](https://fafa888.uk/community/)时写清：紫序版本与 Build、设备型号、系统版本、复现步骤、期望与实际结果、脱敏日志；
+- Telegram 频道（<https://t.me/LilaShiftUpdates>）是**更新公告**渠道，不是客服群，不要在那里索要一对一支持。
 
 ## 12. 日常使用红线清单
 
@@ -133,4 +132,4 @@
 
 - [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [备份与恢复](BACKUP_RESTORE_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [故障排查](TROUBLESHOOTING_ZH-CN.md)
 
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
+[文档首页](README.md) · [5.1.2 教程目录](GUIDE_5_1_2_ZH-CN.md) · [5.1.2 发布记录](RELEASE_5_1_2.md) · [反馈问题](../COMMUNITY.md)

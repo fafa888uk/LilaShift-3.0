@@ -1,19 +1,20 @@
-# 5.5.0 文件归属
+# 紫序 5.5.0 · 文件分工
 
-规则：同一文件同一时间只允许一方修改；改共享文件前先在此登记，完成后在 INTEGRATION.md 交接记录中注明提交号。
+[工程记录](README.md) · [开发范围](TASKS.md) · [集成顺序](INTEGRATION.md)
 
-## Muse 归属（产品/UI/发布）
+下面是当时的文件分工。共享文件一次只由一方提交，改动前登记范围，集成时记录提交号。
 
-- Aurora 展示组件与页面呈现：GestaltX/AuroraHomeView.swift、AuroraRootView.swift 的视觉层、AuroraDesignSystem.swift、Aurora.xcstrings（词条文案）。
-- 个性化、壁纸视觉工具、OTA 更新中心界面、设置与各中心页面的展示层组件。
-- 工程与发布：codemagic.yaml、版本号与构建号、发布脚本、README、docs/engineering/5.5.0/。
+## 页面和发布配置
 
-## Codex 归属（架构/路由/性能/数据）
+- `GestaltX/AuroraHomeView.swift`、`AuroraRootView.swift` 的视觉层，`AuroraDesignSystem.swift` 的样式与 `Aurora.xcstrings` 的界面文案。
+- 个性化、壁纸视觉工具、OTA 更新中心、设置与各中心页面的展示组件。
+- `codemagic.yaml`、版本号、构建号、发布脚本、README 和本目录的工程记录。
 
-- 路由与注册表：GestaltX/AuroraFeatureRegistry.swift、AuroraClassicPageHost.swift 的路由逻辑、ContentView 路由分发。
-- 网络服务、缓存与状态：NetworkHub*、HomeDiagnosticsCache.swift、SearchDebouncer.swift、W5NetworkProbe.swift、WallpaperPreviewSession.swift 等服务层文件（以 PR #36/#37 实际改动为准）。
+## 架构、性能和数据
 
-## 共享文件（须先协调）
+- `GestaltX/AuroraFeatureRegistry.swift`、`AuroraClassicPageHost.swift` 的路由逻辑，以及 `ContentView` 的路由分发。
+- `NetworkHub*`、`HomeDiagnosticsCache.swift`、`SearchDebouncer.swift`、`W5NetworkProbe.swift`、`WallpaperPreviewSession.swift` 等服务、缓存与状态管理文件。范围以 PR #36、#37 的差异为准。
 
-- GestaltX/AuroraHomeView.swift、GestaltX/AuroraRootView.swift、GestaltX/AuroraFeatureRegistry.swift：Codex 负责路由/数据接线，Muse 负责视觉呈现；同一时段只一方提交，另一方以独立组件文件开发后由 Muse 集成时合并。
-- project.pbxproj、版本号文件：仅 Muse 在集成与发布阶段修改。
+## 共用的文件
+
+`AuroraHomeView.swift`、`AuroraRootView.swift` 和 `AuroraFeatureRegistry.swift` 同时涉及数据与界面。当时由 Codex 处理路由和数据连接，Muse 维护视觉组件，并在集成时合并独立的组件文件。`project.pbxproj` 和版本号由 Muse 在集成与发布阶段统一处理。

@@ -2,7 +2,9 @@
 
 [下载与版本](https://fafa888.uk/downloads/)　·　[常见问题](https://fafa888.uk/help/)　·　[官方社群](https://fafa888.uk/community/)　·　[Telegram 公告](https://t.me/LilaShiftUpdates)
 
-遇到安装或兼容性问题时，可以在 [社群](https://fafa888.uk/community/) 里附上以下信息。**Telegram 频道用于接收公告**，不接收讨论。
+安装出错或遇到兼容性问题，可以在 [社群](https://fafa888.uk/community/) 讨论，也可以通过 [官网邮件入口](https://fafa888.uk/help/#feedback) 联系开发者。邀请链接过期时，邮件入口仍可用。**Telegram 频道只发公告**。
+
+## 反馈时请带上这些信息
 
 - **版本**：紫序版本、构建号、Full 或 Free。自行构建的版本请注明提交号。
 - **设备**：机型、系统版本、安装方式。
@@ -13,7 +15,7 @@
 
 ## Community and updates
 
-LilaShift is maintained by `@steam8871` and based on [huamidev / GestaltX](https://github.com/huami1314/GestaltX). Use the [community page](https://fafa888.uk/community/) for questions, [Telegram](https://t.me/LilaShiftUpdates) for announcements and [GitHub Releases](https://github.com/fafa888uk/LilaShift-3.0/releases) for published builds.
+LilaShift is maintained by `@steam8871` and based on [huamidev / GestaltX](https://github.com/huami1314/GestaltX). Use the [community page](https://fafa888.uk/community/) for questions, the [contact page](https://fafa888.uk/help/#feedback) for email, [Telegram](https://t.me/LilaShiftUpdates) for announcements and [GitHub Releases](https://github.com/fafa888uk/LilaShift-3.0/releases) for published builds.
 
 For bug reports, include the version and build number, package type, device model, OS, installation method, steps to reproduce and expected versus actual results. For a feature request, describe what you want to do and which devices it affects.
 

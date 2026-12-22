@@ -1,10 +1,10 @@
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
-
 # 紫序 LilaShift 5.1.2 · 总览与教程索引
+
+> **历史版本 · 5.1.2**　本文记录的是 5.1.2 的界面和测试结果。新安装请看 [选包与安装](../README_ZH-CN.md) · [在线手册](https://fafa888.uk/guide/) · [下载紫序](https://fafa888.uk/downloads/)。
 
 > 开源 iOS 综合工具箱 · 5.1.2 正式版 · Build 51000003
 > 7 大分类 · 45 个工具页面 · 46 项功能预设 · 共 91 项功能目录（目录数量不等于 91 项都已真机验证）。
-> [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [v5.1.2 发布页](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2) · [Telegram 更新频道](https://t.me/LilaShiftUpdates) · [问题反馈](https://github.com/fafa888uk/LilaShift-3.0/issues)
+> [原始发布页](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2) · [更新公告](https://t.me/LilaShiftUpdates) · [反馈说明](../COMMUNITY.md)
 
 ## 1. 从这里开始
 
@@ -67,7 +67,7 @@
 ## 6. 源码依据与反馈
 
 - 功能目录：`GestaltX/FeatureCatalog.swift`；预设目录：`GestaltX/PresetCatalog.swift`；七大分类：`GestaltX/FeatureCategoryGroup.swift`；能力定义：`GestaltX/Capabilities.swift`（均以仓库实际文件为准）。
-- 反馈：[GitHub Issues](https://github.com/fafa888uk/LilaShift-3.0/issues)，请写明版本、Build、设备型号、系统版本、复现步骤与脱敏日志。
+- 反馈：[官方社群](https://fafa888.uk/community/)，请写明版本、Build、设备型号、系统版本、复现步骤与脱敏日志。
 - 更新公告：[Telegram 官方更新频道](https://t.me/LilaShiftUpdates)。
 
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
+[文档首页](README.md) · [5.1.2 发布记录](RELEASE_5_1_2.md) · [反馈问题](../COMMUNITY.md)

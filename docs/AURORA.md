@@ -51,7 +51,7 @@
 
 ## 4. 首页仪表盘（GestaltX/AuroraHomeView.swift）
 
-品牌区（版本/Build 读 Bundle，不硬编码）、设备概览卡（型号 / 系统版本 / 架构 / 电池 / 存储 / 网络 / 配对状态，全部运行时真实读取，读不到显示「未检测」；配对状态无公开读取路径，恒显示「未检测」而不冒充）、快捷功能（默认 8 项，收藏优先）、智能状态区（网络来自 NWPathMonitor 实时回调；软件更新 / 备份 / 配对无检测结果时显示「未检测」）、最近使用、全局搜索。网络探测在页面离开时取消，不后台常驻。
+品牌区（版本/Build 读 Bundle，不硬编码）、设备概览卡（型号 / 系统版本 / 架构 / 电池 / 存储 / 网络 / 配对状态，全部运行时真实读取，读不到显示「未检测」；配对状态无公开读取路径，始终显示「未检测」）、快捷功能（默认 8 项，收藏优先）、智能状态区（网络来自 NWPathMonitor 实时回调；软件更新 / 备份 / 配对无检测结果时显示「未检测」）、最近使用、全局搜索。网络探测在页面离开时取消，不后台常驻。
 
 ## 5. 性能修复（移植 PR #28 的 ca3372a，并扩展一处）
 
@@ -65,13 +65,13 @@
 
 ## 6. 开源依赖核查
 
-本分支不新增任何第三方依赖。现有依赖（据 THIRD_PARTY_NOTICES.md 与 pbxproj，2026-12-02 复核）：GestaltX（GPL-3.0，上游基线）、worse_query（GPL-3.0-or-later）、ZIPFoundation 0.9.21（MIT，SPM）、SnapshotTesting（MIT，仅测试）、IDevice.xcframework（DVT）、AirCard-iOS（MIT，复用数据）、Camlo / WQGuard 方向的既有页已在 5.x 波次中落地为本仓库代码（CamloStudio、IPAAudit*）。任务书所列其余项目（AppleLens、DeviceKit、Pulse、GoldenNugget-mobile、GestaltX、Erosion-CN、MGKeys 等）的集成状态与许可证以 docs/OPEN_SOURCE_REFERENCES.md 与 THIRD_PARTY_NOTICES.md 为准，本阶段未重复引入、未发现重复依赖。
+本分支不新增任何第三方依赖。现有依赖（据 THIRD_PARTY_NOTICES.md 与 pbxproj，2026-12-02 复核）：GestaltX（GPL-3.0，上游基线）、worse_query（GPL-3.0-or-later）、ZIPFoundation 0.9.21（MIT，SPM）、SnapshotTesting（MIT，仅测试）、IDevice.xcframework（DVT）、AirCard-iOS（MIT，复用数据）、Camlo / WQGuard 方向的既有页已在 5.x 波次中落地为本仓库代码（CamloStudio、IPAAudit*）。其他参考项目（AppleLens、DeviceKit、Pulse、GoldenNugget-mobile、GestaltX、Erosion-CN、MGKeys 等）的集成状态与许可证以 docs/OPEN_SOURCE_REFERENCES.md 与 THIRD_PARTY_NOTICES.md 为准，本阶段未重复引入、未发现重复依赖。
 
 ## 7. 已知限制与未完成事项
 
 - Swift 编译与全部测试只能由 GitHub Actions 验证；本机无 Swift/Xcode 工具链，本文件撰写时 CI 结果未验证（MCP 无 Actions 读取工具）。
 - 真机验证未做：主题即时切换、五 Tab 导航、IPA 页直挂、电池/存储读取均待真机或模拟器确认。
-- 截图（任务书 §22 的 14 张）未产出：需实际运行 App 后采集，本阶段不提供任何效果图冒充截图。
+- 5.4.0 草案中计划的 14 张运行截图当时尚未采集。后续版本的画面见 [真机界面](SCREENSHOTS_ZH-CN.md)，请注意图注中的版本和构建号。
 - Instruments / Time Profiler 实测、冷启动计时、长列表帧率对比未做。
 - README 主页与 CHANGELOG 本阶段不改（避免与在途 PR 冲突），待 Aurora 合并后统一更新。
 - 版本号保持 5.1.2 / 51000003；升 5.4.0 / 54000001 在发布阶段进行。
