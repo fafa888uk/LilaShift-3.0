@@ -472,6 +472,7 @@ struct WallpaperLibraryView: View {
                     ? LilaCopy.localized("搜索作品或创作工具", "Search creations or tools")
                     : LilaCopy.localized("搜索名称、分类或格式", "Search names, categories or formats"))
         .scrollDismissesKeyboard(.interactively)
+        .lilaRefreshRateHint()
         .toolbar { ToolbarItem(placement: .topBarTrailing) { libraryMenu } }
         .refreshable { await model.load() }
         .task { await model.load() }

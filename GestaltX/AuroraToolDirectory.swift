@@ -275,6 +275,7 @@ struct AuroraToolsView: View {
             .lilaContentWidth()
         }
         .scrollDismissesKeyboard(.interactively)
+        .lilaRefreshRateHint()
         .onChange(of: order) { _, updated in
             guard !networkOnly else { return }
             filter = listingCache.listing(order: updated, hidden: hidden).afterReordering(filter)
