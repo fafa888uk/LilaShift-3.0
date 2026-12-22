@@ -19,6 +19,7 @@
 // browsable before any device read, and per-device eligibility
 // lives on the Preset Catalog card, which layers the device report
 // on top. A row never claims a feature is available on this device.
+import Combine
 import SwiftUI
 
 /// An already computed projection lets image tests snapshot the ready view
@@ -43,6 +44,14 @@ extension EnvironmentValues {
 /// request, and the projection task keeps keying off it.
 @MainActor
 final class FeatureCatalogRequestCache: ObservableObject {
+    /// Explicit publisher: same defect class as
+    /// AppSourceFilterCache (build #24 step 7) — no @Published
+    /// properties means no synthesized `objectWillChange`,
+    /// while FeatureCatalogView holds this cache via
+    /// @StateObject. The cache never sends on it; refresh is
+    /// driven by the view's filter state, exactly as designed.
+    nonisolated let objectWillChange = ObservableObjectPublisher()
+
     private struct Inputs: Equatable {
         var query: String
         var category: FeatureCatalogCategory?
