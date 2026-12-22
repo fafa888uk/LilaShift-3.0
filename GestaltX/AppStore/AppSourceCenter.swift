@@ -180,33 +180,30 @@ private final class DeadlineGate<T>: @unchecked Sendable {
 /// sideload tracker's redirect/size guard; a source never
 /// receives any local inventory or signing material.
 actor AppSourceReader {
+    /// One bounded download through the shared BoundedDownloader
+    /// (P0-6): the transport, redirect/size guards, status check
+    /// and temp-file handling live there now. This wrapper keeps
+    /// the source-specific semantics: the catalog budget is
+    /// passed explicitly by `fetchCatalog`, everything else uses
+    /// the size-based budget, and the downloader's typed failures
+    /// map onto the existing AppSourceIssue codes unchanged.
     private func download(_ url: URL, maximum: Int64,
                           requestTimeout: TimeInterval = 25,
                           resourceTimeout: TimeInterval? = nil) async throws -> URL {
         guard AppSourceFormat.isSafeHTTPS(url) else { throw AppSourceIssue.unsafe }
-        let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = requestTimeout
-        config.timeoutIntervalForResource = resourceTimeout ?? (maximum > 10_000_000 ? 600 : 45)
-        config.httpShouldSetCookies = false
-        config.urlCredentialStorage = nil
-        let delegate = SideloadHTTPS(limit: maximum)
-        let session = URLSession(configuration: config, delegate: delegate, delegateQueue: nil)
-        defer { session.invalidateAndCancel() }
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
-        request.setValue(
-            "LilaShift/\(GestaltBrand.version) (\(GestaltBrand.build))",
-            forHTTPHeaderField: "User-Agent")
-        let (temp, response) = try await session.download(for: request)
+        let budget = BoundedDownloadBudget(
+            requestTimeout: requestTimeout,
+            resourceTimeout: resourceTimeout ?? (maximum > 10_000_000 ? 600 : 45))
         do {
-            guard let http = response as? HTTPURLResponse, let final = http.url,
-                  AppSourceFormat.isSafeHTTPS(final) else { throw AppSourceIssue.unsafe }
-            guard http.statusCode == 200 else { throw AppSourceIssue.httpStatus(http.statusCode) }
-            guard let count = try temp.resourceValues(forKeys: [.fileSizeKey]).fileSize,
-                  count > 0, count <= maximum else { throw AppSourceIssue.large }
-            return temp
-        } catch {
-            try? FileManager.default.removeItem(at: temp)
-            throw error
+            return try await BoundedDownloader.shared.download(
+                url, maximum: maximum, budget: budget,
+                validateURL: { AppSourceFormat.isSafeHTTPS($0) })
+        } catch let error as BoundedDownloadError {
+            switch error {
+            case .unsafeURL: throw AppSourceIssue.unsafe
+            case .tooLarge: throw AppSourceIssue.large
+            case .httpStatus(let http): throw AppSourceIssue.httpStatus(http.statusCode)
+            }
         }
     }
 

@@ -157,29 +157,42 @@ enum SamaeIconThemeRepo {
     }
 
     /// Download a theme archive to a temporary file, capped.
+    /// Streams to disk through the shared BoundedDownloader
+    /// (P0-6): the archive used to be read whole into an
+    /// in-memory Data (up to the 64 MB cap) before being written
+    /// out; now the bytes land in the temp file directly and the
+    /// cap is enforced during the transfer. The failure copy is
+    /// unchanged: an over-cap transfer is the size message,
+    /// anything else is the generic download failure.
     static func downloadTheme(from url: URL) async throws -> URL {
         guard url.scheme?.lowercased() == "https" else {
             throw SamaeBeautyError.invalidInput(LilaCopy.localized(
                 "主题下载地址必须是 https。", "Theme download URL must be https."))
         }
-        var request = URLRequest(url: url)
-        request.timeoutInterval = 60
-        let (data, response) = try await URLSession.shared.data(for: request)
-        guard let http = response as? HTTPURLResponse,
-              (200..<300).contains(http.statusCode) else {
+        do {
+            let downloaded = try await BoundedDownloader.shared.download(
+                url, maximum: Int64(maximumThemeBytes),
+                budget: BoundedDownloadBudget(requestTimeout: 60, resourceTimeout: 600),
+                validateURL: { $0.scheme?.lowercased() == "https" })
+            let destination = FileManager.default.temporaryDirectory
+                .appendingPathComponent("samae-theme-\(UUID().uuidString).zip")
+            do {
+                try FileManager.default.moveItem(at: downloaded, to: destination)
+            } catch {
+                try? FileManager.default.removeItem(at: downloaded)
+                throw error
+            }
+            return destination
+        } catch let error as BoundedDownloadError {
+            if case .tooLarge = error {
+                throw SamaeBeautyError.message(LilaCopy.localized(
+                    "主题包超过 64 MB 上限，已拒绝。",
+                    "Theme archive exceeds the 64 MB limit; refused."))
+            }
             throw SamaeBeautyError.message(LilaCopy.localized(
                 "主题下载失败（服务器未返回成功状态）。",
                 "Theme download failed (no success status)."))
         }
-        guard data.count <= maximumThemeBytes else {
-            throw SamaeBeautyError.message(LilaCopy.localized(
-                "主题包超过 64 MB 上限，已拒绝。",
-                "Theme archive exceeds the 64 MB limit; refused."))
-        }
-        let destination = FileManager.default.temporaryDirectory
-            .appendingPathComponent("samae-theme-\(UUID().uuidString).zip")
-        try data.write(to: destination, options: [.atomic])
-        return destination
     }
 
     // MARK: - Archive reading (pure parts unit-tested)
