@@ -2899,5 +2899,8 @@
   "No App Group was found in the final signature.": "هیچ App Groupی در امضای نهایی یافت نشد.",
   "Signed App Groups found in the final signature: %@": "App Groupهای یافت‌شده در امضای نهایی: %@",
   "Verified. This iOS build blocks the legacy mechanism, but live device access was granted, so the restore can proceed.": "تأیید شد. این نسخه iOS سازوکار قدیمی را مسدود می‌کند، اما دسترسی واقعی به دستگاه گرفته شد، پس بازیابی می‌تواند ادامه یابد.",
-  "The write did not match the readback. The previous file was restored.": "نوشتن با بازخوانی مطابقت نداشت. فایل قبلی بازیابی شد."
+  "The write did not match the readback. The previous file was restored.": "نوشتن با بازخوانی مطابقت نداشت. فایل قبلی بازیابی شد.",
+  "This iOS build blocks the direct mechanism, but live access works": "این نسخهٔ iOS سازوکار مستقیم را مسدود می‌کند، اما دسترسی زنده کار می‌کند",
+  "Live device access was verified on this device; the newer access route is in use.": "دسترسی زنده به دستگاه در این دستگاه تأیید شد؛ مسیر دسترسی جدید در حال استفاده است.",
+  "No action is needed while live access keeps working.": "تا زمانی که دسترسی زنده کار می‌کند، هیچ اقدامی لازم نیست."
 }

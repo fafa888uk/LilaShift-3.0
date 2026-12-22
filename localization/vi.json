@@ -2899,5 +2899,8 @@
   "No App Group was found in the final signature.": "Không tìm thấy App Group nào trong chữ ký cuối cùng.",
   "Signed App Groups found in the final signature: %@": "Các App Group tìm thấy trong chữ ký cuối cùng: %@",
   "Verified. This iOS build blocks the legacy mechanism, but live device access was granted, so the restore can proceed.": "Đã xác minh. Bản dựng iOS này chặn cơ chế cũ, nhưng quyền truy cập thiết bị thực tế đã được cấp nên quá trình khôi phục có thể tiếp tục.",
-  "The write did not match the readback. The previous file was restored.": "Nội dung ghi không khớp với nội dung đọc lại. Tệp trước đó đã được khôi phục."
+  "The write did not match the readback. The previous file was restored.": "Nội dung ghi không khớp với nội dung đọc lại. Tệp trước đó đã được khôi phục.",
+  "This iOS build blocks the direct mechanism, but live access works": "Bản dựng iOS này chặn cơ chế trực tiếp, nhưng quyền truy cập thực tế vẫn hoạt động",
+  "Live device access was verified on this device; the newer access route is in use.": "Quyền truy cập thiết bị thực tế đã được xác minh trên thiết bị này; tuyến truy cập mới đang được sử dụng.",
+  "No action is needed while live access keeps working.": "Không cần thao tác gì khi quyền truy cập thực tế vẫn hoạt động."
 }

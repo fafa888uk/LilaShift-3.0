@@ -70593,6 +70593,70 @@
         }
       }
     },
+    "Live device access was verified on this device; the newer access route is in use.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live device access was verified on this device; the newer access route is in use."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在本机验证实际设备访问可用，正在使用新访问通道。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El acceso en vivo al dispositivo se verificó en este dispositivo; se está usando la nueva ruta de acceso."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دسترسی زنده به دستگاه در این دستگاه تأیید شد؛ مسیر دسترسی جدید در حال استفاده است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスで実際のデバイスアクセスが確認されました。新しいアクセス経路を使用しています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기에서 실제 기기 접근이 확인되었습니다. 새로운 접근 경로를 사용 중입니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фактический доступ к устройству подтверждён на этом устройстве; используется новый маршрут доступа."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quyền truy cập thiết bị thực tế đã được xác minh trên thiết bị này; tuyến truy cập mới đang được sử dụng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在本機驗證實際裝置存取可用，正在使用新存取通道。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在本機驗證實際裝置存取可用，正在使用新存取通道。"
+          }
+        }
+      }
+    },
     "Live device reading is unavailable on this installation: the system MobileGestalt cache is outside the app's permitted storage and no authorized live-read service is present. The public device information shown here comes from system APIs. To use document features, import this device's MobileGestalt plist file.": {
       "localizations": {
         "en": {
@@ -82685,6 +82749,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "除非該更改出乎意料，否則無需採取行動——如有意外，請查看更改歷史。"
+          }
+        }
+      }
+    },
+    "No action is needed while live access keeps working.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No action is needed while live access keeps working."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实际访问保持可用期间，无需任何操作。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No es necesario hacer nada mientras el acceso en vivo siga funcionando."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تا زمانی که دسترسی زنده کار می‌کند، هیچ اقدامی لازم نیست."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実際のデバイスアクセスが機能している間は、操作は不要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실제 기기 접근이 계속 작동하는 동안은 아무 조치도 필요 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока фактический доступ к устройству работает, никаких действий не требуется."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không cần thao tác gì khi quyền truy cập thực tế vẫn hoạt động."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "實際存取保持可用期間，無需任何操作。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "實際存取保持可用期間，無需任何操作。"
           }
         }
       }
@@ -152829,6 +152957,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "此歷史記錄使用了目前版本無法讀取的新格式。"
+          }
+        }
+      }
+    },
+    "This iOS build blocks the direct mechanism, but live access works": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This iOS build blocks the direct mechanism, but live access works"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 iOS 构建封堵了直连机制，但实际访问可用"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta versión de iOS bloquea el mecanismo directo, pero el acceso en vivo funciona"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این نسخهٔ iOS سازوکار مستقیم را مسدود می‌کند، اما دسترسی زنده کار می‌کند"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この iOS ビルドは直接の仕組みをブロックしますが、実際のデバイスアクセスは機能しています"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 iOS 빌드는 직접 메커니즘을 차단하지만 실제 기기 접근은 작동합니다"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эта сборка iOS блокирует прямой механизм, но фактический доступ к устройству работает"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản dựng iOS này chặn cơ chế trực tiếp, nhưng quyền truy cập thực tế vẫn hoạt động"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 iOS 構建封堵了直連機制，但實際存取可用"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 iOS 構建封堵了直連機制，但實際存取可用"
           }
         }
       }

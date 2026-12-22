@@ -2899,5 +2899,8 @@
   "No App Group was found in the final signature.": "В итоговой подписи не найдено ни одной App Group.",
   "Signed App Groups found in the final signature: %@": "App Group, найденные в итоговой подписи: %@",
   "Verified. This iOS build blocks the legacy mechanism, but live device access was granted, so the restore can proceed.": "Проверено. Эта сборка iOS блокирует прежний механизм, но реальный доступ к устройству получен, поэтому восстановление можно продолжить.",
-  "The write did not match the readback. The previous file was restored.": "Запись не совпала с повторным чтением. Предыдущий файл восстановлен."
+  "The write did not match the readback. The previous file was restored.": "Запись не совпала с повторным чтением. Предыдущий файл восстановлен.",
+  "This iOS build blocks the direct mechanism, but live access works": "Эта сборка iOS блокирует прямой механизм, но фактический доступ к устройству работает",
+  "Live device access was verified on this device; the newer access route is in use.": "Фактический доступ к устройству подтверждён на этом устройстве; используется новый маршрут доступа.",
+  "No action is needed while live access keeps working.": "Пока фактический доступ к устройству работает, никаких действий не требуется."
 }

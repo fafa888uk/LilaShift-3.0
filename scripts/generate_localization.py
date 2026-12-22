@@ -2902,6 +2902,9 @@ The iOS 27.3 MobileGestalt cache race did not obtain access. Try reading again. 
 No App Group was found in the final signature.	最终签名中没有任何 App Group。
 Signed App Groups found in the final signature: %@	最终签名中读到的 App Group：%@
 Verified. This iOS build blocks the legacy mechanism, but live device access was granted, so the restore can proceed.	已验证。本系统构建封堵了旧机制，但实际设备访问已取得，可以继续恢复。
+This iOS build blocks the direct mechanism, but live access works	此 iOS 构建封堵了直连机制，但实际访问可用
+Live device access was verified on this device; the newer access route is in use.	已在本机验证实际设备访问可用，正在使用新访问通道。
+No action is needed while live access keeps working.	实际访问保持可用期间，无需任何操作。
 The write did not match the readback. The previous file was restored.	写入内容与回读不一致，已恢复写入前的文件。
 '''
 entries = {}
