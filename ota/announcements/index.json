@@ -19,6 +19,24 @@
             "enabled": true
         },
         {
+            "id": "release-5.8.0-58000063-20261223",
+            "type": "release",
+            "severity": "info",
+            "title": {
+                "zh": "正式版更新：5.8.0（Build 58000063）",
+                "en": "Stable update: 5.8.0 (Build 58000063)"
+            },
+            "body": {
+                "zh": "Build 58000063 已推送正式版：含 58000062 全部内容，钱包卡片对回 Facet 开源原版，新增 GestaltX 父授权移植（splork 路线，实验入口）。钱包点卡与父授权未经真机验收，58000060 保留可回滚。",
+                "en": "Build 58000063 is now stable: includes all of 58000062, wallet cards restored to the original Facet implementation, and adds the GestaltX parent-grant port (splork route, experimental entry). Wallet cards and the parent grant are not yet device-verified; 58000060 remains for rollback."
+            },
+            "publishedAt": "2026-12-22T16:16:00Z",
+            "expiresAt": null,
+            "relatedVersion": "5.8.0",
+            "dismissible": true,
+            "enabled": true
+        },
+        {
             "id": "release-5.8.0-58000060-20261222",
             "type": "release",
             "severity": "info",
@@ -34,7 +52,7 @@
             "expiresAt": null,
             "relatedVersion": "5.8.0",
             "dismissible": true,
-            "enabled": true
+            "enabled": false
         },
         {
             "id": "release-5.8.0-58000059-20261222",
