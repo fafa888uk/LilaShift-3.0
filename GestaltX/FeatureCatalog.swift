@@ -163,10 +163,6 @@ struct FeatureCatalogItem: Equatable, Sendable, Identifiable {
     let destination: DashboardV3Destination
     let symbol: String
     let categorySortRank: Double
-    /// Bundled tutorial id (`FeatureTutorials.json` key) shown by
-    /// the "?" button beside the catalog row. Required, like
-    /// `LilaFeature.tutorialID`: no tutorial, no listing.
-    let tutorialID: String
 
     /// Shared by directory summaries, detail cards and the preference pages.
     /// Tab placement does not determine whether a tool writes to the device.
@@ -371,8 +367,7 @@ enum FeatureCatalog {
             riskLevel: entry.riskLevel,
             destination: destination(for: entry),
             symbol: category(for: entry).symbol,
-            categorySortRank: rank,
-            tutorialID: entry.featureID)
+            categorySortRank: rank)
     }
 
     /// The fifty page items. Each reuses the localized title and
@@ -498,7 +493,7 @@ enum FeatureCatalog {
              subtitle: "Clear and lock other apps' splash-ad cache folders so ad SDKs cannot rebuild them; restore anytime. Needs the container access channel (through iOS 27.3 beta 1); locally cached ads only.",
              destination: .officialTools, symbol: "lock.shield"),
         // Guided eSIM wizard (58000061): the settled A3718
-        // tutorial as a step-by-step flow with a device
+        // flow as a step-by-step flow with a device
         // self-check and capability label up front. Filed under
         // the eSIM category so it sits with the other eSIM
         // entries on Home.
@@ -825,8 +820,7 @@ enum FeatureCatalog {
             } ?? text(subtitle),
             riskLevel: nil,
             destination: destination, symbol: symbol,
-            categorySortRank: category.pageSortRank,
-            tutorialID: id)
+            categorySortRank: category.pageSortRank)
     }
 
     // MARK: Search and filter

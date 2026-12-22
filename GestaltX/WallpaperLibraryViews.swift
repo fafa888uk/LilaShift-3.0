@@ -554,8 +554,6 @@ struct WallpaperLibraryView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         .padding(.horizontal, LilaSpacing.medium)
-                        // Corner reserved for the tutorial "?"
-                        // overlaid inside the tile.
                         .padding(.trailing, 40)
                         .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget, alignment: .leading)
                         .padding(.vertical, LilaSpacing.small)

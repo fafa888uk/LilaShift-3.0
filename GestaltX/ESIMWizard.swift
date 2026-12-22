@@ -3,8 +3,8 @@
 //  ESIMWizard.swift
 //  国行 iPhone 18 Pro Max (A3718) eSIM 写卡分步向导 (58000061).
 //
-//  The settled tutorial (FeatureTutorials `dash.esimRegion`)
-//  rewritten as a guided flow for first-time users: a device
+//  The settled eSIM flow rewritten as a guided flow for
+//  first-time users: a device
 //  self-check first, then six steps, one page each, in plain
 //  language. Key steps need an explicit "done" check before the
 //  next step unlocks. Steps that change system values go through

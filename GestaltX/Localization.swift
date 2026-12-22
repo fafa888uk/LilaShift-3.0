@@ -125,6 +125,7 @@ enum GestaltBrand {
         ?? "紫序 Aurora"
     static var productTitle: String { LilaCopy.localized("紫序 LilaShift", "LilaShift") }
     static let help = URL(string: "https://fafa888.uk/help/")!
+    static let tutorial = URL(string: "https://fafa888.uk/tutorial/")!
     static let englishName = "LilaShift"
     static let markAsset = "AppMark"
     static let developer = "@steam8871"

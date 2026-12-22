@@ -66,9 +66,8 @@ struct CacheCleanSections: View {
 
     var body: some View {
         Group {
-            // Status only: the tier explainer that used to sit
-            // here moved to the tutorial (58000062). The section
-            // renders solely when there is a capability limit to
+            // Status only. The section renders solely when
+            // there is a capability limit to
             // report, so a fully capable device shows no empty
             // header block.
             if capability.isExperimental {
