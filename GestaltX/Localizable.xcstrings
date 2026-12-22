@@ -46401,6 +46401,70 @@
         }
       }
     },
+    "Download the LilaShift token helper (unsigned)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download the LilaShift token helper (unsigned)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载紫序令牌助手（未签名）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargar el asistente de tokens de LilaShift (sin firmar)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دانلود دستیار توکن LilaShift (بدون امضا)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift トークンヘルパーをダウンロード（未署名）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift 토큰 헬퍼 다운로드 (미서명)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скачать помощник токенов LilaShift (без подписи)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tải xuống trình trợ giúp token LilaShift (chưa ký)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載紫序令牌助手（未簽名）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載紫序令牌助手（未簽名）"
+          }
+        }
+      }
+    },
     "Draft loaded.": {
       "localizations": {
         "en": {
@@ -121405,6 +121469,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "請為 LilaShift 和分享延伸功能簽入相同的 App Group 後重試。"
+          }
+        }
+      }
+    },
+    "Sign it with your own certificate before installing: change the bundle ID to the one bound to your certificate, which must carry the Siri entitlement — a free Apple ID will not work. Then open the helper, generate the tokens, copy them, and paste them here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign it with your own certificate before installing: change the bundle ID to the one bound to your certificate, which must carry the Siri entitlement — a free Apple ID will not work. Then open the helper, generate the tokens, copy them, and paste them here."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装前先用你自己的证书签名：把包名改成证书绑定的包名，证书须带 Siri 权限，免费 Apple ID 不行。然后打开助手生成令牌，复制后粘贴到这里。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fírmalo con tu propio certificado antes de instalarlo: cambia el ID del paquete por el vinculado a tu certificado, que debe incluir el entitlement de Siri; un Apple ID gratuito no funcionará. Después abre el asistente, genera los tokens, cópialos y pégalos aquí."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قبل از نصب، آن را با گواهی خودتان امضا کنید: شناسه باندل را به شناسه متصل به گواهی خود تغییر دهید؛ گواهی باید دارای مجوز Siri باشد و Apple ID رایگان کار نمی‌کند. سپس دستیار را باز کنید، توکن‌ها را بسازید، کپی کنید و اینجا بچسبانید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インストール前に自分の証明書で署名してください：バンドルIDを証明書に紐づくものに変更し、証明書にはSiriエンタイトルメントが必要です。無料のApple IDでは使えません。その後ヘルパーを開いてトークンを生成し、コピーしてここに貼り付けてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설치 전에 본인 인증서로 서명하세요: 번들 ID를 인증서에 연결된 것으로 변경해야 하며, 인증서에는 Siri 권한이 필요합니다. 무료 Apple ID로는 사용할 수 없습니다. 그런 다음 헬퍼를 열어 토큰을 생성하고 복사하여 여기에 붙여넣으세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перед установкой подпишите его своим сертификатом: измените идентификатор пакета на тот, что привязан к вашему сертификату, в котором должно быть право Siri, — бесплатный Apple ID не подойдёт. Затем откройте помощник, создайте токены, скопируйте их и вставьте сюда."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ký bằng chứng chỉ của riêng bạn trước khi cài đặt: đổi mã gói thành mã gắn với chứng chỉ của bạn, chứng chỉ phải có quyền Siri — Apple ID miễn phí sẽ không dùng được. Sau đó mở trình trợ giúp, tạo token, sao chép và dán vào đây."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安裝前先用你自己的證書簽名：把套件名稱改成證書綁定的名稱，證書須帶 Siri 權限，免費 Apple ID 不行。然後打開助手生成令牌，複製後貼到這裡。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安裝前先用你自己的憑證簽名：把套件名稱改成憑證綁定的名稱，憑證須帶 Siri 權限，免費 Apple ID 不行。然後打開助手產生令牌，複製後貼到這裡。"
           }
         }
       }

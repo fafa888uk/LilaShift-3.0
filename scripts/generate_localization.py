@@ -2818,6 +2818,8 @@ Set the virtual location to a favorite place or typed coordinates through the DV
 Stop the running virtual location and let iOS return to the real location.	停止正在运行的虚拟定位，系统恢复真实定位。
 Re-sign every recorded sideloaded app and this LilaShift package with the saved signing material. Apps with paused renewal are skipped and reported.	用已保存的签名资料重签全部已记录的侧载应用和紫序自身。续签已暂停的应用会跳过并在结果里说明。
 Report when this LilaShift package and every recorded sideloaded app expire, soonest first.	返回紫序自身和全部已记录侧载应用的到期时间，最早到期排最前。
+Download the LilaShift token helper (unsigned)	下载紫序令牌助手（未签名）
+Sign it with your own certificate before installing: change the bundle ID to the one bound to your certificate, which must carry the Siri entitlement — a free Apple ID will not work. Then open the helper, generate the tokens, copy them, and paste them here.	安装前先用你自己的证书签名：把包名改成证书绑定的包名，证书须带 Siri 权限，免费 Apple ID 不行。然后打开助手生成令牌，复制后粘贴到这里。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

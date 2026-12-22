@@ -318,6 +318,20 @@ struct FacetTokenImportView: View {
                     Text(L("If this build is signed with a certificate bound to another bundle id, install the blobswap helper, tap Active there to generate tokens, copy them, and paste them here. The tokens are saved on this device and reused on launch."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                    // Direct download of the unsigned LilaShift token
+                    // helper from the official site. The helper's source
+                    // repository is private now, so its old GitHub
+                    // Releases download URL is dead; the IPA is hosted
+                    // on fafa888.uk instead (same link as the tutorial
+                    // at fafa888.uk/tutorial/#token).
+                    Link(destination: URL(string: "https://fafa888.uk/assets/token-helper/LilaShiftTokenHelper-1.0.3-unsigned.ipa")!) {
+                        Label(
+                            L("Download the LilaShift token helper (unsigned)"),
+                            systemImage: "arrow.down.circle")
+                    }
+                    Text(L("Sign it with your own certificate before installing: change the bundle ID to the one bound to your certificate, which must carry the Siri entitlement — a free Apple ID will not work. Then open the helper, generate the tokens, copy them, and paste them here."))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
                 Section {
                     TextEditor(text: $tokenText)
