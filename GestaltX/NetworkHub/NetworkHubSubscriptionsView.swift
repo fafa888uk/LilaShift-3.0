@@ -212,7 +212,7 @@ private struct NetworkHubSubscriptionEditor: View {
                 TextField(hubText("订阅名称", "Subscription name"), text: $name).privacySensitive()
                 Toggle(hubText("启用订阅", "Enable subscription"), isOn: $enabled)
                 Section(hubText("HTTPS 来源", "HTTPS source")) {
-                    SecureField("https://", text: $source)
+                    TextField("https://", text: $source)
                         .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                     TextField("User-Agent", text: $userAgent).textInputAutocapitalization(.never)
                         .autocorrectionDisabled().privacySensitive()
