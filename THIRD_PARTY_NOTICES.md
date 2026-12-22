@@ -92,8 +92,31 @@ here; it is listed as a design reference from the same author.
 Author: Kianuni — https://github.com/Kianuni/Erosion-CN
 License: GNU GPL v3; full text: Erosion-GPL-3.0.txt (standard GPL v3 text,
 identical to LICENSE). Erosion-CN is a Simplified-Chinese fork of Erosion.
-No Erosion-CN code is copied verbatim. Its ideas were reimplemented for
-GestaltX, and three data tables were transcribed value-for-value:
+Except for the splash-ad lock port noted below, no Erosion-CN code is
+copied verbatim. Its ideas were reimplemented for GestaltX, and three
+data tables were transcribed value-for-value:
+- Design reference, reimplemented (LilaShift 5.8.0, build 58000062):
+  the media/health feature-slot method — the optional-feature slot
+  key set and its scan inclusion rules
+  (GestaltX/MobileGestaltCacheLayout.swift,
+  GestaltX/DeviceCacheOptions.swift, from Erosion-CN's
+  MGCacheLayout.swift `optionalFeatureSlotKeys` /
+  `mediaHealthSlotKeys`); the single-boolean slot validation
+  (validity byte, value byte, zero padding —
+  MobileGestaltCacheLayout.validateSingleBooleanSlot, from
+  `validateSingleBooleanSlot`); the factory-baseline structure —
+  first-record archive keyed by CacheUUID, recorded once and never
+  overwritten, behind one originalSlotValue oracle — and the
+  three-condition native test (slot resolves ∧ current bytes valid
+  ∧ baseline on) with close-writes-baseline switch semantics
+  (GestaltX/SlotBaseline.swift, GestaltX/GestaltManager.swift
+  `stageFeatureSlot`, GestaltX/ContentView.swift media/health
+  rows, from MGCacheDataCoordinator's `originalSlotValue`,
+  GestaltStore's `isFeatureSlotNativeEnabled` and
+  `mgFeatureSlotBinding`). The baseline archive itself is
+  LilaShift's own storage, not Erosion-CN's vault system, and the
+  #178/#266 anti-pollution baselines stay LilaShift's stricter
+  DeviceAIEligibility table rather than the upstream prefix rules.
 - Design reference, reimplemented: the Apple Intelligence readiness
   checkup idea (GestaltX/AIReadinessCheckup.swift, adapted from
   Erosion-CN's AppleIntelligenceCheckupCard); the in-place device-plist
@@ -136,6 +159,20 @@ GestaltX, and three data tables were transcribed value-for-value:
   inferred from a name). The shared container-access and snapshot helpers
   (GestaltX/ContainerAccess.swift, GestaltX/SQLiteSnapshotHelper.swift)
   follow Erosion-CN's WorseQuery.grantAccess and SQLiteSnapshotHelper.
+- Ported code (LilaShift 5.8.0, build 58000061): the splash-ad cache
+  lock engine and page (GestaltX/AdLockEngine.swift,
+  GestaltX/AdLockView.swift), ported from Erosion-CN v1.0.11's
+  AdCacheBlockerView — the directory sentinel lock (purge, 0-byte
+  0444 `.erosion_adlock` placeholder, directory 0555), the
+  config-file lock (legal empty JSON/Plist payload, 0444), the
+  restore path with read-back verification, and the
+  never-touch safety list. Upstream's `wq` grant calls were adapted
+  to LilaShift's own GXCustomizationAccess lease; the user
+  interface was rewritten in LilaShift's style. The dedicated
+  per-app path table in GestaltX/W6FileBrowser.swift
+  (W6SplashAdPathTable) was upgraded to Erosion-CN v1.0.11's
+  23 apps / 66 paths, each entry keeping its upstream source
+  attribution and pending-verification status.
 - Design reference, reimplemented (LilaShift 3.0 LOW port): the
   lock-screen asset tag (GestaltX/AssetTag.swift, from Erosion-CN's
   `ConfigView`); the Phone dialer keypad skin (GestaltX/DialerSkin.swift,
@@ -167,6 +204,18 @@ Reference for .tendies descriptor layouts and PosterBoard targets
 No Erosion code is copied. GestaltX adds its own native interface,
 bounded archive validation, runtime container identity checks, isolated
 wallpaper ownership records, verified writes and original-file recovery.
+
+6b. WQ Files (design reference, GPL-3.0)
+Author: kolbicz — https://github.com/kolbicz/WQFiles
+License: GNU GPL v3; full text: LICENSE (standard GPL v3 text).
+Design reference for the cache cleaner: per-app measurement and
+cleaning of `Library/Caches` + `tmp` over the container access
+channels, a freed-space report, and crash-log clearing
+(GestaltX/CacheCleanEngine.swift, GestaltX/CacheCleanView.swift).
+No WQ Files code is copied; the engine is LilaShift's own
+implementation over its existing container lease, with a tiered
+safety policy (safe / cautious / never-touch) and read-back
+verification that upstream does not have.
 
 7. Gester (design reference, MIT)
 Author: sasobhabha; copyright (c) 2026 KAMUI contributors
@@ -611,15 +660,7 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   `GestaltX/Splork/GXHotd0gAccess.{h,m}` imported from GestaltX 1.2.0
   by huami1314, GPL-3.0-only, https://github.com/huami1314/GestaltX
   (build 12222100, imported 2026-12-22 under the user's explicit
-  approval to process that source). GXMGTokenAccess was updated to
-  GestaltX 1.2.4 (build 12230121) on 2026-12-23 under the same
-  approval: the iOS 27.3.1 race resyncs the container path when
-  containermanagerd switches the App Group UUID, the swap backup
-  and restore are deterministic and crash-safe, the failed race no
-  longer falls back to the legacy route on iOS 27.3+, and groups
-  holding LiveContainer host/store data are refused
-  (GXMGTokenErrorProtectedGroup). GXHotd0gAccess is unchanged
-  upstream between 1.2.0 and 1.2.4. GXMGTokenAccess issues a
+  approval to process that source). GXMGTokenAccess issues a
   containermanagerd type3 sandbox token for the MobileGestalt cache
   directory using only an ordinary signed App Group: legacy
   Library/Caches symlink query (class 7 / part 3, flags 0x8100000000)
@@ -635,15 +676,9 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   noted in the file headers: GXHotd0gAccess.m drops the unused
   `GXProbeShim.h` import, and GXMGTokenAccess.m's imports of
   `GXCacheDirectory.h` / `GXEntitlementsReader.h` resolve to
-  LilaShift's already-vendored copies (GXCacheDirectory updated to
-  GestaltX 1.2.4, still byte-identical to upstream's; the reader
-  provides the same usableAppGroups contract and gained GestaltX
-  1.2.4's LiveContainer detection methods verbatim, while keeping
-  LilaShift's own candidate ordering). GestaltX 1.2.4's
-  protected-group guards are also carried into LilaShift's
-  worse_query (inside worse_query_impl, at the point upstream
-  places its own check) and into GXCustomizationAccess's
-  acquirePath: lease loop. The route additionally needs
+  LilaShift's already-vendored copies (GXCacheDirectory byte-identical
+  to GestaltX 1.2.0's; the reader provides the same usableAppGroups
+  contract). The route additionally needs
   `com.apple.developer.siri` in the signing profile or the
   VoiceShortcuts mach-lookup exception (declared in the app
   entitlements) for the hotd0g connection on iOS 27.3+.
@@ -895,3 +930,11 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   CarPlayWallpaperView.swift are LilaShift's own independent
   implementation over the existing hotd0g channel; no upstream
   code or image assets are copied.
+- **siri-llm** (research reference, MIT) — by SirilLM.
+  Source: https://github.com/SirilLM/siri-llm (checked
+  2026-12-22). LilaShift bundles no siri-llm code: the Siri LLM
+  page only generates import links to the upstream proxy module
+  and rewrite files hosted in that repository, and stores the
+  user's own relay key in the Keychain. Interception runs in the
+  user's proxy app. (This entry consolidates the attribution
+  that used to sit on the Siri LLM page itself; 58000062.)
