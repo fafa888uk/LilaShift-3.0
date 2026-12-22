@@ -192,7 +192,15 @@ struct AppSourceView: View {
         let catalog = center.catalogs[subscription.id]
         Section {
             if center.loadingSources.contains(subscription.id), catalog == nil {
-                HStack { ProgressView(); Text(LilaCopy.localized("正在读取源…", "Loading source…")) }
+                HStack {
+                    ProgressView()
+                    Text(LilaCopy.localized("正在读取源…", "Loading source…"))
+                    Spacer()
+                    Button(LilaCopy.localized("取消", "Cancel")) {
+                        center.cancelRefresh(subscription)
+                    }
+                    .accessibilityIdentifier("appSource.cancelRefresh.\(subscription.id)")
+                }
             } else if let error = center.sourceErrors[subscription.id], catalog == nil {
                 Text(error).font(.footnote).foregroundStyle(.red)
                 Button(LilaCopy.localized("重试", "Retry")) {
@@ -237,7 +245,14 @@ struct AppSourceView: View {
                 Text(subscription.displayName)
                 Spacer()
                 if center.loadingSources.contains(subscription.id) {
-                    ProgressView()
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Button(LilaCopy.localized("取消", "Cancel")) {
+                            center.cancelRefresh(subscription)
+                        }
+                        .font(.caption)
+                        .accessibilityIdentifier("appSource.cancelRefreshHeader.\(subscription.id)")
+                    }
                 } else {
                     Button(LilaCopy.localized("刷新", "Refresh")) {
                         Task { await center.refreshSource(subscription) }

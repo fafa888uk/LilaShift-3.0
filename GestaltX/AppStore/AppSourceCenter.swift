@@ -7,10 +7,14 @@
 import Combine
 import Foundation
 
-enum AppSourceIssue: String, LocalizedError {
+enum AppSourceIssue: LocalizedError {
     case invalidURL, duplicate, unsafe, large, mismatch, encrypted
     case noDownload, busy, network, invalidSource, renameNeeded
     case parseTimeout
+    /// The server answered with a non-200 status; the code is
+    /// part of the message (a 403 from a source-side WAF must be
+    /// distinguishable from a 404 or a 500).
+    case httpStatus(Int)
     var errorDescription: String? {
         switch self {
         case .invalidURL:
@@ -44,6 +48,9 @@ enum AppSourceIssue: String, LocalizedError {
         case .parseTimeout:
             return LilaCopy.localized("源文件解析超时：源内容过大或格式异常，已停止读取，请稍后重试或联系源作者。",
                                       "Timed out parsing the source: it is too large or malformed. Reading stopped; retry later or contact the source author.")
+        case .httpStatus(let status):
+            return LilaCopy.localized("源服务器返回 HTTP \(status)，没有给出源文件（可能是源方限流、拦截或临时故障），请稍后重试或联系源作者。",
+                                      "The source server answered HTTP \(status) instead of the source file (possibly rate limiting, blocking, or a temporary fault). Retry later or contact the source author.")
         case .renameNeeded:
             return LilaCopy.localized("当前证书不能按原包名签名，需要确认改包名后才能安装。",
                                       "The saved certificate cannot sign the original bundle ID; confirm a rename to install.")
@@ -55,13 +62,116 @@ enum AppSourceIssue: String, LocalizedError {
         case let issue as AppSourceIssue: return issue.errorDescription ?? ""
         case is CancellationError:
             return LilaCopy.localized("已取消。", "Cancelled.")
-        case is URLError:
-            return AppSourceIssue.network.errorDescription ?? ""
+        case let urlError as URLError:
+            return describe(urlError)
         case is DecodingError:
             return AppSourceIssue.invalidSource.errorDescription ?? ""
         default:
             return LilaCopy.localized("操作失败：\(error.localizedDescription)",
                                       "Failed: \(error.localizedDescription)")
+        }
+    }
+
+    /// A transport failure must name its stage and carry the
+    /// underlying URLError code. The old mapping collapsed every
+    /// URLError into one generic "network request failed" line,
+    /// which made a slow-source stall (URLError -1001), a DNS
+    /// failure (-1003) and a TLS failure (-1200) indistinguishable
+    /// on device — the 91Sign report (server verified fine from a
+    /// datacenter, device on healthy 5G) was undebuggable because
+    /// the code was thrown away here.
+    static func describe(_ error: URLError) -> String {
+        if error.code == .cancelled {
+            return LilaCopy.localized("已取消。", "Cancelled.")
+        }
+        let stage: String
+        switch error.code {
+        case .timedOut:
+            stage = LilaCopy.localized("请求超时（服务器响应过慢或中途停顿）",
+                                       "request timed out (server too slow or stalled mid-transfer)")
+        case .cannotFindHost, .dnsLookupFailed:
+            stage = LilaCopy.localized("域名解析失败", "DNS lookup failed")
+        case .cannotConnectToHost:
+            stage = LilaCopy.localized("无法连接服务器", "could not connect to the server")
+        case .networkConnectionLost:
+            stage = LilaCopy.localized("连接中途断开", "the connection dropped mid-transfer")
+        case .notConnectedToInternet:
+            stage = LilaCopy.localized("设备当前无网络连接", "the device has no internet connection")
+        case .secureConnectionFailed, .serverCertificateUntrusted,
+             .serverCertificateHasBadDate, .serverCertificateHasUnknownRoot,
+             .serverCertificateNotYetValid, .clientCertificateRejected,
+             .clientCertificateRequired:
+            stage = LilaCopy.localized("TLS 安全连接失败", "TLS secure connection failed")
+        default:
+            stage = LilaCopy.localized("网络请求失败", "network request failed")
+        }
+        return LilaCopy.localized(
+            "读取源失败：\(stage)，错误码 URLError \(error.code.rawValue)。请检查连接后重试；若持续失败，把错误码发给源作者定位。",
+            "Loading the source failed: \(stage), URLError \(error.code.rawValue). Check the connection and retry; if it persists, send the error code to the source author.")
+    }
+}
+
+/// Resume-once bridge for `AppSourceReader.runWithDeadline`:
+/// the work task, the deadline and caller cancellation can race
+/// in any order (including finishing before the continuation is
+/// installed); exactly one outcome is delivered, later ones are
+/// dropped.
+private final class DeadlineGate<T>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<T, Error>?
+    private var workTask: Task<Void, Never>?
+    private var pending: Result<T, Error>?
+    private var expiredError: Error?
+    private var settled = false
+
+    func install(_ continuation: CheckedContinuation<T, Error>, workTask: Task<Void, Never>) {
+        lock.lock()
+        self.workTask = workTask
+        if let pending {
+            self.pending = nil
+            lock.unlock()
+            continuation.resume(with: pending)
+            return
+        }
+        if let expiredError {
+            self.expiredError = nil
+            lock.unlock()
+            continuation.resume(throwing: expiredError)
+            return
+        }
+        self.continuation = continuation
+        lock.unlock()
+    }
+
+    func complete(with result: Result<T, Error>) {
+        lock.lock()
+        if settled { lock.unlock(); return }
+        if let continuation {
+            self.continuation = nil
+            settled = true
+            lock.unlock()
+            continuation.resume(with: result)
+            return
+        }
+        pending = result
+        lock.unlock()
+    }
+
+    func expire(with error: Error) {
+        lock.lock()
+        if settled { lock.unlock(); return }
+        settled = true
+        let continuation = self.continuation
+        self.continuation = nil
+        let task = workTask
+        let ready = pending
+        pending = nil
+        if continuation == nil, ready == nil { expiredError = error }
+        lock.unlock()
+        task?.cancel()
+        if let continuation {
+            if let ready { continuation.resume(with: ready) }
+            else { continuation.resume(throwing: error) }
         }
     }
 }
@@ -70,11 +180,13 @@ enum AppSourceIssue: String, LocalizedError {
 /// sideload tracker's redirect/size guard; a source never
 /// receives any local inventory or signing material.
 actor AppSourceReader {
-    private func download(_ url: URL, maximum: Int64) async throws -> URL {
+    private func download(_ url: URL, maximum: Int64,
+                          requestTimeout: TimeInterval = 25,
+                          resourceTimeout: TimeInterval? = nil) async throws -> URL {
         guard AppSourceFormat.isSafeHTTPS(url) else { throw AppSourceIssue.unsafe }
         let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 25
-        config.timeoutIntervalForResource = maximum > 10_000_000 ? 600 : 45
+        config.timeoutIntervalForRequest = requestTimeout
+        config.timeoutIntervalForResource = resourceTimeout ?? (maximum > 10_000_000 ? 600 : 45)
         config.httpShouldSetCookies = false
         config.urlCredentialStorage = nil
         let delegate = SideloadHTTPS(limit: maximum)
@@ -88,7 +200,7 @@ actor AppSourceReader {
         do {
             guard let http = response as? HTTPURLResponse, let final = http.url,
                   AppSourceFormat.isSafeHTTPS(final) else { throw AppSourceIssue.unsafe }
-            guard http.statusCode == 200 else { throw AppSourceIssue.network }
+            guard http.statusCode == 200 else { throw AppSourceIssue.httpStatus(http.statusCode) }
             guard let count = try temp.resourceValues(forKeys: [.fileSizeKey]).fileSize,
                   count > 0, count <= maximum else { throw AppSourceIssue.large }
             return temp
@@ -105,22 +217,65 @@ actor AppSourceReader {
     /// concrete failure message in the source row instead of an
     /// endless spinner.
     static let parseDeadlineSeconds: UInt64 = 20
+    /// Catalog downloads get their own, much shorter budget than
+    /// IPA downloads. The old configuration reused the IPA branch
+    /// (resource timeout 600 s for anything over 10 MB), so a
+    /// source server that dripped bytes could hold the sources
+    /// screen on "Loading source…" for up to ten minutes. Measured
+    /// against the 91Sign origin (TTFB 2–7 s, ~200 KB/s, full
+    /// 2.1 MB body ≈ 12 s from a datacenter, HTTP 200 for every
+    /// User-Agent including this app's), 60 s total / 30 s stall is
+    /// generous on 5G while still failing fast enough to surface
+    /// an error with a retry.
+    static let catalogRequestTimeout: TimeInterval = 30
+    static let catalogResourceTimeout: TimeInterval = 60
 
     func fetchCatalog(_ url: URL) async throws -> AppSourceCatalog {
-        let file = try await download(url, maximum: 32 << 20)
+        let file = try await download(url, maximum: 32 << 20,
+                                      requestTimeout: Self.catalogRequestTimeout,
+                                      resourceTimeout: Self.catalogResourceTimeout)
         defer { try? FileManager.default.removeItem(at: file) }
         let data = try Data(contentsOf: file)
-        return try await withThrowingTaskGroup(of: AppSourceCatalog.self) { group in
-            group.addTask(priority: .userInitiated) {
-                try AppSourceFormat.parse(data)
+        return try await Self.parseWithDeadline(data: data)
+    }
+
+    /// Races the synchronous parser against the deadline. The old
+    /// task-group race could not actually preempt a CPU-bound
+    /// parse: a task group may not exit its scope until every
+    /// child finishes, and a synchronous parser never observes
+    /// cancellation, so the "20 second deadline" only took effect
+    /// after the parse completed on its own. This race resumes
+    /// the caller at the deadline regardless; the abandoned parse
+    /// task is cancelled and its eventual result discarded (it
+    /// only walks in-memory bytes, so finishing in the background
+    /// is harmless) and the sources screen always unsticks.
+    private static func parseWithDeadline(data: Data) async throws -> AppSourceCatalog {
+        try await runWithDeadline(seconds: parseDeadlineSeconds, timeoutIssue: .parseTimeout) {
+            try AppSourceFormat.parse(data)
+        }
+    }
+
+    /// Runs `work` on a detached task and resumes with its result,
+    /// or throws `timeoutIssue` once `seconds` elapse — whichever
+    /// comes first. Caller cancellation also resumes immediately
+    /// with CancellationError. Exactly one outcome is delivered.
+    static func runWithDeadline<T: Sendable>(seconds: UInt64,
+                                             timeoutIssue: AppSourceIssue,
+                                             _ work: @escaping @Sendable () throws -> T) async throws -> T {
+        let gate = DeadlineGate<T>()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<T, Error>) in
+                let workTask = Task.detached(priority: .userInitiated) {
+                    gate.complete(with: Result { try work() })
+                }
+                gate.install(continuation, workTask: workTask)
+                Task.detached {
+                    try? await Task.sleep(nanoseconds: seconds * 1_000_000_000)
+                    gate.expire(with: timeoutIssue)
+                }
             }
-            group.addTask {
-                try await Task.sleep(nanoseconds: Self.parseDeadlineSeconds * 1_000_000_000)
-                throw AppSourceIssue.parseTimeout
-            }
-            let catalog = try await group.next()!
-            group.cancelAll()
-            return catalog
+        } onCancel: {
+            gate.expire(with: CancellationError())
         }
     }
 
@@ -171,6 +326,9 @@ final class AppSourceCenter: ObservableObject {
     @Published private(set) var catalogs: [String: AppSourceCatalog] = [:]
     @Published private(set) var sourceErrors: [String: String] = [:]
     @Published private(set) var loadingSources: Set<String> = []
+    /// In-flight catalog fetch per source, so the row can offer
+    /// a cancel action while it is loading.
+    private var refreshTasks: [String: Task<AppSourceCatalog, Error>] = [:]
     @Published private(set) var links: [String: AppSourceInstalledLink] = [:]
     /// Bundle ID (source-side) of the app currently downloading /
     /// signing / installing, for per-row progress.
@@ -270,9 +428,19 @@ final class AppSourceCenter: ObservableObject {
     func refreshSource(_ subscription: AppSourceSubscription) async {
         guard !loadingSources.contains(subscription.id) else { return }
         loadingSources.insert(subscription.id)
-        defer { loadingSources.remove(subscription.id) }
+        // The fetch runs in a registered task so the loading row
+        // can cancel it; the loading flag is cleared on EVERY exit
+        // path (success, failure, timeout, cancel) by the defer.
+        let reader = self.reader
+        let url = subscription.url
+        let task = Task { try await reader.fetchCatalog(url) }
+        refreshTasks[subscription.id] = task
+        defer {
+            loadingSources.remove(subscription.id)
+            refreshTasks[subscription.id] = nil
+        }
         do {
-            let catalog = try await reader.fetchCatalog(subscription.url)
+            let catalog = try await task.value
             guard subscriptions.contains(where: { $0.id == subscription.id }) else { return }
             catalogs[subscription.id] = catalog
             sourceErrors[subscription.id] = nil
@@ -286,6 +454,14 @@ final class AppSourceCenter: ObservableObject {
             guard subscriptions.contains(where: { $0.id == subscription.id }) else { return }
             sourceErrors[subscription.id] = AppSourceIssue.message(for: error)
         }
+    }
+
+    /// User-facing cancel for an in-flight source read. The
+    /// download is cancelled through the task; the parse race
+    /// resumes immediately on cancellation; the row then shows
+    /// "Cancelled." with the usual retry button.
+    func cancelRefresh(_ subscription: AppSourceSubscription) {
+        refreshTasks[subscription.id]?.cancel()
     }
 
     func refreshAllSources() async {
