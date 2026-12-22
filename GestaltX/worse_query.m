@@ -38,6 +38,7 @@
 #include <stdarg.h>
 #include "worse_query.h"
 #import "GXCacheDirectory.h"
+#import "Splork/GXMGTokenAccess.h"
 
 typedef void *(*container_query_create_fn)(void);
 typedef void (*container_query_set_class_fn)(void *, uint64_t);
@@ -93,6 +94,14 @@ static int64_t worse_query_impl(NSString *target, NSString *group, bool alt_flag
     // An App Group identifier you control is required for this
     NSFileManager *files = [NSFileManager defaultManager];
     NSURL *groupRoot = [files containerURLForSecurityApplicationGroupIdentifier: group];
+    // GestaltX modification (1.2.4): never run the Caches swap against
+    // a protected App Group (LiveContainer host/store data) \u2014 the
+    // check lives here, not only at call sites, exactly as upstream
+    // placed it in its own worse_query variant.
+    if (groupRoot && [GXMGTokenAccess isProtectedAppGroup:group containerPath:groupRoot.path]) {
+        wq_log(@"Refusing protected App Group %@", group);
+        return -1;
+    }
     if (!groupRoot) { wq_log(@"App Group unavailable, return=-1"); return -1; }
     wq_log(@"App Group resolved"); // App Group doesn't exist or we can't access it
     NSString *caches = [[groupRoot URLByAppendingPathComponent: @"Library/Caches"] path];

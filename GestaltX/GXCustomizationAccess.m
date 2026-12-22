@@ -5,6 +5,7 @@
 // https://github.com/jailbreakdotparty/Erosion).
 #import "GXCustomizationAccess.h"
 #import "GXEntitlementsReader.h"
+#import "Splork/GXMGTokenAccess.h"
 #import "GXLaunchServicesDatabase.h"
 #import "worse_query.h"
 #import <UIKit/UIKit.h>
@@ -499,6 +500,15 @@ static void GXDiscoverLaunchPaths(void) {
     // usable set hard-failed the lease before it was attempted
     // whenever container resolution failed on a re-signed build.
     for (NSString *group in GXEntitlementsReader.leaseCandidateGroups) {
+        // GestaltX 1.2.4: never lease through a protected App Group
+        // (LiveContainer host/store certificate and data containers).
+        // Upstream places this skip in its GXAcquireViaWorseQuery
+        // loop; acquirePath: is LilaShift's equivalent loop.
+        NSURL *root = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:group];
+        if ([GXMGTokenAccess isProtectedAppGroup:group containerPath:root.path]) {
+            GXAccessLog(@"Skipping protected App Group %@ to protect LiveContainer/app data", group);
+            continue;
+        }
         // Flags (P2-4, recorded — not unified): alt_flags=false,
         // create_dir=true. This path leases arbitrary target
         // containers it cannot create directories in itself, so
