@@ -60,8 +60,15 @@ struct PublicDeviceProfile: Equatable {
 /// C — a live read of the system MobileGestalt cache through the
 /// worse_query lease (`acquireLiveAccess`), upstream GestaltX's own
 /// acquisition: each usable App Group is tried until one grants
-/// access to the cache directory. Tier C fails closed with the true
-/// reason when no group grants a lease. The `MobileGestaltAccess`
+/// access to the cache directory. When every worse_query lease is
+/// denied — the expected outcome on iOS 27.3+, whose
+/// canonicalURLForPart normalisation defeats the legacy symlink
+/// lease — the same acquisition falls back to the splork D-layer
+/// route (`GXMGTokenAccess`, GestaltX 1.2.0's unified cache route:
+/// hotd0g parent grant + single-group race on 27.3+, the legacy
+/// query through the container-manager API below it), which yields
+/// the same type3 scope handle. Tier C fails closed with the true
+/// reason when no route grants a lease. The `MobileGestaltAccess`
 /// inspection above remains as the direct-container diagnostic; it
 /// never substitutes for the lease.
 enum DeviceAccessProvider {
@@ -95,6 +102,7 @@ enum DeviceAccessProvider {
         let target = (GestaltKeys.devicePath as NSString).deletingLastPathComponent
         let signedGroups = GXEntitlementsReader.leaseCandidateGroups()
         guard !signedGroups.isEmpty else {
+            recordLiveReadFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.")
             throw GestaltFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.")
         }
         // Re-signed certificates often carry several App Groups and only some of
@@ -120,14 +128,114 @@ enum DeviceAccessProvider {
                                                          withIntermediateDirectories: true)
                 handle = worse_query(target, signedGroup, false, false)
             }
-            if handle >= 0 { return handle }
+            if handle >= 0 { clearLiveReadFailure(); return handle }
             rejection = handle
         }
         if rejection == -1 {
+            recordLiveReadFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.")
             throw GestaltFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.")
         }
-        throw GestaltFailure("MobileGestalt access was denied. Check the OS version and App Group signing.")
+        // Every worse_query lease was denied. On iOS 27.3+ that is
+        // the expected outcome — the legacy symlink lease is
+        // normalised away by canonicalURLForPart — so fall back to
+        // the splork D-layer route (GXMGTokenAccess) before giving
+        // up. The D layer honours the selected GX access route and
+        // picks its own method by OS version (27.3+ race after a
+        // hotd0g parent grant; the same legacy query through the
+        // container-manager API below 27.3), so this point is only
+        // ever reached on a device whose worse_query lease already
+        // failed: a working 27.0–27.2.1 lease is taken above and
+        // its behaviour is unchanged.
+        if let dHandle = acquireMGCacheAccess(target: target) {
+            clearLiveReadFailure()
+            return dHandle
+        }
+        throw GestaltFailure(lastLiveReadFailureKey ?? "MobileGestalt access was denied. Check the OS version and App Group signing.")
         #endif
+    }
+
+    // MARK: - Splork D-layer fallback (GXMGTokenAccess)
+
+    /// The specific reason the last live-read acquisition failed, as
+    /// a Localizable key: which route was tried last and what
+    /// blocked it. The direct-container inspection can only report
+    /// the absent system group; this records why the actual lease
+    /// routes failed, so the home page and MG Control can state the
+    /// real blocker (no App Group / parent grant / 27.3 race)
+    /// instead of a generic "read failed". Set whenever
+    /// `acquireLiveAccess` throws, cleared whenever it succeeds.
+    private static let failureStateLock = NSLock()
+    private static var failureKeyStorage: String?
+    private static var dLayerFailure: (code: Int64, key: String, at: Date)?
+
+    static var lastLiveReadFailureKey: String? {
+        failureStateLock.lock(); defer { failureStateLock.unlock() }
+        return failureKeyStorage
+    }
+
+    private static func recordLiveReadFailure(_ key: String) {
+        failureStateLock.lock(); failureKeyStorage = key; failureStateLock.unlock()
+    }
+
+    private static func clearLiveReadFailure() {
+        failureStateLock.lock(); failureKeyStorage = nil; dLayerFailure = nil; failureStateLock.unlock()
+    }
+
+    /// One splork D-layer acquisition for the cache directory (see
+    /// GestaltX/Splork/GXMGTokenAccess.h): the same type3 read-write
+    /// scope the legacy lease produces, obtained through the app's
+    /// own signed App Groups with no private entitlements. Returns
+    /// the consumed handle — released by `releaseLiveAccess`
+    /// (worse_query_release, i.e. sandbox_extension_release, the
+    /// release the GX header specifies) — or nil after recording
+    /// the specific failure.
+    ///
+    /// A failed attempt is remembered for a few seconds: the access
+    /// probe behind `liveAccessAvailable` is re-evaluated on view
+    /// refreshes, and re-running a full 120-attempt race on every
+    /// evaluation would stall the UI in exactly the state where the
+    /// user is reading the failure. A manual retry a few seconds
+    /// later runs the full attempt again.
+    private static func acquireMGCacheAccess(target: String) -> Int64? {
+        failureStateLock.lock()
+        if let failure = dLayerFailure, Date().timeIntervalSince(failure.at) < 5 {
+            let key = failure.key
+            failureStateLock.unlock()
+            recordLiveReadFailure(key)
+            return nil
+        }
+        failureStateLock.unlock()
+        let handle = GXMGTokenAccess.acquire(forPath: target)
+        if handle >= 0 { return handle }
+        let key = mgCacheFailureKey(code: handle, diagnostics: GXMGTokenAccess.diagnostics())
+        failureStateLock.lock()
+        dLayerFailure = (code: handle, key: key, at: Date())
+        failureStateLock.unlock()
+        recordLiveReadFailure(key)
+        return nil
+    }
+
+    /// Maps a GXMGTokenAccess result onto the human reason for the
+    /// failure, as a Localizable key. The parent-grant case is read
+    /// from the attempt diagnostics: on the 27.3+ route a failed
+    /// parent grant surfaces as a race-failure code, but the grant
+    /// is the blocker and the copy must say so.
+    private static func mgCacheFailureKey(code: Int64, diagnostics: [String: Any]) -> String {
+        if code == Int64(GXMGTokenError.noGroup.rawValue) {
+            return "The signed app has no usable App Group. Enable its App Group capability and sign it again."
+        }
+        if code == Int64(GXMGTokenError.consume.rawValue) {
+            return "The kernel refused the sandbox extension token for this path."
+        }
+        let mode = diagnostics["mode"] as? String
+        let canRace = diagnostics["canRace"] as? Bool
+        if code == Int64(GXMGTokenError.parentGrant.rawValue) || (mode == "race" && canRace == false) {
+            return "Could not obtain access through the hotd0g sandbox escape. This iOS version may have patched it, or the app signature is not accepted by the helper service. LilaShift's other features are unaffected."
+        }
+        if code == Int64(GXMGTokenError.raceFailed.rawValue) {
+            return "The iOS 27.3 MobileGestalt cache race did not obtain access. Try reading again. If it keeps failing, this iOS build or signing may not support the new cache channel."
+        }
+        return "MobileGestalt access was denied. Check the OS version and App Group signing."
     }
 
     static func releaseLiveAccess(_ handle: Int64) {
@@ -1593,8 +1701,13 @@ final class GestaltManager: ObservableObject {
         // upstream lease is the other live route, so the installation
         // is only blocked when neither route can read.
         let blocked = !access.canRead && !DeviceAccessProvider.liveAccessAvailable
-        if blocked, let issue = access.unavailableKey {
-            deviceAccessNote = AL(issue)
+        if blocked, let note = DeviceAccessProvider.lastLiveReadFailureKey.map(L) ?? access.unavailableKey.map(AL) {
+            // Prefer the lease routes' own failure reason over the
+            // direct-container inspection's: the inspection can only
+            // report the absent system group, while the acquisition
+            // knows whether the blocker was the App Group, the
+            // hotd0g parent grant or the 27.3 race.
+            deviceAccessNote = note
             deviceAccessible = false
             if !hasDocument { status = "Live reading unavailable — showing public device info" }
         } else if !blocked {
@@ -1644,7 +1757,9 @@ final class GestaltManager: ObservableObject {
             let latestAccess = inspectMobileGestaltAccess()
             updateMobileGestaltAccess(latestAccess)
             let detail: String
-            if let issue = latestAccess.unavailableKey {
+            if let key = DeviceAccessProvider.lastLiveReadFailureKey {
+                detail = L(key)
+            } else if let issue = latestAccess.unavailableKey {
                 detail = AL(issue)
             } else if let error = error as? CocoaError,
                       error.code == .propertyListReadCorrupt || error.code == .propertyListReadUnknownVersion {

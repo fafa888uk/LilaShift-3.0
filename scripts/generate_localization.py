@@ -2898,6 +2898,7 @@ Media & Health Slots	影像与健康槽位
 Built into this device	本机自带
 Already on from the factory — no change needed.	已原生开启，无需修改
 This slot could not be resolved on this device, so the switch is unavailable.	本机未能解析此功能槽位，开关不可用
+The iOS 27.3 MobileGestalt cache race did not obtain access. Try reading again. If it keeps failing, this iOS build or signing may not support the new cache channel.	iOS 27.3 的 MobileGestalt 缓存竞态通道未能取得访问权限。请重新读取一次；若反复失败，可能是当前 iOS 版本或签名不支持这条新通道。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

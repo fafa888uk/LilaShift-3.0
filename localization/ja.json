@@ -2894,5 +2894,6 @@
   "这里只列出前25项。": "ここには最初の 25 件のみ表示されます。",
   "远程资源中心": "リモートリソースセンター",
   "透视.tendies包结构与清单，检查路径安全，导出原包。": ".tendiesパックの構造とマニフェストを透視し、パスの安全性を確認して原本を書き出します。",
-  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "ジャイロ視差、立体深度25%～100%調整可。静止PNGを書き出します。"
+  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "ジャイロ視差、立体深度25%～100%調整可。静止PNGを書き出します。",
+  "The iOS 27.3 MobileGestalt cache race did not obtain access. Try reading again. If it keeps failing, this iOS build or signing may not support the new cache channel.": "iOS 27.3 の MobileGestalt キャッシュ競合ではアクセスを取得できませんでした。もう一度読み取ってください。繰り返し失敗する場合は、この iOS ビルドまたは署名が新しいキャッシュチャネルに対応していない可能性があります。"
 }
