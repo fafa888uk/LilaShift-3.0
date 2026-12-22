@@ -1,6 +1,24 @@
 {
   "announcements": [
     {
+      "id": "release-5.8.0-58000060-20261222",
+      "type": "release",
+      "severity": "info",
+      "title": {
+        "zh": "正式版更新：5.8.0（Build 58000060）",
+        "en": "Stable update: 5.8.0 (Build 58000060)"
+      },
+      "body": {
+        "zh": "Build 58000060 已推送正式版：修复自定义图标新增失败（WebClips 授权），含 58000059 全部内容。本版未经真机验收，58000059 与 58000050 保留可回滚。",
+        "en": "Build 58000060 is now stable: fixes custom icon creation (WebClips grant), includes all of 58000059. Not yet device-verified; 58000059 and 58000050 remain for rollback."
+      },
+      "publishedAt": "2026-12-22T01:24:42Z",
+      "expiresAt": null,
+      "relatedVersion": "5.8.0",
+      "dismissible": true,
+      "enabled": true
+    },
+    {
       "id": "release-5.8.0-58000059-20261222",
       "type": "release",
       "severity": "info",
@@ -16,7 +34,7 @@
       "expiresAt": null,
       "relatedVersion": "5.8.0",
       "dismissible": true,
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "rollback-5.8.0-58000050-20261221",
