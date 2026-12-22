@@ -2,6 +2,7 @@
 // App source store page: subscribe to AltStore-format sources,
 // browse their apps, one-tap download -> sign -> install, and
 // manage expiry auto-update per installed app.
+import Combine
 import SwiftUI
 
 /// Cached app-list filtering for the source page (P0-4).
@@ -12,6 +13,14 @@ import SwiftUI
 /// behaviour: first 200 matches, in catalog order.
 @MainActor
 final class AppSourceFilterCache: ObservableObject {
+    /// Explicit publisher: with no @Published properties the
+    /// compiler does not synthesize `objectWillChange` for this
+    /// cache, and the @StateObject holding it requires the
+    /// ObservableObject conformance to be complete. The cache
+    /// never sends on it; view refreshes are driven by the
+    /// page's search state, exactly as designed.
+    nonisolated let objectWillChange = ObservableObjectPublisher()
+
     struct Key: Hashable {
         let sourceID: String
         let catalogVersion: Int
