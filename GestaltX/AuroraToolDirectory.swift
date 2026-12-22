@@ -391,6 +391,18 @@ struct AuroraToolsView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                             Text(feature.summary).font(.footnote)
                                 .foregroundStyle(LilaColors.muted).lineLimit(1)
+                            // Item 9: the capability annotation's
+                            // short line, from the static/registry
+                            // resolver only (this directory has no
+                            // device-read signals). Undetermined
+                            // annotations show nothing here.
+                            if let shortLine = FeatureCapabilityAnnotationResolver.annotation(
+                                featureID: feature.id, signals: .empty,
+                                registryStatus: feature.status,
+                                staticNote: feature.compatibility ?? feature.summary).shortLine {
+                                Text(shortLine).font(.caption.weight(.semibold))
+                                    .foregroundStyle(LilaColors.brand).lineLimit(1)
+                            }
                         }
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.forward").font(.footnote).foregroundStyle(LilaColors.muted)
