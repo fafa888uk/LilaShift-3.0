@@ -25,20 +25,23 @@
 import SwiftUI
 
 enum MGCacheExperiment {
-    // The hd_cache_* entry points are C free functions, so the
-    // Clang importer bridges their NSDictionary * results to
-    // [AnyHashable: Any]? and the NSString * parameter to String
-    // (proven by the splork test build, run 51080505161: annotating
-    // the closure with NSDictionary / passing NSString failed to
-    // compile in exactly those five spots). The closure signature
-    // below matches the imported types; conversion to the
-    // [String: Any] shape the view consumes happens once, here.
-    private static func run(_ body: @escaping () -> [AnyHashable: Any]?) async -> (ok: Bool, lines: [String], info: [String: Any]) {
+    // Upstream splork接法 (huami1314/splork, ContentView.swift):
+    // hd_cache_* results are received as Any? and read through the
+    // asDict helper — the Swift side never annotates NSDictionary,
+    // and the region code goes in as a plain String. (The earlier
+    // NSDictionary / NSString annotations failed to compile in the
+    // splork test build, run 51080505161, in exactly five spots.)
+    // Only wiring difference from upstream: the converted result is
+    // adapted to this view's (ok, lines, info) tuple.
+    private static func run(_ body: @escaping () -> Any?) async -> (ok: Bool, lines: [String], info: [String: Any]) {
         await Task.detached(priority: .userInitiated) {
-            let result = body() ?? [:]
-            let info = (result as NSDictionary) as? [String: Any] ?? [:]
-            let lines = (info["lines"] as? [String]) ?? []
-            let ok = (info["ok"] as? Bool) ?? false
+            let r = asDict(body())
+            let lines = r["lines"] as? [String] ?? []
+            let ok = r.bool("ok")
+            let info: [String: Any] = Dictionary(uniqueKeysWithValues: r.compactMap { pair in
+                guard let key = pair.key as? String else { return nil }
+                return (key, pair.value)
+            })
             return (ok, lines, info)
         }.value
     }
@@ -58,6 +61,15 @@ enum MGCacheExperiment {
     static func restoreBackup() async -> (ok: Bool, lines: [String], info: [String: Any]) {
         await run { hd_cache_restore_backup() }
     }
+}
+
+/// Small helpers to read the shim's NSDictionary results without the repeated casting.
+/// (Verbatim from upstream splork, ContentView.swift.)
+private func asDict(_ v: Any?) -> [AnyHashable: Any] { v as? [AnyHashable: Any] ?? [:] }
+
+private extension Dictionary where Key == AnyHashable {
+    func str(_ k: String) -> String { self[k] as? String ?? "" }
+    func bool(_ k: String) -> Bool { self[k] as? Bool ?? false }
 }
 
 struct MGCacheExperimentView: View {
