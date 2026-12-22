@@ -227,25 +227,17 @@ final class IconThemeStore {
         let webclipID = existingIndex.map { records[$0].webclipID }
             ?? UUID().uuidString.replacingOccurrences(of: "-", with: "")
 
-        // 1. Grant /private/var/mobile/Library/WebClips directly (if it exists) before mkdir
-        try ensureDirectory(webClipsDir)
-        do {
-            try Hotd0g.grant(webClipsDir)
-            log("granted \(webClipsDir)")
-        } catch {
-            log("direct WebClips grant failed (\(error.localizedDescription)), using Library lease")
-        }
-        let clipDir = "\(webClipsDir)/\(webclipID).webclip"
-        do {
-            try ensureDirectory(clipDir)
-        } catch {
-            var st = stat()
-            if stat(webClipsDir, &st) == 0 {
-                log(String(format: "WebClips stat: uid=%d gid=%d mode=%o flags=0x%x",
-                           st.st_uid, st.st_gid, st.st_mode & 0o7777, st.st_flags))
-            }
-            throw error
-        }
+        // 1. Create WebClips/<id>.webclip with a *forced* grant
+        // for WebClips itself before mkdir. The Library grant
+        // above (IconState backup) made every later plain grant
+        // of WebClips a cache no-op — in Hotd0g.grant's coverage
+        // check and in the shim's granted-ancestor cache — so
+        // the WebClips directory's own sandbox extension was
+        // never consumed and creating the clip directory came
+        // back EPERM on device (58000059). The delete path had
+        // the same bug; creation now uses the same forced-grant
+        // order it was fixed with.
+        let clipDir = try createWebClipDirectory(webclipID: webclipID, log: log)
 
         // 2. Write icon.png
         let iconPath = "\(clipDir)/icon.png"
@@ -542,16 +534,72 @@ final class IconThemeStore {
 
     // MARK: - Low-level File Helpers
 
-    private func ensureDirectory(_ path: String) throws {
+    /// Creates `WebClips/<webclipID>.webclip` for a new custom
+    /// icon and returns its path.
+    ///
+    /// Grant order is the fix: a forced shim grant for WebClips
+    /// itself runs *before* mkdir, bypassing the granted-ancestor
+    /// caches that turned the old plain `Hotd0g.grant(webClipsDir)`
+    /// into a no-op after Library was granted. mkdir is retried
+    /// with the grant re-forced between attempts (the first grant
+    /// may race token consumption in this process), and the new
+    /// clip directory gets its own forced grant so the icon.png /
+    /// Info.plist writes inside it hold an extension too. A final
+    /// failure carries the grant result and WebClips stat, so
+    /// EPERM can be told apart from a missing directory.
+    private func createWebClipDirectory(webclipID: String,
+                                        log: (String) -> Void) throws -> String {
+        let clipDir = "\(webClipsDir)/\(webclipID).webclip"
         var isDir: ObjCBool = false
-        if fm.fileExists(atPath: path, isDirectory: &isDir), isDir.boolValue { return }
-        if mkdir(path, 0o755) != 0, errno != EEXIST {
-            throw IconThemeError.io("mkdir \(path): \(String(cString: strerror(errno)))")
+        if fm.fileExists(atPath: clipDir, isDirectory: &isDir), isDir.boolValue {
+            return clipDir
         }
+        if !fm.fileExists(atPath: webClipsDir, isDirectory: &isDir) || !isDir.boolValue {
+            // WebClips itself missing: only the Library grant can
+            // create it. Then fall through — nothing inside it is
+            // touched until the forced grant below has run.
+            try Hotd0g.grant(libraryRoot)
+            if mkdir(webClipsDir, 0o755) != 0, errno != EEXIST {
+                throw IconThemeError.io(
+                    "mkdir \(webClipsDir): \(String(cString: strerror(errno)))")
+            }
+        }
+
+        var lastDetail = ""
+        for attempt in 0..<3 {
+            let grantDetail = Hotd0g.grantForced(webClipsDir)
+            if attempt == 0 {
+                log("forced grant \(webClipsDir): \(grantDetail)")
+            }
+            if mkdir(clipDir, 0o755) == 0 || errno == EEXIST {
+                let clipGrant = Hotd0g.grantForced(clipDir)
+                log("created \(webclipID).webclip (clip grant: \(clipGrant))")
+                return clipDir
+            }
+            let code = errno
+            lastDetail = "mkdir \(clipDir): \(String(cString: strerror(code)))"
+                + " (errno \(code)); grant WebClips: \(grantDetail)"
+            if code != EPERM && code != EACCES { break }
+        }
+        var st = stat()
+        if stat(webClipsDir, &st) == 0 {
+            log(String(format: "WebClips stat: uid=%d gid=%d mode=%o flags=0x%x",
+                       st.st_uid, st.st_gid, st.st_mode & 0o7777, st.st_flags))
+        }
+        throw IconThemeError.io(lastDetail)
     }
 
     private func writeRawFile(_ path: String, data: Data) throws {
-        let fd = open(path, O_CREAT | O_WRONLY | O_TRUNC, 0o644)
+        var fd = open(path, O_CREAT | O_WRONLY | O_TRUNC, 0o644)
+        if fd < 0, (errno == EPERM || errno == EACCES) {
+            // A cached ancestor grant can leave the parent
+            // directory without its own consumed extension (the
+            // WebClips create path above); force a grant for the
+            // parent itself and retry once.
+            let parent = (path as NSString).deletingLastPathComponent
+            _ = Hotd0g.grantForced(parent)
+            fd = open(path, O_CREAT | O_WRONLY | O_TRUNC, 0o644)
+        }
         guard fd >= 0 else {
             throw IconThemeError.io("\((path as NSString).lastPathComponent): \(String(cString: strerror(errno)))")
         }
