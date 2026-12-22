@@ -25,10 +25,18 @@
 import SwiftUI
 
 enum MGCacheExperiment {
-    private static func run(_ body: @escaping () -> NSDictionary) async -> (ok: Bool, lines: [String], info: [String: Any]) {
+    // The hd_cache_* entry points are C free functions, so the
+    // Clang importer bridges their NSDictionary * results to
+    // [AnyHashable: Any]? and the NSString * parameter to String
+    // (proven by the splork test build, run 51080505161: annotating
+    // the closure with NSDictionary / passing NSString failed to
+    // compile in exactly those five spots). The closure signature
+    // below matches the imported types; conversion to the
+    // [String: Any] shape the view consumes happens once, here.
+    private static func run(_ body: @escaping () -> [AnyHashable: Any]?) async -> (ok: Bool, lines: [String], info: [String: Any]) {
         await Task.detached(priority: .userInitiated) {
-            let result = body()
-            let info = (result as? [String: Any]) ?? [:]
+            let result = body() ?? [:]
+            let info = (result as NSDictionary) as? [String: Any] ?? [:]
             let lines = (info["lines"] as? [String]) ?? []
             let ok = (info["ok"] as? Bool) ?? false
             return (ok, lines, info)
@@ -44,7 +52,7 @@ enum MGCacheExperiment {
     }
 
     static func writeRegion(code: String) async -> (ok: Bool, lines: [String], info: [String: Any]) {
-        await run { hd_cache_write_region(code as NSString) }
+        await run { hd_cache_write_region(code) }
     }
 
     static func restoreBackup() async -> (ok: Bool, lines: [String], info: [String: Any]) {
