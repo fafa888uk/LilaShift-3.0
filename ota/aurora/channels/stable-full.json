@@ -1,27 +1,25 @@
 {
   "schemaVersion": 2,
   "version": "5.8.0",
-  "buildNumber": 58000059,
+  "buildNumber": 58000060,
   "channel": "stable",
-  "releaseDate": "2026-12-22T00:46:02Z",
+  "releaseDate": "2026-12-22T01:24:33Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "signature": "l3ULGiVSYRt3h5tTXMo7jEmqEVxC7zBmdZrXYMyQK9yNH4kuT2aOajJnERU/ajmaZcBFlZBxSyEqc8lgTLVsAw==",
+  "signature": "jIPZ/thl/0XJ3J/QNjMtvT51xApxr8Df0RWcCovFiopUGvYxZCX5KStZUyfOmPCQMrzDA6lE2ViHo/E36ZmpDg==",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
-      "5.8.0 正式版（Build 58000059）",
-      "首页置顶：设备卡第一、版本/令牌证书卡第二；令牌助手下载切换为紫序令牌助手 1.0.3",
-      "节点导入全格式：Clash/Shadowrocket/Surge/Loon/Quantumult X/sing-box 等自动识别",
-      "自定义图标恢复二修、钱包卡面闪退修复、CarPlay 壁纸编解码、系统调整假开关清除",
-      "本版未经真机验收，安装前请知悉；上一正式版 58000050 保留可回滚"
+      "5.8.0 正式版（Build 58000060）",
+      "自定义图标新增修复：WebClips 目录创建前强制授权，解决新增图标 Operation not permitted",
+      "含 58000059 全部内容：首页置顶、令牌助手 1.0.3、节点导入全格式、图标恢复与钱包闪退修复",
+      "本版未经真机验收，安装前请知悉；上一正式版 58000059 与 58000050 保留可回滚"
     ],
     "en": [
-      "5.8.0 stable (Build 58000059)",
-      "Home pinned cards; token helper download switched to LilaShift Token Helper 1.0.3",
-      "Node import supports Clash/Shadowrocket/Surge/Loon/Quantumult X/sing-box formats",
-      "Icon restore fix, wallet card crash fix, CarPlay wallpaper codec, fake system toggles removed",
-      "Not yet device-verified; build 58000050 remains available for rollback"
+      "5.8.0 stable (Build 58000060)",
+      "Custom icon creation fix: forced WebClips grant before mkdir, fixing Operation not permitted on new icons",
+      "Includes all of 58000059: pinned home cards, Token Helper 1.0.3, full-format node import, icon restore and wallet crash fixes",
+      "Not yet device-verified; builds 58000059 and 58000050 remain available for rollback"
     ]
   },
   "rolloutPercentage": 100,
@@ -29,9 +27,9 @@
   "resourceManifestURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
   "bundleIdentifier": "com.fafa.lilashift.aurora",
   "status": "published",
-  "sequence": 13,
+  "sequence": 14,
   "variant": "full",
-  "fileSize": 33684937,
-  "sha256": "df39890ed09451d038150103e6fd168fa9ad5e10a03a44f0b600fdb33cd1f343",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.8.0/LilaShift_Full_5.8.0_58000059_unsigned.ipa"
+  "fileSize": 33685008,
+  "sha256": "f4b80c0d21d90a4afed76c52a7df19271575ae2d7a6e5cd4e09572924d4e54ee",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.8.0/LilaShift_Full_5.8.0_58000060_unsigned.ipa"
 }
