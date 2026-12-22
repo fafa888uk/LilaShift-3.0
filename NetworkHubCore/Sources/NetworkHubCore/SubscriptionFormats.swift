@@ -155,16 +155,32 @@ extension HubSubscriptionParser {
     static func parseYAML(_ text: String) throws -> HubParsedSubscription {
         try validateYAML(Data(text.utf8), strictKeys: false)
         var document: Node?
+        var sawDuplicateKeys = false
         do { document = try Yams.compose(yaml: text, .default, .default, .utf8) }
         catch {
+            sawDuplicateKeys = isDuplicatedKeysError(error)
             // Tolerate custom tags (!foo) by stripping tag tokens and retrying.
             let stripped = text.replacingOccurrences(
                 of: "(^|[\\s:\\[,])![A-Za-z0-9_/-]+[ ]*", with: "$1", options: .regularExpression)
-            document = try? Yams.compose(yaml: stripped, .default, .default, .utf8)
-            if document == nil { throw HubError.invalidFormat }
+            do { document = try Yams.compose(yaml: stripped, .default, .default, .utf8) }
+            catch {
+                sawDuplicateKeys = sawDuplicateKeys || isDuplicatedKeysError(error)
+                if !sawDuplicateKeys { throw HubError.invalidFormat }
+            }
+            if document == nil, !sawDuplicateKeys { throw HubError.invalidFormat }
         }
-        guard let document else { throw HubError.unsupportedFormat }
-        let root = yamlValue(document, depth: 0)
+        let root: Any
+        if let document {
+            root = yamlValue(document, depth: 0)
+        } else if sawDuplicateKeys {
+            // Yams >= 5.2 refuses duplicate mapping keys outright
+            // (YamlError.duplicatedKeysInMapping), but subscription
+            // imports promise last-wins semantics, so rebuild the value
+            // tree from the raw libyaml event stream instead.
+            root = try YAMLEventValueBuilder().run(Data(text.utf8))
+        } else {
+            throw HubError.unsupportedFormat
+        }
         let records: [[String: Any]]
         if let object = root as? [String: Any],
            let proxies = (object["proxies"] ?? object["proxy"] ?? object["servers"]) as? [[String: Any]] {
@@ -197,6 +213,12 @@ extension HubSubscriptionParser {
             return try makeNode(record["name"] as? String, scheme, record["server"] as? String,
                                 port(record["port"]), .clash, String(decoding: raw, as: UTF8.self))
         }
+    }
+
+    private static func isDuplicatedKeysError(_ error: Error) -> Bool {
+        guard let yamlError = error as? YamlError else { return false }
+        if case .duplicatedKeysInMapping = yamlError { return true }
+        return false
     }
 
     /// Yams node -> Foundation value with merge keys (<<) expanded,
@@ -291,5 +313,235 @@ extension HubSubscriptionParser {
             }
         }
         frames[index].expectsKey.toggle()
+    }
+}
+
+/// Builds the same Foundation value tree `yamlValue` produces from a
+/// composed Yams Node, but straight from the libyaml event stream.
+/// Used only when Yams.compose rejects a document for duplicate keys:
+/// merge keys (<<) expand into missing keys only, duplicate keys keep
+/// the last value, complex (non-scalar) keys are skipped and plain
+/// scalars resolve bool/int/float with Yams' rules. Anchors that are
+/// still under construction (recursive aliases) yield NSNull, matching
+/// the depth-bounded behaviour of the composed path.
+private final class YAMLEventValueBuilder {
+    private var parser = yaml_parser_t()
+    private var anchors: [String: Any] = [:]
+    private var building: Set<String> = []
+
+    private struct Event {
+        var type: yaml_event_type_t
+        var scalar = ""
+        var style: yaml_scalar_style_t = YAML_PLAIN_SCALAR_STYLE
+        var tag: String?
+        var anchor: String?
+    }
+
+    func run(_ data: Data) throws -> Any {
+        try data.withUnsafeBytes { buffer in
+            guard yaml_parser_initialize(&parser) == 1 else { throw HubError.invalidFormat }
+            defer { yaml_parser_delete(&parser) }
+            yaml_parser_set_input_string(&parser, buffer.baseAddress?.assumingMemoryBound(to: UInt8.self), buffer.count)
+            while true {
+                let event = try nextEvent()
+                switch event.type {
+                case YAML_STREAM_START_EVENT, YAML_DOCUMENT_START_EVENT:
+                    continue
+                case YAML_STREAM_END_EVENT:
+                    throw HubError.unsupportedFormat
+                default:
+                    return try buildValue(first: event, depth: 0)
+                }
+            }
+        }
+    }
+
+    private func nextEvent() throws -> Event {
+        var event = yaml_event_t()
+        guard yaml_parser_parse(&parser, &event) == 1 else { throw HubError.invalidFormat }
+        defer { yaml_event_delete(&event) }
+        var result = Event(type: event.type)
+        switch event.type {
+        case YAML_SCALAR_EVENT:
+            let scalar = event.data.scalar
+            if let bytes = scalar.value {
+                result.scalar = String(decoding: UnsafeBufferPointer(start: bytes, count: scalar.length), as: UTF8.self)
+            }
+            result.style = scalar.style
+            result.tag = cString(scalar.tag)
+            result.anchor = cString(scalar.anchor)
+        case YAML_ALIAS_EVENT:
+            result.anchor = cString(event.data.alias.anchor)
+        case YAML_SEQUENCE_START_EVENT:
+            result.tag = cString(event.data.sequence_start.tag)
+            result.anchor = cString(event.data.sequence_start.anchor)
+        case YAML_MAPPING_START_EVENT:
+            result.tag = cString(event.data.mapping_start.tag)
+            result.anchor = cString(event.data.mapping_start.anchor)
+        default:
+            break
+        }
+        return result
+    }
+
+    private func cString(_ pointer: UnsafeMutablePointer<yaml_char_t>?) -> String? {
+        guard let pointer else { return nil }
+        var bytes: [UInt8] = []
+        var current = pointer
+        while current.pointee != 0 {
+            bytes.append(current.pointee)
+            current += 1
+        }
+        return String(decoding: bytes, as: UTF8.self)
+    }
+
+    private func skipValue(first event: Event) throws {
+        switch event.type {
+        case YAML_SEQUENCE_START_EVENT, YAML_MAPPING_START_EVENT:
+            var open = 1
+            while open > 0 {
+                let next = try nextEvent()
+                switch next.type {
+                case YAML_SEQUENCE_START_EVENT, YAML_MAPPING_START_EVENT:
+                    open += 1
+                case YAML_SEQUENCE_END_EVENT, YAML_MAPPING_END_EVENT:
+                    open -= 1
+                default:
+                    break
+                }
+            }
+        default:
+            break
+        }
+    }
+
+    private func buildValue(first event: Event, depth: Int) throws -> Any {
+        switch event.type {
+        case YAML_SCALAR_EVENT:
+            let value = resolveScalar(event)
+            if let anchor = event.anchor { anchors[anchor] = value }
+            return value
+        case YAML_ALIAS_EVENT:
+            guard let anchor = event.anchor, !building.contains(anchor),
+                  let value = anchors[anchor] else { return NSNull() }
+            return value
+        case YAML_SEQUENCE_START_EVENT:
+            guard depth <= HubSubscriptionParser.depthLimit else {
+                try skipValue(first: event)
+                return NSNull()
+            }
+            if let anchor = event.anchor { building.insert(anchor) }
+            var values: [Any] = []
+            while true {
+                let next = try nextEvent()
+                if next.type == YAML_SEQUENCE_END_EVENT { break }
+                values.append(try buildValue(first: next, depth: depth + 1))
+            }
+            if let anchor = event.anchor {
+                building.remove(anchor)
+                anchors[anchor] = values
+            }
+            return values
+        case YAML_MAPPING_START_EVENT:
+            guard depth <= HubSubscriptionParser.depthLimit else {
+                try skipValue(first: event)
+                return NSNull()
+            }
+            if let anchor = event.anchor { building.insert(anchor) }
+            var result: [String: Any] = [:]
+            while true {
+                let keyEvent = try nextEvent()
+                if keyEvent.type == YAML_MAPPING_END_EVENT { break }
+                // Scalar keys are used verbatim, like Node.string; any
+                // other key shape is consumed and the pair skipped.
+                let keyText = keyEvent.type == YAML_SCALAR_EVENT ? keyEvent.scalar : nil
+                _ = try buildValue(first: keyEvent, depth: depth + 1)
+                let valueEvent = try nextEvent()
+                if keyText == "<<" {
+                    let merged = try buildValue(first: valueEvent, depth: depth + 1)
+                    let sources = (merged as? [[String: Any]]) ?? [merged as? [String: Any]].compactMap { $0 }
+                    for source in sources {
+                        for (mergedKey, mergedValue) in source where result[mergedKey] == nil {
+                            result[mergedKey] = mergedValue
+                        }
+                    }
+                } else if let keyText {
+                    result[keyText] = try buildValue(first: valueEvent, depth: depth + 1)
+                } else {
+                    _ = try buildValue(first: valueEvent, depth: depth + 1)
+                }
+            }
+            if let anchor = event.anchor {
+                building.remove(anchor)
+                anchors[anchor] = result
+            }
+            return result
+        default:
+            return NSNull()
+        }
+    }
+
+    /// Plain-scalar resolution mirroring the order yamlValue applies to
+    /// a composed Node: bool, then int, then float, else the raw string.
+    /// Quoted/literal scalars and custom-tagged scalars stay strings.
+    private func resolveScalar(_ event: Event) -> Any {
+        let coreTags: Set<String?> = [nil, "!", "tag:yaml.org,2002:str", "tag:yaml.org,2002:bool",
+                                      "tag:yaml.org,2002:int", "tag:yaml.org,2002:float"]
+        guard event.style == YAML_PLAIN_SCALAR_STYLE, coreTags.contains(event.tag) else {
+            return event.scalar
+        }
+        let value = event.scalar
+        switch value {
+        case "y", "Y", "yes", "Yes", "YES", "true", "True", "TRUE", "on", "On", "ON":
+            return true
+        case "n", "N", "no", "No", "NO", "false", "False", "FALSE", "off", "Off", "OFF":
+            return false
+        default:
+            break
+        }
+        if let integer = yamlInteger(value) { return integer }
+        if let float = yamlFloat(value) { return float }
+        return value
+    }
+
+    private func yamlInteger(_ value: String) -> Int? {
+        let cleaned = value.replacingOccurrences(of: "_", with: "")
+        var body = cleaned
+        var sign = 1
+        if body.hasPrefix("-") {
+            sign = -1
+            body.removeFirst()
+        } else if body.hasPrefix("+") {
+            body.removeFirst()
+        }
+        guard !body.isEmpty else { return nil }
+        let parsed: Int?
+        if body.hasPrefix("0b") {
+            parsed = Int(body.dropFirst(2), radix: 2)
+        } else if body.hasPrefix("0x") {
+            parsed = Int(body.dropFirst(2), radix: 16)
+        } else if body.count > 1, body.hasPrefix("0") {
+            parsed = Int(body, radix: 8)
+        } else {
+            parsed = Int(body)
+        }
+        return parsed.map { $0 * sign }
+    }
+
+    private func yamlFloat(_ value: String) -> Double? {
+        switch value {
+        case ".inf", ".Inf", ".INF", "+.inf", "+.Inf", "+.INF":
+            return .infinity
+        case "-.inf", "-.Inf", "-.INF":
+            return -.infinity
+        case ".nan", ".NaN", ".NAN":
+            return .nan
+        default:
+            break
+        }
+        // Yams only resolves plain forms that carry a fraction point;
+        // bare digit strings stay ints or strings, never floats.
+        guard value.contains(".") else { return nil }
+        return Double(value.replacingOccurrences(of: "_", with: ""))
     }
 }
