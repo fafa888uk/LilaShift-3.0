@@ -705,6 +705,70 @@
         }
       }
     },
+    "%d app(s) timed out and were skipped — results are partial.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d app(s) timed out and were skipped — results are partial."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 个应用读取超时已跳过，结果为部分统计。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d app(s) agotaron el tiempo y se omitieron: los resultados son parciales."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d برنامه(ها) به دلیل پایان مهلت رد شدند — نتایج ناقص است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 件のアプリがタイムアウトしてスキップされました — 結果は部分的なものです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 %d개가 시간 초과로 건너뛰어졌습니다 — 부분 결과입니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пропущено приложений из-за тайм-аута: %d — результаты частичные."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d ứng dụng đã hết thời gian chờ và bị bỏ qua — kết quả chưa đầy đủ."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 個應用讀取超時已跳過，結果為部分統計。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 個應用讀取超時已跳過，結果為部分統計。"
+          }
+        }
+      }
+    },
     "%d apps": {
       "localizations": {
         "en": {
@@ -14977,6 +15041,70 @@
         }
       }
     },
+    "Apps are cleaned in tiers: Library/Caches and tmp are the safe tier; folders outside them need per-item confirmation; Spotlight, Keychain, CloudKit and system databases are hard-excluded and never offered.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apps are cleaned in tiers: Library/Caches and tmp are the safe tier; folders outside them need per-item confirmation; Spotlight, Keychain, CloudKit and system databases are hard-excluded and never offered."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按档清理：Library/Caches 与 tmp 是安全档；之外的文件夹需要逐项确认；Spotlight、钥匙串、CloudKit 和系统数据库被硬排除，从不提供清理入口。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La limpieza es por niveles: Library/Caches y tmp son el nivel seguro; las carpetas fuera de ellos necesitan confirmación por elemento; Spotlight, Keychain, CloudKit y las bases de datos del sistema están excluidos de forma estricta y nunca se ofrecen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پاک‌سازی بر اساس سطح انجام می‌شود: Library/Caches و tmp سطح امن هستند؛ پوشه‌های خارج از آن‌ها نیاز به تأیید برای هر مورد دارند؛ Spotlight، Keychain، CloudKit و پایگاه‌های داده سیستم به‌طور کامل کنار گذاشته شده‌اند و هرگز ارائه نمی‌شوند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "階層別にクリーンアップします：Library/Caches と tmp は安全な階層です。それ以外のフォルダは項目ごとの確認が必要です。Spotlight、キーチェーン、CloudKit、システムデータベースはハード除外され、決して対象になりません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "등급별로 정리합니다: Library/Caches와 tmp는 안전 등급이며, 그 외 폴더는 항목별 확인이 필요합니다. Spotlight, 키체인, CloudKit, 시스템 데이터베이스는 하드 제외되어 절대 제공되지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистка по уровням: Library/Caches и tmp — безопасный уровень; папки вне их требуют подтверждения по каждой позиции; Spotlight, Keychain, CloudKit и системные базы данных жёстко исключены и никогда не предлагаются."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dọn dẹp theo cấp: Library/Caches và tmp là cấp an toàn; các thư mục ngoài chúng cần xác nhận theo từng mục; Spotlight, Keychain, CloudKit và cơ sở dữ liệu hệ thống bị loại trừ cứng và không bao giờ được cung cấp."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按檔清理：Library/Caches 與 tmp 是安全檔；之外的資料夾需要逐項確認；Spotlight、鑰匙串、CloudKit 和系統資料庫被硬排除，從不提供清理入口。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按檔清理：Library/Caches 與 tmp 是安全檔；之外的資料夾需要逐項確認；Spotlight、鑰匙串、CloudKit 和系統資料庫被硬排除，從不提供清理入口。"
+          }
+        }
+      }
+    },
     "Apps that already have notification sounds or audio files": {
       "localizations": {
         "en": {
@@ -22337,6 +22465,70 @@
         }
       }
     },
+    "Cache Cleanup & Storage Analysis": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cache Cleanup & Storage Analysis"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缓存清理与存储分析"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limpieza de caché y análisis de almacenamiento"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پاک‌سازی حافظه پنهان و تحلیل فضای ذخیره‌سازی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャッシュクリーンアップとストレージ分析"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캐시 정리 및 저장 공간 분석"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистка кэша и анализ хранилища"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dọn dẹp bộ nhớ đệm và phân tích lưu trữ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快取清理與儲存空間分析"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快取清理與儲存空間分析"
+          }
+        }
+      }
+    },
     "Cache Read": {
       "localizations": {
         "en": {
@@ -23677,6 +23869,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "快取 %@（%d 個檔案）· 暫存 %@（%d 個檔案）。"
+          }
+        }
+      }
+    },
+    "Caches %@ · tmp %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caches %@ · tmp %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缓存 %@ · tmp %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caché %@ · tmp %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حافظه پنهان %@ · tmp %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャッシュ %@ · tmp %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캐시 %@ · tmp %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кэш %@ · tmp %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ nhớ đệm %@ · tmp %@"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快取 %@ · tmp %@"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快取 %@ · tmp %@"
           }
         }
       }
@@ -31809,6 +32065,198 @@
         }
       }
     },
+    "Clean crash logs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean crash logs"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理崩溃日志"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar registros de fallos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پاک کردن گزارش‌های خرابی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラッシュログを消去"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "충돌 로그 지우기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистить журналы сбоев"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa nhật ký sự cố"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理當機記錄"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理當機記錄"
+          }
+        }
+      }
+    },
+    "Clean crash logs?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean crash logs?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理崩溃日志？"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Borrar registros de fallos?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "گزارش‌های خرابی پاک شوند؟"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラッシュログを消去しますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "충돌 로그를 지울까요?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистить журналы сбоев?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa nhật ký sự cố?"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理當機記錄？"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理當機記錄？"
+          }
+        }
+      }
+    },
+    "Clean failed: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean failed: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理失败：%@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La limpieza falló: %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پاک‌سازی ناموفق بود: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消去に失敗しました：%@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리 실패: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистка не удалась: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dọn dẹp thất bại: %@"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理失敗：%@"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理失敗：%@"
+          }
+        }
+      }
+    },
     "Clean fake supervision residue?": {
       "localizations": {
         "en": {
@@ -31869,6 +32317,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "清理偽監管殘留？"
+          }
+        }
+      }
+    },
+    "Clean this app's cache?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean this app's cache?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理这个应用的缓存？"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Borrar la caché de esta aplicación?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حافظه پنهان این برنامه پاک شود؟"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアプリのキャッシュを消去しますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 앱의 캐시를 지울까요?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистить кэш этого приложения?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa bộ nhớ đệm của ứng dụng này?"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理這個應用的快取？"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理這個應用的快取？"
           }
         }
       }
@@ -36797,6 +37309,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "崩潰診斷"
+          }
+        }
+      }
+    },
+    "Crash logs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crash logs"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "崩溃日志"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registros de fallos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "گزارش‌های خرابی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラッシュログ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "충돌 로그"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Журналы сбоев"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhật ký sự cố"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "當機記錄"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "當機記錄"
+          }
+        }
+      }
+    },
+    "Crash logs are diagnostic records under Library/Logs/CrashReporter. Deleting them loses troubleshooting material and nothing else.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crash logs are diagnostic records under Library/Logs/CrashReporter. Deleting them loses troubleshooting material and nothing else."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "崩溃日志是 Library/Logs/CrashReporter 下的诊断记录，删除只会失去排障材料，没有其他影响。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los registros de fallos son registros de diagnóstico en Library/Logs/CrashReporter. Borrarlos solo hace perder material de diagnóstico y nada más."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "گزارش‌های خرابی سوابق تشخیصی در Library/Logs/CrashReporter هستند. حذف آن‌ها فقط مواد عیب‌یابی را از بین می‌برد و تأثیر دیگری ندارد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラッシュログは Library/Logs/CrashReporter にある診断記録です。削除してもトラブルシューティングの材料が失われるだけで、それ以外の影響はありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "충돌 로그는 Library/Logs/CrashReporter 아래의 진단 기록입니다. 삭제하면 문제 해결 자료만 사라지고 다른 영향은 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Журналы сбоев — это диагностические записи в Library/Logs/CrashReporter. Их удаление лишает только материалов для диагностики и ни на что больше не влияет."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhật ký sự cố là các bản ghi chẩn đoán trong Library/Logs/CrashReporter. Xóa chúng chỉ làm mất tài liệu khắc phục sự cố và không ảnh hưởng gì khác."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "當機記錄是 Library/Logs/CrashReporter 下的診斷記錄，刪除只會失去排障材料，沒有其他影響。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "當機記錄是 Library/Logs/CrashReporter 下的診斷記錄，刪除只會失去排障材料，沒有其他影響。"
           }
         }
       }
@@ -51073,6 +51713,70 @@
         }
       }
     },
+    "Experimental on this iOS version": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experimental on this iOS version"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前 iOS 版本为实验状态"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experimental en esta versión de iOS"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در این نسخه iOS آزمایشی است"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この iOS バージョンでは実験的です"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 iOS 버전에서는 실험적입니다"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспериментально на этой версии iOS"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thử nghiệm trên phiên bản iOS này"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前 iOS 版本為實驗狀態"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前 iOS 版本為實驗狀態"
+          }
+        }
+      }
+    },
     "Experimental settings. Back up before applying.": {
       "localizations": {
         "en": {
@@ -56957,6 +57661,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "已釋放"
+          }
+        }
+      }
+    },
+    "Freed %@ (verified by read-back).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freed %@ (verified by read-back)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已释放 %@（回读校验）。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se liberaron %@ (verificado por relectura)."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ آزاد شد (با بازخوانی تأیید شد)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を解放しました（読み戻しで確認済み）。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@를 확보했습니다(다시 읽어 확인됨)."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Освобождено %@ (проверено обратным чтением)."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã giải phóng %@ (đã xác minh bằng đọc lại)."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已釋放 %@（回讀校驗）。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已釋放 %@（回讀校驗）。"
           }
         }
       }
@@ -74561,6 +75329,70 @@
         }
       }
     },
+    "Measure crash logs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measure crash logs"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "测量崩溃日志"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medir registros de fallos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اندازه‌گیری گزارش‌های خرابی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラッシュログを測定"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "충돌 로그 측정"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Измерить журналы сбоев"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đo nhật ký sự cố"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測量當機記錄"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測量當機記錄"
+          }
+        }
+      }
+    },
     "Measure now": {
       "localizations": {
         "en": {
@@ -74689,6 +75521,70 @@
         }
       }
     },
+    "Measured %d apps · %@ cleanable in total": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measured %d apps · %@ cleanable in total"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已测量 %d 个应用 · 可清合计 %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d aplicaciones medidas · %@ limpiables en total"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d برنامه اندازه‌گیری شد · در مجموع %@ قابل پاک‌سازی است"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 個のアプリを測定 · 合計 %@ が消去可能"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 %d개 측정됨 · 총 %@ 정리 가능"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Измерено приложений: %d · всего можно очистить %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã đo %d ứng dụng · tổng cộng %@ có thể dọn"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已測量 %d 個應用 · 可清合計 %@"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已測量 %d 個應用 · 可清合計 %@"
+          }
+        }
+      }
+    },
     "Measured at %@.": {
       "localizations": {
         "en": {
@@ -74813,6 +75709,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "測量總計：%@。"
+          }
+        }
+      }
+    },
+    "Measuring %@ failed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measuring %@ failed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "测量 %@ 失败。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo medir %@."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اندازه‌گیری %@ ناموفق بود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の測定に失敗しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 측정에 실패했습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось измерить %@."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đo %@ thất bại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測量 %@ 失敗。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測量 %@ 失敗。"
           }
         }
       }
@@ -90305,6 +91265,70 @@
         }
       }
     },
+    "On iOS 27.3 the container access channel is restricted: the primary channel is blocked and only the fallback channel remains, which is not verified on this version. Scanning and cleaning still run, but every result is verified by read-back and failures show the real reason.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On iOS 27.3 the container access channel is restricted: the primary channel is blocked and only the fallback channel remains, which is not verified on this version. Scanning and cleaning still run, but every result is verified by read-back and failures show the real reason."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 27.3 上容器访问通道受限：主通道已被封堵，只剩降级通道，且该通道未在此版本验证。扫描与清理仍会运行，但每个结果都回读校验，失败显示真实原因。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En iOS 27.3 el canal de acceso a contenedores está restringido: el canal principal está bloqueado y solo queda el canal de reserva, que no está verificado en esta versión. El análisis y la limpieza se ejecutan igualmente, pero cada resultado se verifica por relectura y los fallos muestran el motivo real."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در iOS 27.3 کانال دسترسی به کانتینر محدود است: کانال اصلی مسدود شده و فقط کانال جایگزین باقی مانده که در این نسخه تأیید نشده است. اسکن و پاک‌سازی همچنان اجرا می‌شوند، اما هر نتیجه با بازخوانی تأیید می‌شود و خطاها دلیل واقعی را نشان می‌دهند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 27.3 ではコンテナアクセスチャネルが制限されています：主要チャネルはブロックされ、フォールバックチャネルのみが残りますが、このバージョンでは未検証です。スキャンとクリーンアップは実行されますが、すべての結果は読み戻しで確認され、失敗した場合は実際の理由が表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 27.3에서는 컨테이너 접근 채널이 제한됩니다: 기본 채널이 차단되어 폴백 채널만 남았으며, 이 버전에서는 검증되지 않았습니다. 스캔과 정리는 계속 실행되지만 모든 결과는 다시 읽어 확인하고 실패 시 실제 이유를 표시합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В iOS 27.3 канал доступа к контейнерам ограничен: основной канал заблокирован, остался только резервный, который на этой версии не проверен. Сканирование и очистка всё равно выполняются, но каждый результат проверяется обратным чтением, а при сбое показывается реальная причина."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trên iOS 27.3, kênh truy cập vùng chứa bị hạn chế: kênh chính đã bị chặn và chỉ còn kênh dự phòng, kênh này chưa được xác minh trên phiên bản này. Quét và dọn dẹp vẫn chạy, nhưng mọi kết quả đều được xác minh bằng đọc lại và lỗi sẽ hiển thị lý do thực."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 27.3 上容器存取通道受限：主通道已被封堵，只剩降級通道，且該通道未在此版本驗證。掃描與清理仍會運行，但每個結果都回讀校驗，失敗顯示真實原因。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 27.3 上容器存取通道受限：主通道已被封堵，只剩降級通道，且該通道未在此版本驗證。掃描與清理仍會運行，但每個結果都回讀校驗，失敗顯示真實原因。"
+          }
+        }
+      }
+    },
     "On native Apple Intelligence hardware, skip this item: the native slot stays off.": {
       "localizations": {
         "en": {
@@ -104641,6 +105665,134 @@
         }
       }
     },
+    "Read-back of %@ failed after cleaning.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read-back of %@ failed after cleaning."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理后回读 %@ 失败。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La relectura de %@ falló tras la limpieza."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازخوانی %@ پس از پاک‌سازی ناموفق بود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消去後の %@ の読み戻しに失敗しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리 후 %@ 다시 읽기에 실패했습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обратное чтение %@ после очистки не удалось."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đọc lại %@ sau khi dọn dẹp thất bại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理後回讀 %@ 失敗。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理後回讀 %@ 失敗。"
+          }
+        }
+      }
+    },
+    "Read-back of the crash logs failed after cleaning.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read-back of the crash logs failed after cleaning."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理后回读崩溃日志失败。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La relectura de los registros de fallos falló tras la limpieza."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازخوانی گزارش‌های خرابی پس از پاک‌سازی ناموفق بود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消去後のクラッシュログの読み戻しに失敗しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리 후 충돌 로그 다시 읽기에 실패했습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обратное чтение журналов сбоев после очистки не удалось."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đọc lại nhật ký sự cố sau khi dọn dẹp thất bại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理後回讀當機記錄失敗。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理後回讀當機記錄失敗。"
+          }
+        }
+      }
+    },
     "Read-back verification failed; the original files were restored.": {
       "localizations": {
         "en": {
@@ -118209,6 +119361,262 @@
         }
       }
     },
+    "Scan app caches": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan app caches"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扫描应用缓存"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analizar cachés de aplicaciones"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسکن حافظه پنهان برنامه‌ها"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリキャッシュをスキャン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 캐시 스캔"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сканировать кэши приложений"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quét bộ nhớ đệm ứng dụng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "掃描應用快取"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "掃描應用快取"
+          }
+        }
+      }
+    },
+    "Scan more apps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan more apps"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续扫描更多应用"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analizar más aplicaciones"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسکن برنامه‌های بیشتر"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "さらにアプリをスキャン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 더 스캔"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сканировать ещё приложения"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quét thêm ứng dụng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繼續掃描更多應用"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繼續掃描更多應用"
+          }
+        }
+      }
+    },
+    "Scan stopped. Showing partial results.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan stopped. Showing partial results."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扫描已停止，显示部分结果。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escaneo detenido. Mostrando resultados parciales."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسکن متوقف شد. نمایش نتایج ناقص."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スキャンを停止しました。部分的な結果を表示しています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스캔이 중지되었습니다. 부분 결과를 표시합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сканирование остановлено. Показаны частичные результаты."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã dừng quét. Đang hiển thị kết quả một phần."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "掃描已停止，顯示部分結果。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "掃描已停止，顯示部分結果。"
+          }
+        }
+      }
+    },
+    "Scanned %d of %d apps.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scanned %d of %d apps."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已扫描 %d/%d 个应用。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escaneadas %d de %d apps."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d از %d برنامه اسکن شد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d/%d 件のアプリをスキャン済み。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 %d/%d개 스캔 완료."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отсканировано приложений: %d из %d."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã quét %d trên %d ứng dụng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已掃描 %d/%d 個應用。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已掃描 %d/%d 個應用。"
+          }
+        }
+      }
+    },
     "Scanning": {
       "localizations": {
         "en": {
@@ -118269,6 +119677,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在掃描"
+          }
+        }
+      }
+    },
+    "Scanning %d of %d apps…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scanning %d of %d apps…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在扫描 %d/%d 个应用…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escaneando %d de %d apps…"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در حال اسکن %d از %d برنامه…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d/%d 件のアプリをスキャン中…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 %d/%d개 스캔 중…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сканирование: %d из %d приложений…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang quét %d trên %d ứng dụng…"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在掃描 %d/%d 個應用…"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在掃描 %d/%d 個應用…"
           }
         }
       }
@@ -129537,6 +131009,70 @@
         }
       }
     },
+    "Storage Analysis": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Storage Analysis"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存储分析"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Análisis de almacenamiento"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحلیل فضای ذخیره‌سازی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ストレージ分析"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장 공간 분석"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Анализ хранилища"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phân tích lưu trữ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存空間分析"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存空間分析"
+          }
+        }
+      }
+    },
     "String": {
       "localizations": {
         "en": {
@@ -138881,6 +140417,70 @@
         }
       }
     },
+    "The crash log directory could not be opened.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The crash log directory could not be opened."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "崩溃日志目录打不开。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo abrir el directorio de registros de fallos."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پوشه گزارش‌های خرابی باز نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラッシュログのディレクトリを開けませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "충돌 로그 디렉터리를 열 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось открыть каталог журналов сбоев."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể mở thư mục nhật ký sự cố."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "當機記錄目錄打不開。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "當機記錄目錄打不開。"
+          }
+        }
+      }
+    },
     "The crop fills the screen without stretching. The original is kept.": {
       "localizations": {
         "en": {
@@ -146429,6 +148029,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法解析系統快取佈局，因此 CacheData 檢查無法使用。"
+          }
+        }
+      }
+    },
+    "The system data container is never cleaned.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system data container is never cleaned."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统数据容器从不清理。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El contenedor de datos del sistema nunca se limpia."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کانتینر داده‌های سیستم هرگز پاک نمی‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システムデータコンテナは決して消去されません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 데이터 컨테이너는 절대 정리되지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Контейнер системных данных никогда не очищается."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vùng chứa dữ liệu hệ thống không bao giờ bị dọn."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統資料容器從不清理。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統資料容器從不清理。"
           }
         }
       }
@@ -179837,6 +181501,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "逾時"
+          }
+        }
+      }
+    },
+    "tmp files cannot be recovered after cleaning. The app rebuilds its cache as needed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tmp files cannot be recovered after cleaning. The app rebuilds its cache as needed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理后 tmp 文件不可恢复。应用会按需重建缓存。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los archivos tmp no se pueden recuperar tras la limpieza. La aplicación reconstruye su caché según la necesite."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فایل‌های tmp پس از پاک‌سازی قابل بازیابی نیستند. برنامه حافظه پنهان خود را در صورت نیاز بازسازی می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消去後、tmp ファイルは復元できません。アプリは必要に応じてキャッシュを再構築します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리 후 tmp 파일은 복구할 수 없습니다. 앱이 필요에 따라 캐시를 다시 만듭니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файлы tmp после очистки восстановить нельзя. Приложение пересоздаст кэш по мере необходимости."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các tệp tmp không thể khôi phục sau khi dọn dẹp. Ứng dụng sẽ xây dựng lại bộ nhớ đệm khi cần."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理後 tmp 檔案不可恢復。應用會按需重建快取。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理後 tmp 檔案不可恢復。應用會按需重建快取。"
           }
         }
       }

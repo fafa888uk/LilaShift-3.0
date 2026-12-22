@@ -2867,6 +2867,33 @@ This feature reaches other apps' containers through the same access channel as t
 Unavailable on this device	这台设备不可用
 Writing the empty payload failed: %@	写入空内容失败：%@
 eSIM Setup Wizard (China 18 Pro Max)	国行 eSIM 写卡向导（18 Pro Max）
+Apps are cleaned in tiers: Library/Caches and tmp are the safe tier; folders outside them need per-item confirmation; Spotlight, Keychain, CloudKit and system databases are hard-excluded and never offered.	按档清理：Library/Caches 与 tmp 是安全档；之外的文件夹需要逐项确认；Spotlight、钥匙串、CloudKit 和系统数据库被硬排除，从不提供清理入口。
+Cache Cleanup & Storage Analysis	缓存清理与存储分析
+Caches %@ · tmp %@	缓存 %@ · tmp %@
+Clean crash logs	清理崩溃日志
+Clean crash logs?	清理崩溃日志？
+Clean failed: %@	清理失败：%@
+Clean this app's cache?	清理这个应用的缓存？
+Crash logs	崩溃日志
+Crash logs are diagnostic records under Library/Logs/CrashReporter. Deleting them loses troubleshooting material and nothing else.	崩溃日志是 Library/Logs/CrashReporter 下的诊断记录，删除只会失去排障材料，没有其他影响。
+Experimental on this iOS version	当前 iOS 版本为实验状态
+Freed %@ (verified by read-back).	已释放 %@（回读校验）。
+Measure crash logs	测量崩溃日志
+Measured %d apps · %@ cleanable in total	已测量 %d 个应用 · 可清合计 %@
+Measuring %@ failed.	测量 %@ 失败。
+On iOS 27.3 the container access channel is restricted: the primary channel is blocked and only the fallback channel remains, which is not verified on this version. Scanning and cleaning still run, but every result is verified by read-back and failures show the real reason.	iOS 27.3 上容器访问通道受限：主通道已被封堵，只剩降级通道，且该通道未在此版本验证。扫描与清理仍会运行，但每个结果都回读校验，失败显示真实原因。
+Read-back of %@ failed after cleaning.	清理后回读 %@ 失败。
+Read-back of the crash logs failed after cleaning.	清理后回读崩溃日志失败。
+Scan app caches	扫描应用缓存
+Scan more apps	继续扫描更多应用
+Scanning %d of %d apps…	正在扫描 %d/%d 个应用…
+Scanned %d of %d apps.	已扫描 %d/%d 个应用。
+%d app(s) timed out and were skipped — results are partial.	%d 个应用读取超时已跳过，结果为部分统计。
+Scan stopped. Showing partial results.	扫描已停止，显示部分结果。
+Storage Analysis	存储分析
+The crash log directory could not be opened.	崩溃日志目录打不开。
+The system data container is never cleaned.	系统数据容器从不清理。
+tmp files cannot be recovered after cleaning. The app rebuilds its cache as needed.	清理后 tmp 文件不可恢复。应用会按需重建缓存。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

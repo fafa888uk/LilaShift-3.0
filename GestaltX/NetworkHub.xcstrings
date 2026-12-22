@@ -4497,6 +4497,41 @@
         }
       }
     },
+    "Enter the subscription address first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先填订阅地址"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先填訂閱地址"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the subscription address first."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先填訂閱地址"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先填訂閱地址"
+          }
+        }
+      }
+    },
     "Erase all Network Hub data": {
       "extractionState": "manual",
       "localizations": {
@@ -8324,6 +8359,41 @@
         }
       }
     },
+    "Paste the subscription address (https:// or sub://)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "粘贴订阅地址（https:// 或 sub://）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "貼上訂閱地址（https:// 或 sub://）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste the subscription address (https:// or sub://)"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "貼上訂閱地址（https:// 或 sub://）"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "貼上訂閱地址（https:// 或 sub://）"
+          }
+        }
+      }
+    },
     "Permanently erase Network Hub data?": {
       "extractionState": "manual",
       "localizations": {
@@ -10707,6 +10777,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "訂閱"
+          }
+        }
+      }
+    },
+    "Subscription address": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "订阅地址"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱地址"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscription address"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱地址"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱地址"
           }
         }
       }

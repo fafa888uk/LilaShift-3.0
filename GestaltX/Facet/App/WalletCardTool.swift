@@ -190,12 +190,20 @@ struct CardDetailView: View {
         }
         .navigationTitle(card?.displayName ?? L("Card"))
         .navigationBarTitleDisplayMode(.inline)
+        // Stage marker: if opening a card ever dies again, the
+        // session log shows whether the detail page was reached
+        // at all (compare with the scan lines CardStore writes).
+        .task { FacetLog.shared.append("[wallet] detail open \(cardID)") }
         .photosPicker(isPresented: $showPicker, selection: $pickerItem, matching: .images)
         .onChange(of: pickerItem) { item in
             guard let item else { return }
             Task {
+                // Bounded decode only: a picked photo must not go
+                // through a full-size UIImage(data:) decode — its
+                // pixel count is uncontrolled (same native-risk
+                // class as card art). See Skins.boundedImage.
                 if let data = try? await item.loadTransferable(type: Data.self),
-                   let image = UIImage(data: data) {
+                   let image = Skins.boundedImage(fromPhotoData: data) {
                     pickedImage = IdentifiableImage(image: image)
                 }
                 pickerItem = nil
