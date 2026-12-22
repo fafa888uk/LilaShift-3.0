@@ -27,8 +27,9 @@
 //
 //  LilaShift port (2026-12-22, feat/splork-mgcache): imported verbatim from
 //  huami1314/GestaltX 1.2.0 (build 12222100) under the user's explicit
-//  approval to process that source. See THIRD_PARTY_NOTICES.md
-//  (splork entry) for full attribution.
+//  approval to process that source; updated to GestaltX 1.2.4
+//  (build 12230121) on 2026-12-23 under the same approval. See
+//  THIRD_PARTY_NOTICES.md (splork entry) for full attribution.
 
 #import <Foundation/Foundation.h>
 #import "GXHotd0gAccess.h"
@@ -36,19 +37,29 @@
 NS_ASSUME_NONNULL_BEGIN
 
 typedef NS_ENUM(NSInteger, GXMGTokenError) {
-    GXMGTokenErrorUnsupported = -40,   // not a MobileGestalt cache path
-    GXMGTokenErrorNoGroup = -41,       // no usable signed App Group
-    GXMGTokenErrorLibrary = -42,       // container manager symbols missing
-    GXMGTokenErrorParentGrant = -43,   // no hotd0g scope for the App Group parent
-    GXMGTokenErrorRaceFailed = -44,    // race attempts did not produce the token
-    GXMGTokenErrorLegacyFailed = -45,  // legacy symlink query produced no token
-    GXMGTokenErrorConsume = -46,       // sandbox_extension_consume rejected it
+    GXMGTokenErrorUnsupported = -40,    // not a MobileGestalt cache path
+    GXMGTokenErrorNoGroup = -41,        // no usable signed App Group
+    GXMGTokenErrorLibrary = -42,        // container manager symbols missing
+    GXMGTokenErrorParentGrant = -43,    // no hotd0g scope for the App Group parent
+    GXMGTokenErrorRaceFailed = -44,     // race attempts did not produce the token
+    GXMGTokenErrorLegacyFailed = -45,   // legacy symlink query produced no token
+    GXMGTokenErrorConsume = -46,        // sandbox_extension_consume rejected it
+    GXMGTokenErrorProtectedGroup = -47, // only active host App Group available (refused to protect cert/data)
 };
 
 @interface GXMGTokenAccess : NSObject
 
 /// YES for any path inside systemgroup.com.apple.mobilegestaltcache.
 + (BOOL)handlesPath:(NSString *)path;
+
+/// YES when the group/container belongs to LiveContainer or holds host/store
+/// certificate or app data that must never undergo container-root renaming.
++ (BOOL)isProtectedAppGroup:(NSString *)group containerPath:(nullable NSString *)containerPath;
+
+/// Restores non-metadata files from an archived container directory back into
+/// the active container directory, merging subdirectories without clobbering
+/// the new container's MobileContainerManager metadata plist.
++ (BOOL)restoreContainerContentsFromDirectory:(NSString *)sourceDir toDirectory:(NSString *)destDir;
 
 /// Acquires and consumes a scope covering the MG Caches directory using the
 /// selected access route (Auto / hotd0g / worse_query).
