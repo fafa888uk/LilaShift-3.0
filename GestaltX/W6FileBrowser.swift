@@ -1392,14 +1392,22 @@ enum W6CrossAppCacheStats {
     /// browser, through the sentinel's one predicate (P1-1):
     /// gated builds (blocked, or no build readable) measure as
     /// unreachable; an unparsable build fails open to the probe.
-    static func measure(app: W6CrossAppTarget, osBuild: String?) -> W6AppCacheStat {
-        let sentinel = VersionSentinel.state(forBuild: osBuild)
-        let empty = W6AppCacheStat(
+    /// The "not measured" stat for an app whose container cannot
+    /// be opened (gated build, no container, or — for the batched
+    /// page scan — a measurement that exceeded its deadline).
+    /// Zeros here never mean "this app has no cache".
+    static func unreachableStat(app: W6CrossAppTarget, osBuild: String?) -> W6AppCacheStat {
+        W6AppCacheStat(
             bundleID: app.bundleID, appName: app.name,
             cachesBytes: 0, cachesFiles: 0, tmpBytes: 0, tmpFiles: 0,
             splashAdBytes: 0, splashAdPathsFound: 0,
             splashAdPathsChecked: W6SplashAdPathTable.entries(for: app.bundleID).count,
             reachable: false, measuredAt: Date())
+    }
+
+    static func measure(app: W6CrossAppTarget, osBuild: String?) -> W6AppCacheStat {
+        let sentinel = VersionSentinel.state(forBuild: osBuild)
+        let empty = unreachableStat(app: app, osBuild: osBuild)
         guard !VersionSentinel.gatesFunction(sentinel), let container = app.containerURL else {
             return empty
         }
@@ -1433,14 +1441,46 @@ enum W6CrossAppCacheStats {
             measuredAt: Date())
     }
 
+    /// Display order for measured stats: largest cache first,
+    /// unreachable apps last, after every measured app, so an
+    /// unreadable container never looks like the smallest cache.
+    /// Shared by measureAll and by the cache page's batched scan,
+    /// which re-sorts its partial results after every batch.
+    static func sorted(_ stats: [W6AppCacheStat]) -> [W6AppCacheStat] {
+        stats.sorted {
+            if $0.reachable != $1.reachable { return $0.reachable && !$1.reachable }
+            return $0.totalBytes > $1.totalBytes
+        }
+    }
+
     /// Measures every app, largest cache first. Unreachable apps
     /// sort last, after every measured app, so an unreadable
     /// container never looks like the smallest cache.
     static func measureAll(apps: [W6CrossAppTarget], osBuild: String?) -> [W6AppCacheStat] {
-        apps.map { measure(app: $0, osBuild: osBuild) }.sorted {
-            if $0.reachable != $1.reachable { return $0.reachable && !$1.reachable }
-            return $0.totalBytes > $1.totalBytes
+        sorted(apps.map { measure(app: $0, osBuild: osBuild) })
+    }
+
+    /// Measures one app with a hard deadline. A single container
+    /// whose lease acquisition or directory walk blocks (the
+    /// access channel can wait indefinitely on device) must not
+    /// stall a whole scan: on timeout this returns nil and the
+    /// caller records the app as skipped/unreachable and moves
+    /// on. The blocked worker thread is abandoned, never joined;
+    /// the measurement itself is read-only, so abandoning it is
+    /// safe. Used by the cache page's batched scan — the same
+    /// batching pattern as the cache-clean page (batches of apps,
+    /// partial results published per batch).
+    static func measureWithTimeout(app: W6CrossAppTarget, osBuild: String?,
+                                   seconds: TimeInterval) -> W6AppCacheStat? {
+        guard seconds > 0 else { return measure(app: app, osBuild: osBuild) }
+        let semaphore = DispatchSemaphore(value: 0)
+        var result: W6AppCacheStat?
+        DispatchQueue.global(qos: .userInitiated).async {
+            result = measure(app: app, osBuild: osBuild)
+            semaphore.signal()
         }
+        guard semaphore.wait(timeout: .now() + seconds) == .success else { return nil }
+        return result
     }
 }
 

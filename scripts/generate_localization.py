@@ -2886,6 +2886,10 @@ Read-back of %@ failed after cleaning.	清理后回读 %@ 失败。
 Read-back of the crash logs failed after cleaning.	清理后回读崩溃日志失败。
 Scan app caches	扫描应用缓存
 Scan more apps	继续扫描更多应用
+Scanning %d of %d apps…	正在扫描 %d/%d 个应用…
+Scanned %d of %d apps.	已扫描 %d/%d 个应用。
+%d app(s) timed out and were skipped — results are partial.	%d 个应用读取超时已跳过，结果为部分统计。
+Scan stopped. Showing partial results.	扫描已停止，显示部分结果。
 Storage Analysis	存储分析
 The crash log directory could not be opened.	崩溃日志目录打不开。
 The system data container is never cleaned.	系统数据容器从不清理。

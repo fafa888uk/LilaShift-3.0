@@ -896,15 +896,40 @@ private struct W6SplashMatchRow: View {
 /// Read-only per-app cache statistics. The page measures on
 /// demand and shows what was actually measured; an unreachable
 /// container is shown as unreachable, never as zero cache. There
-/// is no clear button on this page, by design: cleanup needs
-/// per-app confirmation and per-item restore, and stays a
-/// follow-up.
+/// is no clear button on this page, by design: cleanup lives on
+/// the cache-clean page, with per-app confirmation.
+///
+/// Scanning is batched with a per-app deadline (same pattern as
+/// the cache-clean page): partial results appear after every
+/// batch, an app whose measurement blocks past the deadline is
+/// skipped and counted, and the scan can be stopped without
+/// losing what was measured. The previous implementation ran a
+/// single unbounded measureAll over every app and published only
+/// at the very end — one blocked container stalled the whole
+/// page forever on device.
 struct W6CrossAppCacheView: View {
     let osBuild: String?
 
     @State private var stats: [W6AppCacheStat] = []
     @State private var measuredAt: Date?
     @State private var isMeasuring = false
+    /// Batched-scan progress: partial results are published after
+    /// every batch, so a slow container can never leave the page
+    /// spinning with nothing to show (the pre-batch version ran
+    /// one unbounded measureAll over every app and only reported
+    /// when ALL of them finished — on device it never did).
+    @State private var scannedCount = 0
+    @State private var totalCount = 0
+    @State private var timedOutCount = 0
+    @State private var scanStopped = false
+    @State private var scanGeneration = 0
+
+    /// Apps measured per batch (same pattern as the cache-clean
+    /// page's batched scan).
+    private static let batchSize = 10
+    /// Hard deadline per app: a container whose lease or walk
+    /// blocks past this is skipped and counted, never waited on.
+    private static let perAppTimeout: TimeInterval = 8
 
     private var sentinel: VersionSentinelState {
         W6CrossAppBrowser.sentinelState(osBuild: osBuild)
@@ -918,16 +943,34 @@ struct W6CrossAppCacheView: View {
         List {
             W6SentinelBanner(state: sentinel)
             Section {
-                Button {
-                    measure()
-                } label: {
-                    if isMeasuring {
-                        ProgressView().frame(maxWidth: .infinity)
-                    } else {
+                if isMeasuring {
+                    HStack {
+                        ProgressView()
+                        Text(String(format: L("Scanning %d of %d apps…"), scannedCount, totalCount))
+                            .font(.subheadline).foregroundStyle(.secondary)
+                        Spacer()
+                        Button(L("Stop")) { stopMeasure() }
+                    }
+                } else {
+                    Button {
+                        measure()
+                    } label: {
                         Text(L("Measure now")).frame(maxWidth: .infinity)
                     }
+                    .disabled(sentinel != .supported)
                 }
-                .disabled(isMeasuring || sentinel != .supported)
+                if scannedCount > 0 || measuredAt != nil {
+                    Text(String(format: L("Scanned %d of %d apps."), scannedCount, totalCount))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                if timedOutCount > 0 {
+                    Text(String(format: L("%d app(s) timed out and were skipped — results are partial."), timedOutCount))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                if scanStopped {
+                    Text(L("Scan stopped. Showing partial results."))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 if let measuredAt {
                     Text(String(format: L("Measured at %@."), measuredAt.formatted(date: .abbreviated, time: .shortened)))
                         .font(.caption).foregroundStyle(.secondary)
@@ -973,13 +1016,63 @@ struct W6CrossAppCacheView: View {
         .navigationTitle(L("Cross-App Cache Usage"))
     }
 
+    private func stopMeasure() {
+        // Bumping the generation makes the running scan drop its
+        // next batch publish and exit at the next app boundary;
+        // whatever partial results are on screen stay on screen.
+        scanGeneration += 1
+        scanStopped = true
+        isMeasuring = false
+    }
+
     private func measure() {
+        scanGeneration += 1
+        let generation = scanGeneration
+        let build = osBuild
         isMeasuring = true
-        Task.detached {
+        scanStopped = false
+        stats = []
+        scannedCount = 0
+        totalCount = 0
+        timedOutCount = 0
+        measuredAt = nil
+        Task.detached(priority: .userInitiated) {
             let apps = W6CrossAppBrowser.installedApps()
-            let measured = W6CrossAppCacheStats.measureAll(apps: apps, osBuild: osBuild)
             await MainActor.run {
-                stats = measured
+                guard generation == scanGeneration else { return }
+                totalCount = apps.count
+            }
+            var collected: [W6AppCacheStat] = []
+            var timedOut = 0
+            var index = 0
+            while index < apps.count {
+                let batch = Array(apps[index..<min(index + Self.batchSize, apps.count)])
+                for app in batch {
+                    // Stop request: bail between apps, keeping
+                    // every partial result measured so far.
+                    let cancelled = await MainActor.run { generation != scanGeneration }
+                    if cancelled { return }
+                    if let stat = W6CrossAppCacheStats.measureWithTimeout(
+                        app: app, osBuild: build, seconds: Self.perAppTimeout) {
+                        collected.append(stat)
+                    } else {
+                        timedOut += 1
+                        collected.append(W6CrossAppCacheStats.unreachableStat(app: app, osBuild: build))
+                    }
+                }
+                index += batch.count
+                let snapshot = W6CrossAppCacheStats.sorted(collected)
+                let scanned = index
+                let skipped = timedOut
+                await MainActor.run {
+                    guard generation == scanGeneration else { return }
+                    stats = snapshot
+                    scannedCount = scanned
+                    timedOutCount = skipped
+                }
+            }
+            await MainActor.run {
+                guard generation == scanGeneration else { return }
                 measuredAt = Date()
                 isMeasuring = false
             }
