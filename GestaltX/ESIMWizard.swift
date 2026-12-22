@@ -101,6 +101,19 @@ struct ESIMWizardView: View {
         model.snapshot?.document ?? model.working
     }
 
+    /// Whether an authorization refresh has produced a verdict
+    /// yet. `eligibility.writeBlocked` treats "no verdict" as
+    /// "no live access", so on a sentinel-gated build the wizard
+    /// would declare "cannot write" the moment it opens — before
+    /// the refresh the page itself kicks off has run — even when
+    /// the GX route is about to succeed (the same false alarm the
+    /// 63 device report showed). Until a verdict exists the page
+    /// presents a neutral "checking" state; the blocked card and
+    /// the red capability label are conclusions and wait for it.
+    /// `canStart` still requires a real verdict, so nothing can
+    /// proceed on the unchecked state.
+    private var accessChecked: Bool { model.liveAccessVerdict != nil }
+
     private var eligibility: ESIMWizardEligibility {
         let identity = SystemDeviceIdentitySource()
         return ESIMWizardEligibility(
@@ -193,7 +206,20 @@ struct ESIMWizardView: View {
     private var selfCheckPage: some View {
         let check = eligibility
         return VStack(alignment: .leading, spacing: 16) {
-            if check.writeBlocked {
+            if check.writeBlocked && !accessChecked {
+                card(title: LilaCopy.localized("正在检测这台手机能不能写入 eSIM",
+                                               "Checking whether this phone can write eSIMs")) {
+                    Text(LilaCopy.localized(
+                        "你的系统版本在旧通道上是封堵的，紫序正在用实际访问检测确认新通道能不能写。检测出结果前，这里不会先下「写不了」的结论。",
+                        "Your iOS build blocks the legacy channel; LilaShift is confirming the newer channel with an actual access check. This page will not conclude \"cannot write\" before that check finishes."))
+                        .font(.subheadline)
+                    Button(LilaCopy.localized("立即检测", "Check now")) {
+                        model.refreshMobileGestaltAuthorization()
+                    }
+                    .buttonStyle(.bordered)
+                }
+            }
+            if check.writeBlocked && accessChecked {
                 card(title: LilaCopy.localized("这台手机现在写不了新的 eSIM",
                                                "This phone cannot add new eSIMs right now")) {
                     Text(LilaCopy.localized(
@@ -231,15 +257,22 @@ struct ESIMWizardView: View {
                 LabeledContent("iOS",
                                value: "\(UIDevice.current.systemVersion) (\(SystemDeviceIdentitySource().osBuild ?? "?"))")
                 Label(check.writeBlocked
-                      ? LilaCopy.localized("系统能力：不能新增 eSIM（核心写入已封堵）",
-                                           "Capability: cannot add eSIMs (core writes blocked)")
+                      ? accessChecked
+                        ? LilaCopy.localized("系统能力：不能新增 eSIM（核心写入已封堵）",
+                                             "Capability: cannot add eSIMs (core writes blocked)")
+                        : LilaCopy.localized("系统能力：尚未检测",
+                                             "Capability: not checked yet")
                       : check.sentinel != .supported
                         ? LilaCopy.localized("系统能力：可以写入（经 iOS 27.3 新通道，实际访问已确认）",
                                              "Capability: writes available (live access confirmed through the iOS 27.3 channel)")
                         : LilaCopy.localized("系统能力：可以写入（iOS 27.0–27.2.1 范围）",
                                              "Capability: writes supported (iOS 27.0–27.2.1 range)"),
-                      systemImage: check.writeBlocked ? "xmark.circle" : "checkmark.circle")
-                    .foregroundStyle(check.writeBlocked ? .red : .green)
+                      systemImage: check.writeBlocked
+                        ? (accessChecked ? "xmark.circle" : "questionmark.circle")
+                        : "checkmark.circle")
+                    .foregroundStyle(check.writeBlocked
+                                      ? (accessChecked ? .red : .secondary)
+                                      : .green)
                 Divider()
                 LabeledContent(LilaCopy.localized("地区代码", "Region code"),
                                value: check.regionCode ?? LilaCopy.localized("未读到", "Not read"))
