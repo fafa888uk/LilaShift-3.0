@@ -2,6 +2,14 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [6.0.0] - Build 60000002 · Facet token coverage repair: multi-token import, accurate missing-Library prompt, stricter signing-health verdict
+
+- Sandbox token import no longer loses tokens: pasted token text is now split into segments and matched per segment, so a helper export carrying several tokens (Application container, Media, Library) is extracted, consumed and stored token by token. The previous whitespace-flattening pass merged space/newline-separated tokens into one malformed blob and only the first token survived — the direct cause of the signing-health page reporting "covers 1 path" after a two-token import on the 60000001 device run.
+- Facet availability prompt names the real cause: when tokens are imported but none covers /private/var/mobile/Library, the Facet gate now says the imported tokens are missing the Library path and asks for a Library token from the helper, instead of falling through to the signing-mismatch message; that message is kept for the case where no token is active and the bundle identifier genuinely mismatches.
+- Signing-health verdict tightened: "usable" now requires Library coverage. Without it, the home version card and the signing page report the intermediate state "imported, covers N paths, Library missing" instead of claiming every feature is available.
+- Companion release: LilaShift Token Helper 1.0.4 adds a Library-root token (issued through a subpath grant when the Library root itself cannot be resolved), so users on random-bundle-ID certificates can cover the path the Facet gate and the Facet features actually need.
+- Verification status: not device-verified. Local repository checks are green (Python wiring suite including the new token-coverage contracts, Node tests, license check); the Swift changes are not compiled locally and are proven by the CI build only. 60000001 remains available for rollback.
+
 ## [6.0.0] - Build 60000001 · Version line opens at 6.0: the 58000065 combined release under the new major version
 
 - Major version bump: marketing version 5.8.0 → 6.0.0 and build 58000065 → 60000001, applied consistently to the Xcode project, the Aurora candidate identity (Configuration/AuroraCandidate.json) and the signed-candidate export chain (the acceptance archive is now produced and verified as LilaShift_6.0.0.ipa).
