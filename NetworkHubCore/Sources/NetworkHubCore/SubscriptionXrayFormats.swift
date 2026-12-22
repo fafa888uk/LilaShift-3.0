@@ -89,7 +89,7 @@ extension HubSubscriptionParser {
             guard let server = (settings["servers"] as? [[String: Any]])?.first else {
                 throw HubError.invalidNode
             }
-            let scheme = kind == "shadowsocks" ? "ss" : kind
+            let scheme = kind
             let user: String
             if kind == "shadowsocks" {
                 let method = (server["method"] as? String) ?? "aes-128-gcm"

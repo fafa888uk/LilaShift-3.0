@@ -135,8 +135,10 @@ extension HubSubscriptionParser {
                                     transport: (record["transport"] as? [String: Any])?["type"] as? String)
             }
             let raw = try JSONSerialization.data(withJSONObject: record, options: [.sortedKeys, .withoutEscapingSlashes])
-            let scheme = kind == "http" && tls?["enabled"] as? Bool == true ? "https"
-                : kind == "shadowsocks" ? "ss" : kind
+            // Structured formats keep the protocol's canonical type name
+            // as the scheme ("shadowsocks"); only URI links use "ss".
+            // The tunnel converters accept both spellings.
+            let scheme = kind == "http" && tls?["enabled"] as? Bool == true ? "https" : kind
             let peer = (record["peers"] as? [[String: Any]])?.first
             return try makeNode((record["tag"] ?? record["name"]) as? String, scheme,
                                 (record["server"] ?? record["address"] ?? peer?["address"]) as? String,
@@ -191,8 +193,7 @@ extension HubSubscriptionParser {
             // conversion never see alias syntax again.
             let raw = try JSONSerialization.data(withJSONObject: [record],
                                                  options: [.sortedKeys, .withoutEscapingSlashes])
-            let scheme = kind == "http" && record["tls"] as? Bool == true ? "https"
-                : kind == "shadowsocks" ? "ss" : kind
+            let scheme = kind == "http" && record["tls"] as? Bool == true ? "https" : kind
             return try makeNode(record["name"] as? String, scheme, record["server"] as? String,
                                 port(record["port"]), .clash, String(decoding: raw, as: UTF8.self))
         }
