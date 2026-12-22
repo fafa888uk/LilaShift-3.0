@@ -25,11 +25,22 @@
 //     appear and whenever the snapshot data, the backup inventory or
 //     the staged-change count changes. A refresh is also triggered
 //     after an explicit backup/restore, via `refresh()`.
-//   - The inputs are the snapshot, the working document and the
-//     backup inventory. Anything derived from them (report, health,
-//     simulations, verifications, fingerprint, live values) is
-//     recomputed together in one background pass, so the cards can
-//     never disagree about the same underlying data.
+//   - Refresh domains (P0-3, 2026-12-22 optimization audit): a
+//     refresh names the domains its change can affect — backup
+//     verification, history + fingerprint loading, or the
+//     simulation + health pass — and only those domains redo
+//     their expensive work (backup disk reads + SHA-256, history
+//     store loads). The remaining domains reuse the previous
+//     result's values; the cheap pure derivations (report, health
+//     score, diagnostics report) are rebuilt from the assembled
+//     parts on every pass, so the cards can never disagree about
+//     the same underlying data. The default is `.all`, so callers
+//     that do not name a domain keep the old full-pass behaviour.
+//   - Backup verification is incremental within its domain: a
+//     backup whose file (size + modification time), record
+//     (id + byte count + digest) and working-document layout
+//     fingerprint all match a cached verification reuses it;
+//     only new or changed backups are re-read and re-hashed.
 //   - The cache never writes anything: it only reads the snapshot,
 //     the working document, the backup files (read-only verification)
 //     and the history stores (read-only loads). All MobileGestalt
@@ -109,8 +120,61 @@ func deduplicated(_ values: [String]) -> [String] {
     return values.filter { seen.insert($0).inserted }
 }
 
+/// Incremental backup-verification reuse (P0-3). Keyed by
+/// everything a verification result depends on besides the
+/// backup bytes themselves: the record identity (id, recorded
+/// byte count, recorded digest), the file's current size and
+/// modification time, and a fingerprint of the working
+/// document's layout-relevant fields (the layout-match half of
+/// the result). Any change in any of those re-verifies; an exact
+/// match reuses the stored result without touching the file's
+/// contents. Lock-guarded because the detached compute task is
+/// the only writer and the cache outlives individual passes.
+final class BackupVerificationReuseCache: @unchecked Sendable {
+    struct Key: Hashable {
+        let backupID: UUID
+        let byteCount: Int
+        let sha256: String?
+        let fileSize: Int64
+        let fileModified: TimeInterval
+        let layoutFingerprint: String
+    }
+
+    private let lock = NSLock()
+    private var entries: [Key: BackupVerification] = [:]
+
+    func value(for key: Key) -> BackupVerification? {
+        lock.lock(); defer { lock.unlock() }
+        return entries[key]
+    }
+
+    func store(_ verification: BackupVerification, for key: Key) {
+        lock.lock(); defer { lock.unlock() }
+        entries[key] = verification
+    }
+
+    /// Drops entries for backups that no longer exist, so the
+    /// cache cannot grow with the backup inventory's history.
+    func prune(keepingIDs: Set<UUID>) {
+        lock.lock(); defer { lock.unlock() }
+        entries = entries.filter { keepingIDs.contains($0.key.backupID) }
+    }
+}
+
 @MainActor
 final class HomeDiagnosticsCache: ObservableObject {
+    /// The independently invalidated refresh domains (P0-3).
+    /// `.backups` re-verifies backup files (incrementally);
+    /// `.historyAndFingerprint` reloads the change-history and
+    /// fingerprint stores; `.simulationAndHealth` reruns the
+    /// SafePatch inspection and everything derived from it.
+    struct RefreshDomains: OptionSet, Sendable {
+        let rawValue: Int
+        static let backups = RefreshDomains(rawValue: 1 << 0)
+        static let historyAndFingerprint = RefreshDomains(rawValue: 1 << 1)
+        static let simulationAndHealth = RefreshDomains(rawValue: 1 << 2)
+        static let all: RefreshDomains = [.backups, .historyAndFingerprint, .simulationAndHealth]
+    }
     // Publish one coherent refresh instead of one event per changed field.
     @Published private var result: HomeDiagnosticsResult?
     private(set) var lastBackupCheck: Date?
@@ -174,11 +238,21 @@ final class HomeDiagnosticsCache: ObservableObject {
         let monitorRows: [MGMonitorRow]
         let monitorSentinel: VersionSentinelState
         let readAt: Date?
+        /// Which domains this request invalidates. A request that
+        /// replaces a still-pending one inherits the pending
+        /// request's domains (union), so a coalesced refresh never
+        /// drops an invalidation.
+        let domains: RefreshDomains
     }
 
     private var pending: RefreshInputs?
     private var worker: Task<HomeDiagnosticsResult?, Never>?
     private var driver: Task<Void, Never>?
+    /// Domains of the refresh currently being applied, so
+    /// `didFinishRefresh` only stamps `lastBackupCheck` when the
+    /// backup domain actually re-verified.
+    private var activeDomains: RefreshDomains = .all
+    private let backupReuse = BackupVerificationReuseCache()
     private let historyContext: @MainActor () -> (deviceID: String?, directory: URL)
 
     init(historyContext: @escaping @MainActor () -> (deviceID: String?, directory: URL) = {
@@ -224,9 +298,10 @@ final class HomeDiagnosticsCache: ObservableObject {
     /// the monitor is unknown instead of fabricating one.
     func refresh(snapshot: DocumentSnapshot?, working: GestaltDocument?, backups: [BackupRecord],
                  monitorRows: [MGMonitorRow] = [], monitorSentinel: VersionSentinelState = .unknownBuild(build: ""),
-                 readAt: Date? = nil) {
+                 readAt: Date? = nil, domains: RefreshDomains = .all) {
         pending = RefreshInputs(snapshot: snapshot, working: working, backups: backups,
-                                monitorRows: monitorRows, monitorSentinel: monitorSentinel, readAt: readAt)
+                                monitorRows: monitorRows, monitorSentinel: monitorSentinel, readAt: readAt,
+                                domains: domains.union(pending?.domains ?? []))
         worker?.cancel()
         guard driver == nil else { return }
         driver = Task { [weak self] in
@@ -247,12 +322,16 @@ final class HomeDiagnosticsCache: ObservableObject {
     private func startNextRefresh() -> Task<HomeDiagnosticsResult?, Never>? {
         guard let inputs = pending else { return nil }
         pending = nil
+        activeDomains = inputs.domains
+        let previous = result
+        let backupReuse = self.backupReuse
         let (deviceID, historyDirectory) = historyContext()
         let work = Task.detached(priority: .userInitiated) {
             Self.compute(
                 snapshot: inputs.snapshot, working: inputs.working, backups: inputs.backups,
                 deviceID: deviceID, historyDirectory: historyDirectory,
-                monitorRows: inputs.monitorRows, monitorSentinel: inputs.monitorSentinel, readAt: inputs.readAt)
+                monitorRows: inputs.monitorRows, monitorSentinel: inputs.monitorSentinel, readAt: inputs.readAt,
+                domains: inputs.domains, previous: previous, backupReuse: backupReuse)
         }
         worker = work
         return work
@@ -261,7 +340,7 @@ final class HomeDiagnosticsCache: ObservableObject {
     private func didFinishRefresh(_ next: HomeDiagnosticsResult?) {
         worker = nil
         if pending == nil, let next {
-            lastBackupCheck = Date()
+            if activeDomains.contains(.backups) { lastBackupCheck = Date() }
             if result != next { result = next }
         }
     }
@@ -279,20 +358,34 @@ final class HomeDiagnosticsCache: ObservableObject {
         historyDirectory: URL,
         monitorRows: [MGMonitorRow] = [],
         monitorSentinel: VersionSentinelState = .unknownBuild(build: ""),
-        readAt: Date? = nil
+        readAt: Date? = nil,
+        domains: RefreshDomains = .all,
+        previous: HomeDiagnosticsResult? = nil,
+        backupReuse: BackupVerificationReuseCache? = nil
     ) -> HomeDiagnosticsResult? {
         guard !Task.isCancelled else { return nil }
         let trace = CorePerformanceTrace.signposter
         let interval = trace.beginInterval("HomeDiagnostics", id: trace.makeSignpostID())
         defer { trace.endInterval("HomeDiagnostics", interval) }
+        // Domain split (P0-3): with no previous result every domain
+        // is dirty. Otherwise only the named domains redo their
+        // expensive work; the rest reuse the previous values, and
+        // the pure derivations below are rebuilt from the assembled
+        // parts so cross-domain consumers (health score, unified
+        // report) always see one coherent input set.
+        let loadHistory = previous == nil || domains.contains(.historyAndFingerprint)
+        let verifyBackupDomain = previous == nil || domains.contains(.backups)
         // 1. History (disk I/O, background). A missing installation
         // id means the history stores are unavailable — never scoped
-        // to a guessed id.
-        var records: [RecordedChange] = []
-        var historyError: String?
-        var storedFingerprint: DeviceFingerprint?
-        var fingerprintError: String?
-        if let deviceID {
+        // to a guessed id. Skipped entirely when the history domain
+        // was not invalidated: the previous load is reused.
+        var records: [RecordedChange] = previous?.records ?? []
+        var historyError: String? = previous?.historyError
+        var storedFingerprint: DeviceFingerprint? = previous?.storedFingerprint
+        var fingerprintError: String? = previous?.fingerprintError
+        if loadHistory, let deviceID {
+            historyError = nil
+            fingerprintError = nil
             let recordStore = ChangeRecordStore(directory: historyDirectory, deviceID: deviceID)
             do {
                 records = try recordStore.load()
@@ -307,7 +400,7 @@ final class HomeDiagnosticsCache: ObservableObject {
                 storedFingerprint = nil
                 fingerprintError = L("The device fingerprint could not be read. No system changes were made.")
             }
-        } else {
+        } else if loadHistory {
             historyError = L("History is unavailable: no installation ID has been recorded yet.")
             fingerprintError = L("History is unavailable: no installation ID has been recorded yet.")
         }
@@ -325,8 +418,13 @@ final class HomeDiagnosticsCache: ObservableObject {
         // 3. Backup verifications (disk reads + SHA-256, background).
         // This is the same call the health, diagnosis and restore
         // cards used to make separately on every body evaluation.
+        // Skipped when the backup domain was not invalidated, and
+        // incremental when it was: only new or changed backups are
+        // re-read and re-hashed (see `verifyBackupsIncrementally`).
         guard !Task.isCancelled else { return nil }
-        let verifications = RestoreIntelligence.verifyBackups(backups, against: working)
+        let verifications = verifyBackupDomain
+            ? verifyBackupsIncrementally(backups, against: working, reuse: backupReuse)
+            : (previous?.backupVerifications ?? [])
 
         // 5. External modifications (Modified Values report, pure).
         let externalModificationCount: Int = {
@@ -356,7 +454,12 @@ final class HomeDiagnosticsCache: ObservableObject {
         // 8. Live-probe values for the recorded CacheExtra changes.
         // The live Gestalt query can be slow, so it runs here on the
         // background task, never on the main thread or in a body.
-        let liveValues = PostModificationAcceptance.liveValues(for: records)
+        // The probe is keyed by the recorded changes, so a pass
+        // that did not reload the history domain reuses the
+        // previous probe instead of querying the device again.
+        let liveValues = !loadHistory && previous != nil
+            ? previous!.liveValues
+            : PostModificationAcceptance.liveValues(for: records)
 
         // 9. Compatibility-status inputs (Phase F): the staged set
         // (snapshot vs working diff) and the restart-pending set
@@ -422,6 +525,64 @@ final class HomeDiagnosticsCache: ObservableObject {
             stagedFeatureIDs: stagedFeatureIDs,
             pendingRestartFeatureIDs: pendingRestartFeatureIDs,
             diagnosticsReport: diagnosticsReport)
+    }
+
+    /// Incremental backup verification (P0-3): a backup is
+    /// re-verified through the full `RestoreIntelligence` path
+    /// only when its reuse key changed — record id / byte count /
+    /// digest, the file's size or modification time, or the
+    /// working document's layout fingerprint. Unchanged backups
+    /// reuse the cached verification; the result order and values
+    /// are exactly what a full verification would produce for
+    /// unchanged inputs. Without a reuse cache this is a plain
+    /// full verification.
+    nonisolated private static func verifyBackupsIncrementally(
+        _ backups: [BackupRecord], against working: GestaltDocument?,
+        reuse: BackupVerificationReuseCache?
+    ) -> [BackupVerification] {
+        guard let reuse else { return RestoreIntelligence.verifyBackups(backups, against: working) }
+        let directory = RestoreIntelligence.backupDirectory
+        let layout = layoutFingerprint(of: working)
+        var byID: [UUID: BackupVerification] = [:]
+        var keys: [UUID: BackupVerificationReuseCache.Key] = [:]
+        var misses: [BackupRecord] = []
+        for record in backups {
+            let url = directory.appendingPathComponent(record.filename)
+            guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
+                  let size = (attributes[.size] as? NSNumber)?.int64Value,
+                  let modified = (attributes[.modificationDate] as? Date)?.timeIntervalSince1970
+            else { misses.append(record); continue }
+            let key = BackupVerificationReuseCache.Key(
+                backupID: record.id, byteCount: record.byteCount, sha256: record.sha256,
+                fileSize: size, fileModified: modified, layoutFingerprint: layout)
+            keys[record.id] = key
+            if let cached = reuse.value(for: key) { byID[record.id] = cached }
+            else { misses.append(record) }
+        }
+        if !misses.isEmpty {
+            for verification in RestoreIntelligence.verifyBackups(misses, against: working) {
+                byID[verification.record.id] = verification
+                if let key = keys[verification.record.id] { reuse.store(verification, for: key) }
+            }
+        }
+        reuse.prune(keepingIDs: Set(backups.map(\.id)))
+        return backups.compactMap { byID[$0.id] }
+    }
+
+    /// The working-document fields a backup verification's
+    /// layout-match result depends on (the same inputs
+    /// `GestaltFileStore.validateRestoreLayout` and
+    /// `GestaltDocument.matchesIdentity` read): cache UUID,
+    /// cache version, CacheData length, product type and the two
+    /// device-identity values. Any change re-verifies.
+    nonisolated private static func layoutFingerprint(of document: GestaltDocument?) -> String {
+        guard let document else { return "none" }
+        let version = document.root["CacheVersion"].map { String(describing: $0) } ?? ""
+        let identity = ["re6Zb+zwFKJNlkQTUeT+/w", "VasUgeSzVyHdB27g2XpN0g"]
+            .map { document.extra[$0] as? String ?? "" }
+        return ([document.cacheUUID ?? "", version, String(document.cacheData?.count ?? -1),
+                 document.extra[GestaltKeys.productType] as? String ?? ""] + identity)
+            .joined(separator: "|")
     }
 
     /// Values by MG key from a document's CacheExtra (same read as
