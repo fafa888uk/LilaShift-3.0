@@ -733,20 +733,26 @@ struct LilaStatusDot: View {
         Image(systemName: status.systemImage)
             .font(.caption2.weight(.bold))
             .foregroundStyle(status.color)
-            .frame(width: NativeDesign.iconColumn, height: 24)
+            .frame(width: GlassTokens.iconSizeCompact, height: 24)
             .accessibilityLabel(status.title)
     }
 }
 
+/// Feature glyph on the 5.0 GlassIconPedestal spec (brand-purple
+/// tint fill 0.16 + same-colour stroke 0.35, corner radius 12).
+/// Callers pass 44 / 40 / 36 (or the device card's 48).
 struct LilaFeatureGlyph: View {
     let symbol: String
-    var size: CGFloat = NativeDesign.iconColumn
+    var size: CGFloat = GlassTokens.iconSizeSmall
 
     var body: some View {
         Image(systemName: symbol)
-            .font(.body.weight(.medium))
-            .foregroundStyle(NativeDesign.ink2)
+            .font(.title3.weight(.semibold))
+            .foregroundStyle(Color.gestaltAccent)
             .frame(width: size, height: size)
+            .background(Color.gestaltAccent.opacity(0.16), in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12)
+                .stroke(Color.gestaltAccent.opacity(0.35), lineWidth: 0.5))
             .accessibilityHidden(true)
     }
 }
@@ -811,7 +817,7 @@ struct LilaSectionHeader: View {
     var body: some View {
         Text(title)
             .font(LilaTypography.sectionTitle)
-            .foregroundStyle(NativeDesign.ink2)
+            .foregroundStyle(Color.lavenderDeep)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
     }
