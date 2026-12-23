@@ -97,8 +97,8 @@ enum AdLockSafety {
         // resolved target must stay inside the resolved container
         // root, inside one of the two app-container families, and
         // outside the system zones upstream refuses outright.
-        let resolvedRoot = containerRoot.resolvingSymlinksInPath.standardizedFileURL.path
-        let resolvedTarget = target.resolvingSymlinksInPath.standardizedFileURL.path
+        let resolvedRoot = containerRoot.resolvingSymlinksInPath().standardizedFileURL.path
+        let resolvedTarget = target.resolvingSymlinksInPath().standardizedFileURL.path
         guard resolvedTarget.hasPrefix(resolvedRoot + "/") else {
             return L("Target resolves outside the app container; refused.")
         }
