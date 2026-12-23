@@ -37,8 +37,14 @@ final class AuroraNavigationUITests: XCTestCase {
         button.tap()
         // Query the visible Profile header directly. A broad descendant query
         // starts collecting the entire SwiftUI List on iOS 26.
+        // The other roots are queried on their scroll view: an untyped
+        // query resolves the same identifier on the page background's
+        // host element first (oversized frame, never hittable — the
+        // host carries the identifier alongside the scroll view, as
+        // the A11Y trees in CI build 6b2c076 show), so the scroll
+        // view is the only carrier that can pass the hittable gate.
         let screen = index == 4 ? app.staticTexts["aurora-profile-brand"].firstMatch
-            : app.descendants(matching: .any)[roots[index]].firstMatch
+            : app.scrollViews[roots[index]].firstMatch
         XCTAssertTrue(screen.waitForExistence(timeout: 5), "Missing root for tab \(index + 1), round \(round)")
         XCTAssertTrue(button.isSelected, "Selection mismatch for tab \(index + 1), round \(round)")
         if !screen.isHittable {
@@ -89,7 +95,7 @@ final class AuroraNavigationUITests: XCTestCase {
         app.activate()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
         XCTAssertTrue(app.tabBars.firstMatch.buttons.element(boundBy: 2).isSelected)
-        XCTAssertTrue(app.descendants(matching: .any)[roots[2]].firstMatch.isHittable)
+        XCTAssertTrue(app.scrollViews[roots[2]].firstMatch.isHittable)
         open(0, in: app, round: 1)
     }
 
@@ -98,7 +104,7 @@ final class AuroraNavigationUITests: XCTestCase {
         open(3, in: app, round: 1)
         let deepLink = try XCTUnwrap(URL(string: "lilashiftaurora://network-share"))
         let network = app.tabBars.firstMatch.buttons.element(boundBy: 2)
-        let root = app.descendants(matching: .any)[roots[2]].firstMatch
+        let root = app.scrollViews[roots[2]].firstMatch
         app.open(deepLink)
         XCTAssertTrue(root.waitForExistence(timeout: 10))
         XCTAssertTrue(network.isSelected)
@@ -159,7 +165,7 @@ final class AuroraNavigationUITests: XCTestCase {
         let back = app.navigationBars.buttons.element(boundBy: 0)
         XCTAssertTrue(back.isHittable)
         back.tap()
-        XCTAssertTrue(app.descendants(matching: .any)[roots[2]].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.scrollViews[roots[2]].firstMatch.waitForExistence(timeout: 5))
         open(0, in: app, round: 2)
     }
 
