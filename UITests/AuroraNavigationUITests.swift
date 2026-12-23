@@ -41,6 +41,16 @@ final class AuroraNavigationUITests: XCTestCase {
             : app.descendants(matching: .any)[roots[index]].firstMatch
         XCTAssertTrue(screen.waitForExistence(timeout: 5), "Missing root for tab \(index + 1), round \(round)")
         XCTAssertTrue(button.isSelected, "Selection mismatch for tab \(index + 1), round \(round)")
+        if !screen.isHittable {
+            // Diagnostic only (assert below unchanged): a root that
+            // exists and is selected but not hittable cannot be told
+            // apart from the test alone — dump the accessibility tree
+            // into the test log so the failing frame/obstruction is
+            // visible in the CI evidence instead of guessed at.
+            print("A11Y-TREE-BEGIN tab \(index + 1) round \(round)")
+            print(app.debugDescription)
+            print("A11Y-TREE-END")
+        }
         XCTAssertTrue(screen.isHittable, "Root is hidden or blocked, tab \(index + 1), round \(round)")
     }
 
