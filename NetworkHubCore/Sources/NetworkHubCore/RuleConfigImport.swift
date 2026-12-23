@@ -695,12 +695,19 @@ public enum HubRuleConfigImporter {
 
     // MARK: - Logical rules
 
-    /// AND/OR/NOT candidates look like
-    /// `AND,((DOMAIN,example.com),(GEOIP,CN)),DIRECT`: a parenthesized
-    /// group of parenthesized sub-rules, then the policy. Sub-rules
-    /// convert through the same simple-type path as top-level rules
-    /// and are stored as `TYPE=value` pairs joined by `;`.
+    /// AND/OR/NOT candidates come in two shapes:
+    /// - the parenthesized user-config form
+    ///   `AND,((DOMAIN,example.com),(GEOIP,CN)),DIRECT`: a parenthesized
+    ///   group of parenthesized sub-rules, then the policy;
+    /// - the stored token form `AND, DOMAIN=example.com;GEOIP=cn,
+    ///   DIRECT`, which the structured importers (the sing-box JSON
+    ///   path) emit for conjunctive and logical objects.
+    /// Both validate their sub-rules through the same path and are
+    /// stored as `TYPE=value` pairs joined by `;`.
     private static func convertLogical(type: String, candidate: String) -> Conversion {
+        if !candidate.contains("(") {
+            return convertLogicalTokenForm(type: type, candidate: candidate)
+        }
         guard let open = candidate.firstIndex(of: "(") else {
             return .invalid("\(candidate.prefix(80))：逻辑规则缺少子规则组")
         }
@@ -762,6 +769,55 @@ public enum HubRuleConfigImporter {
         var references: [String] = []
         for subrule in subrules {
             switch subruleToken(subrule) {
+            case .token(let token, let reference):
+                tokens.append(token)
+                if let reference, !references.contains(reference) { references.append(reference) }
+            case .skip(let detail):
+                return .unsupported("\(type) 逻辑规则未导入：\(detail)")
+            }
+        }
+        return .lines([ConvertedLine(line: "\(type), \(tokens.joined(separator: ";")), \(policy.name)",
+                                     mappedPolicy: policy.mappedFrom,
+                                     referenceNames: references, isFinal: false)])
+    }
+
+    /// The stored token form of a logical rule:
+    /// `AND, DOMAIN=example.com;GEOIP=cn, DIRECT`. The policy is the
+    /// final comma-separated segment; the tokens before it are
+    /// `TYPE=value` pairs joined by `;`. Each token is re-validated
+    /// through the parenthesized form's sub-rule path, so both shapes
+    /// accept exactly the same sub-rules and record the same feed
+    /// references.
+    private static func convertLogicalTokenForm(type: String, candidate: String) -> Conversion {
+        guard let firstComma = candidate.firstIndex(of: ",") else {
+            return .invalid("\(candidate.prefix(80))：逻辑规则缺少子规则组")
+        }
+        let rest = candidate[candidate.index(after: firstComma)...]
+            .trimmingCharacters(in: .whitespaces)
+        guard let policyComma = rest.lastIndex(of: ",") else {
+            return .invalid("\(candidate.prefix(80))：逻辑规则缺少有效策略")
+        }
+        let policyRaw = rest[rest.index(after: policyComma)...]
+            .trimmingCharacters(in: .whitespaces)
+        guard let policy = mapPolicy(policyRaw) else {
+            return .invalid("\(candidate.prefix(80))：逻辑规则缺少有效策略")
+        }
+        let rawTokens = rest[..<policyComma]
+            .split(separator: ";", omittingEmptySubsequences: false)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        guard !rawTokens.isEmpty, rawTokens.count <= 16 else {
+            return .invalid("\(candidate.prefix(80))：逻辑子规则数量无效")
+        }
+        var tokens: [String] = []
+        var references: [String] = []
+        for rawToken in rawTokens {
+            guard let equals = rawToken.firstIndex(of: "=") else {
+                return .invalid("\(candidate.prefix(80))：逻辑子规则「\(rawToken.prefix(40))」格式无效")
+            }
+            let tokenType = String(rawToken[..<equals])
+            let tokenValue = String(rawToken[rawToken.index(after: equals)...])
+            switch subruleToken("\(tokenType),\(tokenValue)") {
             case .token(let token, let reference):
                 tokens.append(token)
                 if let reference, !references.contains(reference) { references.append(reference) }

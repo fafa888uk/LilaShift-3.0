@@ -254,8 +254,23 @@ final class TunnelConfigurationTests: XCTestCase {
         XCTAssertEqual(tls["server_name"] as? String, "tls.example.test")
         XCTAssertEqual((tls["reality"] as? [String: Any])?["short_id"] as? String, "aa")
         XCTAssertEqual((tls["utls"] as? [String: Any])?["fingerprint"] as? String, "chrome")
-        XCTAssertThrowsError(try configuration(yaml.replacingOccurrences(of: "udp: true", with: "udp: false"), mode: .proxy))
-        XCTAssertThrowsError(try configuration(yaml.replacingOccurrences(of: "udp: true", with: "unsupported: true"), mode: .proxy))
+        // udp:false is a real instruction, not an error (the
+        // full-compatibility pass, fixed for TCP-only SOCKS exits):
+        // it restricts the outbound to TCP instead of throwing.
+        let udpFalse = try proxy(in: configuration(
+            yaml.replacingOccurrences(of: "udp: true", with: "udp: false"), mode: .proxy))
+        XCTAssertEqual(udpFalse["network"] as? String, "tcp")
+        XCTAssertEqual(udpFalse["flow"] as? String, "xtls-rprx-vision")
+        // Unknown leftover fields no longer sink the node either:
+        // they are ignored here and surfaced by name through
+        // conversion warnings. (Named refusals — XHTTP, mlkem,
+        // chained proxies, unsafeTLS — still throw; see the
+        // dedicated cases later in this file and in
+        // NodeConversionMatrixTests.)
+        let unknownField = try proxy(in: configuration(
+            yaml.replacingOccurrences(of: "udp: true", with: "unsupported: true"), mode: .proxy))
+        XCTAssertEqual(unknownField["flow"] as? String, "xtls-rprx-vision")
+        XCTAssertNil(unknownField["network"])
     }
 
     func testClashShadowsocksPreservesCipherAndPlugin() throws {

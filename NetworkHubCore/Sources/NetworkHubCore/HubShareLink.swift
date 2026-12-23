@@ -61,7 +61,23 @@ public enum HubShareLink {
         components.port = port
         if let user, !user.isEmpty { components.user = user }
         if let password, !password.isEmpty { components.password = password }
-        if !query.isEmpty { components.queryItems = query.map { URLQueryItem(name: $0.0, value: $0.1) } }
+        if !query.isEmpty {
+            // URLComponents' queryItems setter percent-encodes "=" in
+            // values, which mangles base64 credentials in exported
+            // share links (a Reality pbk comes out as `pbk=…%3D`
+            // instead of the standard `pbk=…=` every other client
+            // emits and expects). Build the query with "=" kept raw —
+            // splitting a pair on its first "=" stays unambiguous —
+            // while "&" and "+" stay encoded so values cannot break
+            // the pair structure or be misread as spaces.
+            let allowed = CharacterSet.urlQueryAllowed
+                .subtracting(CharacterSet(charactersIn: "&+"))
+            components.percentEncodedQuery = query.map { pair in
+                let name = pair.0.addingPercentEncoding(withAllowedCharacters: allowed) ?? pair.0
+                let value = pair.1.addingPercentEncoding(withAllowedCharacters: allowed) ?? pair.1
+                return "\(name)=\(value)"
+            }.joined(separator: "&")
+        }
         if let name, !name.isEmpty { components.fragment = name }
         return components.string
     }

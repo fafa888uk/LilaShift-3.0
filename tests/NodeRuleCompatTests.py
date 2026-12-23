@@ -121,6 +121,44 @@ class NodeRuleCompatTests(unittest.TestCase):
         self.assertIn("1651", report)
         self.assertIn("IP-ASN", report)
 
+    def test_singbox_json_logical_lines_reach_the_pipeline(self):
+        # Codemagic build #29 (first real XCTest run) failed
+        # testSingBoxJSONRouteRulesConvert: the sing-box JSON
+        # extractor emits logical rules in the stored token form
+        # (`AND, TYPE=value;…, POLICY`), but convertLogical only
+        # accepted the parenthesized user-config form, so extracted
+        # AND/OR lines were dropped as invalid and their GEOIP feed
+        # references were lost. The converter now accepts both
+        # shapes and validates tokens through the same sub-rule path.
+        importer = read("NetworkHubCore/Sources/NetworkHubCore/RuleConfigImport.swift")
+        self.assertIn("convertLogicalTokenForm", importer)
+        self.assertIn("jsonLogicalLines", importer)
+        self.assertIn("referenceNames: references", importer)
+
+    def test_share_link_export_keeps_base64_padding_raw(self):
+        # The same run failed testShareLinkExport: URLComponents'
+        # queryItems setter percent-encodes "=" in values, so an
+        # exported Reality link carried `pbk=…%3D` instead of the
+        # standard raw `pbk=…=`. HubShareLink now builds the query
+        # with percentEncodedQuery and "=" kept raw.
+        share = read("NetworkHubCore/Sources/NetworkHubCore/HubShareLink.swift")
+        self.assertIn("components.percentEncodedQuery", share)
+        self.assertNotIn("components.queryItems = query.map", share)
+
+    def test_udp_false_and_unknown_fields_are_not_errors(self):
+        # The same run failed
+        # testMihomoRealityVisionPreservesConnectionFields, whose
+        # last two assertions still expected the pre-compatibility
+        # throws for `udp: false` and an unknown leftover field.
+        # Both are 定版 tolerance cases (udp:false -> network "tcp";
+        # leftovers surface via conversion warnings), so the Swift
+        # test now asserts the converted results instead.
+        tests = read("NetworkHubCore/Tests/NetworkHubCoreTests/TunnelConfigurationTests.swift")
+        self.assertNotIn("XCTAssertThrowsError(try configuration(yaml.replacingOccurrences(of: \"udp: true\", with: \"udp: false\")", tests)
+        self.assertNotIn("XCTAssertThrowsError(try configuration(yaml.replacingOccurrences(of: \"udp: true\", with: \"unsupported: true\")", tests)
+        self.assertIn('udpFalse["network"] as? String, "tcp"', tests)
+        self.assertIn("unknownField", tests)
+
 
 if __name__ == "__main__":
     unittest.main()
