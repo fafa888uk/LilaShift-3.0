@@ -833,6 +833,70 @@
         }
       }
     },
+    "%d apps were skipped because their containers could not be located (the container-resolution channel is restricted on this iOS version); they were not measured.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d apps were skipped because their containers could not be located (the container-resolution channel is restricted on this iOS version); they were not measured."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 个应用因无法定位其容器（此 iOS 版本限制了容器解析通道）被跳过，未测量。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se omitieron %d apps porque no se pudieron localizar sus contenedores (el canal de resolución de contenedores está restringido en esta versión de iOS); no se midieron."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d برنامه رد شدند چون کانتینرهای آن‌ها پیدا نشد (کانال مکان‌یابی کانتینر در این نسخه iOS محدود است)؛ اندازه‌گیری نشدند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d件のアプリはコンテナを特定できなかったため（このiOSバージョンではコンテナ解決チャネルが制限されています）スキップされ、測定されませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d개의 앱은 컨테이너를 찾을 수 없어(이 iOS 버전에서는 컨테이너 확인 채널이 제한됨) 건너뛰었고 측정되지 않았습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пропущено приложений: %d — их контейнеры не удалось найти (канал разрешения контейнеров ограничен в этой версии iOS); они не измерялись."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã bỏ qua %d ứng dụng vì không xác định được vùng chứa của chúng (kênh phân giải vùng chứa bị hạn chế trên phiên bản iOS này); chúng không được đo."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 個應用程式因無法定位其容器（此 iOS 版本限制了容器解析通道）被跳過，未測量。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 個應用程式因無法定位其容器（此 iOS 版本限制了容器解析通道）被跳過，未測量。"
+          }
+        }
+      }
+    },
     "%d changes": {
       "localizations": {
         "en": {
@@ -2237,6 +2301,198 @@
           "stringUnit": {
             "state": "translated",
             "value": "共 %d 個步驟，%d 個阻止項目"
+          }
+        }
+      }
+    },
+    "%d table apps are installed, but their containers could not be located on this device (the container-resolution channel is restricted on this iOS version), so their paths cannot be checked.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d table apps are installed, but their containers could not be located on this device (the container-resolution channel is restricted on this iOS version), so their paths cannot be checked."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 个表格里的应用已安装，但这台设备无法定位它们的容器（此 iOS 版本限制了容器解析通道），因此无法检查它们的路径。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hay %d apps de la tabla instaladas, pero no se pudieron localizar sus contenedores en este dispositivo (el canal de resolución de contenedores está restringido en esta versión de iOS), así que no se pueden comprobar sus rutas."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d برنامه از جدول نصب هستند، اما کانتینرهای آن‌ها در این دستگاه پیدا نشد (کانال مکان‌یابی کانتینر در این نسخه iOS محدود است)، بنابراین مسیرهای آن‌ها قابل بررسی نیست."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表のアプリが%d件インストールされていますが、このデバイスではそのコンテナを特定できませんでした（このiOSバージョンではコンテナ解決チャネルが制限されています）。そのためパスを確認できません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "표의 앱 %d개가 설치되어 있지만 이 기기에서 해당 컨테이너를 찾을 수 없어(이 iOS 버전에서는 컨테이너 확인 채널이 제한됨) 경로를 확인할 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приложений из таблицы установлено: %d, но их контейнеры не удалось найти на этом устройстве (канал разрешения контейнеров ограничен в этой версии iOS), поэтому их пути нельзя проверить."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có %d ứng dụng trong bảng đã được cài, nhưng không xác định được vùng chứa của chúng trên thiết bị này (kênh phân giải vùng chứa bị hạn chế trên phiên bản iOS này), nên không thể kiểm tra đường dẫn của chúng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 個表格中的應用程式已安裝，但這台裝置無法定位它們的容器（此 iOS 版本限制了容器解析通道），因此無法檢查它們的路徑。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 個表格中的應用程式已安裝，但這台裝置無法定位它們的容器（此 iOS 版本限制了容器解析通道），因此無法檢查它們的路徑。"
+          }
+        }
+      }
+    },
+    "%d table apps are installed, but their containers could not be located on this device (the container-resolution channel is restricted on this iOS version), so their targets cannot be checked.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d table apps are installed, but their containers could not be located on this device (the container-resolution channel is restricted on this iOS version), so their targets cannot be checked."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 个表格里的应用已安装，但这台设备无法定位它们的容器（此 iOS 版本限制了容器解析通道），因此无法检查它们的目标。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hay %d apps de la tabla instaladas, pero no se pudieron localizar sus contenedores en este dispositivo (el canal de resolución de contenedores está restringido en esta versión de iOS), así que no se pueden comprobar sus destinos."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d برنامه از جدول نصب هستند، اما کانتینرهای آن‌ها در این دستگاه پیدا نشد (کانال مکان‌یابی کانتینر در این نسخه iOS محدود است)، بنابراین هدف‌های آن‌ها قابل بررسی نیست."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表のアプリが%d件インストールされていますが、このデバイスではそのコンテナを特定できませんでした（このiOSバージョンではコンテナ解決チャネルが制限されています）。そのため対象を確認できません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "표의 앱 %d개가 설치되어 있지만 이 기기에서 해당 컨테이너를 찾을 수 없어(이 iOS 버전에서는 컨테이너 확인 채널이 제한됨) 대상을 확인할 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приложений из таблицы установлено: %d, но их контейнеры не удалось найти на этом устройстве (канал разрешения контейнеров ограничен в этой версии iOS), поэтому их цели нельзя проверить."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có %d ứng dụng trong bảng đã được cài, nhưng không xác định được vùng chứa của chúng trên thiết bị này (kênh phân giải vùng chứa bị hạn chế trên phiên bản iOS này), nên không thể kiểm tra mục tiêu của chúng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 個表格中的應用程式已安裝，但這台裝置無法定位它們的容器（此 iOS 版本限制了容器解析通道），因此無法檢查它們的目標。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 個表格中的應用程式已安裝，但這台裝置無法定位它們的容器（此 iOS 版本限制了容器解析通道），因此無法檢查它們的目標。"
+          }
+        }
+      }
+    },
+    "%d table apps are installed, but their containers could not be located on this device, so they are not listed above.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d table apps are installed, but their containers could not be located on this device, so they are not listed above."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 个表格里的应用已安装，但这台设备无法定位它们的容器，因此未列在上方。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hay %d apps de la tabla instaladas, pero no se pudieron localizar sus contenedores en este dispositivo, así que no aparecen arriba."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d برنامه از جدول نصب هستند، اما کانتینرهای آن‌ها در این دستگاه پیدا نشد، بنابراین در بالا فهرست نشده‌اند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表のアプリが%d件インストールされていますが、このデバイスではそのコンテナを特定できなかったため、上には表示されていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "표의 앱 %d개가 설치되어 있지만 이 기기에서 해당 컨테이너를 찾을 수 없어 위에 나열되지 않았습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приложений из таблицы установлено: %d, но их контейнеры не удалось найти на этом устройстве, поэтому они не показаны выше."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có %d ứng dụng trong bảng đã được cài, nhưng không xác định được vùng chứa của chúng trên thiết bị này, nên chúng không được liệt kê ở trên."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 個表格中的應用程式已安裝，但這台裝置無法定位它們的容器，因此未列於上方。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 個表格中的應用程式已安裝，但這台裝置無法定位它們的容器，因此未列於上方。"
           }
         }
       }
@@ -85953,6 +86209,70 @@
         }
       }
     },
+    "No installed apps could be listed on this device at all, so the table apps cannot be checked either. The app inventory channel returned nothing — screenshot this page and send it back.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No installed apps could be listed on this device at all, so the table apps cannot be checked either. The app inventory channel returned nothing — screenshot this page and send it back."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备上根本列不出任何已安装应用，因此表格里的应用也无法检查。应用清单通道没有返回任何内容，请把本页截图反馈。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo listar ninguna app instalada en este dispositivo, así que tampoco se pueden comprobar las apps de la tabla. El canal de inventario de apps no devolvió nada; haz una captura de esta página y envíala."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هیچ برنامه نصب‌شده‌ای در این دستگاه قابل فهرست‌کردن نبود، بنابراین برنامه‌های جدول هم قابل بررسی نیستند. کانال فهرست برنامه‌ها چیزی برنگرداند؛ از این صفحه اسکرین‌شات بگیرید و ارسال کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスではインストール済みアプリをまったく一覧できないため、表のアプリも確認できません。アプリ目録チャネルが何も返しませんでした。このページのスクリーンショットを送ってください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기에서는 설치된 앱을 전혀 나열할 수 없어 표의 앱도 확인할 수 없습니다. 앱 인벤토리 채널이 아무것도 반환하지 않았습니다. 이 페이지를 스크린샷으로 찍어 보내 주세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На этом устройстве вообще не удалось перечислить установленные приложения, поэтому приложения из таблицы тоже нельзя проверить. Канал инвентаризации приложений ничего не вернул — сделайте снимок этой страницы и отправьте его."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoàn toàn không thể liệt kê ứng dụng đã cài trên thiết bị này, nên cũng không thể kiểm tra các ứng dụng trong bảng. Kênh danh mục ứng dụng không trả về gì cả — hãy chụp màn hình trang này và gửi lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台裝置根本列不出任何已安裝的應用程式，因此表格中的應用程式也無法檢查。應用程式清單通道沒有回傳任何內容，請將本頁截圖回報。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台裝置根本列不出任何已安裝的應用程式，因此表格中的應用程式也無法檢查。應用程式清單通道沒有回傳任何內容，請將本頁截圖回報。"
+          }
+        }
+      }
+    },
     "No installed apps could be listed on this device.": {
       "localizations": {
         "en": {
@@ -86013,6 +86333,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法列出此裝置上已安裝的 App。"
+          }
+        }
+      }
+    },
+    "No installed apps could be listed on this device. The app inventory channel returned nothing — screenshot this page and send it back.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No installed apps could be listed on this device. The app inventory channel returned nothing — screenshot this page and send it back."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备上列不出任何已安装应用。应用清单通道没有返回任何内容，请把本页截图反馈。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo listar ninguna app instalada en este dispositivo. El canal de inventario de apps no devolvió nada; haz una captura de esta página y envíala."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هیچ برنامه نصب‌شده‌ای در این دستگاه قابل فهرست‌کردن نبود. کانال فهرست برنامه‌ها چیزی برنگرداند؛ از این صفحه اسکرین‌شات بگیرید و ارسال کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスではインストール済みアプリをまったく一覧できませんでした。アプリ目録チャネルが何も返しませんでした。このページのスクリーンショットを送ってください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기에서 설치된 앱을 전혀 나열할 수 없습니다. 앱 인벤토리 채널이 아무것도 반환하지 않았습니다. 이 페이지를 스크린샷으로 찍어 보내 주세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На этом устройстве не удалось перечислить ни одного установленного приложения. Канал инвентаризации приложений ничего не вернул — сделайте снимок этой страницы и отправьте его."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể liệt kê bất kỳ ứng dụng đã cài nào trên thiết bị này. Kênh danh mục ứng dụng không trả về gì cả — hãy chụp màn hình trang này và gửi lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台裝置列不出任何已安裝的應用程式。應用程式清單通道沒有回傳任何內容，請將本頁截圖回報。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台裝置列不出任何已安裝的應用程式。應用程式清單通道沒有回傳任何內容，請將本頁截圖回報。"
           }
         }
       }
@@ -89661,6 +90045,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "7 個表 App 均未安裝，或無法列出它們在此裝置上的容器。"
+          }
+        }
+      }
+    },
+    "None of the apps in the splash-ad table are installed on this device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None of the apps in the splash-ad table are installed on this device."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开屏广告表格里的应用都没有安装在这台设备上。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguna de las apps de la tabla de anuncios de inicio está instalada en este dispositivo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هیچ‌یک از برنامه‌های جدول تبلیغات آغازین روی این دستگاه نصب نیستند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動広告テーブルのアプリはどれもこのデバイスにインストールされていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스플래시 광고 표의 앱이 이 기기에 하나도 설치되어 있지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ни одно из приложений таблицы заставочной рекламы не установлено на этом устройстве."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không ứng dụng nào trong bảng quảng cáo mở màn được cài trên thiết bị này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開屏廣告表格中的應用程式都沒有安裝在這台裝置上。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開屏廣告表格中的應用程式都沒有安裝在這台裝置上。"
           }
         }
       }
@@ -142781,6 +143229,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "連接未能建立，已保持中斷。請檢查節點可用性與簽名權限後再試。"
+          }
+        }
+      }
+    },
+    "The container root could not be listed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The container root could not be listed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "容器根目录无法列出。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo listar la raíz de contenedores."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فهرست‌کردن ریشه کانتینرها ممکن نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コンテナルートを一覧できませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "컨테이너 루트를 나열할 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось перечислить корень контейнеров."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể liệt kê thư mục gốc của vùng chứa."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "容器根目錄無法列出。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "容器根目錄無法列出。"
           }
         }
       }
