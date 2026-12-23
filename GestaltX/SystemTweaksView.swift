@@ -445,6 +445,7 @@ struct SigningHealthView: View {
     @State private var rows: [(String, String, Bool?)] = []
     @State private var showTokenImport = false
     @State private var verdict: HomeTokenStatus = .unchecked
+    @State private var parentGrantNote: String?
     @State private var expiryText: String?
     @State private var expiryResolved = false
     @State private var expiryChecked = false
@@ -460,6 +461,18 @@ struct SigningHealthView: View {
                     Label(verdictText, systemImage: verdictSymbol)
                         .font(LilaTypography.cardTitle)
                         .foregroundStyle(verdictColor)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                // Parent-grant state (60000003): when the D layer's
+                // last attempt recorded canRace == false, the device
+                // read failure is a signing-profile problem. Show
+                // the same dedicated copy the home device card uses
+                // here, where the user is already looking at the
+                // signature, instead of a generic "read failed".
+                if let parentGrantNote {
+                    Text(parentGrantNote)
+                        .font(.subheadline)
+                        .foregroundStyle(LilaColors.warning)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 // Token state + import live here too (2026-12-21
@@ -493,6 +506,16 @@ struct SigningHealthView: View {
                                      detail: expiryText ?? LilaCopy.localized("未读取到", "Not read"),
                                      state: expiryResolved ? true : nil)
                         }
+                        // Registration requirement (60000003),
+                        // aligned with the upstream signing guide:
+                        // the parent grant behind device reading
+                        // only takes effect when the App ID carries
+                        // these capabilities, so say so where the
+                        // certificate state is judged.
+                        Text(L("Registration requirement: the App ID used for signing must have Siri and App Groups enabled, or parent authorization cannot take effect."))
+                            .font(.subheadline)
+                            .foregroundStyle(LilaColors.muted)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 // A Bundle ID mismatch is only worth one plain
@@ -518,11 +541,13 @@ struct SigningHealthView: View {
         .task {
             rows = Self.check()
             verdict = Self.currentVerdict()
+            parentGrantNote = Self.parentGrantFailureNote()
             await loadExpiry()
         }
         .sheet(isPresented: $showTokenImport, onDismiss: {
             rows = Self.check()
             verdict = Self.currentVerdict()
+            parentGrantNote = Self.parentGrantFailureNote()
         }) {
             FacetTokenImportView()
                 .environmentObject(facetModule)
@@ -544,6 +569,21 @@ struct SigningHealthView: View {
             }
             Spacer(minLength: 0)
         }
+    }
+
+    /// The D layer's last attempt diagnostics say whether the
+    /// hotd0g parent grant took effect: when the grant fails,
+    /// canRace stays false and the 27.3+ race never starts, so the
+    /// read failure is a signing-profile problem (missing Siri
+    /// entitlement or VoiceShortcuts exception), not a generic
+    /// denial. Surface the same dedicated copy the home device
+    /// card shows (the GestaltManager failure key) when that is
+    /// the recorded state. No attempt yet — empty diagnostics —
+    /// shows nothing: unknown, never a guessed verdict.
+    private static func parentGrantFailureNote() -> String? {
+        let diagnostics = GXMGTokenAccess.diagnostics()
+        guard let canRace = diagnostics["canRace"] as? Bool, !canRace else { return nil }
+        return L("Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again.")
     }
 
     /// Same consume-then-judge sequence as `tokenStatusText`:
