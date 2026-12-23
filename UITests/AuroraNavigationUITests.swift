@@ -427,7 +427,7 @@ final class AuroraNavigationUITests: XCTestCase {
                     let evidence = XCTAttachment(screenshot: app.screenshot())
                     evidence.name = "samae-timeout-\(page.id)"
                     evidence.lifetime = .keepAlways
-                    add(evidence)
+                    self.add(evidence)
                     XCTFail("\(page.id): \(page.title), \(page.controls) failed stage \(name) (\(seconds) s)")
                 }
                 return ok
