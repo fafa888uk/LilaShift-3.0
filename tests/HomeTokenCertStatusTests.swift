@@ -66,6 +66,47 @@ final class HomeTokenCertStatusTests: XCTestCase {
             .stale)
     }
 
+    // MARK: Direct-signing tier (60000006)
+
+    func testTokenVerdictDirectSigningIgnoresStaleToken() {
+        // Bound/wildcard signing: the shim grants by itself, so a
+        // saved-but-rejected token must not surface as stale.
+        XCTAssertEqual(
+            HomeTokenStatus.verdict(unsandboxed: false, savedCount: 1,
+                                    activeCount: 0, signingDirect: true),
+            .notNeededForSigning)
+    }
+
+    func testTokenVerdictDirectSigningIgnoresMissingToken() {
+        XCTAssertEqual(
+            HomeTokenStatus.verdict(unsandboxed: false, savedCount: 0,
+                                    activeCount: 0, signingDirect: true),
+            .notNeededForSigning)
+    }
+
+    func testTokenVerdictRandomBundleStillReportsStale() {
+        XCTAssertEqual(
+            HomeTokenStatus.verdict(unsandboxed: false, savedCount: 1,
+                                    activeCount: 0, signingDirect: false),
+            .stale)
+    }
+
+    func testNotNeededForSigningIsNeutralAndMuted() {
+        let status = HomeTokenStatus.notNeededForSigning
+        XCTAssertNil(status.isHealthy)
+        XCTAssertTrue(status.displaysMuted)
+        XCTAssertTrue(status.label.contains("无需令牌"))
+        XCTAssertFalse(HomeTokenStatus.stale.displaysMuted)
+    }
+
+    func testGrantsWithoutTokenClassification() {
+        XCTAssertTrue(HomeSigningMethod.wildcard.grantsWithoutToken)
+        XCTAssertTrue(HomeSigningMethod.boundBundle.grantsWithoutToken)
+        XCTAssertFalse(HomeSigningMethod.randomBundle.grantsWithoutToken)
+        XCTAssertFalse(HomeSigningMethod.freeOrDev.grantsWithoutToken)
+        XCTAssertFalse(HomeSigningMethod.unread.grantsWithoutToken)
+    }
+
     // MARK: Certificate classification
 
     private func entitlements(

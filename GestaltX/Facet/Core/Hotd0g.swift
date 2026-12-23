@@ -198,8 +198,20 @@ enum Hotd0g {
     }
 
     /// Consumes any previously saved external sandbox tokens on launch.
+    ///
+    /// 60000006 fix: the consumed-set signature used to be latched
+    /// BEFORE any token was actually consumed, so a first call in
+    /// which every consume failed (e.g. all tokens stale after a
+    /// reboot, or a transient kernel refusal) poisoned the rest of
+    /// the process — every later call short-circuited on `already`
+    /// and never retried. Now the signature is
+    /// latched only after at least one token consumed
+    /// successfully; a fully failed pass leaves it unset so the
+    /// next caller retries for real. `force` lets a caller (the
+    /// home token/certificate recheck) bypass the latch once and
+    /// re-attempt consumption of the same saved set.
     @discardableResult
-    static func consumeSavedTokens() -> [String] {
+    static func consumeSavedTokens(force: Bool = false) -> [String] {
         let saved = savedTokenStrings
         guard !saved.isEmpty else { return [] }
         // Consuming the same token twice fails in the kernel, so
@@ -209,8 +221,7 @@ enum Hotd0g {
         for raw in saved { hasher.combine(raw) }
         let signature = hasher.finalize()
         tokenLock.lock()
-        let already = lastConsumedSignature == signature
-        if !already { lastConsumedSignature = signature }
+        let already = !force && lastConsumedSignature == signature
         let current = consumedRoots.sorted()
         tokenLock.unlock()
         if already { return current }
@@ -224,6 +235,9 @@ enum Hotd0g {
         }
         tokenLock.lock()
         consumedRoots.formUnion(okRoots)
+        // Latch only on real success: an all-failed pass must not
+        // suppress retries for the rest of this process.
+        if !okRoots.isEmpty { lastConsumedSignature = signature }
         let all = consumedRoots.sorted()
         tokenLock.unlock()
         return all

@@ -607,6 +607,9 @@ struct SigningHealthView: View {
         case .notNeeded:
             return LilaCopy.localized("签名状态正常，无需令牌，全部功能可直接使用。",
                                       "Signing is healthy: no token needed, every feature works directly.")
+        case .notNeededForSigning:
+            return LilaCopy.localized("当前签名可直达，无需令牌，全部功能可直接使用。",
+                                      "This signing reaches the channel directly: no token needed, every feature works directly.")
         case .usable:
             return LilaCopy.localized("签名状态正常，令牌可用，全部功能可正常使用。",
                                       "Signing is healthy: the token works and every feature is available.")
@@ -627,7 +630,7 @@ struct SigningHealthView: View {
 
     private var verdictSymbol: String {
         switch verdict {
-        case .notNeeded, .usable: return "checkmark.shield.fill"
+        case .notNeeded, .notNeededForSigning, .usable: return "checkmark.shield.fill"
         case .partial, .notImported, .stale: return "exclamationmark.shield"
         case .unchecked: return "shield"
         }
@@ -635,7 +638,7 @@ struct SigningHealthView: View {
 
     private var verdictColor: Color {
         switch verdict {
-        case .notNeeded, .usable: return LilaColors.success
+        case .notNeeded, .notNeededForSigning, .usable: return LilaColors.success
         case .partial, .notImported, .stale: return LilaColors.warning
         case .unchecked: return LilaColors.muted
         }
@@ -684,6 +687,10 @@ struct SigningHealthView: View {
             return LilaCopy.localized(
                 "当前安装无需令牌，系统通道直接可用。",
                 "This install needs no token; the system channel works directly.")
+        case .notNeededForSigning:
+            return LilaCopy.localized(
+                "当前签名无需令牌，系统通道直接可用。",
+                "The current signing needs no token; the system channel works directly.")
         case .usable:
             return LilaCopy.localized(
                 "令牌已导入可用（覆盖 \(Hotd0g.activeTokenPaths.count) 个路径）。复制新令牌回紫序会自动识别导入。",
