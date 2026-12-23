@@ -200,16 +200,16 @@ final class AuroraNavigationUITests: XCTestCase {
     // the workflow's confirmed-pass gate (ios-ci.yml) still finds it.
     func testLaunchArtworkShowsSystemLimitAndLocalPreview() {
         let app = launch()
-        open(3, in: app, round: 1)
-        // `.searchable` (design plan 3.2) exposes a search
-        // field, not a text field, to XCUI — and it stays
-        // collapsed inside the navigation bar until the
-        // content is pulled down.
-        let search = revealSearchField(in: app)
-        search.tap()
-        search.typeText("page.launchArtwork")
-        let feature = app.descendants(matching: .any)["aurora-catalog-feature.page.launchArtwork"].firstMatch
-        XCTAssertTrue(feature.waitForExistence(timeout: 10))
+        // Launch artwork is filed under Home (registry category
+        // override), so the studio catalog can never list it; its
+        // real entry is the home beautification section.
+        open(0, in: app, round: 1)
+        let feature = app.descendants(matching: .any)["aurora-home-core.page.launchArtwork"].firstMatch
+        for _ in 0..<6 where !feature.isHittable {
+            app.swipeUp()
+            _ = feature.waitForExistence(timeout: 2)
+        }
+        XCTAssertTrue(feature.wait(for: \.isHittable, toEqual: true, timeout: 4))
         feature.tap()
 
         // The real applications page: title plus the toolbar
@@ -261,6 +261,14 @@ final class AuroraNavigationUITests: XCTestCase {
         for (index, route) in routes.enumerated() {
             if index == 1 { open(4, in: app, round: 1) }
             let link = app.descendants(matching: .any)[route.0].firstMatch
+            // Wait before swiping: the first route is the home
+            // page's topmost card, and swiping up on a not-yet-
+            // hittable sample (entrance fade, first-frame layout)
+            // would push it off the top of the viewport for good.
+            // The swipe fallback is for entries further down.
+            if !link.isHittable {
+                _ = link.wait(for: \.isHittable, toEqual: true, timeout: 4)
+            }
             for _ in 0..<4 where !link.isHittable { app.swipeUp() }
             XCTAssertTrue(link.isHittable, route.0)
             let before = app.navigationBars.firstMatch.exists ? app.navigationBars.firstMatch.identifier : ""
@@ -291,7 +299,7 @@ final class AuroraNavigationUITests: XCTestCase {
         XCTAssertTrue(ai.frame.minY < signing.frame.minY ||
                       (ai.frame.minY == signing.frame.minY && ai.frame.minX < signing.frame.minX))
         let all = elements["aurora-home-all-tools"].firstMatch
-        XCTAssertTrue(all.isHittable)
+        XCTAssertTrue(all.wait(for: \.isHittable, toEqual: true, timeout: 4))
         all.tap()
         let categories = elements["aurora-tools-categories"].firstMatch
         XCTAssertTrue(categories.wait(for: \.isHittable, toEqual: true, timeout: 4))
@@ -432,9 +440,16 @@ final class AuroraNavigationUITests: XCTestCase {
         let app = launch()
         let entry = app.descendants(matching: .any)[
             "aurora-home-core.page.pluginInject"].firstMatch
-        // Categorized rows are lazy; they need not exist until scrolled into view.
-        for _ in 0..<6 where !entry.isHittable { app.swipeUp() }
-        XCTAssertTrue(entry.isHittable)
+        // Categorized rows are lazy; they need not exist until
+        // scrolled into view, and a row that has just materialized
+        // may still be finishing its entrance fade at the sample
+        // instant — finish with the same hittable wait the other
+        // home-entry tests use instead of a bare sample.
+        for _ in 0..<6 where !entry.isHittable {
+            app.swipeUp()
+            _ = entry.waitForExistence(timeout: 2)
+        }
+        XCTAssertTrue(entry.wait(for: \.isHittable, toEqual: true, timeout: 4))
         entry.tap()
         let importButton = app.buttons["plugin-inject-import"].firstMatch
         XCTAssertTrue(importButton.waitForExistence(timeout: 4))
