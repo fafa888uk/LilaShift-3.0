@@ -100,6 +100,17 @@ workflows:
               ditto -c -k --keepParent "$evidence/failed-test-attachments" "$evidence/failed-test-attachments.zip"
             fi
           fi
+          # Export snapshot references recorded by this run (the suites
+          # use record: .missing) so they can be reviewed and committed.
+          # Recordings land in the clone's tests/__Snapshots__ and would
+          # otherwise die with the build machine; git status isolates
+          # exactly the PNGs this run created or changed.
+          recorded_snapshots="$(git status --porcelain -- tests/__Snapshots__ | sed 's/^...//' | grep '\.png$' || true)"
+          if [ -n "$recorded_snapshots" ]; then
+            printf '%s\n' "$recorded_snapshots" | zip -q "$evidence/recorded-snapshots.zip" -@
+            echo "Exported recorded snapshot PNGs:"
+            printf '%s\n' "$recorded_snapshots"
+          fi
           if [ "$test_exit" -ne 0 ]; then exit "$test_exit"; fi
           python3 - "$evidence/xctest-summary.json" <<'PY'
           import json
