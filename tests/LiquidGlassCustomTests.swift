@@ -300,7 +300,10 @@ final class LiquidGlassCustomTests: XCTestCase {
         XCTAssertTrue(AuroraHomeCore.orderedIDs
             .contains("page.liquidGlassCustom"))
         let beauty = AuroraHomeCore.sections.first { $0.id == "beauty" }
-        XCTAssertEqual(beauty?.entryIDs.first, "page.liquidGlassCustom")
+        // The 58000062 regrouping leads the beauty section with
+        // the Facet entries; the invariant is that the page sits
+        // in the beauty section, not that it is first.
+        XCTAssertTrue(beauty?.entryIDs.contains("page.liquidGlassCustom") == true)
         XCTAssertTrue(BeautifyCatalog.allEntries.contains {
             $0.id == "beauty.liquidGlassCustom"
                 && $0.targetID == "page.liquidGlassCustom"

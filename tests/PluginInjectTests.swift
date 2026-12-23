@@ -425,9 +425,12 @@ final class PluginInjectTests: XCTestCase {
     }
 
     func testHomeAndCatalogWiring() {
+        // The 58000062 regrouping leads the signing section
+        // with the app source store; the invariant is that the
+        // page sits in the signing section, not that it is first.
         XCTAssertTrue(AuroraHomeCore.sections
             .first { $0.id == "signing" }?.entryIDs
-            .first == "page.pluginInject")
+            .contains("page.pluginInject") == true)
         XCTAssertEqual(
             AuroraDestination.resolve("page.pluginInject"),
             .official(.pluginInject))
