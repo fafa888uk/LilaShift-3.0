@@ -171,6 +171,15 @@ enum DeviceAccessProvider {
     private static var failureDetailStorage: String?
     private static var dLayerFailure: (code: Int64, key: String, detail: String?, at: Date)?
 
+    /// Coordination for the bounded async probe (`probeLiveAccess`,
+    /// in the extension below): the one in-flight detached probe,
+    /// shared by every concurrent caller, so a slow acquisition is
+    /// never stacked twice behind the GX layer's own lock. Guarded
+    /// by its own lock, which is only ever held long enough to read
+    /// or replace the task reference — never across an acquisition.
+    private static let liveProbeCoordinationLock = NSLock()
+    private static var inFlightLiveProbe: Task<Bool, Never>?
+
     static var lastLiveReadFailureKey: String? {
         failureStateLock.lock(); defer { failureStateLock.unlock() }
         return failureKeyStorage
@@ -388,6 +397,103 @@ enum DeviceAccessProvider {
             appBuild: Bundle.main.infoDictionary?["CFBundleVersion"] as? String,
             nativeAppleIntelligence: productType.map { DeviceAIEligibility.isNativeAppleIntelligence(productType: $0) },
             checkedAt: now)
+    }
+}
+
+/// Resume-once gate for the bounded probe's deadline race: the
+/// probe's verdict and the deadline compete to resume the waiting
+/// caller, and exactly one of them may win. The loser is dropped,
+/// never double-resumed.
+private final class LiveProbeDeadlineGate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<DeviceAccessProvider.LiveProbeOutcome, Never>?
+
+    init(_ continuation: CheckedContinuation<DeviceAccessProvider.LiveProbeOutcome, Never>) {
+        self.continuation = continuation
+    }
+
+    func resume(_ outcome: DeviceAccessProvider.LiveProbeOutcome) {
+        lock.lock()
+        let pending = continuation
+        continuation = nil
+        lock.unlock()
+        pending?.resume(returning: outcome)
+    }
+}
+
+extension DeviceAccessProvider {
+    /// The outcome of one bounded probe round. A timeout is not a
+    /// denial: the underlying acquisition cannot be interrupted
+    /// mid-flight (it holds the GX layer's own lock and runs to
+    /// completion in the background, recording its verdict for
+    /// the next round), so a timed-out round proves nothing about
+    /// the route — only that it did not answer within the deadline.
+    enum LiveProbeOutcome: Sendable {
+        case available
+        case denied
+        case timedOut
+    }
+
+    /// The explicit deadline for one probe round on a user-facing
+    /// refresh path (home, MG Control, the eSIM wizard, the
+    /// `connect()` gate). A healthy route answers far inside it;
+    /// a route that cannot answer settles the round at the
+    /// deadline instead of freezing the page that asked.
+    static let boundedProbeTimeout: Duration = .seconds(10)
+
+    /// The last completed probe verdict while it is still inside
+    /// the replay window, or nil when no verdict is on record.
+    /// Pure state read — never starts an acquisition.
+    static var cachedLiveProbeVerdict: Bool? {
+        failureStateLock.lock()
+        defer { failureStateLock.unlock() }
+        guard let probe = liveProbeVerdict,
+              Date().timeIntervalSince(probe.at) < 5 else { return nil }
+        return probe.available
+    }
+
+    /// One live-access probe with an explicit deadline, run off
+    /// the caller's actor and shared by every concurrent caller
+    /// (single-flight): the synchronous acquisition behind
+    /// `liveAccessAvailable` — worse_query per signed group, then
+    /// the D layer's hotd0g parent grant (XPC waits of seconds
+    /// per strategy) and its 120-attempt race — has no internal
+    /// time bound, and evaluating it on the main actor froze the
+    /// home page for its whole duration. Here the acquisition
+    /// runs in one detached task; callers await it only up to
+    /// `timeout`. A caller that times out leaves the probe
+    /// running: when it lands, its verdict is in the replay
+    /// cache for the next round.
+    static func probeLiveAccess(timeout: Duration = boundedProbeTimeout) async -> LiveProbeOutcome {
+        if let verdict = cachedLiveProbeVerdict {
+            return verdict ? .available : .denied
+        }
+        liveProbeCoordinationLock.lock()
+        let task: Task<Bool, Never>
+        if let inFlightLiveProbe {
+            task = inFlightLiveProbe
+        } else {
+            let created = Task.detached(priority: .userInitiated) {
+                let verdict = liveAccessAvailable
+                liveProbeCoordinationLock.lock()
+                inFlightLiveProbe = nil
+                liveProbeCoordinationLock.unlock()
+                return verdict
+            }
+            inFlightLiveProbe = created
+            task = created
+        }
+        liveProbeCoordinationLock.unlock()
+        return await withCheckedContinuation { continuation in
+            let gate = LiveProbeDeadlineGate(continuation)
+            Task.detached(priority: .userInitiated) {
+                gate.resume(await task.value ? .available : .denied)
+            }
+            Task.detached(priority: .utility) {
+                try? await Task.sleep(for: timeout)
+                gate.resume(.timedOut)
+            }
+        }
     }
 }
 
@@ -1820,20 +1926,63 @@ final class GestaltManager: ObservableObject {
         if let build = publicProfile?.systemBuild {
             log("[access] Device build: \(build)")
         }
-        refreshMobileGestaltAuthorization()
+        await refreshMobileGestaltAuthorization()
         await refreshLiveProbe()
     }
 
-    func refreshMobileGestaltAuthorization() {
-        if !isReading { updateMobileGestaltAccess(inspectMobileGestaltAccess()) }
+    /// Re-evaluates the direct-container inspection and the live
+    /// lease verdict for the pages that show access state (home,
+    /// MG Control, the eSIM wizard). The lease verdict comes from
+    /// the bounded async probe, never from the synchronous getter:
+    /// a slow or wedged acquisition now settles this refresh at
+    /// the deadline with the reason recorded, instead of blocking
+    /// the main actor — and with it the whole page — for as long
+    /// as the slowest route takes to give up.
+    func refreshMobileGestaltAuthorization() async {
+        guard !isReading else { return }
+        let access = inspectMobileGestaltAccess()
+        let outcome = await DeviceAccessProvider.probeLiveAccess()
+        applyLiveProbeOutcome(outcome, access: access)
     }
 
-    private func updateMobileGestaltAccess(_ access: MobileGestaltAccess) {
+    /// Settles one bounded probe round into the published access
+    /// state. A denial keeps the recorded failure reason; a
+    /// timeout is not a denial — the route was not proven either
+    /// way within the deadline, so no blocked verdict is claimed:
+    /// the round lands as "not checked" with the reason in the
+    /// access note, and the next explicit refresh may probe again.
+    private func applyLiveProbeOutcome(_ outcome: DeviceAccessProvider.LiveProbeOutcome,
+                                       access: MobileGestaltAccess) {
+        switch outcome {
+        case .available:
+            updateMobileGestaltAccess(access, liveAvailable: true)
+        case .denied:
+            updateMobileGestaltAccess(access, liveAvailable: false)
+        case .timedOut:
+            if access.canRead {
+                updateMobileGestaltAccess(access, liveAvailable: true)
+            } else {
+                deviceAccessNote = L("Device reading timed out before access could be confirmed. Try reading again.")
+                log("[access] Live probe timed out; settling as not checked")
+            }
+        }
+    }
+
+    /// Applies one access evaluation to the published state. The
+    /// live-route verdict arrives as a parameter: this function
+    /// must never evaluate the synchronous probe itself. It used
+    /// to (through `liveAccessAvailable`), which ran the full
+    /// acquisition — worse_query per group, the hotd0g parent
+    /// grant's XPC waits, the 120-attempt race — on the main
+    /// actor, freezing the home page until the slowest route
+    /// gave up. Callers obtain the verdict through the bounded
+    /// async probe (`probeLiveAccess`) and pass it in.
+    private func updateMobileGestaltAccess(_ access: MobileGestaltAccess, liveAvailable: Bool) {
         if mobileGestaltAccess != access { mobileGestaltAccess = access }
         // The inspection describes the direct-container route; the
         // upstream lease is the other live route, so the installation
         // is only blocked when neither route can read.
-        let blocked = !access.canRead && !DeviceAccessProvider.liveAccessAvailable
+        let blocked = !access.canRead && !liveAvailable
         if liveAccessVerdict != !blocked { liveAccessVerdict = !blocked }
         if blocked, let note = DeviceAccessProvider.lastLiveReadFailureText ?? access.unavailableKey.map(AL) {
             // Prefer the lease routes' own failure reason over the
@@ -1857,9 +2006,16 @@ final class GestaltManager: ObservableObject {
         // import route instead of attempting a read that can only
         // fail. No alert: the outcome is a state, not an error.
         let access = inspectMobileGestaltAccess()
-        updateMobileGestaltAccess(access)
         publicProfile = DeviceAccessProvider.publicProfile()
-        guard access.canRead || DeviceAccessProvider.liveAccessAvailable else {
+        // The gate verdict comes from the bounded async probe, so
+        // the automatic read at launch settles within the deadline
+        // even when an acquisition route wedges: the busy state
+        // below is only entered once a route is confirmed, and a
+        // timed-out or denied gate lands on the same graceful
+        // fallback as before, with the reason recorded.
+        let outcome = await DeviceAccessProvider.probeLiveAccess()
+        applyLiveProbeOutcome(outcome, access: access)
+        guard access.canRead || outcome == .available else {
             lastLiveReadError = deviceAccessNote
             await refreshLiveProbe()
             await reloadBackups()
@@ -1889,7 +2045,12 @@ final class GestaltManager: ObservableObject {
         } catch {
             deviceAccessible = false; status = "Device access unavailable"
             let latestAccess = inspectMobileGestaltAccess()
-            updateMobileGestaltAccess(latestAccess)
+            // The read just attempted its own acquisition and
+            // failed, so the recorded verdict (or a plain denial
+            // when none is on record) is the honest input here —
+            // never a fresh synchronous probe on the error path.
+            updateMobileGestaltAccess(latestAccess,
+                                      liveAvailable: DeviceAccessProvider.cachedLiveProbeVerdict ?? false)
             let detail: String
             if let text = DeviceAccessProvider.lastLiveReadFailureText {
                 detail = text

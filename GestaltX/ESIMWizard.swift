@@ -150,7 +150,7 @@ struct ESIMWizardView: View {
             .padding()
         }
         .navigationTitle(LilaCopy.localized("eSIM 写卡向导", "eSIM Setup Wizard"))
-        .task { model.refreshMobileGestaltAuthorization() }
+        .task { await model.refreshMobileGestaltAuthorization() }
     }
 
     // MARK: - Shared pieces
@@ -214,7 +214,7 @@ struct ESIMWizardView: View {
                         "Your iOS build blocks the legacy channel; LilaShift is confirming the newer channel with an actual access check. This page will not conclude \"cannot write\" before that check finishes."))
                         .font(.subheadline)
                     Button(LilaCopy.localized("立即检测", "Check now")) {
-                        model.refreshMobileGestaltAuthorization()
+                        Task { await model.refreshMobileGestaltAuthorization() }
                     }
                     .buttonStyle(.bordered)
                 }

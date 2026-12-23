@@ -71,7 +71,7 @@ struct FieldsView: View {
                 if visibleKeys.isEmpty { ContentUnavailableView.search(text: search) }
             }
         }
-        .task { model.refreshMobileGestaltAuthorization() }
+        .task { await model.refreshMobileGestaltAuthorization() }
         .navigationTitle(L("MG Control"))
         .searchable(text: $search, prompt: L("Search keys and values"))
         .onChange(of: search) { _, newValue in searchDebouncer.submit(newValue) }

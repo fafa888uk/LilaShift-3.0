@@ -2934,5 +2934,6 @@
   "The imported sandbox token does not cover /private/var/mobile/Library, which these tools need. In the token helper, also generate a token for /private/var/mobile/Library, then copy it back and import it here.": "가져온 샌드박스 토큰이 이 도구에 필요한 /private/var/mobile/Library를 포함하지 않습니다. 토큰 도우미에서 /private/var/mobile/Library용 토큰도 생성한 다음, 복사하여 여기에 가져오세요.",
   "Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again.": "상위 승인이 적용되지 않았습니다: 서명 프로파일에 Siri 권한 또는 VoiceShortcuts 예외가 없습니다. App ID를 등록할 때 Siri와 App Groups를 활성화한 뒤 다시 서명하세요.",
   "Protected App Groups in the final signature: %@": "최종 서명의 보호된 App Group: %@",
-  "Registration requirement: the App ID used for signing must have Siri and App Groups enabled, or parent authorization cannot take effect.": "등록 요구 사항: 서명에 사용하는 App ID에서 Siri와 App Groups를 활성화해야 합니다. 그렇지 않으면 상위 승인이 적용되지 않습니다."
+  "Registration requirement: the App ID used for signing must have Siri and App Groups enabled, or parent authorization cannot take effect.": "등록 요구 사항: 서명에 사용하는 App ID에서 Siri와 App Groups를 활성화해야 합니다. 그렇지 않으면 상위 승인이 적용되지 않습니다.",
+  "Device reading timed out before access could be confirmed. Try reading again.": "접근이 확인되기 전에 기기 읽기가 시간 초과되었습니다. 다시 읽어 보세요."
 }

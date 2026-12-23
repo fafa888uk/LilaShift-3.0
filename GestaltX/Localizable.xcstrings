@@ -187904,6 +187904,70 @@
           }
         }
       }
+    },
+    "Device reading timed out before access could be confirmed. Try reading again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Device reading timed out before access could be confirmed. Try reading again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设备读取超时，未能在时限内确认访问权限。请重新读取。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La lectura del dispositivo agotó el tiempo antes de que se confirmara el acceso. Intenta leer de nuevo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خواندن دستگاه پیش از تأیید دسترسی به پایان زمان رسید. لطفاً دوباره خواندن را امتحان کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセスを確認する前に、デバイスの読み取りがタイムアウトしました。再度読み取ってください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "접근이 확인되기 전에 기기 읽기가 시간 초과되었습니다. 다시 읽어 보세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтение устройства превысило время ожидания, и доступ не был подтверждён. Попробуйте прочитать снова."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Việc đọc thiết bị đã hết thời gian chờ trước khi quyền truy cập được xác nhận. Hãy thử đọc lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設備讀取超時，未能在時限內確認存取權限。請重新讀取。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設備讀取超時，未能在時限內確認存取權限。請重新讀取。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -127,8 +127,10 @@ class MGCacheWritePathWiringTests(unittest.TestCase):
         eligibility = body(esim, "private var eligibility: ESIMWizardEligibility", 1200)
         self.assertIn("liveAccessAvailable: model.liveAccessVerdict == true", eligibility)
         # The page refreshes the verdict when it appears, so the
-        # self-check is not a stale snapshot.
-        self.assertIn(".task { model.refreshMobileGestaltAuthorization() }", esim)
+        # self-check is not a stale snapshot. The refresh is the
+        # bounded async probe round (60000003 home-freeze repair),
+        # hence the await.
+        self.assertIn(".task { await model.refreshMobileGestaltAuthorization() }", esim)
         # The capability label distinguishes the three states.
         self.assertIn("经 iOS 27.3 新通道，实际访问已确认", esim)
         # The channel-independent gates stay: handset model door
