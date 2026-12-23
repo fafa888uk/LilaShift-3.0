@@ -19,6 +19,24 @@
       "enabled": true
     },
     {
+      "id": "release-6.0.0-60000007-20261223",
+      "type": "release",
+      "severity": "info",
+      "title": {
+        "zh": "正式版更新：6.0.0（Build 60000007）",
+        "en": "Stable update: 6.0.0 (Build 60000007)"
+      },
+      "body": {
+        "zh": "紫序 6.0.0 正式版（60000007）已推送：本版修节点导入——Reality 节点的 spx、tfo、mptcp 等参数已正确处理，此前能导入却连不上的节点现在可以正常连接；参数不支持时，导入时就会中文写明原因和办法。新增 anytls 与 WireGuard 节点全链路支持，sing-box JSON 导入直通已核实可用；SSR、Hysteria v1、XHTTP 传输、VLESS 的 mlkem 加密仍不支持（隧道核心没有实现，导入时会中文说明）。新增「一键还原」（工具页「备份与还原」分组）：把紫序改过的 16 类内容一键恢复到首次记录的原始状态，不是恢复出厂；还原前自动再备一份当前状态，还原后需冷重启生效，请放到最后测试——地区等设备参数会一并还原，国行 AI/eSIM 标记随之回到原样。如实说明：本版未经真机实测，实际表现待真机反馈确认；已知问题：钱包点卡闪退仍在定位，遇到的请把 .ips 崩溃日志发官方群。上一正式版 6.0.0（60000006）保留可回滚。",
+        "en": "LilaShift 6.0.0 stable (Build 60000007) is out: node import is fixed - Reality parameters such as spx, tfo and mptcp are now handled, so nodes that imported but could not connect now work, and unsupported parameters are explained in Chinese at import time. anytls and WireGuard nodes are now supported end to end, and the sing-box JSON passthrough has been verified; SSR, Hysteria v1, XHTTP transport and VLESS mlkem encryption remain unsupported (no tunnel-core implementation, explained in Chinese at import). New One-Tap Restore (Tools - Backup & Restore) restores 16 categories of changes to the original values first recorded - not a factory reset; the current state is backed up again before restoring, a cold reboot is required, and it should be tested last because region and other device parameters are restored too, returning Apple Intelligence / eSIM unlock marks to their original state. Disclosure: this build has not been verified on real devices yet. Known issue: the wallet-card crash is still being investigated; please send the .ips crash log to the official group. The previous stable 6.0.0 (60000006) remains available for rollback."
+      },
+      "publishedAt": "2026-12-23T06:04:25Z",
+      "expiresAt": null,
+      "relatedVersion": "6.0.0",
+      "dismissible": true,
+      "enabled": true
+    },
+    {
       "id": "release-6.0.0-60000006-20261223",
       "type": "release",
       "severity": "info",
@@ -34,7 +52,7 @@
       "expiresAt": null,
       "relatedVersion": "6.0.0",
       "dismissible": true,
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "release-6.0.0-60000005-20261223",
