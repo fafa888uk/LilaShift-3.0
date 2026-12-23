@@ -140,8 +140,8 @@ struct CarPlayWallpaperView: View {
                         .font(.callout)
                         .foregroundStyle(.orange)
                     if model.needsToken {
-                        Button(LilaCopy.localized("粘贴导入 hotd0g 令牌",
-                                                  "Paste a hotd0g token")) {
+                        Button(LilaCopy.localized("粘贴导入 令牌",
+                                                  "Paste a token")) {
                             showTokenImport = true
                         }
                         .accessibilityIdentifier("carplay-import-token")
@@ -437,8 +437,8 @@ struct CarPlayWallpaperView: View {
     private var creditSection: some View {
         Section {
             Text(LilaCopy.localized(
-                "思路致谢：CarCanvas（LinkPass888，GPL-3.0-or-later）与 hotd0g 通道；本模块为独立实现，不含上游代码与图片。替换只写 CarPlay 壁纸缓存白名单内的文件，写前备份、写后回读校验。",
-                "Idea credit: CarCanvas (LinkPass888, GPL-3.0-or-later) and the hotd0g channel. This module is an independent implementation with no upstream code or images. Writes stay inside the CarPlay wallpaper cache whitelist, with backup before and read-back verification after."))
+                "本模块为独立实现，不含第三方代码与图片。替换只写 CarPlay 壁纸缓存白名单内的文件，写前备份、写后回读校验。",
+                "This module is an independent implementation with no third-party code or images. Writes stay inside the CarPlay wallpaper cache whitelist, with backup before and read-back verification after."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

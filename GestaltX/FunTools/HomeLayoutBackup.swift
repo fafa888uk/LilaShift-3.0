@@ -3,7 +3,7 @@
 // SpringBoard's IconState.plist (+ DesiredIconState.plist when
 // present) under Library/SpringBoard/.facet-layouts/<uuid>/,
 // each with a manifest.json (name, time, iOS version, icon
-// count, per-file SHA-256). Same paths and hotd0g channel as
+// count, per-file SHA-256). Same paths and token channel as
 // IconThemeStore; ZIP export/import via ZIPFoundation with
 // strict validation. Restoring writes both plist files,
 // verifies by read-back, and first snapshots the current
@@ -551,8 +551,8 @@ struct FunHomeLayoutView: View {
     var body: some View {
         List {
             Section {
-                Text(hlText("把当前桌面布局（IconState.plist，有 DesiredIconState.plist 一并存）备份为多个槽位，可恢复、重命名、删除、导出 zip 分享或导入 zip。需要 hotd0g 通道。恢复前自动把当前布局存为自动槽位，两份文件同写并回读校验，之后刷新 SpringBoard 生效。",
-                            "Backs up the current Home Screen layout (IconState.plist, plus DesiredIconState.plist when present) into multiple slots you can restore, rename, delete, export as zip, or import from zip. Needs hotd0g. Restore first snapshots the current layout into an automatic slot, writes both files together, verifies by read-back, then needs a SpringBoard refresh."))
+                Text(hlText("把当前桌面布局（IconState.plist，有 DesiredIconState.plist 一并存）备份为多个槽位，可恢复、重命名、删除、导出 zip 分享或导入 zip。需要 令牌通道。恢复前自动把当前布局存为自动槽位，两份文件同写并回读校验，之后刷新 SpringBoard 生效。",
+                            "Backs up the current Home Screen layout (IconState.plist, plus DesiredIconState.plist when present) into multiple slots you can restore, rename, delete, export as zip, or import from zip. Needs the token channel. Restore first snapshots the current layout into an automatic slot, writes both files together, verifies by read-back, then needs a SpringBoard refresh."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 Text(hlText("注意：小组件、空位与大图标（隐藏标签）模式不随布局备份恢复；备份里已卸载/不存在的 App 图标会被系统重新摆放；恢复布局不会删除自定义图标文件。",

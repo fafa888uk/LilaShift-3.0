@@ -67,7 +67,7 @@ enum SamaeBeautyError: LocalizedError, Equatable {
 }
 
 /// Device adapter: every operation goes through the Facet
-/// hotd0g channel (direct grant for wildcard / matching-bundle
+/// token channel (direct grant for wildcard / matching-bundle
 /// certificates, consumed blobswap tokens otherwise).
 struct Hotd0gSamaeFileIO: SamaeFileIO {
     /// Root the grant is taken on before any store work. The

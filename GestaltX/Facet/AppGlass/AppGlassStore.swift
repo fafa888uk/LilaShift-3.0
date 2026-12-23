@@ -2,7 +2,7 @@
 //
 //  AppGlassStore.swift
 //  Cross-container file access for App Liquid Glass, reusing
-//  LilaShift's existing Facet hotd0g channel (including blobswap
+//  LilaShift's existing Facet token channel (including blobswap
 //  sandbox tokens consumed by Hotd0g). Nothing here adds a new
 //  escape: when the channel is unavailable every operation fails
 //  with the concrete grant error and the UI offers token import.

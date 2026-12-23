@@ -16,7 +16,7 @@
 //  as LilaShift). The parser, writer and UI in LilaShift are
 //  independently implemented; no ForceDuoApp code is copied.
 //  See THIRD_PARTY_NOTICES.md. Access goes through LilaShift's
-//  existing hotd0g channel; nothing here adds a new escape.
+//  existing token channel; nothing here adds a new escape.
 //
 //  Safety rules, stricter than upstream:
 //  - Only verified record layouts are written; an unknown layout
@@ -101,7 +101,7 @@ extension DuoAdaptationError {
         if ns.domain == NSPOSIXErrorDomain, ns.code == 1 || ns.code == 13 {
             return .zh(
                 "未获得访问权限：系统拒绝访问 LaunchServices 缓存，未做任何修改。请确认状态栏美化通道可用（随机包名证书需重新导入令牌），然后重启紫序再试；仍失败请截图反馈。",
-                "Access denied: iOS refused access to the LaunchServices cache. Nothing was changed. Make sure the Facet channel works (re-import the token for random-bundle certificates), restart LilaShift and retry.")
+                "Access denied: iOS refused access to the LaunchServices cache. Nothing was changed. Make sure the token channel works (re-import the token for random-bundle certificates), restart LilaShift and retry.")
         }
         if ns.domain == NSCocoaErrorDomain,
            ns.code == NSFileReadNoPermissionError || ns.code == NSFileWriteNoPermissionError {
@@ -515,8 +515,8 @@ enum DuoAdaptationEngine {
         }
         if let lastError { throw DuoAdaptationError.from(lastError) }
         throw DuoAdaptationError.zh(
-            "找不到 LaunchServices 缓存。需要 hotd0g 通道，且当前 iOS 版本未修复该通道。",
-            "Could not locate the LaunchServices cache. This needs the hotd0g channel on an iOS version that has not patched it.")
+            "找不到 LaunchServices 缓存。需要 令牌通道，且当前 iOS 版本未修复该通道。",
+            "Could not locate the LaunchServices cache. This needs the token channel on an iOS version that has not patched it.")
     }
 
     static func loadApps() throws -> [DuoAppRecord] {

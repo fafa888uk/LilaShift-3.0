@@ -78,8 +78,8 @@ struct FunRingtoneView: View {
 
     var body: some View {
         FunPage(title: ft("系统铃声导入", "System Ringtone Import"),
-                note: ft("导入 30 秒内音频，转为 .m4r 写入系统铃声目录并回读校验。需要 hotd0g 通道。注意：文件会真实写入，但「设置」是否列出取决于系统媒体库，本工具不改媒体库数据库、不保证出现；也可导出 .m4r 用其他方式导入。",
-                         "Imports audio under 30s, converts to .m4r, writes it to the system ringtone folder and verifies by read-back. Needs hotd0g. Note: the file really lands, but whether Settings lists it depends on the media library, which this tool does not rewrite — appearance is not guaranteed. You can also export the .m4r.")) {
+                note: ft("导入 30 秒内音频，转为 .m4r 写入系统铃声目录并回读校验。需要 令牌通道。注意：文件会真实写入，但「设置」是否列出取决于系统媒体库，本工具不改媒体库数据库、不保证出现；也可导出 .m4r 用其他方式导入。",
+                         "Imports audio under 30s, converts to .m4r, writes it to the system ringtone folder and verifies by read-back. Needs the token channel. Note: the file really lands, but whether Settings lists it depends on the media library, which this tool does not rewrite — appearance is not guaranteed. You can also export the .m4r.")) {
             Section {
                 TextField(ft("铃声名称", "Ringtone name"), text: $name)
                 Button {
@@ -194,8 +194,8 @@ struct FunContainersView: View {
 
     var body: some View {
         FunPage(title: ft("应用容器管理", "App Container Manager"),
-                note: ft("列出能核实身份的应用数据容器（元数据 plist 标识），查看顶层目录与缓存占用。清理只动 Library/Caches 与 tmp，删除前二次确认。需要 hotd0g 通道。",
-                         "Lists app data containers whose identity is verified from metadata, with top-level folders and cache size. Cleaning only touches Library/Caches and tmp, with confirmation. Needs hotd0g.")) {
+                note: ft("列出能核实身份的应用数据容器（元数据 plist 标识），查看顶层目录与缓存占用。清理只动 Library/Caches 与 tmp，删除前二次确认。需要 令牌通道。",
+                         "Lists app data containers whose identity is verified from metadata, with top-level folders and cache size. Cleaning only touches Library/Caches and tmp, with confirmation. Needs the token channel.")) {
             Section {
                 TextField(ft("搜索 Bundle ID", "Search Bundle ID"), text: $search)
                     .autocorrectionDisabled().textInputAutocapitalization(.never)
@@ -336,8 +336,8 @@ struct FunCacheCleanView: View {
 
     var body: some View {
         FunPage(title: ft("真清缓存", "True Cache Cleaner"),
-                note: ft("真实删除并核实文件已消失，报告实际释放量。本应用缓存走 CacheAnalysis 保护规则；其他应用只清 Library/Caches 与 tmp，聊天/登录类文件受保护不删。需要 hotd0g 通道清其他应用。",
-                         "Really deletes and verifies files are gone, reporting actual freed space. This app's cache uses CacheAnalysis protection; other apps only Library/Caches and tmp, with chat/login-like files protected. Needs hotd0g for other apps.")) {
+                note: ft("真实删除并核实文件已消失，报告实际释放量。本应用缓存走 CacheAnalysis 保护规则；其他应用只清 Library/Caches 与 tmp，聊天/登录类文件受保护不删。需要 令牌通道清其他应用。",
+                         "Really deletes and verifies files are gone, reporting actual freed space. This app's cache uses CacheAnalysis protection; other apps only Library/Caches and tmp, with chat/login-like files protected. Needs the token channel for other apps.")) {
             // Ranked storage analysis, tiered per-app cleaning
             // and crash-log cleaning (CacheCleanEngine, WQ Files
             // design reference). The sections below keep the
@@ -567,8 +567,8 @@ struct FunMigrationView: View {
 
     var body: some View {
         FunPage(title: ft("应用数据迁移", "App Data Migration"),
-                note: ft("导出所选应用的 Documents、Library/Preferences 与 Application Support 为带 SHA-256 清单的迁移包；恢复时先备份将被覆盖的文件、逐个校验写入、失败自动回滚。不迁移缓存与钥匙串。需要 hotd0g 通道，恢复前请完全退出目标应用。",
-                         "Exports the selected app's Documents, Library/Preferences and Application Support into a SHA-256-manifest archive. Restore backs up overwritten files first, verifies each write, and rolls back on failure. Cache and keychain are not migrated. Needs hotd0g; fully quit the target app first.")) {
+                note: ft("导出所选应用的 Documents、Library/Preferences 与 Application Support 为带 SHA-256 清单的迁移包；恢复时先备份将被覆盖的文件、逐个校验写入、失败自动回滚。不迁移缓存与钥匙串。需要 令牌通道，恢复前请完全退出目标应用。",
+                         "Exports the selected app's Documents, Library/Preferences and Application Support into a SHA-256-manifest archive. Restore backs up overwritten files first, verifies each write, and rolls back on failure. Cache and keychain are not migrated. Needs the token channel; fully quit the target app first.")) {
             Section(ft("选择应用", "Select app")) {
                 Button { load() } label: {
                     Label(ft("扫描应用容器", "Scan app containers"), systemImage: "shippingbox")
@@ -902,8 +902,8 @@ struct FunCallToneView: View {
 
     var body: some View {
         FunPage(title: ft("通话录音提示音", "Call Recording Tone"),
-                note: ft("把通话录音开始/结束提示音替换为等长静音，原始文件先备份、可一键还原。需要 hotd0g 通道。锁定默认关；卸载紫序前请先还原并解锁。关闭提示音后对方可能不知道正在录音，请遵守当地法律并取得同意。",
-                         "Replaces the call-recording start/stop tones with same-duration silence. Originals are backed up first and restorable. Needs hotd0g. Lock is off by default; restore and unlock before uninstalling. The other party may not know recording started — follow local law and get consent.")) {
+                note: ft("把通话录音开始/结束提示音替换为等长静音，原始文件先备份、可一键还原。需要 令牌通道。锁定默认关；卸载紫序前请先还原并解锁。关闭提示音后对方可能不知道正在录音，请遵守当地法律并取得同意。",
+                         "Replaces the call-recording start/stop tones with same-duration silence. Originals are backed up first and restorable. Needs the token channel. Lock is off by default; restore and unlock before uninstalling. The other party may not know recording started — follow local law and get consent.")) {
             Section(ft("状态", "Status")) {
                 if let status {
                     LabeledContent(ft("提示音文件", "Tone files"),

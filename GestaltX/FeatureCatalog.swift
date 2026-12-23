@@ -190,7 +190,7 @@ struct FeatureCatalogItem: Equatable, Sendable, Identifiable {
         }
 
         var requirement: String {
-            LilaCopy.localized("需要 hotd0g 通道。", "Requires the hotd0g access channel.")
+            LilaCopy.localized("需要 令牌通道。", "Requires the token access channel.")
         }
 
         var recovery: String {
@@ -606,25 +606,25 @@ enum FeatureCatalog {
         // Reloc page (MFi accessory GPS) retired in 5.1.2
         // stage 2.
         // Facet optional module (v0.2.3, GPL-3.0, huami): four
-        // personalization tools over the hotd0g sandbox escape plus
+        // personalization tools over the sandbox token channel plus
         // their unified in-place backups. Optional by design — if a
         // future iOS patches the escape, each page shows why it is
         // unavailable and the rest of LilaShift is unaffected.
         page(id: "page.facetStatusBar", category: .personalization,
              title: "Status Bar",
-             subtitle: "Override the carrier name, clock, battery and signal bars, or hide status icons. Needs the hotd0g access channel; originals are backed up in place.",
+             subtitle: "Override the carrier name, clock, battery and signal bars, or hide status icons. Needs the token access channel; originals are backed up in place.",
              destination: .officialTools, symbol: "antenna.radiowaves.left.and.right"),
         page(id: "page.facetIconTheme", category: .personalization,
              title: "Custom App Icons",
-             subtitle: "Replace Home Screen app icons with your own images via WebClips. Needs the hotd0g access channel; the original layout is backed up in place.",
+             subtitle: "Replace Home Screen app icons with your own images via WebClips. Needs the token access channel; the original layout is backed up in place.",
              destination: .officialTools, symbol: "app.badge"),
         page(id: "page.facetBadges", category: .personalization,
              title: "App Badges",
-             subtitle: "Set, change or clear the red notification badge on any app. Needs the hotd0g access channel; current badges are backed up before every change.",
+             subtitle: "Set, change or clear the red notification badge on any app. Needs the token access channel; current badges are backed up before every change.",
              destination: .officialTools, symbol: "bell.badge"),
         page(id: "page.facetWalletCard", category: .personalization,
              title: "Wallet Card Face",
-             subtitle: "Replace the artwork of a real Wallet card. Needs the hotd0g access channel; the original artwork is backed up in place before writing.",
+             subtitle: "Replace the artwork of a real Wallet card. Needs the token access channel; the original artwork is backed up in place before writing.",
              destination: .officialTools, symbol: "creditcard"),
         page(id: "page.facetRespring", category: .personalization,
              title: "Refresh SpringBoard",
@@ -632,15 +632,15 @@ enum FeatureCatalog {
              destination: .officialTools, symbol: "arrow.clockwise"),
         page(id: "page.appGlass", category: .personalization,
              title: "WeChat Liquid Glass",
-             subtitle: "Turn on the Liquid Glass interface inside WeChat and other apps by writing each app's own local experiment switch. Needs the hotd0g access channel; the original state is backed up before the first write.",
+             subtitle: "Turn on the Liquid Glass interface inside WeChat and other apps by writing each app's own local experiment switch. Needs the token access channel; the original state is backed up before the first write.",
              destination: .officialTools, symbol: "message.fill"),
         page(id: "page.liquidGlassCustom", category: .personalization,
              title: "Liquid Glass Customization",
-             subtitle: "System-level Liquid Glass switches written to the global preference domain: gray fallback material, per-surface rim highlights, Dock and Lock Screen glass, forcing glass in older apps, highlight and border opacity, with original-value backup, read-back verification and reset-all. Needs the hotd0g access channel; reboot to apply.",
+             subtitle: "System-level Liquid Glass switches written to the global preference domain: gray fallback material, per-surface rim highlights, Dock and Lock Screen glass, forcing glass in older apps, highlight and border opacity, with original-value backup, read-back verification and reset-all. Needs the token access channel; reboot to apply.",
              destination: .officialTools, symbol: "drop.fill"),
         page(id: "page.wechatLab", category: .personalization,
              title: "WeChat Lab",
-             subtitle: "Grouped WeChat experiment switches (interface, chats, Moments, tools) written to WeChat's local experiment cache, with per-feature backup, restore-all and config import/export. Needs the hotd0g access channel; fully quit WeChat first.",
+             subtitle: "Grouped WeChat experiment switches (interface, chats, Moments, tools) written to WeChat's local experiment cache, with per-feature backup, restore-all and config import/export. Needs the token access channel; fully quit WeChat first.",
              destination: .officialTools, symbol: "testtube.2"),
         page(id: "page.batteryPower", category: .deviceDiagnostics,
              title: "Battery Power Diagnostics",
@@ -652,7 +652,7 @@ enum FeatureCatalog {
              destination: .officialTools, symbol: "photo.stack"),
         page(id: "page.funRingtone", category: .personalization,
              title: "System Ringtone Import",
-             subtitle: "Import audio as a ringtone file, verify it, and manage imported tones. Needs the hotd0g access channel; appearance in Settings is not guaranteed.",
+             subtitle: "Import audio as a ringtone file, verify it, and manage imported tones. Needs the token access channel; appearance in Settings is not guaranteed.",
              destination: .officialTools, symbol: "music.note"),
         page(id: "page.funContainers", category: .advancedTools,
              title: "App Container Manager",
@@ -688,15 +688,15 @@ enum FeatureCatalog {
              destination: .officialTools, symbol: "wifi"),
         page(id: "page.funCallTone", category: .personalization,
              title: "Call Recording Tone",
-             subtitle: "Silence the call-recording start/stop tones with same-duration silence. Originals are backed up and restorable. Needs the hotd0g access channel.",
+             subtitle: "Silence the call-recording start/stop tones with same-duration silence. Originals are backed up and restorable. Needs the token access channel.",
              destination: .officialTools, symbol: "speaker.slash"),
         page(id: "page.funSpringBoard", category: .personalization,
              title: "SpringBoard Tweaks",
-             subtitle: "SpringBoard and system preference switches with original-value backup and restore. Needs the hotd0g access channel; reboot to apply.",
+             subtitle: "SpringBoard and system preference switches with original-value backup and restore. Needs the token access channel; reboot to apply.",
              destination: .officialTools, symbol: "switch.2"),
         page(id: "page.funHomeLayout", category: .backupRestore,
              title: "Home Screen Layout Backup",
-             subtitle: "Back up and restore Home Screen icon layouts in named slots, with export and import. Needs the hotd0g access channel.",
+             subtitle: "Back up and restore Home Screen icon layouts in named slots, with export and import. Needs the token access channel.",
              destination: .officialTools, symbol: "square.grid.3x3"),
         page(id: "page.funFontInstaller", category: .personalization,
              title: "Font Installer",
@@ -752,7 +752,7 @@ enum FeatureCatalog {
              destination: .officialTools, symbol: "heart.text.square.fill"),
         page(id: "page.systemAdjust", category: .personalization,
              title: "System Adjust",
-             subtitle: "Status-bar build number, Clock second-hand freeze and wallpaper parallax switches with original-value backup, read-back verification and restore. Items without a reliable iOS 27 write path are labelled not wired. Needs the hotd0g access channel; reboot to apply.",
+             subtitle: "Status-bar build number, Clock second-hand freeze and wallpaper parallax switches with original-value backup, read-back verification and restore. Items without a reliable iOS 27 write path are labelled not wired. Needs the token access channel; reboot to apply.",
              destination: .officialTools, symbol: "slider.horizontal.3"),
         page(id: "page.pluginInject", category: .advancedTools,
              title: "Plugin Injection",
@@ -764,7 +764,7 @@ enum FeatureCatalog {
              destination: .officialTools, symbol: "storefront.fill"),
         page(id: "page.carPlayWallpaper", category: .personalization,
              title: "CarPlay Wallpaper",
-             subtitle: "Replace cached CarPlay Light and Dark wallpapers with your own photos. Originals are backed up first and can be restored in one tap. Needs the hotd0g access channel; connect to your car first to generate the cache.",
+             subtitle: "Replace cached CarPlay Light and Dark wallpapers with your own photos. Originals are backed up first and can be restored in one tap. Needs the token access channel; connect to your car first to generate the cache.",
              destination: .officialTools, symbol: "car.fill"),
         page(id: "page.dvtLocation", category: .advancedTools,
              title: "dvt.catalog.title",
@@ -775,9 +775,9 @@ enum FeatureCatalog {
         // presets, online icon-theme sources.
         page(id: "page.passcodeTheme", category: .personalization,
              title: "Passcode Theme",
-             subtitle: "Slice a photo or import a .passthm pack, then write the ten digit images into the lock-screen passcode keypad cache with originals backed up and one-tap restore. Needs the hotd0g access channel.",
+             subtitle: "Slice a photo or import a .passthm pack, then write the ten digit images into the lock-screen passcode keypad cache with originals backed up and one-tap restore. Needs the token access channel.",
              chineseTitle: "锁屏密码键盘主题",
-             chineseSubtitle: "切图或导入 .passthm 主题包，把十个数字图真实写进锁屏密码键盘缓存，原图先备份、可一键恢复。需要 hotd0g 通道。",
+             chineseSubtitle: "切图或导入 .passthm 主题包，把十个数字图真实写进锁屏密码键盘缓存，原图先备份、可一键恢复。需要 令牌通道。",
              destination: .officialTools, symbol: "lock.rectangle.stack"),
         page(id: "page.dialerTheme", category: .personalization,
              title: "Dialer Skin",
@@ -787,9 +787,9 @@ enum FeatureCatalog {
              destination: .officialTools, symbol: "phone.circle"),
         page(id: "page.homePreset", category: .personalization,
              title: "Home Screen Presets",
-             subtitle: "Save the whole desktop — layout plus applied custom-icon theme — under a name, switch between saved looks, and restore the original desktop. Switching auto-saves the current desktop first. Needs the hotd0g access channel.",
+             subtitle: "Save the whole desktop — layout plus applied custom-icon theme — under a name, switch between saved looks, and restore the original desktop. Switching auto-saves the current desktop first. Needs the token access channel.",
              chineseTitle: "桌面整套预设",
-             chineseSubtitle: "整套保存桌面布局与当前图标主题，命名后随时切换，也可恢复原状；切换前自动保存当前桌面。需要 hotd0g 通道。",
+             chineseSubtitle: "整套保存桌面布局与当前图标主题，命名后随时切换，也可恢复原状；切换前自动保存当前桌面。需要 令牌通道。",
              destination: .officialTools, symbol: "square.grid.3x3.fill"),
         page(id: "page.iconThemeRepo", category: .personalization,
              title: "Online Icon Themes",

@@ -2,7 +2,7 @@
 //
 //  CarPlayWallpaper.swift
 //  CarPlay 壁纸：枚举 CarPlay 壁纸缓存、选照片转 CPBitmap 覆写、
-//  深浅色分别替换、原缓存备份一键恢复，经现有 hotd0g 令牌通道。
+//  深浅色分别替换、原缓存备份一键恢复，经现有 令牌通道。
 //
 //  独立实现，仅借鉴思路（缓存路径白名单、CPBitmap 尾部签名校验、
 //  深浅色文件名区分、备份后覆写、写后回读校验），不复制上游文件、
@@ -268,8 +268,8 @@ enum CarPlayWallpaperError: LocalizedError {
         switch self {
         case .tokenNeeded:
             return LilaCopy.localized(
-                "还没有可用的 hotd0g 令牌通道，读不到 CarPlay 壁纸缓存。随机包名证书请先在 hotd0g 助手生成令牌，再粘贴导入；通配或匹配证书可直接使用。",
-                "No usable hotd0g token channel yet, so the CarPlay wallpaper cache cannot be read. With a random-bundle certificate, mint a token in the hotd0g helper and paste it here; wildcard or matching certificates work directly.")
+                "还没有可用的 令牌通道，读不到 CarPlay 壁纸缓存。随机包名证书请先在 令牌助手生成令牌，再粘贴导入；通配或匹配证书可直接使用。",
+                "No usable token channel yet, so the CarPlay wallpaper cache cannot be read. With a random-bundle certificate, mint a token in the token helper and paste it here; wildcard or matching certificates work directly.")
         case .outsideWhitelist:
             return LilaCopy.localized(
                 "目标路径不在 CarPlay 壁纸缓存白名单内，已拒绝写入。",

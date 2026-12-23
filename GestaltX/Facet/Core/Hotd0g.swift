@@ -56,7 +56,7 @@ enum Hotd0g {
         }
     }
 
-    // MARK: - External sandbox tokens (blobswap / hotd0g helper compatibility)
+    // MARK: - External sandbox tokens (blobswap / token helper compatibility)
 
     private static let tokenDefaultsKey = "Facet.sandboxTokens.v1"
     private static let tokenLock = NSLock()

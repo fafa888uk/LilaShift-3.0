@@ -8,7 +8,7 @@
 //  `canvas_height`, in the IOMobileGraphicsFamily preferences
 //  plist, read by iOS as the rendering canvas size); every line
 //  here is LilaShift's own, written against LilaShift's own
-//  hotd0g token channel. No code is taken from ResSet 27, whose
+//  token channel. No code is taken from ResSet 27, whose
 //  original contributions carry no declared licence (see the
 //  evaluation report in proactivity/resset27-study-20261222 and
 //  Licenses/ThirdPartyNotices.txt).
@@ -261,7 +261,7 @@ enum ResolutionEngine {
     /// Runs `body` with the preferences directory reachable:
     /// directly when already writable, otherwise inside a
     /// `GXCustomizationAccess` lease; if no lease is granted the
-    /// body still runs once against the hotd0g token channel
+    /// body still runs once against the token channel
     /// (which grants internally), and any failure surfaces from
     /// the operations themselves.
     private static func withChannel<T>(_ body: () -> T) -> T {

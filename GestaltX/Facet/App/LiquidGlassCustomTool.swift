@@ -564,8 +564,8 @@ struct LiquidGlassCustomView: View {
         List {
             Section {
                 Text(glassText(
-                    "系统级液态玻璃定制（需要 hotd0g 通道）：开关写全局偏好域，改动先攒在本页，点「应用改动」才写入；每项写入前自动备份原值，写后回读确认，关掉或「重置全部」恢复原值。应用后须立即整机重启生效。个别键在部分机型/系统版本上可能被系统忽略，页面不假装已生效，以重启后真机为准。这与「应用液态玻璃」不同：那页改的是微信等应用自己的实验开关。",
-                    "System-level Liquid Glass customization (needs hotd0g): switches write the global preference domain. Changes stage here until Apply; originals are backed up before writing, verified by read-back, and restored when you turn a switch off or reset all. Reboot immediately after applying. Some keys may be ignored on some models/OS versions — this page never claims an effect the device has not shown. Different from App Liquid Glass, which flips each app's own experiment switch."))
+                    "系统级液态玻璃定制（需要 令牌通道）：开关写全局偏好域，改动先攒在本页，点「应用改动」才写入；每项写入前自动备份原值，写后回读确认，关掉或「重置全部」恢复原值。应用后须立即整机重启生效。个别键在部分机型/系统版本上可能被系统忽略，页面不假装已生效，以重启后真机为准。这与「应用液态玻璃」不同：那页改的是微信等应用自己的实验开关。",
+                    "System-level Liquid Glass customization (needs the token channel): switches write the global preference domain. Changes stage here until Apply; originals are backed up before writing, verified by read-back, and restored when you turn a switch off or reset all. Reboot immediately after applying. Some keys may be ignored on some models/OS versions — this page never claims an effect the device has not shown. Different from App Liquid Glass, which flips each app's own experiment switch."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }

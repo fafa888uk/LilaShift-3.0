@@ -185,8 +185,8 @@ struct WeChatLabView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: LilaSpacing.small) {
             Text(LilaCopy.localized(
-                "微信灰度实验开关分组：不注入、不重签微信，改微信本地实验缓存。需要 hotd0g 通道；写入前请彻底退出微信。开关清单内置于紫序，不拉取未签名的远程清单。",
-                "Grouped WeChat experiment switches: no injection and no re-signing; writes WeChat's local experiment cache. Needs the hotd0g channel; fully quit WeChat first. The manifest is built in; no unsigned remote manifest is fetched."))
+                "微信灰度实验开关分组：不注入、不重签微信，改微信本地实验缓存。需要 令牌通道；写入前请彻底退出微信。开关清单内置于紫序，不拉取未签名的远程清单。",
+                "Grouped WeChat experiment switches: no injection and no re-signing; writes WeChat's local experiment cache. Needs the token channel; fully quit WeChat first. The manifest is built in; no unsigned remote manifest is fetched."))
                 .font(.subheadline)
                 .foregroundStyle(LilaColors.muted)
             Toggle(LilaCopy.localized("开启后锁定缓存（不推荐）",

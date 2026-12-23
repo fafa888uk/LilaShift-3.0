@@ -142,7 +142,7 @@ struct FeatureCapabilitySignals: Equatable, Sendable {
     var healthKitEntitlement: Bool? = nil
     /// `HomeTokenStatus.isHealthy` for the CURRENT token state
     /// (not-needed / usable → true; not-imported / stale → false;
-    /// unchecked → nil). The hotd0g channel's real gate.
+    /// unchecked → nil). The token channel's real gate.
     var hotd0gTokenUsable: Bool? = nil
     /// How many App Groups the running build is actually signed
     /// with (`GXEntitlementsReader.signedAppGroups()`), or `nil`
@@ -280,7 +280,7 @@ enum FeatureCapabilityAnnotationResolver {
         // No app-wide signal carries that verdict.
         if id == "page.customResolution" {
             let prereq = FeatureCapabilityPrerequisite(
-                title: LilaCopy.localized("hotd0g 通道令牌", "hotd0g channel token"),
+                title: LilaCopy.localized("令牌通道令牌", "token channel"),
                 satisfied: signals.hotd0gTokenUsable)
             return make(.undetermined, prerequisites: [prereq], recommendation: .undetermined,
                         reason: LilaCopy.localized("未能自动判定：是否可用取决于页面内按本机原生分辨率的守卫判定（超原生或比例偏差过大直接拒绝）。",
@@ -298,12 +298,12 @@ enum FeatureCapabilityAnnotationResolver {
         // 7. hotd0g-channel pages (Facet module, Duo, preference
         // pages, app glass, liquid-glass customization): the
         // unified card already files them under "needs a device
-        // condition" — the hotd0g access channel, which a future
+        // condition" — the token access channel, which a future
         // iOS update can patch away. The real gate available
         // app-wide is the token verdict.
         if FeatureCardDetailBuilder.needsDeviceConditionPageIDs.contains(id) {
             let prereq = FeatureCapabilityPrerequisite(
-                title: LilaCopy.localized("hotd0g 通道令牌", "hotd0g channel token"),
+                title: LilaCopy.localized("令牌通道令牌", "token channel"),
                 satisfied: signals.hotd0gTokenUsable)
             let experimental = id.hasPrefix("page.facet")
                 || id == "page.duoAdaptation"
@@ -320,13 +320,13 @@ enum FeatureCapabilityAnnotationResolver {
                                                      "The token reads usable, so the channel is in place; writes are verified by read-back as the page describes."))
             case false:
                 return make(.unavailable, prerequisites: [prereq], recommendation: .notRecommended,
-                            reason: LilaCopy.localized("令牌实读未导入或已失效，hotd0g 通道不可用，开启不会生效；先在签名体检导入或重新生成令牌。",
-                                                       "The token reads not-imported or stale, so the hotd0g channel is unavailable and enabling would not take effect; import or regenerate the token from the signing check first."))
+                            reason: LilaCopy.localized("令牌实读未导入或已失效，令牌通道不可用，开启不会生效；先在签名体检导入或重新生成令牌。",
+                                                       "The token reads not-imported or stale, so the token channel is unavailable and enabling would not take effect; import or regenerate the token from the signing check first."))
             case nil:
                 return make(.undetermined, prerequisites: [prereq], recommendation: .undetermined,
                             reason: LilaCopy.localized("未能自动判定：尚未实读令牌状态。",
                                                        "Not automatically determined: the token state has not been read yet."),
-                            note: L("Needs the hotd0g access channel; if this iOS version has patched it, the page explains why it is unavailable."))
+                            note: L("Needs the token access channel; if this iOS version has patched it, the page explains why it is unavailable."))
             }
         }
 
