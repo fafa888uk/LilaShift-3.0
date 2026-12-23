@@ -4,10 +4,15 @@ import Yams
 
 extension HubTunnelConfiguration {
     static func vmessJSONOutbound(_ node: HubNode, data: Data) throws -> [String: Any] {
-        guard let values = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              Set(values.keys).isSubset(of: ["v", "ps", "add", "port", "id", "aid", "net", "type",
-                                           "host", "path", "tls", "sni", "alpn", "fp", "scy", "allowInsecure"]),
-              let id = values["id"] as? String,
+        guard let values = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw HubTunnelConfigurationError.unrecognizedParameter
+        }
+        if let extra = Set(values.keys).subtracting(["v", "ps", "add", "port", "id", "aid", "net", "type",
+                                                     "host", "path", "tls", "sni", "alpn", "fp", "scy",
+                                                     "allowInsecure"]).sorted().first {
+            throw HubTunnelConfigurationError.unsupportedParameter(extra)
+        }
+        guard let id = values["id"] as? String,
               ["", "2"].contains(try vmessField("v", in: values)),
               ["", "false", "0"].contains(try vmessField("allowInsecure", in: values)) else {
             throw HubTunnelConfigurationError.unrecognizedParameter
@@ -70,6 +75,13 @@ extension HubTunnelConfiguration {
         if fields["udp"] != nil, try clashFlag("udp", fields: &fields) != true {
             throw HubTunnelConfigurationError.unrecognizedParameter
         }
+        if fields["dialer-proxy"] != nil { throw HubTunnelConfigurationError.chainedProxy }
+        // TCP Fast Open and multipath-TCP are mihomo dialer hints with
+        // no per-outbound equivalent in this tunnel build; they do not
+        // change the negotiated protocol, so they are consumed here
+        // instead of failing the whole node.
+        _ = try clashFlag("tfo", fields: &fields)
+        _ = try clashFlag("mptcp", fields: &fields)
         var result: [String: Any] = ["server": node.host, "server_port": Int(node.port)]
         switch type {
         case "vless", "vmess":
@@ -77,6 +89,13 @@ extension HubTunnelConfiguration {
             result["uuid"] = try clashString("uuid", fields: &fields)
             if type == "vless" {
                 result["flow"] = try clashString("flow", fields: &fields)
+                if let encryption = try clashString("encryption", fields: &fields),
+                   !encryption.isEmpty, encryption.lowercased() != "none" {
+                    if encryption.lowercased().hasPrefix("mlkem768x25519plus") {
+                        throw HubTunnelConfigurationError.unsupportedEncryption
+                    }
+                    throw HubTunnelConfigurationError.unsupportedParameter("encryption")
+                }
             } else {
                 result["security"] = try clashString("cipher", fields: &fields) ?? "auto"
                 if let alterID = try clashString("alterId", fields: &fields) {
@@ -85,6 +104,12 @@ extension HubTunnelConfiguration {
                     }
                     result["alter_id"] = value
                 }
+            }
+            // mihomo's xudp flag is the same switch as the explicit
+            // packet-encoding field; the explicit field wins when both
+            // are present.
+            if let xudp = try clashFlag("xudp", fields: &fields), xudp {
+                result["packet_encoding"] = "xudp"
             }
             if let encoding = try clashString("packet-encoding", fields: &fields) {
                 guard ["xudp", "packetaddr"].contains(encoding.lowercased()) else {
@@ -132,13 +157,66 @@ extension HubTunnelConfiguration {
         default:
             throw HubTunnelConfigurationError.unsupportedNode
         }
+        if let smux = fields.removeValue(forKey: "smux"), let multiplex = try clashSMUX(smux) {
+            result["multiplex"] = multiplex
+        }
         if type != "ss" {
             result["tls"] = try clashTLS(type: type, fields: &fields)
             if ["vless", "vmess", "trojan"].contains(type) {
                 result["transport"] = try clashTransport(fields: &fields)
             }
         }
-        guard fields.isEmpty else { throw HubTunnelConfigurationError.unrecognizedParameter }
+        guard fields.isEmpty else {
+            throw HubTunnelConfigurationError.unsupportedParameter(fields.keys.sorted().first ?? "")
+        }
+        return result
+    }
+
+    /// mihomo smux block -> sing-box multiplex. A disabled block is
+    /// inert and dropped. The enabled subset maps field for field;
+    /// brutal-opts (rate-limited smux) and only-tcp have no sing-box
+    /// equivalent and are rejected by name instead of being silently
+    /// dropped, which would change the connection's behaviour.
+    private static func clashSMUX(_ raw: Node) throws -> [String: Any]? {
+        guard let map = raw.mapping else { throw HubTunnelConfigurationError.unrecognizedParameter }
+        var fields: [String: Node] = [:]
+        for (key, value) in map {
+            guard let name = key.string else { throw HubTunnelConfigurationError.unrecognizedParameter }
+            fields[name] = value
+        }
+        let known: Set<String> = ["enabled", "protocol", "max-connections", "min-streams", "max-streams",
+                                  "padding", "statistic", "only-tcp", "brutal-opts"]
+        if let unknown = fields.keys.filter({ !known.contains($0) }).sorted().first {
+            throw HubTunnelConfigurationError.unsupportedParameter("smux.\(unknown)")
+        }
+        guard try clashFlag("enabled", fields: &fields) == true else { return nil }
+        var result: [String: Any] = ["enabled": true]
+        if let proto = try clashString("protocol", fields: &fields) {
+            guard ["smux", "yamux", "h2mux"].contains(proto.lowercased()) else {
+                throw HubTunnelConfigurationError.unsupportedParameter("smux.protocol")
+            }
+            result["protocol"] = proto.lowercased()
+        }
+        for (source, target) in [("max-connections", "max_connections"), ("min-streams", "min_streams"),
+                                 ("max-streams", "max_streams")] {
+            if let entry = fields.removeValue(forKey: source) {
+                guard let value = entry.int, value > 0 else {
+                    throw HubTunnelConfigurationError.unsupportedParameter("smux.\(source)")
+                }
+                result[target] = value
+            }
+        }
+        if let padding = try clashFlag("padding", fields: &fields) { result["padding"] = padding }
+        _ = try clashFlag("statistic", fields: &fields)
+        if let onlyTCP = try clashFlag("only-tcp", fields: &fields), onlyTCP {
+            throw HubTunnelConfigurationError.unsupportedParameter("smux.only-tcp")
+        }
+        if let brutal = fields.removeValue(forKey: "brutal-opts") {
+            guard brutal.mapping != nil,
+                  brutal.mapping?.contains(where: { $0.key.string == "enabled" && $0.value.bool == true }) != true else {
+                throw HubTunnelConfigurationError.unsupportedParameter("smux.brutal-opts")
+            }
+        }
         return result
     }
 
@@ -186,8 +264,16 @@ extension HubTunnelConfiguration {
         options["type"] = network
         if let ws = fields.removeValue(forKey: "ws-opts") {
             guard network == "ws", let map = ws.mapping,
-                  map.allSatisfy({ ["path", "headers", "max-early-data", "early-data-header-name"].contains($0.key.string ?? "") }) else {
+                  map.allSatisfy({ ["path", "headers", "max-early-data", "early-data-header-name",
+                                    "v2ray-http-upgrade", "v2ray-http-upgrade-fast-open"].contains($0.key.string ?? "") }) else {
                 throw HubTunnelConfigurationError.unrecognizedParameter
+            }
+            if let upgrade = ws["v2ray-http-upgrade"] {
+                guard let flag = upgrade.bool else { throw HubTunnelConfigurationError.unrecognizedParameter }
+                if flag { options["type"] = "httpupgrade" }
+            }
+            if let fastOpen = ws["v2ray-http-upgrade-fast-open"] {
+                guard fastOpen.bool != nil else { throw HubTunnelConfigurationError.unrecognizedParameter }
             }
             if let path = ws["path"] {
                 guard let value = path.string else { throw HubTunnelConfigurationError.unrecognizedParameter }
@@ -237,7 +323,8 @@ extension HubTunnelConfiguration {
             }
         }
         if let grpc = fields.removeValue(forKey: "grpc-opts") {
-            guard network == "grpc", let map = grpc.mapping, map.count == 1,
+            guard network == "grpc", let map = grpc.mapping,
+                  map.allSatisfy({ ["grpc-service-name", "grpc-user-agent"].contains($0.key.string ?? "") }),
                   let name = grpc["grpc-service-name"]?.string else {
                 throw HubTunnelConfigurationError.unrecognizedParameter
             }

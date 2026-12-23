@@ -1134,10 +1134,28 @@ final class NetworkHubModel {
     }
 
     private func announce(_ parsed: HubParsedSubscription) {
+        var parts: [String] = []
         if parsed.rejected + parsed.invalidReality > 0 {
-            notice = hubText("跳过不支持或无效的记录", "Unsupported or invalid entries skipped")
-                + " · \(parsed.rejected) · Reality \(parsed.invalidReality)"
+            parts.append(hubText("跳过不支持或无效的记录", "Unsupported or invalid entries skipped")
+                + " · \(parsed.rejected) · Reality \(parsed.invalidReality)")
         }
+        // A node can parse cleanly yet fail tunnel conversion; without
+        // this check the user only finds out at connect time, on the
+        // VPN page, with no hint which parameter is at fault. Run the
+        // same conversion here and surface the first reason. The check
+        // is a pure in-memory conversion per node, so cap the work for
+        // very large subscriptions and say so when capped.
+        let cap = 1_000
+        let issues = parsed.nodes.prefix(cap).compactMap { HubTunnelConfiguration.conversionIssue(for: $0) }
+        if !issues.isEmpty {
+            var text = hubText("其中 \(issues.count) 个节点参数不受支持、暂时无法连接：\(issues[0])",
+                               "\(issues.count) of the imported nodes cannot be connected yet: \(issues[0])")
+            if parsed.nodes.count > cap {
+                text += hubText("（仅检查了前 \(cap) 个节点）", " (only the first \(cap) nodes were checked)")
+            }
+            parts.append(text)
+        }
+        if !parts.isEmpty { notice = parts.joined(separator: " ") }
     }
 
     nonisolated private static func recordImport(

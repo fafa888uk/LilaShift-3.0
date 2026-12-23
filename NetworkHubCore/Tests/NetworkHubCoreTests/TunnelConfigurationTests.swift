@@ -417,6 +417,202 @@ final class TunnelConfigurationTests: XCTestCase {
         XCTAssertNil(HubTunnelConfigurationManifest.decoded(from: nil))
     }
 
+    /// The reported field case: an airport "Reality+" node whose only
+    /// unusual parameter is Xray's spiderX hint (spx). It used to fail
+    /// conversion with the generic English sentence; spiderX has no
+    /// sing-box equivalent and does not change the handshake, so the
+    /// link now converts.
+    func testRealityLinkWithSpiderXConverts() throws {
+        let key = Data(repeating: 17, count: 32).base64EncodedString()
+        let uri = "vless://a4f0665f-8f72-4f9b-b278-f61a2e85e567@example.test:443?security=reality&encryption=none&type=tcp&flow=xtls-rprx-vision&fp=chrome&sni=example.org&pbk=\(key)&sid=aa&spx=%2Fspider"
+        let out = try proxy(in: configuration(uri, mode: .proxy))
+        XCTAssertEqual(out["flow"] as? String, "xtls-rprx-vision")
+        XCTAssertNotNil((out["tls"] as? [String: Any])?["reality"])
+    }
+
+    /// Xray generators may omit the uTLS fingerprint; Xray defaults to
+    /// chrome, so import and conversion fill the same default instead
+    /// of rejecting the node at either stage.
+    func testRealityWithoutFingerprintDefaultsToChrome() throws {
+        let key = Data(repeating: 17, count: 32).base64EncodedString()
+        let uri = "vless://a4f0665f-8f72-4f9b-b278-f61a2e85e567@example.test:443?security=reality&type=tcp&flow=xtls-rprx-vision&sni=example.org&pbk=\(key)&sid=aa"
+        let out = try proxy(in: configuration(uri, mode: .proxy))
+        let tls = try XCTUnwrap(out["tls"] as? [String: Any])
+        XCTAssertEqual((tls["utls"] as? [String: Any])?["fingerprint"] as? String, "chrome")
+    }
+
+    func testVLESSEncryptionGetsItsOwnError() throws {
+        let uri = "vless://a4f0665f-8f72-4f9b-b278-f61a2e85e567@example.test:443?security=tls&sni=example.org&encryption=mlkem768x25519plus.native.0rtt.AAAA"
+        XCTAssertThrowsError(try configuration(uri, mode: .proxy)) { error in
+            guard case HubTunnelConfigurationError.unsupportedEncryption = error else {
+                return XCTFail("expected unsupportedEncryption, got \(error)")
+            }
+        }
+        let node = try XCTUnwrap(HubSubscriptionParser.parse(Data(uri.utf8)).nodes.first)
+        let issue = try XCTUnwrap(HubTunnelConfiguration.conversionIssue(for: node))
+        XCTAssertTrue(issue.contains("mlkem768x25519plus"))
+    }
+
+    func testXHTTPTransportGetsItsOwnError() throws {
+        let uri = "vless://a4f0665f-8f72-4f9b-b278-f61a2e85e567@example.test:443?security=tls&type=xhttp&path=%2Fx"
+        XCTAssertThrowsError(try configuration(uri, mode: .proxy)) { error in
+            guard case HubTunnelConfigurationError.unsupportedTransport = error else {
+                return XCTFail("expected unsupportedTransport, got \(error)")
+            }
+        }
+        let json = #"{"type":"vless","server":"example.test","server_port":443,"uuid":"a4f0665f-8f72-4f9b-b278-f61a2e85e567","transport":{"type":"xhttp","path":"/x"}}"#
+        XCTAssertThrowsError(try configuration(json, mode: .proxy)) { error in
+            guard case HubTunnelConfigurationError.unsupportedTransport = error else {
+                return XCTFail("expected unsupportedTransport, got \(error)")
+            }
+        }
+    }
+
+    /// mihomo entries routinely carry client-local dialer hints (tfo,
+    /// mptcp). They used to sink the whole node as leftover fields.
+    func testClashClientLocalFieldsConvert() throws {
+        let publicKey = Data(repeating: 17, count: 32).base64EncodedString()
+        let yaml = """
+        proxies:
+          - name: KR Reality+
+            type: vless
+            server: example.test
+            port: 443
+            uuid: a4f0665f-8f72-4f9b-b278-f61a2e85e567
+            network: tcp
+            flow: xtls-rprx-vision
+            udp: true
+            tls: true
+            tfo: false
+            mptcp: false
+            servername: tls.example.test
+            client-fingerprint: chrome
+            reality-opts: {public-key: \(publicKey), short-id: aa}
+        """
+        let out = try proxy(in: configuration(yaml, mode: .proxy))
+        XCTAssertEqual(out["flow"] as? String, "xtls-rprx-vision")
+        XCTAssertNotNil((out["tls"] as? [String: Any])?["reality"])
+    }
+
+    /// A genuinely unknown Clash field still fails closed, but the
+    /// error now names the field in Chinese instead of the old generic
+    /// English sentence.
+    func testClashLeftoverFieldNamesTheParameter() throws {
+        let yaml = """
+        - {name: SS fixture, type: ss, server: example.test, port: 8388, cipher: aes-128-gcm, password: fixture, unsupported: true}
+        """
+        XCTAssertThrowsError(try configuration(yaml, mode: .proxy)) { error in
+            guard case HubTunnelConfigurationError.unsupportedParameter(let name) = error else {
+                return XCTFail("expected unsupportedParameter, got \(error)")
+            }
+            XCTAssertEqual(name, "unsupported")
+        }
+    }
+
+    func testClashXUDPAndSMUXConvert() throws {
+        let xudp = """
+        - {name: XUDP fixture, type: vless, server: example.test, port: 443, uuid: a4f0665f-8f72-4f9b-b278-f61a2e85e567, xudp: true}
+        """
+        let xudpOut = try proxy(in: configuration(xudp, mode: .proxy))
+        XCTAssertEqual(xudpOut["packet_encoding"] as? String, "xudp")
+
+        let smux = """
+        - name: SMUX fixture
+          type: vmess
+          server: example.test
+          port: 443
+          uuid: a4f0665f-8f72-4f9b-b278-f61a2e85e567
+          alterId: 0
+          cipher: auto
+          smux: {enabled: true, protocol: yamux, max-connections: 4, padding: true}
+        """
+        let smuxOut = try proxy(in: configuration(smux, mode: .proxy))
+        let multiplex = try XCTUnwrap(smuxOut["multiplex"] as? [String: Any])
+        XCTAssertEqual(multiplex["protocol"] as? String, "yamux")
+        XCTAssertEqual(multiplex["max_connections"] as? Int, 4)
+
+        let disabled = smux.replacingOccurrences(of: "enabled: true", with: "enabled: false")
+        let disabledOut = try proxy(in: configuration(disabled, mode: .proxy))
+        XCTAssertNil(disabledOut["multiplex"])
+    }
+
+    func testClashDialerProxyIsChainedProxyError() throws {
+        let yaml = """
+        - {name: Chain fixture, type: ss, server: example.test, port: 8388, cipher: aes-128-gcm, password: fixture, dialer-proxy: Front}
+        """
+        XCTAssertThrowsError(try configuration(yaml, mode: .proxy)) { error in
+            guard case HubTunnelConfigurationError.chainedProxy = error else {
+                return XCTFail("expected chainedProxy, got \(error)")
+            }
+        }
+    }
+
+    func testAnyTLSURIAndJSONConvert() throws {
+        let uri = "anytls://fixture-password@example.test:443?sni=tls.example.test"
+        let out = try proxy(in: configuration(uri, mode: .proxy))
+        XCTAssertEqual(out["type"] as? String, "anytls")
+        XCTAssertEqual(out["password"] as? String, "fixture-password")
+        XCTAssertEqual((out["tls"] as? [String: Any])?["server_name"] as? String, "tls.example.test")
+
+        let json = #"{"type":"anytls","server":"example.test","server_port":443,"password":"fixture","tls":{"enabled":true,"server_name":"tls.example.test"}}"#
+        let jsonOut = try proxy(in: configuration(json, mode: .proxy))
+        XCTAssertEqual(jsonOut["type"] as? String, "anytls")
+    }
+
+    func testWireGuardURIConvertsToEndpoint() throws {
+        let privateKey = Data(repeating: 7, count: 32).base64EncodedString()
+        let publicKey = Data(repeating: 9, count: 32).base64EncodedString()
+        let uri = "wireguard://\(privateKey)@example.test:51820?publickey=\(publicKey)&address=10.0.0.2%2F32&mtu=1280#WG"
+        let node = try XCTUnwrap(HubSubscriptionParser.parse(Data(uri.utf8)).nodes.first)
+        let data = try HubTunnelConfiguration.make(mode: .proxy, node: node)
+        let root = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let endpoints = try XCTUnwrap(root["endpoints"] as? [[String: Any]])
+        let endpoint = try XCTUnwrap(endpoints.first)
+        XCTAssertEqual(endpoint["type"] as? String, "wireguard")
+        XCTAssertEqual(endpoint["tag"] as? String, "proxy")
+        XCTAssertEqual(endpoint["address"] as? [String], ["10.0.0.2/32"])
+        let peer = try XCTUnwrap((endpoint["peers"] as? [[String: Any]])?.first)
+        XCTAssertEqual(peer["public_key"] as? String, publicKey)
+        let outbounds = try XCTUnwrap(root["outbounds"] as? [[String: Any]])
+        XCTAssertFalse(outbounds.contains { $0["type"] as? String == "wireguard" })
+        let route = try XCTUnwrap(root["route"] as? [String: Any])
+        XCTAssertEqual(route["final"] as? String, "proxy")
+    }
+
+    func testSSRConversionExplainsUnsupportedProtocol() throws {
+        let inner = "example.test:8388:origin:aes-128-cfb:plain:"
+            + Data("fixture".utf8).base64EncodedString() + "/?remarks="
+            + Data("SSR fixture".utf8).base64EncodedString()
+        let uri = "ssr://" + Data(inner.utf8).base64EncodedString()
+        let node = try XCTUnwrap(HubSubscriptionParser.parse(Data(uri.utf8)).nodes.first)
+        let issue = try XCTUnwrap(HubTunnelConfiguration.conversionIssue(for: node))
+        XCTAssertTrue(issue.contains("SSR"))
+    }
+
+    func testHTTPUpgradeConvertsFromURIAndClash() throws {
+        let uri = "vless://a4f0665f-8f72-4f9b-b278-f61a2e85e567@example.test:443?security=tls&sni=tls.example.test&type=httpupgrade&host=edge.example.test&path=%2Ffeed"
+        let out = try proxy(in: configuration(uri, mode: .proxy))
+        let transport = try XCTUnwrap(out["transport"] as? [String: Any])
+        XCTAssertEqual(transport["type"] as? String, "httpupgrade")
+        XCTAssertEqual(transport["path"] as? String, "/feed")
+        XCTAssertEqual(transport["host"] as? String, "edge.example.test")
+
+        let yaml = """
+        - name: WS upgrade
+          type: vless
+          server: example.test
+          port: 443
+          uuid: a4f0665f-8f72-4f9b-b278-f61a2e85e567
+          network: ws
+          tls: true
+          servername: tls.example.test
+          ws-opts: {path: /feed, headers: {Host: edge.example.test}, v2ray-http-upgrade: true}
+        """
+        let clashOut = try proxy(in: configuration(yaml, mode: .proxy))
+        let clashTransport = try XCTUnwrap(clashOut["transport"] as? [String: Any])
+        XCTAssertEqual(clashTransport["type"] as? String, "httpupgrade")
+    }
+
     private func configuration(_ raw: String, mode: HubTunnelMode) throws -> [String: Any] {
         let node = try XCTUnwrap(HubSubscriptionParser.parse(Data(raw.utf8)).nodes.first)
         let data = try HubTunnelConfiguration.make(mode: mode, node: node)
