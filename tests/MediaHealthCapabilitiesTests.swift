@@ -83,12 +83,20 @@ final class MediaHealthCapabilitiesTests: XCTestCase {
         }
     }
 
-    func testErosionCNCitedAsSource() {
+    func testCrossCheckedCitationAsSource() {
+        // The three keys' provenance is cross-checked against the
+        // upstream layout table (MGKeysTable.erosionCNKeys above),
+        // but the citation text itself was scrubbed in 60000006
+        // (233e612): user-visible surfaces — preset evidence
+        // included — carry no third-party project names, so the
+        // sources list names the cross-check, not the project.
         for id in ids {
             let entry = CapabilityEntry.entry(for: id)
             XCTAssertNotNil(entry)
-            XCTAssertTrue(entry!.sources.contains { $0.contains("Erosion-CN") },
-                          "\(id) must cite Erosion-CN as its key source")
+            XCTAssertTrue(entry!.sources.contains { $0.contains("多方交叉对照核实") },
+                          "\(id) must cite the cross-checked key source")
+            XCTAssertFalse(entry!.sources.contains { $0.contains("Erosion-CN") },
+                           "\(id) sources must stay scrubbed of project names")
         }
     }
 }
