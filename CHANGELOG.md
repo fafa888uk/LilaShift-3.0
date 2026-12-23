@@ -2,6 +2,15 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [6.0.0] - Build 60000007 · Full import-conversion coverage with named Chinese errors, one-tap restore to recorded originals
+
+- Network Hub imports now either convert or say exactly why not, in Chinese, at import time. Root cause of the reported "cannot be safely converted" case: leftover-parameter rejection — Xray spiderX (spx) on Reality links and mihomo client-local fields (tfo/mptcp) sank otherwise valid nodes; spx is now consumed by the TLS layer, tfo/mptcp are consumed as dialer hints, and any remaining unknown field raises a named unsupportedParameter error instead of the generic English sentence.
+- Reality uTLS fingerprint is optional end to end (Xray semantics): URI/YAML/JSON imports no longer require fp/client-fingerprint/utls, and conversion fills the chrome default when Reality lacks uTLS. VLESS encryption: "none" passes; mlkem768x25519plus gets its own unsupportedEncryption explanation (upstream sing-box does not implement it); other values are named individually.
+- Transports and Clash coverage: httpupgrade added (URI plus the Clash ws-opts upgrade flag), grpc mode gun passes while multi is named, xhttp/splithttp raise unsupportedTransport naming XHTTP; Clash xudp maps to packet_encoding, the convertible smux subset becomes multiplex (brutal-opts/only-tcp are named-rejected), and dialer-proxy gets the chainedProxy explanation.
+- anytls and wireguard are supported end to end: anytls share links, sing-box JSON and Go-core outbound registration (anytls.RegisterOutbound); wireguard share links convert to a sing-box endpoint. The tunnel core's go.mod/go.sum are updated for the new registrations.
+- One-tap restore (Tools > Backup & Restore): a new aggregate page scans every store that recorded an original value, lists what will be restored with counts, asks for confirmation, then restores item by item through the same verified paths the individual pages use — MobileGestalt whole-table restore to the earliest recorded device backup under the write lease, plus the Facet/plist stores — reporting per-item outcomes and a final cold-reboot instruction. It returns the device to the state LilaShift first recorded; it is not a factory reset. Feature registry grows to 99 entries (95 visible), directory to 84 pages.
+- Verification status: not device-verified. Local repository checks are green (Python suite, Node contracts, license check); the Swift and Go changes are not compiled locally and are proven by the CI build only. 60000006 remains the current public release and the rollback point.
+
 ## [6.0.0] - Build 60000006 · Token-session repair, tiered token card, iOS 26 legacy flags, write-path hardening, third-party names removed from user-visible copy
 
 - Token consume no longer poisons the session: the consumed-signature cache is only written after at least one token consumes successfully, and the home card re-check forces exactly one retry, so a single transient refusal no longer marks tokens stale until the app is restarted.

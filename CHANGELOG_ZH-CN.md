@@ -2,6 +2,15 @@
 
 [English](CHANGELOG.md) | 简体中文
 
+## [6.0.0] - Build 60000007 · 导入全覆盖与具名中文报错、一键还原到已记录原值
+
+- 网络中心导入现在要么转换成功，要么在导入当场用中文说清卡在哪。群里报的「cannot be safely converted」根因是残留参数误杀：Reality 链接上的 Xray spiderX（spx）和 mihomo 客户端本地字段（tfo/mptcp）会拖沉本来有效的节点；现在 spx 由 TLS 层消费、tfo/mptcp 按拨号提示消费，其余未知字段一律报具名的 unsupportedParameter 错误，不再给那句通用英文。
+- Reality 的 uTLS 指纹全程改为可选（Xray 语义）：URI/YAML/JSON 导入不再强制 fp/client-fingerprint/utls，缺指纹时转换自动补 chrome 默认值。VLESS 加密：none 放行；mlkem768x25519plus 单独给 unsupportedEncryption 说明（上游 sing-box 未实现、只有下游分支有）；其他取值逐个具名。
+- 传输与 Clash 覆盖补齐：新增 httpupgrade（URI 与 Clash ws-opts 的 upgrade 标记），grpc 的 gun 模式放行、multi 具名，xhttp/splithttp 报 unsupportedTransport 并点名 XHTTP；Clash 的 xudp 映射 packet_encoding，smux 可转子集转 multiplex（brutal-opts/only-tcp 具名拒绝），dialer-proxy 给 chainedProxy 说明。
+- anytls 与 wireguard 端到端打通：anytls 分享链接、sing-box JSON 与 Go 核心出站注册（anytls.RegisterOutbound）齐备；wireguard 分享链接可转成 sing-box endpoint。隧道核心 go.mod/go.sum 随新注册同步更新。
+- 一键还原（工具 > 备份与还原）：新增聚合页，扫描全部记录过原值的存储，列出将还原的项目与计数，确认后逐项走各功能页同款的已验证写路还原——MobileGestalt 在写租约下整表还原到最早记录的设备原厂备份，Facet/plist 各存储一并覆盖——逐项回报结果，末尾给冷重启指引。还原的是紫序首次记录时的状态，不是恢复出厂设置。功能注册表增至 99 项（可见 95），目录页增至 84 页。
+- 验证状态：未经真机验证。本地仓库检查全绿（Python 检查、Node 契约、许可证检查）；Swift 与 Go 改动本地未编译，以 CI 构建为准。60000006 仍为当前正式版与回滚点。
+
 ## [6.0.0] - Build 60000006 · 令牌会话修复、令牌卡分档、iOS 26 旧 flags 回退、写路加固、用户可见文案去除第三方名称
 
 - 令牌 consume 不再毒化整个会话：签名缓存只在至少一条令牌 consume 成功后才落锁，首页复查会强制重试恰好一次，单次偶发拒绝不再把令牌标死到重启 App 为止。
