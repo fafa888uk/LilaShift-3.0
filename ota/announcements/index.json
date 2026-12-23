@@ -19,6 +19,24 @@
       "enabled": true
     },
     {
+      "id": "release-6.0.0-60000004-20261223",
+      "type": "release",
+      "severity": "info",
+      "title": {
+        "zh": "正式版更新：6.0.0（Build 60000004）",
+        "en": "Stable update: 6.0.0 (Build 60000004)"
+      },
+      "body": {
+        "zh": "紫序 6.0.0 正式版（60000004）已推送：修复首页检测卡死（检测改为限时异步）；修复写入 errno=1（写入全程单一租约、先验真可写、失败自动重试并给出定性原因）；新增地区两档，一键解锁与 eSIM 地区可选「仅改区域 LL」（默认）或「完整美版 LL + LL/A」（带风险提示）。已知问题：iOS 27.4 写入待复测；钱包点卡闪退个案定位中，请把 .ips 崩溃日志发官方群；Duo 读回显示问题将在下一包修复。同一功能在不同设备/签名下可用性可能不同，写入失败请把机型、iOS 版本、证书类型与截图发官方群。上一正式版 6.0.0（60000002）保留可回滚。",
+        "en": "LilaShift 6.0.0 stable (Build 60000004) is out: the home-page check hang is fixed (time-bounded asynchronous check); write error errno=1 is fixed (single write lease, verified writability, automatic retries with a specific reason); new two-tier region modes for one-tap unlock and eSIM region: LL only (default) or full US LL + LL/A (with a risk warning). Known issues: writing on iOS 27.4 needs re-testing; isolated wallet-card crash reports are being investigated, please send the .ips crash log to the official group; the Duo read-back display issue will be fixed in the next build. Availability can differ by device and signing setup; if a write fails, send your model, iOS version, certificate type and a screenshot to the official group. The previous stable 6.0.0 (60000002) remains available for rollback."
+      },
+      "publishedAt": "2026-12-23T02:11:00Z",
+      "expiresAt": null,
+      "relatedVersion": "6.0.0",
+      "dismissible": true,
+      "enabled": true
+    },
+    {
       "id": "release-6.0.0-60000002-20261223",
       "type": "release",
       "severity": "info",
@@ -34,7 +52,7 @@
       "expiresAt": null,
       "relatedVersion": "6.0.0",
       "dismissible": true,
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "release-5.8.0-58000063-20261223",
