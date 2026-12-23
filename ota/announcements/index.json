@@ -1,95 +1,113 @@
 {
-    "announcements": [
-        {
-            "id": "anti-piracy-notice-20261222",
-            "type": "release",
-            "severity": "warning",
-            "title": {
-                "zh": "警惕盗版：紫序本体免费",
-                "en": "Beware of pirated copies: LilaShift is free"
-            },
-            "body": {
-                "zh": "近期发现有人把紫序安装包重新签名后冒充官方收费出售。紫序 LilaShift 本体永久免费，唯一官方渠道是官网 fafa888.uk 和软件内「软件更新」。任何收费出售紫序 App 本体的都是盗版，与官方无关，还可能被植入恶意代码，请勿购买；已经买到的请尽快卸载，改从官网下载正版。证书、全能签/轻松签的费用属于苹果签名服务，与紫序本体无关。",
-                "en": "Pirated copies of LilaShift re-signed and sold as official have been found. LilaShift itself is permanently free; the only official sources are fafa888.uk and in-app Software Update. Anyone charging for the app itself is a pirate, unaffiliated with us, and their packages may contain malware. If you bought one, uninstall it and get the genuine build from the official site. Certificate and signing-app fees belong to Apple's signing services, not to LilaShift itself."
-            },
-            "publishedAt": "2026-12-22T07:51:28Z",
-            "expiresAt": null,
-            "relatedVersion": "5.8.0",
-            "dismissible": true,
-            "enabled": true
-        },
-        {
-            "id": "release-5.8.0-58000063-20261223",
-            "type": "release",
-            "severity": "info",
-            "title": {
-                "zh": "正式版更新：5.8.0（Build 58000063）",
-                "en": "Stable update: 5.8.0 (Build 58000063)"
-            },
-            "body": {
-                "zh": "Build 58000063 已推送正式版：含 58000062 全部内容，钱包卡片对回 Facet 开源原版，新增 GestaltX 父授权移植（splork 路线，实验入口）。钱包点卡与父授权未经真机验收，58000060 保留可回滚。\n\niOS 27.3 / 27.3.1 用户注意：本版在 27.3 系统上存在设备信息、eSIM 等功能写入失败、部分页面读取不到的问题，正在加急修复，修复版 58000064 将于今晚发布；iOS 27.2.1 及以下不受影响，可照常使用。",
-                "en": "Build 58000063 is now stable: includes all of 58000062, wallet cards restored to the original Facet implementation, and adds the GestaltX parent-grant port (splork route, experimental entry). Wallet cards and the parent grant are not yet device-verified; 58000060 remains for rollback.\n\nNote for iOS 27.3 / 27.3.1 users: on iOS 27.3, this build has known issues — writes fail in features such as Device Info and eSIM, and some pages cannot read data. A fix is in progress and build 58000064 will be released tonight. iOS 27.2.1 and below are not affected and can be used as normal."
-            },
-            "publishedAt": "2026-12-22T16:16:00Z",
-            "expiresAt": null,
-            "relatedVersion": "5.8.0",
-            "dismissible": true,
-            "enabled": true
-        },
-        {
-            "id": "release-5.8.0-58000060-20261222",
-            "type": "release",
-            "severity": "info",
-            "title": {
-                "zh": "正式版更新：5.8.0（Build 58000060）",
-                "en": "Stable update: 5.8.0 (Build 58000060)"
-            },
-            "body": {
-                "zh": "Build 58000060 已推送正式版：修复自定义图标新增失败（WebClips 授权），含 58000059 全部内容。本版未经真机验收，58000059 与 58000050 保留可回滚。",
-                "en": "Build 58000060 is now stable: fixes custom icon creation (WebClips grant), includes all of 58000059. Not yet device-verified; 58000059 and 58000050 remain for rollback."
-            },
-            "publishedAt": "2026-12-22T01:24:42Z",
-            "expiresAt": null,
-            "relatedVersion": "5.8.0",
-            "dismissible": true,
-            "enabled": false
-        },
-        {
-            "id": "release-5.8.0-58000059-20261222",
-            "type": "release",
-            "severity": "info",
-            "title": {
-                "zh": "正式版更新：5.8.0（Build 58000059）",
-                "en": "Stable update: 5.8.0 (Build 58000059)"
-            },
-            "body": {
-                "zh": "Build 58000059 已推送正式版：首页置顶、令牌助手 1.0.3、节点导入全格式、图标恢复与钱包闪退修复。本版未经真机验收，上一正式版 58000050 保留可回滚。",
-                "en": "Build 58000059 is now stable: pinned home cards, Token Helper 1.0.3, full-format node import, icon restore and wallet crash fixes. Not yet device-verified; 58000050 remains for rollback."
-            },
-            "publishedAt": "2026-12-22T00:46:02Z",
-            "expiresAt": null,
-            "relatedVersion": "5.8.0",
-            "dismissible": true,
-            "enabled": false
-        },
-        {
-            "id": "rollback-5.8.0-58000050-20261221",
-            "type": "release",
-            "severity": "warning",
-            "title": {
-                "zh": "正式版已回退到 58000050",
-                "en": "Stable rolled back to 58000050"
-            },
-            "body": {
-                "zh": "Build 58000054 问题较多已撤下，正式版回退到 58000050。已装 58000054 的用户建议到软件更新下载 58000050 并重新签名安装；修复版验证通过后再发布。",
-                "en": "Build 58000054 has been withdrawn due to issues; stable is rolled back to 58000050. Users on 58000054 should download 58000050 from Software Update and re-sign to install."
-            },
-            "publishedAt": "2026-12-21T15:49:50Z",
-            "expiresAt": null,
-            "relatedVersion": "5.8.0",
-            "dismissible": true,
-            "enabled": false
-        }
-    ],
-    "schemaVersion": 1
+  "announcements": [
+    {
+      "id": "anti-piracy-notice-20261222",
+      "type": "release",
+      "severity": "warning",
+      "title": {
+        "zh": "警惕盗版：紫序本体免费",
+        "en": "Beware of pirated copies: LilaShift is free"
+      },
+      "body": {
+        "zh": "近期发现有人把紫序安装包重新签名后冒充官方收费出售。紫序 LilaShift 本体永久免费，唯一官方渠道是官网 fafa888.uk 和软件内「软件更新」。任何收费出售紫序 App 本体的都是盗版，与官方无关，还可能被植入恶意代码，请勿购买；已经买到的请尽快卸载，改从官网下载正版。证书、全能签/轻松签的费用属于苹果签名服务，与紫序本体无关。",
+        "en": "Pirated copies of LilaShift re-signed and sold as official have been found. LilaShift itself is permanently free; the only official sources are fafa888.uk and in-app Software Update. Anyone charging for the app itself is a pirate, unaffiliated with us, and their packages may contain malware. If you bought one, uninstall it and get the genuine build from the official site. Certificate and signing-app fees belong to Apple's signing services, not to LilaShift itself."
+      },
+      "publishedAt": "2026-12-22T07:51:28Z",
+      "expiresAt": null,
+      "relatedVersion": "5.8.0",
+      "dismissible": true,
+      "enabled": true
+    },
+    {
+      "id": "release-6.0.0-60000002-20261223",
+      "type": "release",
+      "severity": "info",
+      "title": {
+        "zh": "正式版更新：6.0.0（Build 60000002）",
+        "en": "Stable update: 6.0.0 (Build 60000002)"
+      },
+      "body": {
+        "zh": "紫序 6.0.0 正式版（60000002）已推送：核心读写已在 iOS 27.3（Duo）、27.3.1（18 Pro Max）真机修改成功，27.2 读取已验证。令牌助手请用 1.0.4（补齐 Library 令牌）；Facet 随机包名证书需导入三条令牌。已知问题：iOS 27.4 写入目前仍可能失败（原因已定位、正在修复）；个别设备首页检测可能长时间停在未检测（下一版修复）；钱包点卡闪退个案定位中。同一功能在不同设备/签名下可用性可能不同，写入失败请把机型、iOS 版本、证书类型与截图发官方群。上一正式版 5.8.0（58000063）保留可回滚。",
+        "en": "LilaShift 6.0.0 stable (Build 60000002) is out: core read/write verified on real devices on iOS 27.3 (Duo) and 27.3.1 (18 Pro Max); read verified on 27.2. Use Token Helper 1.0.4 (adds the Library token); Facet with a random-bundle-ID certificate needs all three tokens imported. Known issues: writing may still fail on iOS 27.4 (cause identified, fix in progress); on some devices the home-page check may stay on not checked for a long time (fixed in the next build); isolated wallet-card crash reports are being investigated. Availability can differ by device and signing setup; if a write fails, send your model, iOS version, certificate type and a screenshot to the official group. The previous stable 5.8.0 (58000063) remains available for rollback."
+      },
+      "publishedAt": "2026-12-23T01:17:00Z",
+      "expiresAt": null,
+      "relatedVersion": "6.0.0",
+      "dismissible": true,
+      "enabled": true
+    },
+    {
+      "id": "release-5.8.0-58000063-20261223",
+      "type": "release",
+      "severity": "info",
+      "title": {
+        "zh": "正式版更新：5.8.0（Build 58000063）",
+        "en": "Stable update: 5.8.0 (Build 58000063)"
+      },
+      "body": {
+        "zh": "Build 58000063 已推送正式版：含 58000062 全部内容，钱包卡片对回 Facet 开源原版，新增 GestaltX 父授权移植（splork 路线，实验入口）。钱包点卡与父授权未经真机验收，58000060 保留可回滚。\n\niOS 27.3 / 27.3.1 用户注意：本版在 27.3 系统上存在设备信息、eSIM 等功能写入失败、部分页面读取不到的问题，正在加急修复，修复版 58000064 将于今晚发布；iOS 27.2.1 及以下不受影响，可照常使用。",
+        "en": "Build 58000063 is now stable: includes all of 58000062, wallet cards restored to the original Facet implementation, and adds the GestaltX parent-grant port (splork route, experimental entry). Wallet cards and the parent grant are not yet device-verified; 58000060 remains for rollback.\n\nNote for iOS 27.3 / 27.3.1 users: on iOS 27.3, this build has known issues — writes fail in features such as Device Info and eSIM, and some pages cannot read data. A fix is in progress and build 58000064 will be released tonight. iOS 27.2.1 and below are not affected and can be used as normal."
+      },
+      "publishedAt": "2026-12-22T16:16:00Z",
+      "expiresAt": null,
+      "relatedVersion": "5.8.0",
+      "dismissible": true,
+      "enabled": false
+    },
+    {
+      "id": "release-5.8.0-58000060-20261222",
+      "type": "release",
+      "severity": "info",
+      "title": {
+        "zh": "正式版更新：5.8.0（Build 58000060）",
+        "en": "Stable update: 5.8.0 (Build 58000060)"
+      },
+      "body": {
+        "zh": "Build 58000060 已推送正式版：修复自定义图标新增失败（WebClips 授权），含 58000059 全部内容。本版未经真机验收，58000059 与 58000050 保留可回滚。",
+        "en": "Build 58000060 is now stable: fixes custom icon creation (WebClips grant), includes all of 58000059. Not yet device-verified; 58000059 and 58000050 remain for rollback."
+      },
+      "publishedAt": "2026-12-22T01:24:42Z",
+      "expiresAt": null,
+      "relatedVersion": "5.8.0",
+      "dismissible": true,
+      "enabled": false
+    },
+    {
+      "id": "release-5.8.0-58000059-20261222",
+      "type": "release",
+      "severity": "info",
+      "title": {
+        "zh": "正式版更新：5.8.0（Build 58000059）",
+        "en": "Stable update: 5.8.0 (Build 58000059)"
+      },
+      "body": {
+        "zh": "Build 58000059 已推送正式版：首页置顶、令牌助手 1.0.3、节点导入全格式、图标恢复与钱包闪退修复。本版未经真机验收，上一正式版 58000050 保留可回滚。",
+        "en": "Build 58000059 is now stable: pinned home cards, Token Helper 1.0.3, full-format node import, icon restore and wallet crash fixes. Not yet device-verified; 58000050 remains for rollback."
+      },
+      "publishedAt": "2026-12-22T00:46:02Z",
+      "expiresAt": null,
+      "relatedVersion": "5.8.0",
+      "dismissible": true,
+      "enabled": false
+    },
+    {
+      "id": "rollback-5.8.0-58000050-20261221",
+      "type": "release",
+      "severity": "warning",
+      "title": {
+        "zh": "正式版已回退到 58000050",
+        "en": "Stable rolled back to 58000050"
+      },
+      "body": {
+        "zh": "Build 58000054 问题较多已撤下，正式版回退到 58000050。已装 58000054 的用户建议到软件更新下载 58000050 并重新签名安装；修复版验证通过后再发布。",
+        "en": "Build 58000054 has been withdrawn due to issues; stable is rolled back to 58000050. Users on 58000054 should download 58000050 from Software Update and re-sign to install."
+      },
+      "publishedAt": "2026-12-21T15:49:50Z",
+      "expiresAt": null,
+      "relatedVersion": "5.8.0",
+      "dismissible": true,
+      "enabled": false
+    }
+  ],
+  "schemaVersion": 1
 }
