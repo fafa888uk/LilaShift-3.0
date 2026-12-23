@@ -44,11 +44,13 @@ final class AuroraNavigationUITests: XCTestCase {
         // the identifier alongside the real carrier, as the A11Y
         // trees in CI build 6b2c076 show). Home, tools and studio
         // carry it on their scroll view; the network hub root is a
-        // List, which the tree exposes as a table, so it is queried
-        // as one — a scroll-view query for it can never match
-        // (CI build 6b2c165: "Missing root for tab 3").
+        // List, which this iOS exposes as a collection view (the
+        // 6b2c076 tree shows the identifier on a CollectionView at
+        // full-window frame) — scroll-view and table queries for
+        // it can never match (CI builds 6b2c165/6b2c23f:
+        // "Missing root for tab 3").
         let screen = index == 4 ? app.staticTexts["aurora-profile-brand"].firstMatch
-            : index == 2 ? app.tables[roots[index]].firstMatch
+            : index == 2 ? app.collectionViews[roots[index]].firstMatch
             : app.scrollViews[roots[index]].firstMatch
         XCTAssertTrue(screen.waitForExistence(timeout: 5), "Missing root for tab \(index + 1), round \(round)")
         XCTAssertTrue(button.isSelected, "Selection mismatch for tab \(index + 1), round \(round)")
@@ -100,7 +102,7 @@ final class AuroraNavigationUITests: XCTestCase {
         app.activate()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
         XCTAssertTrue(app.tabBars.firstMatch.buttons.element(boundBy: 2).isSelected)
-        XCTAssertTrue(app.tables[roots[2]].firstMatch.isHittable)
+        XCTAssertTrue(app.collectionViews[roots[2]].firstMatch.isHittable)
         open(0, in: app, round: 1)
     }
 
@@ -109,7 +111,7 @@ final class AuroraNavigationUITests: XCTestCase {
         open(3, in: app, round: 1)
         let deepLink = try XCTUnwrap(URL(string: "lilashiftaurora://network-share"))
         let network = app.tabBars.firstMatch.buttons.element(boundBy: 2)
-        let root = app.tables[roots[2]].firstMatch
+        let root = app.collectionViews[roots[2]].firstMatch
         app.open(deepLink)
         XCTAssertTrue(root.waitForExistence(timeout: 10))
         XCTAssertTrue(network.isSelected)
@@ -170,7 +172,7 @@ final class AuroraNavigationUITests: XCTestCase {
         let back = app.navigationBars.buttons.element(boundBy: 0)
         XCTAssertTrue(back.isHittable)
         back.tap()
-        XCTAssertTrue(app.tables[roots[2]].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.collectionViews[roots[2]].firstMatch.waitForExistence(timeout: 5))
         open(0, in: app, round: 2)
     }
 

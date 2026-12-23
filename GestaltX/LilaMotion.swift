@@ -257,9 +257,17 @@ private final class LilaEntranceLedger: @unchecked Sendable {
 /// non-animated pages interacted fine. Snapshot hosts already
 /// render at rest through `enabled: false`; real users are
 /// unaffected, the fade still plays for them.
+///
+/// Detection uses the suite's own `-LilaShift.UITesting`
+/// launch argument (via LilaUITesting, the same flag that
+/// suppresses popups in tests): CI build 6b2c23f proved the
+/// XCTestConfigurationFilePath environment variable alone is
+/// NOT visible to the app process in this UI-test setup — the
+/// fade gate stayed on and the failures were unchanged.
 private enum LilaTestEnvironment {
     static var isRunningTests: Bool {
-        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        LilaUITesting.isActive
+            || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     }
 }
 
@@ -279,6 +287,15 @@ private struct LilaEntranceModifier: ViewModifier {
             .opacity(!animate || shown ? 1 : 0)
             .offset(y: 0)
             .onAppear {
+                // TEMP-DIAG (60000010 UI gate): one line per
+                // appearance of the home device card, so the CI
+                // log shows the gate values the app actually
+                // computed. Remove once the gate is green.
+                if key == "home.deviceOverview" {
+                    NSLog("LILA-DIAG entrance animate=%d shown=%d uitesting=%d",
+                          animate ? 1 : 0, shown ? 1 : 0,
+                          LilaUITesting.isActive ? 1 : 0)
+                }
                 guard animate, !shown else {
                     shown = true
                     return

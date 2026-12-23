@@ -28,6 +28,12 @@ class EntranceTestEnvironmentTests(unittest.TestCase):
         source = read("GestaltX/LilaMotion.swift")
         self.assertIn("XCTestConfigurationFilePath", source)
         self.assertIn("!LilaTestEnvironment.isRunningTests", source)
+        # The environment variable alone is not visible to the
+        # app process in this UI-test setup (CI build 6b2c23f);
+        # the suite's own -LilaShift.UITesting launch argument,
+        # read through the existing LilaUITesting flag, is the
+        # reliable signal and must be part of the check.
+        self.assertIn("LilaUITesting.isActive", source)
 
     def test_user_facing_fade_is_preserved(self):
         source = read("GestaltX/LilaMotion.swift")
