@@ -34,7 +34,26 @@ enum VersionSentinel {
     static func state(forBuild build: String?) -> VersionSentinelState {
         guard let build, !build.isEmpty else { return .unknownBuild(build: "") }
         guard let parsed = parse(build) else { return .supported }
-        return parsed >= blockedFrom ? .blocked(build: build) : .supported
+        return isBlocked(parsed) ? .blocked(build: build) : .supported
+    }
+
+    /// The total-order comparison alone misclassifies the
+    /// finalized builds of the threshold train: a release build
+    /// drops the seed letter and restarts the number small
+    /// (24C52, iOS 27.3 release), so it sorts BEFORE the seeded
+    /// betas it actually shipped after (24C5049d, 27.3 beta 2)
+    /// even though the mechanism is blocked there too. A bare
+    /// build (no seed letter) in the threshold's own train with
+    /// a number below the beta range is such a finalized build
+    /// and is blocked. Seeded builds keep the plain order, and
+    /// other trains are untouched (24B…, the iOS 27.2 train,
+    /// stays supported).
+    private static func isBlocked(_ parsed: Build) -> Bool {
+        if parsed >= blockedFrom { return true }
+        return parsed.major == blockedFrom.major
+            && parsed.letter == blockedFrom.letter
+            && parsed.suffix.isEmpty
+            && parsed.number < blockedFrom.number
     }
 
     /// Stay/downgrade guidance for a blocked or unknown build:
@@ -88,7 +107,7 @@ enum VersionSentinel {
     /// above the threshold's) is blocked fail-closed until the
     /// threshold is reviewed — it is not claimed to be a known block.
     static func blockReason(forBuild build: String?) -> BlockReason? {
-        guard let build, let parsed = parse(build), parsed >= blockedFrom else { return nil }
+        guard let build, let parsed = parse(build), isBlocked(parsed) else { return nil }
         return parsed.major > blockedFrom.major ? .newerTrainUnreviewed : .atOrPastThreshold
     }
 
