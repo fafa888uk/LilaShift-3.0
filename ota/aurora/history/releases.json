@@ -2,6 +2,36 @@
   "releases": [
     {
       "version": "6.0.0",
+      "buildNumber": 60000005,
+      "channel": "stable",
+      "variant": "full",
+      "releaseDate": "2026-12-23T02:40:00Z",
+      "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.0.0-60000005/LilaShift_Full_6.0.0_60000005_resign.ipa",
+      "fileSize": 34124181,
+      "sha256": "330db26d20f7c98f67044cdf134a0eb3867c0065b6f79dd9e38815914ae6e331",
+      "changelog": {
+        "zh": [
+          "6.0.0 正式版（Build 60000005）",
+          "获取层路线修复：iOS 27.3 及以上直接走 mgcache 路线获取设备访问，不再先撞 legacy 老路线",
+          "iOS 27.2 及以下新增实测覆盖校验：授权句柄当场验真，杜绝「假成功」句柄导致的读错与写入拦截",
+          "解决多台 iPhone Duo 与 iOS 27.3 设备读取失败、写入被 cachesWritable=false 拦截的问题，已在 iPhone Duo（iOS 27.3）真机实测读写通过",
+          "包含 60000004 全部修复：首页检测卡死、写入 errno=1、地区两档（仅改区域 LL 默认 / 完整美版 LL + LL/A）",
+          "已知问题：钱包点卡闪退仍在定位，遇到的请把 .ips 崩溃日志发官方群；其余机型持续收集反馈中",
+          "上一正式版 6.0.0（60000004）保留可回滚"
+        ],
+        "en": [
+          "6.0.0 stable (Build 60000005)",
+          "Access-route fix: on iOS 27.3 and later, device access now goes straight through the mgcache route instead of trying the legacy route first",
+          "On iOS 27.2 and earlier, a live coverage check verifies the access handle on the spot, eliminating false-success handles behind wrong reads and blocked writes",
+          "Fixes read failures and writes blocked by cachesWritable=false on multiple iPhone Duo and iOS 27.3 devices; read/write verified on an iPhone Duo running iOS 27.3",
+          "Includes all 60000004 fixes: home-page check hang, write errno=1, and the two-tier region modes (LL only by default, or full US LL + LL/A)",
+          "Known issues: the wallet-card crash is still being investigated, please send the .ips crash log to the official group; feedback for other models is still being collected",
+          "The previous stable 6.0.0 (60000004) remains available for rollback"
+        ]
+      }
+    },
+    {
+      "version": "6.0.0",
       "buildNumber": 60000004,
       "channel": "stable",
       "variant": "full",
