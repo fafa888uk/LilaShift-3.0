@@ -445,7 +445,7 @@ enum DeviceAccessProvider {
         }
         var accessErrno: Int32 = 0
         let writable = target.withCString { ptr -> Bool in
-            if access(ptr, W_OK) == 0 { return true }
+            if _DarwinFoundation3.access(ptr, W_OK) == 0 { return true }
             accessErrno = errno
             return false
         }

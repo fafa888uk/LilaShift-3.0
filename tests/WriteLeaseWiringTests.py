@@ -133,7 +133,10 @@ class WritableAcquisitionTests(unittest.TestCase):
                         verdict.index("GXMGTokenAccess.diagnostics()"))
         # Fallback judge: access(W_OK) on the cache directory
         # under the held lease, with the errno kept as evidence.
-        self.assertIn("access(ptr, W_OK)", verdict)
+        # Fully qualified: DeviceAccessProvider has a static
+        # `access()` of its own, so the bare POSIX name does not
+        # resolve (60000004 compile fix).
+        self.assertIn("_DarwinFoundation3.access(ptr, W_OK)", verdict)
         self.assertIn("accessErrno = errno", verdict)
         # The evidence names the diagnostics fields a signing or
         # race problem is pinpointed from.
