@@ -18,8 +18,21 @@ struct AuroraFeatureRouteView: View {
                 .onAppear {
                     guard recordedFeatureID != feature.id else { return }
                     recordedFeatureID = feature.id
-                    let updated = LilaUsageStore.recordingUse(of: feature.id, in: recentRaw)
-                    if updated != recentRaw { recentRaw = updated }
+                    // Deferred past the push transition: writing
+                    // the @AppStorage recent list here, mid-
+                    // transition, republishes to every observer
+                    // (home recents, tab stacks) and re-renders
+                    // during the edge-swipe back animation —
+                    // a visible hitch on return (device report).
+                    // The record itself is identical, just landed
+                    // one runloop later when the transition is
+                    // no longer compositing both pages.
+                    let id = feature.id
+                    Task { @MainActor in
+                        await Task.yield()
+                        let updated = LilaUsageStore.recordingUse(of: id, in: recentRaw)
+                        if updated != recentRaw { recentRaw = updated }
+                    }
                 }
         } else {
             LilaEmptyState(title: L("Not Available"), message: feature.summary,

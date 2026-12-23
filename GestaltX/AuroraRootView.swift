@@ -274,9 +274,17 @@ struct AuroraProductTabs: View {
             signingDestination()
                 .accessibilityIdentifier("aurora-destination.signing")
                 .onAppear {
-                    let updated = LilaUsageStore.recordingUse(
-                        of: AuroraHomeCore.signingID, in: recentRaw)
-                    if updated != recentRaw { recentRaw = updated }
+                    // Deferred past the push transition, same
+                    // as AuroraFeatureRouteView: a synchronous
+                    // @AppStorage write here republishes to all
+                    // observers mid-transition and hitches the
+                    // edge-swipe back animation.
+                    Task { @MainActor in
+                        await Task.yield()
+                        let updated = LilaUsageStore.recordingUse(
+                            of: AuroraHomeCore.signingID, in: recentRaw)
+                        if updated != recentRaw { recentRaw = updated }
+                    }
                 }
         } else if let feature = LilaFeatureRegistry.feature(id: route.featureID) {
             AuroraFeatureRouteView(feature: feature)
