@@ -1,31 +1,33 @@
 {
   "schemaVersion": 2,
   "version": "6.0.0",
-  "buildNumber": 60000007,
+  "buildNumber": 60000008,
   "channel": "stable",
-  "releaseDate": "2026-12-23T06:04:25Z",
+  "releaseDate": "2026-12-23T07:58:56Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "signature": "GGs0cIIypVfaA2fdkI0ZzgCpsCVRj4BZtEhKSQGoGhT2fdMdg2DHXrejF5icryEL1k4M/Hk9T+0J0b6rn6YAAg==",
+  "signature": "uFdd1GoY+ti47iLGsTbVvPEpUHNdwGJaH5kZq3cBMNpDHl61Ypx7+zLTGQ1HuHQVwSVZyPAvfQQIR146zhy5Cg==",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
-      "6.0.0 正式版（Build 60000007）",
-      "节点导入全覆盖与转换修复：Reality 节点的 spx、tfo、mptcp 等参数已正确处理，此前能导入却连不上的节点现在可以正常连接；参数不支持时，导入时就会中文写明原因和办法",
-      "新增 anytls 与 WireGuard 节点全链路支持（导入、转换、隧道核心均已打通）；sing-box JSON 导入直通已核实可用",
-      "仍不支持（导入时会中文说明）：SSR、Hysteria v1、XHTTP 传输、VLESS 的 mlkem 加密，均为隧道核心本身没有实现",
-      "新增「一键还原」：工具页「备份与还原」分组，把紫序改过的 16 类内容一键恢复到首次记录的原始状态（非恢复出厂）；还原前自动再备一份当前状态，还原后需冷重启生效；请放到最后测试——地区等设备参数会一并还原，国行 AI/eSIM 标记随之回到原样",
-      "如实说明：本版未经真机实测，导入转换与一键还原的实际表现待真机反馈确认；已知问题：钱包点卡闪退仍在定位，遇到的请把 .ips 崩溃日志发官方群",
-      "上一正式版 6.0.0（60000006）保留可回滚"
+      "6.0.0 正式版（Build 60000008）",
+      "梯子导入修复：sub:// 订阅链接现可直接导入；小火箭 / v2rayN 的老式 vless、vmess 链接现已识别；系统分享导入路径一并修复；坏节点逐条跳过、不再整单失败，不支持项改为具名中文提示",
+      "节点与订阅可复制链接导出：节点复制为标准链接、订阅复制为 https 或 sub:// 链接，可粘贴到小火箭等客户端导入",
+      "真清缓存与应用容器名单修复：名单改走系统应用清单（此前会塌到只剩紫序自己），列不出的应用计数说明，失败原因具名显示；开屏广告名单同修",
+      "应用液态玻璃按签名分档：绑定包名证书、通配证书、免费签走自授权，不再被要求粘贴令牌；失败按档位写清真实原因",
+      "左滑返回卡顿修复一处（转场期间同步写记录改为转场后落盘）；一键还原入口进「我的」页；App 内令牌助手下载换官网 1.0.5； iOS 27.3 正式版的版本哨兵误判已修正",
+      "如实说明：本版未经真机实测，导入、容器名单与液态玻璃分档的实际表现待真机反馈确认；已知问题：钱包点卡闪退仍在定位，遇到的请把 .ips 崩溃日志发官方群",
+      "上一正式版 6.0.0（60000007）保留可回滚"
     ],
     "en": [
-      "6.0.0 stable (Build 60000007)",
-      "Import coverage and conversion fixes: Reality parameters such as spx, tfo and mptcp are now handled, so nodes that imported but could not connect now work; unsupported parameters are reported in Chinese at import time with the reason and remedy",
-      "anytls and WireGuard nodes are now supported end to end (import, conversion, tunnel core); the sing-box JSON passthrough has been verified",
-      "Still unsupported (explained in Chinese at import): SSR, Hysteria v1, XHTTP transport and VLESS mlkem encryption - the tunnel core has no implementation for these",
-      "New One-Tap Restore in Tools - Backup & Restore: restores 16 categories of changes to the original values first recorded (not a factory reset); the current state is backed up again before restoring and a cold reboot is required; test it last - region and other device parameters are restored too, so Apple Intelligence / eSIM unlock marks return to their original state",
-      "Disclosure: this build has not been verified on real devices yet; import conversion and One-Tap Restore behavior await device feedback. Known issue: the wallet-card crash is still being investigated, please send the .ips crash log to the official group",
-      "The previous stable 6.0.0 (60000006) remains available for rollback"
+      "6.0.0 stable (Build 60000008)",
+      "Node import fixes: sub:// subscription links import directly; legacy Shadowrocket / v2rayN vless and vmess links are recognized; the share-sheet import path is fixed; bad nodes are skipped one by one instead of failing the whole import, and unsupported items get named Chinese explanations",
+      "Copy-link export: nodes copy as standard URIs, subscriptions as https or sub:// links, ready to paste into Shadowrocket and similar clients",
+      "Cache cleaning and app-container list fix: the list now comes from the system application inventory (it previously collapsed to LilaShift itself); skipped apps are counted and failure reasons are named; the splash-ad list is fixed from the same root cause",
+      "App liquid glass is tiered by signing type: bound-bundle-ID, wildcard and free signing use self-grant and are no longer asked to paste tokens; failures report the real reason per tier",
+      "One swipe-back lag fix; One-Tap Restore entry added to the Profile tab; in-app token helper download updated to the official 1.0.5; the iOS 27.3 release-build version sentinel misjudgment is corrected",
+      "Disclosure: this build has not been verified on real devices yet; import, container list and liquid-glass tiering behavior await device feedback. Known issue: the wallet-card crash is still being investigated, please send the .ips crash log to the official group",
+      "The previous stable 6.0.0 (60000007) remains available for rollback"
     ]
   },
   "rolloutPercentage": 100,
@@ -33,9 +35,9 @@
   "resourceManifestURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
   "bundleIdentifier": "com.fafa.lilashift.aurora",
   "status": "published",
-  "sequence": 20,
+  "sequence": 21,
   "variant": "full",
-  "fileSize": 34524289,
-  "sha256": "7643b6bd387038f15058bcb337999872e28446f87223d3f6ca130043e654af0e",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.0.0-60000007/LilaShift_Full_6.0.0_60000007_resign.ipa"
+  "fileSize": 34619504,
+  "sha256": "7940c5ed078cf8de5b7aee090bcf0864b753adfed823a9f539b46d50367d8712",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.0.0-60000008/LilaShift_Full_6.0.0_60000008_resign.ipa"
 }
