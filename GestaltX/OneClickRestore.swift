@@ -195,7 +195,7 @@ enum OneClickRestoreEngine {
                                    units: 1))
         }
 
-        if let scan = try? CarPlayWallpaper.scan() {
+        if let scan = try? CarPlayWallpaperStore.scan() {
             let replaced = scan.entries.filter { $0.hasBackup && $0.isReplaced }.count
             if replaced > 0 {
                 pending.append(Pending(id: "carPlay", title: title(for: "carPlay"),
@@ -349,8 +349,8 @@ enum OneClickRestoreEngine {
                 return Outcome(id: id, title: title, state: outcome.succeeded ? .restored : .failed,
                                detail: outcome.detail)
             case "carPlay":
-                let scan = try CarPlayWallpaper.scan()
-                let count = try CarPlayWallpaper.restoreAll(entries: scan.entries)
+                let scan = try CarPlayWallpaperStore.scan()
+                let count = try CarPlayWallpaperStore.restoreAll(entries: scan.entries)
                 return Outcome(id: id, title: title, state: count > 0 ? .restored : .skipped,
                                detail: count > 0
                                    ? LilaCopy.localized("已写回 \(count) 张 CarPlay 壁纸原图并回读校验。", "Restored \(count) CarPlay wallpapers and verified by read-back.")
