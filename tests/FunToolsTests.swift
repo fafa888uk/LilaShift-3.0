@@ -8,6 +8,27 @@ import XCTest
 @testable import GestaltX
 
 final class FunToolsTests: XCTestCase {
+
+    private var savedLanguage: String?
+
+    override func setUp() {
+        super.setUp()
+        // The container problem-note assertions check the
+        // Simplified Chinese copy; CI runners default to
+        // English, so pin zh-Hans (same pattern as
+        // BeautifyCenterTests / HealthCenterTests).
+        savedLanguage = UserDefaults.standard.string(forKey: LilaLanguage.storageKey)
+        UserDefaults.standard.set("zh-Hans", forKey: LilaLanguage.storageKey)
+    }
+
+    override func tearDown() {
+        if let savedLanguage {
+            UserDefaults.standard.set(savedLanguage, forKey: LilaLanguage.storageKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: LilaLanguage.storageKey)
+        }
+        super.tearDown()
+    }
     private func tempDirectory() throws -> URL {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("FunToolsTests-" + UUID().uuidString)
@@ -87,7 +108,9 @@ final class FunToolsTests: XCTestCase {
     func testHomeNewFeaturesResolve() {
         let section = AuroraHomeCore.sections.first { $0.id == "experimental" }
         XCTAssertEqual(section?.entryIDs, ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"])
-        XCTAssertTrue(AuroraHomeCore.sections.first { $0.id == "health" }?.entryIDs
+        // The 58000062 regrouping folded the health section
+        // into the device section; battery power sits there.
+        XCTAssertTrue(AuroraHomeCore.sections.first { $0.id == "device" }?.entryIDs
             .contains("page.batteryPower") == true)
         for id in section?.entryIDs ?? [] {
             let feature = LilaFeatureRegistry.feature(id: id)
