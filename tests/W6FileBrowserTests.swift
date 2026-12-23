@@ -512,9 +512,18 @@ final class W6FileBrowserTests: XCTestCase {
         try write("ad", to: adDir.appendingPathComponent("splash.png"))
         let check = W6SplashAdPathTable.check(in: container, bundleID: "com.360buy.jdmobile")
         XCTAssertTrue(check.containerReachable)
-        XCTAssertEqual(check.matches.count, 1)
-        XCTAssertTrue(check.matches[0].exists)
-        XCTAssertEqual(check.matches[0].byteCount, 2)
+        // 京东在 66 条升级表中有 3 条路径（startADImage、JADYun、
+        // JDAdSDK）；matches 按表逐条回报存在与否，本容器只建了
+        // startADImage 一条，其余两条必须报缺失而非凑数。
+        XCTAssertEqual(check.matches.count, 3)
+        let splash = try XCTUnwrap(check.matches.first {
+            $0.entry.relativePath == "Library/Caches/startADImage"
+        })
+        XCTAssertTrue(splash.exists)
+        XCTAssertEqual(splash.byteCount, 2)
+        XCTAssertTrue(check.matches
+            .filter { $0.entry.relativePath != "Library/Caches/startADImage" }
+            .allSatisfy { !$0.exists })
     }
 
     func testFormatBytesIsNonEmpty() {
