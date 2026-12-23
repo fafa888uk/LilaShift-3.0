@@ -18,10 +18,9 @@ final class EMPResponderTests: XCTestCase {
 
     func testHandshakeAndReflect() throws {
         let responder = try XCTUnwrap(EMPWireGuardResponder())
-        responder.ephemeralKeyFactory = {
-            try! Curve25519.KeyAgreement.PrivateKey(
-                rawRepresentation: Data((33...64).map { UInt8($0) }))
-        }
+        let fixedEphemeral = try Curve25519.KeyAgreement.PrivateKey(
+            rawRepresentation: Data((33...64).map { UInt8($0) }))
+        responder.ephemeralKeyFactory = { fixedEphemeral }
         responder.senderIndexFactory = { 0x5566_7788 }
         let initiation = Data(hexString:
             "010000004433221107a37cbc142093c8b755dc1b10e86cb426374ad16aa853ed0bdfc0b2b86d1c7c90e0f71f740d8c102f64fc36d69252e33f6e7220da935b4da6aa19127da5021b1e0f935cf526bc81bdcdc992ad70fee0ab0c9a778e3a2dbbe2ebf4c61750ab9036ffab76759c203f26365ff6d55879965790c522967eecb95aa10eac00000000000000000000000000000000")
@@ -36,7 +35,12 @@ final class EMPResponderTests: XCTestCase {
         let transport = Data(hexString:
             "04000000887766550000000000000000c1f20b679afa99a9a3a585c6958f9408bb62ecb3a99e03539faaa3cf384224a1591a2388ac004496844763a7662eb8d8ebba192b58d8504c")
         let reflected = try XCTUnwrap(responder.handle(transport))
-        XCTAssertEqual(reflected.count, transport.count)
+        // The captured vector's plaintext is 40 bytes (not a
+        // multiple of 16); the responder re-pads the reflected
+        // packet to the next multiple of 16 per WireGuard
+        // framing, so the reply is 16 header + 48 sealed + 16
+        // tag = 80 bytes, not the capture's 72.
+        XCTAssertEqual(reflected.count, 80)
         XCTAssertEqual(Array(reflected[0..<4]), [4, 0, 0, 0])
     }
 
