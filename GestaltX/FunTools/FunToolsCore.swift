@@ -277,8 +277,8 @@ enum FunContainers {
             }
         }
         guard !found.isEmpty else {
-            throw FunToolsError.zh("没有读到任何应用容器。需要 hotd0g 通道或沙盒令牌，且目标应用至少打开过一次。",
-                                   "No app containers could be read. This needs the hotd0g channel or a sandbox token, and each app opened at least once.")
+            throw FunToolsError.zh("没有读到任何应用容器。需要 令牌通道或沙盒令牌，且目标应用至少打开过一次。",
+                                   "No app containers could be read. This needs the token channel or a sandbox token, and each app opened at least once.")
         }
         return found.sorted { $0.bundleID < $1.bundleID }
     }

@@ -205,7 +205,7 @@ final class FacetModuleModel: ObservableObject {
                     + "\n\n" + L("Or paste a blobswap sandbox token below — that works with any certificate."))
             }
             return .unavailable(
-                L("Could not obtain access through the hotd0g sandbox escape. This iOS version may have patched it, or the app signature is not accepted by the helper service. LilaShift's other features are unaffected.")
+                L("Could not obtain access through the sandbox token channel. This iOS version may have patched it, or the app signature is not accepted by the helper service. LilaShift's other features are unaffected.")
                 + "\n\n" + error.localizedDescription)
         }
     }

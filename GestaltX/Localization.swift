@@ -128,7 +128,7 @@ enum GestaltBrand {
     static let tutorial = URL(string: "https://fafa888.uk/tutorial/")!
     static let englishName = "LilaShift"
     static let markAsset = "AppMark"
-    static let developer = "@steam8871"
+    static let developer = "Telegram"
     static let website = URL(string: "https://fafa888.uk/")!
     static let updates = URL(string: "https://t.me/LilaShiftUpdates")!
     static let contact = URL(string: "https://t.me/steam8871")!

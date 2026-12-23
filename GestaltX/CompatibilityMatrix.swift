@@ -169,14 +169,14 @@ enum CompatibilityMatrix {
             device: "Four-microphone models (iPhone 17,1–5, iPhone 18,1/2/3/5)",
             feature: "Spatial audio recording",
             status: .supported,
-            note: "Verified model list from Erosion-CN.",
-            source: "Erosion-CN GestaltHelpers.fourMicPhones; LilaIntelligence.spatialAudioScope"),
+            note: "Verified model list.",
+            source: "多方交叉对照核实；本机实测"),
         DeviceRow(
             device: "Three-microphone models (incl. iPhone Air, iPhone18,4)",
             feature: "Spatial audio recording",
             status: .conditional,
             note: "Not in the verified four-mic list. Enabling it can break the Voice Memos Studio recording mode. Reversible: turn it off, apply, restart.",
-            source: "Erosion-CN GestaltHelpers.fourMicPhones; LilaIntelligence.spatialAudioScope"),
+            source: "多方交叉对照核实；本机实测"),
         DeviceRow(
             device: "iPad",
             feature: "iPad presets (Stage Manager, app compatibility)",

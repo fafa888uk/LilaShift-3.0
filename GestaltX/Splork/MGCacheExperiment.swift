@@ -62,7 +62,7 @@ struct MGCacheExperimentView: View {
     var body: some View {
         Form {
             Section {
-                Text(AL("Diagnostics for the splork MobileGestalt cache route (GestaltX GX access layer). Probing only — this page writes nothing, and a granted probe does not mean any feature has taken effect."))
+                Text(AL("Diagnostics for the MobileGestalt cache route. Probing only — this page writes nothing, and a granted probe does not mean any feature has taken effect."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

@@ -30,7 +30,7 @@ enum PlistStoreError: LocalizedError {
 final class PlistStore {
     static let shared = PlistStore()
 
-    let accessMethod = "hotd0g · Library/Preferences"
+    let accessMethod = "令牌通道 · Library/Preferences"
     private let transaction = NSLock()
     private let recordKey = "Facet.prefs.written.v1"
     private let inPlaceBackupDir = "/private/var/mobile/Library/SpringBoard/.facet-prefs"

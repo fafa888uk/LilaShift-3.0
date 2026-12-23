@@ -233,7 +233,7 @@ struct AppGlassView: View {
             Text(L("Turn on the Liquid Glass interface inside WeChat and other apps, by writing each app's own local experiment switch. No injection and no re-signing of the target app."))
                 .font(.subheadline)
                 .foregroundStyle(LilaColors.muted)
-            Text(L("Needs the hotd0g access channel; if this iOS version has patched it, this page explains why it is unavailable."))
+            Text(L("Needs the token access channel; if this iOS version has patched it, this page explains why it is unavailable."))
                 .font(.footnote)
                 .foregroundStyle(LilaColors.muted)
         }

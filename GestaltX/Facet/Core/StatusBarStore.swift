@@ -156,7 +156,7 @@ final class StatusBarStore {
         ProcessInfo.processInfo.isOperatingSystemAtLeast(
             OperatingSystemVersion(majorVersion: 27, minorVersion: 0, patchVersion: 0))
     }
-    let accessMethod = "hotd0g · AirBeep shim"
+    let accessMethod = "令牌通道"
 
     private let inPlaceDir = "/private/var/mobile/Library/SpringBoard/.facet-statusbar"
     private var inPlaceBackupPath: String { inPlaceDir + "/statusBarOverrides.orig" }

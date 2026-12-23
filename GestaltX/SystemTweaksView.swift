@@ -213,7 +213,7 @@ enum SystemTweaksStore {
         try apply(
             path: path, backupName: "thermal.plist",
             changes: [thermalKey: disabled ? true : nil],
-            unwritableHint: "disabled.plist 属于 root，本机 App 可能写不进。温控未被修改，不要相信任何“已成功”提示；可改用电脑端 Nugget 写入。")
+            unwritableHint: "disabled.plist 属于 root，本机 App 可能写不进。温控未被修改，不要相信任何“已成功”提示；可改用电脑端工具写入。")
     }
 
     static var otaState: (Bool?, String?) {
@@ -694,12 +694,12 @@ struct SigningHealthView: View {
                 "Token imported (\(coveredCount) path(s) covered), but /private/var/mobile/Library is not covered: mint a Library token in the helper and copy it back to import.")
         case .notImported:
             return LilaCopy.localized(
-                "尚未导入令牌。随机包名证书需在 hotd0g 助手生成令牌，复制后回紫序自动识别，或点下方导入。",
-                "No token imported yet. With a random-bundle certificate, mint a token in the hotd0g helper and copy it back (auto-import), or import below.")
+                "尚未导入令牌。随机包名证书需在 令牌助手生成令牌，复制后回紫序自动识别，或点下方导入。",
+                "No token imported yet. With a random-bundle certificate, mint a token in the token helper and copy it back (auto-import), or import below.")
         case .stale:
             return LilaCopy.localized(
-                "已保存的令牌已被系统拒绝（多为重启后旧令牌失效）。回 hotd0g 助手点 Active 重新生成，再复制新令牌导入。",
-                "The saved token is rejected by the system (usually stale after a reboot). Tap Active in the hotd0g helper to mint a fresh one, then copy and import it.")
+                "已保存的令牌已被系统拒绝（多为重启后旧令牌失效）。回 令牌助手点 Active 重新生成，再复制新令牌导入。",
+                "The saved token is rejected by the system (usually stale after a reboot). Tap Active in the token helper to mint a fresh one, then copy and import it.")
         case .unchecked:
             return LilaCopy.localized("令牌状态未检查。", "Token status not checked.")
         }

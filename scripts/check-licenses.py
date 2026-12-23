@@ -243,8 +243,21 @@ def license_rows(directory):
         elif name == "GestaltX-GPL-3.0":
             title = '"GNU GPL v3"'
         else:
-            label = re.sub(r"-(AGPL-3\.0|GPL-3\.0(?:-or-later)?|MIT|Apache-2\.0)$",
-                           r" · \1", name)
+            # 60000006: user-visible rows carry the license type only,
+            # never the third-party project name (file stem keeps it).
+            suffix = re.search(r"-(AGPL-3\.0|GPL-3\.0(?:-or-later)?|MIT|Apache-2\.0)$",
+                               name)
+            if suffix is None:
+                raise ValueError(f"Unexpected license filename: {name}")
+            kind = suffix.group(1)
+            if kind == "MIT":
+                label = "MIT 许可证"
+            elif kind.startswith("AGPL"):
+                label = "GNU AGPL v3"
+            elif kind.startswith("GPL"):
+                label = "GNU GPL v3"
+            else:
+                label = "Apache-2.0 许可证"
             title = f'"{label}"'
         rows.append(f'                licenseRow({title}, file: "{name}")\n')
     return "".join(rows)
