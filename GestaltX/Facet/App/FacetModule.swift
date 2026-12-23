@@ -478,7 +478,7 @@ struct FacetTokenImportView: View {
                     // Direct download of the unsigned LilaShift token
                     // helper from its official release assets (same link
                     // as the tutorial at fafa888.uk/tutorial/#token).
-                    Link(destination: URL(string: "https://fafa888.uk/assets/token-helper/LilaShiftTokenHelper-1.0.4-unsigned.ipa")!) {
+                    Link(destination: URL(string: "https://fafa888.uk/assets/token-helper/LilaShiftTokenHelper-1.0.5-unsigned.ipa")!) {
                         Label(
                             LilaCopy.localized(
                                 "下载紫序令牌助手（未签名）",
