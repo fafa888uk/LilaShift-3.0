@@ -69,8 +69,9 @@ final class HomeTokenCertStatusTests: XCTestCase {
     // MARK: Direct-signing tier (60000006)
 
     func testTokenVerdictDirectSigningIgnoresStaleToken() {
-        // Bound/wildcard signing: the shim grants by itself, so a
-        // saved-but-rejected token must not surface as stale.
+        // Direct-tier signing (wildcard, bound-bundle, free/dev):
+        // the shim grants by itself, so a saved-but-rejected token
+        // must not surface as stale.
         XCTAssertEqual(
             HomeTokenStatus.verdict(unsandboxed: false, savedCount: 1,
                                     activeCount: 0, signingDirect: true),
@@ -103,7 +104,7 @@ final class HomeTokenCertStatusTests: XCTestCase {
         XCTAssertTrue(HomeSigningMethod.wildcard.grantsWithoutToken)
         XCTAssertTrue(HomeSigningMethod.boundBundle.grantsWithoutToken)
         XCTAssertFalse(HomeSigningMethod.randomBundle.grantsWithoutToken)
-        XCTAssertFalse(HomeSigningMethod.freeOrDev.grantsWithoutToken)
+        XCTAssertTrue(HomeSigningMethod.freeOrDev.grantsWithoutToken)
         XCTAssertFalse(HomeSigningMethod.unread.grantsWithoutToken)
     }
 

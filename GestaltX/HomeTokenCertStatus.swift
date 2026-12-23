@@ -66,10 +66,11 @@ enum HomeTokenStatus: Equatable {
     /// declare "全部功能可正常使用" while every Facet tool was
     /// in fact gated off.
     /// `signingDirect` is true when the classified signing
-    /// method lets the hotd0g shim grant by itself (bound-bundle
-    /// or wildcard certificate, per `HomeSigningMethod`). Only a
-    /// random-bundle certificate actually depends on a pasted
-    /// token, so only it may report stale / not-imported.
+    /// method lets the hotd0g shim grant by itself (wildcard,
+    /// bound-bundle or free/dev signing, per
+    /// `HomeSigningMethod`). Only a random-bundle certificate
+    /// actually depends on a pasted token, so only it may
+    /// report stale / not-imported.
     static func verdict(unsandboxed: Bool, savedCount: Int,
                         activeCount: Int,
                         libraryCovered: Bool = true,
@@ -152,12 +153,16 @@ enum HomeSigningMethod: Equatable {
 
     /// True when this signing lets the hotd0g shim grant access
     /// by itself, with no blobswap token in the loop: a wildcard
-    /// profile matches any bundle id, and a bound-bundle profile
-    /// matches this app exactly, so the helper service accepts
-    /// the connection directly. A random-bundle certificate is
-    /// the only case that must go through a pasted token.
+    /// profile matches any bundle id, a bound-bundle profile
+    /// matches this app exactly, and free/dev signing registers
+    /// an app id that matches this app under the user's own
+    /// development identity — in all three the helper service
+    /// accepts the connection directly. A random-bundle
+    /// certificate, whose profile app id does not match the
+    /// installed bundle id, is the only case that must go
+    /// through a pasted token.
     var grantsWithoutToken: Bool {
-        self == .wildcard || self == .boundBundle
+        self == .wildcard || self == .boundBundle || self == .freeOrDev
     }
 }
 
