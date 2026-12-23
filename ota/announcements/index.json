@@ -19,6 +19,20 @@
       "enabled": true
     },
     {
+      "id": "release-6.0.0-60000008-20261223",
+      "type": "release",
+      "severity": "info",
+      "title": {
+        "zh": "正式版更新：6.0.0（Build 60000008）",
+        "en": "Stable update: 6.0.0 (Build 60000008)"
+      },
+      "body": {
+        "zh": "紫序 6.0.0 正式版（60000008）已推送：本版修梯子导入——sub:// 订阅链接现可直接导入，小火箭 / v2rayN 的老式 vless、vmess 链接也能识别，系统分享导入路径一并修复；内容里混有坏节点时逐条跳过、不再整单失败，不支持的节点会中文写明原因。节点和订阅现在可以复制成链接，粘贴到小火箭等客户端导入。真清缓存与应用容器名单修复：名单改走系统应用清单（此前会塌到只剩紫序自己），失败原因会在页面上写明；开屏广告名单同修。应用液态玻璃按签名分档：绑定包名证书、通配证书、免费签直接自授权，不再被要求粘贴令牌。一键还原入口已放进「我的」页；App 内令牌助手下载换成官网 1.0.5。如实说明：本版未经真机实测，实际表现待真机反馈确认；已知问题：钱包点卡闪退仍在定位，遇到的请把 .ips 崩溃日志发官方群。上一正式版 6.0.0（60000007）保留可回滚。",
+        "en": "LilaShift 6.0.0 stable (Build 60000008) is out: node import is fixed - sub:// subscription links import directly, legacy Shadowrocket / v2rayN vless and vmess links are recognized, and the share-sheet import path is fixed; bad nodes are skipped one by one instead of failing the whole import, with named Chinese explanations for unsupported items. Nodes and subscriptions can now be copied as links and pasted into Shadowrocket and similar clients. The cache-cleaning and app-container lists now come from the system application inventory (they previously collapsed to LilaShift itself) and name their failure reasons on the page; the splash-ad list is fixed from the same root cause. App liquid glass is tiered by signing type: bound-bundle-ID, wildcard and free signing use self-grant and are no longer asked to paste tokens. One-Tap Restore is now on the Profile tab, and the in-app token helper download points to the official 1.0.5. Disclosure: this build has not been verified on real devices yet. Known issue: the wallet-card crash is still being investigated; please send the .ips crash log to the official group. The previous stable 6.0.0 (60000007) remains available for rollback."
+      },
+      "enabled": true
+    },
+    {
       "id": "release-6.0.0-60000007-20261223",
       "type": "release",
       "severity": "info",
@@ -34,7 +48,7 @@
       "expiresAt": null,
       "relatedVersion": "6.0.0",
       "dismissible": true,
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "release-6.0.0-60000006-20261223",
