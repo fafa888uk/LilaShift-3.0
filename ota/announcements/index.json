@@ -19,6 +19,24 @@
       "enabled": true
     },
     {
+      "id": "release-6.0.0-60000005-20261223",
+      "type": "release",
+      "severity": "info",
+      "title": {
+        "zh": "正式版更新：6.0.0（Build 60000005）",
+        "en": "Stable update: 6.0.0 (Build 60000005)"
+      },
+      "body": {
+        "zh": "紫序 6.0.0 正式版（60000005）已推送：本版为获取层路线修复——iOS 27.3 及以上直接走 mgcache 路线获取设备访问，不再先走 legacy 老路线；iOS 27.2 及以下新增实测覆盖校验，授权句柄当场验真。解决多台 iPhone Duo 与 iOS 27.3 设备读取失败、写入被 cachesWritable=false 拦截的问题（已在 iPhone Duo / iOS 27.3 真机实测读写通过）。包含 60000004 全部修复（首页检测卡死、写入验真与定性提示、地区两档）。已知问题：钱包点卡闪退仍在定位，遇到的请把 .ips 崩溃日志发官方群；其余机型持续收集反馈中。同一功能在不同设备/签名下可用性可能不同，写入失败请把机型、iOS 版本、证书类型与截图发官方群。上一正式版 6.0.0（60000004）保留可回滚。",
+        "en": "LilaShift 6.0.0 stable (Build 60000005) is out: this build fixes the access route — on iOS 27.3 and later, device access goes straight through the mgcache route instead of the legacy route; on iOS 27.2 and earlier, a live coverage check verifies the access handle on the spot. It fixes read failures and writes blocked by cachesWritable=false on multiple iPhone Duo and iOS 27.3 devices (read/write verified on an iPhone Duo running iOS 27.3). It includes all 60000004 fixes (home-page check hang, verified writes with specific reasons, two-tier region modes). Known issues: the wallet-card crash is still being investigated, please send the .ips crash log to the official group; feedback for other models is still being collected. Availability can differ by device and signing setup; if a write fails, send your model, iOS version, certificate type and a screenshot to the official group. The previous stable 6.0.0 (60000004) remains available for rollback."
+      },
+      "publishedAt": "2026-12-23T02:40:00Z",
+      "expiresAt": null,
+      "relatedVersion": "6.0.0",
+      "dismissible": true,
+      "enabled": true
+    },
+    {
       "id": "release-6.0.0-60000004-20261223",
       "type": "release",
       "severity": "info",
@@ -34,7 +52,7 @@
       "expiresAt": null,
       "relatedVersion": "6.0.0",
       "dismissible": true,
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "release-6.0.0-60000002-20261223",
