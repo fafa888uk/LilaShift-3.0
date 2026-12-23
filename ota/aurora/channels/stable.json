@@ -1,31 +1,33 @@
 {
   "schemaVersion": 2,
   "version": "6.0.0",
-  "buildNumber": 60000005,
+  "buildNumber": 60000006,
   "channel": "stable",
-  "releaseDate": "2026-12-23T02:40:00Z",
+  "releaseDate": "2026-12-23T04:34:10Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "signature": "86jW/i11Omh/cn+Hm4kFE7++VP1H/leqyXOBcCKa97yxZLYJhrkvsCOn5doObr+HGA9n/oFp1WYETReeN9s6Cg==",
+  "signature": "lCaWdLffou51UgGMfSIGoGyFcYr5yQYNsAWID2doMiP00PYJPd74oEMSVrUflLHb3kxR9L0HlzvtWOCtsjQ7AQ==",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
-      "6.0.0 正式版（Build 60000005）",
-      "获取层路线修复：iOS 27.3 及以上直接走 mgcache 路线获取设备访问，不再先撞 legacy 老路线",
-      "iOS 27.2 及以下新增实测覆盖校验：授权句柄当场验真，杜绝「假成功」句柄导致的读错与写入拦截",
-      "解决多台 iPhone Duo 与 iOS 27.3 设备读取失败、写入被 cachesWritable=false 拦截的问题，已在 iPhone Duo（iOS 27.3）真机实测读写通过",
-      "包含 60000004 全部修复：首页检测卡死、写入 errno=1、地区两档（仅改区域 LL 默认 / 完整美版 LL + LL/A）",
-      "已知问题：钱包点卡闪退仍在定位，遇到的请把 .ips 崩溃日志发官方群；其余机型持续收集反馈中",
-      "上一正式版 6.0.0（60000004）保留可回滚"
+      "6.0.0 正式版（Build 60000006）",
+      "令牌分档：绑定包名证书、通配证书、免费签本来就不需要令牌，首页令牌行改为灰字说明，不再红点误报；只有随机包名证书才需要令牌助手",
+      "令牌验证失败不再卡死本进程，回到首页自动重试；随机包名证书在令牌失效时，首页有一键重生成引导——打开令牌助手 1.0.5（官网下载页可下）自动生成三根令牌，点「复制令牌并回到紫序」即自动导入",
+      "Facet 多处写入加固：写前校验、逐字节回读、失败回滚",
+      "访问层补齐上游最新修复（含 iOS 26 查询标志回退），与上游保持一致",
+      "App 内用户可见文案已移除第三方开源项目名称与作者署名，许可证全文保留；App 内令牌助手下载改走官网地址",
+      "如实说明：本版未经真机验收，核心读写与各机型表现待真机反馈确认；已知问题：钱包点卡闪退仍在定位，遇到的请把 .ips 崩溃日志发官方群；iOS 27.4 写入待复测",
+      "上一正式版 6.0.0（60000005）保留可回滚"
     ],
     "en": [
-      "6.0.0 stable (Build 60000005)",
-      "Access-route fix: on iOS 27.3 and later, device access now goes straight through the mgcache route instead of trying the legacy route first",
-      "On iOS 27.2 and earlier, a live coverage check verifies the access handle on the spot, eliminating false-success handles behind wrong reads and blocked writes",
-      "Fixes read failures and writes blocked by cachesWritable=false on multiple iPhone Duo and iOS 27.3 devices; read/write verified on an iPhone Duo running iOS 27.3",
-      "Includes all 60000004 fixes: home-page check hang, write errno=1, and the two-tier region modes (LL only by default, or full US LL + LL/A)",
-      "Known issues: the wallet-card crash is still being investigated, please send the .ips crash log to the official group; feedback for other models is still being collected",
-      "The previous stable 6.0.0 (60000004) remains available for rollback"
+      "6.0.0 stable (Build 60000006)",
+      "Token tiers: bound-bundle-ID certificates, wildcard certificates and free signing never needed tokens; the home-screen token row now says so in grey instead of a false red alert. Only random-bundle-ID certificates need the token helper",
+      "A failed token check no longer poisons the session; returning home retries automatically. For random-bundle-ID signing, the home screen offers a one-tap regeneration guide: open Token Helper 1.0.5 (on the official download page) to auto-generate all three tokens, then tap \"Copy tokens and return to LilaShift\" to import automatically",
+      "Facet write hardening: pre-write validation, byte-for-byte read-back and rollback on failure across multiple stores",
+      "Access layer brought up to date with the latest upstream fixes (including the iOS 26 legacy query flags fallback)",
+      "User-visible in-app text no longer names third-party open-source projects or authors; license full texts are kept. The in-app token helper download now uses the official site",
+      "Disclosure: this build has not been verified on real devices yet; core read/write and per-model behavior await device feedback. Known issues: the wallet-card crash is still being investigated, please send the .ips crash log to the official group; iOS 27.4 writes are pending re-test",
+      "The previous stable 6.0.0 (60000005) remains available for rollback"
     ]
   },
   "rolloutPercentage": 100,
@@ -33,9 +35,9 @@
   "resourceManifestURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
   "bundleIdentifier": "com.fafa.lilashift.aurora",
   "status": "published",
-  "sequence": 18,
+  "sequence": 19,
   "variant": "full",
-  "fileSize": 34124181,
-  "sha256": "330db26d20f7c98f67044cdf134a0eb3867c0065b6f79dd9e38815914ae6e331",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.0.0-60000005/LilaShift_Full_6.0.0_60000005_resign.ipa"
+  "fileSize": 34139539,
+  "sha256": "7feedda769798bd1391daaad0a05d88d7bb868672d302021282af0b5950190d3",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.0.0-60000006/LilaShift_Full_6.0.0_60000006_resign.ipa"
 }
