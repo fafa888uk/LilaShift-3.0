@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 huamidev
 import Foundation
+import Darwin
 import SwiftUI
 import Combine
 
@@ -108,6 +109,9 @@ enum DeviceAccessProvider {
         }
         // Re-signed certificates often carry several App Groups and only some of
         // them hold a usable container, so try each one instead of trusting one.
+        failureStateLock.lock()
+        lastGrantedRouteIsDLayer = false
+        failureStateLock.unlock()
         var rejection: Int64 = -1
         for signedGroup in signedGroups {
             // Flags (P2-4, recorded — not unified): alt_flags=false,
@@ -149,6 +153,9 @@ enum DeviceAccessProvider {
         // failed: a working 27.0–27.2.1 lease is taken above and
         // its behaviour is unchanged.
         if let dHandle = acquireMGCacheAccess(target: target) {
+            failureStateLock.lock()
+            lastGrantedRouteIsDLayer = true
+            failureStateLock.unlock()
             clearLiveReadFailure()
             return dHandle
         }
@@ -170,6 +177,15 @@ enum DeviceAccessProvider {
     private static var failureKeyStorage: String?
     private static var failureDetailStorage: String?
     private static var dLayerFailure: (code: Int64, key: String, detail: String?, at: Date)?
+    /// Which route produced the lease `acquireLiveAccess` most
+    /// recently returned: the legacy worse_query lease, or the
+    /// splork D layer. The writability verdict further down reads
+    /// the GX diagnostics only when the D layer produced the
+    /// handle — those diagnostics describe the last D-layer
+    /// attempt, so reading them for a worse_query handle could
+    /// resurrect a stale verdict from an earlier, unrelated
+    /// attempt.
+    private static var lastGrantedRouteIsDLayer = false
 
     /// Coordination for the bounded async probe (`probeLiveAccess`,
     /// in the extension below): the one in-flight detached probe,
@@ -343,6 +359,98 @@ enum DeviceAccessProvider {
         #if !targetEnvironment(simulator)
         worse_query_release(handle)
         #endif
+    }
+
+    // MARK: - Writable-verified acquisition (write path)
+
+    /// Bounded retry policy for the writability-verified
+    /// acquisition: whether the race lands writable is partly
+    /// chance, so one operation may re-acquire a few times — but
+    /// the attempts stay inside the operation, with a short pause
+    /// between them, and the operation then fails with the
+    /// recorded evidence instead of retrying forever or writing
+    /// blind.
+    static let writableAcquireMaxAttempts = 3
+    static let writableAcquireRetryDelay: TimeInterval = 0.3
+
+    /// Acquires a live-access lease and proves it can actually
+    /// write before handing it out. `acquireLiveAccess` reports
+    /// success for any handle ≥ 0, but a handle granted over a
+    /// container the race did not truly rebind is read-capable
+    /// only: every write through it dies at the writer's
+    /// `open(O_RDWR)` with EPERM — the errno=1 failure users hit
+    /// at the device writer, on devices whose neighbours with the
+    /// same signing wrote fine. A handle that fails the
+    /// writability verdict is released at once and the
+    /// acquisition retried within this call; only a verified
+    /// handle is returned. When every attempt is granted but not
+    /// writable, the failure is recorded with the GX diagnostics
+    /// evidence (route, canRace, cachesWritable, errno), so the
+    /// user sees why the write stopped instead of a bare errno.
+    static func acquireWritableLiveAccess() throws -> Int64 {
+        #if targetEnvironment(simulator)
+        throw GestaltFailure("Device access unavailable")
+        #else
+        let target = (GestaltKeys.devicePath as NSString).deletingLastPathComponent
+        var attempt = 0
+        while true {
+            attempt += 1
+            let handle = try acquireLiveAccess()
+            let verdict = writabilityVerdict(target: target)
+            if verdict.writable { return handle }
+            releaseLiveAccess(handle)
+            let key = "Access was granted but the MobileGestalt cache is not writable, so the write was stopped before it started."
+            let detail = verdict.evidence + ", attempt=\(attempt)/\(writableAcquireMaxAttempts)"
+            recordLiveReadFailure(key, detail: detail)
+            if attempt >= writableAcquireMaxAttempts {
+                throw GestaltFailure(lastLiveReadFailureText ?? key)
+            }
+            Thread.sleep(forTimeInterval: writableAcquireRetryDelay)
+        }
+        #endif
+    }
+
+    /// The writability verdict for the lease `acquireLiveAccess`
+    /// just returned, with the evidence the verdict rests on.
+    /// The primary judge on the D-layer route is the GX layer's
+    /// own `cachesWritable`, which the GX layer measures at grant
+    /// time under the consumed scope and records in its
+    /// diagnostics; when it is absent — or the lease came from
+    /// the legacy worse_query route, whose grants those
+    /// diagnostics do not describe — the verdict falls back to
+    /// an `access(W_OK)` measurement on the cache directory
+    /// under the held lease.
+    private static func writabilityVerdict(target: String) -> (writable: Bool, evidence: String) {
+        failureStateLock.lock()
+        let viaDLayer = lastGrantedRouteIsDLayer
+        failureStateLock.unlock()
+        var fields: [String] = []
+        if viaDLayer {
+            let diagnostics = GXMGTokenAccess.diagnostics()
+            if let route = diagnostics["parentRoute"] as? String, !route.isEmpty {
+                fields.append("parentRoute=\(route)")
+            }
+            if let mode = diagnostics["mode"] as? String, !mode.isEmpty {
+                fields.append("mode=\(mode)")
+            }
+            if let canRace = diagnostics["canRace"] as? Bool {
+                fields.append("canRace=\(canRace)")
+            }
+            if let writable = diagnostics["cachesWritable"] as? Bool {
+                fields.append("cachesWritable=\(writable)")
+                return (writable, fields.joined(separator: ", "))
+            }
+        } else {
+            fields.append("route=legacy lease")
+        }
+        var accessErrno: Int32 = 0
+        let writable = target.withCString { ptr -> Bool in
+            if access(ptr, W_OK) == 0 { return true }
+            accessErrno = errno
+            return false
+        }
+        fields.append("cachesWritable=\(writable) (access, errno=\(accessErrno))")
+        return (writable, fields.joined(separator: ", "))
     }
 
     /// A real capability probe: take the same lease a read would
@@ -672,6 +780,7 @@ final class GestaltManager: ObservableObject {
                 try DeviceAccessProvider.acquireLiveAccess()
             },
             release: { handle in DeviceAccessProvider.releaseLiveAccess(handle) },
+            acquireForWrite: { try DeviceAccessProvider.acquireWritableLiveAccess() },
             mayWriteDevice: { DeviceAccessProvider.liveAccessAvailable },
             mirrorsSystemVault: false,
             expectedDeviceURL: URL(fileURLWithPath: GestaltKeys.devicePath))
@@ -2366,8 +2475,16 @@ final class GestaltManager: ObservableObject {
             // covers both writes (Stage 9, ADR-2-12: real durations
             // only).
             let result = try await performance.measure(label: "apply") {
-                let preWriteBackup = try await BackupEngine.createPreWriteBackup(store: files, snapshot: snapshot, reason: "Before applying")
-                return try await files.commit(edited, expected: snapshot, originallyAbsentKeys: absentKeys, preWriteBackup: preWriteBackup)
+                // One writability-verified lease for the whole
+                // operation — write verdict, pre-write backup,
+                // commit, readback — instead of a fresh lease
+                // (and a fresh race landing) per step, where the
+                // step that found out the lease could not write
+                // was the write itself.
+                try await files.withWriteLease {
+                    let preWriteBackup = try await BackupEngine.createPreWriteBackup(store: files, snapshot: snapshot, reason: "Before applying")
+                    return try await files.commit(edited, expected: snapshot, originallyAbsentKeys: absentKeys, preWriteBackup: preWriteBackup)
+                }
             }
             accept(result); needsRestart = result.source == .device
             status = result.source == .device ? "Changes verified on device" : "Local changes saved"

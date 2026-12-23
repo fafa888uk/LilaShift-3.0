@@ -2905,6 +2905,10 @@ The only usable App Group belongs to the host app (such as LiveContainer), so ac
 Signed App Groups found in the final signature: %@	最终签名中读到的 App Group：%@
 Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again.	父授权未生效：这份签名的描述文件缺 Siri 声明或 VoiceShortcuts 例外。请在注册 App ID 时勾选 Siri 与 App Groups 后重新签名。
 Device reading timed out before access could be confirmed. Try reading again.	设备读取超时，未能在时限内确认访问权限。请重新读取。
+Access was granted but the MobileGestalt cache is not writable, so the write was stopped before it started.	已取得访问授权，但 MobileGestalt 缓存不可写，写入已在开始前停止。
+Could not inspect the device file before writing (pre-check failed, errno=%d).	写入前无法检查设备文件（预检失败，errno=%d）。
+Could not open the device file for writing (open failed, errno=%d).	无法打开设备文件进行写入（打开失败，errno=%d）。
+Could not verify the opened device file (descriptor check failed, errno=%d).	无法验证已打开的设备文件（描述符检查失败，errno=%d）。
 Protected App Groups in the final signature: %@	最终签名中的受保护 App Group：%@
 Registration requirement: the App ID used for signing must have Siri and App Groups enabled, or parent authorization cannot take effect.	注册要求：签名用的 App ID 必须开启 Siri 与 App Groups，否则父授权无法生效。
 Verified. This iOS build blocks the legacy mechanism, but live device access was granted, so the restore can proceed.	已验证。本系统构建封堵了旧机制，但实际设备访问已取得，可以继续恢复。

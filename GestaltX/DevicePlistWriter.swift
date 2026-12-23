@@ -35,7 +35,9 @@ enum DevicePlistWriter {
         case emptyData
         case unreadableOriginal
         case staleOriginal
+        case precheckFailed(Int32)
         case openFailed(Int32)
+        case descriptorCheckFailed(Int32)
         case notRegularFile
         case unexpectedTarget
         case identityMismatch
@@ -54,8 +56,12 @@ enum DevicePlistWriter {
                 return "The original device file could not be read, so the write was stopped."
             case .staleOriginal:
                 return L("MobileGestalt changed since it was loaded. Refresh before applying your edits.")
+            case .precheckFailed(let errnoValue):
+                return String(format: L("Could not inspect the device file before writing (pre-check failed, errno=%d)."), errnoValue)
             case .openFailed(let errnoValue):
-                return "Could not open the device file for writing (errno=\(errnoValue))."
+                return String(format: L("Could not open the device file for writing (open failed, errno=%d)."), errnoValue)
+            case .descriptorCheckFailed(let errnoValue):
+                return String(format: L("Could not verify the opened device file (descriptor check failed, errno=%d)."), errnoValue)
             case .notRegularFile:
                 return "The device file is not a regular file, so the write was stopped."
             case .unexpectedTarget:
@@ -130,7 +136,7 @@ enum DevicePlistWriter {
             preStatErrno = errno
             return false
         }
-        guard preStatOK else { throw WriteError.openFailed(preStatErrno) }
+        guard preStatOK else { throw WriteError.precheckFailed(preStatErrno) }
         guard (before.st_mode & S_IFMT) == S_IFREG else { throw WriteError.notRegularFile }
         // Only the permission bits that can never be legitimate on a plist
         // data file are refused. No owner check is added: the owner of the
@@ -144,7 +150,7 @@ enum DevicePlistWriter {
         let fd = try openFile(url, faults: faults)
         defer { close(fd) }
         var after = stat()
-        guard fstat(fd, &after) == 0 else { throw WriteError.openFailed(errno) }
+        guard fstat(fd, &after) == 0 else { throw WriteError.descriptorCheckFailed(errno) }
         guard (after.st_mode & S_IFMT) == S_IFREG else { throw WriteError.notRegularFile }
         guard after.st_dev == before.st_dev, after.st_ino == before.st_ino else {
             throw WriteError.identityMismatch

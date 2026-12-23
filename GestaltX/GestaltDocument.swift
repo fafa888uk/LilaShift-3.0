@@ -574,7 +574,16 @@ actor GestaltFileStore {
     private let backupDirectory: URL
     private let deviceID: String
     private let access: DeviceAccessLease
+    private let acquireForWrite: @Sendable () throws -> Int64
+    private let writeAcquireIsVerified: Bool
     private let mayWriteDevice: @Sendable () -> Bool
+    /// The one device lease an outer `withWriteLease` scope is
+    /// holding for the operation in flight, and whether that
+    /// lease passed the writability gate. Zero/false outside the
+    /// scope: every store operation then takes its own lease,
+    /// exactly as before the scope existed.
+    private var leaseHoldCount = 0
+    private var heldLeaseVerifiedWritable = false
     private let mirrorsSystemVault: Bool
     private let writeData: (@Sendable (Data, URL) throws -> Void)?
     private let expectedDeviceURL: URL?
@@ -584,6 +593,7 @@ actor GestaltFileStore {
     init(deviceURL: URL, backupDirectory: URL, deviceID: String,
          acquire: @escaping @Sendable () throws -> Int64,
          release: @escaping @Sendable (Int64) -> Void,
+         acquireForWrite: (@Sendable () throws -> Int64)? = nil,
          mayWriteDevice: @escaping @Sendable () -> Bool = { true },
          mirrorsSystemVault: Bool = true,
          writeData: (@Sendable (Data, URL) throws -> Void)? = nil,
@@ -592,6 +602,8 @@ actor GestaltFileStore {
          eventSink: @escaping @Sendable (String) -> Void = { _ in }) {
         self.deviceURL = deviceURL; self.backupDirectory = backupDirectory; self.deviceID = deviceID
         self.access = DeviceAccessLease(acquire: acquire, release: release)
+        self.acquireForWrite = acquireForWrite ?? acquire
+        self.writeAcquireIsVerified = acquireForWrite != nil
         self.mayWriteDevice = mayWriteDevice
         self.mirrorsSystemVault = mirrorsSystemVault
         self.writeData = writeData; self.eventSink = eventSink
@@ -600,6 +612,13 @@ actor GestaltFileStore {
     }
 
     private func withAccess<T>(_ operation: () throws -> T) throws -> T {
+        if leaseHoldCount > 0 {
+            // A `withWriteLease` scope already holds this
+            // operation's one lease; join it instead of taking a
+            // second lease whose race landing could differ from
+            // the one the write will actually use.
+            return try operation()
+        }
         do { return try access.withAccess(operation) }
         catch DeviceAccessLease.Failure.denied {
             throw GestaltFailure("MobileGestalt access was denied. Check the OS version and App Group signing.")
@@ -607,7 +626,48 @@ actor GestaltFileStore {
         catch { eventSink("Access operation failed: " + error.localizedDescription); throw error }
     }
 
+    /// Holds the store's one device lease across a whole apply
+    /// operation — the write-permission verdict, the pre-write
+    /// backup, the commit and its readback — instead of acquiring
+    /// and releasing a lease per step. The race state a lease
+    /// carries is not guaranteed to survive a release: the probe
+    /// lease, the backup lease and the write lease used to be
+    /// three separate gambles, and the write was the step that
+    /// found out its gamble had not landed (at the writer's
+    /// open, as EPERM). The lease taken here comes from the
+    /// writability-verified acquisition (`acquireForWrite`), so
+    /// a granted-but-not-writable handle is retried inside the
+    /// acquisition and never reaches the write at all.
+    /// Operations that do not opt into this scope keep the
+    /// per-call lease behaviour unchanged.
+    func withWriteLease<T>(_ operation: () async throws -> T) async throws -> T {
+        if leaseHoldCount > 0 { return try await operation() }
+        let handle: Int64
+        do {
+            handle = try acquireForWrite()
+        } catch {
+            eventSink("Access operation failed: " + error.localizedDescription)
+            throw error
+        }
+        guard handle >= 0 else {
+            throw GestaltFailure("MobileGestalt access was denied. Check the OS version and App Group signing.")
+        }
+        leaseHoldCount = 1
+        heldLeaseVerifiedWritable = writeAcquireIsVerified
+        defer {
+            leaseHoldCount = 0
+            heldLeaseVerifiedWritable = false
+            access.release(handle)
+        }
+        return try await operation()
+    }
+
     private func requireDeviceWritePermission() throws {
+        // Under a writability-verified lease the acquisition is
+        // the verdict: the very handle this write will use was
+        // already proven writable, and re-probing here would take
+        // a second lease that could disagree with it.
+        if leaseHoldCount > 0 && heldLeaseVerifiedWritable { return }
         guard mayWriteDevice() else { throw GestaltFailure("Device access unavailable") }
     }
 
