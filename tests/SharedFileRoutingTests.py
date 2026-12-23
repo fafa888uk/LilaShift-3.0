@@ -22,7 +22,7 @@ class SharedFileRoutingTests(unittest.TestCase):
             'case "mobileprovision", "provisionprofile": return .profile',
             'case "p8": return .teamKey',
             'case "gpx": return .gpx',
-            'case "yaml", "yml", "json", "txt", "lilanodes": return .network',
+            'case "yaml", "yml", "json", "txt", "lilanodes", "conf": return .network',
             "return .unknown",
         ]:
             self.assertIn(fragment, source)

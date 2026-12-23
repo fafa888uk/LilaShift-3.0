@@ -326,17 +326,40 @@ final class NetworkHubModel {
         perform(hubText("导入共享配置", "Importing shared configuration")) {
             if !self.library.subscriptions.contains(where: { $0.id == entry.id }) {
                 let data = try await self.vault.readSharedConfiguration(entry)
-                let parsed = try await Self.parseSubscription { data }
-                try Task.checkCancellation()
-                var subscription = HubSubscription(name: hubText("共享节点", "Shared nodes"), source: nil, nodes: parsed.nodes)
-                subscription.id = entry.id
-                // Shared entries already de-duplicate on their entry id.
-                try await self.add(subscription, parsed: parsed, allowDuplicateLocal: true)
+                try await self.importSharedPayload(data, entryID: entry.id)
             }
             try entry.remove()
             self.sharedConfiguration = nil
             self.findSharedConfiguration()
         }
+    }
+
+    /// A shared payload that is just a subscription link (sub:// or a
+    /// one-click link, e.g. shared out of Shadowrocket) must go through
+    /// the remote subscription flow; feeding it to the local parser only
+    /// produced the generic "no supported nodes" failure. Everything
+    /// else parses locally as before.
+    private func importSharedPayload(_ data: Data, entryID: UUID) async throws {
+        if let text = String(data: data, encoding: .utf8),
+           HubImportClassifier.classify(text) == .remoteSubscription {
+            let url = try HubSubscriptionParser.subscriptionURL(text)
+            guard !library.subscriptions.contains(where: { $0.source == url }) else { throw HubError.duplicateSource }
+            let response = try await subscriptionLoader(url, nil, nil)
+            guard let parsed = response.parsed else { throw HubError.httpFailure }
+            try Task.checkCancellation()
+            var subscription = HubSubscription(name: hubText("共享节点", "Shared nodes"), source: url, nodes: [])
+            subscription.id = entryID
+            subscription.apply(parsed, quota: response.quota ?? HubQuota(header: nil), at: Date())
+            subscription.validators = response.validators
+            try await add(subscription, parsed: parsed, allowDuplicateLocal: true)
+            return
+        }
+        let parsed = try await Self.parseSubscription { data }
+        try Task.checkCancellation()
+        var subscription = HubSubscription(name: hubText("共享节点", "Shared nodes"), source: nil, nodes: parsed.nodes)
+        subscription.id = entryID
+        // Shared entries already de-duplicate on their entry id.
+        try await add(subscription, parsed: parsed, allowDuplicateLocal: true)
     }
 
     private func acceptRoutedConfiguration(_ entry: SharedRoutedInbox.Entry) {
@@ -347,11 +370,7 @@ final class NetworkHubModel {
                     throw HubError.storageFailure
                 }
                 let data = try Data(contentsOf: claimed.file)
-                let parsed = try await Self.parseSubscription { data }
-                try Task.checkCancellation()
-                var subscription = HubSubscription(name: hubText("共享节点", "Shared nodes"), source: nil, nodes: parsed.nodes)
-                subscription.id = entry.id
-                try await self.add(subscription, parsed: parsed, allowDuplicateLocal: true)
+                try await self.importSharedPayload(data, entryID: entry.id)
             } else {
                 SharedRoutedInbox.discard(entry)
             }

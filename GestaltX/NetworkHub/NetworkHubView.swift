@@ -27,6 +27,8 @@ struct NetworkHubView: View {
     }
     @Environment(\.scenePhase) private var scenePhase
     @State private var showsImport = false
+    @State private var showsSharedPreview = false
+    @State private var confirmsSharedDiscard = false
     @State private var hasLoadedTunnel = false
 
     var body: some View {
@@ -74,13 +76,34 @@ struct NetworkHubView: View {
             Section(hubText("资料库", "Library")) {
                 if model.sharedConfiguration != nil || model.sharedRoutedConfiguration != nil {
                     VStack(alignment: .leading, spacing: 10) {
-                        Label(hubText("共享配置待导入", "Shared configuration waiting"), systemImage: "square.and.arrow.down")
+                        // Tapping the card opens a preview; importing and
+                        // discarding stay on their own buttons, and discard
+                        // asks first — a stray tap must not lose the file.
+                        Button { showsSharedPreview = true } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Label(hubText("共享配置待导入", "Shared configuration waiting"), systemImage: "square.and.arrow.down")
+                                Text(hubText("点按查看详情", "Tap to preview"))
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
                         HStack {
                             Button(hubText("导入配置", "Import configuration")) { model.acceptSharedConfiguration() }
                             Spacer()
-                            Button(hubText("丢弃", "Discard"), role: .destructive) { model.discardSharedConfiguration() }
+                            Button(hubText("丢弃", "Discard"), role: .destructive) { confirmsSharedDiscard = true }
                         }.buttonStyle(.borderless)
-                    }.disabled(model.busy || !model.loaded)
+                    }
+                    .disabled(model.busy || !model.loaded)
+                    .confirmationDialog(hubText("丢弃这份共享配置？", "Discard this shared configuration?"),
+                                        isPresented: $confirmsSharedDiscard, titleVisibility: .visible) {
+                        Button(hubText("丢弃", "Discard"), role: .destructive) { model.discardSharedConfiguration() }
+                        Button(hubText("取消", "Cancel"), role: .cancel) {}
+                    } message: {
+                        Text(hubText("丢弃后无法恢复，需要回到原软件重新分享一次。", "It cannot be recovered; share it again from the original app."))
+                    }
                 }
                 NavigationLink(value: NetworkHubPage.subscriptions) {
                     label(hubText("我的订阅", "Subscriptions"), icon: "tray.full", count: overview?.subscriptions)
@@ -124,6 +147,39 @@ struct NetworkHubView: View {
         .navigationTitle(hubText("网络中心", "Network Hub"))
         .accessibilityIdentifier("network-hub")
         .sheet(isPresented: $showsImport) { NetworkHubImportView(model: model) }
+        .sheet(isPresented: $showsSharedPreview) {
+            NavigationStack {
+                List {
+                    if let routed = model.sharedRoutedConfiguration {
+                        LabeledContent(hubText("文件名", "File name"), value: routed.name)
+                        LabeledContent(hubText("大小", "Size"),
+                                       value: ByteCountFormatter.string(fromByteCount: Int64(routed.byteCount), countStyle: .file))
+                        LabeledContent(hubText("接收时间", "Received"),
+                                       value: routed.created.formatted(date: .abbreviated, time: .shortened))
+                    } else {
+                        Text(hubText("这份共享配置经过密封保存，正文会在导入时才读取，无法提前预览。确认无误可直接导入；不想要了，用卡片上的「丢弃」（会先二次确认）。",
+                                     "This shared configuration is stored sealed; its content is only read during import and cannot be previewed. Import it if it looks right, or use Discard on the card (it asks for confirmation first)."))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    Section {
+                        Button(hubText("导入配置", "Import configuration")) {
+                            showsSharedPreview = false
+                            model.acceptSharedConfiguration()
+                        }
+                        .disabled(model.busy || !model.loaded)
+                    }
+                }
+                .navigationTitle(hubText("共享配置待导入", "Shared configuration waiting"))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(hubText("关闭", "Close")) { showsSharedPreview = false }
+                    }
+                }
+            }
+            .presentationDetents([.medium, .large])
+        }
         .task(id: isSelected) {
             guard isSelected else { return }
             if model.loaded {

@@ -3,6 +3,7 @@ import Charts
 import CoreImage.CIFilterBuiltins
 import NetworkHubCore
 import SwiftUI
+import UIKit
 
 enum HubNodePresentation {
     static func tcpSample(_ node: HubNode) -> String? {
@@ -106,6 +107,15 @@ struct NetworkHubNodesView: View {
                     HubNodeListLabel(node: node).equatable()
                 }
                 .tag(node.id)
+                .contextMenu {
+                    if let link = HubShareLink.uri(for: node) {
+                        Button(hubText("复制节点链接", "Copy node link"), systemImage: "doc.on.doc") {
+                            UIPasteboard.general.string = link
+                            model.notice = hubText("已复制节点链接（标准 URI，可粘贴到小火箭等客户端导入）",
+                                                   "Node link copied (standard URI; paste into Shadowrocket or another client to import)")
+                        }
+                    }
+                }
             }
         }
         .scrollContentBackground(.hidden)
@@ -262,6 +272,17 @@ private struct NetworkHubNodeView: View {
                     }
                 }
                 Section(hubText("导出到兼容客户端", "Export to compatible client")) {
+                    if let link = HubShareLink.uri(for: node) {
+                        Button(hubText("复制节点链接（标准 URI）", "Copy node link (standard URI)"), systemImage: "doc.on.doc") {
+                            UIPasteboard.general.string = link
+                            model.notice = hubText("已复制节点链接（标准 URI，可粘贴到小火箭等客户端导入）",
+                                                   "Node link copied (standard URI; paste into Shadowrocket or another client to import)")
+                        }
+                    } else {
+                        Text(hubText("这个节点的存储格式无法生成标准链接，可用下方的文件导出。",
+                                     "This node's stored format cannot be expressed as a standard link; use the file export below."))
+                            .font(.footnote).foregroundStyle(LilaColors.muted)
+                    }
                     ShareLink(item: HubNodePresentation.redactedSummary(node)) {
                         Label(LilaCopy.localized("分享脱敏摘要", "Share redacted summary"), systemImage: "square.and.arrow.up")
                     }

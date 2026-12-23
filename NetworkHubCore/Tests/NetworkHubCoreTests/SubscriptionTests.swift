@@ -257,4 +257,216 @@ final class SubscriptionTests: XCTestCase {
         XCTAssertEqual(stats.median, 45)
         XCTAssertEqual(stats.jitter, 30)
     }
+
+    // MARK: - Whole-file zero-parse regressions
+
+    func testSubURLWrapperVariants() throws {
+        // Inner URL with a path token and query parameters: the token in
+        // the path/query is not userinfo and must not be rejected.
+        let withQuery = "https://example.test/sub/fixture-token?flag=1&token=abc123"
+        let wrapped = Data(withQuery.utf8).base64EncodedString()
+        XCTAssertEqual(try HubSubscriptionParser.subscriptionURL("sub://" + wrapped).absoluteString, withQuery)
+        // A "#name" suffix on the wrapper must not corrupt the decode.
+        XCTAssertEqual(try HubSubscriptionParser.subscriptionURL("sub://" + wrapped + "#MySub").absoluteString, withQuery)
+        // A "#name" fragment inside the wrapped URL is a display name.
+        let withFragment = Data("https://example.test/list?token=fixture#MySub".utf8).base64EncodedString()
+        XCTAssertEqual(try HubSubscriptionParser.subscriptionURL("sub://" + withFragment).absoluteString,
+                       "https://example.test/list?token=fixture")
+        // Double Base64 wrapping.
+        let doubleWrapped = Data(wrapped.utf8).base64EncodedString()
+        XCTAssertEqual(try HubSubscriptionParser.subscriptionURL("sub://" + doubleWrapped).absoluteString, withQuery)
+        // Percent-encoded wrapper payload.
+        let percent = wrapped.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? wrapped
+        XCTAssertEqual(try HubSubscriptionParser.subscriptionURL("sub://" + percent).absoluteString, withQuery)
+        // Direct https stays strict: userinfo and fragments still rejected.
+        for invalid in ["https://user:pw@example.test/list", "https://example.test/list#x"] {
+            XCTAssertThrowsError(try HubSubscriptionParser.subscriptionURL(invalid)) {
+                XCTAssertEqual($0 as? HubError, .invalidURL)
+            }
+        }
+        // A lone sub:// line in local parsing is a remote link, named as such.
+        XCTAssertThrowsError(try parse("sub://" + wrapped)) {
+            XCTAssertEqual($0 as? HubError, .remoteLinkOnly)
+        }
+    }
+
+    func testProviderOnlyClashConfigIsNamed() {
+        let yaml = """
+        proxy-providers:
+          Air:
+            type: http
+            url: "https://example.test/sub/fixture-token"
+            interval: 3600
+        proxy-groups:
+          - {name: Auto, type: url-test, use: [Air]}
+        rules:
+          - MATCH,Auto
+        """
+        XCTAssertThrowsError(try parse(yaml)) { XCTAssertEqual($0 as? HubError, .providerOnlyConfig) }
+    }
+
+    func testHTMLResponseIsNamed() {
+        let page = "<!DOCTYPE html>\n<html><head><title>Login</title></head><body>verify</body></html>"
+        XCTAssertThrowsError(try parse(page)) { XCTAssertEqual($0 as? HubError, .htmlResponse) }
+        let encoded = Data(page.utf8).base64EncodedString()
+        XCTAssertThrowsError(try parse(encoded)) { XCTAssertEqual($0 as? HubError, .htmlResponse) }
+    }
+
+    func testBase64WrappedDocumentsParse() throws {
+        let yaml = "proxies:\n  - {name: Wrapped, type: socks5, server: example.test, port: 1080}"
+        XCTAssertEqual(try parse(Data(yaml.utf8).base64EncodedString()).nodes.count, 1)
+        let json = #"{"outbounds":[{"type":"socks","tag":"Wrapped","server":"example.test","server_port":1080}]}"#
+        XCTAssertEqual(try parse(Data(json.utf8).base64EncodedString()).nodes.count, 1)
+    }
+
+    func testMixedBadElementsAreSkippedNotFatal() throws {
+        let yaml = """
+        proxies:
+          - "not-a-node"
+          - {name: Good, type: socks5, server: example.test, port: 1080}
+        """
+        let yamlResult = try parse(yaml)
+        XCTAssertEqual(yamlResult.nodes.count, 1)
+        XCTAssertEqual(yamlResult.rejected, 1)
+        let json = #"{"outbounds":[{"type":"socks","tag":"Good","server":"example.test","server_port":1080},42]}"#
+        let jsonResult = try parse(json)
+        XCTAssertEqual(jsonResult.nodes.count, 1)
+        XCTAssertEqual(jsonResult.rejected, 1)
+    }
+
+    func testSingleBadLinkReportsInvalidNode() {
+        XCTAssertThrowsError(try parse("vless://not-a-uuid@example.test:443")) {
+            XCTAssertEqual($0 as? HubError, .invalidNode)
+        }
+    }
+
+    func testQuantumultXRemoteOnlyIsNamed() {
+        let remoteOnly = """
+        [server_remote]
+        https://example.test/sub/fixture-token, tag=RemoteSub
+        [filter_local]
+        final, DIRECT
+        """
+        XCTAssertThrowsError(try parse(remoteOnly)) { XCTAssertEqual($0 as? HubError, .remoteSectionsOnly) }
+    }
+
+    func testQuantumultXMixedSectionsKeepLocalAndCountRemote() throws {
+        let mixed = """
+        [server_local]
+        shadowsocks=example.test:8388, method=aes-128-gcm, password=fixture, tag=Local
+        [server_remote]
+        https://example.test/sub/fixture-token, tag=RemoteSub
+        """
+        let result = try parse(mixed)
+        XCTAssertEqual(result.nodes.count, 1)
+        XCTAssertEqual(result.rejected, 1)
+    }
+
+    func testManagedRemoteOnlyIsNamed() {
+        let managed = """
+        #!MANAGED-CONFIG http://example.test/config.conf
+        [General]
+        loglevel = notify
+        [Proxy Group]
+        Auto = url-test, https://example.test/sub/fixture-token, interval=600
+        [Rule]
+        FINAL, DIRECT
+        """
+        XCTAssertThrowsError(try parse(managed)) { XCTAssertEqual($0 as? HubError, .managedRemoteOnly) }
+    }
+
+    func testShadowrocketConfRealityWithoutSecurityParameter() throws {
+        // Shadowrocket writes Reality conf lines as tls=true + public-key
+        // with no security=reality; that used to fail Reality validation.
+        let conf = """
+        [Proxy]
+        Reality = vless, example.test, 443, username=\(id), tls=true, peer=example.org, public-key=\(key), short-id=aa
+        """
+        let result = try parse(conf)
+        XCTAssertEqual(result.nodes.count, 1)
+        XCTAssertEqual(result.nodes.first?.scheme, "vless")
+    }
+
+    // MARK: - Legacy encoded-authority links (v2rayN / Shadowrocket)
+
+    func testLegacyEncodedAuthorityVLESSReality() throws {
+        let authority = Data("auto:\(id)@example.test:443".utf8).base64EncodedString()
+        let link = "vless://\(authority)?tls=1&peer=example.org&xtls=2&pbk=\(key)&sid=0123abcd&fingerprint=chrome&remark=Legacy"
+        let result = try parse(link)
+        let node = try XCTUnwrap(result.nodes.first)
+        XCTAssertEqual(node.host, "example.test")
+        XCTAssertEqual(node.port, 443)
+        XCTAssertTrue(node.configuration.contains("security=reality"))
+        XCTAssertTrue(node.configuration.contains("flow=xtls-rprx-vision"))
+        XCTAssertTrue(node.configuration.contains("sni=example.org"))
+        // The stored form is the standard URI: re-importing it works.
+        XCTAssertEqual(try parse(node.configuration).nodes.count, 1)
+    }
+
+    func testLegacyEncodedAuthorityVLESSTLSAndPlaintext() throws {
+        let authority = Data("\(id)@example.test:8443".utf8).base64EncodedString()
+        let tls = try parse("vless://\(authority)?tls=1&peer=example.org#Named")
+        XCTAssertEqual(tls.nodes.first?.name, "Named")
+        XCTAssertTrue(tls.nodes.first?.configuration.contains("security=tls") ?? false)
+        let plain = try parse("vless://\(authority)")
+        XCTAssertTrue(plain.nodes.first?.configuration.contains("security=none") ?? false)
+    }
+
+    func testLegacyEncodedAuthorityRejectsRetiredXTLS() {
+        let authority = Data("auto:\(id)@example.test:443".utf8).base64EncodedString()
+        XCTAssertThrowsError(try parse("vless://\(authority)?tls=1&xtls=1&pbk=\(key)")) {
+            XCTAssertEqual($0 as? HubError, .invalidNode)
+        }
+    }
+
+    func testLegacyEncodedAuthorityVMess() throws {
+        let authority = Data("auto:\(id)@example.test:443".utf8).base64EncodedString()
+        let result = try parse("vmess://\(authority)?tls=1&peer=example.org&remark=LegacyVMess")
+        let node = try XCTUnwrap(result.nodes.first)
+        XCTAssertEqual(node.scheme, "vmess")
+        XCTAssertEqual(node.name, "LegacyVMess")
+        let badCipher = Data("chacha20-poly1305:\(id)@example.test:443".utf8).base64EncodedString()
+        XCTAssertThrowsError(try parse("vmess://\(badCipher)?tls=1")) {
+            XCTAssertEqual($0 as? HubError, .invalidNode)
+        }
+    }
+
+    func testFragmentWithBarePercentImports() throws {
+        let result = try parse("trojan://fixture@example.test:443#100%直连")
+        XCTAssertEqual(result.nodes.count, 1)
+        XCTAssertEqual(result.nodes.first?.name, "100%直连")
+    }
+
+    // MARK: - Export (copy link)
+
+    func testShareLinkExport() throws {
+        // URI nodes pass through unchanged.
+        let uriNode = try XCTUnwrap(try parse(reality).nodes.first)
+        XCTAssertEqual(HubShareLink.uri(for: uriNode), reality)
+        // Clash records become standard URIs with standard parameter names.
+        let yaml = """
+        proxies:
+          - {name: Exported, type: vless, server: example.test, port: 443, uuid: "\(id)", network: tcp, tls: true, servername: example.org, flow: xtls-rprx-vision, client-fingerprint: chrome, reality-opts: {public-key: "\(key)", short-id: 'aa'}}
+        """
+        let clashNode = try XCTUnwrap(try parse(yaml).nodes.first)
+        let link = try XCTUnwrap(HubShareLink.uri(for: clashNode))
+        XCTAssertTrue(link.hasPrefix("vless://\(id)@example.test:443"))
+        XCTAssertTrue(link.contains("security=reality"))
+        XCTAssertTrue(link.contains("pbk=\(key)"))
+        XCTAssertTrue(link.contains("flow=xtls-rprx-vision"))
+        XCTAssertTrue(link.hasSuffix("#Exported"))
+        XCTAssertEqual(try parse(link).nodes.first?.host, "example.test")
+        // sing-box records become standard URIs too.
+        let json = """
+        {"outbounds":[{"type":"vless","tag":"Boxed","server":"example.test","server_port":443,"uuid":"\(id)","flow":"xtls-rprx-vision","tls":{"enabled":true,"server_name":"example.org","utls":{"enabled":true,"fingerprint":"chrome"},"reality":{"enabled":true,"public_key":"\(key)","short_id":"aa"}}}]}
+        """
+        let boxNode = try XCTUnwrap(try parse(json).nodes.first)
+        let boxLink = try XCTUnwrap(HubShareLink.uri(for: boxNode))
+        XCTAssertTrue(boxLink.contains("security=reality"))
+        XCTAssertTrue(boxLink.contains("sni=example.org"))
+        // The sub:// wrapper round-trips through subscriptionURL.
+        let source = URL(string: "https://example.test/sub/fixture-token")!
+        XCTAssertEqual(try HubSubscriptionParser.subscriptionURL(HubShareLink.subLink(for: source)).absoluteString,
+                       source.absoluteString)
+    }
 }

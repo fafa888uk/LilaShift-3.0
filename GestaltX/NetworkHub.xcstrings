@@ -2494,6 +2494,146 @@
         }
       }
     },
+    "Copy node link": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制节点链接"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複製節點連結"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy node link"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複製節點連結"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複製節點連結"
+          }
+        }
+      }
+    },
+    "Copy node link (standard URI)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制节点链接（标准 URI）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複製節點連結（標準 URI）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy node link (standard URI)"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複製節點連結（標準 URI）"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複製節點連結（標準 URI）"
+          }
+        }
+      }
+    },
+    "Copy subscription link (https)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制订阅链接（https）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複製訂閱連結（https）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy subscription link (https)"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複製訂閱連結（https）"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複製訂閱連結（https）"
+          }
+        }
+      }
+    },
+    "Copy subscription link (sub://)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制订阅链接（sub://）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複製訂閱連結（sub://）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy subscription link (sub://)"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複製訂閱連結（sub://）"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複製訂閱連結（sub://）"
+          }
+        }
+      }
+    },
     "Could not load nodes": {
       "extractionState": "manual",
       "localizations": {
@@ -3577,6 +3717,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "丟棄"
+          }
+        }
+      }
+    },
+    "Discard this shared configuration?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "丢弃这份共享配置？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "丟棄這份共享配置？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard this shared configuration?"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "丟棄這份共享配置？"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "丟棄這份共享配置？"
           }
         }
       }
@@ -5336,6 +5511,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "檔案匯入"
+          }
+        }
+      }
+    },
+    "File name": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件名"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檔案名稱"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File name"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檔案名稱"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檔案名稱"
           }
         }
       }
@@ -8008,6 +8218,41 @@
         }
       }
     },
+    "Node link copied (standard URI; paste into Shadowrocket or another client to import)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制节点链接（标准 URI，可粘贴到小火箭等客户端导入）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已複製節點連結（標準 URI，可貼上到小火箭等客戶端匯入）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Node link copied (standard URI; paste into Shadowrocket or another client to import)"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已複製節點連結（標準 URI，可貼上到小火箭等客戶端匯入）"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已複製節點連結（標準 URI，可貼上到小火箭等客戶端匯入）"
+          }
+        }
+      }
+    },
     "Node or subscription text": {
       "extractionState": "manual",
       "localizations": {
@@ -8986,6 +9231,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "讀取節點檔案"
+          }
+        }
+      }
+    },
+    "Received": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接收时间"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接收時間"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Received"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接收時間"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接收時間"
           }
         }
       }
@@ -10535,6 +10815,41 @@
         }
       }
     },
+    "Size": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大小"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大小"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大小"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大小"
+          }
+        }
+      }
+    },
     "Skipped invalid Reality parameters": {
       "extractionState": "manual",
       "localizations": {
@@ -10847,6 +11162,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "這是訂閱地址還是 HTTPS 節點？"
+          }
+        }
+      }
+    },
+    "Subscription link copied (original https address)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制订阅链接（https 原始地址）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已複製訂閱連結（https 原始地址）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscription link copied (original https address)"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已複製訂閱連結（https 原始地址）"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已複製訂閱連結（https 原始地址）"
+          }
+        }
+      }
+    },
+    "Subscription link copied (sub://, Shadowrocket format)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制订阅链接（sub:// 小火箭格式）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已複製訂閱連結（sub:// 小火箭格式）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscription link copied (sub://, Shadowrocket format)"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已複製訂閱連結（sub:// 小火箭格式）"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已複製訂閱連結（sub:// 小火箭格式）"
           }
         }
       }
@@ -11234,6 +11619,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "TLS 失敗"
+          }
+        }
+      }
+    },
+    "Tap to preview": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点按查看详情"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點按查看詳情"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to preview"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點按查看詳情"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點按查看詳情"
           }
         }
       }
@@ -12358,6 +12778,41 @@
         }
       }
     },
+    "This node's stored format cannot be expressed as a standard link; use the file export below.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个节点的存储格式无法生成标准链接，可用下方的文件导出。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個節點的儲存格式無法產生標準連結，請用下方的檔案匯出。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This node's stored format cannot be expressed as a standard link; use the file export below."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個節點的儲存格式無法產生標準連結，請用下方的檔案匯出。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個節點的儲存格式無法產生標準連結，請用下方的檔案匯出。"
+          }
+        }
+      }
+    },
     "This package does not contain the LilaShiftPacketTunnel extension, so no VPN connection can start on this device. Nodes and subscriptions can still be imported and managed. Use the complete package with the tunnel extension, signed with a certificate and profiles that grant packet-tunnel-provider (Network Extension). A free Apple ID (Personal Team) has no such entitlement.": {
       "extractionState": "manual",
       "localizations": {
@@ -12459,6 +12914,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "此頁面測試獨立請求路徑。系統 DNS 和洩漏狀態仍需在實際隧道路由中驗證。"
+          }
+        }
+      }
+    },
+    "This shared configuration is stored sealed; its content is only read during import and cannot be previewed. Import it if it looks right, or use Discard on the card (it asks for confirmation first).": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这份共享配置经过密封保存，正文会在导入时才读取，无法提前预览。确认无误可直接导入；不想要了，用卡片上的「丢弃」（会先二次确认）。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這份共享配置經過密封保存，正文會在匯入時才讀取，無法提前預覽。確認無誤可直接匯入；不想要了，用卡片上的「丟棄」（會先二次確認）。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This shared configuration is stored sealed; its content is only read during import and cannot be previewed. Import it if it looks right, or use Discard on the card (it asks for confirmation first)."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這份共享配置經過密封保存，正文會在匯入時才讀取，無法提前預覽。確認無誤可直接匯入；不想要了，用卡片上的「丟棄」（會先二次確認）。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這份共享配置經過密封保存，正文會在匯入時才讀取，無法提前預覽。確認無誤可直接匯入；不想要了，用卡片上的「丟棄」（會先二次確認）。"
           }
         }
       }
@@ -14842,6 +15332,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "Historical results (last success)"
+          }
+        }
+      }
+    },
+    "It cannot be recovered; share it again from the original app.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "丢弃后无法恢复，需要回到原软件重新分享一次。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "丟棄後無法恢復，需要回到原軟件重新分享一次。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It cannot be recovered; share it again from the original app."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "丟棄後無法恢復，需要回到原軟件重新分享一次。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "丟棄後無法恢復，需要回到原軟件重新分享一次。"
           }
         }
       }
