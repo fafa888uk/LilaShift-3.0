@@ -2,6 +2,30 @@
   "releases": [
     {
       "version": "6.0.0",
+      "buildNumber": 60000004,
+      "channel": "stable",
+      "variant": "full",
+      "releaseDate": "2026-12-23T02:11:00Z",
+      "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.0.0-60000004/LilaShift_Full_6.0.0_60000004_resign.ipa",
+      "fileSize": 34126910,
+      "sha256": "11b4b505d5f8120719c84145e1257a5952f25d00bfdcbf2a3e6830897d88bac3",
+      "changelog": {
+        "zh": [
+          "6.0.0 正式版（Build 60000004）",
+          "修复首页检测卡死；修复写入 errno=1（单租约、先验真可写、失败重试与定性提示）；新增地区两档（仅改区域 LL 默认 / 完整美版 LL + LL/A 带风险提示）",
+          "已知问题：iOS 27.4 写入待复测；钱包点卡闪退个案定位中；Duo 读回显示问题将在下一包修复",
+          "上一正式版 6.0.0（60000002）保留可回滚"
+        ],
+        "en": [
+          "6.0.0 stable (Build 60000004)",
+          "Fixed the home-page check hang; fixed write error errno=1 (single lease, verified writability, retries with specific reasons); new two-tier region modes (LL only by default / full US LL + LL/A with a risk warning)",
+          "Known issues: writing on iOS 27.4 needs re-testing; wallet-card crash reports under investigation; Duo read-back display issue fixed in the next build",
+          "The previous stable 6.0.0 (60000002) remains available for rollback"
+        ]
+      }
+    },
+    {
+      "version": "6.0.0",
       "buildNumber": 60000002,
       "channel": "stable",
       "variant": "full",
