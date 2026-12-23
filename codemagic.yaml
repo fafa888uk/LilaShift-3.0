@@ -1,8 +1,8 @@
 # 紫序 Aurora 6.0.0。iOS 构建、测试及截图使用个人免费 M2 与 Xcode 27.2。
 workflows:
   lilashift-ios:
-    name: Aurora iOS validation and signed candidate (free M2)
-    instance_type: mac_mini_m2
+    name: Aurora iOS validation and signed candidate (M4)
+    instance_type: mac_mini_m4
     max_build_duration: 60
     environment:
       xcode: "27.2"
@@ -283,8 +283,8 @@ workflows:
       - $CM_BUILD_DIR/ipa/full/*.sha256
       - $CM_BUILD_DIR/ipa/full/build-manifest.json
   lilashift-snapshot-record:
-    name: LilaShift snapshot re-record for 55000020 (one-off, free M2)
-    instance_type: mac_mini_m2
+    name: LilaShift snapshot re-record for 55000020 (one-off, M4)
+    instance_type: mac_mini_m4
     max_build_duration: 60
     environment:
       xcode: "27.2"
@@ -397,8 +397,8 @@ workflows:
       - $CM_BUILD_DIR/ci-evidence/*.json
       - $CM_BUILD_DIR/ci-evidence/*.zip
   lilashift-unsigned:
-    name: LilaShift Free/Full unsigned IPAs (free M2)
-    instance_type: mac_mini_m2
+    name: LilaShift Free/Full unsigned IPAs (M4)
+    instance_type: mac_mini_m4
     max_build_duration: 60
     environment:
       xcode: "27.2"
