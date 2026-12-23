@@ -4,9 +4,17 @@
 Pins the integration of GXMGTokenAccess (GestaltX 1.2.0's unified
 MobileGestalt cache route) into the formal read path:
 
-- the worse_query lease stays first and untouched — a working
-  27.0-27.2.1 lease is acquired exactly as before, and the D layer
-  is only consulted after every worse_query lease was denied;
+- route order (60000005, superseding the original
+  worse_query-first pin): on iOS 27.3+ the acquisition
+  dispatches straight to the D layer and never enters the
+  worse_query loop — the legacy lease can fake-succeed on that
+  OS, holding a scope over the group container's own
+  Library/Caches while returning a handle. Below 27.3 the
+  legacy loop keeps its order and call shape, but a granted
+  lease is accepted only after the coverage verification
+  (trial-read + plist parse of the target file under the held
+  handle) proves it reaches the cache; a lease that fails is
+  released and the D layer is consulted behind the loop;
 - the D-layer handle is released by the existing release path
   (worse_query_release == sandbox_extension_release, the release
   the GX header specifies);
@@ -55,19 +63,28 @@ class MGCacheReadPathWiringTests(unittest.TestCase):
         self.assertNotIn('#import "Splork/CacheTokenAccess.h"', bridging)
         self.assertIn('#import "Splork/GXMGTokenAccess.h"', bridging)
 
-    def test_worse_query_lease_stays_first_and_unchanged(self):
+    def test_acquire_route_order_matches_60000005_doctrine(self):
         manager = read(MANAGER)
         acquire = manager.split("static func acquireLiveAccess() throws -> Int64 {", 1)[1]
         acquire = acquire.split("static func releaseLiveAccess", 1)[0]
-        # The legacy per-group lease loop is intact.
+        # The legacy per-group lease loop is intact in shape.
         self.assertIn("var handle = worse_query(target, signedGroup, false, false)", acquire)
         self.assertIn("if handle == -4", acquire)
-        # The D layer is consulted only after the loop, as a fallback.
+        # On iOS 27.3+ the D layer is dispatched directly, before
+        # the loop is ever entered.
+        dispatch_at = acquire.index("if mgCacheRouteRequired")
         loop_at = acquire.index("for signedGroup in signedGroups")
-        fallback_at = acquire.index("acquireMGCacheAccess(target: target)")
-        self.assertLess(loop_at, fallback_at)
-        # A successful legacy lease clears any recorded failure.
-        self.assertIn("if handle >= 0 { clearLiveReadFailure(); return handle }", acquire)
+        self.assertLess(dispatch_at, loop_at)
+        # Below 27.3 the D layer still sits behind the loop as
+        # the fallback (the last dispatch in the function).
+        self.assertLess(loop_at,
+                        acquire.rindex("acquireMGCacheAccess(target: target)"))
+        # A granted legacy lease is no longer accepted on the
+        # handle alone: acceptance is gated on the coverage
+        # verification, and the unverified one-liner is gone.
+        self.assertIn("if leaseCoversCacheTarget() {", acquire)
+        self.assertNotIn("if handle >= 0 { clearLiveReadFailure(); return handle }",
+                         acquire)
 
     def test_d_layer_handle_uses_existing_release(self):
         manager = read(MANAGER)
