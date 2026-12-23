@@ -218,10 +218,15 @@ final class AuroraDesignSystemTests: XCTestCase {
         LilaUsageStore.setFirstRunLayout(in: defaults)
         XCTAssertFalse(defaults.bool(forKey: LilaUsageStore.gridKey))
         let cards = LilaUsageStore.shortcuts(LilaUsageStore.recommended)
-        // Defaults avoid the categorized core entries on Home.
         XCTAssertEqual(cards.map(\.id),
                        ["dash.unlock", "page.modifiedValues", "page.healthCenter", "page.appSourceStore"])
-        XCTAssertTrue(Set(cards.map(\.id)).isDisjoint(with: AuroraHomeCore.featureIDs))
+        // Since 16faed9 the defaults deliberately include two
+        // home-section entries (health center, app source store):
+        // Layout pins a quick action out of its home section, so
+        // nothing renders twice — the no-repeat invariant is what
+        // must hold here (the layout-level pinning itself is
+        // asserted in the Layout test below).
+        XCTAssertEqual(Set(cards.map(\.id)).count, cards.count)
         XCTAssertTrue(LilaUsageStore.shortcuts("").isEmpty)
         // Aliases canonicalize, unknown ids drop, and entries fixed
         // in the first-screen 常用 8 (page.backups, dash.aiOnly)
@@ -245,38 +250,43 @@ final class AuroraDesignSystemTests: XCTestCase {
     }
 
     func testHomeCoreCategoriesKeepFixedOrderAndResolve() {
+        // Scenario regrouping (58000062, 923584e): sections are
+        // grouped by user scenario — signing, device, network,
+        // beautify and cleanup lead — and no longer mirror the
+        // tool-directory groups positionally. The first-screen
+        // 常用 8 (58000049) is unchanged at the head.
         XCTAssertEqual(AuroraHomeCore.sections.map(\.id),
-                       ["common", "signing", "system", "network", "health", "automation",
-                        "enhance", "beauty", "creative", "files", "experimental"])
+                       ["common", "signing", "device", "network", "beauty", "files",
+                        "system", "automation", "enhance", "experimental"])
         XCTAssertEqual(AuroraHomeCore.sections.map(\.entryIDs), [
-            // First screen 常用 8 (58000049): 国行 AI / eSIM /
-            // 签名续签 / 备份恢复 / 网络环境 / 美化 / 全局高刷 /
-            // 应用玻璃.
             ["dash.aiOnly", "dash.esimRegion",
              AuroraHomeCore.signingID, "page.backups",
              "page.networkProbe", "page.beautify",
              "page.globalRefresh", "page.appGlass"],
-            ["page.pluginInject", "page.appSourceStore", "page.signingHealth",
-             "page.ipaAudit"],
+            ["page.appSourceStore", "page.signingHealth",
+             "page.pluginInject", "page.ipaAudit"],
+            ["page.esimWizard", "page.dvtLocation",
+             "page.healthCenter", "page.batteryPower"],
+            ["extra.networkHub", "page.networkCheck", "page.egressProbe"],
+            ["page.facetIconTheme", "page.facetWalletCard",
+             "page.wallpaperStudio", "page.wallpaperCatalog",
+             "page.liquidGlassCustom", "page.facetStatusBar",
+             "page.facetBadges", "page.passcodeTheme",
+             "page.dialerTheme", "page.homePreset", "page.iconThemeRepo",
+             "page.funHomeLayout", "page.funFontInstaller",
+             "page.launchArtwork", "page.carPlayWallpaper"],
+            ["page.funCacheClean", "page.adLock", "page.fileBrowser",
+             "page.funContainers", "page.funDuplicates",
+             "page.funDataMigration", "page.funWiFiShare"],
             ["page.systemAdjust", "page.duoAdaptation", "page.systemTweaks",
              "page.funSpringBoard", "page.facetRespring"],
-            ["extra.networkHub", "page.dvtLocation"],
-            ["page.healthCenter", "page.batteryPower"],
             ["page.autoRestore", "page.shortcutsActions", "page.siriLLM"],
             ["page.wechatLab", "page.funCallTone", "page.funRingtone"],
-            ["page.liquidGlassCustom", "page.facetStatusBar", "page.facetIconTheme",
-             "page.facetBadges", "page.facetWalletCard", "page.passcodeTheme",
-             "page.dialerTheme", "page.homePreset", "page.iconThemeRepo",
-             "page.funHomeLayout", "page.funFontInstaller"],
-            ["page.wallpaperStudio", "page.wallpaperCatalog", "page.launchArtwork",
-             "page.carPlayWallpaper"],
-            ["page.fileBrowser", "page.funCacheClean", "page.funContainers",
-             "page.funDuplicates", "page.funDataMigration", "page.funWiFiShare"],
             ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"],
         ])
         // The All Tools action is navigation, never a feature.
-        XCTAssertEqual(AuroraHomeCore.orderedIDs.count, 51)
-        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs).count, 51)
+        XCTAssertEqual(AuroraHomeCore.orderedIDs.count, 55)
+        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs).count, 55)
         XCTAssertEqual(Set(AuroraHomeCore.orderedIDs), AuroraHomeCore.featureIDs)
         for id in AuroraHomeCore.featureIDs {
             let feature = LilaFeatureRegistry.feature(id: id)
@@ -313,7 +323,12 @@ final class AuroraDesignSystemTests: XCTestCase {
     func testPinnedHomeEntriesDoNotRepeatOrLeaveEmptyHeadings() {
         let pinned: Set<String> = ["page.appSourceStore", "extra.networkHub", "page.dvtLocation"]
         let rest = AuroraHomeCore.remainingSections(pinned: pinned)
-        XCTAssertFalse(rest.contains { $0.id == "network" || $0.entryIDs.isEmpty })
+        XCTAssertFalse(rest.contains { $0.entryIDs.isEmpty })
+        // The network section keeps its two unpinned entries
+        // (58000062 added the network check and egress probe to
+        // Home); only the pinned hub entry drops out.
+        XCTAssertEqual(rest.first { $0.id == "network" }?.entryIDs,
+                       ["page.networkCheck", "page.egressProbe"])
         let ids = rest.flatMap(\.entryIDs)
         XCTAssertEqual(ids, AuroraHomeCore.sections.dropFirst().flatMap(\.entryIDs)
             .filter { !pinned.contains($0) })
@@ -347,11 +362,19 @@ final class AuroraDesignSystemTests: XCTestCase {
                 favoriteIDs: favorites,
                 recentIDs: ["extra.studio", "classic.about", "page.ipaAudit", "missing", "page.appearance",
                             "page.appearance", "extra.nodeSubscription"])
-            XCTAssertEqual(layout.quick.map(\.id), enabled ? ["extra.networkHub", "page.wallpaperStudio"] : [])
+            // extra.networkHub is fixed on Home by the status
+            // rows, so since 16faed9 it can no longer occupy a
+            // quick-action slot; it stays reachable as a favorite
+            // (the grid-off expectation below already records it
+            // there). The sibling assertion in the tiles test was
+            // updated in 16faed9; this one was missed.
+            XCTAssertEqual(layout.quick.map(\.id), enabled ? ["page.wallpaperStudio"] : [])
             XCTAssertEqual(layout.favorites.map(\.id), enabled
-                ? ["page.dvtLocation", "classic.about"] : ["extra.networkHub", "page.dvtLocation", "classic.about"])
+                ? ["extra.networkHub", "page.dvtLocation", "classic.about"] : ["extra.networkHub", "page.dvtLocation", "classic.about"])
             XCTAssertEqual(layout.recent.map(\.id), ["page.appearance"])
-            XCTAssertFalse(layout.remaining.contains { $0.id == "network" || $0.entryIDs.isEmpty })
+            XCTAssertFalse(layout.remaining.contains { $0.entryIDs.isEmpty })
+            XCTAssertEqual(layout.remaining.first { $0.id == "network" }?.entryIDs,
+                           ["page.networkCheck", "page.egressProbe"])
             let pinned = (layout.quick + layout.favorites + layout.recent).map(\.id)
             let shown = Array(AuroraHomeCore.commonIDs) + pinned + layout.remaining.flatMap(\.entryIDs)
             XCTAssertEqual(Set(shown).count, shown.count)
@@ -360,13 +383,22 @@ final class AuroraDesignSystemTests: XCTestCase {
     }
 
     func testEachHomeSectionKeepsItsRelativeOrderInOneDirectoryGroup() {
-        let groups: [LilaToolGroup] = [.signing, .system, .network, .device, .automation,
-                                       .apps, .personalization, .creative, .files, .experimental]
-        let sections = AuroraHomeCore.sections.dropFirst()
-        XCTAssertEqual(sections.count, groups.count)
-        for (section, group) in zip(sections, groups) {
-            XCTAssertEqual(group.orderedIDs.filter { section.entryIDs.contains($0) },
-                           section.entryIDs, section.id)
+        // The 58000062 scenario regrouping (923584e) deliberately
+        // decoupled Home sections from the directory groups: a
+        // section now mixes groups (device = system + network +
+        // device) and sorts high-frequency entries first, so the
+        // old positional zip — section N mirroring group N in the
+        // group's own order — no longer holds by design. What the
+        // regrouping must preserve is the membership invariant:
+        // every home entry belongs to exactly one directory group,
+        // so the directory and Home can never show it twice or
+        // lose it between them.
+        let curated = LilaToolGroup.allCases.flatMap(\.orderedIDs)
+        for section in AuroraHomeCore.sections.dropFirst() {
+            for id in section.entryIDs {
+                XCTAssertEqual(curated.filter { $0 == id }.count, 1,
+                               "\(id) must sit in exactly one directory group")
+            }
         }
         for legacy in LilaFeatureRegistry.all {
             guard let target = LilaFeatureRegistry.feature(id: legacy.id) else {
@@ -461,8 +493,8 @@ final class AuroraDesignSystemTests: XCTestCase {
     // MARK: Destinations and document session
 
     func testEveryRegistrationResolvesToExactlyOneVisibleDestination() {
-        XCTAssertEqual(LilaFeatureRegistry.all.count, 99)
-        XCTAssertEqual(LilaFeatureRegistry.visible.count, 95)
+        XCTAssertEqual(LilaFeatureRegistry.all.count, 103)
+        XCTAssertEqual(LilaFeatureRegistry.visible.count, 99)
         XCTAssertEqual(LilaFeatureRegistry.aliases.count, 4)
         let visible = LilaFeatureRegistry.visible.compactMap(\.auroraDestination).map(\.identifier)
         XCTAssertEqual(visible.count, LilaFeatureRegistry.visible.count)
@@ -612,7 +644,7 @@ final class AuroraDesignSystemTests: XCTestCase {
     func testPrimaryToolsKeepAllRoutesAndCompactShortcuts() {
         let tools = LilaFeatureRegistry.features(in: .tools)
         let main = tools.filter(LilaToolDirectory.usesCard)
-        XCTAssertEqual(main.count, 25) // home-owned entries no longer duplicated here
+        XCTAssertEqual(main.count, 29) // home-owned entries no longer duplicated here
         XCTAssertEqual(Set(tools.map(\.id)).subtracting(main.map(\.id)), LilaToolDirectory.shortLinks)
         XCTAssertEqual(Set(LilaToolDirectory.defaults.filter { $0.category == .profile }.map(\.id)),
                        Set(LilaFeatureRegistry.features(in: .profile).map(\.id)))
