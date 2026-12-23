@@ -47,7 +47,7 @@ final class DevicePlistWriterTests: XCTestCase {
         // A missing file is refused before anything is created.
         let missing = directory.appendingPathComponent("missing.plist")
         XCTAssertThrowsError(try DevicePlistWriter.write(Data("x".utf8), to: missing)) { error in
-            XCTAssertEqual(error as? DevicePlistWriter.WriteError, .openFailed(ENOENT), "Write to a missing file was not refused with openFailed(ENOENT)")
+            XCTAssertEqual(error as? DevicePlistWriter.WriteError, .precheckFailed(ENOENT), "Write to a missing file was not refused with precheckFailed(ENOENT)")
         }
         expect(!fm.fileExists(atPath: missing.path),
                    "Refused write to a missing file creates nothing")

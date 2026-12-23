@@ -2935,5 +2935,9 @@
   "Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again.": "父授權未生效：這份簽名的描述文件缺 Siri 聲明或 VoiceShortcuts 例外。請在註冊 App ID 時勾選 Siri 與 App Groups 後重新簽名。",
   "Protected App Groups in the final signature: %@": "最終簽名中的受保護 App Group：%@",
   "Registration requirement: the App ID used for signing must have Siri and App Groups enabled, or parent authorization cannot take effect.": "註冊要求：簽名用的 App ID 必須開啟 Siri 與 App Groups，否則父授權無法生效。",
-  "Device reading timed out before access could be confirmed. Try reading again.": "設備讀取超時，未能在時限內確認存取權限。請重新讀取。"
+  "Device reading timed out before access could be confirmed. Try reading again.": "設備讀取超時，未能在時限內確認存取權限。請重新讀取。",
+  "Access was granted but the MobileGestalt cache is not writable, so the write was stopped before it started.": "已取得存取授權，但 MobileGestalt 快取不可寫入，寫入已在開始前停止。",
+  "Could not inspect the device file before writing (pre-check failed, errno=%d).": "寫入前無法檢查裝置檔案（預檢失敗，errno=%d）。",
+  "Could not open the device file for writing (open failed, errno=%d).": "無法開啟裝置檔案進行寫入（開啟失敗，errno=%d）。",
+  "Could not verify the opened device file (descriptor check failed, errno=%d).": "無法驗證已開啟的裝置檔案（描述元檢查失敗，errno=%d）。"
 }

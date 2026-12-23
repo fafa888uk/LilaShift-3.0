@@ -2935,5 +2935,9 @@
   "Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again.": "Ủy quyền gốc chưa có hiệu lực: hồ sơ ký thiếu quyền Siri hoặc ngoại lệ VoiceShortcuts. Khi đăng ký App ID, hãy bật Siri và App Groups rồi ký lại.",
   "Protected App Groups in the final signature: %@": "App Groups được bảo vệ trong chữ ký cuối: %@",
   "Registration requirement: the App ID used for signing must have Siri and App Groups enabled, or parent authorization cannot take effect.": "Yêu cầu đăng ký: App ID dùng để ký phải bật Siri và App Groups, nếu không ủy quyền gốc sẽ không có hiệu lực.",
-  "Device reading timed out before access could be confirmed. Try reading again.": "Việc đọc thiết bị đã hết thời gian chờ trước khi quyền truy cập được xác nhận. Hãy thử đọc lại."
+  "Device reading timed out before access could be confirmed. Try reading again.": "Việc đọc thiết bị đã hết thời gian chờ trước khi quyền truy cập được xác nhận. Hãy thử đọc lại.",
+  "Access was granted but the MobileGestalt cache is not writable, so the write was stopped before it started.": "Quyền truy cập đã được cấp nhưng bộ nhớ đệm MobileGestalt không ghi được, vì vậy việc ghi đã dừng trước khi bắt đầu.",
+  "Could not inspect the device file before writing (pre-check failed, errno=%d).": "Không thể kiểm tra tệp thiết bị trước khi ghi (kiểm tra trước thất bại, errno=%d).",
+  "Could not open the device file for writing (open failed, errno=%d).": "Không thể mở tệp thiết bị để ghi (mở thất bại, errno=%d).",
+  "Could not verify the opened device file (descriptor check failed, errno=%d).": "Không thể xác minh tệp thiết bị đã mở (kiểm tra bộ mô tả thất bại, errno=%d)."
 }

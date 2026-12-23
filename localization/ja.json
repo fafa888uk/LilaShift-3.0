@@ -2935,5 +2935,9 @@
   "Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again.": "親認証が有効になっていません：署名プロファイルに Siri 権限または VoiceShortcuts 例外がありません。App ID の登録時に Siri と App Groups を有効にして、再度署名してください。",
   "Protected App Groups in the final signature: %@": "最終署名に含まれる保護された App Group：%@",
   "Registration requirement: the App ID used for signing must have Siri and App Groups enabled, or parent authorization cannot take effect.": "登録要件：署名に使う App ID では Siri と App Groups を有効にする必要があります。有効でない場合、親認証は適用されません。",
-  "Device reading timed out before access could be confirmed. Try reading again.": "アクセスを確認する前に、デバイスの読み取りがタイムアウトしました。再度読み取ってください。"
+  "Device reading timed out before access could be confirmed. Try reading again.": "アクセスを確認する前に、デバイスの読み取りがタイムアウトしました。再度読み取ってください。",
+  "Access was granted but the MobileGestalt cache is not writable, so the write was stopped before it started.": "アクセスは許可されましたが、MobileGestalt キャッシュに書き込めないため、書き込みは開始前に停止されました。",
+  "Could not inspect the device file before writing (pre-check failed, errno=%d).": "書き込み前にデバイスファイルを検査できませんでした（事前チェック失敗、errno=%d）。",
+  "Could not open the device file for writing (open failed, errno=%d).": "書き込み用にデバイスファイルを開けませんでした（オープン失敗、errno=%d）。",
+  "Could not verify the opened device file (descriptor check failed, errno=%d).": "開いたデバイスファイルを検証できませんでした（ディスクリプタチェック失敗、errno=%d）。"
 }

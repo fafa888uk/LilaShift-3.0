@@ -2935,5 +2935,9 @@
   "Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again.": "Родительская авторизация не вступила в силу: в профиле подписи нет разрешения Siri или исключения VoiceShortcuts. При регистрации App ID включите Siri и App Groups и подпишите заново.",
   "Protected App Groups in the final signature: %@": "Защищённые App Groups в итоговой подписи: %@",
   "Registration requirement: the App ID used for signing must have Siri and App Groups enabled, or parent authorization cannot take effect.": "Требование к регистрации: для App ID, используемого при подписи, должны быть включены Siri и App Groups, иначе родительская авторизация не сработает.",
-  "Device reading timed out before access could be confirmed. Try reading again.": "Чтение устройства превысило время ожидания, и доступ не был подтверждён. Попробуйте прочитать снова."
+  "Device reading timed out before access could be confirmed. Try reading again.": "Чтение устройства превысило время ожидания, и доступ не был подтверждён. Попробуйте прочитать снова.",
+  "Access was granted but the MobileGestalt cache is not writable, so the write was stopped before it started.": "Доступ был предоставлен, но кэш MobileGestalt недоступен для записи, поэтому запись была остановлена до начала.",
+  "Could not inspect the device file before writing (pre-check failed, errno=%d).": "Не удалось проверить файл устройства перед записью (предварительная проверка не удалась, errno=%d).",
+  "Could not open the device file for writing (open failed, errno=%d).": "Не удалось открыть файл устройства для записи (открытие не удалось, errno=%d).",
+  "Could not verify the opened device file (descriptor check failed, errno=%d).": "Не удалось проверить открытый файл устройства (проверка дескриптора не удалась, errno=%d)."
 }

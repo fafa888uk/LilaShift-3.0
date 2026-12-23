@@ -2935,5 +2935,9 @@
   "Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again.": "La autorización principal no está en vigor: el perfil de firma carece del permiso de Siri o de la excepción de VoiceShortcuts. Registra el App ID con Siri y App Groups activados y vuelve a firmar.",
   "Protected App Groups in the final signature: %@": "App Groups protegidos en la firma final: %@",
   "Registration requirement: the App ID used for signing must have Siri and App Groups enabled, or parent authorization cannot take effect.": "Requisito de registro: el App ID usado para firmar debe tener Siri y App Groups activados; de lo contrario, la autorización principal no puede aplicarse.",
-  "Device reading timed out before access could be confirmed. Try reading again.": "La lectura del dispositivo agotó el tiempo antes de que se confirmara el acceso. Intenta leer de nuevo."
+  "Device reading timed out before access could be confirmed. Try reading again.": "La lectura del dispositivo agotó el tiempo antes de que se confirmara el acceso. Intenta leer de nuevo.",
+  "Access was granted but the MobileGestalt cache is not writable, so the write was stopped before it started.": "Se concedió el acceso, pero la caché de MobileGestalt no se puede escribir, así que la escritura se detuvo antes de comenzar.",
+  "Could not inspect the device file before writing (pre-check failed, errno=%d).": "No se pudo inspeccionar el archivo del dispositivo antes de escribir (la comprobación previa falló, errno=%d).",
+  "Could not open the device file for writing (open failed, errno=%d).": "No se pudo abrir el archivo del dispositivo para escribir (la apertura falló, errno=%d).",
+  "Could not verify the opened device file (descriptor check failed, errno=%d).": "No se pudo verificar el archivo del dispositivo abierto (la comprobación del descriptor falló, errno=%d)."
 }

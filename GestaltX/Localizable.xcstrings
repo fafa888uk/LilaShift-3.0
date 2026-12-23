@@ -187968,6 +187968,262 @@
           }
         }
       }
+    },
+    "Access was granted but the MobileGestalt cache is not writable, so the write was stopped before it started.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access was granted but the MobileGestalt cache is not writable, so the write was stopped before it started."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取得访问授权，但 MobileGestalt 缓存不可写，写入已在开始前停止。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se concedió el acceso, pero la caché de MobileGestalt no se puede escribir, así que la escritura se detuvo antes de comenzar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دسترسی اعطا شد اما حافظهٔ نهان MobileGestalt قابل نوشتن نیست، بنابراین نوشتن پیش از شروع متوقف شد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセスは許可されましたが、MobileGestalt キャッシュに書き込めないため、書き込みは開始前に停止されました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "접근이 허용되었지만 MobileGestalt 캐시에 쓸 수 없어 쓰기가 시작되기 전에 중단되었습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доступ был предоставлен, но кэш MobileGestalt недоступен для записи, поэтому запись была остановлена до начала."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quyền truy cập đã được cấp nhưng bộ nhớ đệm MobileGestalt không ghi được, vì vậy việc ghi đã dừng trước khi bắt đầu."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取得存取授權，但 MobileGestalt 快取不可寫入，寫入已在開始前停止。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取得存取授權，但 MobileGestalt 快取不可寫入，寫入已在開始前停止。"
+          }
+        }
+      }
+    },
+    "Could not inspect the device file before writing (pre-check failed, errno=%d).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not inspect the device file before writing (pre-check failed, errno=%d)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写入前无法检查设备文件（预检失败，errno=%d）。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo inspeccionar el archivo del dispositivo antes de escribir (la comprobación previa falló, errno=%d)."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیش از نوشتن، فایل دستگاه قابل بررسی نبود (بررسی اولیه ناموفق بود، errno=%d)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き込み前にデバイスファイルを検査できませんでした（事前チェック失敗、errno=%d）。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "쓰기 전에 기기 파일을 검사할 수 없습니다(사전 검사 실패, errno=%d)."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось проверить файл устройства перед записью (предварительная проверка не удалась, errno=%d)."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể kiểm tra tệp thiết bị trước khi ghi (kiểm tra trước thất bại, errno=%d)."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "寫入前無法檢查裝置檔案（預檢失敗，errno=%d）。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "寫入前無法檢查裝置檔案（預檢失敗，errno=%d）。"
+          }
+        }
+      }
+    },
+    "Could not open the device file for writing (open failed, errno=%d).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not open the device file for writing (open failed, errno=%d)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法打开设备文件进行写入（打开失败，errno=%d）。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo abrir el archivo del dispositivo para escribir (la apertura falló, errno=%d)."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فایل دستگاه برای نوشتن باز نشد (باز کردن ناموفق بود، errno=%d)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き込み用にデバイスファイルを開けませんでした（オープン失敗、errno=%d）。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "쓰기 위해 기기 파일을 열 수 없습니다(열기 실패, errno=%d)."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось открыть файл устройства для записи (открытие не удалось, errno=%d)."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể mở tệp thiết bị để ghi (mở thất bại, errno=%d)."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法開啟裝置檔案進行寫入（開啟失敗，errno=%d）。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法開啟裝置檔案進行寫入（開啟失敗，errno=%d）。"
+          }
+        }
+      }
+    },
+    "Could not verify the opened device file (descriptor check failed, errno=%d).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not verify the opened device file (descriptor check failed, errno=%d)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法验证已打开的设备文件（描述符检查失败，errno=%d）。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo verificar el archivo del dispositivo abierto (la comprobación del descriptor falló, errno=%d)."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فایل بازشدهٔ دستگاه قابل تأیید نبود (بررسی توصیف‌گر ناموفق بود، errno=%d)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開いたデバイスファイルを検証できませんでした（ディスクリプタチェック失敗、errno=%d）。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "열린 기기 파일을 확인할 수 없습니다(디스크립터 검사 실패, errno=%d)."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось проверить открытый файл устройства (проверка дескриптора не удалась, errno=%d)."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể xác minh tệp thiết bị đã mở (kiểm tra bộ mô tả thất bại, errno=%d)."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法驗證已開啟的裝置檔案（描述元檢查失敗，errno=%d）。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法驗證已開啟的裝置檔案（描述元檢查失敗，errno=%d）。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
