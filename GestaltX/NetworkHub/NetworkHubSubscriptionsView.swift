@@ -125,15 +125,17 @@ struct NetworkHubSubscriptionsView: View {
         Button { edit = subscription } label: { row(subscription) }
             .foregroundStyle(.primary)
             .swipeActions(allowsFullSwipe: false) {
-                Button(role: .destructive) { remove = subscription.id } label: {
-                    Label(hubText("删除", "Delete"), systemImage: "trash")
+                if !subscription.isPresetFreeSubscription {
+                    Button(role: .destructive) { remove = subscription.id } label: {
+                        Label(hubText("删除", "Delete"), systemImage: "trash")
+                    }
                 }
                 if subscription.enabled && subscription.source != nil {
                     Button { model.updateSubscription(subscription.id) } label: {
                         Label(hubText("更新", "Refresh"), systemImage: "arrow.clockwise")
                     }.tint(LilaColors.brand)
                 }
-                if let source = subscription.source {
+                if let source = subscription.source, !subscription.isPresetFreeSubscription {
                     Button {
                         UIPasteboard.general.string = source.absoluteString
                         model.notice = hubText("已复制订阅链接（https 原始地址）", "Subscription link copied (original https address)")
@@ -155,7 +157,8 @@ struct NetworkHubSubscriptionsView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(subscription.name).font(.headline).privacySensitive()
             let origin = subscription.source == nil ? LilaCopy.localized("本地", "Local") : "HTTPS"
-            Text(origin + " · \(subscription.nodes.count) " + hubText("个节点", "nodes", localizationKey: "Network Node Count Unit")
+            Text(origin + (subscription.isPresetFreeSubscription ? " · " + hubText("内置", "Built-in") : "")
+                 + " · \(subscription.nodes.count) " + hubText("个节点", "nodes", localizationKey: "Network Node Count Unit")
                  + (subscription.enabled ? "" : " · " + hubText("已停用", "Disabled")))
                 .foregroundStyle(LilaColors.muted)
             if subscription.source != nil {
