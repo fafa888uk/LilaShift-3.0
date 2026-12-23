@@ -36,8 +36,8 @@ enum NativeDesign {
     /// Tint as light only: glows, area fills, the primary button.
     static let glow = adaptive(light: 0xF2C97A, dark: 0xF3CB84)
     static let mist = adaptive(light: 0xDCE5EB, dark: 0x141A20)
-    static let glass = adaptive(light: 0xFFFFFF, dark: 0x2C2C30, alpha: 0.94)
-    static let glassClear = adaptive(light: 0xFFFFFF, dark: 0x2C2C30, alpha: 0.90)
+    static let glass = adaptive(light: 0xFFFFFF, dark: 0x2C2C30, alpha: 0.72)
+    static let glassClear = adaptive(light: 0xFFFFFF, dark: 0x2C2C30, alpha: 0.50)
     /// Opaque stand-in for glass where translucency is unavailable
     /// (Reduce Transparency): glass over canvas, pre-composited.
     static let glassOpaque = adaptive(light: 0xFBFBFA, dark: 0x232326)
@@ -107,87 +107,33 @@ enum NativeDesign {
 /// the canvas itself never moves, so no edge can show.
 /// Never flat, never a photo.
 struct NativeBackdrop: View {
-    @Environment(\.lilaLightweightEffects) private var lightweight
-    // 58000005: every 58000003 layer stays, but the stack is
-    // fully static (no parallax drift, no animation) and
-    // rasterized once via drawingGroup below, so scrolling
-    // composites a single texture instead of re-shading six
-    // full-screen gradients per frame.
-    private var drift: CGFloat { 0 }
-
+    // Restored to the device-accepted 58000050 backdrop in
+    // 60000009 (audit M2): canvas + one mist wash + one warm
+    // glow. The 65-line run had grown the stack to six layers
+    // (three-stop mist, diagonal sheen, cool pool, warm wash,
+    // three-stop glow, vignette), which changed the page's
+    // light distribution away from the accepted appearance.
     var body: some View {
         GeometryReader { proxy in
             ZStack {
                 NativeDesign.canvas
-                // Cool mist, three stops so the fade has no
-                // visible terminator where it meets the canvas.
-                LinearGradient(stops: [
-                    .init(color: NativeDesign.mist.opacity(0.95), location: 0),
-                    .init(color: NativeDesign.mist.opacity(0.45), location: 0.55),
-                    .init(color: NativeDesign.mist.opacity(0), location: 1),
-                ], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 380)
+                LinearGradient(colors: [NativeDesign.mist.opacity(0.9), NativeDesign.mist.opacity(0)],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(height: 330)
                     .frame(maxHeight: .infinity, alignment: .top)
-                    .offset(y: drift)
-                if !lightweight {
-                    // Diagonal daylight from the upper-left,
-                    // counterweight to the warm pool on the right.
-                    LinearGradient(stops: [
-                        .init(color: NativeDesign.sheen, location: 0),
-                        .init(color: NativeDesign.sheen.opacity(0), location: 0.55),
-                    ], startPoint: .topLeading, endPoint: .bottomTrailing)
-                        .offset(y: drift)
-                    // Faint cool pool low on the left: the far
-                    // layer, so it drifts at half the parallax.
-                    RadialGradient(stops: [
-                        .init(color: NativeDesign.mist.opacity(0.5), location: 0),
-                        .init(color: NativeDesign.mist.opacity(0), location: 1),
-                    ], center: .center, startRadius: 0, endRadius: 300)
-                        .frame(width: 600, height: 600)
-                        .position(x: proxy.size.width * 0.02,
-                                  y: proxy.size.height * 0.92 + drift * 0.5)
-                    // Warm wash rising from the bottom edge,
-                    // the glow's reflection rather than a fill.
-                    LinearGradient(stops: [
-                        .init(color: NativeDesign.glow.opacity(0), location: 0.62),
-                        .init(color: NativeDesign.glow.opacity(0.13), location: 1),
-                    ], startPoint: .top, endPoint: .bottom)
-                }
-                // The one warm glow, three-stop falloff with a
-                // bright core, clear of where titles sit.
-                RadialGradient(stops: [
-                    .init(color: NativeDesign.glow.opacity(0.42), location: 0),
-                    .init(color: NativeDesign.glow.opacity(0.18), location: 0.42),
-                    .init(color: NativeDesign.glow.opacity(0), location: 1),
-                ], center: .center, startRadius: 0, endRadius: 260)
-                    .frame(width: 520, height: 520)
-                    .position(x: proxy.size.width * 0.92, y: 85 + drift)
-                if !lightweight {
-                    // Vignette: corners settle a shade darker so
-                    // glass panels in the middle carry the light.
-                    RadialGradient(stops: [
-                        .init(color: NativeDesign.shade.opacity(0), location: 0.55),
-                        .init(color: NativeDesign.shade, location: 1),
-                    ], center: .center, startRadius: 0,
-                       endRadius: max(proxy.size.width, proxy.size.height) * 0.85)
-                }
+                RadialGradient(colors: [NativeDesign.glow.opacity(0.34), NativeDesign.glow.opacity(0)],
+                               center: .center, startRadius: 0, endRadius: 250)
+                    .frame(width: 500, height: 500)
+                    .position(x: proxy.size.width * 0.92, y: 85)
             }
-            .drawingGroup(opaque: true)
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
     }
 }
 
-/// Floating frosted-glass panel: translucent fill over blur,
-/// a top-light sheen inside the glass, a half-point top-lit
-/// rim with a finer inner edge, and a two-step shadow
-/// (tight contact + soft ambient). Depth comes from these
-/// static gradients and strokes, not from larger blur: the
-/// ambient shadow stays at the 12pt radius the 5.7.0 scroll
-/// feedback settled on, and opaque surfaces (Reduce
-/// Transparency / lightweight) keep only a whisper of
-/// contact shadow so panels still separate from the canvas.
+/// Floating frosted-glass panel: translucent fill over blur, a
+/// half-point top-lit rim, and the one soft wide shadow.
 private struct NativeGlassPanel: ViewModifier {
     let cornerRadius: CGFloat
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -197,55 +143,36 @@ private struct NativeGlassPanel: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         let opaque = LilaEffectsPolicy.opaqueSurfaces(reduceTransparency: reduceTransparency,
                                                       lightweight: lightweight)
-        let shadowInk = Color(red: 0x11 / 255, green: 0x11 / 255, blue: 0x13 / 255)
+        // Restored to the device-accepted 58000050 appearance in
+        // 60000009 (audit M1): real frosted material under the
+        // translucent glass tint, one rim gradient, one soft
+        // shadow. The 65-line run had replaced the material with
+        // a near-opaque (0.94/0.90) pre-composited gradient plus
+        // sheen/bevel overlays and a compositingGroup per card —
+        // the cards read as solid slabs, the accepted frosted
+        // look was gone, and every card paid an offscreen
+        // compositing pass. (The perf fear behind that change —
+        // per-card backdrop sampling — is what the accepted
+        // build already lived with; appearance wins per the
+        // user's standing baseline ruling.)
         return content
             .background {
                 if opaque {
                     shape.fill(NativeDesign.glassOpaque)
                 } else {
-                    // Glass lit from above: denser at the top
-                    // edge, clearer toward the bottom.
-                    // 58000005: pre-composited gradient instead
-                    // of ultraThinMaterial — the backdrop is
-                    // smooth gradients with no detail to blur,
-                    // so the frosted look is identical while
-                    // scrolling no longer samples a backdrop
-                    // blur for every card on screen.
-                    shape.fill(LinearGradient(
-                        colors: [NativeDesign.glass, NativeDesign.glassClear],
-                        startPoint: .top, endPoint: .bottom))
+                    shape.fill(.ultraThinMaterial)
+                        .overlay(shape.fill(NativeDesign.glass))
                 }
             }
-            // Sheen inside the top third, clipped to the panel:
-            // the highlight a real glass edge catches.
-            .overlay {
-                shape.fill(LinearGradient(stops: [
-                    .init(color: NativeDesign.sheen.opacity(opaque ? 0.45 : 0.8), location: 0),
-                    .init(color: NativeDesign.sheen.opacity(0), location: 0.38),
-                ], startPoint: .top, endPoint: .bottom))
-                    .allowsHitTesting(false)
-            }
-            // Outer rim, brightest where the light hits.
             .overlay(shape.stroke(
-                LinearGradient(colors: [NativeDesign.rim, NativeDesign.rim.opacity(0.25)],
+                LinearGradient(colors: [NativeDesign.rim, NativeDesign.rim.opacity(0.35)],
                                startPoint: .top, endPoint: .bottom),
                 lineWidth: 0.5).allowsHitTesting(false))
-            // Inner edge: a second, finer line just inside the
-            // rim, white at the top settling to shade at the
-            // bottom — the bevel that makes the panel read as
-            // a slab of glass rather than a tinted rectangle.
-            .overlay(shape.inset(by: 0.75).stroke(
-                LinearGradient(colors: [NativeDesign.rim.opacity(0.4),
-                                        NativeDesign.shade.opacity(0.55)],
-                               startPoint: .top, endPoint: .bottom),
-                lineWidth: 0.5).allowsHitTesting(false))
-            // One shadow, composited first so the panel's
-            // sheen/bevel/rim stack rasterizes as a single
-            // layer and the shadow is cast once. Radius 8:
-            // 30pt (5.7.0) and the two-step 58000003 shadow
-            // both dropped scroll frames on device.
-            .compositingGroup()
-            .shadow(color: shadowInk.opacity(opaque ? 0.03 : 0.06), radius: 8, y: 4)
+            // Small radius: a 30pt shadow on every card caused
+            // scroll frame drops on device (5.7.0 feedback).
+            .shadow(color: Color(red: 0x11 / 255, green: 0x11 / 255, blue: 0x13 / 255)
+                        .opacity(opaque ? 0 : 0.07),
+                    radius: 12, y: 5)
     }
 }
 

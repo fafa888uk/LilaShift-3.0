@@ -40,10 +40,10 @@ class Fixes2WiringTests(unittest.TestCase):
         store = read("GestaltX/Facet/AppGlass/AppGlassStore.swift")
         self.assertIn("case accessFailed(String)", store)
         self.assertIn("FacetAccessTier.failureText", store)
-        # Every remaining tokenInvalid throw is guarded by the
-        # random-bundle tier check.
-        self.assertGreaterEqual(
-            store.count("FacetAccessTier.current == .tokenRequired"), 2)
+        # 60000009 (F-10): the one-size tokenInvalid throw is gone
+        # entirely — every tier, the token tier included, is
+        # routed through FacetAccessTier's three-way failure text.
+        self.assertNotIn("throw AppGlassError.tokenInvalid", store)
         # The container listing keeps the real opendir failure.
         self.assertIn("listDirectoryDetailed", store)
 

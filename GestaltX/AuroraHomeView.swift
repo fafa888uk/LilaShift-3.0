@@ -163,8 +163,6 @@ enum AuroraHomeCore {
                     entryIDs: ["page.wechatLab", "page.funCallTone", "page.funRingtone"]),
             Section(id: "experimental",
                     title: LilaCopy.localized("实验功能", "Experimental"),
-                    note: LilaCopy.localized("实验性功能，效果因机型与系统版本而异",
-                                             "Experimental; results vary by model and iOS version"),
                     entryIDs: ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"]),
         ]
     }
@@ -316,6 +314,17 @@ struct AuroraHomeView: View {
                         .lilaEntrance(index: 1, key: "home.statusCard",
                                       enabled: entranceEnabled)
                         .lilaScrollFade()
+                    // Brand slogan back at the top of the first
+                    // screen (60000009, audit M3): in the accepted
+                    // 58000050 layout it was the first row under
+                    // the device card; the 65-line reorganisation
+                    // had pushed it below the smart-status section,
+                    // off the first screen entirely. The status
+                    // card above it stays — the user explicitly
+                    // ordered it pinned to the top on 2026-12-21/22,
+                    // after the baseline was accepted (audit M4,
+                    // adjudicated: keep).
+                    coreSlogan
                     if let common = AuroraHomeCore.sections.first {
                         coreCategory(common, entranceIndex: 2)
                     }
@@ -323,7 +332,6 @@ struct AuroraHomeView: View {
                     favoritesSection(layout.favorites)
                     smartStatusSection
                         .lilaEntrance(index: 7, key: "home.smartStatus", enabled: entranceEnabled)
-                    coreSlogan
                     recentSection(layout.recent)
                     ForEach(Array(layout.remaining.enumerated()), id: \.element.id) { index, section in
                         coreCategory(section, entranceIndex: index + 3)

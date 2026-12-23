@@ -25217,6 +25217,70 @@
         }
       }
     },
+    "Cannot open": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot open"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打不开"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede abrir"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "باز نمی‌شود"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開けません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "열 수 없음"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удаётся открыть"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không mở được"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打不開"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打不開"
+          }
+        }
+      }
+    },
     "Cannot open this container": {
       "localizations": {
         "en": {
@@ -74749,6 +74813,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "鎖死校驗失敗：清空後的檔案已無法解析。"
+          }
+        }
+      }
+    },
+    "Lock verification failed: the file contents did not read back as the empty payload.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock verification failed: the file contents did not read back as the empty payload."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁定校验失败：文件内容回读与空载荷不一致。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La verificación de bloqueo falló: el contenido del archivo no se leyó como la carga vacía."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تأیید قفل ناموفق بود: محتوای فایل به‌صورت بار خالی بازخوانی نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック検証に失敗しました：ファイル内容が空のペイロードとして読み戻されませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠금 검증 실패: 파일 내용이 빈 페이로드로 다시 읽히지 않았습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка блокировки не пройдена: содержимое файла не прочиталось как пустая полезная нагрузка."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xác minh khóa thất bại: nội dung tệp không đọc lại được dưới dạng tải trống."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖定校驗失敗：文件內容回讀與空載荷不一致。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖定校驗失敗：文件內容回讀與空載荷不一致。"
           }
         }
       }
@@ -137345,6 +137473,134 @@
         }
       }
     },
+    "Target is inside a system area; refused.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target is inside a system area; refused."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标位于系统区域，已拒绝。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El objetivo está dentro de una zona del sistema; rechazado."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هدف داخل یک ناحیه سیستمی است؛ رد شد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターゲットはシステム領域内のため拒否しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대상이 시스템 영역 안에 있어 거부되었습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цель находится в системной области; отказано."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mục tiêu nằm trong khu vực hệ thống; đã từ chối."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標位於系統區域，已拒絕。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標位於系統區域，已拒絕。"
+          }
+        }
+      }
+    },
+    "Target is not inside an app data or AppGroup container; refused.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target is not inside an app data or AppGroup container; refused."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标不在应用数据或 AppGroup 容器内，已拒绝。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El objetivo no está dentro de un contenedor de datos de app o AppGroup; rechazado."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هدف داخل کانتینر داده برنامه یا AppGroup نیست؛ رد شد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターゲットはアプリデータまたはAppGroupコンテナ内にないため拒否しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대상이 앱 데이터 또는 AppGroup 컨테이너 안에 있지 않아 거부되었습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цель не находится в контейнере данных приложения или AppGroup; отказано."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mục tiêu không nằm trong vùng chứa dữ liệu ứng dụng hoặc AppGroup; đã từ chối."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標不在應用數據或 AppGroup 容器內，已拒絕。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標不在應用數據或 AppGroup 容器內，已拒絕。"
+          }
+        }
+      }
+    },
     "Target is not owned by the mobile user; refused.": {
       "localizations": {
         "en": {
@@ -137533,6 +137789,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "目標路徑為空。"
+          }
+        }
+      }
+    },
+    "Target resolves outside the app container; refused.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target resolves outside the app container; refused."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标解析后超出应用容器范围，已拒绝。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El objetivo se resuelve fuera del contenedor de la app; rechazado."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هدف به بیرون از کانتینر برنامه resolve می‌شود؛ رد شد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターゲットがアプリコンテナ外に解決されるため拒否しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대상이 앱 컨테이너 밖으로 해석되어 거부되었습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цель разрешается за пределы контейнера приложения; отказано."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mục tiêu phân giải ra ngoài vùng chứa ứng dụng; đã từ chối."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標解析後超出應用容器範圍，已拒絕。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標解析後超出應用容器範圍，已拒絕。"
           }
         }
       }

@@ -262,7 +262,15 @@ final class DVTLocationViewModel: ObservableObject {
     /// a session is live: probing must not disturb it.
     func checkVPN() async {
         guard !vpnChecking, !sessionPhase.isLive else { return }
-        if tunnelApp == .shadowrocket { startEMPResponder() }
+        if tunnelApp == .shadowrocket {
+            startEMPResponder()
+        } else {
+            // The responder only serves the Shadowrocket /
+            // WireGuard-config routes; on any other tunnel app
+            // it must not keep the 51820 listener alive.
+            EMPServer.shared.stop()
+            empMessage = nil
+        }
         vpnChecking = true
         vpnState = .checking
         defer { vpnChecking = false }
@@ -1116,6 +1124,11 @@ final class DVTLocationViewModel: ObservableObject {
         confirmationTask?.cancel()
         confirmationTask = nil
         recoveringAfterDisconnect = false
+        // Session over: the EMP responder's listener and
+        // session state go down with it instead of lingering
+        // until the process is killed.
+        EMPServer.shared.stop()
+        empMessage = nil
         let clearError = await session?.stop()
         movementError = clearError.map { L($0.messageKey) }
         report(movementError ?? AL("route.cleared"))

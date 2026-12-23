@@ -74,11 +74,6 @@ struct SystemAdjustView: View {
 
     var body: some View {
         List {
-            Section {
-                Text(FeatureCatalogItem.PreferencePage.system.summary)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
             switchSection(title: saText("状态栏", "Status Bar"),
                           items: SystemAdjustCatalog.statusBar)
             switchSection(title: saText("动画与壁纸", "Animation & Wallpaper"),
@@ -112,10 +107,7 @@ struct SystemAdjustView: View {
                 Toggle(isOn: Binding(
                     get: { states[item.key] ?? false },
                     set: { toggle(item, on: $0) })) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(item.title)
-                        Text(item.detail).font(.caption).foregroundStyle(.secondary)
-                    }
+                    Text(item.title)
                 }
                 .disabled(busy)
             }

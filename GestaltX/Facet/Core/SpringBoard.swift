@@ -326,10 +326,19 @@ final class SpringBoardModel: ObservableObject {
         guard !loaded else { return }
         let store = PlistStore.shared
         let activeDomains = Array(Set(SBCatalog.availableTweaks.map(\.domain)))
-        let snapshot: [String: Bool] = await Task.detached {
+        // 60000009 (F-15): verified reads only. `dictionary(for:)`
+        // collapses grant failure / read failure / parse failure
+        // into an empty dictionary; building `state` AND
+        // `baseline` on it showed every tweak off and made that
+        // fiction the dirty-comparison baseline, so a later apply
+        // computed its change set against a state the device was
+        // never in. A failed domain now aborts the load entirely:
+        // nothing is marked loaded, and the next appearance
+        // retries against the real file.
+        let snapshot: [String: Bool]? = await Task.detached {
             var result: [String: Bool] = [:]
             for domain in activeDomains {
-                let dict = store.dictionary(for: domain)
+                guard let dict = try? store.verifiedDictionary(for: domain) else { return nil }
                 for tweak in SBCatalog.tweaks(for: domain) {
                     if let expectedBool = tweak.onValue as? Bool {
                         result[tweak.key] = (dict[tweak.key] as? Bool) == expectedBool
@@ -344,6 +353,10 @@ final class SpringBoardModel: ObservableObject {
             }
             return result
         }.value
+        guard let snapshot else {
+            FacetLog.shared.append("[springboard] load aborted: a preference domain could not be read; state left untouched")
+            return
+        }
         state = snapshot
         baseline = snapshot
         loaded = true

@@ -159,7 +159,12 @@ class RegionModeTierWiringTests(unittest.TestCase):
         self.assertIn("set: { model.setChinaUnlockRegionMode($0) }",
                       row)
         self.assertIn(".pickerStyle(.menu)", row)
-        self.assertIn('L("' + TIER_ONE_DETAIL_KEY + '")', row)
+        # 60000009: the tier-one detail caption was removed as
+        # explanatory small print (the standing UI rule); the key
+        # stays in the catalog (checked below) but is no longer
+        # rendered under the picker. The Full US risk warning —
+        # a user-mandated disclosure — stays.
+        self.assertNotIn('L("' + TIER_ONE_DETAIL_KEY + '")', row)
         # The risk warning renders only while Full US is selected,
         # in the app's red warning treatment.
         self.assertIn("if model.chinaUnlockRegionMode == .fullUS", row)

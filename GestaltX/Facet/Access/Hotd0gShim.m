@@ -963,8 +963,20 @@ static NSDictionary *GrantPath(NSString *path, BOOL forced) {
     // second grant re-asked the daemon and the consume failed
     // with "the sandbox extension could not be consumed" even
     // though access was already held.
-    if (!forced &&
-        (IsGranted(canonical) || HasGrantedAncestor(canonical))) {
+    //
+    // 60000009 (F-02): the exact-path cache stays, but the
+    // HasGrantedAncestor shortcut is GONE. A grant on an ancestor
+    // does NOT cascade into per-directory access on device — the
+    // WebClips EPERM that forced grantForced into existence, the
+    // AppGlassStore notes ("a grant on the Containers root does
+    // not cascade") and the 60000008 container failure all prove
+    // it. With the shortcut, every per-container grant after the
+    // first root grant was a no-op that reported success. The
+    // per-path fid grant below (with its root fallback and its
+    // already-accessible check) is the designed route for each
+    // new directory; the consume-once failure it can hit is
+    // absorbed by those fallbacks.
+    if (!forced && IsGranted(canonical)) {
         return @{ @"ok": @YES, @"stage": @"done",
                   @"detail": @"already granted", @"path": canonical };
     }

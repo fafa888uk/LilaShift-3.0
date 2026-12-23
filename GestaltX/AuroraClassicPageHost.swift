@@ -165,8 +165,8 @@ struct AuroraFeatureRouteView: View {
         case .notificationSoundCaptureGuide: NotificationAudioPage()
         case .facetStatusBar: FacetToolHost(title: L("Status Bar")) { StatusBarTool() }
         case .facetIconTheme: FacetToolHost(title: L("Custom App Icons")) { IconThemeTool() }
-        case .facetBadges: FacetToolHost(title: L("App Badges")) { BadgeTool() }
-        case .facetWalletCard: FacetToolHost(title: L("Wallet Card Face")) { WalletCardTool() }
+        case .facetBadges: FacetToolHost(title: L("App Badges"), probePath: "/private/var/mobile/Library/FrontBoard") { BadgeTool() }
+        case .facetWalletCard: FacetToolHost(title: L("Wallet Card Face"), probePath: "/private/var/mobile/Library/Passes") { WalletCardTool() }
         case .adLock: AdLockView(osBuild: SystemDeviceIdentitySource().osBuild)
         case .esimWizard: ESIMWizardView()
         case .customResolution: ResolutionView(osBuild: SystemDeviceIdentitySource().osBuild)

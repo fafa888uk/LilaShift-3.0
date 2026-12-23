@@ -31,7 +31,7 @@ enum PlistStoreError: LocalizedError {
 final class PlistStore {
     static let shared = PlistStore()
 
-    let accessMethod = "令牌通道 · Library/Preferences"
+    let accessMethod = FacetAccessTier.current.channelLabel + " · Library/Preferences"
     private let transaction = NSLock()
     private let recordKey = "Facet.prefs.written.v1"
     private let inPlaceBackupDir = "/private/var/mobile/Library/SpringBoard/.facet-prefs"
@@ -107,7 +107,14 @@ final class PlistStore {
         try Hotd0g.ensureDirectory(inPlaceBackupDir)
         let path = snapshotPath(domain)
         // A partial restore must not truncate another page's history.
-        try data.write(to: URL(fileURLWithPath: path), options: .atomic)
+        // 60000009 (F-14): through the Hotd0g channel, not a
+        // Foundation atomic write — the temp-file + rename dance
+        // is exactly what a sandbox extension does not cover
+        // (Hotd0g.swift's own header), so on token-only installs
+        // the snapshot write could fail on every save and block
+        // every PlistStore write at the backup stage. The
+        // read-back equality check below stays as the guard.
+        try Hotd0g.writeCreating(path, data)
         guard try Hotd0g.readOptional(path) == data else {
             throw CocoaError(.fileReadCorruptFile)
         }

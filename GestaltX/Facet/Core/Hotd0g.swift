@@ -286,6 +286,10 @@ enum Hotd0g {
         }
         if consumedCount > 0 {
             UserDefaults.standard.set(validTokens, forKey: tokenDefaultsKey)
+            // The core access layer caches its failure verdicts
+            // briefly; a fresh token changes the inputs, so those
+            // verdicts must not be replayed against it (D-08).
+            DeviceAccessProvider.invalidateCachedAccessVerdicts()
         }
         return (consumedCount, addedPaths, candidates.count, lastErrno)
     }
@@ -358,6 +362,7 @@ enum Hotd0g {
         tokenLock.unlock()
         // grantedRoots stays: extensions already consumed in this
         // process cannot be un-consumed, access is still held.
+        DeviceAccessProvider.invalidateCachedAccessVerdicts()
     }
 
     // MARK: - Connection
@@ -372,18 +377,23 @@ enum Hotd0g {
     /// every system path is reachable with a plain syscall and hotd0g's XPC
     /// grant dance is unnecessary. Probed once against a directory no sandboxed
     /// app can open and no hotd0g token ever covers, so token order can't fool it.
+    ///
+    /// The probe path is `/private/var/mobile` itself — NOT one of
+    /// its children. This used to probe `.../Media` on the theory
+    /// that "no hotd0g token ever covers" it, but the token helper
+    /// issues exactly three tokens and Media is one of them
+    /// (60000009, F-01): after the Media token was consumed, the
+    /// probe opened successfully and the process was misjudged
+    /// unsandboxed for its whole lifetime — `grant()` then returned
+    /// early for every path and the access tier was pinned to
+    /// `.unsandboxed`, silencing every token-tier failure message.
+    /// A consumed child extension never grants its parent, so the
+    /// parent directory is a token-proof probe.
     static let isUnsandboxed: Bool = {
-        let fd = open("/private/var/mobile/Media", O_RDONLY | O_DIRECTORY)
+        let fd = open("/private/var/mobile", O_RDONLY | O_DIRECTORY)
         if fd >= 0 { close(fd); return true }
         return false
     }()
-
-    private static func hasGrantedCoverage(for target: String) -> Bool {
-        tokenLock.lock()
-        let granted = grantedRoots
-        tokenLock.unlock()
-        return granted.contains { target == $0 || target.hasPrefix($0 + "/") }
-    }
 
     private static func recordGranted(_ target: String) {
         tokenLock.lock()
@@ -435,7 +445,17 @@ enum Hotd0g {
         if isUnsandboxed { return }
         let target = normalizePath(path)
         if hasTokenCoverage(for: target) { return }
-        if hasGrantedCoverage(for: target) { return }
+        // 60000009 (F-02): no ancestor-grant shortcut here either.
+        // `hasGrantedCoverage` used to return early whenever any
+        // ancestor had been granted through the shim, but a root
+        // grant does not cascade into per-directory access on
+        // device (see the shim's GrantPath note) — per-container
+        // grants in AppGlass, the QQ container + Preferences
+        // grants, CardStore's Passes→Cards step and BadgeStore's
+        // FrontBoard grant were all silently skipped once a root
+        // was granted. The shim keeps its own exact-path cache, so
+        // re-granting the SAME path stays cheap; a NEW subpath now
+        // really asks the shim for its own extension.
         // Pages reached straight from Home (Metal HUD, clock
         // freeze, system adjust) never opened the Facet module,
         // so saved blobswap tokens were never consumed in this
@@ -443,13 +463,15 @@ enum Hotd0g {
         // shim. Consume them here, once, before asking the shim.
         consumeSavedTokens()
         if hasTokenCoverage(for: target) { return }
-        // A blobswap token covers the Containers/Data/Application
-        // root itself; asking to grant its parent must not fall
-        // through to the shim, which cannot bookmark that parent.
-        tokenLock.lock()
-        let roots = consumedRoots
-        tokenLock.unlock()
-        if roots.contains(where: { $0.hasPrefix(target + "/") }) { return }
+        // 60000009 (F-03): the reverse shortcut is gone too. A
+        // consumed token for a CHILD path (e.g. the Application
+        // root) does not grant its parent (e.g. the Containers
+        // root); the old early return reported success for the
+        // parent and the caller then failed listing it, with
+        // guidance telling the user to mint a Containers-root
+        // token the helper cannot issue. The shim's fid route
+        // grants the Containers root directly, so falling through
+        // is the correct behaviour.
         do {
             try check(timedShimGrantResult(path))
             recordGranted(target)

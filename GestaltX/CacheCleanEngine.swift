@@ -359,6 +359,16 @@ enum CacheCleanEngine {
                     failures.append(String(format: L("Step %@ failed on %@: %@"),
                                            "rmdir", child.path, reason))
                 }
+            } else if (info.st_mode & S_IFMT) == S_IFLNK {
+                // Unlink the link itself (60000009, F-06 class):
+                // the chmod in the generic branch follows the
+                // link and would rewrite the mode of a file
+                // outside the container it points at.
+                if unlink(child.path) != 0 {
+                    let reason = String(cString: strerror(errno))
+                    failures.append(String(format: L("Step %@ failed on %@: %@"),
+                                           "unlink", child.path, reason))
+                }
             } else {
                 _ = chmod(child.path, 0o644)
                 if unlink(child.path) != 0 {

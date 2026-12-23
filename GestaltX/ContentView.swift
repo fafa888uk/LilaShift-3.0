@@ -26,11 +26,6 @@ private struct ChinaUnlockRegionModeRow: View {
             }
             .pickerStyle(.menu)
             .accessibilityIdentifier("china-unlock-region-mode")
-            if model.chinaUnlockRegionMode == .regionCodeOnly {
-                Text(L("Writes only the region code; China-model dual-SIM compatibility is preserved."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
             if model.chinaUnlockRegionMode == .fullUS {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill")
@@ -963,10 +958,6 @@ struct ToolGroupView: View {
 
                 if group == .networkEsim {
                     sectionCard(title: LilaCopy.localized("eSIM 写卡向导", "eSIM Setup Wizard")) {
-                        Text(LilaCopy.localized(
-                            "国行 iPhone 18 Pro Max（A3718）写 eSIM：先自检，再一步一步跟着做，每一步做完才走下一步。第一次写卡强烈建议从这里走。",
-                            "Writing eSIMs on a China-mainland iPhone 18 Pro Max (A3718): self-check first, then one step at a time. Strongly recommended for a first card write."))
-                            .font(.subheadline).foregroundStyle(.secondary)
                         NavigationLink {
                             ESIMWizardView()
                         } label: {

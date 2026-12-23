@@ -152,14 +152,22 @@ static NSArray *GXRawSignedGroups(void) {
 + (NSArray<NSString *> *)usableCandidateGroupsForSignedGroups:(NSArray<NSString *> *)signedGroups
                                                   bundleGroup:(NSString *)bundleGroup {
     NSMutableOrderedSet<NSString *> *candidates = [NSMutableOrderedSet orderedSet];
+    // GestaltX 1.2.4 (restored in 60000009, D-05): never offer
+    // LiveContainer's ACTIVE App Group as a lease candidate — it is
+    // the host's own certificate/data group. Upstream excludes it in
+    // the candidate build, the remaining-group pass and the usable
+    // filter; LilaShift had dropped all three exclusions.
+    NSString *lcActiveGroup = [self liveContainerActiveAppGroup];
     for (NSString *preferred in @[bundleGroup, @"group.com.fafa.lilashift.aurora"]) {
-        if (preferred.length && [signedGroups containsObject:preferred]) [candidates addObject:preferred];
+        if (preferred.length && [signedGroups containsObject:preferred] &&
+            (!lcActiveGroup || ![preferred isEqualToString:lcActiveGroup])) [candidates addObject:preferred];
     }
     // Remaining groups keep signature order (P2-1): the order the
     // signature lists them in is the only ordering evidence there
     // is, so they are no longer re-sorted alphabetically.
     for (id group in signedGroups) {
-        if ([group isKindOfClass:NSString.class] && [group hasPrefix:@"group."]) [candidates addObject:group];
+        if ([group isKindOfClass:NSString.class] && [group hasPrefix:@"group."] &&
+            (!lcActiveGroup || ![group isEqualToString:lcActiveGroup])) [candidates addObject:group];
     }
     return candidates.array;
 }
@@ -200,8 +208,13 @@ static NSArray *GXRawSignedGroups(void) {
     }
     NSString *bundleGroup = [@"group." stringByAppendingString:bundle.bundleIdentifier ?: @""];
     NSArray<NSString *> *candidates = [self usableCandidateGroupsForSignedGroups:groups bundleGroup:bundleGroup];
+    NSString *lcActiveGroup = [self liveContainerActiveAppGroup];
     NSMutableArray<NSString *> *usable = [NSMutableArray array];
     for (NSString *candidate in candidates) {
+        // D-05 (60000009): the usable filter excludes the LiveContainer
+        // active group as well, as upstream does — diagnostics must
+        // not list the host's active group as "usable".
+        if (lcActiveGroup && [candidate isEqualToString:lcActiveGroup]) continue;
         if ([[NSFileManager defaultManager] containerURLForSecurityApplicationGroupIdentifier:candidate]) [usable addObject:candidate];
     }
     GXLog(usable.count ? @"selected accessible signed App Groups" : @"no signed App Group has an accessible container");

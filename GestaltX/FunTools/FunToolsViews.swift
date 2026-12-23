@@ -12,12 +12,18 @@ private func ft(_ chinese: String, _ english: String) -> String {
 
 private struct FunPage<Content: View>: View {
     let title: String
-    let note: String
+    // Page-level explanatory small print was removed product-wide
+    // (user decision): pages open on their controls, not on a
+    // paragraph. The parameter stays so a page can still surface
+    // one short functional line when it truly needs it.
+    var note: String? = nil
     @ViewBuilder var content: () -> Content
     var body: some View {
         List {
-            Section {
-                Text(note).font(.subheadline).foregroundStyle(.secondary)
+            if let note, !note.isEmpty {
+                Section {
+                    Text(note).font(.subheadline).foregroundStyle(.secondary)
+                }
             }
             content()
         }
@@ -77,9 +83,7 @@ struct FunRingtoneView: View {
     @State private var exportURL: URL?
 
     var body: some View {
-        FunPage(title: ft("系统铃声导入", "System Ringtone Import"),
-                note: ft("导入 30 秒内音频，转为 .m4r 写入系统铃声目录并回读校验。需要 令牌通道。注意：文件会真实写入，但「设置」是否列出取决于系统媒体库，本工具不改媒体库数据库、不保证出现；也可导出 .m4r 用其他方式导入。",
-                         "Imports audio under 30s, converts to .m4r, writes it to the system ringtone folder and verifies by read-back. Needs the token channel. Note: the file really lands, but whether Settings lists it depends on the media library, which this tool does not rewrite — appearance is not guaranteed. You can also export the .m4r.")) {
+        FunPage(title: ft("系统铃声导入", "System Ringtone Import")) {
             Section {
                 TextField(ft("铃声名称", "Ringtone name"), text: $name)
                 Button {
@@ -152,7 +156,7 @@ struct FunRingtoneView: View {
             }) { pair in
                 exportURL = pair.1
                 runner.status = ft("已写入并校验：\(pair.0.name)（\(FunToolsPaths.bytes(pair.0.size))）。重启后到设置 > 声音与触感查看；若未出现，说明系统媒体库未收录，可用下方导出文件另行导入。",
-                                   "Written and verified: \(pair.0.name) (\(FunToolsPaths.bytes(pair.0.size))). Reboot, then check Settings > Sounds. If absent, the media library did not register it; use the exported file instead.")
+                                   "Written and verified: \(pair.0.name) (\(FunToolsPaths.bytes(pair.0.size))). Reboot, then check Settings > Sounds — appearance there is not guaranteed: if absent, the media library did not register it; use the exported file instead.")
                 refresh()
             }
         }
@@ -193,9 +197,7 @@ struct FunContainersView: View {
     }
 
     var body: some View {
-        FunPage(title: ft("应用容器管理", "App Container Manager"),
-                note: ft("列出能核实身份的应用数据容器（元数据 plist 标识），查看顶层目录与缓存占用。清理只动 Library/Caches 与 tmp，删除前二次确认。能否列出其他应用取决于签名分档：通配/绑定包名/免费签走自授权通道，随机包名证书需要令牌；列不全时页面会写明卡在哪一步。",
-                         "Lists app data containers whose identity is verified from metadata, with top-level folders and cache size. Cleaning only touches Library/Caches and tmp, with confirmation. Whether other apps can be listed depends on the signing tier — wildcard / bound-bundle / free-dev use the self-grant channel, random-bundle certificates need a token — and the page names the exact step when listing falls short.")) {
+        FunPage(title: ft("应用容器管理", "App Container Manager")) {
             Section {
                 TextField(ft("搜索 Bundle ID", "Search Bundle ID"), text: $search)
                     .autocorrectionDisabled().textInputAutocapitalization(.never)
@@ -252,9 +254,7 @@ private struct FunContainerDetailView: View {
     @State private var largest: [FunFileEntry] = []
 
     var body: some View {
-        FunPage(title: container.bundleID,
-                note: ft("容器：\(container.path)。清理仅限 Library/Caches 与 tmp 内的非保护文件。",
-                         "Container: \(container.path). Cleaning is limited to unprotected files in Library/Caches and tmp.")) {
+        FunPage(title: container.bundleID) {
             Section(ft("顶层目录", "Top-level folders")) {
                 ForEach(topLevel, id: \.self) { name in
                     Label(name, systemImage: "folder")
@@ -348,9 +348,7 @@ struct FunCacheCleanView: View {
     @State private var pendingApp: FunContainer?
 
     var body: some View {
-        FunPage(title: ft("真清缓存", "True Cache Cleaner"),
-                note: ft("真实删除并核实文件已消失，报告实际释放量。本应用缓存走 CacheAnalysis 保护规则；其他应用只清 Library/Caches 与 tmp，聊天/登录类文件受保护不删。其他应用能否列出取决于签名分档（随机包名证书才需要令牌），扫不到时本页会写明卡在哪一步。",
-                         "Really deletes and verifies files are gone, reporting actual freed space. This app's cache uses CacheAnalysis protection; other apps only Library/Caches and tmp, with chat/login-like files protected. Whether other apps can be listed depends on the signing tier (only random-bundle certificates need a token), and this page names the exact step when a scan falls short.")) {
+        FunPage(title: ft("真清缓存", "True Cache Cleaner")) {
             // Ranked storage analysis, tiered per-app cleaning
             // and crash-log cleaning (CacheCleanEngine, WQ Files
             // design reference). The sections below keep the
@@ -476,7 +474,6 @@ struct FunCacheCleanView: View {
 
 private struct FunSwitchListView: View {
     let title: String
-    let note: String
     let items: [FunSwitch]
     let domain: PlistDomain
     @StateObject private var runner = FunRunner()
@@ -484,7 +481,7 @@ private struct FunSwitchListView: View {
     @State private var confirmsRestore = false
 
     var body: some View {
-        FunPage(title: title, note: note) {
+        FunPage(title: title) {
             Section {
                 ForEach(items) { item in
                     Toggle(isOn: Binding(
@@ -552,7 +549,6 @@ struct FunCameraProView: View {
     var body: some View {
         FunSwitchListView(
             title: ft("相机调整", "Camera Adjust"),
-            note: FeatureCatalogItem.PreferencePage.camera.summary,
             items: FunSwitches.camera, domain: .camera)
     }
 }
@@ -561,7 +557,6 @@ struct FunMetalHUDView: View {
     var body: some View {
         FunSwitchListView(
             title: ft("Metal 性能 HUD", "Metal Performance HUD"),
-            note: FeatureCatalogItem.PreferencePage.hud.summary,
             items: [FunSwitches.metal], domain: .globalPreferences)
     }
 }
@@ -570,7 +565,6 @@ struct FunClockFreezeView: View {
     var body: some View {
         FunSwitchListView(
             title: ft("时钟秒针冻结", "Freeze Clock Second Hand"),
-            note: FeatureCatalogItem.PreferencePage.clock.summary,
             items: [FunSwitches.clockFreeze], domain: .globalPreferences)
     }
 }
@@ -586,9 +580,7 @@ struct FunMigrationView: View {
     @State private var pendingRestore: URL?
 
     var body: some View {
-        FunPage(title: ft("应用数据迁移", "App Data Migration"),
-                note: ft("导出所选应用的 Documents、Library/Preferences 与 Application Support 为带 SHA-256 清单的迁移包；恢复时先备份将被覆盖的文件、逐个校验写入、失败自动回滚。不迁移缓存与钥匙串。需要 令牌通道，恢复前请完全退出目标应用。",
-                         "Exports the selected app's Documents, Library/Preferences and Application Support into a SHA-256-manifest archive. Restore backs up overwritten files first, verifies each write, and rolls back on failure. Cache and keychain are not migrated. Needs the token channel; fully quit the target app first.")) {
+        FunPage(title: ft("应用数据迁移", "App Data Migration")) {
             Section(ft("选择应用", "Select app")) {
                 Button { load() } label: {
                     Label(ft("扫描应用容器", "Scan app containers"), systemImage: "shippingbox")
@@ -695,9 +687,7 @@ struct FunDuplicatesView: View {
     @State private var confirmsDelete = false
 
     var body: some View {
-        FunPage(title: ft("重复文件查找", "Duplicate File Finder"),
-                note: ft("在你选择的文件夹（或紫序文档）内按大小分组、再用 SHA-256 确认完全相同。删除时每组至少保留一份，删除前二次确认。",
-                         "Groups by size then confirms identity with SHA-256, in a folder you pick or LilaShift's Documents. At least one copy per group is always kept; deletion asks first.")) {
+        FunPage(title: ft("重复文件查找", "Duplicate File Finder")) {
             Section {
                 Button { pickingFolder = true } label: {
                     Label(ft("选择文件夹扫描", "Pick a folder to scan"), systemImage: "folder")
@@ -805,9 +795,7 @@ struct FunWiFiShareView: View {
     @State private var status: String?
 
     var body: some View {
-        FunPage(title: ft("Wi-Fi 文件分享", "Wi-Fi File Sharing"),
-                note: ft("同一局域网内用浏览器打开下方地址（带一次性 PIN）即可下载/上传文件。只共享紫序文档/WiFiShare 文件夹，离开本页自动停止。请勿在公共 Wi-Fi 使用。",
-                         "Open the address below (with one-time PIN) in a browser on the same LAN to download/upload. Only Documents/WiFiShare is shared; leaving this page stops the server. Avoid public Wi-Fi.")) {
+        FunPage(title: ft("Wi-Fi 文件分享", "Wi-Fi File Sharing")) {
             Section {
                 if server.isRunning {
                     if let address = server.address {
@@ -921,9 +909,7 @@ struct FunCallToneView: View {
     @State private var confirmsCustom = false
 
     var body: some View {
-        FunPage(title: ft("通话录音提示音", "Call Recording Tone"),
-                note: ft("把通话录音开始/结束提示音替换为等长静音，原始文件先备份、可一键还原。需要 令牌通道。锁定默认关；卸载紫序前请先还原并解锁。关闭提示音后对方可能不知道正在录音，请遵守当地法律并取得同意。",
-                         "Replaces the call-recording start/stop tones with same-duration silence. Originals are backed up first and restorable. Needs the token channel. Lock is off by default; restore and unlock before uninstalling. The other party may not know recording started — follow local law and get consent.")) {
+        FunPage(title: ft("通话录音提示音", "Call Recording Tone")) {
             Section(ft("状态", "Status")) {
                 if let status {
                     LabeledContent(ft("提示音文件", "Tone files"),

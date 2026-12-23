@@ -132,7 +132,10 @@ class HomeToolsWiringTests(unittest.TestCase):
                   "清理与工具", "系统与适配", "自动化与 Siri", "应用与声音", "实验功能")
         positions = [sections.index(title) for title in titles]
         self.assertEqual(positions, sorted(positions))
-        self.assertIn("实验性功能，效果因机型与系统版本而异", sections)
+        # 60000009: the experimental section's explanatory note
+        # was removed (standing rule: no explanatory small print
+        # on Home); the section title itself carries the label.
+        self.assertNotIn("实验性功能，效果因机型与系统版本而异", sections)
         # Common section leads with the first-screen 常用 8:
         # 国行 AI / eSIM / 签名续签 / 备份恢复 / 网络环境 / 美化 /
         # 全局高刷 / 应用玻璃 (58000049).

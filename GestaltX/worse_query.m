@@ -193,8 +193,14 @@ int64_t worse_query(NSString *target, NSString *group, bool alt_flags, bool crea
     return handle;
 }
 
+extern const int64_t GXSandboxTokenLeaseHandle;
+
 // You should probably call this when you're done
 void worse_query_release(int64_t handle) {
+    // GestaltX 1.2.4 (restored in 60000009, D-02): the imported-token
+    // sentinel lease owns no extension handle; releasing it would hand
+    // INT64_MAX to sandbox_extension_release.
+    if (handle == GXSandboxTokenLeaseHandle) return;
     if (handle < 0) { wq_log(@"Release skipped: invalid handle=%lld", (long long)handle); return; }
     sandbox_extension_release_fn release_extension = (sandbox_extension_release_fn)dlsym(RTLD_DEFAULT, "sandbox_extension_release");
     if (release_extension) {

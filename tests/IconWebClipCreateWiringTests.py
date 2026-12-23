@@ -43,7 +43,14 @@ class IconWebClipCreateWiringTests(unittest.TestCase):
         end = src.index("private func removeWebClipDirectory", start)
         body = src[start:end]
         self.assertIn("Hotd0g.grantForced(parent)", body)
-        self.assertIn("errno == EPERM", body)
+        # 60000009 (F-05): the write itself is the hardened,
+        # read-back-verified Hotd0g write, attempted once, then
+        # retried after the forced parent grant. The old
+        # hand-rolled O_TRUNC stream (with its errno==EPERM
+        # check) must not come back.
+        self.assertGreaterEqual(
+            body.count("Hotd0g.writeVerified(path, data, creating: true)"), 2)
+        self.assertNotIn("O_CREAT | O_WRONLY | O_TRUNC", body)
 
 
 if __name__ == "__main__":

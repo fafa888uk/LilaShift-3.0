@@ -48,7 +48,52 @@ final class FacetModuleModel: ObservableObject {
 
     private var probeTask: Task<Void, Never>?
 
+    /// The module-level probe target (status-bar / icon tools).
+    static let defaultProbePath = "/private/var/mobile/Library/SpringBoard"
+
+    /// Per-tool probe results, keyed by the tool's own target
+    /// path (60000009, F-08). The single SpringBoard probe used
+    /// to open the gate for ALL tools: the wallet (Passes) and
+    /// badges (FrontBoard) could then be "available" at the gate
+    /// and fail inside the tool, with the failure point
+    /// contradicting the gate's verdict. Each FacetToolHost now
+    /// probes its own tool's target directory.
+    @Published private(set) var toolAvailability: [String: FacetAvailability] = [:]
+    private var toolProbeTasks: [String: Task<Void, Never>] = [:]
+
     private init() {}
+
+    func availability(for probePath: String) -> FacetAvailability {
+        if probePath == Self.defaultProbePath { return availability }
+        return toolAvailability[probePath] ?? .checking
+    }
+
+    /// Probe one tool's own target path (see `toolAvailability`).
+    func probeTool(path probePath: String, force: Bool = false) {
+        if probePath == Self.defaultProbePath {
+            probeIfNeeded(force: force)
+            return
+        }
+        if case .available = toolAvailability[probePath] ?? .checking, !force { return }
+        guard toolProbeTasks[probePath] == nil else { return }
+        toolAvailability[probePath] = .checking
+        toolProbeTasks[probePath] = Task { [weak self] in
+            let result = await Task.detached(priority: .userInitiated) {
+                FacetModuleModel.runProbe(probing: probePath)
+            }.value
+            guard let self else { return }
+            self.toolProbeTasks[probePath] = nil
+            self.toolAvailability[probePath] = result
+            switch result {
+            case .available:
+                FacetLog.shared.append("[facet] hotd0g tool probe \(probePath): available")
+            case .unavailable(let reason):
+                FacetLog.shared.append("[facet] hotd0g tool probe \(probePath): unavailable — \(reason)")
+            case .checking:
+                break
+            }
+        }
+    }
 
     /// Present the WebKit-based NeoSpring respring.
     func respring() {
@@ -96,6 +141,9 @@ final class FacetModuleModel: ObservableObject {
         FacetLog.shared.append("[facet] sandbox token import: \(result.consumed) accepted of \(result.candidates) candidate(s), errno \(result.lastErrno), paths \(result.paths.joined(separator: ", "))")
         if result.consumed > 0 {
             probeIfNeeded(force: true)
+            for path in Array(toolAvailability.keys) {
+                probeTool(path: path, force: true)
+            }
         }
         return (result.consumed, result.candidates, result.lastErrno)
     }
@@ -172,7 +220,9 @@ final class FacetModuleModel: ObservableObject {
         !Hotd0g.savedTokenStrings.isEmpty
     }
 
-    private nonisolated static func runProbe() -> FacetAvailability {
+    private nonisolated static func runProbe(
+        probing probePath: String = FacetModuleModel.defaultProbePath
+    ) -> FacetAvailability {
         Hotd0g.installLogger()
         // Re-consume tokens imported in a previous launch before
         // probing; without this the saved tokens never take effect.
@@ -185,7 +235,7 @@ final class FacetModuleModel: ObservableObject {
             return .available
         }
         do {
-            try Hotd0g.grant("/private/var/mobile/Library/SpringBoard")
+            try Hotd0g.grant(probePath)
             return .available
         } catch {
             // Tokens are live but the probe's Library grant still
@@ -201,8 +251,15 @@ final class FacetModuleModel: ObservableObject {
                     L("The imported sandbox token does not cover /private/var/mobile/Library, which these tools need. In the token helper, also generate a token for /private/var/mobile/Library, then copy it back and import it here."))
             }
             if Hotd0g.activeTokenPaths.isEmpty, Hotd0g.bundleMismatch() {
-                return .unavailable(L("This build is signed with an application-identifier that belongs to another app, so the helper service refuses the connection. Re-sign with a wildcard profile or one whose app id matches this app.")
-                    + "\n\n" + L("Or paste a blobswap sandbox token below — that works with any certificate."))
+                var text = L("This build is signed with an application-identifier that belongs to another app, so the helper service refuses the connection. Re-sign with a wildcard profile or one whose app id matches this app.")
+                // The token remedy belongs only to the tier that
+                // can use one (60000009, F-10): this branch used to
+                // offer it to every tier, contradicting the direct
+                // tiers' "never needs a token" gate text below.
+                if FacetAccessTier.current == .tokenRequired {
+                    text += "\n\n" + L("Or paste a blobswap sandbox token below — that works with any certificate.")
+                }
+                return .unavailable(text)
             }
             if FacetAccessTier.current.neverNeedsToken {
                 // Direct tiers never involve a token; name the
@@ -210,7 +267,7 @@ final class FacetModuleModel: ObservableObject {
                 // "signature not accepted" text (FacetAccessTier).
                 return .unavailable(FacetAccessTier.failureText(
                     underlying: error.localizedDescription,
-                    target: "/private/var/mobile/Library"))
+                    target: probePath))
             }
             return .unavailable(
                 L("Could not obtain access through the sandbox token channel. This iOS version may have patched it, or the app signature is not accepted by the helper service. LilaShift's other features are unaffected.")
@@ -360,6 +417,11 @@ final class FacetWalletModel: ObservableObject {
 /// respring cover the tools request through FacetModuleModel.
 struct FacetToolHost<Content: View>: View {
     let title: String
+    /// The tool's own target directory, probed for THIS tool's
+    /// gate (60000009, F-08). Defaults to the module probe path
+    /// (status-bar / icon tools); the badge and wallet hosts pass
+    /// their own targets (FrontBoard / Passes).
+    var probePath: String = FacetModuleModel.defaultProbePath
     @ViewBuilder var content: () -> Content
 
     @ObservedObject private var module = FacetModuleModel.shared
@@ -369,7 +431,7 @@ struct FacetToolHost<Content: View>: View {
 
     var body: some View {
         Group {
-            switch module.availability {
+            switch module.availability(for: probePath) {
             case .checking:
                 VStack(spacing: 12) {
                     ProgressView()
@@ -386,7 +448,7 @@ struct FacetToolHost<Content: View>: View {
                 } description: {
                     Text(autoImportHint ?? reason)
                 } actions: {
-                    Button(L("Retry")) { module.probeIfNeeded(force: true) }
+                    Button(L("Retry")) { module.probeTool(path: probePath, force: true) }
                         .buttonStyle(.borderedProminent)
                     // The paste-a-token remedy only exists for
                     // the random-bundle tier. Direct signings
@@ -394,7 +456,12 @@ struct FacetToolHost<Content: View>: View {
                     // through the shim itself — offering them a
                     // token import as the fix sends them on a
                     // detour that cannot change the outcome.
-                    if !FacetAccessTier.current.neverNeedsToken {
+                    // 60000009 (F-17): the .unread tier no longer
+                    // gets the button either — its own failure
+                    // text says the tier cannot be determined and
+                    // points at the Signing Checkup page; showing
+                    // a token remedy next to it contradicted that.
+                    if FacetAccessTier.current == .tokenRequired {
                         Button(L("Paste Sandbox Token (blobswap)")) { showTokenImport = true }
                             .buttonStyle(.bordered)
                     }
@@ -415,7 +482,7 @@ struct FacetToolHost<Content: View>: View {
             FacetTokenImportView()
                 .environmentObject(module)
         }
-        .task { module.probeIfNeeded() }
+        .task { module.probeTool(path: probePath) }
         .onAppear { autoImportIfNeeded() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { autoImportIfNeeded() }
@@ -430,7 +497,7 @@ struct FacetToolHost<Content: View>: View {
     /// importSandboxTokens and the gate flips to the tool with
     /// no dialog; failure replaces the hint with the reason.
     private func autoImportIfNeeded() {
-        guard case .unavailable = module.availability else { return }
+        guard case .unavailable = module.availability(for: probePath) else { return }
         if case .failed(let message) =
             module.autoImportTokenFromClipboard() {
             autoImportHint = message
@@ -458,18 +525,10 @@ struct FacetTokenImportView: View {
         NavigationStack {
             Form {
                 Section {
-                    Text(LilaCopy.localized("若本包用随机包名证书签名，安装紫序令牌助手，在助手里生成令牌后复制回这里导入。令牌保存在本机，下次启动自动复用。", "If this build is signed with a certificate bound to another bundle id, install the LilaShift token helper, generate tokens there, copy them, and paste them here. The tokens are saved on this device and reused on launch."))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
                     Toggle(isOn: $autoImportOn) {
                         Text(LilaCopy.localized(
                             "自动识别剪贴板令牌",
                             "Auto-detect clipboard token"))
-                        Text(LilaCopy.localized(
-                            "在助手生成并复制令牌后切回紫序，自动识别导入；成功不弹窗，失败才提示。",
-                            "Copy a fresh token in the helper and switch back; it is recognised and imported automatically. Only failures prompt."))
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
                     }
                     .onChange(of: autoImportOn) { _, on in
                         module.tokenAutoImportEnabled = on

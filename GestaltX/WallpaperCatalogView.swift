@@ -189,6 +189,14 @@ struct WallpaperCatalogView: View {
                 Toggle(LilaCopy.localized("开启目录源", "Enable catalog source"),
                        isOn: $model.sourceEnabled)
                     .font(.subheadline)
+                    // Persist the toggle the moment it flips
+                    // (60000009): it used to live only in the
+                    // in-memory draft, so leaving the page without
+                    // tapping Save silently lost an "on" the user
+                    // believed was set.
+                    .onChange(of: model.sourceEnabled) { _, _ in
+                        model.saveSource()
+                    }
                 TextField("https://example.com/catalog.json",
                           text: $model.sourceURLText)
                     .font(.caption.monospaced())

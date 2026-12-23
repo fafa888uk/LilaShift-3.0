@@ -411,15 +411,20 @@ enum DeviceAccessProvider {
     /// release the GX header specifies) — or nil after recording
     /// the specific failure.
     ///
-    /// A failed attempt is remembered for a few seconds: the access
+    /// A failed attempt is remembered briefly: the access
     /// probe behind `liveAccessAvailable` is re-evaluated on view
     /// refreshes, and re-running a full 120-attempt race on every
     /// evaluation would stall the UI in exactly the state where the
-    /// user is reading the failure. A manual retry a few seconds
-    /// later runs the full attempt again.
+    /// user is reading the failure. The window is 2 seconds
+    /// (60000009, D-08: at 5 seconds a manual retry — or a retry
+    /// right after pasting a fresh token — replayed the stale
+    /// failure without re-running anything; token import also
+    /// invalidates the cache immediately, see
+    /// `invalidateCachedAccessVerdicts`). A manual retry after
+    /// the window runs the full attempt again.
     private static func acquireMGCacheAccess(target: String) -> Int64? {
         failureStateLock.lock()
-        if let failure = dLayerFailure, Date().timeIntervalSince(failure.at) < 5 {
+        if let failure = dLayerFailure, Date().timeIntervalSince(failure.at) < 2 {
             let key = failure.key
             let detail = failure.detail
             failureStateLock.unlock()
@@ -572,6 +577,7 @@ enum DeviceAccessProvider {
         let viaDLayer = lastGrantedRouteIsDLayer
         failureStateLock.unlock()
         var fields: [String] = []
+        var preliminary: Bool?
         if viaDLayer {
             let diagnostics = GXMGTokenAccess.diagnostics()
             if let route = diagnostics["parentRoute"] as? String, !route.isEmpty {
@@ -585,19 +591,40 @@ enum DeviceAccessProvider {
             }
             if let writable = diagnostics["cachesWritable"] as? Bool {
                 fields.append("cachesWritable=\(writable)")
-                return (writable, fields.joined(separator: ", "))
+                preliminary = writable
             }
         } else {
             fields.append("route=legacy lease")
         }
-        var accessErrno: Int32 = 0
-        let writable = target.withCString { ptr -> Bool in
-            if _DarwinFoundation3.access(ptr, W_OK) == 0 { return true }
-            accessErrno = errno
+        if preliminary == nil {
+            var accessErrno: Int32 = 0
+            let writable = target.withCString { ptr -> Bool in
+                if _DarwinFoundation3.access(ptr, W_OK) == 0 { return true }
+                accessErrno = errno
+                return false
+            }
+            fields.append("cachesWritable=\(writable) (access, errno=\(accessErrno))")
+            preliminary = writable
+        }
+        // File-level arbiter (60000009, D-07): every measurement
+        // above is DIRECTORY-level (the GX layer's cachesWritable
+        // is an access(W_OK) on the cache directory; the fallback
+        // is the same call here). Directory-writable does not imply
+        // the plist FILE opens O_RDWR — build 60000004's field
+        // failure was exactly that split: verdict green, writer's
+        // open refused with errno=1 EPERM. So the verdict is not
+        // final until the file itself has been trial-opened under
+        // the held lease, the same open the writer will perform.
+        // Opening and closing writes nothing.
+        var fileErrno: Int32 = 0
+        let fileWritable = GestaltKeys.devicePath.withCString { ptr -> Bool in
+            let fd = open(ptr, O_RDWR | O_CLOEXEC | O_NOFOLLOW)
+            if fd >= 0 { close(fd); return true }
+            fileErrno = errno
             return false
         }
-        fields.append("cachesWritable=\(writable) (access, errno=\(accessErrno))")
-        return (writable, fields.joined(separator: ", "))
+        fields.append("fileWritable=\(fileWritable) (open O_RDWR, errno=\(fileErrno))")
+        return ((preliminary ?? false) && fileWritable, fields.joined(separator: ", "))
     }
 
     /// A real capability probe: take the same lease a read would
@@ -619,10 +646,22 @@ enum DeviceAccessProvider {
     /// successful acquisition clears the cached verdict at once.
     private static var liveProbeVerdict: (available: Bool, at: Date)?
 
+    /// Drops every cached access verdict at once (60000009, D-08).
+    /// Called when the inputs change — above all when sandbox
+    /// tokens are imported or cleared — so the next probe or
+    /// acquisition re-runs against the new state instead of
+    /// replaying a verdict reached without the token.
+    static func invalidateCachedAccessVerdicts() {
+        failureStateLock.lock()
+        dLayerFailure = nil
+        liveProbeVerdict = nil
+        failureStateLock.unlock()
+    }
+
     static var liveAccessAvailable: Bool {
         failureStateLock.lock()
         if let probe = liveProbeVerdict,
-           Date().timeIntervalSince(probe.at) < 5 {
+           Date().timeIntervalSince(probe.at) < 2 {
             let verdict = probe.available
             failureStateLock.unlock()
             return verdict

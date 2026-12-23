@@ -97,7 +97,7 @@ class ClosedLoopFailureWiringTests(unittest.TestCase):
                      "static var liveAccessAvailable: Bool",
                      "static func publicProfile")
         self.assertIn("liveProbeVerdict", probe)
-        self.assertIn("Date().timeIntervalSince(probe.at) < 5", probe)
+        self.assertIn("Date().timeIntervalSince(probe.at) < 2", probe)
         # A fresh probe still runs the real acquisition, and its
         # verdict is stored only after the run.
         self.assertIn("try? acquireLiveAccess()", probe)

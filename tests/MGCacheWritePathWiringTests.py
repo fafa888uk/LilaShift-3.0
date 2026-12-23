@@ -65,7 +65,13 @@ class MGCacheWritePathWiringTests(unittest.TestCase):
 
     def test_commit_writes_inside_the_shared_lease_and_verifies(self):
         document = read(DOCUMENT)
-        commit = body(document, "func commit(_ edited: GestaltDocument", 9000)
+        # 60000009 (D-03): `commit` is now a thin wrapper that
+        # enters the writability-verified lease scope; the write
+        # chain itself lives in commitImpl, which is what this
+        # test pins.
+        wrapper = body(document, "func commit(_ edited: GestaltDocument", 2400)
+        self.assertIn("withWriteLeaseSync", wrapper)
+        commit = body(document, "private func commitImpl(_ edited: GestaltDocument", 9000)
         # The write chain runs inside the store's access wrapper,
         # whose production acquire closure is the one shared
         # acquisition (worse_query first, GX D-layer behind it).

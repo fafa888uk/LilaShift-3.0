@@ -34,7 +34,7 @@ final class CardStore {
     private let fm = FileManager.default
     private(set) var cardsRoot: String?
     private(set) var passesRoot: String?
-    private(set) var accessMethod = "令牌通道"
+    private(set) var accessMethod = FacetAccessTier.current.channelLabel
 
     private let candidates = [
         "/private/var/mobile/Library/Passes/Cards",
@@ -107,6 +107,16 @@ final class CardStore {
             if candidate.hasSuffix("/Passes"),
                fm.fileExists(atPath: candidate + "/Cards") {
                 root = candidate + "/Cards"
+                // Grant the Cards directory itself (60000009,
+                // F-02): a grant on Passes does not cascade into
+                // Cards, and scan() failures were then reported
+                // as listing errors instead of grant errors.
+                do {
+                    try Hotd0g.grant(root)
+                } catch {
+                    failures.append("\(root): \(error.localizedDescription)")
+                    continue
+                }
             }
             var isDir: ObjCBool = false
             guard fm.fileExists(atPath: root, isDirectory: &isDir), isDir.boolValue else {
@@ -115,7 +125,7 @@ final class CardStore {
             }
             cardsRoot = root
             passesRoot = (root as NSString).deletingLastPathComponent
-            accessMethod = "令牌通道"
+            accessMethod = FacetAccessTier.current.channelLabel
             migrateLegacyBackupsIfNeeded(to: root)
             FacetLog.shared.append("[wallet] grant \(root) via \(accessMethod)")
             return root
@@ -240,7 +250,14 @@ final class CardStore {
                 }
                 entries.append(.init(kind: "cache", target: "\(ext)|\(leaf)", existed: existed,
                                      storage: existed ? "cache__\(ext)__\(leaf)" : nil))
-                cacheTargets.append(URL(fileURLWithPath: target))
+                // Only files that EXIST are invalidation targets
+                // (60000009, F-11): the corrupted-write step below
+                // used to create brand-new "corrupted" files for
+                // leaves that were never there, planting fake
+                // cache files in the wallet cache directory.
+                if existed {
+                    cacheTargets.append(URL(fileURLWithPath: target))
+                }
             }
         }
         let manifest = BackupManifest(id: backupID, cardID: card.id, cardName: card.displayName,
@@ -251,11 +268,15 @@ final class CardStore {
         published = true
 
         // 2. 写入皮肤
+        // 60000009 (F-12): through the hardened Hotd0g write
+        // (in-place descriptor write + read-back inside
+        // writeVerified) instead of a plain Foundation write,
+        // which could leave a half-written skin file behind.
         var written = 0
         for (name, data) in skins.sorted(by: { $0.key < $1.key }) {
             let target = passDir + "/" + name
             do {
-                try data.write(to: URL(fileURLWithPath: target))
+                try Hotd0g.writeVerified(target, data, creating: true)
                 written += 1
             } catch {
                 throw CardStoreError.io("写 \(name) 失败：\(error.localizedDescription)")
@@ -307,7 +328,14 @@ final class CardStore {
         for name in names {
             let manifestPath = basePath + "/" + name + "/manifest.json"
             guard let data = (try? Hotd0g.readOptional(manifestPath)) ?? nil,
-                  let manifest = try? JSONDecoder().decode(BackupManifest.self, from: data) else { continue }
+                  let manifest = try? JSONDecoder().decode(BackupManifest.self, from: data) else {
+                // 60000009 (F-20): a backup whose manifest cannot
+                // be read or decoded used to vanish from the list
+                // with no trace; log it so the gap is diagnosable
+                // instead of looking like a lost backup.
+                FacetLog.shared.append("[wallet] backup \(name) skipped: manifest unreadable or corrupt")
+                continue
+            }
             out.append(BackupEntry(id: manifest.id,
                                    cardID: manifest.cardID,
                                    cardName: manifest.cardName,

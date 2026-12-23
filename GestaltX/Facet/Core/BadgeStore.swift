@@ -389,6 +389,13 @@ final class BadgeStore {
             throw BadgeError.sqlite(String(cString: sqlite3_errmsg(db)))
         }
         committed = true
+        // Read-back verification (60000009, F-13): setBadge
+        // verifies its writes, but clearAll used to commit blind —
+        // a commit FrontBoard later overwrote went unnoticed.
+        let remaining = try readRawBadges(from: db)
+        guard remaining.isEmpty else {
+            throw BadgeError.sqlite("clear-all read-back still shows \(remaining.count) badge(s)")
+        }
         log("cleared all app badges")
     }
 
@@ -400,6 +407,25 @@ final class BadgeStore {
         try clearAllBadgesInternal(log: log)
         for (bid, val) in snap.badges {
             try writeBadgeInternal(val, for: bid, log: log)
+        }
+        // Verify the whole set before dropping the snapshot
+        // (60000009, F-13): restore used to delete the snapshot
+        // unconditionally, so a restore that FrontBoard's cache
+        // later overwrote left the user with neither the badges
+        // nor the backup. The snapshot is removed only when the
+        // read-back matches it exactly; on mismatch it stays for
+        // a retry and the failure is reported.
+        let db = try openDB(readWrite: false)
+        let restored: [String: String]
+        do {
+            restored = try readRawBadges(from: db)
+        } catch {
+            sqlite3_close(db)
+            throw error
+        }
+        sqlite3_close(db)
+        guard restored == snap.badges else {
+            throw BadgeError.sqlite("restore read-back does not match the snapshot (\(restored.count)/\(snap.badges.count) badges); snapshot kept for retry")
         }
         try? Hotd0g.remove(snapshotPath)
         log("restored \(snap.badges.count) badge(s)")

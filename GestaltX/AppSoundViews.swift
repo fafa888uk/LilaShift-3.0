@@ -337,9 +337,6 @@ private struct AppSoundFilesView: View {
                 ContentUnavailableView(L("No Notification Sounds"), systemImage: "bell")
             }
             if model.partial { Section { Text(L("Some folders could not be read or the scan limit was reached.")).foregroundStyle(.secondary) } }
-            if !model.files.isEmpty {
-                Section {} footer: { Text(L("Not every sound listed is the current notification sound. Preview the sounds before replacing one.")) }
-            }
         }
         .navigationTitle(app.name).navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search)

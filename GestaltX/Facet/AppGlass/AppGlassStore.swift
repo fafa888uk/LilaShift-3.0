@@ -169,9 +169,23 @@ enum AppGlassStore {
         let entries = listing.names
         var metadataMatches: [String] = []
         var scored: [(path: String, score: Int)] = []
+        var grantFailures = 0
+        var lastGrantError: Error?
         for entry in entries {
             let container = containersRoot + "/" + entry
-            try? Hotd0g.grant(container)
+            do {
+                try Hotd0g.grant(container)
+            } catch {
+                // 60000009 (F-09): grant failures used to be
+                // swallowed whole (`try?`), so when EVERY
+                // per-container grant failed, the empty result
+                // was classified "app not installed / container
+                // not generated" and the user was sent to
+                // reinstall an installed app (the 60000007
+                // Bilibili field report's shape).
+                grantFailures += 1
+                lastGrantError = error
+            }
             if let id = metadataIdentifier(of: container) {
                 if id == bundleID { metadataMatches.append(container) }
                 continue
@@ -187,6 +201,10 @@ enum AppGlassStore {
         }
         found.sort()
         if found.isEmpty {
+            if !entries.isEmpty, grantFailures == entries.count, let lastGrantError {
+                throw accessError(underlying: lastGrantError,
+                                  target: containersRoot)
+            }
             throw emptyContainerError(bundleID: bundleID,
                                       listed: !entries.isEmpty,
                                       listError: listing.error)
@@ -973,14 +991,14 @@ enum AppGlassStore {
             } catch {
                 if !Hotd0g.hasTokenCoverage(for: target)
                     && !Hotd0g.isUnsandboxed {
-                    // Only the random-bundle tier may be sent
-                    // to the token remedy; direct tiers (whose
-                    // shim grants by itself) get the real grant
-                    // failure via FacetAccessTier instead of a
-                    // token instruction that cannot help them.
-                    if FacetAccessTier.current == .tokenRequired {
-                        throw AppGlassError.tokenInvalid
-                    }
+                    // Every tier goes through FacetAccessTier
+                    // (60000009, F-10): the token tier used to get
+                    // the one-size `.tokenInvalid` text here, which
+                    // merged never-imported / stale-after-reboot /
+                    // live-but-not-covering into a single "paste a
+                    // token" instruction; failureText splits the
+                    // three states, and direct tiers get the real
+                    // channel failure.
                     throw accessError(underlying: error, target: target)
                 }
                 // Token coverage exists; the write below is the
@@ -1027,13 +1045,8 @@ enum AppGlassStore {
             let text = error.localizedDescription
             if let hotd0gError = error as? Hotd0gError,
                case .access = hotd0gError {
-                // An access-stage failure is a token problem
-                // only for the random-bundle tier; for direct
-                // tiers it is the channel itself, reported with
-                // its real detail (FacetAccessTier).
-                if FacetAccessTier.current == .tokenRequired {
-                    throw AppGlassError.tokenInvalid
-                }
+                // Every tier through FacetAccessTier (60000009,
+                // F-10 — same fix as the grant stage above).
                 throw accessError(underlying: error, target: plist.path)
             }
             // Show the real stage and underlying reason instead

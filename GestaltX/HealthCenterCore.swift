@@ -548,9 +548,13 @@ enum HealthCopy {
     }
 
     static var backgroundSyncDeclaration: String {
+        // Trimmed to the consent essentials in 60000009 (the
+        // standing rule removes explanatory small print; what a
+        // user must know before opting in stays: the entitlement
+        // requirement and that iOS controls delivery timing).
         LilaCopy.localized(
-            "后台同步（用户主动开启）：开启后紫序通过 HealthKit 后台投递在新数据到达时被唤醒刷新本机快照，需要证书含 background-delivery 权限；系统投递频率由 iOS 决定，不保证实时。关闭后仅在打开本页时读取。",
-            "Background sync (opt-in): HealthKit background delivery wakes LilaShift when new data arrives to refresh the local snapshot; needs the background-delivery entitlement and iOS controls delivery timing.")
+            "需要证书含 background-delivery 权限；投递频率由 iOS 决定，不保证实时。",
+            "Needs the background-delivery entitlement; iOS controls delivery timing, so updates are not real-time.")
     }
 }
 

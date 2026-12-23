@@ -98,7 +98,7 @@ class MGCacheReadPathWiringTests(unittest.TestCase):
         self.assertIn("GXMGTokenAccess.diagnostics()", manager)
         # Failed attempts are remembered briefly (5 s window) so the
         # probe cannot re-run a full race on every view refresh.
-        self.assertIn("Date().timeIntervalSince(failure.at) < 5", manager)
+        self.assertIn("Date().timeIntervalSince(failure.at) < 2", manager)
         # The negative-cache tuple also carries the signed-group
         # evidence (write line, 2026-12-23): the cached failure must
         # replay the detail, not just the key.

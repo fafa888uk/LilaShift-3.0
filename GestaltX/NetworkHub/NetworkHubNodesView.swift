@@ -242,6 +242,15 @@ private struct NetworkHubNodeView: View {
                     LabeledContent(hubText("端口", "Port"), value: String(node.port))
                     LabeledContent(hubText("协议", "Protocol", localizationKey: "Network Protocol Label"), value: node.scheme.uppercased())
                     if let group = node.group { LabeledContent(hubText("分组", "Group"), value: group) }
+                    if let issue = HubTunnelConfiguration.conversionIssue(for: node) {
+                        // Protocols the bundled core cannot run
+                        // (SSR, Hysteria v1, …) imported and probed
+                        // like healthy nodes until connect time.
+                        // Name the blocker on the node itself so
+                        // it is never mistaken for a usable node.
+                        Label(issue, systemImage: "exclamationmark.triangle")
+                            .font(.footnote).foregroundStyle(.orange)
+                    }
                     Button(hubText("测试 TCP 连接", "Test TCP connection"), systemImage: "timer") { model.probe([node]) }
                         .disabled(model.busy)
                 }.privacySensitive()

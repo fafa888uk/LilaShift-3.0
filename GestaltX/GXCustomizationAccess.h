@@ -6,7 +6,14 @@
 NS_ASSUME_NONNULL_BEGIN
 @interface GXCustomizationAccess : NSObject
 + (nullable NSString *)containerForIdentifier:(NSString *)identifier NS_SWIFT_NAME(container(for:));
+/// Generic data-container resolution for any launch identifier
+/// (GestaltX 1.2.4, restored in 60000009 D-10).
++ (nullable NSString *)resolveDataContainerForIdentifier:(NSString *)identifier NS_SWIFT_NAME(resolveDataContainer(for:));
 + (int64_t)acquirePath:(NSString *)path;
+/// Access-route selection (GestaltX 1.2.4, restored in 60000009 D-01/D-10).
++ (NSInteger)selectedAccessRoute;
++ (void)setSelectedAccessRoute:(NSInteger)route;
++ (NSString *)accessRouteNameForValue:(NSInteger)route;
 /// Acquires a lease for `path`, runs `operation` while the lease is
 /// held, then releases it. Returns NO without running `operation` when
 /// no lease could be acquired. Callers that resolved a third-party

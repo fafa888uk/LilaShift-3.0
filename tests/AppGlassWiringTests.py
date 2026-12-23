@@ -126,7 +126,10 @@ class AppGlassWiringTests(unittest.TestCase):
         # generic container/token guess.
         self.assertIn("AppGlassError.backupFailed", qq)
         self.assertIn("AppGlassError.writeStageFailed", qq)
-        self.assertIn("AppGlassError.tokenInvalid", qq)
+        # 60000009 (F-10): QQ failures route through the tiered
+        # accessError instead of the one-size tokenInvalid.
+        self.assertNotIn("AppGlassError.tokenInvalid", qq)
+        self.assertIn("accessError(underlying:", qq)
         self.assertIn("isPermissionDeniedText", qq)
         self.assertIn("operation not permitted", qq)
         self.assertIn("无法写入", store)
@@ -135,12 +138,16 @@ class AppGlassWiringTests(unittest.TestCase):
         store = (APPGLASS / "AppGlassStore.swift").read_text(encoding="utf-8")
         # One channel: per-container grant, metadata, marker score,
         # unique winner, cached result shared by check and enable.
-        for needle in ("try? Hotd0g.grant(container)", "markerScore",
+        for needle in ("try Hotd0g.grant(container)", "markerScore",
                        "best.count == 1", "containerCache",
                        "installedBundleIDs", "DuoAdaptationEngine.loadApps",
                        "notInstalled", "containerNotGenerated",
                        "prod_data"):
             self.assertIn(needle, store, needle)
+        # 60000009 (F-09): per-container grant failures are
+        # counted, not swallowed — an all-grants-failed scan is
+        # an access failure, never "not installed".
+        self.assertIn("grantFailures == entries.count", store)
         # Bilibili no longer requires both files (AND rule removed).
         self.assertNotIn("isMarkerContainer", store)
         tweaks = (ROOT / "GestaltX/SystemTweaksView.swift").read_text(encoding="utf-8")

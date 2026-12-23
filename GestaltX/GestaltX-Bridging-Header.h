@@ -34,6 +34,13 @@
 // See GestaltX/Splork/ and THIRD_PARTY_NOTICES.md.
 #import "Splork/GXMGTokenAccess.h"
 
+// GestaltX 1.2.4 imported-token channel (restored in 60000009, D-02):
+// GXCustomizationAccess returns its sentinel lease when an imported
+// token already covers a path. Swift only needs consumeSavedTokens
+// at launch; the token store itself is shared with the Facet layer
+// (see the key note in GXSandboxToken.m).
+#import "Splork/GXSandboxToken.h"
+
 // Duo full-screen adaptation: CoreServicesStore validation.
 #import "GXDuoStoreChecksum.h"
 

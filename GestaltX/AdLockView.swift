@@ -174,7 +174,13 @@ struct AdLockView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(row.entry.relativePath).font(.subheadline).lineLimit(2)
             HStack(spacing: 8) {
-                if !row.status.exists {
+                if !row.status.exists && !row.status.reachable {
+                    // The status query could not reach the target
+                    // at all (60000009, F-22): that is "cannot
+                    // open", not "not found" — the first check may
+                    // well have seen the file a moment ago.
+                    Text(L("Cannot open")).font(.caption).foregroundStyle(.secondary)
+                } else if !row.status.exists {
                     Text(L("Not found")).font(.caption).foregroundStyle(.secondary)
                 } else if row.status.isLocked {
                     Text(L("Locked")).font(.caption)

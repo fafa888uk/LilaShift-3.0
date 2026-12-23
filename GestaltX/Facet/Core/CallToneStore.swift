@@ -84,7 +84,10 @@ enum CallToneStore {
         let files = try existing()
         var status = CallToneStatus()
         status.present = files.map(\.name)
-        status.locked = files.contains { Hotd0g.isLocked($0.path) == true }
+        // Locked means EVERY present file is locked (60000009,
+        // F-16): "any file locked" reported a partial lockAfter
+        // failure as fully locked.
+        status.locked = !files.isEmpty && files.allSatisfy { Hotd0g.isLocked($0.path) == true }
         status.hasBackup = fileNames.contains {
             FileManager.default.fileExists(
                 atPath: backupDirectory.appendingPathComponent($0).path)
@@ -167,11 +170,18 @@ enum CallToneStore {
                     try? Hotd0g.setLocked(file.path, false)
                     let silent = try silence(matching: file.data, fileName: file.name)
                     try Hotd0g.write(file.path, silent)
+                    // Register for rollback BEFORE the read-back
+                    // check (60000009, F-04): the file is already
+                    // replaced at this point, so a mismatch must
+                    // roll IT back too. It used to be appended only
+                    // after verification passed, so the failing
+                    // file kept the new bytes while the message
+                    // claimed "rolled back".
+                    written.append((file.path, file.data))
                     guard try Hotd0g.readOptional(file.path) == silent else {
                         throw CallToneError.zh("写入后回读不一致，已回滚。",
                                                "Read-back mismatch; rolled back.")
                     }
-                    written.append((file.path, file.data))
                 }
             } catch {
                 for entry in written { try? Hotd0g.write(entry.path, entry.original) }
@@ -199,9 +209,17 @@ enum CallToneStore {
     private static func restore(files: [(name: String, path: String, data: Data)]) throws {
         clearCustomMarker()
         var restored = 0
+        var skipped: [String] = []
         for file in files {
             let backup = backupDirectory.appendingPathComponent(file.name)
-            guard let original = try? Data(contentsOf: backup) else { continue }
+            guard let original = try? Data(contentsOf: backup) else {
+                // 60000009 (F-16): a file with no backup used to be
+                // skipped silently while the caller reported a
+                // successful restore — the file stayed replaced
+                // with no way back and no mention anywhere.
+                skipped.append(file.name)
+                continue
+            }
             try? Hotd0g.setLocked(file.path, false)
             try Hotd0g.write(file.path, original)
             guard try Hotd0g.readOptional(file.path) == original else {
@@ -211,6 +229,11 @@ enum CallToneStore {
         }
         guard restored > 0 else {
             throw CallToneError.zh("没有原始提示音备份。", "No original tone backup exists.")
+        }
+        if !skipped.isEmpty {
+            throw CallToneError.zh(
+                "已还原 \(restored) 个文件；以下文件没有备份、仍保持替换状态：\(skipped.joined(separator: "、"))。",
+                "Restored \(restored) file(s); these have no backup and remain replaced: \(skipped.joined(separator: ", ")).")
         }
     }
 }

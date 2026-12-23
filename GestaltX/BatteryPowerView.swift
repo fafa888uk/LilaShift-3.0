@@ -84,8 +84,8 @@ struct BatteryPowerView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: LilaSpacing.small) {
             Text(LilaCopy.localized(
-                "读取充电器协商功率与 USB-PD 档位、电芯实际功率、真实健康度与温度。适配器电压×电流是协商上限，不是实时输入功率；读不到的字段会明确显示未获取，不估算填充。",
-                "Reads the adapter's negotiated power and USB-PD profiles, cell-side power, true health and temperature. Adapter voltage × current is a negotiated ceiling, not live input power; unreadable fields say so instead of estimating."))
+                "适配器功率是协商上限，不是实时输入功率。",
+                "Adapter power is a negotiated ceiling, not live input power."))
                 .font(.subheadline)
                 .foregroundStyle(LilaColors.muted)
             HStack(spacing: LilaSpacing.medium) {
@@ -314,10 +314,6 @@ struct BatteryPowerView: View {
                     model.history.peakWatts.map { String(format: "%.2f W", $0) })
                 row(LilaCopy.localized("采样窗口电量估算", "Window energy estimate"),
                     model.history.energyWattHours.map { String(format: "%.3f Wh", $0) })
-                Text(LilaCopy.localized(
-                    "历史只在本页打开期间采样，离开页面即停止；不做温控关闭等效果承诺。",
-                    "History samples only while this page is open and stops when you leave; no thermal-control effect is claimed."))
-                    .font(.footnote).foregroundStyle(LilaColors.muted)
             }
         }
     }

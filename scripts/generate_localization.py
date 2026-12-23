@@ -2856,6 +2856,11 @@ Step %@ failed on %@: %@	步骤 %@ 在 %@ 上失败：%@
 Target does not exist.	目标不存在。
 Target escapes the app container.	目标超出了应用容器范围。
 Target is a symbolic link; refused.	目标是符号链接，已拒绝。
+Cannot open	打不开
+Lock verification failed: the file contents did not read back as the empty payload.	锁定校验失败：文件内容回读与空载荷不一致。
+Target is inside a system area; refused.	目标位于系统区域，已拒绝。
+Target is not inside an app data or AppGroup container; refused.	目标不在应用数据或 AppGroup 容器内，已拒绝。
+Target resolves outside the app container; refused.	目标解析后超出应用容器范围，已拒绝。
 Target is not owned by the mobile user; refused.	目标不属于 mobile 用户，已拒绝。
 Target is owned by %@, not mobile; refused.	目标属于 %@，不是 mobile，已拒绝。
 Targets	目标

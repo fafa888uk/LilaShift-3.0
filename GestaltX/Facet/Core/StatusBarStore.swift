@@ -156,7 +156,7 @@ final class StatusBarStore {
         ProcessInfo.processInfo.isOperatingSystemAtLeast(
             OperatingSystemVersion(majorVersion: 27, minorVersion: 0, patchVersion: 0))
     }
-    let accessMethod = "令牌通道"
+    let accessMethod = FacetAccessTier.current.channelLabel
 
     private let inPlaceDir = "/private/var/mobile/Library/SpringBoard/.facet-statusbar"
     private var inPlaceBackupPath: String { inPlaceDir + "/statusBarOverrides.orig" }
@@ -211,8 +211,12 @@ final class StatusBarStore {
     var hasBackup: Bool {
         migrateLegacyIfNeeded()
         let bakPath = usesArchive ? inPlaceArchiveBackupPath : inPlaceBackupPath
-        let livePath = usesArchive ? archiveFile : file
-        return Hotd0g.fileExists(bakPath) || Hotd0g.fileExists(livePath)
+        // Only the backup file counts (60000009, F-19): the old
+        // "or the live file exists" clause reported a backup on
+        // any device that merely had a live overrides file, so
+        // the backup centre listed an entry with no original
+        // bytes behind it to restore.
+        return Hotd0g.fileExists(bakPath)
     }
 
     var backupDate: Date? {

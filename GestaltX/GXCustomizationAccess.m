@@ -6,6 +6,8 @@
 #import "GXCustomizationAccess.h"
 #import "GXEntitlementsReader.h"
 #import "Splork/GXMGTokenAccess.h"
+#import "Splork/GXSandboxToken.h"
+#import "Splork/GXHotd0gAccess.h"
 #import "GXLaunchServicesDatabase.h"
 #import "worse_query.h"
 #import <UIKit/UIKit.h>
@@ -493,38 +495,148 @@ static void GXDiscoverLaunchPaths(void) {
         return result;
     }
 }
-+ (int64_t)acquirePath:(NSString *)path {
-    // Lease candidates come from GXEntitlementsReader: the usable
-    // groups, or — when no signed group resolves a container — the
-    // first signed group as a fallback (P1-2). Iterating only the
-    // usable set hard-failed the lease before it was attempted
-    // whenever container resolution failed on a re-signed build.
++ (NSInteger)selectedAccessRoute {
+    return (NSInteger)GXAccessRouteSelected();
+}
+
++ (void)setSelectedAccessRoute:(NSInteger)route {
+    GXSetAccessRoute((GXAccessRoute)route);
+}
+
++ (NSString *)accessRouteNameForValue:(NSInteger)route {
+    return GXAccessRouteName((GXAccessRoute)route);
+}
+
+// GestaltX 1.2.4 GXAcquireViaWorseQuery, restored in 60000009 (D-01/D-04)
+// with LilaShift's leaseCandidateGroups (P1-2: usable groups, or the
+// first signed group when no group resolves a container — iterating
+// only the usable set hard-failed the lease before it was attempted
+// whenever container resolution failed on a re-signed build).
+static int64_t GXAcquireViaWorseQuery(NSString *path) {
+    int64_t handle = -1;
     for (NSString *group in GXEntitlementsReader.leaseCandidateGroups) {
         // GestaltX 1.2.4: never lease through a protected App Group
         // (LiveContainer host/store certificate and data containers).
-        // Upstream places this skip in its GXAcquireViaWorseQuery
-        // loop; acquirePath: is LilaShift's equivalent loop.
         NSURL *root = [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:group];
         if ([GXMGTokenAccess isProtectedAppGroup:group containerPath:root.path]) {
             GXAccessLog(@"Skipping protected App Group %@ to protect LiveContainer/app data", group);
             continue;
         }
-        // Flags (P2-4, recorded — not unified): alt_flags=false,
-        // create_dir=true. This path leases arbitrary target
-        // containers it cannot create directories in itself, so
-        // directory creation is left to the query
-        // (create_dir=true) and there is no -4 retry here. The
-        // Tier C MobileGestalt acquisition in GestaltManager.swift
-        // deliberately uses the opposite create_dir=false plus its
-        // own -4 create-and-retry, because its target is this
-        // app's own group container whose Library/Caches it can
-        // create directly. The read/write audit found no evidence
-        // either flag set is wrong; do not "align" them without
-        // device evidence.
-        int64_t handle = worse_query(path, group, false, true);
+        // The final flag skips an unprivileged preflight stat; no target is created.
+        handle = worse_query(path, group, false, true);
+        if (handle == -4 && root) {
+            // worse_query swaps Library/Caches for a symlink; a container without
+            // Library/Caches needs the directory first. (D-04: this -4 comes
+            // from the GROUP container's Caches swap, not from the query's
+            // create_dir, which creates the TARGET — the two are not
+            // interchangeable, so the retry belongs here as upstream has it.)
+            NSString *caches = [root.path stringByAppendingPathComponent:@"Library/Caches"];
+            [NSFileManager.defaultManager createDirectoryAtPath:caches
+                                    withIntermediateDirectories:YES attributes:nil error:nil];
+            handle = worse_query(path, group, false, true);
+        }
         if (handle >= 0) return handle;
     }
-    return -1;
+    return handle;
+}
+
++ (int64_t)acquirePath:(NSString *)path {
+    // GestaltX 1.2.4 four-way dispatch, restored in 60000009 (D-01/D-02).
+    // Before this, acquirePath: was a worse_query-only loop: on iOS
+    // 27.3+, where containermanagerd's canonicalURLForPart
+    // normalisation blocks worse_query, every lease caller that was
+    // not the Swift core (Facet customisation, container identity
+    // checks, launch-image and AppGroup enumeration) had NO fallback
+    // channel, imported tokens were invisible to this layer, and the
+    // user's access-route setting had no effect here.
+    if ([GXSandboxToken hasTokenCoverageForPath:path]) {
+        return GXSandboxTokenLeaseHandle;
+    }
+    GXAccessRoute route = GXAccessRouteSelected();
+    if ([GXMGTokenAccess handlesPath:path]) {
+        return [GXMGTokenAccess acquireForPath:path route:route];
+    }
+    if (route == GXAccessRouteHotd0g) {
+        if (![GXHotd0gAccess supported]) return GXHotd0gErrorUnsupported;
+        return [GXHotd0gAccess acquirePath:path];
+    }
+    if (route == GXAccessRouteWorseQuery) {
+        return GXAcquireViaWorseQuery(path);
+    }
+    // Auto: try hotd0g first, then fall back to worse_query. Each channel logs
+    // under its own tag so the log names the exploit actually used.
+    if ([GXHotd0gAccess supported]) {
+        int64_t hot = [GXHotd0gAccess acquirePath:path];
+        if (hot >= 0) return hot;
+    }
+    return GXAcquireViaWorseQuery(path);
+}
+// GestaltX 1.2.4 resolveDataContainerForIdentifier:, restored in
+// 60000009 (D-10): generic fsgetpath + identity scan for ANY launch
+// identifier (upstream's containerForIdentifier: only accepts the
+// GXAllowedApplications list). Caches under GestaltX.launch.container.*
+// so applicationContainer(for:hint:) can reuse the result.
++ (NSString *)resolveDataContainerForIdentifier:(NSString *)identifier {
+    if (!GXLaunchIdentifier(identifier)) return nil;
+    if ([identifier isEqualToString:NSBundle.mainBundle.bundleIdentifier]) return NSHomeDirectory();
+    // Prefer an already-verified launch cache / inventory hint.
+    NSString *existing = [self applicationContainerForIdentifier:identifier hint:nil];
+    if (existing) return existing;
+    NSDictionary *inventory = [self launchApplicationInventory:YES];
+    NSArray *apps = [inventory[@"applications"] isKindOfClass:NSArray.class] ? inventory[@"applications"] : @[];
+    for (id item in apps) {
+        if (![item isKindOfClass:NSDictionary.class]) continue;
+        if (![item[@"identifier"] isEqualToString:identifier]) continue;
+        NSString *hint = [item[@"container"] isKindOfClass:NSString.class] ? item[@"container"] : nil;
+        NSString *verified = [self applicationContainerForIdentifier:identifier hint:hint];
+        if (verified) return verified;
+    }
+    @synchronized (self) {
+        NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+        NSString *key = [@"GestaltX.launch.container." stringByAppendingString:identifier];
+        NSString *cached = [defaults stringForKey:key];
+        if (GXApplicationPath(cached)) {
+            int64_t h = [self acquirePath:cached];
+            NSString *actual = GXContainerIdentity(cached);
+            if (h >= 0) worse_query_release(h);
+            if ([actual isEqualToString:identifier]) return cached;
+            [defaults removeObjectForKey:key];
+        }
+        struct statfs volume;
+        if (statfs("/private/var/mobile/Containers/Data/Application", &volume)) {
+            GXAccessLog(@"resolveDataContainer[%@]: statfs failed errno=%d (%s)", identifier, errno, strerror(errno));
+            return nil;
+        }
+        NSString *probe = [NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
+        int fd = open(probe.fileSystemRepresentation, O_CREAT|O_EXCL|O_WRONLY|O_NOFOLLOW|O_CLOEXEC, 0600);
+        if (fd < 0) return nil;
+        struct stat own; struct statfs ownVolume;
+        BOOL valid = fstat(fd, &own) == 0 && fstatfs(fd, &ownVolume) == 0 &&
+                     memcmp(&volume.f_fsid, &ownVolume.f_fsid, sizeof(fsid_t)) == 0;
+        close(fd); unlink(probe.fileSystemRepresentation);
+        if (!valid || (uint64_t)own.st_ino > UINT64_MAX - 100000) return nil;
+        uint64_t upper = (uint64_t)own.st_ino + 100000;
+        NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:45];
+        char buffer[4096];
+        GXAccessLog(@"resolveDataContainer[%@]: fsgetpath scan up to ino=%llu", identifier, (unsigned long long)upper);
+        for (uint64_t ino = 1; ino <= upper; ino++) {
+            if (!(ino % 4096) && deadline.timeIntervalSinceNow < 0) break;
+            @autoreleasepool {
+                if (fsgetpath(buffer, sizeof(buffer), &volume.f_fsid, ino) <= 0) continue;
+                NSString *path = [NSString stringWithUTF8String:buffer];
+                if (!GXApplicationPath(path)) continue;
+                int64_t h = [self acquirePath:path];
+                NSString *actual = GXContainerIdentity(path);
+                if (h >= 0) worse_query_release(h);
+                if (![actual isEqualToString:identifier]) continue;
+                [defaults setObject:path forKey:key];
+                GXAccessLog(@"resolveDataContainer[%@]: found %@", identifier, path);
+                return path;
+            }
+        }
+        GXAccessLog(@"resolveDataContainer[%@]: scan finished without a match", identifier);
+        return nil;
+    }
 }
 + (BOOL)performWithLeaseForPath:(NSString *)path operation:(void (^)(void))operation {
     int64_t handle = [self acquirePath:path];

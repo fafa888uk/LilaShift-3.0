@@ -118,11 +118,22 @@ enum NetworkHubRequests {
         let (bytes, response) = try await session.bytes(for: request)
         guard let http = response as? HTTPURLResponse else { throw HubError.httpFailure }
         let quota = http.value(forHTTPHeaderField: "Subscription-Userinfo").map { HubQuota(header: $0) }
-        let received = response.url == url ? HubHTTPValidators(
+        // Validators survive a redirect to the same endpoint
+        // (the delegate only allows same-host/same-port hops):
+        // the pre-60000009 exact-URL comparison meant any
+        // subscription reached through one redirect never
+        // stored its ETag/Last-Modified and never got a 304,
+        // re-downloading the full body on every refresh.
+        let sameEndpoint = response.url.map { final in
+            final.scheme?.lowercased() == url.scheme?.lowercased()
+                && final.host?.lowercased() == url.host?.lowercased()
+                && final.port == url.port
+        } ?? false
+        let received = sameEndpoint ? HubHTTPValidators(
             etag: http.value(forHTTPHeaderField: "ETag"),
             lastModified: http.value(forHTTPHeaderField: "Last-Modified")
         ) : nil
-        if http.statusCode == 304, response.url == url, let validated {
+        if http.statusCode == 304, sameEndpoint, let validated {
             return SubscriptionResponse(parsed: nil, quota: quota, validators: received ?? validated)
         }
         guard (200...299).contains(http.statusCode) else { throw HubError.httpFailure }

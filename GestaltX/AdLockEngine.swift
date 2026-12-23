@@ -89,6 +89,39 @@ enum AdLockSafety {
         guard targetPath.hasPrefix(rootPath + "/") else {
             return L("Target escapes the app container.")
         }
+        // Resolved-path gate (60000009, F-07; upstream Erosion's
+        // canSafelyModifyPermissions): the prefix check above runs
+        // on the UNRESOLVED path, so a middle component that is a
+        // symlink into a system area passed it while lock/purge
+        // would have followed the link out of the container. The
+        // resolved target must stay inside the resolved container
+        // root, inside one of the two app-container families, and
+        // outside the system zones upstream refuses outright.
+        let resolvedRoot = containerRoot.resolvingSymlinksInPath.standardizedFileURL.path
+        let resolvedTarget = target.resolvingSymlinksInPath.standardizedFileURL.path
+        guard resolvedTarget.hasPrefix(resolvedRoot + "/") else {
+            return L("Target resolves outside the app container; refused.")
+        }
+        let bareResolved = resolvedTarget.hasPrefix("/private/")
+            ? String(resolvedTarget.dropFirst("/private".count)) : resolvedTarget
+        for zone in ["/var/containers/Shared/SystemGroup",
+                     "/var/containers/Bundle",
+                     "/System", "/usr"] {
+            if bareResolved == zone || bareResolved.hasPrefix(zone + "/") {
+                return L("Target is inside a system area; refused.")
+            }
+        }
+        for component in bareResolved.split(separator: "/").map(String.init)
+        where ["InternalDaemon", "PluginKitPlugin"].contains(component) {
+            return String(format: L("Protected path component: %@"), component)
+        }
+        let allowedFamilies = ["/var/mobile/Containers/Data/Application/",
+                               "/var/mobile/Containers/Shared/AppGroup/",
+                               "/private/var/mobile/Containers/Data/Application/",
+                               "/private/var/mobile/Containers/Shared/AppGroup/"]
+        guard allowedFamilies.contains(where: { resolvedTarget.hasPrefix($0) }) else {
+            return L("Target is not inside an app data or AppGroup container; refused.")
+        }
         var info = stat()
         guard lstat(targetPath, &info) == 0 else {
             return L("Target does not exist.")
@@ -224,20 +257,48 @@ enum AdLockEngine {
         let path = target.path
         guard chmod(path, 0o644) == 0 else { return failure("chmod 0644", path) }
         let payload = emptyPayload(for: target)
-        do {
-            try payload.write(to: target, options: [])
-        } catch {
+        // In-place write through an O_NOFOLLOW descriptor with a
+        // full fsync (60000009, F-21; upstream Erosion's shape):
+        // the old Data.write had a check-to-write window in which
+        // the target could be swapped for a symlink, and its
+        // "fsync" opened a second descriptor after the fact. The
+        // read-back below now also compares the bytes, not just
+        // the mode and parseability.
+        let fd = open(path, O_WRONLY | O_TRUNC | O_NOFOLLOW | O_CLOEXEC)
+        guard fd >= 0 else { return failure("open for payload write", path) }
+        var writeFailed = false
+        payload.withUnsafeBytes { raw in
+            var remaining = raw.count
+            var base = raw.baseAddress
+            while remaining > 0 {
+                let n = Darwin.write(fd, base, remaining)
+                if n < 0 {
+                    if errno == EINTR { continue }
+                    writeFailed = true
+                    break
+                }
+                remaining -= n
+                base = base?.advanced(by: n)
+            }
+        }
+        if !writeFailed {
+            if fcntl(fd, F_FULLFSYNC) != 0 { fsync(fd) }
+        }
+        close(fd)
+        if writeFailed {
             return AdLockOutcome(succeeded: false,
                                  detail: String(format: L("Writing the empty payload failed: %@"),
-                                                error.localizedDescription))
+                                                String(cString: strerror(errno))))
         }
-        let fd = open(path, O_WRONLY)
-        if fd >= 0 { fsync(fd); close(fd) }
         guard chmod(path, 0o444) == 0 else { return failure("chmod 0444", path) }
         var info = stat()
         guard lstat(path, &info) == 0, Int(info.st_mode & 0o777) == 0o444 else {
             return AdLockOutcome(succeeded: false,
                                  detail: L("Lock verification failed: the file mode did not read back as 0444."))
+        }
+        guard let readBack = try? Data(contentsOf: target), readBack == payload else {
+            return AdLockOutcome(succeeded: false,
+                                 detail: L("Lock verification failed: the file contents did not read back as the empty payload."))
         }
         // The emptied payload must stay parseable for its format.
         let ext = target.pathExtension.lowercased()
@@ -341,7 +402,17 @@ enum AdLockEngine {
             let child = directory.appendingPathComponent(name)
             var info = stat()
             guard lstat(child.path, &info) == 0 else { continue }
-            if (info.st_mode & S_IFMT) == S_IFDIR {
+            if (info.st_mode & S_IFMT) == S_IFLNK {
+                // A symlink is unlinked as-is (60000009, F-06):
+                // chmod() follows the link and would rewrite the
+                // permissions of a file OUTSIDE the container the
+                // link points at. Upstream's purge only unlinks
+                // non-directory children; the engine header's
+                // "never follows symlinks" is now true here too.
+                guard unlink(child.path) == 0 else {
+                    return failure("unlink", child.path).detail
+                }
+            } else if (info.st_mode & S_IFMT) == S_IFDIR {
                 _ = chmod(child.path, 0o755)
                 if let problem = purgeContents(of: child) { return problem }
                 guard rmdir(child.path) == 0 else {

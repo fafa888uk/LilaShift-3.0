@@ -71,6 +71,21 @@ enum FacetAccessTier: Equatable {
         }
     }()
 
+    /// Short label naming the channel that actually grants
+    /// access on this tier, for store status lines and logs
+    /// (60000009, F-18: CardStore / StatusBarStore / PlistStore
+    /// hardcoded "令牌通道" on every tier, so direct-tier
+    /// installs were told in their own logs that a token channel
+    /// had granted access that never involved a token).
+    var channelLabel: String {
+        switch self {
+        case .unsandboxed: return "无沙盒直达"
+        case .direct: return "签名自授权通道"
+        case .tokenRequired: return "令牌通道"
+        case .unread: return "通道未定"
+        }
+    }
+
     /// True when this tier's access never involves a pasted
     /// token, so no failure here may be worded as a token
     /// problem.

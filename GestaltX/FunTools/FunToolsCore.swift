@@ -285,15 +285,62 @@ struct FunContainerScan: Sendable {
 enum FunContainers {
     static let root = "/private/var/mobile/Containers/Data/Application"
     static let maxScanEntries = 20_000
+    /// Cap on per-container lease identification attempts for
+    /// root entries LaunchServices did not map. The LS inventory
+    /// normally covers every installed app, so the residual set
+    /// is small; the cap only guards a pathological device where
+    /// LS withheld everything and hundreds of leases would stall
+    /// the scan.
+    static let maxResidualIdentifications = 512
 
     /// Enumerates containers without collapsing the failure
-    /// modes: grant refusal, unreadable root and unreadable
-    /// metadata each surface as their own named problem, and
-    /// LilaShift's own container is always included because it
-    /// needs no channel at all.
+    /// modes, and — since 60000009 — without relying on the
+    /// hotd0g root grant reaching inside child containers.
+    ///
+    /// Root cause of the 60000008 device failure (368 root
+    /// entries listed, 368 metadata plists unreadable): a
+    /// sandbox extension is issued for one exact path. The
+    /// token for the Application root authorises listing the
+    /// root itself, but every child directory is a separate
+    /// app container and a separate access decision, so the
+    /// plain opens of each container's metadata plist were all
+    /// denied. The old scan only ever tried that one channel
+    /// and then blamed the token. The channels that do reach
+    /// inside a container already exist in this app and are
+    /// what CacheClean / AdLock use:
+    /// - LaunchServices inventory maps bundle ID <-> container
+    ///   path authoritatively (no file access needed), and
+    /// - the GXCustomizationAccess lease (worse_query swap)
+    ///   grants per-container access for reading and cleaning.
+    /// The hotd0g channel remains as a fallback for entries
+    /// LaunchServices did not map.
     static func scan() -> FunContainerScan {
-        var grantProblem: String?
+        var found: [FunContainer] = []
+        var knownPaths = Set<String>()
+
+        // 1. LaunchServices inventory: authoritative identity
+        //    and path for every installed app.
+        let inventory = GXCustomizationAccess.launchApplicationInventory(false)
+        if let apps = inventory["applications"] as? [[String: Any]] {
+            for app in apps {
+                guard let bundleID = app["identifier"] as? String,
+                      let path = app["container"] as? String,
+                      !bundleID.isEmpty else { continue }
+                if let installed = app["installed"] as? NSNumber,
+                   !installed.boolValue { continue }
+                let isOwn = bundleID == Bundle.main.bundleIdentifier
+                found.append(FunContainer(bundleID: bundleID, path: path,
+                                          isOwn: isOwn))
+                knownPaths.insert(path)
+            }
+        }
+
+        // 2. Root listing through the hotd0g channel catches
+        //    any container LaunchServices withheld; each unknown
+        //    entry is identified under a lease first, then via
+        //    the hotd0g read.
         Hotd0g.consumeSavedTokens()
+        var grantProblem: String?
         do {
             try Hotd0g.grant(root)
         } catch {
@@ -301,60 +348,83 @@ enum FunContainers {
                 underlying: error.localizedDescription, target: root)
         }
         let listing = Hotd0g.listDirectoryDetailed(root)
-        guard listing.error == nil else {
-            return FunContainerScan(
-                containers: ownContainerOnly(),
-                problem: grantProblem ?? FacetAccessTier.failureText(
-                    underlying: listing.error!, target: root),
-                listedEntries: 0)
-        }
-        var found: [FunContainer] = []
-        var metadataFailures = 0
-        for entry in listing.names {
-            let path = root + "/" + entry
-            if let bundleID = metadataIdentifier(of: path) {
-                found.append(FunContainer(bundleID: bundleID, path: path))
-            } else {
-                metadataFailures += 1
+        var unidentified = 0
+        var identifyAttempts = 0
+        if listing.error == nil {
+            for entry in listing.names {
+                let path = root + "/" + entry
+                if knownPaths.contains(path) { continue }
+                guard identifyAttempts < maxResidualIdentifications else {
+                    unidentified += 1
+                    continue
+                }
+                identifyAttempts += 1
+                if let bundleID = identify(path) {
+                    found.append(FunContainer(bundleID: bundleID, path: path))
+                    knownPaths.insert(path)
+                } else {
+                    unidentified += 1
+                }
             }
         }
+
+        // 3. Own container always listed (plain sandbox access).
         let ownID = Bundle.main.bundleIdentifier
         if let own = ownContainerEntry(),
            !found.contains(where: { $0.bundleID == ownID }) {
             found.append(own)
         }
         found.sort { $0.bundleID < $1.bundleID }
+
+        // 4. Problem composition from the stage that actually
+        //    failed — never from a guessed cause.
         var problem = grantProblem
-        if metadataFailures > 0, found.count <= 1 {
-            // Some entries are support files, not containers, so
-            // a handful of misses is normal; only a sweep where
-            // (almost) nothing could be identified is a failure.
-            let detail = metadataProblemText(listed: listing.names.count,
-                                             failures: metadataFailures)
-            problem = problem.map { $0 + "\n" + detail } ?? detail
+        if found.count <= 1 {
+            if listing.error != nil, problem == nil {
+                problem = FacetAccessTier.failureText(
+                    underlying: listing.error!, target: root)
+            } else if unidentified > 0 {
+                let detail = metadataProblemText(listed: listing.names.count,
+                                                 failures: unidentified)
+                problem = problem.map { $0 + "\n" + detail } ?? detail
+            }
         }
         return FunContainerScan(containers: found, problem: problem,
                                 listedEntries: listing.names.count)
     }
 
-    /// Root listed fine but the containers' metadata plists
-    /// were unreadable: the channel reached the root and not
-    /// what is below it. The remedy differs by tier, so the
-    /// text is composed per tier instead of the old blanket
-    /// sentence.
+    /// Identifies one container directory the LS inventory did
+    /// not map: metadata plist read under a per-container lease
+    /// first (the channel that can actually cross into the
+    /// container), then the hotd0g read as a fallback.
+    private static func identify(_ path: String) -> String? {
+        var leased: String?
+        _ = GXCustomizationAccess.withLease(for: path) {
+            leased = metadataIdentifierDirect(path)
+        }
+        if let leased { return leased }
+        return metadataIdentifier(of: path)
+    }
+
+    /// Enumeration fell short: the root listed, LaunchServices
+    /// mapped nothing, and neither the lease channel nor the
+    /// hotd0g channel could identify the remaining entries.
+    /// The text names the channels that were tried instead of
+    /// blaming the token, which behaved exactly as issued
+    /// (root listing is what a root token authorises).
     private static func metadataProblemText(listed: Int, failures: Int) -> String {
         let base = LilaCopy.localized(
-            "容器根目录列出了 \(listed) 个条目，其中 \(failures) 个条目的元数据 plist 读不到，无法确认它们属于哪个应用，已跳过。",
-            "The container root listed \(listed) entries, but the metadata plist of \(failures) entries could not be read, so their owning apps cannot be verified and they were skipped.")
+            "容器根目录列出了 \(listed) 个条目，其中 \(failures) 个条目无法确认归属：应用清单没有给出对应关系，逐容器授权通道也读不到它们的元数据，已跳过。",
+            "The container root listed \(listed) entries, but \(failures) of them could not be identified: the app inventory gave no mapping and the per-container access channel could not read their metadata, so they were skipped.")
         switch FacetAccessTier.current {
         case .tokenRequired:
             return base + LilaCopy.localized(
-                "当前令牌只覆盖了容器根目录、未覆盖到各容器：请在令牌助手重新生成令牌后重新导入再扫描。",
-                " The current token covers the container root only, not the containers themselves: regenerate the token in the token helper, import it again, then rescan.")
+                "令牌只负责列出根目录（已生效）；进入每个容器靠的是逐容器授权通道，本机这条通道当前不可用，与令牌覆盖无关，重新生成令牌也不会改变。请把这行提示截图反馈。",
+                " The token only authorises listing the root, which worked; entering each container uses the per-container lease channel, which is unavailable on this device right now — regenerating the token will not change that. Screenshot this message and send it back.")
         case .direct(let method):
             return base + LilaCopy.localized(
-                "当前签名（\(method.label)）的自授权只到达根目录、未延伸到各容器，属通道限制，与令牌无关；请把这行提示截图反馈。",
-                " The self-grant under the current signing (\(method.label)) reached the root only and does not extend into the containers — a channel limit, not a token problem. Screenshot this message and send it back.")
+                "当前签名（\(method.label)）下逐容器授权通道未能读到这些容器的元数据，属通道限制；请把这行提示截图反馈。",
+                " Under the current signing (\(method.label)) the per-container lease channel could not read these containers' metadata — a channel limit. Screenshot this message and send it back.")
         case .unsandboxed:
             return base
         case .unread:
@@ -401,10 +471,84 @@ enum FunContainers {
         return nil
     }
 
+    /// Same metadata read with plain FileManager, for use
+    /// inside a GXCustomizationAccess lease where the lease —
+    /// not a sandbox extension — is what makes the path
+    /// reachable, so the hotd0g shim must not be asked to
+    /// grant anything first.
+    private static func metadataIdentifierDirect(_ container: String) -> String? {
+        for name in [".com.apple.mobile_container_manager.metadata.plist",
+                     "com.apple.mobile_container_manager.metadata.plist"] {
+            guard let data = try? Data(contentsOf: URL(
+                    fileURLWithPath: container + "/" + name)),
+                  let plist = try? PropertyListSerialization.propertyList(
+                    from: data, options: [], format: nil) as? [String: Any],
+                  let id = plist["MCMMetadataIdentifier"] as? String,
+                  !id.isEmpty else { continue }
+            return id
+        }
+        return nil
+    }
+
     /// Recursive file listing under `relative` inside a container,
     /// bounded. Sizes come from the file system; unreadable files
     /// are counted in `unreadable`, never sized by guessing.
+    ///
+    /// Channel order for another app's container: the
+    /// per-container lease first (inside the lease, plain
+    /// FileManager calls are the valid ones — the same pattern
+    /// CacheCleanEngine measures with), the hotd0g traversal as
+    /// fallback. Own container needs no channel at all.
     static func files(in container: FunContainer, relative: String)
+        -> (entries: [FunFileEntry], unreadable: Int, truncated: Bool) {
+        if container.isOwn {
+            return filesViaHotd0g(in: container, relative: relative)
+        }
+        var leased: (entries: [FunFileEntry], unreadable: Int, truncated: Bool)?
+        _ = GXCustomizationAccess.withLease(for: container.path) {
+            leased = filesDirect(in: container, relative: relative)
+        }
+        if let leased { return leased }
+        return filesViaHotd0g(in: container, relative: relative)
+    }
+
+    /// FileManager traversal used inside a lease. Mirrors the
+    /// hotd0g version's semantics: metadata-plist names skipped,
+    /// same entry bound, unreadable-but-existing files counted
+    /// and listed with size 0.
+    private static func filesDirect(in container: FunContainer, relative: String)
+        -> (entries: [FunFileEntry], unreadable: Int, truncated: Bool) {
+        var entries: [FunFileEntry] = []
+        var unreadable = 0
+        var truncated = false
+        var stack: [String] = [relative]
+        var visited = 0
+        let fm = FileManager.default
+        while let dir = stack.popLast() {
+            let absolute = dir.isEmpty ? container.path : container.path + "/" + dir
+            let names = (try? fm.contentsOfDirectory(atPath: absolute)) ?? []
+            for name in names {
+                if name.hasPrefix(".com.apple.mobile_container_manager") { continue }
+                visited += 1
+                if visited > maxScanEntries { truncated = true; stack.removeAll(); break }
+                let childRel = dir.isEmpty ? name : dir + "/" + name
+                let childAbs = container.path + "/" + childRel
+                var isDir: ObjCBool = false
+                if fm.fileExists(atPath: childAbs, isDirectory: &isDir), isDir.boolValue {
+                    stack.append(childRel)
+                } else if let size = (try? fm.attributesOfItem(atPath: childAbs))?[.size] as? NSNumber {
+                    entries.append(FunFileEntry(relativePath: childRel, size: size.int64Value))
+                } else if fm.fileExists(atPath: childAbs) {
+                    unreadable += 1
+                    entries.append(FunFileEntry(relativePath: childRel, size: 0))
+                }
+            }
+        }
+        entries.sort { $0.size > $1.size }
+        return (entries, unreadable, truncated)
+    }
+
+    private static func filesViaHotd0g(in container: FunContainer, relative: String)
         -> (entries: [FunFileEntry], unreadable: Int, truncated: Bool) {
         var entries: [FunFileEntry] = []
         var unreadable = 0
@@ -437,7 +581,17 @@ enum FunContainers {
     }
 
     static func topLevel(in container: FunContainer) -> [String] {
-        Hotd0g.listDirectory(container.path).filter {
+        if !container.isOwn {
+            var leased: [String]?
+            _ = GXCustomizationAccess.withLease(for: container.path) {
+                leased = ((try? FileManager.default.contentsOfDirectory(
+                    atPath: container.path)) ?? []).filter {
+                    !$0.hasPrefix(".com.apple.mobile_container_manager")
+                }.sorted()
+            }
+            if let leased { return leased }
+        }
+        return Hotd0g.listDirectory(container.path).filter {
             !$0.hasPrefix(".com.apple.mobile_container_manager")
         }
     }
@@ -491,15 +645,61 @@ enum FunCacheCleaner {
 
     /// Deletes exactly the measured entries (re-checked against
     /// the cache-root allowlist and protection rules), verifying
-    /// each file is really gone before counting it.
+    /// each file is really gone before counting it. Another
+    /// app's container is deleted inside one lease with plain
+    /// FileManager (the lease is the access); the hotd0g
+    /// removal path remains the fallback and the own-container
+    /// route.
     static func delete(_ entries: [FunFileEntry], in container: FunContainer) -> FunDeleteReport {
+        if !container.isOwn {
+            var leased: FunDeleteReport?
+            _ = GXCustomizationAccess.withLease(for: container.path) {
+                leased = deleteDirect(entries, in: container)
+            }
+            if let leased { return leased }
+        }
+        return deleteViaHotd0g(entries, in: container)
+    }
+
+    private static func isDeletable(_ rel: String) -> Bool {
+        cacheRoots.contains(where: { rel.hasPrefix($0 + "/") })
+            && !rel.contains("..")
+            && !CacheAnalyzer.protectedNameFragments.contains(
+                where: { rel.lowercased().contains($0) })
+    }
+
+    private static func deleteDirect(_ entries: [FunFileEntry],
+                                     in container: FunContainer) -> FunDeleteReport {
+        var report = FunDeleteReport()
+        let fm = FileManager.default
+        for entry in entries {
+            let rel = entry.relativePath
+            guard isDeletable(rel) else {
+                report.failed.append(rel)
+                continue
+            }
+            let absolute = container.path + "/" + rel
+            do {
+                try fm.removeItem(atPath: absolute)
+            } catch {
+                report.failed.append(rel)
+                continue
+            }
+            guard !fm.fileExists(atPath: absolute) else {
+                report.failed.append(rel)
+                continue
+            }
+            report.deleted += 1
+            report.freedBytes += entry.size
+        }
+        return report
+    }
+
+    private static func deleteViaHotd0g(_ entries: [FunFileEntry], in container: FunContainer) -> FunDeleteReport {
         var report = FunDeleteReport()
         for entry in entries {
             let rel = entry.relativePath
-            guard cacheRoots.contains(where: { rel.hasPrefix($0 + "/") }),
-                  !rel.contains(".."),
-                  !CacheAnalyzer.protectedNameFragments.contains(
-                    where: { rel.lowercased().contains($0) }) else {
+            guard isDeletable(rel) else {
                 report.failed.append(rel)
                 continue
             }

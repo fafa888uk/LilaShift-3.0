@@ -641,7 +641,25 @@ actor GestaltFileStore {
     /// Operations that do not opt into this scope keep the
     /// per-call lease behaviour unchanged.
     func withWriteLease<T>(_ operation: () async throws -> T) async throws -> T {
-        if leaseHoldCount > 0 { return try await operation() }
+        let handle = try beginWriteLease()
+        defer { endWriteLease(handle) }
+        return try await operation()
+    }
+
+    /// Synchronous twin of `withWriteLease` for the store's sync
+    /// entry points — above all `commit`, which is sync and
+    /// therefore could not join the async scope (60000009, D-03).
+    func withWriteLeaseSync<T>(_ operation: () throws -> T) throws -> T {
+        let handle = try beginWriteLease()
+        defer { endWriteLease(handle) }
+        return try operation()
+    }
+
+    /// Enters the one-lease scope. Returns the handle to release,
+    /// or nil when an outer scope already holds the lease (the
+    /// caller then owns nothing and must not release).
+    private func beginWriteLease() throws -> Int64? {
+        if leaseHoldCount > 0 { return nil }
         let handle: Int64
         do {
             handle = try acquireForWrite()
@@ -654,12 +672,14 @@ actor GestaltFileStore {
         }
         leaseHoldCount = 1
         heldLeaseVerifiedWritable = writeAcquireIsVerified
-        defer {
-            leaseHoldCount = 0
-            heldLeaseVerifiedWritable = false
-            access.release(handle)
-        }
-        return try await operation()
+        return handle
+    }
+
+    private func endWriteLease(_ handle: Int64?) {
+        guard let handle else { return }
+        leaseHoldCount = 0
+        heldLeaseVerifiedWritable = false
+        access.release(handle)
     }
 
     private func requireDeviceWritePermission() throws {
@@ -1400,6 +1420,34 @@ actor GestaltFileStore {
     /// be rewritten to the verified real hardware, so a future
     /// Revert does not restore a spoofed value.
     func commit(_ edited: GestaltDocument, expected: DocumentSnapshot, restoring record: BackupRecord? = nil,
+                originallyAbsentKeys: Set<String> = [], recordingRestoredHardware: Bool = false,
+                preWriteBackup: BackupRecord? = nil) throws -> DocumentSnapshot {
+        // 60000009 (D-03): a device commit must run under the
+        // store's ONE writability-verified lease. Before this,
+        // `commit` only joined the lease when a caller happened to
+        // wrap it in `withWriteLease`; unwrapped, its write gate
+        // degraded to the cached `mayWriteDevice` probe and the
+        // write itself took a second, unverified lease — probe
+        // lease and write lease could land on different race
+        // outcomes, which is the shape of the 60000002/60000004
+        // field failure ("acquisition reported success, write open
+        // refused with errno=1 EPERM"). Local-file commits take
+        // no device lease, as before.
+        if expected.source == .device && leaseHoldCount == 0 {
+            return try withWriteLeaseSync {
+                try commitImpl(edited, expected: expected, restoring: record,
+                               originallyAbsentKeys: originallyAbsentKeys,
+                               recordingRestoredHardware: recordingRestoredHardware,
+                               preWriteBackup: preWriteBackup)
+            }
+        }
+        return try commitImpl(edited, expected: expected, restoring: record,
+                              originallyAbsentKeys: originallyAbsentKeys,
+                              recordingRestoredHardware: recordingRestoredHardware,
+                              preWriteBackup: preWriteBackup)
+    }
+
+    private func commitImpl(_ edited: GestaltDocument, expected: DocumentSnapshot, restoring record: BackupRecord? = nil,
                 originallyAbsentKeys: Set<String> = [], recordingRestoredHardware: Bool = false,
                 preWriteBackup: BackupRecord? = nil) throws -> DocumentSnapshot {
         guard expected.source != .device || edited.preservesDeviceIdentity(of: expected.document, excludingHardwareIdentity: recordingRestoredHardware) else {

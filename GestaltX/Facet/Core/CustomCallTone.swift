@@ -230,12 +230,14 @@ extension CallToneStore {
                 let custom = try CustomCallTone.convert(
                     sourceURL: sourceURL, matching: original, fileName: file.name)
                 try Hotd0g.write(file.path, custom)
+                // Rollback registration BEFORE the read-back check
+                // (60000009, F-04 — same fix as CallToneStore).
+                written.append((file.path, file.data))
                 guard try Hotd0g.readOptional(file.path) == custom else {
                     throw CallToneError.zh("写入后回读不一致，已回滚。",
                                            "Read-back mismatch; rolled back.")
                 }
                 hashes[file.name] = BackupEngine.sha256Hex(of: custom)
-                written.append((file.path, file.data))
             }
         } catch {
             for entry in written { try? Hotd0g.write(entry.path, entry.original) }

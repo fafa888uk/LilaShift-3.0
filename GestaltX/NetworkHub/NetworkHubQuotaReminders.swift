@@ -6,6 +6,12 @@ import UserNotifications
 @MainActor
 enum NetworkHubQuotaReminders {
     static let enabledKey = "LilaShift.NetworkHub.QuotaRemindersEnabled"
+    /// Number of reminder deliveries the notification center
+    /// rejected in the last sync. Previously a failed add() was
+    /// swallowed by `catch { continue }` and the user had no way
+    /// to know a reminder was missing; the count is persisted
+    /// and shown next to the toggle.
+    static let failureCountKey = "LilaShift.NetworkHub.QuotaReminderFailures"
     private static let historyKey = "LilaShift.NetworkHub.QuotaReminderIDs"
     private static let prefix = "com.fafa.lilashift.aurora.network.quota."
 
@@ -43,6 +49,7 @@ enum NetworkHubQuotaReminders {
         center.removePendingNotificationRequests(withIdentifiers: pending.filter { !wanted.contains($0) })
         center.removeDeliveredNotifications(withIdentifiers: Array(history.subtracting(wanted)))
         var existing = history.union(pending).intersection(wanted)
+        var deliveryFailures = 0
 
         for item in plan {
             let identifier = prefix + item.id
@@ -67,9 +74,11 @@ enum NetworkHubQuotaReminders {
                     return
                 }
             } catch {
+                deliveryFailures += 1
                 continue
             }
         }
+        defaults.set(deliveryFailures, forKey: failureCountKey)
         defaults.set(existing.sorted(), forKey: historyKey)
     }
 }
@@ -77,6 +86,7 @@ enum NetworkHubQuotaReminders {
 struct NetworkHubQuotaReminderControl: View {
     let model: NetworkHubModel
     @AppStorage(NetworkHubQuotaReminders.enabledKey) private var enabled = false
+    @AppStorage(NetworkHubQuotaReminders.failureCountKey) private var deliveryFailures = 0
     @State private var updating = false
     @State private var denied = false
 
@@ -89,6 +99,11 @@ struct NetworkHubQuotaReminderControl: View {
             Text(hubText("根据上次更新时服务商提供的配额安排本地提醒。锁定屏幕上的提醒省略订阅名称。",
                          "Reminders use the latest provider quota. Lock Screen notifications omit subscription names."))
                 .font(.footnote).foregroundStyle(.secondary)
+            if enabled, deliveryFailures > 0 {
+                Text(hubText("有 \(deliveryFailures) 条提醒未能由系统安排，请检查通知设置后重新打开此开关。",
+                             "\(deliveryFailures) reminder(s) could not be scheduled by the system. Check notification settings, then toggle this off and on."))
+                    .font(.footnote).foregroundStyle(.orange)
+            }
             if denied {
                 Text(hubText("通知权限不可用。可在系统设置中修改。", "Notifications are unavailable. Review their permission in Settings."))
                     .font(.footnote).foregroundStyle(.secondary)

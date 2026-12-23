@@ -38,6 +38,13 @@ struct GestaltXApp: App {
     @StateObject private var autoRestore = AutoRestoreEngine.shared
     @Environment(\.scenePhase) private var scenePhase
     init() {
+        // GestaltX 1.2.4 (restored in 60000009, D-02): consume any
+        // imported sandbox tokens at launch so the GX lease layer
+        // (GXCustomizationAccess) can hand out its sentinel lease for
+        // covered paths. The Facet layer consumes the same saved set
+        // through Hotd0g; consumption is process-wide, so whichever
+        // layer consumes a token first grants it for both.
+        GXSandboxToken.consumeSavedTokens()
         LilaThemeMode.migratePreviousAppearance(in: .standard)
         // DVT port (5.1.1, fix14): register the pairing
         // keep-alive task handler at launch — a

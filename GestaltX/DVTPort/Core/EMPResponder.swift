@@ -170,6 +170,43 @@ final class EMPWireGuardResponder {
         var sendingKey: Data
         var sendingCounter: UInt64 = 0
         var highestReceived: UInt64?
+        /// Replay window bitmap: bit k marks counter
+        /// (highestReceived - k) as already received, k in
+        /// 0..<64. Without it (pre-60000009) any counter inside
+        /// the window — including an exact duplicate of the
+        /// highest — was processed and answered again, which is
+        /// not WireGuard anti-replay semantics.
+        var replayBitmap: UInt64 = 0
+
+        /// True when `counter` is a replay or older than the
+        /// window. Non-mutating: the window is only advanced
+        /// by `recordCounter` after the packet authenticated,
+        /// so a forged packet cannot burn a legitimate counter.
+        func isReplay(_ counter: UInt64) -> Bool {
+            guard let highest = highestReceived else { return false }
+            if counter > highest { return false }
+            let back = highest - counter
+            if back >= 64 { return true }
+            return replayBitmap & (1 << back) != 0
+        }
+
+        /// Records `counter` in the replay window after
+        /// successful authentication.
+        mutating func recordCounter(_ counter: UInt64) {
+            guard let highest = highestReceived else {
+                highestReceived = counter
+                replayBitmap = 1
+                return
+            }
+            if counter > highest {
+                let shift = counter - highest
+                replayBitmap = shift >= 64 ? 1 : (replayBitmap << shift) | 1
+                highestReceived = counter
+                return
+            }
+            let back = highest - counter
+            if back < 64 { replayBitmap |= 1 << back }
+        }
     }
 
     init?() {
@@ -259,21 +296,28 @@ final class EMPWireGuardResponder {
         guard var session, msg.count >= 32,
               msg.le32(at: 4) == session.localIndex else { return nil }
         let counter = msg.le64(at: 8)
-        if let highest = session.highestReceived, counter <= highest,
-           highest - counter >= 64 { return nil }
+        if session.isReplay(counter) { return nil }
         guard let plain = Self.aeadOpen(key: session.receivingKey, counter: counter,
                                         sealed: msg.subdata(in: 16..<msg.count),
                                         aad: Data()) else { return nil }
-        session.highestReceived = max(session.highestReceived ?? counter, counter)
+        session.recordCounter(counter)
         // Keepalive (empty / all padding): answer with our own
         // empty keepalive so the peer sees the tunnel alive.
         var packet = plain
         while packet.last == 0 { packet.removeLast() }
         if packet.count >= 20, packet[0] >> 4 == 4 {
-            packet.swapAt(12, 16)
-            packet.swapAt(13, 17)
-            packet.swapAt(14, 18)
-            packet.swapAt(15, 19)
+            // Reflect: swap endpoints AND recompute checksums.
+            // The address swap alone (the pre-60000009 code)
+            // left the IPv4 header checksum and the TCP/UDP
+            // pseudo-header checksums stale, so receiving
+            // stacks dropped the reflected packets as corrupt
+            // — handshakes completed but no traffic flowed.
+            // Mirrors PacketTunnelProvider.swapIPv4Endpoints.
+            guard let reflected = Self.reflectIPv4(packet) else {
+                self.session = session
+                return nil
+            }
+            packet = reflected
         } else if !packet.isEmpty {
             self.session = session
             return nil
@@ -296,6 +340,56 @@ final class EMPWireGuardResponder {
         session.sendingCounter += 1
         self.session = session
         return out
+    }
+
+    /// Swaps an IPv4 packet's source/destination and recomputes
+    /// the header checksum plus the TCP/UDP checksum (which
+    /// covers the pseudo-header containing the addresses).
+    /// Same algorithm as PacketTunnelProvider.swapIPv4Endpoints;
+    /// duplicated because the two live in different targets.
+    private static func reflectIPv4(_ packet: Data) -> Data? {
+        var bytes = [UInt8](packet)
+        guard bytes.count >= 20, bytes[0] >> 4 == 4 else { return nil }
+        let headerLength = Int(bytes[0] & 0x0F) * 4
+        guard headerLength >= 20, bytes.count >= headerLength else { return nil }
+        bytes.swapAt(12, 16); bytes.swapAt(13, 17)
+        bytes.swapAt(14, 18); bytes.swapAt(15, 19)
+        bytes[10] = 0; bytes[11] = 0
+        let headerSum = internetChecksum(Array(bytes[0..<headerLength]))
+        bytes[10] = UInt8(headerSum >> 8); bytes[11] = UInt8(headerSum & 0xFF)
+        let proto = bytes[9]
+        if proto == 6 || proto == 17, bytes.count > headerLength + 8 {
+            let checksumOffset = headerLength + (proto == 6 ? 16 : 6)
+            if bytes.count >= checksumOffset + 2 {
+                let original = UInt16(bytes[checksumOffset]) << 8 | UInt16(bytes[checksumOffset + 1])
+                if proto == 17, original == 0 {
+                    // UDP checksum disabled: stays disabled.
+                } else {
+                    bytes[checksumOffset] = 0; bytes[checksumOffset + 1] = 0
+                    var pseudo = Array(bytes[12..<20])
+                    pseudo += [0, proto]
+                    let length = bytes.count - headerLength
+                    pseudo += [UInt8(length >> 8), UInt8(length & 0xFF)]
+                    var sum = internetChecksum(pseudo + Array(bytes[headerLength...]))
+                    if proto == 17, sum == 0 { sum = 0xFFFF }
+                    bytes[checksumOffset] = UInt8(sum >> 8)
+                    bytes[checksumOffset + 1] = UInt8(sum & 0xFF)
+                }
+            }
+        }
+        return Data(bytes)
+    }
+
+    private static func internetChecksum(_ bytes: [UInt8]) -> UInt16 {
+        var sum: UInt32 = 0
+        var index = 0
+        while index + 1 < bytes.count {
+            sum += UInt32(bytes[index]) << 8 | UInt32(bytes[index + 1])
+            index += 2
+        }
+        if index < bytes.count { sum += UInt32(bytes[index]) << 8 }
+        while sum >> 16 != 0 { sum = (sum & 0xFFFF) + (sum >> 16) }
+        return UInt16(~sum & 0xFFFF)
     }
 
     private func dh(_ key: Curve25519.KeyAgreement.PrivateKey, _ peer: Data) -> Data? {

@@ -590,33 +590,24 @@ final class IconThemeStore {
     }
 
     private func writeRawFile(_ path: String, data: Data) throws {
-        var fd = open(path, O_CREAT | O_WRONLY | O_TRUNC, 0o644)
-        if fd < 0, (errno == EPERM || errno == EACCES) {
-            // A cached ancestor grant can leave the parent
-            // directory without its own consumed extension (the
-            // WebClips create path above); force a grant for the
-            // parent itself and retry once.
+        // 60000009 (F-05): this used to open(O_TRUNC) and stream
+        // the bytes itself — a mid-write failure (including an
+        // EINTR it treated as fatal) left IconState.plist already
+        // truncated, and no layout write was ever read back. It
+        // now goes through Hotd0g.writeVerified: the hardened
+        // descriptor write (all bytes land before any truncate,
+        // EINTR retried, fsync), a read-back comparison, and a
+        // rollback of the previous bytes on mismatch — the same
+        // standard as the rest of the tree. The forced parent
+        // grant retry is preserved: a cached ancestor grant can
+        // leave the parent directory without its own consumed
+        // extension (the WebClips create path above).
+        do {
+            try Hotd0g.writeVerified(path, data, creating: true)
+        } catch {
             let parent = (path as NSString).deletingLastPathComponent
             _ = Hotd0g.grantForced(parent)
-            fd = open(path, O_CREAT | O_WRONLY | O_TRUNC, 0o644)
-        }
-        guard fd >= 0 else {
-            throw IconThemeError.io("\((path as NSString).lastPathComponent): \(String(cString: strerror(errno)))")
-        }
-        defer { close(fd) }
-        var ok = true
-        data.withUnsafeBytes { raw in
-            var remaining = raw.count
-            var base = raw.baseAddress
-            while remaining > 0 {
-                let n = Darwin.write(fd, base, remaining)
-                if n <= 0 { ok = false; break }
-                remaining -= n
-                base = base?.advanced(by: n)
-            }
-        }
-        if !ok || fsync(fd) != 0 {
-            throw IconThemeError.io("write \((path as NSString).lastPathComponent): \(String(cString: strerror(errno)))")
+            try Hotd0g.writeVerified(path, data, creating: true)
         }
     }
 

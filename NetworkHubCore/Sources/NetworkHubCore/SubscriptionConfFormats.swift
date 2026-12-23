@@ -41,7 +41,8 @@ extension HubSubscriptionParser {
     static func looksLikeConf(_ text: String) -> Bool {
         // Section headers only count as whole lines: a JSON document can
         // contain "[proxy]" inside a string, but never as a bare line.
-        let sections = ["[proxy]", "[server_local]", "[server_remote]", "[proxy group]"]
+        let sections = ["[proxy]", "[server_local]", "[server_remote]", "[proxy group]",
+                        "[remote proxy]"]
         if text.split(whereSeparator: \.isNewline).contains(where: { line in
             sections.contains(line.trimmingCharacters(in: .whitespaces).lowercased())
         }) {
@@ -68,10 +69,15 @@ extension HubSubscriptionParser {
                 section = line.dropFirst().dropLast().lowercased()
                 continue
             }
-            if section == "server_remote" {
-                // Quantumult X server_remote lines are subscription URLs,
-                // not nodes; count them so an all-remote file gets a named
-                // error and a mixed file reports them as not imported.
+            if section == "server_remote" || section == "remote proxy" {
+                // Quantumult X server_remote lines and Loon
+                // [Remote Proxy] lines are subscription URLs,
+                // not nodes; count them so an all-remote file
+                // gets a named error and a mixed file reports
+                // them as not imported. (The Loon section was
+                // previously unrecognised entirely: its nodes
+                // vanished silently and a remote-only Loon file
+                // fell through to a generic unsupported error.)
                 if line.lowercased().hasPrefix("http") { remoteReferences += 1 }
                 continue
             }

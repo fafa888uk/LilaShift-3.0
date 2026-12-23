@@ -190,6 +190,12 @@ struct DVTLocationPage: View {
                     }
                     Button(LilaCopy.localized("复制 WireGuard 配置", "Copy WireGuard config")) {
                         UIPasteboard.general.string = EMPWireGuardResponder.clientConfig
+                        // Copying the config is for the official
+                        // WireGuard app route; the responder must
+                        // be listening or the peer answers nothing
+                        // and the page gave no hint why. Start it
+                        // here too, not only via check/open flows.
+                        viewModel.startEMPResponder()
                     }
                     .buttonStyle(GlassSecondaryButtonStyle())
                 }

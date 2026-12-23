@@ -343,7 +343,16 @@ public enum HubTunnelConfiguration {
         switch node.format {
         case .singBox:
             guard let raw = try JSONSerialization.jsonObject(with: Data(node.configuration.utf8)) as? [String: Any],
-                  let type = raw["type"] as? String, allowed.contains(type) else {
+                  let type = raw["type"] as? String else {
+                throw HubTunnelConfigurationError.unsupportedNode
+            }
+            // Hysteria v1 gets the same named refusal the URI
+            // path gives, instead of the generic unsupportedNode
+            // every other unknown type receives.
+            if type == "hysteria" {
+                throw HubTunnelConfigurationError.unsupportedProtocol("Hysteria v1")
+            }
+            guard allowed.contains(type) else {
                 throw HubTunnelConfigurationError.unsupportedNode
             }
             if type == "wireguard" {
@@ -474,7 +483,17 @@ public enum HubTunnelConfiguration {
             result["type"] = "vmess"
             result["uuid"] = user
             result["security"] = cipher
-            if let alter = options.removeValue(forKey: "alterid") {
+            // `aid` is the v2rayN / standard share-link name
+            // for the same field (and the name HubShareLink
+            // itself exports); leaving it unconsumed made the
+            // leftover check reject every alterId>0 VMess
+            // link — including LilaShift's own exports. Both
+            // spellings are always consumed; `alterid` wins
+            // when both are present.
+            let alterRaw = options.removeValue(forKey: "alterid")
+                ?? options.removeValue(forKey: "aid")
+            if alterRaw != nil { options.removeValue(forKey: "aid") }
+            if let alter = alterRaw {
                 guard let value = Int(alter), (0...65_535).contains(value) else {
                     throw HubTunnelConfigurationError.unrecognizedParameter
                 }
@@ -516,9 +535,17 @@ public enum HubTunnelConfiguration {
             result["tls"] = try tls(&options, defaultEnabled: true)
             result["congestion_control"] = options.removeValue(forKey: "congestion_control")
             result["udp_relay_mode"] = options.removeValue(forKey: "udp_relay_mode")
-        case "socks", "socks5", "http", "https":
+        case "socks", "socks5", "socks4", "http", "https":
             result["type"] = node.scheme.hasPrefix("socks") ? "socks" : "http"
-            if node.scheme.hasPrefix("socks") { result["version"] = "5" }
+            if node.scheme == "socks4" {
+                // sing-box's socks outbound speaks version 4;
+                // the scheme was importable but had no conversion
+                // branch, so SOCKS4 nodes imported fine and then
+                // failed at connect time with a generic error.
+                result["version"] = "4"
+            } else if node.scheme.hasPrefix("socks") {
+                result["version"] = "5"
+            }
             result["username"] = url.user
             result["password"] = url.password
             if node.scheme == "https" { result["tls"] = try tls(&options, defaultEnabled: true) }

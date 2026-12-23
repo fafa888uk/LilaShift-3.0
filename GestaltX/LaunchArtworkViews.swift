@@ -135,7 +135,6 @@ struct LaunchArtworkApplicationsView: View {
                     }
                 }
             }
-            Section {} footer: { Text(L("Only apps with readable launch images are listed. iOS may refresh these images.")) }
         }
         .navigationTitle(L("App Launch Images"))
         .navigationBarTitleDisplayMode(.inline)

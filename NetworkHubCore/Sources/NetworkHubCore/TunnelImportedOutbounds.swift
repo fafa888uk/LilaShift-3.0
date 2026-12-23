@@ -154,13 +154,98 @@ extension HubTunnelConfiguration {
             if type == "socks5" { result["version"] = "5" }
             result["username"] = try clashString("username", fields: &fields)
             result["password"] = try clashString("password", fields: &fields)
+        case "wireguard":
+            // mihomo wireguard proxy -> sing-box WireGuard
+            // endpoint (same shape wireguardEndpoint builds for
+            // URI links; outbound() routes it to "endpoints").
+            // The import whitelist always accepted these nodes
+            // but the converter had no branch, so they imported
+            // and then failed at connect time.
+            guard let privateKey = try clashString("private-key", fields: &fields),
+                  HubSubscriptionParser.base64(privateKey)?.count == 32 else {
+                throw HubTunnelConfigurationError.unsupportedParameter("private-key")
+            }
+            guard let publicKey = try clashString("public-key", fields: &fields),
+                  HubSubscriptionParser.base64(publicKey)?.count == 32 else {
+                throw HubTunnelConfigurationError.unsupportedParameter("public-key")
+            }
+            var addresses: [String] = []
+            if let ip = try clashString("ip", fields: &fields) { addresses.append(ip) }
+            if let ipv6 = try clashString("ipv6", fields: &fields) { addresses.append(ipv6) }
+            guard !addresses.isEmpty else {
+                throw HubTunnelConfigurationError.unsupportedParameter("ip")
+            }
+            var peer: [String: Any] = [
+                "address": node.host, "port": Int(node.port),
+                "public_key": publicKey,
+                "allowed_ips": ["0.0.0.0/0", "::/0"]
+            ]
+            if let psk = try clashString("pre-shared-key", fields: &fields) {
+                guard HubSubscriptionParser.base64(psk)?.count == 32 else {
+                    throw HubTunnelConfigurationError.unsupportedParameter("pre-shared-key")
+                }
+                peer["pre_shared_key"] = psk
+            }
+            if let reservedNode = fields.removeValue(forKey: "reserved") {
+                var bytes: [Int] = []
+                if let sequence = reservedNode.sequence {
+                    for item in sequence {
+                        guard let value = item.int else {
+                            throw HubTunnelConfigurationError.unsupportedParameter("reserved")
+                        }
+                        bytes.append(value)
+                    }
+                } else if let text = reservedNode.string {
+                    bytes = text.split(separator: ",").map {
+                        Int($0.trimmingCharacters(in: .whitespaces)) ?? -1
+                    }
+                }
+                guard bytes.count == 3, bytes.allSatisfy({ (0...255).contains($0) }) else {
+                    throw HubTunnelConfigurationError.unsupportedParameter("reserved")
+                }
+                peer["reserved"] = bytes
+            }
+            result.removeValue(forKey: "server")
+            result.removeValue(forKey: "server_port")
+            result["type"] = "wireguard"
+            result["address"] = addresses
+            result["private_key"] = privateKey
+            result["peers"] = [peer]
+            if let mtuNode = fields.removeValue(forKey: "mtu") {
+                guard let value = mtuNode.int, (576...9000).contains(value) else {
+                    throw HubTunnelConfigurationError.unsupportedParameter("mtu")
+                }
+                result["mtu"] = value
+            }
+        case "anytls":
+            // mihomo anytls proxy -> sing-box anytls outbound
+            // (same fields the URI branch consumes). TLS is
+            // mandatory for anytls; clashTLS defaults it on
+            // for this type below.
+            result["type"] = "anytls"
+            result["password"] = try clashString("password", fields: &fields)
+            for (source, target) in [("idle-session-check-interval", "idle_session_check_interval"),
+                                     ("idle-session-timeout", "idle_session_timeout")] {
+                if let raw = try clashString(source, fields: &fields) {
+                    guard let duration = singBoxDuration(raw) else {
+                        throw HubTunnelConfigurationError.unsupportedParameter(target)
+                    }
+                    result[target] = duration
+                }
+            }
+            if let raw = try clashString("min-idle-session", fields: &fields) {
+                guard let value = Int(raw), value >= 0 else {
+                    throw HubTunnelConfigurationError.unsupportedParameter("min_idle_session")
+                }
+                result["min_idle_session"] = value
+            }
         default:
             throw HubTunnelConfigurationError.unsupportedNode
         }
         if let smux = fields.removeValue(forKey: "smux"), let multiplex = try clashSMUX(smux) {
             result["multiplex"] = multiplex
         }
-        if type != "ss" {
+        if type != "ss", type != "wireguard" {
             result["tls"] = try clashTLS(type: type, fields: &fields)
             if ["vless", "vmess", "trojan"].contains(type) {
                 result["transport"] = try clashTransport(fields: &fields)
@@ -222,8 +307,8 @@ extension HubTunnelConfiguration {
 
     private static func clashTLS(type: String, fields: inout [String: Node]) throws -> [String: Any]? {
         if try clashFlag("skip-cert-verify", fields: &fields) == true { throw HubTunnelConfigurationError.unsafeTLS }
-        let usesTLS = try clashFlag("tls", fields: &fields) ?? (["trojan", "hysteria2", "tuic"].contains(type))
-        if ["trojan", "hysteria2", "tuic"].contains(type) && !usesTLS {
+        let usesTLS = try clashFlag("tls", fields: &fields) ?? (["trojan", "hysteria2", "tuic", "anytls"].contains(type))
+        if ["trojan", "hysteria2", "tuic", "anytls"].contains(type) && !usesTLS {
             throw HubTunnelConfigurationError.unsafeTLS
         }
         var options: [String: String] = [:]

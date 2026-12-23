@@ -505,10 +505,6 @@ private struct DuoCompatibilityDetails: View {
             }
         } header: {
             Text(LilaCopy.localized("我的实测", "My observations"))
-        } footer: {
-            Text(LilaCopy.localized(
-                "仅记录你亲自验证的结果。版本信息可能不完整，重新进入前台时上次结论只作参考。",
-                "Record only what you observed. Version data may be incomplete, so prior findings become history on return."))
         }
         .disabled(model.busy || !model.fresh)
     }
@@ -638,18 +634,19 @@ struct DuoAdaptationView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: LilaSpacing.small) {
+            // Kept short in 60000009: the channel note (updated
+            // for the restored multi-route lease — it no longer
+            // depends on worse_query alone) and the post-write
+            // restart requirement are functional facts, not
+            // decoration; the how-to paragraph is gone.
             Text(LilaCopy.localized(
-                "iOS 27.3 注意：本页读写依赖 worse_query 租约，该租约在 27.3 上可能获取失败；届时本页读取与写入都不会成功，也不会对任何应用做任何修改，反复重试无效。",
-                "iOS 27.3 note: this page reads and writes through the worse_query lease, which may fail to acquire on 27.3. If it does, nothing here can be read or written and no app will be modified; retrying will not help."))
+                "iOS 27.3 注意：本页读写走多路访问通道；全部通道失败时读写都不会成功，也不会对任何应用做任何修改，反复重试无效。",
+                "iOS 27.3 note: this page reads and writes through the multi-route access layer; if every route fails, nothing here can be read or written and no app will be modified — retrying will not help."))
                 .font(.footnote)
                 .foregroundStyle(LilaColors.muted)
             Text(LilaCopy.localized(
-                "勾选应用后点「应用全屏」，紫序把目标 SDK 标记真实写入并回读确认，原值会记录可恢复。点应用名称查看内外屏实测记录。",
-                "Select apps and tap Apply fullscreen: LilaShift writes the target SDK tag and confirms it by re-reading; originals are recorded for restore. Tap an app name for display observations."))
-                .font(.subheadline)
-            Text(LilaCopy.localized(
-                "写入后必须重启设备再冷启动目标应用，内屏布局才会按新标记重排；只注销不保证生效。标记写入成功不等于应用内布局一定正常，导航重叠、弹幕错位等属于应用自身适配问题，可换目标 SDK 再试并记录实测。",
-                "After writing, restart the device and cold-launch the app so the inner display reflows with the new tag; respring alone is not enough. A confirmed tag does not guarantee in-app layout: overlapping navigation or misplaced overlays are the app's own adaptation limits. Try another target SDK and record what you observe."))
+                "写入后必须重启设备再冷启动目标应用，内屏布局才会按新标记重排；标记写入成功不等于应用内布局一定正常。",
+                "After writing, restart the device and cold-launch the app so the inner display reflows with the new tag; a confirmed tag does not guarantee in-app layout."))
                 .font(.footnote)
                 .foregroundStyle(LilaColors.muted)
             Text(LilaCopy.localized(

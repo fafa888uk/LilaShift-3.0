@@ -172,20 +172,22 @@ class SingleLeaseTests(unittest.TestCase):
                      "private func requireDeviceWritePermission")
         # One acquisition for the scope, released only when the
         # scope ends; a nested scope joins instead of acquiring.
-        self.assertIn("if leaseHoldCount > 0 { return try await operation() }",
-                      scope)
+        # 60000009 (D-03): the enter/exit bookkeeping moved into
+        # beginWriteLease/endWriteLease so the sync `commit` can
+        # hold the same scope through withWriteLeaseSync; the
+        # nested-scope join is beginWriteLease returning nil.
+        self.assertIn("if leaseHoldCount > 0 { return nil }", scope)
+        self.assertIn("let handle = try beginWriteLease()", scope)
+        self.assertIn("defer { endWriteLease(handle) }", scope)
+        self.assertIn("func withWriteLeaseSync", scope)
         self.assertIn("handle = try acquireForWrite()", scope)
         self.assertIn("leaseHoldCount = 1", scope)
         self.assertIn("heldLeaseVerifiedWritable = writeAcquireIsVerified",
                       scope)
         self.assertIn("access.release(handle)", scope)
-        # Acquisition and lease state come before the scope's
-        # main return of the operation's result (the earlier
-        # return is the nested-scope join branch).
-        self.assertLess(scope.index("handle = try acquireForWrite()"),
-                        scope.rindex("return try await operation()"))
-        self.assertLess(scope.index("leaseHoldCount = 1"),
-                        scope.rindex("return try await operation()"))
+        # The scope is entered before the operation runs.
+        self.assertLess(scope.index("let handle = try beginWriteLease()"),
+                        scope.index("return try await operation()"))
 
     def test_per_call_access_joins_a_held_lease(self):
         document = read(DOCUMENT)

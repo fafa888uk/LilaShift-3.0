@@ -547,14 +547,20 @@ final class HealthCenterModel: ObservableObject {
 
     /// Registers observer queries + background delivery for the
     /// core types. Fails honestly when the certificate lacks the
-    /// background-delivery entitlement.
-    func setBackgroundSync(enabled: Bool) async {
+    /// background-delivery entitlement — and REPORTS the failure
+    /// through the return value so the caller can roll the
+    /// toggle back (60000009: this used to only set errorText,
+    /// leaving the switch and the persisted default ON while no
+    /// observer query was ever registered — a fake switch that
+    /// also retried, and failed, on every page entry).
+    @discardableResult
+    func setBackgroundSync(enabled: Bool) async -> Bool {
         UserDefaults.standard.set(enabled, forKey: HealthDefaultsKeys.backgroundSync)
         if let store = storeStorage {
             for query in observerQueries { store.stop(query) }
         }
         observerQueries = []
-        guard enabled else { return }
+        guard enabled else { return true }
         guard HealthAccessGate.canUseBackgroundDelivery(
                 healthDataAvailable: healthDataAvailable,
                 entitlement: healthKitEntitlement,
@@ -563,7 +569,8 @@ final class HealthCenterModel: ObservableObject {
             errorText = LilaCopy.localized(
                 "后台同步开启失败：证书无 HealthKit 或 background-delivery 权限（或无法确认），未调用健康数据",
                 "Background sync failed: missing or unconfirmed HealthKit/background-delivery entitlement")
-            return
+            UserDefaults.standard.set(false, forKey: HealthDefaultsKeys.backgroundSync)
+            return false
         }
         var types: [HKSampleType] = [HKObjectType.workoutType()]
         if let heartRate = HKObjectType.quantityType(forIdentifier: .heartRate) {
@@ -593,7 +600,13 @@ final class HealthCenterModel: ObservableObject {
                     "后台同步开启失败：%@（需要证书含 background-delivery 权限）",
                     "Background sync failed: %@ (needs background-delivery entitlement)"),
                     failure)
-                return
+                // Roll the persisted state back too: some types
+                // may already be registered, so stop them rather
+                // than leave a half-on state behind.
+                for query in observerQueries { store.stop(query) }
+                observerQueries = []
+                UserDefaults.standard.set(false, forKey: HealthDefaultsKeys.backgroundSync)
+                return false
             }
             let query = HKObserverQuery(sampleType: type, predicate: nil) {
                 [weak self] _, completion, _ in
@@ -605,7 +618,13 @@ final class HealthCenterModel: ObservableObject {
             observerQueries.append(query)
             execute(query)
         }
+        return true
     }
+
+    /// Runs the auto-backup check immediately (used when the
+    /// user flips the toggle on: it used to take effect only
+    /// after the next full load).
+    func autoBackupNow() { autoBackupIfEnabled() }
 
     private func autoBackupIfEnabled() {
         let enabled = UserDefaults.standard.bool(forKey: HealthDefaultsKeys.autoBackup)
@@ -690,7 +709,11 @@ struct HealthCenterView: View {
                 await model.load()
             }
             if backgroundSync {
-                await model.setBackgroundSync(enabled: true)
+                // Same rollback as the toggle handler: a state
+                // persisted by an older build must not keep
+                // retrying (and showing ON) when it cannot work.
+                let ok = await model.setBackgroundSync(enabled: true)
+                if !ok { backgroundSync = false }
             }
         }
         .fileExporter(isPresented: $exporting, document: exportDocument,
@@ -928,6 +951,9 @@ struct HealthCenterView: View {
                     "本机自动备份（用户主动开启）", "Local auto-backup (opt-in)"),
                        isOn: $autoBackup)
                     .accessibilityIdentifier("health-auto-backup")
+                    .onChange(of: autoBackup) { _, enabled in
+                        if enabled { model.autoBackupNow() }
+                    }
                 if let lastBackupText = model.lastBackupText {
                     Text(lastBackupText).font(.footnote)
                         .foregroundStyle(LilaColors.muted)
@@ -937,7 +963,15 @@ struct HealthCenterView: View {
                        isOn: $backgroundSync)
                     .accessibilityIdentifier("health-background-sync")
                     .onChange(of: backgroundSync) { _, enabled in
-                        Task { await model.setBackgroundSync(enabled: enabled) }
+                        Task {
+                            // Roll the switch back when enabling
+                            // fails (60000009): the persisted
+                            // default is already reverted by the
+                            // model; without this the switch itself
+                            // kept showing ON.
+                            let ok = await model.setBackgroundSync(enabled: enabled)
+                            if enabled && !ok { backgroundSync = false }
+                        }
                     }
                 Text(HealthCopy.backgroundSyncDeclaration)
                     .font(.footnote)
