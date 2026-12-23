@@ -22,6 +22,7 @@
 import Combine
 import Foundation
 import SwiftUI
+import UIKit
 import SigningEngine
 
 /// Sandbox-token state as the version-card section reports it.
@@ -40,6 +41,12 @@ enum HomeTokenStatus: Equatable {
     /// unavailable even though a token exists. Not "usable", not
     /// broken — an intermediate state with its own remedy.
     case partial(coveredCount: Int)
+    /// The signing itself reaches the sandbox-escape shim
+    /// (bound-bundle or wildcard certificate): the shim grants
+    /// on its own, so no blobswap token is involved at all.
+    /// Shown as muted grey text — never a red dot, never the
+    /// stale wording — because there is nothing to regenerate.
+    case notNeededForSigning
     /// No token has ever been imported.
     case notImported
     /// A token is saved but the kernel rejects it now (stale
@@ -58,10 +65,17 @@ enum HomeTokenStatus: Equatable {
     /// token set without Library made the old any-path verdict
     /// declare "全部功能可正常使用" while every Facet tool was
     /// in fact gated off.
+    /// `signingDirect` is true when the classified signing
+    /// method lets the hotd0g shim grant by itself (bound-bundle
+    /// or wildcard certificate, per `HomeSigningMethod`). Only a
+    /// random-bundle certificate actually depends on a pasted
+    /// token, so only it may report stale / not-imported.
     static func verdict(unsandboxed: Bool, savedCount: Int,
                         activeCount: Int,
-                        libraryCovered: Bool = true) -> HomeTokenStatus {
+                        libraryCovered: Bool = true,
+                        signingDirect: Bool = false) -> HomeTokenStatus {
         if unsandboxed { return .notNeeded }
+        if signingDirect { return .notNeededForSigning }
         if activeCount > 0 {
             return libraryCovered
                 ? .usable
@@ -75,6 +89,9 @@ enum HomeTokenStatus: Equatable {
         switch self {
         case .notNeeded:
             return LilaCopy.localized("无需令牌", "No token needed")
+        case .notNeededForSigning:
+            return LilaCopy.localized("当前签名无需令牌",
+                                      "Current signing needs no token")
         case .usable:
             return LilaCopy.localized("已导入可用", "Imported, usable")
         case .partial(let coveredCount):
@@ -93,8 +110,16 @@ enum HomeTokenStatus: Equatable {
         switch self {
         case .notNeeded, .usable: return true
         case .notImported, .stale: return false
-        case .partial, .unchecked: return nil
+        // Neutral: no red dot for a state that needs no action.
+        case .notNeededForSigning, .partial, .unchecked: return nil
         }
+    }
+
+    /// True when the value text renders muted grey instead of
+    /// the standard ink: the direct-signing case, where the
+    /// token row is informational only.
+    var displaysMuted: Bool {
+        self == .notNeededForSigning
     }
 }
 
@@ -123,6 +148,16 @@ enum HomeSigningMethod: Equatable {
         case .unread:
             return LilaCopy.localized("签名方式未读取到", "Signing method unread")
         }
+    }
+
+    /// True when this signing lets the hotd0g shim grant access
+    /// by itself, with no blobswap token in the loop: a wildcard
+    /// profile matches any bundle id, and a bound-bundle profile
+    /// matches this app exactly, so the helper service accepts
+    /// the connection directly. A random-bundle certificate is
+    /// the only case that must go through a pasted token.
+    var grantsWithoutToken: Bool {
+        self == .wildcard || self == .boundBundle
     }
 }
 
@@ -278,23 +313,10 @@ final class HomeTokenCertStatusModel: ObservableObject {
     private nonisolated static func read(expiry: Date?,
                                          savedCertificateExpiry: Date?,
                                          savedProfileExpiry: Date?) -> HomeTokenCertSnapshot {
-        // Token: actually consume the saved tokens (the same
-        // re-consume the Facet probe performs on launch) so
-        // "usable" means the kernel accepted them this process,
-        // and a saved-but-rejected token reports stale instead
-        // of pretending. This is not the Facet grant probe; no
-        // system path is touched.
-        if !Hotd0g.isUnsandboxed, Hotd0g.activeTokenPaths.isEmpty,
-           !Hotd0g.savedTokenStrings.isEmpty {
-            Hotd0g.consumeSavedTokens()
-        }
-        let token = HomeTokenStatus.verdict(
-            unsandboxed: Hotd0g.isUnsandboxed,
-            savedCount: Hotd0g.savedTokenStrings.count,
-            activeCount: Hotd0g.activeTokenPaths.count,
-            libraryCovered: Hotd0g.hasTokenCoverage(
-                for: "/private/var/mobile/Library"))
-
+        // Certificate first: the token verdict is tiered by the
+        // signing method (a direct signing never reports a token
+        // problem), so classification must land before the token
+        // state is judged.
         var entitlements: [String: Any]?
         if let executable = Bundle.main.executableURL,
            let data = try? Data(contentsOf: executable) {
@@ -307,9 +329,52 @@ final class HomeTokenCertStatusModel: ObservableObject {
             expiry: expiry,
             savedCertificateExpiry: savedCertificateExpiry,
             savedProfileExpiry: savedProfileExpiry)
-        snap.token = token
+
+        // Token: actually consume the saved tokens (the same
+        // re-consume the Facet probe performs on launch) so
+        // "usable" means the kernel accepted them this process,
+        // and a saved-but-rejected token reports stale instead
+        // of pretending. This is not the Facet grant probe; no
+        // system path is touched.
+        if !Hotd0g.isUnsandboxed, Hotd0g.activeTokenPaths.isEmpty,
+           !Hotd0g.savedTokenStrings.isEmpty {
+            Hotd0g.consumeSavedTokens()
+            if Hotd0g.activeTokenPaths.isEmpty {
+                // One forced retry: the first pass may have raced
+                // a transient refusal, and a stale verdict shown
+                // on Home sends the user to regenerate a token
+                // that might actually still work. consumeSavedTokens
+                // no longer latches the signature on an all-failed
+                // pass, and `force` bypasses the latch if an
+                // earlier partial pass set it — either way this
+                // recheck gets exactly one genuine second attempt.
+                Hotd0g.consumeSavedTokens(force: true)
+            }
+        }
+        snap.token = HomeTokenStatus.verdict(
+            unsandboxed: Hotd0g.isUnsandboxed,
+            savedCount: Hotd0g.savedTokenStrings.count,
+            activeCount: Hotd0g.activeTokenPaths.count,
+            libraryCovered: Hotd0g.hasTokenCoverage(
+                for: "/private/var/mobile/Library"),
+            signingDirect: snap.method.grantsWithoutToken)
         return snap
     }
+}
+
+/// Clipboard handoff to the token helper app.
+///
+/// The helper (bundle id com.fafa.lilashift.tokenhelper) registers
+/// NO custom URL scheme — its generated Info.plist carries no
+/// CFBundleURLTypes — and a re-sign renames its bundle id anyway,
+/// so there is no stable handle to deep-link into. The honest
+/// fallback is the clipboard: tapping 去重新生成 copies this
+/// marker (deliberately not token-shaped, so the clipboard
+/// auto-import verdict ignores it) and shows the steps. The user
+/// opens the helper by hand, mints and copies a fresh token, and
+/// switching back to LilaShift auto-imports it.
+enum TokenHelperHandoff {
+    static let regenerateMarker = "LilaShiftTokenHelper:regenerate"
 }
 
 /// The token/certificate section of the home version card — no
@@ -321,54 +386,141 @@ struct HomeTokenCertStatusSection: View {
 
     @StateObject private var model = HomeTokenCertStatusModel()
     @Environment(\.scenePhase) private var scenePhase
+    @State private var showRegenerateGuide = false
+    @State private var clipboardHint: String?
 
     private var snapshot: HomeTokenCertSnapshot {
         placeholder ? HomeTokenCertSnapshot() : model.snapshot
     }
 
     var body: some View {
-        NavigationLink(value: AuroraCatalogRoute(featureID: "page.signingHealth")) {
-            VStack(alignment: .leading, spacing: LilaSpacing.small) {
-                HStack(spacing: LilaSpacing.small) {
-                    Label(LilaCopy.localized("令牌与证书", "Token & Certificate"),
-                          systemImage: "key.horizontal")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(LilaColors.ink)
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.forward")
-                        .font(.caption)
-                        .foregroundStyle(LilaColors.muted)
-                        .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: LilaSpacing.small) {
+            NavigationLink(value: AuroraCatalogRoute(featureID: "page.signingHealth")) {
+                VStack(alignment: .leading, spacing: LilaSpacing.small) {
+                    HStack(spacing: LilaSpacing.small) {
+                        Label(LilaCopy.localized("令牌与证书", "Token & Certificate"),
+                              systemImage: "key.horizontal")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(LilaColors.ink)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.forward")
+                            .font(.caption)
+                            .foregroundStyle(LilaColors.muted)
+                            .accessibilityHidden(true)
+                    }
+                    HStack(alignment: .top, spacing: LilaSpacing.medium) {
+                        stateColumn(
+                            title: LilaCopy.localized("令牌", "Token"),
+                            value: snapshot.token.label,
+                            healthy: snapshot.token.isHealthy,
+                            mutedValue: snapshot.token.displaysMuted)
+                        stateColumn(
+                            title: LilaCopy.localized("证书", "Certificate"),
+                            value: certificateText,
+                            healthy: certificateHealthy)
+                    }
+                    permissionChips
                 }
-                HStack(alignment: .top, spacing: LilaSpacing.medium) {
-                    stateColumn(
-                        title: LilaCopy.localized("令牌", "Token"),
-                        value: snapshot.token.label,
-                        healthy: snapshot.token.isHealthy)
-                    stateColumn(
-                        title: LilaCopy.localized("证书", "Certificate"),
-                        value: certificateText,
-                        healthy: certificateHealthy)
-                }
-                permissionChips
+                .contentShape(Rectangle())
             }
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("aurora-token-cert-status")
+            .accessibilityLabel(accessibilityText)
+            if showsRegenerateGuide {
+                regenerateGuide
+            }
+            if let clipboardHint {
+                Text(clipboardHint)
+                    .font(.footnote)
+                    .foregroundStyle(LilaColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("aurora-token-cert-status")
-        .accessibilityLabel(accessibilityText)
         .onAppear { if !placeholder { model.start() } }
         .onDisappear { model.stop() }
         .onChange(of: scenePhase) { _, phase in
             // Returning from the helper app after copying a token:
             // re-read so an auto-import (or a stale token) shows
             // immediately instead of on the next cold launch.
-            if phase == .active, !placeholder { model.refresh() }
+            if phase == .active, !placeholder {
+                checkClipboardForToken()
+                model.refresh()
+            }
+        }
+        .alert(
+            LilaCopy.localized("去令牌助手重新生成", "Regenerate in the token helper"),
+            isPresented: $showRegenerateGuide
+        ) {
+            Button(LilaCopy.localized("好，去打开助手", "OK, open the helper")) { }
+        } message: {
+            Text(LilaCopy.localized(
+                "令牌助手没有可直达的入口，请手动打开桌面上的「紫序令牌助手」：重新生成令牌，点「复制全部令牌」，再切回紫序即可自动导入。重启后令牌失效是常态，不是故障。",
+                "The token helper cannot be deep-linked; open “紫序令牌助手” from the home screen yourself: generate a fresh token, tap copy-all, then switch back to LilaShift and it imports automatically. Tokens dying at reboot is normal, not a failure."))
+        }
+    }
+
+    /// Random-bundle signing + a stale token is the one case
+    /// where the user must leave for the helper app. Bound /
+    /// wildcard signings never see this (their token row reads
+    /// 当前签名无需令牌), and neither does a healthy token.
+    private var showsRegenerateGuide: Bool {
+        !placeholder && snapshot.checked
+            && snapshot.method == .randomBundle
+            && snapshot.token == .stale
+    }
+
+    private var regenerateGuide: some View {
+        VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
+            Text(LilaCopy.localized(
+                "重启后令牌失效是常态，不是故障，重新生成即可。",
+                "Tokens expiring at reboot is normal, not a failure — just regenerate."))
+                .font(.footnote)
+                .foregroundStyle(LilaColors.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                // No URL scheme exists on the helper (see
+                // TokenHelperHandoff), so this copies the marker
+                // and shows the manual steps instead of faking a
+                // direct jump.
+                UIPasteboard.general.string =
+                    TokenHelperHandoff.regenerateMarker
+                showRegenerateGuide = true
+            } label: {
+                Label(LilaCopy.localized("去重新生成", "Regenerate"),
+                      systemImage: "arrow.clockwise")
+                    .font(.footnote.weight(.semibold))
+            }
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("aurora-token-regenerate")
+        }
+    }
+
+    /// Foreground clipboard check (60000006 item 9b): the
+    /// recognition/import machinery already lives in
+    /// FacetModuleModel.autoImportTokenFromClipboard — it is
+    /// changeCount-gated (reads at most once per clipboard
+    /// change) and its verdict only fires on tokens that differ
+    /// from the saved set, so returning to Home never nags.
+    /// Until now only the Facet gate and the import sheet ran
+    /// it; Home is where the user actually lands after copying
+    /// in the helper, so run it here too and surface the result
+    /// as one quiet line (imported count, or the failure reason).
+    private func checkClipboardForToken() {
+        switch FacetModuleModel.shared.autoImportTokenFromClipboard() {
+        case .silent:
+            break
+        case .imported(let count):
+            clipboardHint = LilaCopy.localized(
+                "已自动识别并导入 \(count) 个新令牌。",
+                "Auto-detected and imported \(count) new token(s).")
+        case .failed(let message):
+            clipboardHint = message
         }
     }
 
     private func stateColumn(title: String, value: String,
-                             healthy: Bool?) -> some View {
+                             healthy: Bool?,
+                             mutedValue: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: LilaSpacing.xSmall) {
                 Circle()
@@ -381,7 +533,8 @@ struct HomeTokenCertStatusSection: View {
             }
             Text(value)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(LilaColors.ink)
+                .foregroundStyle(mutedValue ? LilaColors.muted
+                                             : LilaColors.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
