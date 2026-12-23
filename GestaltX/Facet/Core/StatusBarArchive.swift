@@ -16,6 +16,7 @@
 //
 
 import Foundation
+import Darwin
 
 enum StatusBarArchive {
     static let path = "/private/var/mobile/Library/SpringBoard/StatusBarOverrides.archive"
@@ -339,6 +340,286 @@ enum StatusBarArchive {
             return nil
         }
         return (bar.primary?.name, bar.secondary?.name)
+    }
+
+
+    // MARK: - Preflight validation (upstream Facet v0.2.6, 2ab2de0)
+    //
+    // Cherry-picked from upstream Facet v0.2.6's StatusBarArchive:
+    // validateForSystem / validateExactSubclasses and their strict proxy
+    // classes, so a malformed archive is refused BEFORE SpringBoard's
+    // file is touched. Upstream's carrier-badge additions in the same
+    // file are a feature change and are not carried over.
+
+    private static let requiredEntryClasses: [String: String] = [
+        "cellularEntry": "STStatusBarDataCellularEntry",
+        "secondaryCellularEntry": "STStatusBarDataCellularEntry",
+        "timeEntry": "STStatusBarDataStringEntry",
+        "shortTimeEntry": "STStatusBarDataStringEntry",
+        "mainBatteryEntry": "STStatusBarDataBatteryEntry",
+        "wifiEntry": "STStatusBarDataWifiEntry",
+        "backNavigationEntry": "STStatusBarDataStringEntry",
+        "vpnEntry": "STStatusBarDataEntry",
+        "locationEntry": "STStatusBarDataLocationEntry",
+        "rotationLockEntry": "STStatusBarDataEntry",
+        "alarmEntry": "STStatusBarDataEntry",
+        "ringerSilenceEntry": "STStatusBarDataBoolEntry",
+        "quietModeEntry": "STStatusBarDataQuietModeEntry",
+        "bluetoothEntry": "STStatusBarDataBluetoothEntry",
+    ]
+
+    /// Pre-flight validation executed BEFORE touching SpringBoard's archive file.
+    /// Returns nil when valid, or an error reason if malformed / rejected by SystemStatus.
+    static func validateForSystem(_ data: Data) -> String? {
+        guard data.count >= 64, data.starts(with: Data("bplist00".utf8)) else {
+            return "not a binary plist"
+        }
+        var fmt = PropertyListSerialization.PropertyListFormat.xml
+        guard let raw = try? PropertyListSerialization.propertyList(from: data, options: [], format: &fmt),
+              fmt == .binary,
+              let top = raw as? [String: Any],
+              (top["$archiver"] as? String) == "NSKeyedArchiver",
+              let objects = top["$objects"] as? [Any], !objects.isEmpty else {
+            return "binary plist round-trip failed"
+        }
+        // Reject any STStatusBarData dict containing unknown entry keys.
+        let dicts = objects.compactMap { $0 as? [String: Any] }
+        let statusDataClassIndices = Set(objects.enumerated().compactMap { idx, obj -> Int? in
+            guard let d = obj as? [String: Any],
+                  (d["$classname"] as? String) == "STStatusBarData" else { return nil }
+            return idx
+        })
+        guard !statusDataClassIndices.isEmpty else {
+            return "missing STStatusBarData class descriptor"
+        }
+        for d in dicts where d.keys.contains(where: { requiredEntryClasses[$0] != nil }) {
+            for k in d.keys where k != "$class" && requiredEntryClasses[k] == nil {
+                return "unexpected STStatusBarData key: \(k)"
+            }
+        }
+        // Strict exact-subclass unarchive check (blocks v0.1.4 wrong-subclass crashes on all platforms).
+        if let subclassErr = validateExactSubclasses(data) {
+            return subclassErr
+        }
+        guard decodeBar(from: data) != nil else {
+            return "projection unarchive check failed"
+        }
+        #if os(iOS)
+        _ = dlopen("/System/Library/PrivateFrameworks/SystemStatus.framework/SystemStatus", RTLD_LAZY)
+        if let stDataClass = NSClassFromString("STStatusBarData") {
+            guard let decoder = try? NSKeyedUnarchiver(forReadingFrom: data) else {
+                return "NSKeyedUnarchiver init failed"
+            }
+            decoder.requiresSecureCoding = true
+            decoder.decodingFailurePolicy = .setErrorAndReturn
+            LiveSystemStatusRecord.statusBarDataClass = stDataClass
+            decoder.setClass(LiveSystemStatusRecord.self, forClassName: "_SBSystemStatusStatusBarOverridesArchiveRecord")
+            let rec = decoder.decodeObject(of: LiveSystemStatusRecord.self, forKey: NSKeyedArchiveRootObjectKey)
+            decoder.finishDecoding()
+            if let err = decoder.error {
+                return "SystemStatus rejected archive: \(err.localizedDescription)"
+            }
+            guard let stObj = rec?.statusBarData as? NSObject else {
+                return "SystemStatus decoded nil STStatusBarData"
+            }
+            for (key, expectedClass) in requiredEntryClasses {
+                if let entry = stObj.value(forKey: key) as? NSObject {
+                    let actualClass = NSStringFromClass(type(of: entry))
+                    if actualClass != expectedClass {
+                        return "SystemStatus subclass mismatch for \(key): expected \(expectedClass), got \(actualClass)"
+                    }
+                }
+            }
+        }
+        #endif
+        return nil
+    }
+
+    private static func validateExactSubclasses(_ data: Data) -> String? {
+        guard let decoder = try? NSKeyedUnarchiver(forReadingFrom: data) else {
+            return "strict NSKeyedUnarchiver init failed"
+        }
+        decoder.requiresSecureCoding = true
+        decoder.decodingFailurePolicy = .setErrorAndReturn
+        decoder.setClass(StrictRecord.self, forClassName: "_SBSystemStatusStatusBarOverridesArchiveRecord")
+        decoder.setClass(StrictBarData.self, forClassName: "STStatusBarData")
+        decoder.setClass(StrictCellularEntry.self, forClassName: "STStatusBarDataCellularEntry")
+        decoder.setClass(StrictStringEntry.self, forClassName: "STStatusBarDataStringEntry")
+        decoder.setClass(StrictBatteryEntry.self, forClassName: "STStatusBarDataBatteryEntry")
+        decoder.setClass(StrictWifiEntry.self, forClassName: "STStatusBarDataWifiEntry")
+        decoder.setClass(StrictBaseEntry.self, forClassName: "STStatusBarDataEntry")
+        decoder.setClass(StrictLocationEntry.self, forClassName: "STStatusBarDataLocationEntry")
+        decoder.setClass(StrictBoolEntry.self, forClassName: "STStatusBarDataBoolEntry")
+        decoder.setClass(StrictQuietModeEntry.self, forClassName: "STStatusBarDataQuietModeEntry")
+        decoder.setClass(StrictBluetoothEntry.self, forClassName: "STStatusBarDataBluetoothEntry")
+        let rec = decoder.decodeObject(of: StrictRecord.self, forKey: NSKeyedArchiveRootObjectKey)
+        decoder.finishDecoding()
+        if let err = decoder.error {
+            return "strict subclass check failed: \(err.localizedDescription)"
+        }
+        guard rec?.bar != nil else {
+            return "strict subclass check decoded nil statusBarData"
+        }
+        return nil
+    }
+
+    // Disjoint proxy classes (none inherits from StrictBaseEntry) so encoding a base
+    // STStatusBarDataEntry for locationEntry / quietModeEntry / ringerSilenceEntry /
+    // bluetoothEntry fails NSKeyedUnarchiver's class check immediately.
+    @objc(FacetStrictRecord)
+    private final class StrictRecord: NSObject, NSSecureCoding {
+        static var supportsSecureCoding: Bool { true }
+        let bar: StrictBarData?
+        required init?(coder: NSCoder) {
+            bar = coder.decodeObject(of: StrictBarData.self, forKey: "statusBarData")
+            _ = coder.decodeObject(of: [NSSet.self, NSString.self],
+                                   forKey: "suppressedBackgroundActivityIdentifiers")
+        }
+        func encode(with coder: NSCoder) { coder.failWithError(CocoaError(.featureUnsupported)) }
+    }
+
+    @objc(FacetStrictBarData)
+    private final class StrictBarData: NSObject, NSSecureCoding {
+        static var supportsSecureCoding: Bool { true }
+        required init?(coder: NSCoder) {
+            _ = coder.decodeObject(of: StrictCellularEntry.self, forKey: "cellularEntry")
+            _ = coder.decodeObject(of: StrictCellularEntry.self, forKey: "secondaryCellularEntry")
+            _ = coder.decodeObject(of: StrictStringEntry.self, forKey: "timeEntry")
+            _ = coder.decodeObject(of: StrictStringEntry.self, forKey: "shortTimeEntry")
+            _ = coder.decodeObject(of: StrictBatteryEntry.self, forKey: "mainBatteryEntry")
+            _ = coder.decodeObject(of: StrictWifiEntry.self, forKey: "wifiEntry")
+            _ = coder.decodeObject(of: StrictStringEntry.self, forKey: "backNavigationEntry")
+            _ = coder.decodeObject(of: StrictBaseEntry.self, forKey: "vpnEntry")
+            _ = coder.decodeObject(of: StrictLocationEntry.self, forKey: "locationEntry")
+            _ = coder.decodeObject(of: StrictBaseEntry.self, forKey: "rotationLockEntry")
+            _ = coder.decodeObject(of: StrictBaseEntry.self, forKey: "alarmEntry")
+            _ = coder.decodeObject(of: StrictBoolEntry.self, forKey: "ringerSilenceEntry")
+            _ = coder.decodeObject(of: StrictQuietModeEntry.self, forKey: "quietModeEntry")
+            _ = coder.decodeObject(of: StrictBluetoothEntry.self, forKey: "bluetoothEntry")
+        }
+        func encode(with coder: NSCoder) { coder.failWithError(CocoaError(.featureUnsupported)) }
+    }
+
+    @objc(FacetStrictCellularEntry)
+    private final class StrictCellularEntry: NSObject, NSSecureCoding {
+        static var supportsSecureCoding: Bool { true }
+        required init?(coder: NSCoder) {
+            _ = coder.decodeObject(of: NSString.self, forKey: "string")
+            _ = coder.decodeObject(of: NSString.self, forKey: "crossfadeString")
+            _ = coder.decodeObject(of: NSString.self, forKey: "badgeString")
+            _ = coder.decodeObject(of: NSString.self, forKey: "suffixString")
+        }
+        func encode(with coder: NSCoder) { coder.failWithError(CocoaError(.featureUnsupported)) }
+    }
+
+    @objc(FacetStrictStringEntry)
+    private final class StrictStringEntry: NSObject, NSSecureCoding {
+        static var supportsSecureCoding: Bool { true }
+        required init?(coder: NSCoder) {
+            _ = coder.decodeObject(of: NSString.self, forKey: "stringValue")
+        }
+        func encode(with coder: NSCoder) { coder.failWithError(CocoaError(.featureUnsupported)) }
+    }
+
+    @objc(FacetStrictBatteryEntry)
+    private final class StrictBatteryEntry: NSObject, NSSecureCoding {
+        static var supportsSecureCoding: Bool { true }
+        required init?(coder: NSCoder) {
+            _ = coder.decodeObject(of: NSString.self, forKey: "detailString")
+        }
+        func encode(with coder: NSCoder) { coder.failWithError(CocoaError(.featureUnsupported)) }
+    }
+
+    @objc(FacetStrictWifiEntry)
+    private final class StrictWifiEntry: NSObject, NSSecureCoding {
+        static var supportsSecureCoding: Bool { true }
+        required init?(coder: NSCoder) {
+            _ = coder.decodeObject(of: NSString.self, forKey: "string")
+        }
+        func encode(with coder: NSCoder) { coder.failWithError(CocoaError(.featureUnsupported)) }
+    }
+
+    @objc(FacetStrictBaseEntry)
+    private final class StrictBaseEntry: NSObject, NSSecureCoding {
+        static var supportsSecureCoding: Bool { true }
+        required init?(coder: NSCoder) {}
+        func encode(with coder: NSCoder) { coder.failWithError(CocoaError(.featureUnsupported)) }
+    }
+
+    @objc(FacetStrictLocationEntry)
+    private final class StrictLocationEntry: NSObject, NSSecureCoding {
+        static var supportsSecureCoding: Bool { true }
+        required init?(coder: NSCoder) {}
+        func encode(with coder: NSCoder) { coder.failWithError(CocoaError(.featureUnsupported)) }
+    }
+
+    @objc(FacetStrictBoolEntry)
+    private final class StrictBoolEntry: NSObject, NSSecureCoding {
+        static var supportsSecureCoding: Bool { true }
+        required init?(coder: NSCoder) {}
+        func encode(with coder: NSCoder) { coder.failWithError(CocoaError(.featureUnsupported)) }
+    }
+
+    @objc(FacetStrictQuietModeEntry)
+    private final class StrictQuietModeEntry: NSObject, NSSecureCoding {
+        static var supportsSecureCoding: Bool { true }
+        required init?(coder: NSCoder) {
+            _ = coder.decodeObject(of: NSString.self, forKey: "focusName")
+            _ = coder.decodeObject(of: NSString.self, forKey: "imageName")
+        }
+        func encode(with coder: NSCoder) { coder.failWithError(CocoaError(.featureUnsupported)) }
+    }
+
+    @objc(FacetStrictBluetoothEntry)
+    private final class StrictBluetoothEntry: NSObject, NSSecureCoding {
+        static var supportsSecureCoding: Bool { true }
+        required init?(coder: NSCoder) {
+            _ = coder.decodeObject(of: StrictBatteryEntry.self, forKey: "batteryEntry")
+        }
+        func encode(with coder: NSCoder) { coder.failWithError(CocoaError(.featureUnsupported)) }
+    }
+
+    #if os(iOS)
+    @objc(FacetLiveSystemStatusRecord)
+    private final class LiveSystemStatusRecord: NSObject, NSSecureCoding {
+        static var supportsSecureCoding: Bool { true }
+        static var statusBarDataClass: AnyClass?
+
+        let statusBarData: AnyObject?
+        let suppressed: NSSet?
+
+        required init?(coder: NSCoder) {
+            if let cls = Self.statusBarDataClass {
+                statusBarData = coder.decodeObject(of: [cls], forKey: "statusBarData") as AnyObject?
+            } else {
+                statusBarData = nil
+            }
+            suppressed = coder.decodeObject(of: [NSSet.self, NSString.self],
+                                            forKey: "suppressedBackgroundActivityIdentifiers") as? NSSet
+        }
+
+        func encode(with coder: NSCoder) {
+            coder.failWithError(CocoaError(.featureUnsupported))
+        }
+    }
+    #endif
+
+
+    private static func decodeBar(from data: Data) -> BarData? {
+        guard let decoder = try? NSKeyedUnarchiver(forReadingFrom: data) else {
+            return nil
+        }
+        decoder.requiresSecureCoding = true
+        decoder.decodingFailurePolicy = .setErrorAndReturn
+        decoder.setClass(Record.self, forClassName: "_SBSystemStatusStatusBarOverridesArchiveRecord")
+        decoder.setClass(BarData.self, forClassName: "STStatusBarData")
+        decoder.setClass(Cellular.self, forClassName: "STStatusBarDataCellularEntry")
+        let record = decoder.decodeObject(of: Record.self, forKey: NSKeyedArchiveRootObjectKey)
+        decoder.finishDecoding()
+        guard decoder.error == nil, let bar = record?.bar else {
+            return nil
+        }
+        return bar
     }
 
     /// Read-only projections keep unrelated entries out of carrier diagnostics.
