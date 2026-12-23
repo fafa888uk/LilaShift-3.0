@@ -157,9 +157,16 @@ struct NetworkHubSubscriptionsView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(subscription.name).font(.headline).privacySensitive()
             let origin = subscription.source == nil ? LilaCopy.localized("本地", "Local") : "HTTPS"
-            Text(origin + (subscription.isPresetFreeSubscription ? " · " + hubText("内置", "Built-in") : "")
-                 + " · \(subscription.nodes.count) " + hubText("个节点", "nodes", localizationKey: "Network Node Count Unit")
-                 + (subscription.enabled ? "" : " · " + hubText("已停用", "Disabled")))
+            var summary = origin
+            if subscription.isPresetFreeSubscription {
+                summary += " · " + hubText("内置", "Built-in")
+            }
+            summary += " · \(subscription.nodes.count) "
+            summary += hubText("个节点", "nodes", localizationKey: "Network Node Count Unit")
+            if !subscription.enabled {
+                summary += " · " + hubText("已停用", "Disabled")
+            }
+            Text(summary)
                 .foregroundStyle(LilaColors.muted)
             if subscription.source != nil {
                 HubFact(hubText("剩余流量", "Remaining"), bytes(subscription.quota.remaining))
