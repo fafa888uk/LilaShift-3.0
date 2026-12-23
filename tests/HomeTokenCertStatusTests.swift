@@ -11,6 +11,26 @@ import XCTest
 /// Unreadable state must stay 未读取到, never a guess.
 final class HomeTokenCertStatusTests: XCTestCase {
 
+    private var savedLanguage: String?
+
+    override func setUp() {
+        super.setUp()
+        // Label assertions check the Simplified Chinese copy;
+        // CI runners default to English, so pin zh-Hans (same
+        // pattern as BeautifyCenterTests / HealthCenterTests).
+        savedLanguage = UserDefaults.standard.string(forKey: LilaLanguage.storageKey)
+        UserDefaults.standard.set("zh-Hans", forKey: LilaLanguage.storageKey)
+    }
+
+    override func tearDown() {
+        if let savedLanguage {
+            UserDefaults.standard.set(savedLanguage, forKey: LilaLanguage.storageKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: LilaLanguage.storageKey)
+        }
+        super.tearDown()
+    }
+
     // MARK: Token verdict
 
     func testTokenVerdictUnsandboxedNeedsNoToken() {
