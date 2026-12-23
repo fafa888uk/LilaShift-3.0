@@ -2931,5 +2931,8 @@
   "This size changes the aspect ratio by more than 2%. The status bar and Dynamic Island may sit offset — this is structural on notch and Dynamic Island models.": "這個尺寸的寬高比與原生相差超過 2%。狀態欄與動態島可能錯位——在瀏海與動態島機型上這是結構性的。",
   "Width": "寬",
   "Write and verify": "寫入並驗證",
-  "The imported sandbox token does not cover /private/var/mobile/Library, which these tools need. In the token helper, also generate a token for /private/var/mobile/Library, then copy it back and import it here.": "已匯入的沙盒權杖缺少 /private/var/mobile/Library 路徑，而這些工具需要它。請回權杖助手補生成 Library 權杖，再複製回來匯入。"
+  "The imported sandbox token does not cover /private/var/mobile/Library, which these tools need. In the token helper, also generate a token for /private/var/mobile/Library, then copy it back and import it here.": "已匯入的沙盒權杖缺少 /private/var/mobile/Library 路徑，而這些工具需要它。請回權杖助手補生成 Library 權杖，再複製回來匯入。",
+  "Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again.": "父授權未生效：這份簽名的描述文件缺 Siri 聲明或 VoiceShortcuts 例外。請在註冊 App ID 時勾選 Siri 與 App Groups 後重新簽名。",
+  "Protected App Groups in the final signature: %@": "最終簽名中的受保護 App Group：%@",
+  "Registration requirement: the App ID used for signing must have Siri and App Groups enabled, or parent authorization cannot take effect.": "註冊要求：簽名用的 App ID 必須開啟 Siri 與 App Groups，否則父授權無法生效。"
 }

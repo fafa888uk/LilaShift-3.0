@@ -2903,6 +2903,9 @@ The iOS 27.3 MobileGestalt cache race did not obtain access. Try reading again. 
 No App Group was found in the final signature.	最终签名中没有任何 App Group。
 The only usable App Group belongs to the host app (such as LiveContainer), so access was refused to protect its certificate and data. Give the host an extra unused App Group, or install LilaShift standalone.	唯一可用的 App Group 属于宿主应用（如 LiveContainer），为保护其证书与数据已拒绝访问。请给宿主多签一个未使用的 App Group，或独立安装紫序。
 Signed App Groups found in the final signature: %@	最终签名中读到的 App Group：%@
+Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again.	父授权未生效：这份签名的描述文件缺 Siri 声明或 VoiceShortcuts 例外。请在注册 App ID 时勾选 Siri 与 App Groups 后重新签名。
+Protected App Groups in the final signature: %@	最终签名中的受保护 App Group：%@
+Registration requirement: the App ID used for signing must have Siri and App Groups enabled, or parent authorization cannot take effect.	注册要求：签名用的 App ID 必须开启 Siri 与 App Groups，否则父授权无法生效。
 Verified. This iOS build blocks the legacy mechanism, but live device access was granted, so the restore can proceed.	已验证。本系统构建封堵了旧机制，但实际设备访问已取得，可以继续恢复。
 This iOS build blocks the direct mechanism, but live access works	此 iOS 构建封堵了直连机制，但实际访问可用
 Live device access was verified on this device; the newer access route is in use.	已在本机验证实际设备访问可用，正在使用新访问通道。

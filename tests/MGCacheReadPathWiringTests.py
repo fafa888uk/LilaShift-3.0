@@ -31,10 +31,10 @@ CATALOG = ROOT / "GestaltX" / "Localizable.xcstrings"
 NO_GROUP_KEY = ("The signed app has no usable App Group. Enable its "
                 "App Group capability and sign it again.")
 PARENT_GRANT_KEY = (
-    "Could not obtain access through the hotd0g sandbox escape. "
-    "This iOS version may have patched it, or the app signature is "
-    "not accepted by the helper service. LilaShift's other features "
-    "are unaffected.")
+    "Parent authorization is not in effect: the signing profile "
+    "lacks the Siri entitlement or the VoiceShortcuts exception. "
+    "Register the App ID with Siri and App Groups enabled, then "
+    "sign again.")
 RACE_KEY = ("The iOS 27.3 MobileGestalt cache race did not obtain "
             "access. Try reading again. If it keeps failing, this "
             "iOS build or signing may not support the new cache "

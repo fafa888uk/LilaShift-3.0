@@ -2931,5 +2931,8 @@
   "This size changes the aspect ratio by more than 2%. The status bar and Dynamic Island may sit offset — this is structural on notch and Dynamic Island models.": "Kích thước này thay đổi tỉ lệ khung hình hơn 2%. Thanh trạng thái và Dynamic Island có thể bị lệch — đây là đặc điểm cấu trúc trên các mẫu có tai thỏ và Dynamic Island.",
   "Width": "Chiều rộng",
   "Write and verify": "Ghi và kiểm tra",
-  "The imported sandbox token does not cover /private/var/mobile/Library, which these tools need. In the token helper, also generate a token for /private/var/mobile/Library, then copy it back and import it here.": "Token sandbox đã nhập không bao phủ /private/var/mobile/Library, đường dẫn mà các công cụ này cần. Trong trợ lý token, hãy tạo thêm một token cho /private/var/mobile/Library, rồi sao chép và nhập vào đây."
+  "The imported sandbox token does not cover /private/var/mobile/Library, which these tools need. In the token helper, also generate a token for /private/var/mobile/Library, then copy it back and import it here.": "Token sandbox đã nhập không bao phủ /private/var/mobile/Library, đường dẫn mà các công cụ này cần. Trong trợ lý token, hãy tạo thêm một token cho /private/var/mobile/Library, rồi sao chép và nhập vào đây.",
+  "Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again.": "Ủy quyền gốc chưa có hiệu lực: hồ sơ ký thiếu quyền Siri hoặc ngoại lệ VoiceShortcuts. Khi đăng ký App ID, hãy bật Siri và App Groups rồi ký lại.",
+  "Protected App Groups in the final signature: %@": "App Groups được bảo vệ trong chữ ký cuối: %@",
+  "Registration requirement: the App ID used for signing must have Siri and App Groups enabled, or parent authorization cannot take effect.": "Yêu cầu đăng ký: App ID dùng để ký phải bật Siri và App Groups, nếu không ủy quyền gốc sẽ không có hiệu lực."
 }

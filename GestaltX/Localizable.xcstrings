@@ -187712,6 +187712,198 @@
           }
         }
       }
+    },
+    "Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "父授权未生效：这份签名的描述文件缺 Siri 声明或 VoiceShortcuts 例外。请在注册 App ID 时勾选 Siri 与 App Groups 后重新签名。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La autorización principal no está en vigor: el perfil de firma carece del permiso de Siri o de la excepción de VoiceShortcuts. Registra el App ID con Siri y App Groups activados y vuelve a firmar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مجوز والد اعمال نشده است: نمایهٔ امضا فاقد مجوز Siri یا استثنای VoiceShortcuts است. هنگام ثبت App ID گزینه‌های Siri و App Groups را فعال کنید و دوباره امضا کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "親認証が有効になっていません：署名プロファイルに Siri 権限または VoiceShortcuts 例外がありません。App ID の登録時に Siri と App Groups を有効にして、再度署名してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "상위 승인이 적용되지 않았습니다: 서명 프로파일에 Siri 권한 또는 VoiceShortcuts 예외가 없습니다. App ID를 등록할 때 Siri와 App Groups를 활성화한 뒤 다시 서명하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Родительская авторизация не вступила в силу: в профиле подписи нет разрешения Siri или исключения VoiceShortcuts. При регистрации App ID включите Siri и App Groups и подпишите заново."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ủy quyền gốc chưa có hiệu lực: hồ sơ ký thiếu quyền Siri hoặc ngoại lệ VoiceShortcuts. Khi đăng ký App ID, hãy bật Siri và App Groups rồi ký lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "父授權未生效：這份簽名的描述文件缺 Siri 聲明或 VoiceShortcuts 例外。請在註冊 App ID 時勾選 Siri 與 App Groups 後重新簽名。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "父授權未生效：這份簽名的描述文件缺 Siri 聲明或 VoiceShortcuts 例外。請在註冊 App ID 時勾選 Siri 與 App Groups 後重新簽名。"
+          }
+        }
+      }
+    },
+    "Protected App Groups in the final signature: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protected App Groups in the final signature: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最终签名中的受保护 App Group：%@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Groups protegidos en la firma final: %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "گروه‌های برنامهٔ محافظت‌شده در امضای نهایی: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最終署名に含まれる保護された App Group：%@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최종 서명의 보호된 App Group: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Защищённые App Groups в итоговой подписи: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Groups được bảo vệ trong chữ ký cuối: %@"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最終簽名中的受保護 App Group：%@"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最終簽名中的受保護 App Group：%@"
+          }
+        }
+      }
+    },
+    "Registration requirement: the App ID used for signing must have Siri and App Groups enabled, or parent authorization cannot take effect.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registration requirement: the App ID used for signing must have Siri and App Groups enabled, or parent authorization cannot take effect."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "注册要求：签名用的 App ID 必须开启 Siri 与 App Groups，否则父授权无法生效。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requisito de registro: el App ID usado para firmar debe tener Siri y App Groups activados; de lo contrario, la autorización principal no puede aplicarse."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الزام ثبت: App ID مورد استفاده برای امضا باید Siri و App Groups فعال داشته باشد، وگرنه مجوز والد اعمال نمی‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登録要件：署名に使う App ID では Siri と App Groups を有効にする必要があります。有効でない場合、親認証は適用されません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "등록 요구 사항: 서명에 사용하는 App ID에서 Siri와 App Groups를 활성화해야 합니다. 그렇지 않으면 상위 승인이 적용되지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Требование к регистрации: для App ID, используемого при подписи, должны быть включены Siri и App Groups, иначе родительская авторизация не сработает."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yêu cầu đăng ký: App ID dùng để ký phải bật Siri và App Groups, nếu không ủy quyền gốc sẽ không có hiệu lực."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "註冊要求：簽名用的 App ID 必須開啟 Siri 與 App Groups，否則父授權無法生效。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "註冊要求：簽名用的 App ID 必須開啟 Siri 與 App Groups，否則父授權無法生效。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

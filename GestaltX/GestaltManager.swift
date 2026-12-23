@@ -209,6 +209,10 @@ enum DeviceAccessProvider {
         failureKeyStorage = nil
         failureDetailStorage = nil
         dLayerFailure = nil
+        // A success anywhere invalidates a cached probe verdict at
+        // once, so a stale "unavailable" cannot outlive the read
+        // that just proved the route works.
+        liveProbeVerdict = nil
         failureStateLock.unlock()
     }
 
@@ -271,8 +275,18 @@ enum DeviceAccessProvider {
     /// different problem from a signature with no groups at all,
     /// and the failure text must say which one it is. Other
     /// blockers (race, consume) carry no group evidence — the
-    /// groups were usable and the failure was elsewhere.
+    /// groups were usable and the failure was elsewhere. The one
+    /// exception is the protected-group refusal (-47): its
+    /// evidence is the protected groups themselves, named from
+    /// the same diagnostics, so the user can see exactly which
+    /// host group the race refused to touch.
     private static func mgCacheGroupEvidence(code: Int64, diagnostics: [String: Any]) -> String? {
+        if code == Int64(GXMGTokenError.protectedGroup.rawValue) {
+            guard let protected = diagnostics["protectedGroups"] as? [String],
+                  !protected.isEmpty else { return nil }
+            return String(format: L("Protected App Groups in the final signature: %@"),
+                          protected.joined(separator: ", "))
+        }
         let mode = diagnostics["mode"] as? String
         let canRace = diagnostics["canRace"] as? Bool
         let isParentBlock = code == Int64(GXMGTokenError.parentGrant.rawValue)
@@ -302,7 +316,13 @@ enum DeviceAccessProvider {
         let mode = diagnostics["mode"] as? String
         let canRace = diagnostics["canRace"] as? Bool
         if code == Int64(GXMGTokenError.parentGrant.rawValue) || (mode == "race" && canRace == false) {
-            return "Could not obtain access through the hotd0g sandbox escape. This iOS version may have patched it, or the app signature is not accepted by the helper service. LilaShift's other features are unaffected."
+            // Dedicated copy (60000003): a parent grant that never
+            // took effect is a signing-profile problem, not a
+            // generic read failure — the race never even starts
+            // (canRace stays false). Name the missing entitlement
+            // and the registration fix, so the user can repair the
+            // signature instead of retrying the read.
+            return "Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again."
         }
         if code == Int64(GXMGTokenError.raceFailed.rawValue) {
             return "The iOS 27.3 MobileGestalt cache race did not obtain access. Try reading again. If it keeps failing, this iOS build or signing may not support the new cache channel."
@@ -320,10 +340,41 @@ enum DeviceAccessProvider {
     /// take, then release it. The probe and the read share the one
     /// upstream acquisition path, so the probe cannot disagree with
     /// the read it stands for.
+    ///
+    /// The verdict is kept for a few seconds (60000003): views
+    /// re-evaluate this probe on every refresh, and each evaluation
+    /// used to run the full acquisition — the worse_query lease
+    /// loop plus, on 27.3+, the D-layer race. Beyond stalling the
+    /// UI, that churn repeatedly disturbs the race's container
+    /// state: a probe that dies mid-swap leaves a swap backup
+    /// behind, and the next attempt's entry recovery check then
+    /// refuses to start, so one interrupted probe could make every
+    /// later read fail the same way. Within the window the probe
+    /// replays the last verdict; a real read always runs its own
+    /// acquisition and is never served from this cache, and any
+    /// successful acquisition clears the cached verdict at once.
+    private static var liveProbeVerdict: (available: Bool, at: Date)?
+
     static var liveAccessAvailable: Bool {
-        guard let handle = try? acquireLiveAccess() else { return false }
-        releaseLiveAccess(handle)
-        return true
+        failureStateLock.lock()
+        if let probe = liveProbeVerdict,
+           Date().timeIntervalSince(probe.at) < 5 {
+            let verdict = probe.available
+            failureStateLock.unlock()
+            return verdict
+        }
+        failureStateLock.unlock()
+        let verdict: Bool
+        if let handle = try? acquireLiveAccess() {
+            releaseLiveAccess(handle)
+            verdict = true
+        } else {
+            verdict = false
+        }
+        failureStateLock.lock()
+        liveProbeVerdict = (available: verdict, at: Date())
+        failureStateLock.unlock()
+        return verdict
     }
 
     static func publicProfile(now: Date = Date()) -> PublicDeviceProfile {
