@@ -376,6 +376,61 @@ final class PlistStore {
         return restored
     }
 
+    /// Total recorded originals across every domain (one-click
+    /// restore scan). Unreadable domains count as zero here; the
+    /// restore path below throws on them instead of skipping.
+    func totalRecordedOriginals() -> Int {
+        var total = 0
+        for domain in PlistDomain.allCases {
+            transaction.lock()
+            if let saved = try? backup(domain) { total += saved.originals.count }
+            transaction.unlock()
+        }
+        return total
+    }
+
+    /// One-click restore: write back every recorded original in
+    /// every domain, bucketed by recorded owner so each key goes
+    /// through the same owner-scoped, verified restore path the
+    /// individual pages use. Returns how many keys were actually
+    /// consumed from the backups (before/after difference), so a
+    /// key another owner still holds is never counted as restored.
+    func restoreAllRecorded(log: (String) -> Void) throws -> Int {
+        var total = 0
+        for domain in PlistDomain.allCases {
+            let buckets: [(PreferenceBackup.Owner, Set<String>)]
+            let before: Int
+            transaction.lock()
+            do {
+                let saved = try backup(domain)
+                before = saved.originals.count
+                var grouped: [PreferenceBackup.Owner: Set<String>] = [:]
+                for key in saved.originals.keys {
+                    // Unowned (pre-ownership) keys permit any owner;
+                    // bucket them with springBoard, matching the
+                    // legacy ownership assigned in includeLegacyKeys.
+                    let owner = saved.owners[key]
+                        .flatMap(PreferenceBackup.Owner.init(rawValue:)) ?? .springBoard
+                    grouped[owner, default: []].insert(key)
+                }
+                buckets = grouped.map { ($0.key, $0.value) }
+            } catch {
+                transaction.unlock()
+                throw error
+            }
+            transaction.unlock()
+            guard !buckets.isEmpty else { continue }
+            for (owner, keys) in buckets {
+                _ = try restore(domain, keys: keys, owner: owner, log: log)
+            }
+            transaction.lock()
+            let after = (try? backup(domain))?.originals.count ?? before
+            transaction.unlock()
+            total += max(0, before - after)
+        }
+        return total
+    }
+
     // MARK: - Diagnostics
 
     func diagnostics() -> String {
