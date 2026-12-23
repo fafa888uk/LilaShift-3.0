@@ -236,9 +236,15 @@ final class ModuleBoundaryTests: XCTestCase {
     // MARK: - Stage 5 boundaries (ADR-2-05 / ADR-2-08)
 
     func testSHA256HasOneImplementation() {
-        // ADR-2-08: BackupEngine owns the only SHA-256
-        // implementation; every other digest call delegates to it,
-        // so two call sites can never disagree. This file holds the
+        // ADR-2-08: BackupEngine owns the shared SHA-256
+        // implementation; other digest calls delegate to it, so
+        // two call sites can never disagree. ONE documented
+        // exception: Facet's CardStore is an upstream port whose
+        // fidelity gate (tests/WalletCardScanWiringTests.py)
+        // requires the upstream in-file digest and bans the
+        // delegation token, so the implementer set is pinned to
+        // exactly these two files — a third implementer, or the
+        // loss of either, fails here. This file holds the
         // literal as an assertion, so it is excluded from its own
         // scan.
         var implementers: Set<String> = []
@@ -256,8 +262,9 @@ final class ModuleBoundaryTests: XCTestCase {
                 if text.range(of: algorithm, options: .regularExpression) != nil { implementers.insert(relativePath) }
             }
         }
-        XCTAssertEqual(implementers, ["GestaltX/BackupEngine.swift"],
-                       "SHA-256 must be implemented in exactly one place (BackupEngine): \(implementers.sorted())")
+        XCTAssertEqual(implementers,
+                       ["GestaltX/BackupEngine.swift", "GestaltX/Facet/Core/CardStore.swift"],
+                       "SHA-256 implementers are pinned to BackupEngine plus the CardStore upstream-port exception: \(implementers.sorted())")
     }
 
     func testDevicePlistWriterHasOneAppCaller() {
