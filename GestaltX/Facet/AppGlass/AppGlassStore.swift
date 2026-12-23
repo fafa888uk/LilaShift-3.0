@@ -40,6 +40,13 @@ enum AppGlassError: LocalizedError {
     /// are shown so the failure can be diagnosed instead of
     /// collapsing into a generic "check the token" message.
     case writeStageFailed(app: String, stage: String, detail: String)
+    /// A channel/access failure classified by signing tier
+    /// (`FacetAccessTier.failureText`): the text already names
+    /// the real cause and the tier-correct remedy — for direct
+    /// signings it states the failure is NOT a token problem;
+    /// only the random-bundle tier is sent to the token remedy,
+    /// split by observed token state. Shown verbatim.
+    case accessFailed(String)
     case tokenInvalid
     case notInstalled(String)
     case containerNotGenerated(String)
@@ -76,6 +83,8 @@ enum AppGlassError: LocalizedError {
             return LilaCopy.localized(
                 "\(app) 写入失败（阶段：\(stage)）：\(detail)。请先彻底退出 \(app) 后重试；仍失败请确认访问令牌有效，并把这行提示截图反馈。",
                 "\(app) write failed (stage: \(stage)): \(detail). Fully quit \(app) and try again; if it persists, check the access token and screenshot this message.")
+        case .accessFailed(let detail):
+            return detail
         case .tokenInvalid:
             return LilaCopy.localized(
                 "访问令牌失效或不覆盖目标应用。请重新粘贴 blobswap 沙盒令牌后重试。",
@@ -144,10 +153,20 @@ enum AppGlassStore {
             try Hotd0g.grant(containersRoot)
         } catch {
             if !Hotd0g.hasTokenCoverage(for: containersRoot) && !Hotd0g.isUnsandboxed {
-                throw AppGlassError.tokenInvalid
+                // Tier-aware: this used to throw `.tokenInvalid`
+                // for EVERY signing, sending bound-bundle /
+                // wildcard / free-dev users — whose shim grants
+                // by itself and who never paste a token — to
+                // re-paste a token that could not change the
+                // outcome (60000007 device report, bound-bundle
+                // iOS 27.3.1). FacetAccessTier names the real
+                // channel failure for direct tiers and reserves
+                // the token remedy for the random-bundle tier.
+                throw accessError(underlying: error, target: containersRoot)
             }
         }
-        let entries = Hotd0g.listDirectory(containersRoot)
+        let listing = Hotd0g.listDirectoryDetailed(containersRoot)
+        let entries = listing.names
         var metadataMatches: [String] = []
         var scored: [(path: String, score: Int)] = []
         for entry in entries {
@@ -168,18 +187,40 @@ enum AppGlassStore {
         }
         found.sort()
         if found.isEmpty {
-            throw emptyContainerError(bundleID: bundleID, listed: !entries.isEmpty)
+            throw emptyContainerError(bundleID: bundleID,
+                                      listed: !entries.isEmpty,
+                                      listError: listing.error)
         }
         containerCache[bundleID] = (Date(), found)
         return found
     }
 
-    private static func emptyContainerError(bundleID: String, listed: Bool) -> AppGlassError {
+    /// The one mapping from an underlying channel failure to
+    /// the error the UI shows, classified by signing tier
+    /// (`FacetAccessTier`): direct signings get the real failure
+    /// (and an explicit "not a token problem"), the
+    /// random-bundle tier gets the token remedy split by
+    /// observed token state, an unread signing gets the real
+    /// failure with the uncertainty stated.
+    static func accessError(underlying: Error, target: String) -> AppGlassError {
+        .accessFailed(FacetAccessTier.failureText(
+            underlying: underlying.localizedDescription, target: target))
+    }
+
+    private static func emptyContainerError(bundleID: String, listed: Bool,
+                                            listError: String?) -> AppGlassError {
         let name = AppGlassCatalog.all.first { $0.bundleID == bundleID }
             .map { L($0.name) } ?? bundleID
-        if !listed && !Hotd0g.isUnsandboxed
-            && !Hotd0g.hasTokenCoverage(for: containersRoot) {
-            return .tokenInvalid
+        if !listed {
+            // The root itself could not be listed: a channel
+            // failure, classified by tier — previously this
+            // returned `.tokenInvalid` whenever no pasted token
+            // covered the root, which is exactly the direct
+            // tiers' normal state, so users who never need a
+            // token were told to paste one.
+            return .accessFailed(FacetAccessTier.failureText(
+                underlying: listError ?? L("The container root could not be listed."),
+                target: containersRoot))
         }
         if let installed = installedBundleIDs() {
             return installed.contains(bundleID)
@@ -932,7 +973,15 @@ enum AppGlassStore {
             } catch {
                 if !Hotd0g.hasTokenCoverage(for: target)
                     && !Hotd0g.isUnsandboxed {
-                    throw AppGlassError.tokenInvalid
+                    // Only the random-bundle tier may be sent
+                    // to the token remedy; direct tiers (whose
+                    // shim grants by itself) get the real grant
+                    // failure via FacetAccessTier instead of a
+                    // token instruction that cannot help them.
+                    if FacetAccessTier.current == .tokenRequired {
+                        throw AppGlassError.tokenInvalid
+                    }
+                    throw accessError(underlying: error, target: target)
                 }
                 // Token coverage exists; the write below is the
                 // real test and reports its own stage on failure.
@@ -978,7 +1027,14 @@ enum AppGlassStore {
             let text = error.localizedDescription
             if let hotd0gError = error as? Hotd0gError,
                case .access = hotd0gError {
-                throw AppGlassError.tokenInvalid
+                // An access-stage failure is a token problem
+                // only for the random-bundle tier; for direct
+                // tiers it is the channel itself, reported with
+                // its real detail (FacetAccessTier).
+                if FacetAccessTier.current == .tokenRequired {
+                    throw AppGlassError.tokenInvalid
+                }
+                throw accessError(underlying: error, target: plist.path)
             }
             // Show the real stage and underlying reason instead
             // of guessing "token invalid" from permission text:

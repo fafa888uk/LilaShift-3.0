@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import NetworkHubCore
 import SwiftUI
+import UIKit
 
 struct NetworkHubSubscriptionsView: View {
     let model: NetworkHubModel
@@ -131,6 +132,20 @@ struct NetworkHubSubscriptionsView: View {
                     Button { model.updateSubscription(subscription.id) } label: {
                         Label(hubText("更新", "Refresh"), systemImage: "arrow.clockwise")
                     }.tint(LilaColors.brand)
+                }
+                if let source = subscription.source {
+                    Button {
+                        UIPasteboard.general.string = source.absoluteString
+                        model.notice = hubText("已复制订阅链接（https 原始地址）", "Subscription link copied (original https address)")
+                    } label: {
+                        Label(hubText("复制订阅链接（https）", "Copy subscription link (https)"), systemImage: "doc.on.doc")
+                    }
+                    Button {
+                        UIPasteboard.general.string = HubShareLink.subLink(for: source)
+                        model.notice = hubText("已复制订阅链接（sub:// 小火箭格式）", "Subscription link copied (sub://, Shadowrocket format)")
+                    } label: {
+                        Label(hubText("复制订阅链接（sub://）", "Copy subscription link (sub://)"), systemImage: "doc.on.doc.fill")
+                    }
                 }
             }
             .disabled(model.busy)

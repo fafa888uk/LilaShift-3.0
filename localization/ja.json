@@ -2943,5 +2943,13 @@
   "这里只列出前25项。": "ここには最初の 25 件のみ表示されます。",
   "远程资源中心": "リモートリソースセンター",
   "透视.tendies包结构与清单，检查路径安全，导出原包。": ".tendiesパックの構造とマニフェストを透視し、パスの安全性を確認して原本を書き出します。",
-  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "ジャイロ視差、立体深度25%～100%調整可。静止PNGを書き出します。"
+  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "ジャイロ視差、立体深度25%～100%調整可。静止PNGを書き出します。",
+  "The container root could not be listed.": "コンテナルートを一覧できませんでした。",
+  "No installed apps could be listed on this device. The app inventory channel returned nothing — screenshot this page and send it back.": "このデバイスではインストール済みアプリをまったく一覧できませんでした。アプリ目録チャネルが何も返しませんでした。このページのスクリーンショットを送ってください。",
+  "No installed apps could be listed on this device at all, so the table apps cannot be checked either. The app inventory channel returned nothing — screenshot this page and send it back.": "このデバイスではインストール済みアプリをまったく一覧できないため、表のアプリも確認できません。アプリ目録チャネルが何も返しませんでした。このページのスクリーンショットを送ってください。",
+  "None of the apps in the splash-ad table are installed on this device.": "起動広告テーブルのアプリはどれもこのデバイスにインストールされていません。",
+  "%d apps were skipped because their containers could not be located (the container-resolution channel is restricted on this iOS version); they were not measured.": "%d件のアプリはコンテナを特定できなかったため（このiOSバージョンではコンテナ解決チャネルが制限されています）スキップされ、測定されませんでした。",
+  "%d table apps are installed, but their containers could not be located on this device (the container-resolution channel is restricted on this iOS version), so their targets cannot be checked.": "表のアプリが%d件インストールされていますが、このデバイスではそのコンテナを特定できませんでした（このiOSバージョンではコンテナ解決チャネルが制限されています）。そのため対象を確認できません。",
+  "%d table apps are installed, but their containers could not be located on this device (the container-resolution channel is restricted on this iOS version), so their paths cannot be checked.": "表のアプリが%d件インストールされていますが、このデバイスではそのコンテナを特定できませんでした（このiOSバージョンではコンテナ解決チャネルが制限されています）。そのためパスを確認できません。",
+  "%d table apps are installed, but their containers could not be located on this device, so they are not listed above.": "表のアプリが%d件インストールされていますが、このデバイスではそのコンテナを特定できなかったため、上には表示されていません。"
 }

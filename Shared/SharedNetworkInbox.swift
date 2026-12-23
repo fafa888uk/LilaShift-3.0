@@ -15,7 +15,7 @@ enum SharedNetworkInbox {
     }
 
     static func isNetworkFile(_ name: String) -> Bool {
-        ["yaml", "yml", "json", "txt", "lilanodes"].contains((name as NSString).pathExtension.lowercased())
+        ["yaml", "yml", "json", "txt", "lilanodes", "conf"].contains((name as NSString).pathExtension.lowercased())
     }
 
     static func publish(_ publicKey: Curve25519.KeyAgreement.PublicKey) throws {

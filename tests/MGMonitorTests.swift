@@ -41,6 +41,18 @@ final class MGMonitorTests: XCTestCase {
         XCTAssertEqual(VersionSentinel.state(forBuild: "24C5049"), .blocked(build: "24C5049"))
     }
 
+    func testSentinelReleaseBuildOfBlockedTrainIsBlocked() {
+        // 24C52 (iOS 27.3 release) restarts the number small and
+        // drops the seed letter, so the plain numeric order sorts
+        // it before 24C5049d — but it shipped after 27.3 beta 2,
+        // where the mechanism is blocked. The iOS 27.2 train
+        // (24B…) is a different letter and stays supported.
+        XCTAssertEqual(VersionSentinel.state(forBuild: "24C52"), .blocked(build: "24C52"))
+        XCTAssertEqual(VersionSentinel.blockReason(forBuild: "24C52"), .atOrPastThreshold)
+        XCTAssertEqual(VersionSentinel.state(forBuild: "24B119"), .supported)
+        XCTAssertNil(VersionSentinel.blockReason(forBuild: "24B119"))
+    }
+
     func testSentinelNewerTrainIsBlockedFailClosed() {
         XCTAssertEqual(VersionSentinel.state(forBuild: "25A100a"), .blocked(build: "25A100a"))
         XCTAssertEqual(VersionSentinel.state(forBuild: "24D1000a"), .blocked(build: "24D1000a"))

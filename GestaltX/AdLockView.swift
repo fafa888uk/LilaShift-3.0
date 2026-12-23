@@ -23,6 +23,8 @@ struct AdLockView: View {
     let osBuild: String?
 
     @State private var installedTableApps: [W6CrossAppTarget] = []
+    @State private var inventoryCount = 0
+    @State private var unresolvableTableApps = 0
     @State private var selectedAppID: String?
     @State private var rows: [AdLockRow] = []
     @State private var containerReachable = false
@@ -72,8 +74,23 @@ struct AdLockView: View {
             } else {
                 Section {
                     if installedTableApps.isEmpty {
-                        Text(L("None of the table apps are installed, or their containers could not be listed on this device."))
-                            .font(.subheadline).foregroundStyle(.secondary)
+                        // Three different facts used to share
+                        // one two-way sentence; they are told
+                        // apart now: nothing could be listed at
+                        // all / the table apps are genuinely not
+                        // installed / a table app is installed
+                        // but its container cannot be located.
+                        if inventoryCount == 0 {
+                            Text(L("No installed apps could be listed on this device at all, so the table apps cannot be checked either. The app inventory channel returned nothing — screenshot this page and send it back."))
+                                .font(.subheadline).foregroundStyle(.secondary)
+                        } else if unresolvableTableApps > 0 {
+                            Text(String(format: L("%d table apps are installed, but their containers could not be located on this device (the container-resolution channel is restricted on this iOS version), so their targets cannot be checked."),
+                                        unresolvableTableApps))
+                                .font(.subheadline).foregroundStyle(.secondary)
+                        } else {
+                            Text(L("None of the apps in the splash-ad table are installed on this device."))
+                                .font(.subheadline).foregroundStyle(.secondary)
+                        }
                     } else {
                         Picker(L("App"), selection: $selectedAppID) {
                             Text(L("Choose an app")).tag(String?(nil))
@@ -84,6 +101,11 @@ struct AdLockView: View {
                         .pickerStyle(.menu)
                         Button(L("Check this app's splash-ad targets")) { checkSelectedApp() }
                             .disabled(selectedAppID == nil || isWorking)
+                        if unresolvableTableApps > 0 {
+                            Text(String(format: L("%d table apps are installed, but their containers could not be located on this device, so they are not listed above."),
+                                        unresolvableTableApps))
+                                .font(.caption).foregroundStyle(.orange)
+                        }
                         if isWorking { ProgressView() }
                     }
                 } header: {
@@ -123,10 +145,15 @@ struct AdLockView: View {
             guard !gated else { return }
             let wanted = Set(W6SplashAdPathTable.entries.map(\.bundleID))
             let listed = await Task.detached(priority: .userInitiated) {
-                W6CrossAppBrowser.installedApps().filter { wanted.contains($0.bundleID) }
+                let all = W6CrossAppBrowser.installedApps()
+                let table = all.filter { wanted.contains($0.bundleID) }
+                return (total: all.count, table: table,
+                        unresolvable: table.filter { $0.containerURL == nil }.count)
             }.value
             guard !Task.isCancelled else { return }
-            installedTableApps = listed
+            inventoryCount = listed.total
+            installedTableApps = listed.table.filter { $0.containerURL != nil }
+            unresolvableTableApps = listed.unresolvable
         }
         .confirmationDialog(L("Lock all found targets?"),
                             isPresented: $pendingLockAll, titleVisibility: .visible) {

@@ -2943,5 +2943,13 @@
   "这里只列出前25项。": "여기에는 처음 25개 항목만 표시됩니다.",
   "远程资源中心": "원격 리소스 센터",
   "透视.tendies包结构与清单，检查路径安全，导出原包。": ".tendies 팩의 구조와 매니페스트를 투시하고 경로 안전성을 검사한 뒤 원본을 내보냅니다.",
-  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "자이로스코프 패럴랙스, 입체 깊이 25%~100% 조절 가능. 정적 PNG로 내보냅니다."
+  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "자이로스코프 패럴랙스, 입체 깊이 25%~100% 조절 가능. 정적 PNG로 내보냅니다.",
+  "The container root could not be listed.": "컨테이너 루트를 나열할 수 없습니다.",
+  "No installed apps could be listed on this device. The app inventory channel returned nothing — screenshot this page and send it back.": "이 기기에서 설치된 앱을 전혀 나열할 수 없습니다. 앱 인벤토리 채널이 아무것도 반환하지 않았습니다. 이 페이지를 스크린샷으로 찍어 보내 주세요.",
+  "No installed apps could be listed on this device at all, so the table apps cannot be checked either. The app inventory channel returned nothing — screenshot this page and send it back.": "이 기기에서는 설치된 앱을 전혀 나열할 수 없어 표의 앱도 확인할 수 없습니다. 앱 인벤토리 채널이 아무것도 반환하지 않았습니다. 이 페이지를 스크린샷으로 찍어 보내 주세요.",
+  "None of the apps in the splash-ad table are installed on this device.": "스플래시 광고 표의 앱이 이 기기에 하나도 설치되어 있지 않습니다.",
+  "%d apps were skipped because their containers could not be located (the container-resolution channel is restricted on this iOS version); they were not measured.": "%d개의 앱은 컨테이너를 찾을 수 없어(이 iOS 버전에서는 컨테이너 확인 채널이 제한됨) 건너뛰었고 측정되지 않았습니다.",
+  "%d table apps are installed, but their containers could not be located on this device (the container-resolution channel is restricted on this iOS version), so their targets cannot be checked.": "표의 앱 %d개가 설치되어 있지만 이 기기에서 해당 컨테이너를 찾을 수 없어(이 iOS 버전에서는 컨테이너 확인 채널이 제한됨) 대상을 확인할 수 없습니다.",
+  "%d table apps are installed, but their containers could not be located on this device (the container-resolution channel is restricted on this iOS version), so their paths cannot be checked.": "표의 앱 %d개가 설치되어 있지만 이 기기에서 해당 컨테이너를 찾을 수 없어(이 iOS 버전에서는 컨테이너 확인 채널이 제한됨) 경로를 확인할 수 없습니다.",
+  "%d table apps are installed, but their containers could not be located on this device, so they are not listed above.": "표의 앱 %d개가 설치되어 있지만 이 기기에서 해당 컨테이너를 찾을 수 없어 위에 나열되지 않았습니다."
 }

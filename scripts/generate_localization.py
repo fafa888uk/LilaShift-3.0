@@ -2947,6 +2947,14 @@ Full US (LL + LL/A)	完整美版（LL + LL/A）
 Writes only the region code; China-model dual-SIM compatibility is preserved.	只写地区代码，保留国行双卡兼容。
 Full US also changes the sales region and the model number. If the sales suffix or the model number does not match the hardware, the system may rebuild the entire device configuration cache from factory values at restart, and this change and all previous ones will be lost. China-model dual-SIM may also be affected. Region Code Only has none of these risks.	完整美版会同时改销售地区和型号。销售后缀或型号与硬件不符时，系统可能在重启时按出厂值重建整个设备配置缓存，本次及以往改动会全部丢失；国行双卡也可能受影响。仅改区域没有这些风险。
 This device's model is not in the supported table, so Full US will not write a model number.	本机型号不在支持表内，完整美版将不写型号。
+The container root could not be listed.	容器根目录无法列出。
+No installed apps could be listed on this device. The app inventory channel returned nothing — screenshot this page and send it back.	这台设备上列不出任何已安装应用。应用清单通道没有返回任何内容，请把本页截图反馈。
+No installed apps could be listed on this device at all, so the table apps cannot be checked either. The app inventory channel returned nothing — screenshot this page and send it back.	这台设备上根本列不出任何已安装应用，因此表格里的应用也无法检查。应用清单通道没有返回任何内容，请把本页截图反馈。
+None of the apps in the splash-ad table are installed on this device.	开屏广告表格里的应用都没有安装在这台设备上。
+%d apps were skipped because their containers could not be located (the container-resolution channel is restricted on this iOS version); they were not measured.	%d 个应用因无法定位其容器（此 iOS 版本限制了容器解析通道）被跳过，未测量。
+%d table apps are installed, but their containers could not be located on this device (the container-resolution channel is restricted on this iOS version), so their targets cannot be checked.	%d 个表格里的应用已安装，但这台设备无法定位它们的容器（此 iOS 版本限制了容器解析通道），因此无法检查它们的目标。
+%d table apps are installed, but their containers could not be located on this device (the container-resolution channel is restricted on this iOS version), so their paths cannot be checked.	%d 个表格里的应用已安装，但这台设备无法定位它们的容器（此 iOS 版本限制了容器解析通道），因此无法检查它们的路径。
+%d table apps are installed, but their containers could not be located on this device, so they are not listed above.	%d 个表格里的应用已安装，但这台设备无法定位它们的容器，因此未列在上方。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

@@ -58,7 +58,7 @@ enum SharedFileKind: String, CaseIterable, Codable, Sendable {
         switch ext {
         case "plist", "xml": return .mobileGestaltPlist
         case "tendies", "tendis", "zip": return .wallpaper
-        case "yaml", "yml", "json", "txt", "lilanodes": return .network
+        case "yaml", "yml", "json", "txt", "lilanodes", "conf": return .network
         case "ipa": return .ipa
         case "p12", "pfx", "cer": return .certificate
         case "mobileprovision", "provisionprofile": return .profile

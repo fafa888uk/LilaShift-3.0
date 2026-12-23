@@ -274,9 +274,17 @@ struct AuroraProductTabs: View {
             signingDestination()
                 .accessibilityIdentifier("aurora-destination.signing")
                 .onAppear {
-                    let updated = LilaUsageStore.recordingUse(
-                        of: AuroraHomeCore.signingID, in: recentRaw)
-                    if updated != recentRaw { recentRaw = updated }
+                    // Deferred past the push transition, same
+                    // as AuroraFeatureRouteView: a synchronous
+                    // @AppStorage write here republishes to all
+                    // observers mid-transition and hitches the
+                    // edge-swipe back animation.
+                    Task { @MainActor in
+                        await Task.yield()
+                        let updated = LilaUsageStore.recordingUse(
+                            of: AuroraHomeCore.signingID, in: recentRaw)
+                        if updated != recentRaw { recentRaw = updated }
+                    }
                 }
         } else if let feature = LilaFeatureRegistry.feature(id: route.featureID) {
             AuroraFeatureRouteView(feature: feature)
@@ -537,6 +545,28 @@ struct AuroraProfileView: View {
                 .padding(.vertical, LilaSpacing.small)
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+            }
+
+            Section {
+                // One-tap restore: the same catalog page the tools tab
+                // links to, surfaced here because users look for restore
+                // under 我的 first. Entry only — no duplicated logic.
+                if let feature = LilaFeatureRegistry.feature(id: "page.oneClickRestore") {
+                    AuroraFeatureLink(feature: feature) {
+                        Label {
+                            VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
+                                Text(feature.displayName)
+                                Text(LilaCopy.localized("把紫序改过的内容一次全部还原",
+                                                        "Restore everything LilaShift changed, in one tap"))
+                                    .font(.footnote)
+                                    .foregroundStyle(LilaColors.muted)
+                            }
+                        } icon: {
+                            Image(systemName: feature.systemImage)
+                        }
+                    }
+                    .accessibilityIdentifier("aurora-profile-one-click-restore")
+                }
             }
 
             Section {

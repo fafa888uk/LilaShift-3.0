@@ -2943,5 +2943,13 @@
   "这里只列出前25项。": "Aquí solo se muestran los primeros 25 elementos.",
   "远程资源中心": "Centro de recursos remotos",
   "透视.tendies包结构与清单，检查路径安全，导出原包。": "Inspecciona la estructura y el manifiesto de un paquete .tendies, comprueba la seguridad de las rutas y exporta el original.",
-  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "Parallax por giroscopio con profundidad del 25 % al 100 %; exporta un PNG estático."
+  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "Parallax por giroscopio con profundidad del 25 % al 100 %; exporta un PNG estático.",
+  "The container root could not be listed.": "No se pudo listar la raíz de contenedores.",
+  "No installed apps could be listed on this device. The app inventory channel returned nothing — screenshot this page and send it back.": "No se pudo listar ninguna app instalada en este dispositivo. El canal de inventario de apps no devolvió nada; haz una captura de esta página y envíala.",
+  "No installed apps could be listed on this device at all, so the table apps cannot be checked either. The app inventory channel returned nothing — screenshot this page and send it back.": "No se pudo listar ninguna app instalada en este dispositivo, así que tampoco se pueden comprobar las apps de la tabla. El canal de inventario de apps no devolvió nada; haz una captura de esta página y envíala.",
+  "None of the apps in the splash-ad table are installed on this device.": "Ninguna de las apps de la tabla de anuncios de inicio está instalada en este dispositivo.",
+  "%d apps were skipped because their containers could not be located (the container-resolution channel is restricted on this iOS version); they were not measured.": "Se omitieron %d apps porque no se pudieron localizar sus contenedores (el canal de resolución de contenedores está restringido en esta versión de iOS); no se midieron.",
+  "%d table apps are installed, but their containers could not be located on this device (the container-resolution channel is restricted on this iOS version), so their targets cannot be checked.": "Hay %d apps de la tabla instaladas, pero no se pudieron localizar sus contenedores en este dispositivo (el canal de resolución de contenedores está restringido en esta versión de iOS), así que no se pueden comprobar sus destinos.",
+  "%d table apps are installed, but their containers could not be located on this device (the container-resolution channel is restricted on this iOS version), so their paths cannot be checked.": "Hay %d apps de la tabla instaladas, pero no se pudieron localizar sus contenedores en este dispositivo (el canal de resolución de contenedores está restringido en esta versión de iOS), así que no se pueden comprobar sus rutas.",
+  "%d table apps are installed, but their containers could not be located on this device, so they are not listed above.": "Hay %d apps de la tabla instaladas, pero no se pudieron localizar sus contenedores en este dispositivo, así que no aparecen arriba."
 }

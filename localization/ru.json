@@ -2943,5 +2943,13 @@
   "这里只列出前25项。": "Здесь показаны только первые 25 элементов.",
   "远程资源中心": "Центр удалённых ресурсов",
   "透视.tendies包结构与清单，检查路径安全，导出原包。": "Просмотр структуры и манифеста пакета .tendies, проверка безопасности путей и экспорт оригинала.",
-  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "Параллакс по гироскопу, глубина 25–100 %; экспортируется статичный PNG."
+  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "Параллакс по гироскопу, глубина 25–100 %; экспортируется статичный PNG.",
+  "The container root could not be listed.": "Не удалось перечислить корень контейнеров.",
+  "No installed apps could be listed on this device. The app inventory channel returned nothing — screenshot this page and send it back.": "На этом устройстве не удалось перечислить ни одного установленного приложения. Канал инвентаризации приложений ничего не вернул — сделайте снимок этой страницы и отправьте его.",
+  "No installed apps could be listed on this device at all, so the table apps cannot be checked either. The app inventory channel returned nothing — screenshot this page and send it back.": "На этом устройстве вообще не удалось перечислить установленные приложения, поэтому приложения из таблицы тоже нельзя проверить. Канал инвентаризации приложений ничего не вернул — сделайте снимок этой страницы и отправьте его.",
+  "None of the apps in the splash-ad table are installed on this device.": "Ни одно из приложений таблицы заставочной рекламы не установлено на этом устройстве.",
+  "%d apps were skipped because their containers could not be located (the container-resolution channel is restricted on this iOS version); they were not measured.": "Пропущено приложений: %d — их контейнеры не удалось найти (канал разрешения контейнеров ограничен в этой версии iOS); они не измерялись.",
+  "%d table apps are installed, but their containers could not be located on this device (the container-resolution channel is restricted on this iOS version), so their targets cannot be checked.": "Приложений из таблицы установлено: %d, но их контейнеры не удалось найти на этом устройстве (канал разрешения контейнеров ограничен в этой версии iOS), поэтому их цели нельзя проверить.",
+  "%d table apps are installed, but their containers could not be located on this device (the container-resolution channel is restricted on this iOS version), so their paths cannot be checked.": "Приложений из таблицы установлено: %d, но их контейнеры не удалось найти на этом устройстве (канал разрешения контейнеров ограничен в этой версии iOS), поэтому их пути нельзя проверить.",
+  "%d table apps are installed, but their containers could not be located on this device, so they are not listed above.": "Приложений из таблицы установлено: %d, но их контейнеры не удалось найти на этом устройстве, поэтому они не показаны выше."
 }

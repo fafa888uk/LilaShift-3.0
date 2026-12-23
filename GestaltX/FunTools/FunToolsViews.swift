@@ -194,8 +194,8 @@ struct FunContainersView: View {
 
     var body: some View {
         FunPage(title: ft("应用容器管理", "App Container Manager"),
-                note: ft("列出能核实身份的应用数据容器（元数据 plist 标识），查看顶层目录与缓存占用。清理只动 Library/Caches 与 tmp，删除前二次确认。需要 令牌通道。",
-                         "Lists app data containers whose identity is verified from metadata, with top-level folders and cache size. Cleaning only touches Library/Caches and tmp, with confirmation. Needs the token channel.")) {
+                note: ft("列出能核实身份的应用数据容器（元数据 plist 标识），查看顶层目录与缓存占用。清理只动 Library/Caches 与 tmp，删除前二次确认。能否列出其他应用取决于签名分档：通配/绑定包名/免费签走自授权通道，随机包名证书需要令牌；列不全时页面会写明卡在哪一步。",
+                         "Lists app data containers whose identity is verified from metadata, with top-level folders and cache size. Cleaning only touches Library/Caches and tmp, with confirmation. Whether other apps can be listed depends on the signing tier — wildcard / bound-bundle / free-dev use the self-grant channel, random-bundle certificates need a token — and the page names the exact step when listing falls short.")) {
             Section {
                 TextField(ft("搜索 Bundle ID", "Search Bundle ID"), text: $search)
                     .autocorrectionDisabled().textInputAutocapitalization(.never)
@@ -212,10 +212,16 @@ struct FunContainersView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(container.bundleID).lineLimit(1)
-                            Text(container.shortID)
+                            Text(container.isOwn
+                                 ? ft("本应用容器（无需通道即可列出）", "This app's own container (listed without any channel)")
+                                 : container.shortID)
                                 .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                         }
                     }
+                }
+                if let scanProblem {
+                    Text(scanProblem)
+                        .font(.caption).foregroundStyle(.orange)
                 }
             }
             FunStatusText(text: runner.status)
@@ -223,10 +229,16 @@ struct FunContainersView: View {
         .task { if containers.isEmpty { load() } }
     }
 
+    @State private var scanProblem: String?
+
     private func load() {
-        runner.run({ try FunContainers.list() }) { list in
-            containers = list
-            runner.status = ft("读到 \(list.count) 个已核实容器。", "Read \(list.count) verified containers.")
+        runner.run({ FunContainers.scan() }) { scan in
+            containers = scan.containers
+            scanProblem = scan.problem
+            runner.status = scan.problem == nil
+                ? ft("读到 \(scan.containers.count) 个已核实容器。", "Read \(scan.containers.count) verified containers.")
+                : ft("读到 \(scan.containers.count) 个容器，但枚举不完整，原因见列表下方橙色说明。",
+                     "Read \(scan.containers.count) containers, but enumeration is incomplete — see the orange note under the list.")
         }
     }
 }
@@ -330,14 +342,15 @@ struct FunCacheCleanView: View {
     @StateObject private var runner = FunRunner()
     @State private var ownReport: CacheReport?
     @State private var containers: [FunContainer] = []
+    @State private var scanProblem: String?
     @State private var measured: [String: FunCacheReport] = [:]
     @State private var confirmsOwn = false
     @State private var pendingApp: FunContainer?
 
     var body: some View {
         FunPage(title: ft("真清缓存", "True Cache Cleaner"),
-                note: ft("真实删除并核实文件已消失，报告实际释放量。本应用缓存走 CacheAnalysis 保护规则；其他应用只清 Library/Caches 与 tmp，聊天/登录类文件受保护不删。需要 令牌通道清其他应用。",
-                         "Really deletes and verifies files are gone, reporting actual freed space. This app's cache uses CacheAnalysis protection; other apps only Library/Caches and tmp, with chat/login-like files protected. Needs the token channel for other apps.")) {
+                note: ft("真实删除并核实文件已消失，报告实际释放量。本应用缓存走 CacheAnalysis 保护规则；其他应用只清 Library/Caches 与 tmp，聊天/登录类文件受保护不删。其他应用能否列出取决于签名分档（随机包名证书才需要令牌），扫不到时本页会写明卡在哪一步。",
+                         "Really deletes and verifies files are gone, reporting actual freed space. This app's cache uses CacheAnalysis protection; other apps only Library/Caches and tmp, with chat/login-like files protected. Whether other apps can be listed depends on the signing tier (only random-bundle certificates need a token), and this page names the exact step when a scan falls short.")) {
             // Ranked storage analysis, tiered per-app cleaning
             // and crash-log cleaning (CacheCleanEngine, WQ Files
             // design reference). The sections below keep the
@@ -362,6 +375,10 @@ struct FunCacheCleanView: View {
                     Label(ft("扫描应用容器", "Scan app containers"), systemImage: "shippingbox")
                 }
                 .disabled(runner.busy)
+                if let scanProblem {
+                    Text(scanProblem)
+                        .font(.caption).foregroundStyle(.orange)
+                }
                 Button { measureAll() } label: {
                     Label(ft("测量全部并按占用排行", "Measure all, rank by size"), systemImage: "chart.bar")
                 }
@@ -425,7 +442,10 @@ struct FunCacheCleanView: View {
         runner.run({ CacheAnalyzer.analyzeContainer() }) { ownReport = $0 }
     }
     private func loadContainers() {
-        runner.run({ try FunContainers.list() }) { containers = $0 }
+        runner.run({ FunContainers.scan() }) { scan in
+            containers = scan.containers
+            scanProblem = scan.problem
+        }
     }
     private func measure(_ container: FunContainer) {
         runner.run({ FunCacheCleaner.measure(container) }) { measured[container.id] = $0 }

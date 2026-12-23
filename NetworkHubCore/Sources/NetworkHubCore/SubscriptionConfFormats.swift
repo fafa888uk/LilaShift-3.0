@@ -59,6 +59,8 @@ extension HubSubscriptionParser {
     static func parseConf(_ text: String) throws -> HubParsedSubscription {
         var section = ""
         var entries: [String] = []
+        var remoteReferences = 0
+        var groupRemoteReferences = 0
         for rawLine in text.split(whereSeparator: \.isNewline) {
             let line = rawLine.trimmingCharacters(in: .whitespaces)
             if line.isEmpty || line.hasPrefix("#") || line.hasPrefix(";") || line.hasPrefix("//") { continue }
@@ -66,12 +68,32 @@ extension HubSubscriptionParser {
                 section = line.dropFirst().dropLast().lowercased()
                 continue
             }
+            if section == "server_remote" {
+                // Quantumult X server_remote lines are subscription URLs,
+                // not nodes; count them so an all-remote file gets a named
+                // error and a mixed file reports them as not imported.
+                if line.lowercased().hasPrefix("http") { remoteReferences += 1 }
+                continue
+            }
+            if section == "proxy group" {
+                let lowered = line.lowercased()
+                if lowered.contains("policy-path=") || lowered.contains("http://") || lowered.contains("https://") {
+                    groupRemoteReferences += 1
+                }
+                continue
+            }
             if section.isEmpty || section == "proxy" || section == "server_local" {
                 entries.append(line)
             }
         }
-        guard !entries.isEmpty else { throw HubError.unsupportedFormat }
-        return try collect(entries) { entry in
+        guard !entries.isEmpty else {
+            if remoteReferences > 0 { throw HubError.remoteSectionsOnly }
+            if groupRemoteReferences > 0 || text.uppercased().contains("#!MANAGED-CONFIG") {
+                throw HubError.managedRemoteOnly
+            }
+            throw HubError.unsupportedFormat
+        }
+        return try collect(entries, preRejected: remoteReferences) { entry in
             try parseURI(confEntryToURI(entry))
         }
     }
@@ -145,6 +167,14 @@ extension HubSubscriptionParser {
             addQuery("encryption", value(["encryption"]) ?? (type == "vmess" ? "auto" : "none"))
             if tls || value(["security"]) == "tls" { addQuery("security", "tls") }
             if value(["security"]) == "reality" { addQuery("security", "reality") }
+            // Shadowrocket writes Reality lines as tls=true + public-key
+            // without security=reality; a public key only exists in
+            // Reality, so emit it (appended last, it wins in parseURI's
+            // last-value-wins query map).
+            if type == "vless", value(["security"]) == nil,
+               value(["pbk", "public-key", "publickey"]) != nil {
+                addQuery("security", "reality")
+            }
             addQuery("flow", value(["flow"]))
             addQuery("sni", value(["sni", "peer", "tls-host", "servername"]))
             addQuery("fp", value(["fp", "fingerprint", "client-fingerprint"]))

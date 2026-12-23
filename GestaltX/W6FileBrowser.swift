@@ -1293,13 +1293,33 @@ enum W6CrossAppBrowser {
     /// locatable. On the simulator (and anywhere LaunchServices
     /// is unavailable) the list is empty — an empty list is the
     /// honest answer there, never a fabricated app.
+    ///
+    /// The roster comes from `launchApplicationInventory` (the
+    /// LaunchServices-database inventory the launch-artwork
+    /// catalog uses), NOT from `launchApplications()`: that
+    /// older list additionally required every app to have
+    /// SplashBoard snapshot images — a launch-image feature's
+    /// criterion — and resolved containers only through the
+    /// worse_query lease path. On iOS 27.3 (lease route blocked)
+    /// the two filters compounded and the "installed apps" list
+    /// collapsed to LilaShift itself, so Storage Analysis
+    /// reported "measured 1 app" on devices full of apps
+    /// (60000007 device reports). The inventory needs no lease
+    /// to LIST apps; per-app container access is still resolved
+    /// (and still gated) separately at read time.
     static func installedApps() -> [W6CrossAppTarget] {
         #if os(iOS) && !targetEnvironment(simulator)
-        return GXCustomizationAccess.launchApplications().compactMap { record in
-            guard let identifier = record["identifier"], let name = record["name"] else { return nil }
+        let raw = GXCustomizationAccess.launchApplicationInventory(false)
+        let items = raw["applications"] as? [[String: Any]] ?? []
+        return items.compactMap { item in
+            guard let identifier = item["identifier"] as? String,
+                  (item["installed"] as? NSNumber)?.boolValue ?? true
+            else { return nil }
             return W6CrossAppTarget(
-                id: identifier, bundleID: identifier, name: name,
-                containerPath: GXCustomizationAccess.launchContainer(for: identifier))
+                id: identifier, bundleID: identifier,
+                name: item["name"] as? String ?? identifier,
+                containerPath: (item["container"] as? String)
+                    ?? GXCustomizationAccess.launchContainer(for: identifier))
         }.sorted { $0.name < $1.name }
         #else
         return []

@@ -709,6 +709,44 @@ enum Hotd0g {
         return out.sorted()
     }
 
+    /// `listDirectory` with the failure kept: when the directory
+    /// cannot be opened, `error` carries the errno text instead
+    /// of the caller having to guess why the listing is empty.
+    /// An opened-but-empty directory reports `error == nil` with
+    /// zero names — "empty" and "unreadable" are different
+    /// facts and enumeration pages must not collapse them.
+    static func listDirectoryDetailed(_ path: String)
+        -> (names: [String], error: String?) {
+        let norm = normalizePath(path)
+        try? grant(norm)
+        var dp = opendir(norm)
+        if dp == nil {
+            let firstErrno = errno
+            try? grant((norm as NSString).deletingLastPathComponent)
+            try? grant("/private/var/mobile/Library")
+            dp = opendir(norm)
+            if dp == nil {
+                let code = errno != 0 ? errno : firstErrno
+                return ([], String(cString: strerror(code))
+                    + " (opendir, errno \(code))")
+            }
+        }
+        guard let dirp = dp else { return ([], "opendir failed") }
+        defer { closedir(dirp) }
+        var out: [String] = []
+        while let ent = readdir(dirp) {
+            let name = withUnsafePointer(to: ent.pointee.d_name) {
+                $0.withMemoryRebound(to: CChar.self, capacity: Int(ent.pointee.d_namlen) + 1) {
+                    String(cString: $0)
+                }
+            }
+            if name != "." && name != ".." {
+                out.append(name)
+            }
+        }
+        return (out.sorted(), nil)
+    }
+
     /// Asks the shim for a fresh extension for `path` itself,
     /// bypassing every coverage cache. Coverage early-return in
     /// `grant` (and the shim's granted-ancestor cache behind the

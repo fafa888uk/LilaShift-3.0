@@ -2943,5 +2943,13 @@
   "这里只列出前25项。": "這裡只列出前 25 項。",
   "远程资源中心": "遠端資源中心",
   "透视.tendies包结构与清单，检查路径安全，导出原包。": "透視 .tendies 包結構與清單，檢查路徑安全，匯出原包。",
-  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "陀螺儀視差，立體深度 25%–100% 可調；匯出靜態 PNG。"
+  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "陀螺儀視差，立體深度 25%–100% 可調；匯出靜態 PNG。",
+  "The container root could not be listed.": "容器根目錄無法列出。",
+  "No installed apps could be listed on this device. The app inventory channel returned nothing — screenshot this page and send it back.": "這台裝置列不出任何已安裝的應用程式。應用程式清單通道沒有回傳任何內容，請將本頁截圖回報。",
+  "No installed apps could be listed on this device at all, so the table apps cannot be checked either. The app inventory channel returned nothing — screenshot this page and send it back.": "這台裝置根本列不出任何已安裝的應用程式，因此表格中的應用程式也無法檢查。應用程式清單通道沒有回傳任何內容，請將本頁截圖回報。",
+  "None of the apps in the splash-ad table are installed on this device.": "開屏廣告表格中的應用程式都沒有安裝在這台裝置上。",
+  "%d apps were skipped because their containers could not be located (the container-resolution channel is restricted on this iOS version); they were not measured.": "%d 個應用程式因無法定位其容器（此 iOS 版本限制了容器解析通道）被跳過，未測量。",
+  "%d table apps are installed, but their containers could not be located on this device (the container-resolution channel is restricted on this iOS version), so their targets cannot be checked.": "%d 個表格中的應用程式已安裝，但這台裝置無法定位它們的容器（此 iOS 版本限制了容器解析通道），因此無法檢查它們的目標。",
+  "%d table apps are installed, but their containers could not be located on this device (the container-resolution channel is restricted on this iOS version), so their paths cannot be checked.": "%d 個表格中的應用程式已安裝，但這台裝置無法定位它們的容器（此 iOS 版本限制了容器解析通道），因此無法檢查它們的路徑。",
+  "%d table apps are installed, but their containers could not be located on this device, so they are not listed above.": "%d 個表格中的應用程式已安裝，但這台裝置無法定位它們的容器，因此未列於上方。"
 }

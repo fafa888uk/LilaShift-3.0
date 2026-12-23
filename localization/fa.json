@@ -2943,5 +2943,13 @@
   "这里只列出前25项。": "در اینجا فقط ۲۵ مورد اول فهرست شده‌اند。",
   "远程资源中心": "مرکز منابع از راه دور",
   "透视.tendies包结构与清单，检查路径安全，导出原包。": "ساختار و فهرست بسته .tendies را بررسی کنید، ایمنی مسیر را بسنجید و نسخه اصلی را صادر کنید.",
-  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "اختلاف منظر ژیروسکوپی با عمق ۲۵٪ تا ۱۰۰٪؛ خروجی PNG ثابت."
+  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "اختلاف منظر ژیروسکوپی با عمق ۲۵٪ تا ۱۰۰٪؛ خروجی PNG ثابت.",
+  "The container root could not be listed.": "فهرست‌کردن ریشه کانتینرها ممکن نشد.",
+  "No installed apps could be listed on this device. The app inventory channel returned nothing — screenshot this page and send it back.": "هیچ برنامه نصب‌شده‌ای در این دستگاه قابل فهرست‌کردن نبود. کانال فهرست برنامه‌ها چیزی برنگرداند؛ از این صفحه اسکرین‌شات بگیرید و ارسال کنید.",
+  "No installed apps could be listed on this device at all, so the table apps cannot be checked either. The app inventory channel returned nothing — screenshot this page and send it back.": "هیچ برنامه نصب‌شده‌ای در این دستگاه قابل فهرست‌کردن نبود، بنابراین برنامه‌های جدول هم قابل بررسی نیستند. کانال فهرست برنامه‌ها چیزی برنگرداند؛ از این صفحه اسکرین‌شات بگیرید و ارسال کنید.",
+  "None of the apps in the splash-ad table are installed on this device.": "هیچ‌یک از برنامه‌های جدول تبلیغات آغازین روی این دستگاه نصب نیستند.",
+  "%d apps were skipped because their containers could not be located (the container-resolution channel is restricted on this iOS version); they were not measured.": "%d برنامه رد شدند چون کانتینرهای آن‌ها پیدا نشد (کانال مکان‌یابی کانتینر در این نسخه iOS محدود است)؛ اندازه‌گیری نشدند.",
+  "%d table apps are installed, but their containers could not be located on this device (the container-resolution channel is restricted on this iOS version), so their targets cannot be checked.": "%d برنامه از جدول نصب هستند، اما کانتینرهای آن‌ها در این دستگاه پیدا نشد (کانال مکان‌یابی کانتینر در این نسخه iOS محدود است)، بنابراین هدف‌های آن‌ها قابل بررسی نیست.",
+  "%d table apps are installed, but their containers could not be located on this device (the container-resolution channel is restricted on this iOS version), so their paths cannot be checked.": "%d برنامه از جدول نصب هستند، اما کانتینرهای آن‌ها در این دستگاه پیدا نشد (کانال مکان‌یابی کانتینر در این نسخه iOS محدود است)، بنابراین مسیرهای آن‌ها قابل بررسی نیست.",
+  "%d table apps are installed, but their containers could not be located on this device, so they are not listed above.": "%d برنامه از جدول نصب هستند، اما کانتینرهای آن‌ها در این دستگاه پیدا نشد، بنابراین در بالا فهرست نشده‌اند."
 }

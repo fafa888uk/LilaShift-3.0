@@ -10,13 +10,21 @@ extension HubSubscriptionParser {
         let payload = String(uri[separator.upperBound...])
         if scheme == "ssr" { return try parseSSR(uri, payload: payload) }
         if scheme == "vmess", !payload.contains("@"),
-           let decoded = base64(payload) {
+           let decoded = base64(payload),
+           let decodedText = String(data: decoded, encoding: .utf8),
+           decodedText.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("{") {
             try validateJSONDepth(decoded)
             try validateJSONKeys(decoded)
             guard let info = try JSONSerialization.jsonObject(with: decoded) as? [String: Any],
                   let uuid = info["id"] as? String, UUID(uuidString: uuid) != nil else { throw HubError.invalidNode }
             return try makeNode(info["ps"] as? String, scheme, info["add"] as? String,
                                 port(info["port"]), .uri, uri)
+        }
+        // v2rayN / Shadowrocket encoded-authority links carry
+        // base64([method:]uuid@host:port) instead of a plain authority.
+        if scheme == "vless" || scheme == "vmess",
+           let legacy = try parseEncodedAuthorityURI(scheme: scheme, uri: uri, payload: payload) {
+            return legacy
         }
         let url: URLComponents?
         if ["ss", "shadowsocks"].contains(scheme), !payload.prefix(while: { $0 != "#" }).contains("@") {
@@ -27,7 +35,7 @@ extension HubSubscriptionParser {
             if parts.count == 2 { normalized?.fragment = String(parts[1]).removingPercentEncoding }
             url = normalized
         } else {
-            url = URLComponents(string: uri)
+            url = URLComponents(string: uri) ?? URLComponents(string: repairedFragmentEncoding(uri))
         }
         guard let url else { throw HubError.invalidNode }
         var query: [String: String] = [:]
@@ -68,6 +76,184 @@ extension HubSubscriptionParser {
         return try makeNode(url.fragment, normalized, url.host, url.port ?? implicitPort, .uri, uri)
     }
 
+    /// URLComponents refuses a fragment containing a bare "%" or spaces
+    /// (common in hand-copied names like "100%直连"); escape only the
+    /// fragment so the rest of the link parses untouched.
+    static func repairedFragmentEncoding(_ uri: String) -> String {
+        guard let hash = uri.firstIndex(of: "#") else { return uri }
+        let head = uri[..<hash]
+        let fragment = Array(uri[uri.index(after: hash)...])
+        var out = ""
+        var index = 0
+        while index < fragment.count {
+            let character = fragment[index]
+            if character == "%" {
+                let ok = index + 2 < fragment.count
+                    && fragment[index + 1].isHexDigit && fragment[index + 2].isHexDigit
+                out += ok ? "%" : "%25"
+            } else if character == " " {
+                out += "%20"
+            } else {
+                out.append(character)
+            }
+            index += 1
+        }
+        return String(head) + "#" + out
+    }
+
+    /// v2rayN / Shadowrocket "encoded authority" links:
+    /// `vless://base64([method:]uuid@host:port)?tls=1&peer=…&xtls=2&pbk=…`
+    /// The whole authority is one Base64 blob and the query uses v2rayN
+    /// parameter names (remarks, tls, peer, xtls, pbk, sid, fingerprint).
+    /// Returns nil when the link is not this shape so the standard path
+    /// proceeds; throws when the shape matches but the decoded authority
+    /// or parameters are invalid (a malformed encoded authority is
+    /// rejected, never treated as a hostname). On success the link is
+    /// rewritten to the standard URI form and parsed by the normal path,
+    /// so the stored configuration is the standard link.
+    static func parseEncodedAuthorityURI(scheme: String, uri: String, payload: String) throws -> HubNode? {
+        // Split payload into authority / query / fragment manually:
+        // URLComponents would claim the Base64 blob as the host.
+        var rest = payload
+        var fragment: String?
+        if let hash = rest.firstIndex(of: "#") {
+            fragment = String(rest[rest.index(after: hash)...]).removingPercentEncoding
+            rest = String(rest[..<hash])
+        }
+        var authority = rest
+        var queryText: String?
+        if let mark = rest.firstIndex(of: "?") {
+            authority = String(rest[..<mark])
+            queryText = String(rest[rest.index(after: mark)...])
+        }
+        guard !authority.contains("@"), !authority.isEmpty,
+              let decoded = base64(authority), let decodedText = String(data: decoded, encoding: .utf8),
+              !decodedText.trimmingCharacters(in: .whitespaces).hasPrefix("{"),
+              decodedText.contains("@") else { return nil }
+        // Decoded form: [method:]uuid@host:port
+        guard let at = decodedText.firstIndex(of: "@") else { throw HubError.invalidNode }
+        let credentials = decodedText[..<at]
+        let endpoint = decodedText[decodedText.index(after: at)...]
+        let method: String?
+        let uuid: String
+        if let colon = credentials.firstIndex(of: ":") {
+            method = String(credentials[..<colon]).lowercased()
+            uuid = String(credentials[credentials.index(after: colon)...])
+        } else {
+            method = nil
+            uuid = String(credentials)
+        }
+        guard UUID(uuidString: uuid) != nil else { throw HubError.invalidNode }
+        let host: String
+        let portText: String
+        if endpoint.hasPrefix("[") {
+            guard let close = endpoint.firstIndex(of: "]"),
+                  endpoint.index(after: close) < endpoint.endIndex,
+                  endpoint[endpoint.index(after: close)] == ":" else { throw HubError.invalidNode }
+            host = String(endpoint[...close])
+            portText = String(endpoint[endpoint.index(close, offsetBy: 2)...])
+        } else {
+            guard let colon = endpoint.lastIndex(of: ":") else { throw HubError.invalidNode }
+            host = String(endpoint[..<colon])
+            portText = String(endpoint[endpoint.index(after: colon)...])
+        }
+        guard validHost(host), let port = Int(portText), (1...65535).contains(port) else { throw HubError.invalidNode }
+        var query: [String: String] = [:]
+        for pair in (queryText ?? "").split(separator: "&") {
+            let parts = pair.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+            guard let key = parts.first, !key.isEmpty else { continue }
+            let value = parts.count > 1 ? (String(parts[1]).removingPercentEncoding ?? String(parts[1])) : ""
+            query[String(key).lowercased()] = value
+        }
+        // Security: an explicit security= wins; a Reality public key
+        // implies Reality; tls=1 means plain TLS; no marker at all means
+        // plaintext (encoded-authority links default to no TLS).
+        let hasRealityKey = !(query["pbk"] ?? "").isEmpty
+        if scheme == "vmess", hasRealityKey || query["security"]?.lowercased() == "reality" {
+            throw HubError.invalidNode // VMess has no Reality form.
+        }
+        let security: String
+        switch query["security"]?.lowercased() {
+        case "reality": security = "reality"
+        case "tls": security = "tls"
+        case "none": security = "none"
+        default:
+            if hasRealityKey { security = "reality" }
+            else if ["1", "true"].contains(query["tls"]?.lowercased() ?? "") { security = "tls" }
+            else { security = "none" }
+        }
+        // Flow: xtls=2 is XTLS Vision; xtls=1 was the retired XTLS Direct
+        // and unknown values are rejected rather than guessed.
+        var flow: String?
+        if let explicit = query["flow"], !explicit.isEmpty {
+            flow = explicit
+        } else if let xtls = query["xtls"], !xtls.isEmpty, xtls != "0" {
+            guard xtls == "2" else { throw HubError.invalidNode }
+            flow = "xtls-rprx-vision"
+        }
+        // Transport: obfs=websocket/grpc in this format family.
+        var transport: String?
+        var transportHost: String?
+        var transportPath: String?
+        var serviceName: String?
+        let declaredType = query["type"]?.lowercased()
+        let transportKind = declaredType == "websocket" ? "ws" : (declaredType ?? query["obfs"]?.lowercased())
+        switch transportKind {
+        case nil, "", "tcp", "none", "raw": break
+        case "ws", "websocket":
+            transport = "ws"
+            transportHost = query["obfsparam"] ?? query["host"]
+            transportPath = query["path"]
+        case "grpc":
+            transport = "grpc"
+            serviceName = query["path"] ?? query["servicename"]
+        default:
+            throw HubError.invalidNode
+        }
+        var components = URLComponents()
+        components.scheme = scheme
+        components.user = uuid
+        components.host = host.hasPrefix("[") ? String(host.dropFirst().dropLast()) : host
+        components.port = port
+        var items: [URLQueryItem] = []
+        func add(_ name: String, _ value: String?) {
+            if let value, !value.isEmpty { items.append(URLQueryItem(name: name, value: value)) }
+        }
+        if scheme == "vless" {
+            add("encryption", (method == nil || method == "auto") ? "none" : method)
+        } else {
+            guard method == nil || method == "auto" || method == "aes-128-gcm" else { throw HubError.invalidNode }
+            add("encryption", method ?? "auto")
+        }
+        add("security", security)
+        add("sni", query["sni"] ?? query["peer"])
+        add("fp", query["fp"] ?? query["fingerprint"])
+        if security == "reality" {
+            add("pbk", query["pbk"])
+            add("sid", query["sid"])
+            add("spx", query["spx"])
+        }
+        add("flow", flow)
+        add("type", transport)
+        add("host", transportHost)
+        add("path", transportPath)
+        add("serviceName", serviceName)
+        if !items.isEmpty { components.queryItems = items }
+        let name = (fragment?.isEmpty == false ? fragment : nil) ?? query["remark"] ?? query["remarks"]
+        components.fragment = name
+        guard let normalized = components.string else { throw HubError.invalidNode }
+        return try parseURI(normalized)
+    }
+
+    /// Arrays whose elements are not all dictionaries must not fail the
+    /// whole import: non-dictionary elements become empty records, which
+    /// the per-record parser then counts as rejected while valid
+    /// siblings are kept.
+    static func tolerantRecords(_ value: Any?) -> [[String: Any]]? {
+        guard let list = value as? [Any] else { return nil }
+        return list.map { ($0 as? [String: Any]) ?? [:] }
+    }
+
     static func validateJSONDepth(_ data: Data) throws {
         var depth = 0
         var quoted = false
@@ -102,7 +288,7 @@ extension HubSubscriptionParser {
             return try collect(strings) { try parseURI($0) }
         }
         if let object = root as? [String: Any],
-           let outbounds = object["outbounds"] as? [[String: Any]],
+           let outbounds = tolerantRecords(object["outbounds"]),
            outbounds.contains(where: { $0["protocol"] != nil }) {
             return try collect(outbounds) { try parseXrayOutbound($0) }
         }
@@ -110,16 +296,16 @@ extension HubSubscriptionParser {
             return try collect([object]) { try parseXrayOutbound($0) }
         }
         let records: [[String: Any]]
-        if let object = root as? [String: Any], let outbounds = object["outbounds"] as? [[String: Any]] {
+        if let object = root as? [String: Any], let outbounds = tolerantRecords(object["outbounds"]) {
             var all = outbounds
-            if let endpoints = object["endpoints"] as? [[String: Any]] { all += endpoints }
+            if let endpoints = tolerantRecords(object["endpoints"]) { all += endpoints }
             records = all
         } else if let object = root as? [String: Any],
-                  let proxies = (object["proxies"] ?? object["servers"] ?? object["nodes"]) as? [[String: Any]] {
+                  let proxies = tolerantRecords(object["proxies"] ?? object["servers"] ?? object["nodes"]) {
             records = proxies
         } else if let object = root as? [String: Any], object["type"] != nil {
             records = [object]
-        } else if let exported = root as? [[String: Any]] {
+        } else if let exported = tolerantRecords(root) {
             records = exported
         } else {
             throw HubError.unsupportedFormat
@@ -148,6 +334,14 @@ extension HubSubscriptionParser {
                                 (record["server"] ?? record["address"] ?? peer?["address"]) as? String,
                                 port(record["server_port"] ?? record["port"] ?? peer?["port"]),
                                 .singBox, String(decoding: raw, as: UTF8.self))
+        }
+    }
+
+    static func hasProxyProviders(_ object: [String: Any]) -> Bool {
+        guard let providers = object["proxy-providers"] as? [String: Any], !providers.isEmpty else { return false }
+        return providers.values.contains { value in
+            guard let provider = value as? [String: Any], let url = provider["url"] as? String else { return false }
+            return !url.isEmpty
         }
     }
 
@@ -186,10 +380,21 @@ extension HubSubscriptionParser {
             throw HubError.unsupportedFormat
         }
         let records: [[String: Any]]
-        if let object = root as? [String: Any],
-           let proxies = (object["proxies"] ?? object["proxy"] ?? object["servers"]) as? [[String: Any]] {
-            records = proxies
-        } else if let list = root as? [[String: Any]] {
+        if let object = root as? [String: Any] {
+            let proxies = tolerantRecords(object["proxies"] ?? object["proxy"] ?? object["servers"])
+            if let proxies, !proxies.isEmpty {
+                records = proxies
+            } else if hasProxyProviders(object) {
+                // Airport-style Clash configs often ship only
+                // proxy-providers (remote subscription references) and no
+                // inline nodes; name that instead of "no supported nodes".
+                throw HubError.providerOnlyConfig
+            } else if let proxies {
+                records = proxies
+            } else {
+                throw HubError.unsupportedFormat
+            }
+        } else if let list = tolerantRecords(root) {
             records = list
         } else {
             throw HubError.unsupportedFormat

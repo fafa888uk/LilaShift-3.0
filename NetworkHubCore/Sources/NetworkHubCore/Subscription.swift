@@ -5,6 +5,7 @@ public enum HubError: String, Error, LocalizedError, Sendable {
     case tooLarge, tooDeep, invalidFormat, unsupportedFormat, invalidNode, invalidReality
     case unsafeYAML, invalidURL, httpFailure, unavailable, storageFailure, unsupportedVersion
     case duplicateSource, missingSource, invalidBackup
+    case providerOnlyConfig, htmlResponse, remoteSectionsOnly, managedRemoteOnly, remoteLinkOnly
 
     public var errorDescription: String? {
         switch self {
@@ -23,6 +24,11 @@ public enum HubError: String, Error, LocalizedError, Sendable {
         case .duplicateSource: "该订阅已存在。"
         case .missingSource: "该订阅已不存在。"
         case .invalidBackup: "备份无效或恢复密钥不正确。"
+        case .providerOnlyConfig: "这份配置本身不含节点，只有订阅地址（proxy-providers）。请复制其中 provider 的订阅链接，用「HTTPS / sub://」方式导入；或改用服务商提供的完整 Clash 配置文件。"
+        case .htmlResponse: "拿到的内容是一个网页（可能是登录页或验证页），不是订阅内容。请确认订阅链接正确、未过期，或向服务商索取原始订阅链接。"
+        case .remoteSectionsOnly: "这份配置的节点写在远程订阅引用里，本文件本身不含节点。请复制其中的订阅链接，用「HTTPS / sub://」方式逐个导入。"
+        case .managedRemoteOnly: "这份托管配置本身不含节点，节点在远程订阅里。请在原软件里打开该订阅导出节点，或复制订阅链接用「HTTPS / sub://」导入。"
+        case .remoteLinkOnly: "这是一个订阅链接（sub:// 或一键导入链接），本身不含节点，需要联网获取。请用「HTTPS / sub://」方式导入。"
         }
     }
 }
@@ -93,11 +99,17 @@ public enum HubSubscriptionParser {
     private static func parse(_ text: String, allowBase64: Bool) throws -> HubParsedSubscription {
         try Task.checkCancellation()
         guard !text.isEmpty else { throw HubError.invalidFormat }
+        // A subscription URL that returns a login/verification page yields
+        // HTML; name that case instead of falling through to the generic
+        // "no supported nodes" message. Runs at every recursion level so
+        // Base64-wrapped HTML is caught too.
+        if looksLikeHTMLPage(text) { throw HubError.htmlResponse }
         let lines = text.split(whereSeparator: \.isNewline)
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty && !$0.hasPrefix("#") && !$0.hasPrefix("//") }
-        if lines.count == 1, let only = lines.first, isOneClickLink(only) {
-            throw HubError.unsupportedFormat
+        if lines.count == 1, let only = lines.first,
+           isOneClickLink(only) || only.lowercased().hasPrefix("sub://") {
+            throw HubError.remoteLinkOnly
         }
         let uriLines = lines.filter { line in
             guard let separator = line.range(of: "://") else { return false }
@@ -122,10 +134,20 @@ public enum HubSubscriptionParser {
     public static func subscriptionURL(_ text: String) throws -> URL {
         var raw = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard raw.utf8.count <= uriLimit else { throw HubError.tooLarge }
-        for _ in 0..<4 {
+        // True only when the candidate came out of a wrapper (sub:// or a
+        // one-click link). Wrapper formats commonly append "#名称" as a
+        // display name, so a fragment is stripped for those; a directly
+        // pasted https URL keeps the strict no-fragment rule.
+        var wrapperDerived = false
+        for _ in 0..<6 {
             let lowered = raw.lowercased()
             if lowered.hasPrefix("sub://") {
-                let wrapped = String(raw.dropFirst(6))
+                wrapperDerived = true
+                var wrapped = String(raw.dropFirst(6))
+                // A "#名称" suffix on the wrapped payload is a display name;
+                // leaving it in corrupts the Base64 decode.
+                if let hash = wrapped.firstIndex(of: "#") { wrapped = String(wrapped[..<hash]) }
+                wrapped = wrapped.trimmingCharacters(in: .whitespacesAndNewlines)
                 raw = wrapped.removingPercentEncoding ?? wrapped
                 if !raw.lowercased().hasPrefix("https://"),
                    let decoded = base64(raw), let candidate = String(data: decoded, encoding: .utf8) {
@@ -133,14 +155,35 @@ public enum HubSubscriptionParser {
                 }
                 continue
             }
-            if let unwrapped = unwrapOneClickLink(raw) { raw = unwrapped; continue }
+            if let unwrapped = unwrapOneClickLink(raw) { wrapperDerived = true; raw = unwrapped; continue }
+            // Bare Base64 of an https/sub:// address (some panels hand the
+            // encoded form without the sub:// prefix).
+            if !lowered.hasPrefix("https://"),
+               let decoded = base64(raw), let candidate = String(data: decoded, encoding: .utf8) {
+                let inner = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
+                let innerLowered = inner.lowercased()
+                if innerLowered.hasPrefix("https://") || innerLowered.hasPrefix("sub://") {
+                    wrapperDerived = true
+                    raw = inner
+                    continue
+                }
+            }
             break
+        }
+        if wrapperDerived, let hash = raw.firstIndex(of: "#") {
+            raw = String(raw[..<hash])
         }
         guard let components = URLComponents(string: raw), components.scheme?.lowercased() == "https",
               let host = components.host, validHost(host), components.user == nil, components.password == nil,
               components.fragment == nil, components.port == nil || (1...65535).contains(components.port ?? 0),
               let url = components.url else { throw HubError.invalidURL }
         return url
+    }
+
+    static func looksLikeHTMLPage(_ text: String) -> Bool {
+        guard text.first(where: { !$0.isWhitespace }) == "<" else { return false }
+        let head = text.prefix(512).lowercased()
+        return head.contains("<!doctype") || head.contains("<html")
     }
 
     static func base64(_ value: String) -> Data? {
@@ -152,11 +195,11 @@ public enum HubSubscriptionParser {
         return Data(base64Encoded: normalized)
     }
 
-    static func collect<T: Collection>(_ entries: T, parse: (T.Element) throws -> HubNode) throws -> HubParsedSubscription {
+    static func collect<T: Collection>(_ entries: T, preRejected: Int = 0, parse: (T.Element) throws -> HubNode) throws -> HubParsedSubscription {
         guard entries.count <= nodeLimit else { throw HubError.tooLarge }
         var nodes: [HubNode] = []
         var seen = Set<String>()
-        var rejected = 0
+        var rejected = preRejected
         var invalidReality = 0
         for entry in entries {
             try Task.checkCancellation()
@@ -171,7 +214,11 @@ public enum HubSubscriptionParser {
         }
         try Task.checkCancellation()
         guard !nodes.isEmpty else {
-            throw invalidReality > 0 ? HubError.invalidReality : HubError.unsupportedFormat
+            if invalidReality > 0 { throw HubError.invalidReality }
+            // A single entry that failed to parse is a bad node, not an
+            // unrecognized format; say so instead of the generic message.
+            if entries.count == 1 { throw HubError.invalidNode }
+            throw HubError.unsupportedFormat
         }
         return HubParsedSubscription(nodes: nodes, rejected: rejected, invalidReality: invalidReality)
     }
