@@ -1,27 +1,29 @@
 {
   "schemaVersion": 2,
-  "version": "5.8.0",
-  "buildNumber": 58000063,
+  "version": "6.0.0",
+  "buildNumber": 60000002,
   "channel": "stable",
-  "releaseDate": "2026-12-22T16:14:37Z",
+  "releaseDate": "2026-12-23T01:17:00Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "signature": "Mwz26p2UfzO6eCmcRGIVySn09u8cvYMr6slYKUro73yu8XDw6Q/5ZgJrJulSzCL3QaIUA9AOHb/qQJeHhGBvDw==",
+  "signature": "vUhzBnDT1NqcsM8oANOjuA4JC6DaIx91G9+nXer9potvBUz/OP7lCmj07oLkMpVPXgQn2HODmbCMLAdhsdEPAw==",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
-      "5.8.0 正式版（Build 58000063）",
-      "含 58000062 全部内容：钱包点卡、应用源、缓存页、节点导入四项回归修复，缓存真清理，签名体检精简，教程移入「我的」，影像与健康三态自动识别",
-      "钱包卡片对回 Facet 开源原版实现；首页移除问号与说明小字；性能优化第一批",
-      "新增 GestaltX 父授权移植（splork 路线，实验入口），为 iOS 27.3+ 提供令牌获取新通道",
-      "钱包点卡与父授权未经真机验证，安装前请知悉；Duo 抖音布局、温控回读不在本版修复范围；上一正式版 58000060 保留可回滚"
+      "6.0.0 正式版（Build 60000002）",
+      "核心读写已在 iOS 27.3（Duo）、27.3.1（18 Pro Max）真机修改成功，27.2 读取已验证",
+      "令牌助手请用 1.0.4（补齐 Library 令牌）；Facet 随机包名证书需导入三条令牌",
+      "已知问题：iOS 27.4 写入目前仍可能失败（原因已定位、正在修复）；个别设备首页检测可能长时间停在未检测（下一版修复）；钱包点卡闪退个案定位中",
+      "同一功能在不同设备/签名下可用性可能不同，写入失败请把机型、iOS 版本、证书类型与截图发官方群",
+      "上一正式版 5.8.0（58000063）保留可回滚"
     ],
     "en": [
-      "5.8.0 stable (Build 58000063)",
-      "Includes all of 58000062: four regression fixes (wallet cards, app sources, cache page, node import), real cache cleaning, streamlined signing health check, tutorials moved to the Me tab, three-state auto detection for media and health slots",
-      "Wallet cards restored to the original open-source Facet implementation; home screen help marks and captions removed; performance batch 1",
-      "Adds the GestaltX parent-grant port (splork route, experimental entry), a new token path for iOS 27.3+",
-      "Wallet cards and the parent grant are not yet verified on a real device; Douyin layout for Duo and thermal read-back are out of scope for this build; build 58000060 remains available for rollback"
+      "6.0.0 stable (Build 60000002)",
+      "Core read/write verified on real devices: iOS 27.3 (Duo) and 27.3.1 (18 Pro Max); read verified on 27.2",
+      "Use Token Helper 1.0.4 (adds the Library token); Facet with a random-bundle-ID certificate needs all three tokens imported",
+      "Known issues: writing may still fail on iOS 27.4 (cause identified, fix in progress); on some devices the home-page check may stay on not checked for a long time (fixed in the next build); isolated wallet-card crash reports are being investigated",
+      "Availability of the same feature can differ by device and signing setup; if a write fails, send your model, iOS version, certificate type and a screenshot to the official group",
+      "The previous stable 5.8.0 (58000063) remains available for rollback"
     ]
   },
   "rolloutPercentage": 100,
@@ -29,9 +31,9 @@
   "resourceManifestURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
   "bundleIdentifier": "com.fafa.lilashift.aurora",
   "status": "published",
-  "sequence": 15,
+  "sequence": 16,
   "variant": "full",
-  "fileSize": 34042820,
-  "sha256": "0254d090f4ff9c2204917c254d6f75a74ce3787046d64749dfd3ed2426e97e20",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.8.0/LilaShift_Full_5.8.0_58000063_unsigned.ipa"
+  "fileSize": 34086828,
+  "sha256": "e51f6893f5a398b8bbae85ec4241e6288e5099ed7741b5e1686a1db9497cf780",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.0.0/LilaShift_Full_6.0.0_60000002_resign.ipa"
 }
