@@ -174,13 +174,21 @@ class AdLockSafetyTests(unittest.TestCase):
 
 
 class UIBaselineTests(unittest.TestCase):
-    def test_glass_material_restored(self):
+    def test_glass_gradient_matches_58000050_baseline(self):
+        # 定版基准是 58000050 真机验收外观，其出货代码（提交 d988c26，
+        # CURRENT_PROJECT_VERSION = 58000050）中 NativeGlassPanel 的
+        # else 分支是 glass→glassClear 预合成渐变（alpha 0.72/0.50），
+        # 不是 ultraThinMaterial。60000009 审计 M1 依据 58000002 近似
+        # 快照误判为 material 并「恢复」，属生产偏离，已按基准改回；
+        # 本测试原名 test_glass_material_restored 钉的正是那次误恢复。
         src = read("NativeDesignTokens.swift")
         self.assertIn("alpha: 0.72", src)
         self.assertIn("alpha: 0.50", src)
-        self.assertIn("shape.fill(.ultraThinMaterial)", src)
         panel = src[src.index("private struct NativeGlassPanel"):]
         panel = panel[:panel.index("extension View")]
+        self.assertIn("shape.fill(LinearGradient(", panel)
+        self.assertIn("NativeDesign.glassClear", panel)
+        self.assertNotIn(".ultraThinMaterial", panel)
         self.assertNotIn("compositingGroup()", panel)
 
     def test_backdrop_three_layers(self):

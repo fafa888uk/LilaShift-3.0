@@ -22,15 +22,23 @@ test('Native glass panels turn opaque in reduce-transparency and lightweight mod
   const native = source('GestaltX/NativeDesignTokens.swift');
   assert.match(native, /opaqueSurfaces\(reduceTransparency: reduceTransparency,\s+lightweight: lightweight\)/);
   assert.match(native, /if opaque \{\s+shape\.fill\(NativeDesign\.glassOpaque\)/);
-  // Since 58000005, the standard panel uses the translucent gradient,
-  // not one live background blur per cell. Check the actual else branch.
+  // Baseline is the shipped, device-accepted 58000050 code
+  // (commit d988c26, CURRENT_PROJECT_VERSION 58000050): the
+  // standard panel uses the translucent gradient introduced in
+  // 58000005, not one live background blur per cell. (The
+  // 60000009 audit's material "restoration" came from a
+  // 58000002 approximate snapshot and deviated from that
+  // baseline; it has been reverted.) Check the actual else branch.
   const panel = native.slice(native.indexOf('private struct NativeGlassPanel:'),
                              native.indexOf('extension View {', native.indexOf('private struct NativeGlassPanel:')))
                       .replace(/\/\/[^\n]*/g, '').replace(/\s+/g, ' ');
   assert.match(panel, /if opaque \{ shape\.fill\(NativeDesign\.glassOpaque\) \} else \{ shape\.fill\(LinearGradient\( colors: \[NativeDesign\.glass, NativeDesign\.glassClear\], startPoint: \.top, endPoint: \.bottom\)\) \}/);
   assert.doesNotMatch(panel, /\.ultraThinMaterial/);
-  assert.match(native, /static let glass = adaptive\(light: 0xFFFFFF, dark: 0x2C2C30, alpha: 0.94\)/);
-  assert.match(native, /static let glassClear = adaptive\(light: 0xFFFFFF, dark: 0x2C2C30, alpha: 0.90\)/);
+  // Baseline alphas are 0.72 / 0.50 (d988c26). The 0.94 / 0.90
+  // values previously pinned here were the 65-line near-opaque
+  // deviation, never the accepted baseline.
+  assert.match(native, /static let glass = adaptive\(light: 0xFFFFFF, dark: 0x2C2C30, alpha: 0.72\)/);
+  assert.match(native, /static let glassClear = adaptive\(light: 0xFFFFFF, dark: 0x2C2C30, alpha: 0.50\)/);
   assert.match(native, /static let glassOpaque = adaptive\(light: 0xFBFBFA, dark: 0x232326\)/);
 });
 

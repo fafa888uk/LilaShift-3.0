@@ -143,25 +143,33 @@ private struct NativeGlassPanel: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         let opaque = LilaEffectsPolicy.opaqueSurfaces(reduceTransparency: reduceTransparency,
                                                       lightweight: lightweight)
-        // Restored to the device-accepted 58000050 appearance in
-        // 60000009 (audit M1): real frosted material under the
-        // translucent glass tint, one rim gradient, one soft
-        // shadow. The 65-line run had replaced the material with
-        // a near-opaque (0.94/0.90) pre-composited gradient plus
-        // sheen/bevel overlays and a compositingGroup per card —
-        // the cards read as solid slabs, the accepted frosted
-        // look was gone, and every card paid an offscreen
-        // compositing pass. (The perf fear behind that change —
-        // per-card backdrop sampling — is what the accepted
-        // build already lived with; appearance wins per the
-        // user's standing baseline ruling.)
+        // Baseline fill, verified against the shipped 58000050
+        // code (commit d988c26, CURRENT_PROJECT_VERSION 58000050):
+        // a pre-composited translucent gradient — glass 0.72 at
+        // the top edge settling to glassClear 0.50 at the bottom.
+        // The gradient was introduced in 58000005 in place of
+        // ultraThinMaterial (the backdrop is smooth gradients
+        // with no detail to blur, so the frosted look is the
+        // same while scrolling no longer samples a backdrop
+        // blur for every card on screen) and was still the
+        // shipped form in the device-accepted 58000050 build.
+        // The 60000009 audit (M1) worked from a 58000002
+        // approximate snapshot, misread the material form as
+        // the baseline and "restored" it; that restoration is
+        // the deviation, reverted here. The 58000050 panel's
+        // sheen / inner-bevel overlays and per-card
+        // compositingGroup are deliberately not restored:
+        // compositing every card cost scroll frames on device
+        // (5.7.0 feedback), and the accepted look does not
+        // depend on them.
         return content
             .background {
                 if opaque {
                     shape.fill(NativeDesign.glassOpaque)
                 } else {
-                    shape.fill(.ultraThinMaterial)
-                        .overlay(shape.fill(NativeDesign.glass))
+                    shape.fill(LinearGradient(
+                        colors: [NativeDesign.glass, NativeDesign.glassClear],
+                        startPoint: .top, endPoint: .bottom))
                 }
             }
             .overlay(shape.stroke(
