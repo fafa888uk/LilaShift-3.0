@@ -1457,7 +1457,7 @@ This wallpaper already exists. Import it again to make a copy.	此壁纸已存�
 The wallpaper could not be saved and verified. Try again.	无法保存并验证此壁纸。请重试。
 This wallpaper is damaged. Delete it and import it again.	此壁纸已损坏。请删除后重新导入。
 Give the wallpaper a name of 1–64 characters.	请为壁纸设置一个 1–64 个字符的名称。
-This iOS version blocks the mechanism. Stay on iOS 27.2.1 or below, or downgrade to 27.2.1 while Apple still signs it. Do not upgrade.	此 iOS 版本已封堵该机制。请停留在 iOS 27.2.1 或更早版本，或在 Apple 仍提供签名时降级到 27.2.1。请勿升级。
+This iOS version blocks the mechanism. iOS 27.2.1 is no longer signed, so downgrading back is no longer possible. Do not upgrade further.	此 iOS 版本已封堵该机制。iOS 27.2.1 已停止签名，无法再降级回去。请勿继续升级。
 The iOS build could not be confirmed, so the monitor cannot tell whether the mechanism is granted on this version.	无法确认 iOS 构建版本，因此监控器无法判断此版本是否允许使用该机制。
 Supported: iOS 27.3 beta 1 and earlier (builds before 24C5049d).	支持：iOS 27.3 beta 1 及更早版本（早于 24C5049d 的构建）。
 Builds from 24C5049d on are blocked; newer trains are blocked until the threshold is reviewed.	从 24C5049d 开始的构建已被阻止；在重新审查阈值之前，更高版本分支也会被阻止。
@@ -2869,6 +2869,10 @@ The app container could not be opened, so the restore could not run. The target 
 The app container could not be opened; the access channel is unavailable on this device or iOS version.	应用容器打不开；这台设备或当前 iOS 版本上访问通道不可用。
 This feature reaches other apps' containers through the same access channel as the cross-app browser. From iOS 27.3 beta 2 that channel is blocked, so locking cannot run here. This is an access-channel limit, not a MobileGestalt limit.	这个功能走的是和跨应用浏览器同一条访问通道，去访问其他应用的容器。从 iOS 27.3 beta 2 起这条通道被封堵，所以在这里锁死跑不了。这是访问通道的限制，不是 MobileGestalt 的限制。
 Unavailable on this device	这台设备不可用
+The legacy container channel is blocked on this iOS version.	旧的容器访问通道在此 iOS 版本已被封堵。
+Access channel on this iOS version	此 iOS 版本的访问通道
+This page probes the token and helper channel on the device instead of refusing up front. Choose an app and run the check: if that channel reaches the container, locking works here; if it cannot, the result names the real reason.	本页会在设备上实测令牌与助手通道，而不是预先拒绝。选择一个应用并运行检查：如果该通道能到达容器，锁死在这里就能用；如果到不了，结果会写明真实原因。
+The access channel reported a grant, but the container still could not be opened.	访问通道报告已授权，但容器仍然打不开。
 Writing the empty payload failed: %@	写入空内容失败：%@
 eSIM Setup Wizard (China 18 Pro Max)	国行 eSIM 写卡向导（18 Pro Max）
 Apps are cleaned in tiers: Library/Caches and tmp are the safe tier; folders outside them need per-item confirmation; Spotlight, Keychain, CloudKit and system databases are hard-excluded and never offered.	按档清理：Library/Caches 与 tmp 是安全档；之外的文件夹需要逐项确认；Spotlight、钥匙串、CloudKit 和系统数据库被硬排除，从不提供清理入口。

@@ -10,8 +10,9 @@ cannot silently weaken them:
 - the safety list and symlink/owner refusals are present;
 - the dedicated path table carries the full upstream upgrade
   (66 paths) with pending-verification status;
-- the page is sentinel-gated (no actions on blocked builds) and
-  reachable from the home catalog as page.adLock.
+- the page consults the sentinel for its banner but probes
+  its own access channels at runtime (no build-number refusal)
+  and is reachable from the home catalog as page.adLock.
 """
 import unittest
 from pathlib import Path
@@ -23,6 +24,7 @@ TABLE = ROOT / "GestaltX" / "W6FileBrowser.swift"
 CATALOG = ROOT / "GestaltX" / "FeatureCatalog.swift"
 HOST = ROOT / "GestaltX" / "AuroraClassicPageHost.swift"
 NOTICES = ROOT / "GestaltX" / "Licenses" / "ThirdPartyNotices.txt"
+MONITOR = ROOT / "GestaltX" / "MGMonitor.swift"
 
 
 def read(path):
@@ -49,9 +51,19 @@ class AdLockWiringTests(unittest.TestCase):
                       "cookies", "preferences", "S_IFLNK", "getpwuid"):
             self.assertIn(token, engine)
 
-    def test_engine_uses_lease_channel_not_browser_types(self):
+    def test_engine_uses_own_channels_not_browser_types(self):
         engine = read(ENGINE)
         self.assertIn("GXCustomizationAccess.withLease", engine)
+        # The hotd0g channel is the second, runtime-probed
+        # channel: saved tokens are consumed and the grant is
+        # attempted before an operation may report the container
+        # unreachable, and the channel's own failure detail is
+        # kept so the outcome can name it tier-aware instead of
+        # a generic "channel unavailable".
+        self.assertIn("Hotd0g.consumeSavedTokens()", engine)
+        self.assertIn("try Hotd0g.grant(containerRoot.path)", engine)
+        self.assertIn("channelFailureDetail", engine)
+        self.assertIn("FacetAccessTier.failureText", engine)
         self.assertNotIn("W6FileBrowserView", engine)
 
     def test_table_upgraded_to_upstream_66_paths(self):
@@ -61,10 +73,31 @@ class AdLockWiringTests(unittest.TestCase):
         self.assertEqual(section.count("W6SplashAdPathEntry("), 66)
         self.assertIn("Erosion-CN v1.0.11", table)
 
-    def test_view_is_sentinel_gated(self):
+    def test_view_probes_channels_instead_of_refusing_up_front(self):
         view = read(VIEW)
+        # The sentinel is still consulted and its state shown,
+        # but a blocked build no longer refuses the whole page:
+        # the check itself is the runtime probe of AdLock's own
+        # channels (saved-token consumption + hotd0g grant),
+        # and "Unavailable on this device" survives only as the
+        # header of a measured failure.
         self.assertIn("VersionSentinel.gatesFunction", view)
+        self.assertIn("Hotd0g.consumeSavedTokens()", view)
+        self.assertIn("try Hotd0g.grant(root.path)", view)
         self.assertIn("Unavailable on this device", view)
+        self.assertNotIn("guard !gated else { return }", view)
+        # The old copy claimed locking simply cannot run on a
+        # blocked build; that claim is gone with the probe.
+        self.assertNotIn("locking cannot run here", view)
+
+    def test_sentinel_guidance_never_offers_a_downgrade(self):
+        # iOS 27.2.1 stopped being signed on 2026-12-21; the
+        # guidance must not offer a downgrade that no longer
+        # exists, on this page or anywhere the sentinel speaks.
+        monitor = read(MONITOR)
+        self.assertNotIn("while Apple still signs it", monitor)
+        self.assertNotIn("downgrade to 27.2.1", monitor)
+        self.assertIn("iOS 27.2.1 is no longer signed", monitor)
 
     def test_home_catalog_entry_and_host(self):
         self.assertIn('page(id: "page.adLock"', read(CATALOG))

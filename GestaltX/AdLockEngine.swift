@@ -21,11 +21,18 @@
 //  placeholder presence); a failed verification is reported as a
 //  failure with the real reason — never as success.
 //
-//  Capability: the lease channel is the worse_query mechanism,
-//  blocked from iOS 27.3 beta 2 (build 24C5049d). Callers must
-//  gate on `VersionSentinel` before offering any action; on a
-//  blocked build this engine's lease simply cannot be acquired
-//  and every operation reports that honestly.
+//  Capability: two access channels, tried in order — the
+//  container lease (worse_query, blocked from iOS 27.3 beta 2,
+//  build 24C5049d) and the hotd0g channel (a consumed read-write
+//  sandbox token on the random-bundle tier, the shim's own grant
+//  on direct tiers). The lease being blocked does NOT make this
+//  engine unusable: Facet's write paths reach other apps'
+//  containers through the hotd0g channel on the same builds.
+//  Callers must therefore not refuse up front on
+//  `VersionSentinel` alone; every operation is attempted for
+//  real and verified by read-back, and when no channel reaches
+//  the container the failure carries the channel's own detail
+//  (`channelFailureDetail`) instead of a guessed cause.
 
 import Darwin
 import Foundation
@@ -152,20 +159,97 @@ enum AdLockEngine {
 
     // MARK: - Access scope
 
-    /// Runs `body` with the container reachable: directly when
-    /// the path is already writable (own container), otherwise
-    /// inside a `GXCustomizationAccess` lease. Returns nil when
-    /// no access could be obtained at all.
+    /// The most recent access-channel failure (hotd0g grant
+    /// stage, errno or XPC text), kept so a caller whose
+    /// operation could not run at all can name the real reason
+    /// instead of a generic "channel unavailable". Set by
+    /// `withAccess` whenever every channel failed for a path;
+    /// cleared by the next successful access. A fresh failure
+    /// (under 30 seconds, same path) also suppresses re-probing
+    /// within the same user action: the shim grant can stall
+    /// for its full 8-second timeout on builds where the
+    /// channel is dead, and a batch of status/lock calls must
+    /// not pay that once per target. The view's check button
+    /// always probes for real — it calls `Hotd0g.grant`
+    /// itself, not this cache — so a token imported in the
+    /// meantime is picked up on the next check.
+    private static let failureLock = NSLock()
+    private static var lastChannelFailure: (detail: String, path: String, at: Date)?
+
+    static var channelFailureDetail: String? {
+        failureLock.lock()
+        defer { failureLock.unlock() }
+        return lastChannelFailure?.detail
+    }
+
+    private static func recordChannelFailure(_ detail: String?,
+                                             for path: String) {
+        failureLock.lock()
+        lastChannelFailure = detail.map {
+            (detail: $0, path: path, at: Date())
+        }
+        failureLock.unlock()
+    }
+
+    private static func hasFreshFailure(for path: String) -> Bool {
+        failureLock.lock()
+        defer { failureLock.unlock() }
+        guard let last = lastChannelFailure, last.path == path else {
+            return false
+        }
+        return Date().timeIntervalSince(last.at) < 30
+    }
+
+    /// The user-facing text for "no channel could open this
+    /// container": the tier-aware wording built on the real
+    /// channel failure when one was recorded (the token tier
+    /// gets its three-way token remedy, direct tiers get the
+    /// raw channel failure), the caller's generic sentence
+    /// otherwise.
+    private static func unavailableDetail(containerRoot: URL,
+                                          fallback: String) -> String {
+        guard let underlying = channelFailureDetail else { return fallback }
+        return FacetAccessTier.failureText(underlying: underlying,
+                                           target: containerRoot.path)
+    }
+
+    /// Runs `body` with the container reachable, trying the
+    /// access channels in order: directly when the path is
+    /// already writable (own container); inside a
+    /// `GXCustomizationAccess` lease (the channel that works
+    /// through iOS 27.3 beta 1); then through the hotd0g
+    /// channel — saved sandbox tokens are consumed first, and
+    /// `Hotd0g.grant` either finds read-write token coverage
+    /// for the container (random-bundle tier) or obtains the
+    /// shim's own grant (direct tiers) — after which the same
+    /// plain POSIX calls run under the consumed extension,
+    /// exactly as Facet's write paths do. Returns nil only
+    /// when no channel could reach the container at all; the
+    /// hotd0g failure detail is then in `channelFailureDetail`.
     private static func withAccess<T>(containerRoot: URL, _ body: () -> T) -> T? {
         if FileManager.default.isWritableFile(atPath: containerRoot.path) {
+            recordChannelFailure(nil, for: containerRoot.path)
             return body()
         }
         var result: T?
         let leased = GXCustomizationAccess.withLease(for: containerRoot.path) {
             result = body()
         }
-        guard leased else { return nil }
-        return result
+        if leased {
+            recordChannelFailure(nil, for: containerRoot.path)
+            return result
+        }
+        if hasFreshFailure(for: containerRoot.path) { return nil }
+        Hotd0g.consumeSavedTokens()
+        do {
+            try Hotd0g.grant(containerRoot.path)
+        } catch {
+            recordChannelFailure(error.localizedDescription,
+                                 for: containerRoot.path)
+            return nil
+        }
+        recordChannelFailure(nil, for: containerRoot.path)
+        return body()
     }
 
     // MARK: - Status (read-back)
@@ -219,7 +303,9 @@ enum AdLockEngine {
         }
         return outcome ?? AdLockOutcome(
             succeeded: false,
-            detail: L("The app container could not be opened; the access channel is unavailable on this device or iOS version."))
+            detail: unavailableDetail(
+                containerRoot: containerRoot,
+                fallback: L("The app container could not be opened; the access channel is unavailable on this device or iOS version.")))
     }
 
     private static func lockDirectory(_ target: URL) -> AdLockOutcome {
@@ -358,7 +444,9 @@ enum AdLockEngine {
         }
         return outcome ?? AdLockOutcome(
             succeeded: false,
-            detail: L("The app container could not be opened, so the restore could not run. The target stays locked; restore also needs this access channel."))
+            detail: unavailableDetail(
+                containerRoot: containerRoot,
+                fallback: L("The app container could not be opened, so the restore could not run. The target stays locked; restore also needs this access channel.")))
     }
 
     private static func unlockDirectory(_ target: URL) -> AdLockOutcome {

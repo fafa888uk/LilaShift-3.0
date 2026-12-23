@@ -8065,6 +8065,70 @@
         }
       }
     },
+    "Access channel on this iOS version": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access channel on this iOS version"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 iOS 版本的访问通道"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canal de acceso en esta versión de iOS"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کانال دسترسی در این نسخه از iOS"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この iOS バージョンでのアクセスチャネル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 iOS 버전의 접근 채널"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Канал доступа в этой версии iOS"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kênh truy cập trên phiên bản iOS này"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 iOS 版本的訪問通道"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 iOS 版本的訪問通道"
+          }
+        }
+      }
+    },
     "Access token": {
       "localizations": {
         "en": {
@@ -140545,6 +140609,70 @@
         }
       }
     },
+    "The access channel reported a grant, but the container still could not be opened.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The access channel reported a grant, but the container still could not be opened."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "访问通道报告已授权，但容器仍然打不开。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El canal de acceso informó de una concesión, pero el contenedor aún no pudo abrirse."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کانال دسترسی اعطای مجوز را گزارش کرد، اما کانتینر همچنان باز نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセスチャネルは許可を報告しましたが、コンテナは依然として開けませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "접근 채널이 권한 부여를 보고했지만 컨테이너를 여전히 열 수 없었습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Канал доступа сообщил о выдаче разрешения, но контейнер всё равно не удалось открыть."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kênh truy cập báo đã cấp quyền, nhưng vùng chứa vẫn không mở được."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訪問通道報告已授權，但容器仍然打不開。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訪問通道報告已授權，但容器仍然打不開。"
+          }
+        }
+      }
+    },
     "The affected settings files will be backed up before writing. You can restore each option afterward.": {
       "localizations": {
         "en": {
@@ -147453,6 +147581,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "啟動畫面已儲存至「照片」。"
+          }
+        }
+      }
+    },
+    "The legacy container channel is blocked on this iOS version.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The legacy container channel is blocked on this iOS version."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧的容器访问通道在此 iOS 版本已被封堵。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El canal de contenedores heredado está bloqueado en esta versión de iOS."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کانال قدیمی کانتینر در این نسخه از iOS مسدود است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "従来のコンテナチャネルは、この iOS バージョンではブロックされています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기존 컨테이너 채널은 이 iOS 버전에서 차단되었습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Устаревший канал доступа к контейнерам заблокирован в этой версии iOS."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kênh vùng chứa cũ bị chặn trên phiên bản iOS này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "舊的容器訪問通道在此 iOS 版本已被封堵。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "舊的容器訪問通道在此 iOS 版本已被封堵。"
           }
         }
       }
@@ -156289,70 +156481,6 @@
         }
       }
     },
-    "This iOS version blocks the mechanism. Stay on iOS 27.2.1 or below, or downgrade to 27.2.1 while Apple still signs it. Do not upgrade.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This iOS version blocks the mechanism. Stay on iOS 27.2.1 or below, or downgrade to 27.2.1 while Apple still signs it. Do not upgrade."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "此 iOS 版本已封堵该机制。请停留在 iOS 27.2.1 或更早版本，或在 Apple 仍提供签名时降级到 27.2.1。请勿升级。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esta versión de iOS bloquea el mecanismo. Mantén iOS 27.2.1 o anterior, o vuelve a 27.2.1 mientras Apple aún lo firme. No actualices."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "این نسخهٔ iOS سازوکار را مسدود می‌کند. روی iOS 27.2.1 یا نسخه‌های قدیمی‌تر بمانید، یا تا زمانی که Apple هنوز آن را امضا می‌کند به 27.2.1 برگردید. ارتقا ندهید."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この iOS バージョンでは仕組みがブロックされています。iOS 27.2.1 以前のままにするか、Apple が署名を提供している間に 27.2.1 へダウングレードしてください。アップグレードしないでください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 iOS 버전에서는 해당 메커니즘이 차단됩니다. iOS 27.2.1 이하를 유지하거나 Apple이 서명을 제공하는 동안 27.2.1로 다운그레이드하세요. 업그레이드하지 마세요."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Эта версия iOS блокирует механизм. Оставайтесь на iOS 27.2.1 или более ранней версии либо откатитесь до 27.2.1, пока Apple ещё подписывает её. Не обновляйтесь."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Phiên bản iOS này chặn cơ chế. Hãy giữ iOS 27.2.1 trở xuống, hoặc hạ cấp về 27.2.1 khi Apple vẫn còn ký phiên bản đó. Không nâng cấp."
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "此 iOS 版本已封鎖此機制。請維持 iOS 27.2.1 或更早版本，或趁 Apple 仍提供簽署時降級至 27.2.1。請勿升級。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "此 iOS 版本已封鎖此機制。請維持 iOS 27.2.1 或更早版本，或趁 Apple 仍提供簽署時降級至 27.2.1。請勿升級。"
-          }
-        }
-      }
-    },
     "This iOS version blocks the mechanism. Stay on iOS 27.2.1 or below.": {
       "localizations": {
         "en": {
@@ -156413,6 +156541,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "此 iOS 版本封鎖了此機制。請維持在 iOS 27.2.1 或更低版本。"
+          }
+        }
+      }
+    },
+    "This iOS version blocks the mechanism. iOS 27.2.1 is no longer signed, so downgrading back is no longer possible. Do not upgrade further.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This iOS version blocks the mechanism. iOS 27.2.1 is no longer signed, so downgrading back is no longer possible. Do not upgrade further."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 iOS 版本已封堵该机制。iOS 27.2.1 已停止签名，无法再降级回去。请勿继续升级。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta versión de iOS bloquea el mecanismo. iOS 27.2.1 ya no está firmado, por lo que ya no es posible volver a esa versión. No actualices más."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این نسخه از iOS این مکانیزم را مسدود می‌کند. iOS 27.2.1 دیگر امضا نمی‌شود، بنابراین بازگشت به نسخه قبلی دیگر ممکن نیست. دیگر به‌روزرسانی نکنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この iOS バージョンではこの仕組みがブロックされています。iOS 27.2.1 はすでに署名が終了しているため、ダウングレードはできません。これ以上アップグレードしないでください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 iOS 버전은 해당 메커니즘을 차단합니다. iOS 27.2.1은 더 이상 서명되지 않으므로 다운그레이드할 수 없습니다. 더 이상 업그레이드하지 마세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эта версия iOS блокирует механизм. iOS 27.2.1 больше не подписывается, поэтому откат невозможен. Не обновляйтесь дальше."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phiên bản iOS này chặn cơ chế. iOS 27.2.1 không còn được ký nữa nên không thể hạ cấp trở lại. Đừng nâng cấp thêm."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 iOS 版本已封堵該機制。iOS 27.2.1 已停止簽名，無法再降級回去。請勿繼續升級。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 iOS 版本已封堵該機制。iOS 27.2.1 已停止簽名，無法再降級回去。請勿繼續升級。"
           }
         }
       }
@@ -157949,6 +158141,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "這個包超過了 50 MiB 上限。"
+          }
+        }
+      }
+    },
+    "This page probes the token and helper channel on the device instead of refusing up front. Choose an app and run the check: if that channel reaches the container, locking works here; if it cannot, the result names the real reason.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This page probes the token and helper channel on the device instead of refusing up front. Choose an app and run the check: if that channel reaches the container, locking works here; if it cannot, the result names the real reason."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本页会在设备上实测令牌与助手通道，而不是预先拒绝。选择一个应用并运行检查：如果该通道能到达容器，锁死在这里就能用；如果到不了，结果会写明真实原因。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta página prueba el canal de token y ayudante en el dispositivo en lugar de rechazarlo de antemano. Elige una app y ejecuta la comprobación: si ese canal llega al contenedor, el bloqueo funciona aquí; si no puede, el resultado indica el motivo real."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این صفحه به‌جای رد کردن از پیش، کانال توکن و دستیار را روی دستگاه آزمایش می‌کند. یک برنامه را انتخاب کنید و بررسی را اجرا کنید: اگر آن کانال به کانتینر برسد، قفل کردن در اینجا کار می‌کند؛ اگر نتواند، نتیجه دلیل واقعی را بیان می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このページは最初から拒否するのではなく、デバイス上でトークンとヘルパーのチャネルを実際に試します。アプリを選んでチェックを実行してください。そのチャネルがコンテナに届けば、ここでロックが機能します。届かなければ、結果に実際の理由が表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 페이지는 미리 거부하는 대신 기기에서 토큰 및 헬퍼 채널을 실제로 테스트합니다. 앱을 선택하고 검사를 실행하세요. 해당 채널이 컨테이너에 도달하면 여기서 잠금이 작동하고, 도달하지 못하면 결과에 실제 이유가 표시됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эта страница проверяет канал токена и помощника прямо на устройстве, а не отказывает заранее. Выберите приложение и запустите проверку: если канал достигает контейнера, блокировка здесь работает; если нет — результат назовёт настоящую причину."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trang này kiểm tra kênh token và trợ lý ngay trên thiết bị thay vì từ chối ngay từ đầu. Chọn một ứng dụng và chạy kiểm tra: nếu kênh đó tới được vùng chứa, việc khóa sẽ hoạt động tại đây; nếu không, kết quả sẽ nêu rõ lý do thực sự."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本頁會在裝置上實測令牌與助手通道，而不是預先拒絕。選擇一個應用並運行檢查：如果該通道能到達容器，鎖死在這裡就能用；如果到不了，結果會寫明真實原因。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本頁會在裝置上實測令牌與助手通道，而不是預先拒絕。選擇一個應用並運行檢查：如果該通道能到達容器，鎖死在這裡就能用；如果到不了，結果會寫明真實原因。"
           }
         }
       }

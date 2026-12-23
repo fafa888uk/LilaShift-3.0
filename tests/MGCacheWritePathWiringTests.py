@@ -177,10 +177,14 @@ class MGCacheWritePathWiringTests(unittest.TestCase):
         self.assertIn("mgAccessAvailable: mgAccess", probe)
 
     def test_channel_independent_sentinels_stay_untouched(self):
-        # AdLock gates on its own container-lease outcome, not the
-        # MobileGestalt lease: the GX route cannot serve it.
+        # AdLock is released by its own container channels, not
+        # the MobileGestalt lease: the GX route cannot serve it.
+        # Its sentinel banner stays informational and the check
+        # probes AdLock's own channels (lease + hotd0g) at
+        # runtime instead of refusing on the build number.
         adlock = read(ROOT / "GestaltX" / "AdLockView.swift")
         self.assertIn("VersionSentinel.gatesFunction(sentinel)", adlock)
+        self.assertIn("Hotd0g.consumeSavedTokens()", adlock)
         self.assertNotIn("liveAccessAvailable", adlock)
         # The profile store's production acquire is a deliberate
         # throwing stub for a different target directory.

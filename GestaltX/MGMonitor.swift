@@ -56,15 +56,16 @@ enum VersionSentinel {
             && parsed.number < blockedFrom.number
     }
 
-    /// Stay/downgrade guidance for a blocked or unknown build:
-    /// stay on iOS 27.2.1 or below, or downgrade to 27.2.1 while
-    /// Apple still signs it; never upgrade past 27.3 beta 1. `nil`
-    /// for supported builds.
+    /// Stay guidance for a blocked or unknown build: the
+    /// mechanism is blocked here, and there is no way back —
+    /// iOS 27.2.1 stopped being signed on 2026-12-21, so a
+    /// downgrade is no longer possible and the copy must not
+    /// offer one. `nil` for supported builds.
     static func guidance(for state: VersionSentinelState) -> String? {
         switch state {
         case .supported: return nil
         case .blocked:
-            return L("This iOS version blocks the mechanism. Stay on iOS 27.2.1 or below, or downgrade to 27.2.1 while Apple still signs it. Do not upgrade.")
+            return L("This iOS version blocks the mechanism. iOS 27.2.1 is no longer signed, so downgrading back is no longer possible. Do not upgrade further.")
         case .unknownBuild:
             return L("The iOS build could not be confirmed, so the monitor cannot tell whether the mechanism is granted on this version.")
         }

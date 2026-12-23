@@ -7,15 +7,21 @@
 //  each target with read-back verification via `AdLockEngine`.
 //
 //  Capability honesty: the container lease is the worse_query
-//  channel, blocked from iOS 27.3 beta 2. On a blocked or
-//  unconfirmable build this page shows the sentinel state and
-//  offers no actions at all — no fake switches, no empty list
-//  pretending there is nothing to lock. Locking only stops
-//  locally cached splash ads; ads fetched live over the network
-//  can still appear (pair with a proxy ad-blocking ruleset).
-//  Restoring a target needs the same channel: if access is gone
-//  after a reboot, restore reports the real reason and the
-//  target stays locked.
+//  channel, blocked from iOS 27.3 beta 2 — but the engine also
+//  reaches containers through the hotd0g channel (a consumed
+//  read-write token, or the shim's own grant), which that
+//  block does not cover. On a blocked or unconfirmable build
+//  this page therefore shows the sentinel state as information
+//  and still offers the check: access is measured on the
+//  device, never assumed — no fake switches, and when no
+//  channel reaches a container the page names the channel's
+//  real failure instead of an empty list pretending there is
+//  nothing to lock. Locking only stops locally cached splash
+//  ads; ads fetched live over the network can still appear
+//  (pair with a proxy ad-blocking ruleset). Restoring a target
+//  needs the same channels: if access is gone after a reboot,
+//  restore reports the real reason and the target stays
+//  locked.
 
 import SwiftUI
 
@@ -28,6 +34,7 @@ struct AdLockView: View {
     @State private var selectedAppID: String?
     @State private var rows: [AdLockRow] = []
     @State private var containerReachable = false
+    @State private var channelFailureText: String?
     @State private var hasChecked = false
     @State private var isWorking = false
     @State private var pendingLockAll = false
@@ -58,7 +65,7 @@ struct AdLockView: View {
         List {
             if gated {
                 Section {
-                    Label(L("Splash ad locking is unavailable on this iOS version."),
+                    Label(L("The legacy container channel is blocked on this iOS version."),
                           systemImage: "exclamationmark.triangle")
                         .font(.headline)
                     Text(VersionSentinel.supportedRangeDescription(for: sentinel))
@@ -66,83 +73,95 @@ struct AdLockView: View {
                     if let guidance = VersionSentinel.guidance(for: sentinel) {
                         Text(guidance).font(.subheadline).foregroundStyle(.secondary)
                     }
-                    Text(L("This feature reaches other apps' containers through the same access channel as the cross-app browser. From iOS 27.3 beta 2 that channel is blocked, so locking cannot run here. This is an access-channel limit, not a MobileGestalt limit."))
+                    Text(L("This page probes the token and helper channel on the device instead of refusing up front. Choose an app and run the check: if that channel reaches the container, locking works here; if it cannot, the result names the real reason."))
                         .font(.subheadline).foregroundStyle(.secondary)
                 } header: {
-                    Text(L("Unavailable on this device"))
+                    Text(L("Access channel on this iOS version"))
                 }
-            } else {
-                Section {
-                    if installedTableApps.isEmpty {
-                        // Three different facts used to share
-                        // one two-way sentence; they are told
-                        // apart now: nothing could be listed at
-                        // all / the table apps are genuinely not
-                        // installed / a table app is installed
-                        // but its container cannot be located.
-                        if inventoryCount == 0 {
-                            Text(L("No installed apps could be listed on this device at all, so the table apps cannot be checked either. The app inventory channel returned nothing — screenshot this page and send it back."))
-                                .font(.subheadline).foregroundStyle(.secondary)
-                        } else if unresolvableTableApps > 0 {
-                            Text(String(format: L("%d table apps are installed, but their containers could not be located on this device (the container-resolution channel is restricted on this iOS version), so their targets cannot be checked."),
-                                        unresolvableTableApps))
-                                .font(.subheadline).foregroundStyle(.secondary)
-                        } else {
-                            Text(L("None of the apps in the splash-ad table are installed on this device."))
-                                .font(.subheadline).foregroundStyle(.secondary)
-                        }
+            }
+            Section {
+                if installedTableApps.isEmpty {
+                    // Three different facts used to share
+                    // one two-way sentence; they are told
+                    // apart now: nothing could be listed at
+                    // all / the table apps are genuinely not
+                    // installed / a table app is installed
+                    // but its container cannot be located.
+                    if inventoryCount == 0 {
+                        Text(L("No installed apps could be listed on this device at all, so the table apps cannot be checked either. The app inventory channel returned nothing — screenshot this page and send it back."))
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    } else if unresolvableTableApps > 0 {
+                        Text(String(format: L("%d table apps are installed, but their containers could not be located on this device (the container-resolution channel is restricted on this iOS version), so their targets cannot be checked."),
+                                    unresolvableTableApps))
+                            .font(.subheadline).foregroundStyle(.secondary)
                     } else {
-                        Picker(L("App"), selection: $selectedAppID) {
-                            Text(L("Choose an app")).tag(String?(nil))
-                            ForEach(installedTableApps) { app in
-                                Text(app.name).tag(Optional(app.bundleID))
-                            }
+                        Text(L("None of the apps in the splash-ad table are installed on this device."))
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                } else {
+                    Picker(L("App"), selection: $selectedAppID) {
+                        Text(L("Choose an app")).tag(String?(nil))
+                        ForEach(installedTableApps) { app in
+                            Text(app.name).tag(Optional(app.bundleID))
                         }
-                        .pickerStyle(.menu)
-                        Button(L("Check this app's splash-ad targets")) { checkSelectedApp() }
-                            .disabled(selectedAppID == nil || isWorking)
-                        if unresolvableTableApps > 0 {
-                            Text(String(format: L("%d table apps are installed, but their containers could not be located on this device, so they are not listed above."),
-                                        unresolvableTableApps))
-                                .font(.caption).foregroundStyle(.orange)
+                    }
+                    .pickerStyle(.menu)
+                    Button(L("Check this app's splash-ad targets")) { checkSelectedApp() }
+                        .disabled(selectedAppID == nil || isWorking)
+                    if unresolvableTableApps > 0 {
+                        Text(String(format: L("%d table apps are installed, but their containers could not be located on this device, so they are not listed above."),
+                                    unresolvableTableApps))
+                            .font(.caption).foregroundStyle(.orange)
+                    }
+                    if isWorking { ProgressView() }
+                }
+            } header: {
+                Text(L("Choose an app"))
+            }
+
+            if hasChecked {
+                Section {
+                    if !containerReachable {
+                        Text(L("The app container could not be opened on this device, so no target state can be read."))
+                            .font(.subheadline).foregroundStyle(.secondary)
+                        if let channelFailureText {
+                            Text(channelFailureText)
+                                .font(.subheadline).foregroundStyle(.orange)
                         }
-                        if isWorking { ProgressView() }
+                    } else if rows.isEmpty {
+                        Text(L("No table paths were found in this container. The app may have moved them in a newer version."))
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    ForEach(rows) { row in
+                        rowView(row)
+                    }
+                    if !lockableRows.isEmpty {
+                        Button(L("Lock all found targets")) { pendingLockAll = true }
+                            .disabled(isWorking)
+                    }
+                    if !lockedRows.isEmpty {
+                        Button(L("Restore all locked targets")) { pendingUnlockAll = true }
+                            .disabled(isWorking)
                     }
                 } header: {
-                    Text(L("Choose an app"))
-                }
-
-                if hasChecked {
-                    Section {
-                        if !containerReachable {
-                            Text(L("The app container could not be opened on this device, so no target state can be read."))
-                                .font(.subheadline).foregroundStyle(.secondary)
-                        } else if rows.isEmpty {
-                            Text(L("No table paths were found in this container. The app may have moved them in a newer version."))
-                                .font(.subheadline).foregroundStyle(.secondary)
-                        }
-                        ForEach(rows) { row in
-                            rowView(row)
-                        }
-                        if !lockableRows.isEmpty {
-                            Button(L("Lock all found targets")) { pendingLockAll = true }
-                                .disabled(isWorking)
-                        }
-                        if !lockedRows.isEmpty {
-                            Button(L("Restore all locked targets")) { pendingUnlockAll = true }
-                                .disabled(isWorking)
-                        }
-                    } header: {
-                        Text(L("Targets"))
-                    } footer: {
-                        Text(L("Every lock and restore is verified by reading the target back. A failure shows the real reason and changes nothing else."))
-                    }
+                    Text(containerReachable || !gated ? L("Targets") : L("Unavailable on this device"))
+                } footer: {
+                    Text(L("Every lock and restore is verified by reading the target back. A failure shows the real reason and changes nothing else."))
                 }
             }
         }
         .navigationTitle(L("Splash Ad Cache Lock"))
         .task {
-            guard !gated else { return }
+            // Consume any saved sandbox tokens before the
+            // inventory and the readability checks run: on the
+            // random-bundle tier the consumed read-write
+            // extension is what makes other apps' containers
+            // directly reachable at all (the same order
+            // FunContainers.scan uses). This is also what lets
+            // the page work on builds where the lease channel
+            // is blocked — the sentinel banner above is
+            // information, not a refusal.
+            Hotd0g.consumeSavedTokens()
             let wanted = Set(W6SplashAdPathTable.entries.map(\.bundleID))
             let listed = await Task.detached(priority: .userInitiated) {
                 let all = W6CrossAppBrowser.installedApps()
@@ -221,7 +240,31 @@ struct AdLockView: View {
         guard let (app, root) = selectedContainer() else { return }
         isWorking = true
         Task.detached(priority: .userInitiated) {
-            let check = W6SplashAdPathTable.check(in: root, bundleID: app.bundleID)
+            var check = W6SplashAdPathTable.check(in: root, bundleID: app.bundleID)
+            var probeFailure: String?
+            if !check.containerReachable {
+                // The direct read and the lease both missed.
+                // Probe the hotd0g channel for real — consume
+                // the saved tokens and ask for the grant — then
+                // check again under whatever access resulted.
+                // This is the runtime measurement the sentinel
+                // banner promises: on a lease-blocked build the
+                // token/helper channel may still reach the
+                // container, and only an actual attempt can
+                // tell.
+                Hotd0g.consumeSavedTokens()
+                do {
+                    try Hotd0g.grant(root.path)
+                } catch {
+                    probeFailure = error.localizedDescription
+                }
+                let retry = W6SplashAdPathTable.check(in: root, bundleID: app.bundleID)
+                if retry.containerReachable {
+                    check = retry
+                } else if probeFailure == nil {
+                    probeFailure = L("The access channel reported a grant, but the container still could not be opened.")
+                }
+            }
             var built: [AdLockRow] = []
             if check.containerReachable {
                 for match in check.matches where match.exists {
@@ -231,9 +274,13 @@ struct AdLockView: View {
                 }
             }
             let reachable = check.containerReachable
+            let failure = probeFailure.map {
+                FacetAccessTier.failureText(underlying: $0, target: root.path)
+            }
             await MainActor.run {
                 rows = built
                 containerReachable = reachable
+                channelFailureText = reachable ? nil : failure
                 hasChecked = true
                 isWorking = false
             }
