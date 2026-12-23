@@ -2,6 +2,38 @@
   "releases": [
     {
       "version": "6.0.0",
+      "buildNumber": 60000006,
+      "channel": "stable",
+      "variant": "full",
+      "releaseDate": "2026-12-23T04:34:10Z",
+      "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.0.0-60000006/LilaShift_Full_6.0.0_60000006_resign.ipa",
+      "fileSize": 34139539,
+      "sha256": "7feedda769798bd1391daaad0a05d88d7bb868672d302021282af0b5950190d3",
+      "changelog": {
+        "zh": [
+          "6.0.0 正式版（Build 60000006）",
+          "令牌分档：绑定包名证书、通配证书、免费签本来就不需要令牌，首页令牌行改为灰字说明，不再红点误报；只有随机包名证书才需要令牌助手",
+          "令牌验证失败不再卡死本进程，回到首页自动重试；随机包名证书在令牌失效时，首页有一键重生成引导——打开令牌助手 1.0.5（官网下载页可下）自动生成三根令牌，点「复制令牌并回到紫序」即自动导入",
+          "Facet 多处写入加固：写前校验、逐字节回读、失败回滚",
+          "访问层补齐上游最新修复（含 iOS 26 查询标志回退），与上游保持一致",
+          "App 内用户可见文案已移除第三方开源项目名称与作者署名，许可证全文保留；App 内令牌助手下载改走官网地址",
+          "如实说明：本版未经真机验收，核心读写与各机型表现待真机反馈确认；已知问题：钱包点卡闪退仍在定位，遇到的请把 .ips 崩溃日志发官方群；iOS 27.4 写入待复测",
+          "上一正式版 6.0.0（60000005）保留可回滚"
+        ],
+        "en": [
+          "6.0.0 stable (Build 60000006)",
+          "Token tiers: bound-bundle-ID certificates, wildcard certificates and free signing never needed tokens; the home-screen token row now says so in grey instead of a false red alert. Only random-bundle-ID certificates need the token helper",
+          "A failed token check no longer poisons the session; returning home retries automatically. For random-bundle-ID signing, the home screen offers a one-tap regeneration guide: open Token Helper 1.0.5 (on the official download page) to auto-generate all three tokens, then tap \"Copy tokens and return to LilaShift\" to import automatically",
+          "Facet write hardening: pre-write validation, byte-for-byte read-back and rollback on failure across multiple stores",
+          "Access layer brought up to date with the latest upstream fixes (including the iOS 26 legacy query flags fallback)",
+          "User-visible in-app text no longer names third-party open-source projects or authors; license full texts are kept. The in-app token helper download now uses the official site",
+          "Disclosure: this build has not been verified on real devices yet; core read/write and per-model behavior await device feedback. Known issues: the wallet-card crash is still being investigated, please send the .ips crash log to the official group; iOS 27.4 writes are pending re-test",
+          "The previous stable 6.0.0 (60000005) remains available for rollback"
+        ]
+      }
+    },
+    {
+      "version": "6.0.0",
       "buildNumber": 60000005,
       "channel": "stable",
       "variant": "full",
