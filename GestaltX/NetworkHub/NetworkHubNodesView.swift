@@ -251,6 +251,16 @@ private struct NetworkHubNodeView: View {
                         Label(issue, systemImage: "exclamationmark.triangle")
                             .font(.footnote).foregroundStyle(.orange)
                     }
+                    let warnings = HubTunnelConfiguration.conversionWarnings(for: node)
+                    if !warnings.isEmpty {
+                        // Unknown-but-harmless fields the converter
+                        // drops: the node still connects, but the
+                        // user can see exactly what was ignored.
+                        Label(hubText("已忽略不兼容字段：\(warnings.joined(separator: "、"))（不影响连接）",
+                                      "Ignored incompatible fields: \(warnings.joined(separator: ", ")) (connection unaffected)"),
+                              systemImage: "info.circle")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
                     Button(hubText("测试 TCP 连接", "Test TCP connection"), systemImage: "timer") { model.probe([node]) }
                         .disabled(model.busy)
                 }.privacySensitive()

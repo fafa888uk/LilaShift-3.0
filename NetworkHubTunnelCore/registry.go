@@ -20,6 +20,7 @@ import (
 	"github.com/sagernet/sing-box/protocol/hysteria2"
 	"github.com/sagernet/sing-box/protocol/shadowsocks"
 	"github.com/sagernet/sing-box/protocol/socks"
+	"github.com/sagernet/sing-box/protocol/ssh"
 	"github.com/sagernet/sing-box/protocol/trojan"
 	"github.com/sagernet/sing-box/protocol/tuic"
 	"github.com/sagernet/sing-box/protocol/tun"
@@ -46,6 +47,7 @@ func packetCoreContext(ctx context.Context) context.Context {
 	hysteria2.RegisterOutbound(output)
 	shadowsocks.RegisterOutbound(output)
 	socks.RegisterOutbound(output)
+	ssh.RegisterOutbound(output)
 	trojan.RegisterOutbound(output)
 	tuic.RegisterOutbound(output)
 	vless.RegisterOutbound(output)

@@ -41,6 +41,37 @@ struct HubTunnelCustomRule {
     let value: String
     let policy: String
     let referenceType: String?
+    /// Logical-rule payload (kind == "logical"): the combination mode
+    /// ("and"/"or"), whether the combination is negated (NOT), and the
+    /// sub-rule matchers. Sub-rules carry the parent policy for
+    /// uniformity; only their matcher fields are emitted.
+    let logicalMode: String?
+    let logicalInverted: Bool
+    let subrules: [HubTunnelCustomRule]?
+
+    init(kind: String, value: String, policy: String, referenceType: String?,
+         logicalMode: String? = nil, logicalInverted: Bool = false,
+         subrules: [HubTunnelCustomRule]? = nil) {
+        self.kind = kind
+        self.value = value
+        self.policy = policy
+        self.referenceType = referenceType
+        self.logicalMode = logicalMode
+        self.logicalInverted = logicalInverted
+        self.subrules = subrules
+    }
+
+    /// Rule-set feeds this rule (or any of its logical sub-rules)
+    /// references, as (feed name, reference type) pairs.
+    var references: [(name: String, type: String)] {
+        if kind == "rule_set", let referenceType {
+            return [(value, referenceType)]
+        }
+        if kind == "logical", let subrules {
+            return subrules.flatMap(\.references)
+        }
+        return []
+    }
 
     static func parse(_ text: String) throws -> [Self] {
         guard text.utf8.count <= HubTunnelTransport.ruleTextByteLimit else { throw HubError.tooLarge }
@@ -59,45 +90,154 @@ struct HubTunnelCustomRule {
                 return Self(kind: "", value: "", policy: policy, referenceType: nil)
             }
             guard parts.count == 3 else { throw HubTunnelConfigurationError.invalidRule(index + 1) }
-            let value = parts[1].lowercased()
+            // Regex patterns and process names are case-sensitive;
+            // every other value is matched case-insensitively.
+            let value = ["DOMAIN-REGEX", "PROCESS-NAME"].contains(type) ? parts[1] : parts[1].lowercased()
             let policy = parts[2].lowercased()
             guard ["direct", "proxy", "reject"].contains(policy) else {
                 throw HubTunnelConfigurationError.invalidRule(index + 1)
             }
-            let kind: String
-            var referenceType: String?
-            switch type {
-            case "DOMAIN", "DOMAIN-SUFFIX":
-                guard let query = try? HubDNSQuestion(domain: value, type: .a), query.domain == value else {
-                    throw HubTunnelConfigurationError.invalidRule(index + 1)
-                }
-                kind = type == "DOMAIN" ? "domain" : "domain_suffix"
-            case "DOMAIN-KEYWORD":
-                guard validKeyword(value) else {
-                    throw HubTunnelConfigurationError.invalidRule(index + 1)
-                }
-                kind = "domain_keyword"
-            case "IP-CIDR", "IP-CIDR6":
-                guard validCIDR(value, ipv6: type == "IP-CIDR6") else {
-                    throw HubTunnelConfigurationError.invalidRule(index + 1)
-                }
-                kind = "ip_cidr"
-            case "RULE-SET", "GEOIP", "GEOSITE":
-                guard HubTunnelRuleFeed.validName(value) else { throw HubTunnelConfigurationError.invalidRule(index + 1) }
-                kind = "rule_set"
-                referenceType = type
-            default:
+            guard let rule = simpleRule(type: type, value: value, policy: policy) else {
                 throw HubTunnelConfigurationError.invalidRule(index + 1)
             }
-            return Self(kind: kind, value: value, policy: policy, referenceType: referenceType)
+            return rule
         }
+    }
+
+    /// Builds one non-FINAL rule from its line type and value, or nil
+    /// when the value is unusable. Shared by the top-level parser and
+    /// the logical-rule sub-rule parser (which forbids nesting).
+    private static func simpleRule(type: String, value: String, policy: String) -> Self? {
+        switch type {
+        case "DOMAIN", "DOMAIN-SUFFIX":
+            guard let query = try? HubDNSQuestion(domain: value, type: .a), query.domain == value else {
+                return nil
+            }
+            return Self(kind: type == "DOMAIN" ? "domain" : "domain_suffix",
+                        value: value, policy: policy, referenceType: nil)
+        case "DOMAIN-KEYWORD":
+            guard validKeyword(value) else { return nil }
+            return Self(kind: "domain_keyword", value: value, policy: policy, referenceType: nil)
+        case "DOMAIN-REGEX":
+            guard validRegex(value) else { return nil }
+            return Self(kind: "domain_regex", value: value, policy: policy, referenceType: nil)
+        case "IP-CIDR", "IP-CIDR6":
+            guard validCIDR(value, ipv6: type == "IP-CIDR6") else { return nil }
+            return Self(kind: "ip_cidr", value: value, policy: policy, referenceType: nil)
+        case "SRC-IP-CIDR":
+            guard validCIDR(value, ipv6: value.contains(":")) else { return nil }
+            return Self(kind: "source_ip_cidr", value: value, policy: policy, referenceType: nil)
+        case "DEST-PORT", "DST-PORT":
+            if let port = validPort(value) {
+                return Self(kind: "port", value: port, policy: policy, referenceType: nil)
+            }
+            if let range = validPortRange(value) {
+                return Self(kind: "port_range", value: range, policy: policy, referenceType: nil)
+            }
+            return nil
+        case "SRC-PORT":
+            if let port = validPort(value) {
+                return Self(kind: "source_port", value: port, policy: policy, referenceType: nil)
+            }
+            if let range = validPortRange(value) {
+                return Self(kind: "source_port_range", value: range, policy: policy, referenceType: nil)
+            }
+            return nil
+        case "PROTOCOL":
+            if ["tcp", "udp"].contains(value) {
+                return Self(kind: "network", value: value, policy: policy, referenceType: nil)
+            }
+            guard protocolValues.contains(value) else { return nil }
+            return Self(kind: "protocol", value: value, policy: policy, referenceType: nil)
+        case "PROCESS-NAME":
+            guard !value.isEmpty, value.utf8.count <= 255 else { return nil }
+            return Self(kind: "process_name", value: value, policy: policy, referenceType: nil)
+        case "RULE-SET", "GEOIP", "GEOSITE":
+            guard HubTunnelRuleFeed.validName(value) else { return nil }
+            return Self(kind: "rule_set", value: value, policy: policy, referenceType: type)
+        case "AND", "OR", "NOT":
+            return logicalRule(type: type, value: value, policy: policy)
+        default:
+            return nil
+        }
+    }
+
+    private static let protocolValues: Set<String> = [
+        "http", "tls", "quic", "dns", "stun", "bittorrent", "dtls", "ssh", "ntp"
+    ]
+
+    /// Logical sub-rules are stored as `TYPE=value` pairs joined by
+    /// `;` (values in this format never contain either character).
+    private static func logicalRule(type: String, value: String, policy: String) -> Self? {
+        let tokens = value.split(separator: ";", omittingEmptySubsequences: false)
+        guard (1...16).contains(tokens.count) else { return nil }
+        var subrules: [Self] = []
+        for token in tokens {
+            let pair = token.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+            guard pair.count == 2 else { return nil }
+            let subType = pair[0].trimmingCharacters(in: .whitespaces).uppercased()
+            let rawValue = pair[1].trimmingCharacters(in: .whitespaces)
+            let subValue = ["DOMAIN-REGEX", "PROCESS-NAME"].contains(subType) ? rawValue : rawValue.lowercased()
+            guard !["AND", "OR", "NOT", "FINAL", "MATCH"].contains(subType),
+                  let sub = simpleRule(type: subType, value: subValue, policy: policy) else { return nil }
+            subrules.append(sub)
+        }
+        return Self(kind: "logical", value: value, policy: policy, referenceType: nil,
+                    logicalMode: type == "OR" ? "or" : "and",
+                    logicalInverted: type == "NOT", subrules: subrules)
+    }
+
+    static func validRegex(_ value: String) -> Bool {
+        guard !value.isEmpty, value.utf8.count <= 512, !value.contains(","),
+              (try? NSRegularExpression(pattern: value)) != nil else { return false }
+        return true
+    }
+
+    static func validPort(_ value: String) -> String? {
+        guard let port = Int(value), (1...65_535).contains(port) else { return nil }
+        return String(port)
+    }
+
+    static func validPortRange(_ value: String) -> String? {
+        let parts = value.split(separator: ":", omittingEmptySubsequences: false)
+        guard parts.count == 2, let low = Int(parts[0]), let high = Int(parts[1]),
+              (1...65_535).contains(low), (1...65_535).contains(high), low <= high else { return nil }
+        return "\(low):\(high)"
     }
 
     var isFinal: Bool { kind.isEmpty }
 
+    /// The matcher fields only (no outbound/action): what a logical
+    /// rule embeds for each sub-rule.
+    var matcher: [String: Any] {
+        switch kind {
+        case "":
+            return [:]
+        case "logical":
+            var value: [String: Any] = [
+                "type": "logical", "mode": logicalMode ?? "and",
+                "rules": (subrules ?? []).map(\.matcher)
+            ]
+            if logicalInverted { value["invert"] = true }
+            return value
+        case "port":
+            return ["port": [Int(value) ?? 0]]
+        case "port_range":
+            return ["port_range": [value]]
+        case "source_port":
+            return ["source_port": [Int(value) ?? 0]]
+        case "source_port_range":
+            return ["source_port_range": [value]]
+        case "network":
+            return ["network": value]
+        default:
+            return [kind: [value]]
+        }
+    }
+
     var route: [String: Any] {
         var route: [String: Any] = policy == "reject" ? ["action": "reject"] : ["outbound": policy]
-        if !kind.isEmpty { route[kind] = [value] }
+        for (key, field) in matcher { route[key] = field }
         return route
     }
 

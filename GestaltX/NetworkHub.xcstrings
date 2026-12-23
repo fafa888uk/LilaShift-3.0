@@ -16560,6 +16560,181 @@
           }
         }
       }
+    },
+    "Restore the default rules": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复默认规则"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復預設規則"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore the default rules"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復預設規則"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復預設規則"
+          }
+        }
+      }
+    },
+    "Skipped rules": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过明细"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳過明細"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped rules"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳過明細"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳過明細"
+          }
+        }
+      }
+    },
+    "No custom rules are set; connections use the built-in default rules (the maintained split-routing set with China direct routing, ad blocking and a proxy fallback). Importing or typing your own rules replaces them. The China GEOIP set “cn” is built in and works offline.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前未设置自定义规则，连接时将使用内置默认规则（自用分流规则，含中国直连、广告拦截与全局兜底）；导入或输入自己的规则后以自己的为准。GEOIP 的 cn 中国地址集已内置，离线可用。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前未設定自訂規則，連線時將使用內置預設規則（自用分流規則，含中國直連、廣告攔截與全域兜底）；匯入或輸入自己的規則後以自己的為準。GEOIP 的 cn 中國地址集已內置，離線可用。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No custom rules are set; connections use the built-in default rules (the maintained split-routing set with China direct routing, ad blocking and a proxy fallback). Importing or typing your own rules replaces them. The China GEOIP set “cn” is built in and works offline."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前未設定自訂規則，連線時將使用內置預設規則（自用分流規則，含中國直連、廣告攔截與全域兜底）；匯入或輸入自己的規則後以自己的為準。GEOIP 的 cn 中國地址集已內置，離線可用。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前未設定自訂規則，連線時將使用內置預設規則（自用分流規則，含中國直連、廣告攔截與全域兜底）；匯入或輸入自己的規則後以自己的為準。GEOIP 的 cn 中國地址集已內置，離線可用。"
+          }
+        }
+      }
+    },
+    "Supports Shadowrocket/Surge/Loon [Rule] sections, Quantumult X [filter_local], Clash YAML rules lists, sing-box rule JSON, and plain rule text, with DOMAIN, DOMAIN-SUFFIX, DOMAIN-KEYWORD, DOMAIN-REGEX, IP-CIDR, IP-CIDR6, SRC-IP-CIDR, GEOIP, GEOSITE, RULE-SET, DEST-PORT, SRC-PORT, PROTOCOL, PROCESS-NAME, AND/OR/NOT combinations and FINAL; types the core cannot express (IP-ASN, USER-AGENT, URL-REGEX, …) are skipped one by one with reasons in the report. Importing replaces the rules above and keeps at most 20,000; group policies map to PROXY and REJECT variants to REJECT.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支持 Shadowrocket、Surge、Loon 配置的 [Rule] 段、Quantumult X 的 [filter_local]、Clash YAML 的 rules 列表、sing-box 规则 JSON 和纯规则文本；支持 DOMAIN、DOMAIN-SUFFIX、DOMAIN-KEYWORD、DOMAIN-REGEX、IP-CIDR、IP-CIDR6、SRC-IP-CIDR、GEOIP、GEOSITE、RULE-SET、DEST-PORT、SRC-PORT、PROTOCOL、PROCESS-NAME、AND/OR/NOT 逻辑组合与 FINAL；IP-ASN、USER-AGENT、URL-REGEX 等核心无法表达的类型会逐条跳过并在报告中说明。导入会替换上方规则，最多保留 20000 条，节点组等策略映射为 PROXY，REJECT 类映射为 REJECT。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支援 Shadowrocket、Surge、Loon 設定檔的 [Rule] 段、Quantumult X 的 [filter_local]、Clash YAML 的 rules 列表、sing-box 規則 JSON 和純規則文字；支援 DOMAIN、DOMAIN-SUFFIX、DOMAIN-KEYWORD、DOMAIN-REGEX、IP-CIDR、IP-CIDR6、SRC-IP-CIDR、GEOIP、GEOSITE、RULE-SET、DEST-PORT、SRC-PORT、PROTOCOL、PROCESS-NAME、AND/OR/NOT 邏輯組合與 FINAL；IP-ASN、USER-AGENT、URL-REGEX 等核心無法表達的類型會逐條跳過並在報告中說明。匯入會替換上方規則，最多保留 20000 條，節點組等策略映射為 PROXY，REJECT 類映射為 REJECT。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supports Shadowrocket/Surge/Loon [Rule] sections, Quantumult X [filter_local], Clash YAML rules lists, sing-box rule JSON, and plain rule text, with DOMAIN, DOMAIN-SUFFIX, DOMAIN-KEYWORD, DOMAIN-REGEX, IP-CIDR, IP-CIDR6, SRC-IP-CIDR, GEOIP, GEOSITE, RULE-SET, DEST-PORT, SRC-PORT, PROTOCOL, PROCESS-NAME, AND/OR/NOT combinations and FINAL; types the core cannot express (IP-ASN, USER-AGENT, URL-REGEX, …) are skipped one by one with reasons in the report. Importing replaces the rules above and keeps at most 20,000; group policies map to PROXY and REJECT variants to REJECT."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支援 Shadowrocket、Surge、Loon 設定檔的 [Rule] 段、Quantumult X 的 [filter_local]、Clash YAML 的 rules 列表、sing-box 規則 JSON 和純規則文字；支援 DOMAIN、DOMAIN-SUFFIX、DOMAIN-KEYWORD、DOMAIN-REGEX、IP-CIDR、IP-CIDR6、SRC-IP-CIDR、GEOIP、GEOSITE、RULE-SET、DEST-PORT、SRC-PORT、PROTOCOL、PROCESS-NAME、AND/OR/NOT 邏輯組合與 FINAL；IP-ASN、USER-AGENT、URL-REGEX 等核心無法表達的類型會逐條跳過並在報告中說明。匯入會替換上方規則，最多保留 20000 條，節點組等策略映射為 PROXY，REJECT 類映射為 REJECT。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支援 Shadowrocket、Surge、Loon 設定檔的 [Rule] 段、Quantumult X 的 [filter_local]、Clash YAML 的 rules 列表、sing-box 規則 JSON 和純規則文字；支援 DOMAIN、DOMAIN-SUFFIX、DOMAIN-KEYWORD、DOMAIN-REGEX、IP-CIDR、IP-CIDR6、SRC-IP-CIDR、GEOIP、GEOSITE、RULE-SET、DEST-PORT、SRC-PORT、PROTOCOL、PROCESS-NAME、AND/OR/NOT 邏輯組合與 FINAL；IP-ASN、USER-AGENT、URL-REGEX 等核心無法表達的類型會逐條跳過並在報告中說明。匯入會替換上方規則，最多保留 20000 條，節點組等策略映射為 PROXY，REJECT 類映射為 REJECT。"
+          }
+        }
+      }
+    },
+    "Connect downloads these rule sets (sing-box JSON or classical/domain/ipcidr text and YAML payloads). GEOIP references CIDRs and GEOSITE references domains. The China GEOIP set “cn” is built in: without a configured source of the same name the bundled snapshot is used and works offline. The source can see the request’s egress IP.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接时从来源下载规则集（sing-box JSON 或 classical/domain/ipcidr 文本与 YAML 载荷）。GEOIP 引用 CIDR 规则集，GEOSITE 引用域名规则集。GEOIP 的 cn 中国地址集已内置：未配置同名来源时用内置快照，离线可用。来源可看到本次请求的出口 IP。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連線時從來源下載規則集（sing-box JSON 或 classical/domain/ipcidr 文字與 YAML 載荷）。GEOIP 引用 CIDR 規則集，GEOSITE 引用域名規則集。GEOIP 的 cn 中國地址集已內置：未設定同名來源時用內置快照，離線可用。來源可看到本次請求的出口 IP。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect downloads these rule sets (sing-box JSON or classical/domain/ipcidr text and YAML payloads). GEOIP references CIDRs and GEOSITE references domains. The China GEOIP set “cn” is built in: without a configured source of the same name the bundled snapshot is used and works offline. The source can see the request’s egress IP."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連線時從來源下載規則集（sing-box JSON 或 classical/domain/ipcidr 文字與 YAML 載荷）。GEOIP 引用 CIDR 規則集，GEOSITE 引用域名規則集。GEOIP 的 cn 中國地址集已內置：未設定同名來源時用內置快照，離線可用。來源可看到本次請求的出口 IP。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連線時從來源下載規則集（sing-box JSON 或 classical/domain/ipcidr 文字與 YAML 載荷）。GEOIP 引用 CIDR 規則集，GEOSITE 引用域名規則集。GEOIP 的 cn 中國地址集已內置：未設定同名來源時用內置快照，離線可用。來源可看到本次請求的出口 IP。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

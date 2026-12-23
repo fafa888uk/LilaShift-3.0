@@ -359,7 +359,20 @@ final class NetworkHubTunnelController {
         defer { busy = false }
         let configuration: Data
         do {
-            let feeds = newSettings.mode == .rules ? try await NetworkHubRequests.ruleFeeds(newSettings.ruleSources) : []
+            var feeds = newSettings.mode == .rules ? try await NetworkHubRequests.ruleFeeds(newSettings.ruleSources) : []
+            if newSettings.mode == .rules {
+                // Bundled snapshots fill in for referenced feeds the
+                // user has not configured (notably the China GEOIP
+                // set "cn" used by the built-in default rules), so
+                // the default rules work fully offline on first
+                // launch. A configured source of the same name wins.
+                for name in HubTunnelConfiguration.referencedFeedNames(in: rules) {
+                    guard feeds.count < 4,
+                          !feeds.contains(where: { $0.name == name }),
+                          let bundled = HubBundledRuleFeeds.feed(named: name) else { continue }
+                    feeds.append(bundled)
+                }
+            }
             // Disconnect pressed while rule feeds downloaded wins.
             guard gate.isCurrent(token) else { updateStatus(); return }
             configuration = try HubTunnelConfiguration.make(
@@ -807,6 +820,8 @@ struct NetworkHubTunnelView: View {
     @State private var importingRuleFile = false
     @State private var ruleImportMessage: String?
     @State private var pendingPartialImport: PendingRuleImport?
+    @State private var lastSkipDetails: [String] = []
+    @State private var showsSkipDetails = false
 
     private struct PendingRuleImport {
         let result: HubRuleConfigImportResult
@@ -851,6 +866,19 @@ struct NetworkHubTunnelView: View {
             // public.item lets every file be picked, and
             // importRuleFile validates size and UTF-8 content.
             HubRuleFilePicker { urls in importRuleFile(.success(urls)) }
+        }
+        .sheet(isPresented: $showsSkipDetails) {
+            NavigationStack {
+                List(Array(lastSkipDetails.enumerated()), id: \.offset) { _, detail in
+                    Text(detail).font(.footnote)
+                }
+                .navigationTitle(hubText("跳过明细", "Skipped rules"))
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(hubText("完成", "Done")) { showsSkipDetails = false }
+                    }
+                }
+            }
         }
         .confirmationDialog(
             hubText("规则超过容量上限", "Rules exceed the capacity limit"),
@@ -1076,8 +1104,16 @@ struct NetworkHubTunnelView: View {
         let node = model.nodes.first { $0.id == settings.nodeID }
         Task {
             await tunnel.start(settings: settings, node: node, automaticNodes: candidates,
-                               rules: rules, filter: filter)
+                               rules: effectiveRules, filter: filter)
         }
+    }
+
+    /// The rules a connection actually uses: the user's custom rules
+    /// when they have imported or written any, and the bundled
+    /// default rule set (converted from the maintained Shadowrocket
+    /// configuration) while the editor is still empty.
+    private var effectiveRules: String {
+        rules.isEmpty ? HubDefaultRules.rulesText : rules
     }
 
     private func importRuleFile(_ result: Result<[URL], Error>) {
@@ -1107,21 +1143,25 @@ struct NetworkHubTunnelView: View {
         }
     }
 
-    /// Import an external rule configuration. The generated tunnel
-    /// configuration is measured BEFORE anything is replaced: an
-    /// import that cannot be started complete (over the generated
-    /// limit, or over the inline limit without a shared container,
-    /// or referencing more rule-set feeds than supported) leaves the
-    /// previous usable rules untouched, and a capacity-truncated
-    /// partial import needs explicit confirmation. Nothing is
-    /// dropped silently: unsupported, invalid, duplicate,
-    /// after-FINAL and mapped-policy counts are always reported.
+    /// Import an external rule configuration. Rule import is
+    /// deliberately decoupled from the currently selected node: the
+    /// capacity check runs against a placeholder node, so a node that
+    /// cannot convert never blocks rules from being saved — the rules
+    /// take effect, and the node's own problem is reported separately
+    /// afterwards. Only rule-side limits still reject an import (over
+    /// the generated-size limit, or over the inline limit without a
+    /// shared container, or referencing more rule-set feeds than
+    /// supported), and a capacity-truncated partial import needs
+    /// explicit confirmation. Nothing is dropped silently:
+    /// unsupported, invalid, duplicate, after-FINAL and mapped-policy
+    /// counts are always reported, with per-rule reasons available.
     private func importRules(from text: String) {
         let result = HubRuleConfigImporter.parse(text)
         guard result.importedCount > 0 else {
+            lastSkipDetails = result.skippedDetails
             ruleImportMessage = hubText(
-                "未找到可导入的规则，原有规则未改动（跳过 \(result.skippedCount) 条：不支持 \(result.unsupportedTypeCount)、无效 \(result.invalidCount)、重复 \(result.duplicateCount)）。支持 Shadowrocket/Surge 的 [Rule] 段、Clash YAML 的 rules 列表和纯规则文本。",
-                "No importable rules found; existing rules were left unchanged (\(result.skippedCount) skipped: \(result.unsupportedTypeCount) unsupported, \(result.invalidCount) invalid, \(result.duplicateCount) duplicates). Supports Shadowrocket/Surge [Rule] sections, Clash YAML rules lists, and plain rule text.")
+                "未找到可导入的规则，原有规则未改动（跳过 \(result.skippedCount) 条：不支持 \(result.unsupportedTypeCount)、无效 \(result.invalidCount)、重复 \(result.duplicateCount)）。支持 Shadowrocket/Surge/Loon 的 [Rule] 段、Quantumult X 的 [filter_local]、Clash YAML 的 rules 列表、sing-box 规则 JSON 和纯规则文本。",
+                "No importable rules found; existing rules were left unchanged (\(result.skippedCount) skipped: \(result.unsupportedTypeCount) unsupported, \(result.invalidCount) invalid, \(result.duplicateCount) duplicates). Supports Shadowrocket/Surge/Loon [Rule] sections, Quantumult X [filter_local], Clash YAML rules lists, sing-box rule JSON, and plain rule text.")
             return
         }
         guard result.referencedFeedNames.count <= 4 else {
@@ -1132,18 +1172,21 @@ struct NetworkHubTunnelView: View {
         }
         let report: HubRuleCapacityReport
         do {
+            // Placeholder node on purpose (see the note above): the
+            // measurement covers the rules themselves, never the
+            // selected node's convertibility.
             report = try HubTunnelConfiguration.capacityReport(
                 customRules: result.rulesText,
                 filter: HubDNSFilter(enabled: filterEnabled, allowedDomains: allow, blockedDomains: deny),
-                node: selectedNode,
-                automaticNodes: form.automatic && (2...8).contains(validCandidates.count) ? validCandidates : [],
+                node: nil,
+                automaticNodes: [],
                 dns: form.dns, directResolver: form.directDNS, proxyResolver: form.proxyDNS,
                 referenceFeedCount: result.referencedFeedNames.count,
                 sharedContainerAvailable: SharedTunnelConfiguration.isContainerAvailable)
         } catch {
             ruleImportMessage = hubText(
-                "未导入，原有规则未改动：按当前节点与设置生成的 VPN 配置验证失败（\((error as? LocalizedError)?.errorDescription ?? "未知原因")）。",
-                "Not imported; existing rules were left unchanged: generating the VPN configuration with the current node and settings failed validation (\((error as? LocalizedError)?.errorDescription ?? "unknown reason")).")
+                "未导入，原有规则未改动：规则本身校验失败（\((error as? LocalizedError)?.errorDescription ?? "未知原因")）。",
+                "Not imported; existing rules were left unchanged: the rules themselves failed validation (\((error as? LocalizedError)?.errorDescription ?? "unknown reason")).")
             return
         }
         guard report.isUsable else {
@@ -1168,7 +1211,16 @@ struct NetworkHubTunnelView: View {
 
     private func applyImport(_ result: HubRuleConfigImportResult, report: HubRuleCapacityReport) {
         rules = result.rulesText
-        ruleImportMessage = importSummary(result, report: report, partial: false)
+        lastSkipDetails = result.skippedDetails
+        var message = importSummary(result, report: report, partial: false)
+        // The rules are in effect now. A selected node that cannot
+        // convert is a separate problem and is reported as one —
+        // it no longer masquerades as a rule-import failure.
+        if let node = selectedNode, let issue = HubTunnelConfiguration.conversionIssue(for: node) {
+            message += hubText("另：当前节点「\(node.displayName)」暂时无法连接（\(issue)），与本次导入无关，规则已生效。",
+                               " Separately: the current node “\(node.displayName)” cannot connect yet (\(issue)); that is unrelated to this import and the rules are in effect.")
+        }
+        ruleImportMessage = message
     }
 
     private func importSummary(
@@ -1178,14 +1230,20 @@ struct NetworkHubTunnelView: View {
         let formatEnglish: String
         switch result.sourceFormat {
         case .shadowrocketSurge:
-            formatChinese = "Shadowrocket/Surge 配置"
-            formatEnglish = "a Shadowrocket/Surge configuration"
+            formatChinese = "Shadowrocket/Surge/Loon 配置"
+            formatEnglish = "a Shadowrocket/Surge/Loon configuration"
         case .clashYAML:
             formatChinese = "Clash YAML 配置"
             formatEnglish = "a Clash YAML configuration"
         case .plainText:
             formatChinese = "纯规则文本"
             formatEnglish = "plain rule text"
+        case .quantumultX:
+            formatChinese = "Quantumult X 配置"
+            formatEnglish = "a Quantumult X configuration"
+        case .singBoxJSON:
+            formatChinese = "sing-box 规则 JSON"
+            formatEnglish = "a sing-box rule JSON document"
         }
         var chinese = partial
             ? "从\(formatChinese)只能保留前 \(result.importedCount) 条规则，另有 \(result.truncatedCapacityCount) 条因 20000 条/4 MiB 上限无法导入。确认后将替换原有规则；取消则保留原有规则"
@@ -1205,8 +1263,12 @@ struct NetworkHubTunnelView: View {
             english += "; \(result.mappedPolicyCount) policies mapped (\(names)\(moreEnglish): groups map to PROXY, REJECT variants to REJECT)"
         }
         if result.referenceCount > 0 {
-            chinese += "；\(result.referenceCount) 条 GEOIP/GEOSITE/RULE-SET 规则需要在下方配置同名规则集来源（\(result.referencedFeedNames.joined(separator: "、"))），否则连接会失败"
-            english += "; \(result.referenceCount) GEOIP/GEOSITE/RULE-SET rules need a rule-set source of the same name below (\(result.referencedFeedNames.joined(separator: ", "))), or connecting will fail"
+            chinese += "；\(result.referenceCount) 条 GEOIP/GEOSITE/RULE-SET 规则需要在下方配置同名规则集来源（\(result.referencedFeedNames.joined(separator: "、"))），否则连接会失败（GEOIP 的 cn 中国地址集已内置，无需配置）"
+            english += "; \(result.referenceCount) GEOIP/GEOSITE/RULE-SET rules need a rule-set source of the same name below (\(result.referencedFeedNames.joined(separator: ", "))), or connecting will fail (the China GEOIP set “cn” is built in)"
+        }
+        if !result.ignoredSections.isEmpty {
+            chinese += "；文件中的 \(result.ignoredSections.joined(separator: "、")) 等非规则段未导入"
+            english += "; non-rule sections (\(result.ignoredSections.joined(separator: ", "))) were not imported"
         }
         let deliveryChinese = report.needsSharedFile
             ? "经共享容器完整交付" : "可直接启动"
@@ -1223,6 +1285,11 @@ struct NetworkHubTunnelView: View {
                 TextEditor(text: $rules).frame(minHeight: 110)
                     .font(.body.monospaced()).textInputAutocapitalization(.never).autocorrectionDisabled()
                     .accessibilityLabel(hubText("自定义规则", "Custom rules"))
+                if rules.isEmpty {
+                    Text(hubText("当前未设置自定义规则，连接时将使用内置默认规则（自用分流规则，含中国直连、广告拦截与全局兜底）；导入或输入自己的规则后以自己的为准。GEOIP 的 cn 中国地址集已内置，离线可用。",
+                                 "No custom rules are set; connections use the built-in default rules (the maintained split-routing set with China direct routing, ad blocking and a proxy fallback). Importing or typing your own rules replaces them. The China GEOIP set “cn” is built in and works offline."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
                 Button(hubText("导入规则配置文件", "Import rule configuration file"), systemImage: "document") {
                     importingRuleFile = true
                 }
@@ -1238,8 +1305,18 @@ struct NetworkHubTunnelView: View {
                 if let ruleImportMessage {
                     Text(ruleImportMessage).font(.footnote).foregroundStyle(.secondary).privacySensitive()
                 }
-                Text(hubText("支持 Shadowrocket/Surge 配置的 [Rule] 段、Clash YAML 的 rules 列表和纯规则文本；导入会替换上方规则，最多保留 20000 条，节点组等策略映射为 PROXY，REJECT 类映射为 REJECT。",
-                             "Supports Shadowrocket/Surge [Rule] sections, Clash YAML rules lists, and plain rule text. Importing replaces the rules above and keeps at most 20,000; group policies map to PROXY and REJECT variants to REJECT."))
+                if !lastSkipDetails.isEmpty {
+                    Button(hubText("查看上次导入的跳过明细（\(lastSkipDetails.count) 条）", "View the last import's skipped rules (\(lastSkipDetails.count))"), systemImage: "list.bullet.clipboard") {
+                        showsSkipDetails = true
+                    }
+                }
+                Button(hubText("恢复默认规则", "Restore the default rules"), systemImage: "arrow.counterclockwise") {
+                    rules = HubDefaultRules.rulesText
+                    ruleImportMessage = hubText("已恢复为内置默认规则（自用分流规则，共 \(HubDefaultRules.ruleCount) 条）。",
+                                                "Restored the built-in default rules (\(HubDefaultRules.ruleCount) rules).")
+                }
+                Text(hubText("支持 Shadowrocket、Surge、Loon 配置的 [Rule] 段、Quantumult X 的 [filter_local]、Clash YAML 的 rules 列表、sing-box 规则 JSON 和纯规则文本；支持 DOMAIN、DOMAIN-SUFFIX、DOMAIN-KEYWORD、DOMAIN-REGEX、IP-CIDR、IP-CIDR6、SRC-IP-CIDR、GEOIP、GEOSITE、RULE-SET、DEST-PORT、SRC-PORT、PROTOCOL、PROCESS-NAME、AND/OR/NOT 逻辑组合与 FINAL；IP-ASN、USER-AGENT、URL-REGEX 等核心无法表达的类型会逐条跳过并在报告中说明。导入会替换上方规则，最多保留 20000 条，节点组等策略映射为 PROXY，REJECT 类映射为 REJECT。",
+                             "Supports Shadowrocket/Surge/Loon [Rule] sections, Quantumult X [filter_local], Clash YAML rules lists, sing-box rule JSON, and plain rule text, with DOMAIN, DOMAIN-SUFFIX, DOMAIN-KEYWORD, DOMAIN-REGEX, IP-CIDR, IP-CIDR6, SRC-IP-CIDR, GEOIP, GEOSITE, RULE-SET, DEST-PORT, SRC-PORT, PROTOCOL, PROCESS-NAME, AND/OR/NOT combinations and FINAL; types the core cannot express (IP-ASN, USER-AGENT, URL-REGEX, …) are skipped one by one with reasons in the report. Importing replaces the rules above and keeps at most 20,000; group policies map to PROXY and REJECT variants to REJECT."))
                     .font(.footnote).foregroundStyle(.secondary)
                 Text("DOMAIN-SUFFIX, example.net, DIRECT\nIP-CIDR6, fd00::/8, DIRECT")
                     .font(.caption).foregroundStyle(.secondary)
@@ -1250,8 +1327,8 @@ struct NetworkHubTunnelView: View {
                     .privacySensitive()
                 Text("feed=https://example.net/rules.json\nRULE-SET, feed, DIRECT")
                     .font(.caption.monospaced()).foregroundStyle(.secondary)
-                Text(hubText("连接时从来源下载 sing-box JSON 规则集。GEOIP 引用 CIDR 规则集，GEOSITE 引用域名规则集。来源可看到本次请求的出口 IP。",
-                             "Connect downloads these sing-box JSON rule sets. GEOIP references CIDRs and GEOSITE references domains. The source can see the request’s egress IP."))
+                Text(hubText("连接时从来源下载规则集（sing-box JSON 或 classical/domain/ipcidr 文本与 YAML 载荷）。GEOIP 引用 CIDR 规则集，GEOSITE 引用域名规则集。GEOIP 的 cn 中国地址集已内置：未配置同名来源时用内置快照，离线可用。来源可看到本次请求的出口 IP。",
+                             "Connect downloads these rule sets (sing-box JSON or classical/domain/ipcidr text and YAML payloads). GEOIP references CIDRs and GEOSITE references domains. The China GEOIP set “cn” is built in: without a configured source of the same name the bundled snapshot is used and works offline. The source can see the request’s egress IP."))
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }

@@ -85,7 +85,8 @@ public enum HubSubscriptionParser {
     static let uriLimit = 16 * 1024
     static let schemes: Set<String> = [
         "vless", "vmess", "ss", "shadowsocks", "trojan", "hysteria2",
-        "hy2", "hysteria", "tuic", "socks", "socks4", "socks5", "http", "https", "anytls", "ssr", "wireguard", "wg"
+        "hy2", "hysteria", "tuic", "socks", "socks4", "socks5", "http", "https", "anytls", "ssr", "wireguard", "wg",
+        "ssh", "naive"
     ]
 
     public static func parse(_ data: Data) throws -> HubParsedSubscription {

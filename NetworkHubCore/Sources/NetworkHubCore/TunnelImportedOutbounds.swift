@@ -5,27 +5,25 @@ import Yams
 extension HubTunnelConfiguration {
     static func vmessJSONOutbound(_ node: HubNode, data: Data) throws -> [String: Any] {
         guard let values = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw HubTunnelConfigurationError.unrecognizedParameter
+            throw HubTunnelConfigurationError.unsupportedNode
         }
-        if let extra = Set(values.keys).subtracting(["v", "ps", "add", "port", "id", "aid", "net", "type",
-                                                     "host", "path", "tls", "sni", "alpn", "fp", "scy",
-                                                     "allowInsecure"]).sorted().first {
-            throw HubTunnelConfigurationError.unsupportedParameter(extra)
+        // Tolerance-first: keys beyond the classic vmess share set
+        // (extra fields generators add for their own clients) are
+        // ignored instead of sinking the node; the ignored names are
+        // surfaced by conversionWarnings(for:).
+        guard let id = values["id"] as? String, !id.isEmpty else {
+            throw HubTunnelConfigurationError.unsupportedParameter("id")
         }
-        guard let id = values["id"] as? String,
-              ["", "2"].contains(try vmessField("v", in: values)),
-              ["", "false", "0"].contains(try vmessField("allowInsecure", in: values)) else {
-            throw HubTunnelConfigurationError.unrecognizedParameter
+        if ["1", "true"].contains(vmessField("allowInsecure", in: values).lowercased()) {
+            throw HubTunnelConfigurationError.unsafeTLS
         }
-        let alterID = try vmessField("aid", in: values)
-        guard let alter = Int(alterID.isEmpty ? "0" : alterID), (0...65_535).contains(alter) else {
-            throw HubTunnelConfigurationError.unrecognizedParameter
-        }
-        let cipher = try vmessField("scy", in: values)
-        let network = try vmessField("net", in: values).lowercased()
-        let header = try vmessField("type", in: values)
-        let path = try vmessField("path", in: values)
-        let host = try vmessField("host", in: values)
+        let alterID = vmessField("aid", in: values)
+        let alter = Int(alterID.isEmpty ? "0" : alterID).flatMap { (0...65_535).contains($0) ? $0 : nil } ?? 0
+        let cipher = vmessField("scy", in: values)
+        let network = vmessField("net", in: values).lowercased()
+        let header = vmessField("type", in: values)
+        let path = vmessField("path", in: values)
+        let host = vmessField("host", in: values)
         var transportOptions: [String: String] = ["type": network.isEmpty ? "tcp" : network]
         if !header.isEmpty && header != "none" { transportOptions["headertype"] = header }
         if !host.isEmpty { transportOptions["host"] = host }
@@ -37,22 +35,21 @@ extension HubTunnelConfiguration {
         result["transport"] = try transport(&transportOptions)
         var tlsOptions: [String: String] = [:]
         for (key, target) in [("tls", "security"), ("sni", "sni"), ("alpn", "alpn"), ("fp", "fp")] {
-            let value = try vmessField(key, in: values)
+            let value = vmessField(key, in: values)
             if !value.isEmpty { tlsOptions[target] = value }
         }
         result["tls"] = try tls(&tlsOptions, defaultEnabled: false)
-        guard transportOptions.isEmpty, tlsOptions.isEmpty else {
-            throw HubTunnelConfigurationError.unrecognizedParameter
-        }
         return result
     }
 
-    private static func vmessField(_ key: String, in values: [String: Any]) throws -> String {
+    /// A field stored with an unexpected JSON type reads as absent
+    /// instead of failing the whole node.
+    private static func vmessField(_ key: String, in values: [String: Any]) -> String {
         guard let value = values[key] else { return "" }
         if let text = value as? String { return text }
         if key == "allowInsecure", let flag = value as? Bool { return flag ? "true" : "false" }
         if ["aid", "v", "allowInsecure"].contains(key), let number = value as? NSNumber { return number.stringValue }
-        throw HubTunnelConfigurationError.unrecognizedParameter
+        return ""
     }
 
     static func clashOutbound(_ node: HubNode) throws -> [String: Any] {
@@ -64,17 +61,20 @@ extension HubTunnelConfiguration {
         }
         var fields: [String: Node] = [:]
         for (key, value) in map {
-            guard let name = key.string else { throw HubTunnelConfigurationError.unrecognizedParameter }
+            // Non-string keys are not valid proxy fields; skip them
+            // instead of sinking the node.
+            guard let name = key.string else { continue }
             fields[name] = value
         }
         guard let type = try clashString("type", fields: &fields) else {
             throw HubTunnelConfigurationError.unsupportedNode
         }
         for key in ["name", "server", "port"] { fields.removeValue(forKey: key) }
-        // This preference disables UDP on some Clash clients and cannot be dropped.
-        if fields["udp"] != nil, try clashFlag("udp", fields: &fields) != true {
-            throw HubTunnelConfigurationError.unrecognizedParameter
-        }
+        // udp:false is a real instruction (the exit cannot carry
+        // UDP, e.g. a TCP-only SOCKS upstream), not an error: it maps
+        // to the sing-box outbound "network" restriction below.
+        // udp:true is the core default and needs no field.
+        let udpDisabled = try clashFlag("udp", fields: &fields) == false
         if fields["dialer-proxy"] != nil { throw HubTunnelConfigurationError.chainedProxy }
         // TCP Fast Open and multipath-TCP are mihomo dialer hints with
         // no per-outbound equivalent in this tunnel build; they do not
@@ -86,7 +86,10 @@ extension HubTunnelConfiguration {
         switch type {
         case "vless", "vmess":
             result["type"] = type
-            result["uuid"] = try clashString("uuid", fields: &fields)
+            guard let uuid = try clashString("uuid", fields: &fields) else {
+                throw HubTunnelConfigurationError.unsupportedParameter("uuid")
+            }
+            result["uuid"] = uuid
             if type == "vless" {
                 result["flow"] = try clashString("flow", fields: &fields)
                 if let encryption = try clashString("encryption", fields: &fields),
@@ -99,10 +102,10 @@ extension HubTunnelConfiguration {
             } else {
                 result["security"] = try clashString("cipher", fields: &fields) ?? "auto"
                 if let alterID = try clashString("alterId", fields: &fields) {
-                    guard let value = Int(alterID), (0...65_535).contains(value) else {
-                        throw HubTunnelConfigurationError.unrecognizedParameter
+                    // A malformed alterId falls back to the default.
+                    if let value = Int(alterID), (0...65_535).contains(value) {
+                        result["alter_id"] = value
                     }
-                    result["alter_id"] = value
                 }
             }
             // mihomo's xudp flag is the same switch as the explicit
@@ -111,44 +114,90 @@ extension HubTunnelConfiguration {
             if let xudp = try clashFlag("xudp", fields: &fields), xudp {
                 result["packet_encoding"] = "xudp"
             }
-            if let encoding = try clashString("packet-encoding", fields: &fields) {
-                guard ["xudp", "packetaddr"].contains(encoding.lowercased()) else {
-                    throw HubTunnelConfigurationError.unrecognizedParameter
-                }
+            if let encoding = try clashString("packet-encoding", fields: &fields),
+               ["xudp", "packetaddr"].contains(encoding.lowercased()) {
                 result["packet_encoding"] = encoding.lowercased()
             }
         case "ss":
             result["type"] = "shadowsocks"
-            result["method"] = try clashString("cipher", fields: &fields)
-            result["password"] = try clashString("password", fields: &fields)
+            guard let method = try clashString("cipher", fields: &fields) else {
+                throw HubTunnelConfigurationError.unsupportedParameter("cipher")
+            }
+            guard let ssPassword = try clashString("password", fields: &fields) else {
+                throw HubTunnelConfigurationError.unsupportedParameter("password")
+            }
+            result["method"] = method
+            result["password"] = ssPassword
             if let plugin = try clashString("plugin", fields: &fields) {
                 let converted = try clashShadowsocksPlugin(plugin, fields: &fields)
                 result["plugin"] = converted.0
                 result["plugin_opts"] = converted.1
-            } else if fields["plugin-opts"] != nil {
-                throw HubTunnelConfigurationError.unrecognizedParameter
+            } else {
+                // plugin-opts without its plugin is inert; drop it.
+                fields.removeValue(forKey: "plugin-opts")
             }
         case "trojan":
             result["type"] = "trojan"
-            result["password"] = try clashString("password", fields: &fields)
+            guard let trojanPassword = try clashString("password", fields: &fields) else {
+                throw HubTunnelConfigurationError.unsupportedParameter("password")
+            }
+            result["password"] = trojanPassword
         case "hysteria2":
             result["type"] = "hysteria2"
-            result["password"] = try clashString("password", fields: &fields)
+            guard let hy2Password = try clashString("password", fields: &fields) else {
+                throw HubTunnelConfigurationError.unsupportedParameter("password")
+            }
+            result["password"] = hy2Password
             if let obfs = try clashString("obfs", fields: &fields) {
                 guard obfs == "salamander",
                       let obfsPassword = try clashString("obfs-password", fields: &fields) else {
-                    throw HubTunnelConfigurationError.unrecognizedParameter
+                    throw HubTunnelConfigurationError.unsupportedParameter("obfs")
                 }
                 result["obfs"] = ["type": obfs, "password": obfsPassword]
-            } else if fields["obfs-password"] != nil {
-                throw HubTunnelConfigurationError.unrecognizedParameter
+            } else {
+                fields.removeValue(forKey: "obfs-password")
+            }
+            // mihomo port hopping: ports: "443,8443,20000-30000" with
+            // an optional hop-interval, same shape as the URI path.
+            if let ports = try clashString("ports", fields: &fields) {
+                let ranges = ports.split(separator: ",").map { part -> String in
+                    part.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "-", with: ":")
+                }.filter { !$0.isEmpty }
+                if !ranges.isEmpty { result["server_ports"] = ranges }
+            }
+            if let hop = try clashString("hop-interval", fields: &fields),
+               let duration = singBoxDuration(hop) {
+                result["hop_interval"] = duration
+            }
+            if let up = try clashString("up", fields: &fields), let value = Int(up), value > 0 {
+                result["up_mbps"] = value
+            }
+            if let down = try clashString("down", fields: &fields), let value = Int(down), value > 0 {
+                result["down_mbps"] = value
             }
         case "tuic":
             result["type"] = "tuic"
-            result["uuid"] = try clashString("uuid", fields: &fields)
-            result["password"] = try clashString("password", fields: &fields)
+            guard let tuicUUID = try clashString("uuid", fields: &fields) else {
+                throw HubTunnelConfigurationError.unsupportedParameter("uuid")
+            }
+            guard let tuicPassword = try clashString("password", fields: &fields) else {
+                throw HubTunnelConfigurationError.unsupportedParameter("password")
+            }
+            result["uuid"] = tuicUUID
+            result["password"] = tuicPassword
             result["congestion_control"] = try clashString("congestion-controller", fields: &fields)
             result["udp_relay_mode"] = try clashString("udp-relay-mode", fields: &fields)
+            if let heartbeat = try clashString("heartbeat-interval", fields: &fields) {
+                // mihomo's heartbeat-interval is milliseconds; a bare
+                // number converts as ms, a unit-suffixed value passes
+                // through the duration normalizer.
+                if let milliseconds = Int(heartbeat), milliseconds >= 0 {
+                    result["heartbeat"] = milliseconds % 1000 == 0
+                        ? "\(milliseconds / 1000)s" : "\(milliseconds)ms"
+                } else if let duration = singBoxDuration(heartbeat) {
+                    result["heartbeat"] = duration
+                }
+            }
         case "socks5", "http":
             result["type"] = type == "socks5" ? "socks" : "http"
             if type == "socks5" { result["version"] = "5" }
@@ -190,20 +239,18 @@ extension HubTunnelConfiguration {
                 var bytes: [Int] = []
                 if let sequence = reservedNode.sequence {
                     for item in sequence {
-                        guard let value = item.int else {
-                            throw HubTunnelConfigurationError.unsupportedParameter("reserved")
-                        }
-                        bytes.append(value)
+                        if let value = item.int { bytes.append(value) }
                     }
                 } else if let text = reservedNode.string {
                     bytes = text.split(separator: ",").map {
                         Int($0.trimmingCharacters(in: .whitespaces)) ?? -1
                     }
                 }
-                guard bytes.count == 3, bytes.allSatisfy({ (0...255).contains($0) }) else {
-                    throw HubTunnelConfigurationError.unsupportedParameter("reserved")
+                // A malformed reserved list drops the hint; the
+                // peer still connects without it.
+                if bytes.count == 3, bytes.allSatisfy({ (0...255).contains($0) }) {
+                    peer["reserved"] = bytes
                 }
-                peer["reserved"] = bytes
             }
             result.removeValue(forKey: "server")
             result.removeValue(forKey: "server_port")
@@ -211,10 +258,8 @@ extension HubTunnelConfiguration {
             result["address"] = addresses
             result["private_key"] = privateKey
             result["peers"] = [peer]
-            if let mtuNode = fields.removeValue(forKey: "mtu") {
-                guard let value = mtuNode.int, (576...9000).contains(value) else {
-                    throw HubTunnelConfigurationError.unsupportedParameter("mtu")
-                }
+            if let mtuNode = fields.removeValue(forKey: "mtu"),
+               let value = mtuNode.int, (576...9000).contains(value) {
                 result["mtu"] = value
             }
         case "anytls":
@@ -223,83 +268,100 @@ extension HubTunnelConfiguration {
             // mandatory for anytls; clashTLS defaults it on
             // for this type below.
             result["type"] = "anytls"
-            result["password"] = try clashString("password", fields: &fields)
+            guard let anytlsPassword = try clashString("password", fields: &fields) else {
+                throw HubTunnelConfigurationError.unsupportedParameter("password")
+            }
+            result["password"] = anytlsPassword
             for (source, target) in [("idle-session-check-interval", "idle_session_check_interval"),
                                      ("idle-session-timeout", "idle_session_timeout")] {
-                if let raw = try clashString(source, fields: &fields) {
-                    guard let duration = singBoxDuration(raw) else {
-                        throw HubTunnelConfigurationError.unsupportedParameter(target)
-                    }
+                if let raw = try clashString(source, fields: &fields),
+                   let duration = singBoxDuration(raw) {
                     result[target] = duration
                 }
             }
-            if let raw = try clashString("min-idle-session", fields: &fields) {
-                guard let value = Int(raw), value >= 0 else {
-                    throw HubTunnelConfigurationError.unsupportedParameter("min_idle_session")
-                }
+            if let raw = try clashString("min-idle-session", fields: &fields),
+               let value = Int(raw), value >= 0 {
                 result["min_idle_session"] = value
             }
+        case "ssh":
+            result["type"] = "ssh"
+            guard let sshUser = try clashString("username", fields: &fields) else {
+                throw HubTunnelConfigurationError.unsupportedParameter("username")
+            }
+            result["user"] = sshUser
+            result["password"] = try clashString("password", fields: &fields)
+            result["private_key"] = try clashString("private-key", fields: &fields)
+            result["private_key_passphrase"] = try clashString("private-key-passphrase", fields: &fields)
+            if let hostKey = fields.removeValue(forKey: "host-key") {
+                if let entries = hostKey.sequence {
+                    result["host_key"] = entries.compactMap(\.string)
+                } else if let single = hostKey.string {
+                    result["host_key"] = [single]
+                }
+            }
+        case "naive":
+            throw HubTunnelConfigurationError.unsupportedProtocol("NaiveProxy")
+        case "ssr":
+            throw HubTunnelConfigurationError.unsupportedProtocol("SSR（ShadowsocksR）")
+        case "hysteria":
+            throw HubTunnelConfigurationError.unsupportedProtocol("Hysteria v1")
         default:
-            throw HubTunnelConfigurationError.unsupportedNode
+            throw HubTunnelConfigurationError.unsupportedProtocol(type)
         }
         if let smux = fields.removeValue(forKey: "smux"), let multiplex = try clashSMUX(smux) {
             result["multiplex"] = multiplex
         }
-        if type != "ss", type != "wireguard" {
+        if type != "ss", type != "wireguard", type != "ssh" {
             result["tls"] = try clashTLS(type: type, fields: &fields)
             if ["vless", "vmess", "trojan"].contains(type) {
                 result["transport"] = try clashTransport(fields: &fields)
             }
         }
-        guard fields.isEmpty else {
-            throw HubTunnelConfigurationError.unsupportedParameter(fields.keys.sorted().first ?? "")
-        }
+        if udpDisabled { result["network"] = "tcp" }
+        // Tolerance-first: fields left over after every branch has
+        // consumed what it knows are client-local hints or fields
+        // with no sing-box equivalent. They no longer sink the node;
+        // conversionWarnings(for:) surfaces their names.
         return result
     }
 
     /// mihomo smux block -> sing-box multiplex. A disabled block is
-    /// inert and dropped. The enabled subset maps field for field;
-    /// brutal-opts (rate-limited smux) and only-tcp have no sing-box
-    /// equivalent and are rejected by name instead of being silently
-    /// dropped, which would change the connection's behaviour.
+    /// inert and dropped. The enabled subset maps field for field,
+    /// including brutal rate limiting (sing-box carries it as
+    /// multiplex.brutal). Unknown sub-keys and mihomo's only-tcp
+    /// hint have no equivalent and are ignored.
     private static func clashSMUX(_ raw: Node) throws -> [String: Any]? {
-        guard let map = raw.mapping else { throw HubTunnelConfigurationError.unrecognizedParameter }
+        guard let map = raw.mapping else { return nil }
         var fields: [String: Node] = [:]
         for (key, value) in map {
-            guard let name = key.string else { throw HubTunnelConfigurationError.unrecognizedParameter }
+            guard let name = key.string else { continue }
             fields[name] = value
-        }
-        let known: Set<String> = ["enabled", "protocol", "max-connections", "min-streams", "max-streams",
-                                  "padding", "statistic", "only-tcp", "brutal-opts"]
-        if let unknown = fields.keys.filter({ !known.contains($0) }).sorted().first {
-            throw HubTunnelConfigurationError.unsupportedParameter("smux.\(unknown)")
         }
         guard try clashFlag("enabled", fields: &fields) == true else { return nil }
         var result: [String: Any] = ["enabled": true]
         if let proto = try clashString("protocol", fields: &fields) {
-            guard ["smux", "yamux", "h2mux"].contains(proto.lowercased()) else {
-                throw HubTunnelConfigurationError.unsupportedParameter("smux.protocol")
-            }
+            guard ["smux", "yamux", "h2mux"].contains(proto.lowercased()) else { return nil }
             result["protocol"] = proto.lowercased()
         }
         for (source, target) in [("max-connections", "max_connections"), ("min-streams", "min_streams"),
                                  ("max-streams", "max_streams")] {
-            if let entry = fields.removeValue(forKey: source) {
-                guard let value = entry.int, value > 0 else {
-                    throw HubTunnelConfigurationError.unsupportedParameter("smux.\(source)")
-                }
+            if let entry = fields.removeValue(forKey: source), let value = entry.int, value > 0 {
                 result[target] = value
             }
         }
         if let padding = try clashFlag("padding", fields: &fields) { result["padding"] = padding }
         _ = try clashFlag("statistic", fields: &fields)
-        if let onlyTCP = try clashFlag("only-tcp", fields: &fields), onlyTCP {
-            throw HubTunnelConfigurationError.unsupportedParameter("smux.only-tcp")
-        }
-        if let brutal = fields.removeValue(forKey: "brutal-opts") {
-            guard brutal.mapping != nil,
-                  brutal.mapping?.contains(where: { $0.key.string == "enabled" && $0.value.bool == true }) != true else {
-                throw HubTunnelConfigurationError.unsupportedParameter("smux.brutal-opts")
+        _ = try clashFlag("only-tcp", fields: &fields)
+        if let brutal = fields.removeValue(forKey: "brutal-opts"), let brutalMap = brutal.mapping {
+            var brutalFields: [String: Node] = [:]
+            for (key, value) in brutalMap {
+                if let name = key.string { brutalFields[name] = value }
+            }
+            if try clashFlag("enabled", fields: &brutalFields) == true {
+                var converted: [String: Any] = ["enabled": true]
+                if let up = brutalFields["up"]?.int { converted["up_mbps"] = up }
+                if let down = brutalFields["down"]?.int { converted["down_mbps"] = down }
+                result["brutal"] = converted
             }
         }
         return result
@@ -307,116 +369,122 @@ extension HubTunnelConfiguration {
 
     private static func clashTLS(type: String, fields: inout [String: Node]) throws -> [String: Any]? {
         if try clashFlag("skip-cert-verify", fields: &fields) == true { throw HubTunnelConfigurationError.unsafeTLS }
-        let usesTLS = try clashFlag("tls", fields: &fields) ?? (["trojan", "hysteria2", "tuic", "anytls"].contains(type))
-        if ["trojan", "hysteria2", "tuic", "anytls"].contains(type) && !usesTLS {
+        var options: [String: String] = [:]
+        // A reality-opts block implies TLS even when the tls flag
+        // itself is absent or false in the source config.
+        let hasReality = fields["reality-opts"] != nil
+        let usesTLS = try clashFlag("tls", fields: &fields)
+            ?? (["trojan", "hysteria2", "tuic", "anytls"].contains(type) || hasReality)
+        if ["trojan", "hysteria2", "tuic", "anytls"].contains(type) && !usesTLS && !hasReality {
             throw HubTunnelConfigurationError.unsafeTLS
         }
-        var options: [String: String] = [:]
-        if usesTLS { options["security"] = "tls" }
+        if usesTLS || hasReality { options["security"] = "tls" }
+        // servername and sni are two spellings of the same field;
+        // when both appear, servername wins instead of failing.
         let serverName = try clashString("servername", fields: &fields)
         let sni = try clashString("sni", fields: &fields)
-        guard serverName == nil || sni == nil || serverName == sni else {
-            throw HubTunnelConfigurationError.unrecognizedParameter
-        }
         options["sni"] = serverName ?? sni
         options["fp"] = try clashString("client-fingerprint", fields: &fields)
+            ?? (try clashString("fingerprint", fields: &fields))
         if let alpn = fields.removeValue(forKey: "alpn") {
-            guard let entries = alpn.sequence, !entries.isEmpty, entries.allSatisfy({ $0.string?.isEmpty == false }) else {
-                throw HubTunnelConfigurationError.unrecognizedParameter
+            // Accept a sequence or a single (possibly comma-joined)
+            // string; empty entries are dropped.
+            var entries: [String] = []
+            if let sequence = alpn.sequence {
+                entries = sequence.compactMap(\.string)
+            } else if let single = alpn.string {
+                entries = single.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
             }
-            options["alpn"] = entries.compactMap(\.string).joined(separator: ",")
+            entries = entries.filter { !$0.isEmpty }
+            if !entries.isEmpty { options["alpn"] = entries.joined(separator: ",") }
         }
-        if let reality = fields.removeValue(forKey: "reality-opts") {
-            guard usesTLS, let map = reality.mapping,
-                  map.allSatisfy({ ["public-key", "short-id"].contains($0.key.string ?? "") }) else {
-                throw HubTunnelConfigurationError.unrecognizedParameter
+        if let reality = fields.removeValue(forKey: "reality-opts"), let map = reality.mapping {
+            // Extra keys inside reality-opts (generator extensions)
+            // are ignored; only public-key / short-id are load-bearing.
+            var realityFields: [String: Node] = [:]
+            for (key, value) in map {
+                if let name = key.string { realityFields[name] = value }
             }
             options["security"] = "reality"
-            options["pbk"] = reality["public-key"]?.string
-            if let shortID = reality["short-id"] {
-                guard let value = shortID.string else { throw HubTunnelConfigurationError.unrecognizedParameter }
-                options["sid"] = value
-            }
+            options["pbk"] = try clashString("public-key", fields: &realityFields)
+            options["sid"] = try clashString("short-id", fields: &realityFields)
         }
-        let value = try tls(&options, defaultEnabled: false)
-        guard options.isEmpty else { throw HubTunnelConfigurationError.unrecognizedParameter }
-        return value
+        return try tls(&options, defaultEnabled: false)
     }
 
     private static func clashTransport(fields: inout [String: Node]) throws -> [String: Any]? {
         var options: [String: String] = [:]
         let network = try clashString("network", fields: &fields) ?? "tcp"
         options["type"] = network
+        var wsExtraHeaders: [String: String] = [:]
         if let ws = fields.removeValue(forKey: "ws-opts") {
-            guard network == "ws", let map = ws.mapping,
-                  map.allSatisfy({ ["path", "headers", "max-early-data", "early-data-header-name",
-                                    "v2ray-http-upgrade", "v2ray-http-upgrade-fast-open"].contains($0.key.string ?? "") }) else {
-                throw HubTunnelConfigurationError.unrecognizedParameter
-            }
-            if let upgrade = ws["v2ray-http-upgrade"] {
-                guard let flag = upgrade.bool else { throw HubTunnelConfigurationError.unrecognizedParameter }
-                if flag { options["type"] = "httpupgrade" }
-            }
-            if let fastOpen = ws["v2ray-http-upgrade-fast-open"] {
-                guard fastOpen.bool != nil else { throw HubTunnelConfigurationError.unrecognizedParameter }
-            }
-            if let path = ws["path"] {
-                guard let value = path.string else { throw HubTunnelConfigurationError.unrecognizedParameter }
-                options["path"] = value
-            }
-            if let headers = ws["headers"] {
-                guard let map = headers.mapping, map.count == 1, let entry = map.first,
-                      entry.key.string?.lowercased() == "host", let host = entry.value.string else {
-                    throw HubTunnelConfigurationError.unrecognizedParameter
+            if network == "ws", let map = ws.mapping {
+                var wsFields: [String: Node] = [:]
+                for (key, value) in map {
+                    if let name = key.string { wsFields[name] = value }
                 }
-                options["host"] = host
-            }
-            if let early = ws["max-early-data"] {
-                guard let count = early.int, (0...65_535).contains(count) else {
-                    throw HubTunnelConfigurationError.unrecognizedParameter
+                // Unknown ws-opts sub-keys are ignored, not fatal.
+                if wsFields["v2ray-http-upgrade"]?.bool == true {
+                    options["type"] = "httpupgrade"
                 }
-                options["maxearlydata"] = String(count)
-            }
-            if let headerName = ws["early-data-header-name"] {
-                guard let value = headerName.string, !value.isEmpty else {
-                    throw HubTunnelConfigurationError.unrecognizedParameter
+                _ = wsFields.removeValue(forKey: "v2ray-http-upgrade")
+                _ = wsFields.removeValue(forKey: "v2ray-http-upgrade-fast-open")
+                if let path = wsFields.removeValue(forKey: "path")?.string {
+                    options["path"] = path
                 }
-                options["earlydataheadername"] = value
+                if let headers = wsFields.removeValue(forKey: "headers")?.mapping {
+                    for (key, value) in headers {
+                        guard let name = key.string, let text = value.string else { continue }
+                        if name.lowercased() == "host" {
+                            options["host"] = text
+                        } else {
+                            wsExtraHeaders[name] = text
+                        }
+                    }
+                }
+                if let early = wsFields.removeValue(forKey: "max-early-data")?.int {
+                    options["maxearlydata"] = String(early)
+                }
+                if let headerName = wsFields.removeValue(forKey: "early-data-header-name")?.string {
+                    options["earlydataheadername"] = headerName
+                }
             }
         }
         if let h2 = fields.removeValue(forKey: "h2-opts") ?? fields.removeValue(forKey: "http-opts") {
-            guard ["h2", "http"].contains(network), let map = h2.mapping,
-                  map.allSatisfy({ ["host", "path"].contains($0.key.string ?? "") }) else {
-                throw HubTunnelConfigurationError.unrecognizedParameter
-            }
-            options["type"] = "http"
-            if let path = h2["path"] {
-                guard let value = path.string else { throw HubTunnelConfigurationError.unrecognizedParameter }
-                options["path"] = value
-            }
-            if let host = h2["host"] {
-                if let entries = host.sequence {
-                    guard !entries.isEmpty, entries.allSatisfy({ $0.string?.isEmpty == false }) else {
-                        throw HubTunnelConfigurationError.unrecognizedParameter
+            if ["h2", "http"].contains(network), let map = h2.mapping {
+                options["type"] = "http"
+                if let path = map.first(where: { $0.key.string == "path" })?.value.string {
+                    options["path"] = path
+                }
+                if let host = map.first(where: { $0.key.string == "host" })?.value {
+                    if let entries = host.sequence {
+                        let names = entries.compactMap(\.string).filter { !$0.isEmpty }
+                        if !names.isEmpty { options["host"] = names.joined(separator: ",") }
+                    } else if let value = host.string {
+                        options["host"] = value
                     }
-                    options["host"] = entries.compactMap(\.string).joined(separator: ",")
-                } else if let value = host.string {
-                    options["host"] = value
-                } else {
-                    throw HubTunnelConfigurationError.unrecognizedParameter
                 }
             }
         }
         if let grpc = fields.removeValue(forKey: "grpc-opts") {
-            guard network == "grpc", let map = grpc.mapping,
-                  map.allSatisfy({ ["grpc-service-name", "grpc-user-agent"].contains($0.key.string ?? "") }),
-                  let name = grpc["grpc-service-name"]?.string else {
-                throw HubTunnelConfigurationError.unrecognizedParameter
+            if network == "grpc", let map = grpc.mapping {
+                // grpc-user-agent has no sing-box equivalent and is
+                // dropped; a missing service name uses the default.
+                if let name = map.first(where: { $0.key.string == "grpc-service-name" })?.value.string {
+                    options["servicename"] = name
+                }
             }
-            options["servicename"] = name
         }
-        let value = try transport(&options)
-        guard options.isEmpty else { throw HubTunnelConfigurationError.unrecognizedParameter }
+        var value = try transport(&options)
+        // sing-box ws transports carry arbitrary headers; merge the
+        // ones beyond Host that the string-option path cannot hold.
+        if !wsExtraHeaders.isEmpty, value?["type"] as? String == "ws" {
+            var headers = value?["headers"] as? [String: String] ?? [:]
+            for (name, text) in wsExtraHeaders where headers[name] == nil {
+                headers[name] = text
+            }
+            value?["headers"] = headers
+        }
         return value
     }
 
@@ -427,33 +495,25 @@ extension HubTunnelConfiguration {
         _ plugin: String, fields: inout [String: Node]
     ) throws -> (String, String?) {
         var opts: [String: String] = [:]
-        if let raw = fields.removeValue(forKey: "plugin-opts") {
-            guard let map = raw.mapping else { throw HubTunnelConfigurationError.unrecognizedParameter }
+        if let raw = fields.removeValue(forKey: "plugin-opts"), let map = raw.mapping {
             for (key, value) in map {
-                guard let name = key.string else { throw HubTunnelConfigurationError.unrecognizedParameter }
+                guard let name = key.string else { continue }
                 if let text = value.string { opts[name] = text }
                 else if let flag = value.bool { opts[name] = flag ? "true" : "false" }
-                else { throw HubTunnelConfigurationError.unrecognizedParameter }
+                else if let number = value.int { opts[name] = String(number) }
             }
         }
         switch plugin.lowercased() {
         case "obfs":
-            guard Set(opts.keys).isSubset(of: ["mode", "host"]) else {
-                throw HubTunnelConfigurationError.unrecognizedParameter
-            }
+            // Unknown option keys are generator extensions; only
+            // mode/host take part in the SIP003 string.
             var parts: [String] = []
-            if let mode = opts["mode"] {
-                guard ["http", "tls"].contains(mode) else {
-                    throw HubTunnelConfigurationError.unrecognizedParameter
-                }
+            if let mode = opts["mode"], ["http", "tls"].contains(mode) {
                 parts.append("obfs=" + mode)
             }
             if let host = opts["host"] { parts.append("obfs-host=" + host) }
             return ("obfs-local", parts.isEmpty ? nil : parts.joined(separator: ";"))
         case "v2ray-plugin":
-            guard Set(opts.keys).isSubset(of: ["mode", "host", "path", "tls", "mux", "skip-cert-verify"]) else {
-                throw HubTunnelConfigurationError.unrecognizedParameter
-            }
             if opts["skip-cert-verify"] == "true" { throw HubTunnelConfigurationError.unsafeTLS }
             var parts: [String] = []
             if let mode = opts["mode"] { parts.append("mode=" + mode) }
@@ -463,19 +523,33 @@ extension HubTunnelConfiguration {
             if let mux = opts["mux"] { parts.append("mux=" + mux) }
             return ("v2ray-plugin", parts.isEmpty ? nil : parts.joined(separator: ";"))
         default:
-            throw HubTunnelConfigurationError.unrecognizedParameter
+            // An unknown plugin changes the wire format; refuse by
+            // name instead of connecting without the obfuscation.
+            throw HubTunnelConfigurationError.unsupportedParameter("plugin")
         }
     }
 
+    /// Reads a scalar field tolerantly: strings pass through, and
+    /// numbers/booleans YAML parsed as non-strings (an unquoted
+    /// numeric short-id or password is the classic case) are coerced
+    /// to their textual form. Empty strings and non-scalar values
+    /// read as absent instead of failing the node.
     private static func clashString(_ key: String, fields: inout [String: Node]) throws -> String? {
         guard let entry = fields.removeValue(forKey: key) else { return nil }
-        guard let value = entry.string, !value.isEmpty else { throw HubTunnelConfigurationError.unrecognizedParameter }
-        return value
+        if let value = entry.string { return value.isEmpty ? nil : value }
+        if let value = entry.int { return String(value) }
+        if let value = entry.bool { return value ? "true" : "false" }
+        return nil
     }
 
     private static func clashFlag(_ key: String, fields: inout [String: Node]) throws -> Bool? {
         guard let entry = fields.removeValue(forKey: key) else { return nil }
-        guard let value = entry.bool else { throw HubTunnelConfigurationError.unrecognizedParameter }
-        return value
+        if let value = entry.bool { return value }
+        if let value = entry.int { return value != 0 }
+        if let value = entry.string {
+            if ["true", "1", "yes"].contains(value.lowercased()) { return true }
+            if ["false", "0", "no"].contains(value.lowercased()) { return false }
+        }
+        return nil
     }
 }

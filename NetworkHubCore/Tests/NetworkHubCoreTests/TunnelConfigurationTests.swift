@@ -494,19 +494,18 @@ final class TunnelConfigurationTests: XCTestCase {
         XCTAssertNotNil((out["tls"] as? [String: Any])?["reality"])
     }
 
-    /// A genuinely unknown Clash field still fails closed, but the
-    /// error now names the field in Chinese instead of the old generic
-    /// English sentence.
-    func testClashLeftoverFieldNamesTheParameter() throws {
+    /// Unknown Clash fields no longer sink the node: conversion
+    /// ignores them and conversionWarnings reports their names so
+    /// the UI can show exactly what was left behind.
+    func testClashLeftoverFieldIsIgnoredAndReported() throws {
         let yaml = """
         - {name: SS fixture, type: ss, server: example.test, port: 8388, cipher: aes-128-gcm, password: fixture, unsupported: true}
         """
-        XCTAssertThrowsError(try configuration(yaml, mode: .proxy)) { error in
-            guard case HubTunnelConfigurationError.unsupportedParameter(let name) = error else {
-                return XCTFail("expected unsupportedParameter, got \(error)")
-            }
-            XCTAssertEqual(name, "unsupported")
-        }
+        let node = try XCTUnwrap(HubSubscriptionParser.parse(Data(yaml.utf8)).nodes.first)
+        let out = try proxy(in: configuration(yaml, mode: .proxy))
+        XCTAssertEqual(out["type"] as? String, "shadowsocks")
+        XCTAssertEqual(out["method"] as? String, "aes-128-gcm")
+        XCTAssertEqual(HubTunnelConfiguration.conversionWarnings(for: node), ["unsupported"])
     }
 
     func testClashXUDPAndSMUXConvert() throws {

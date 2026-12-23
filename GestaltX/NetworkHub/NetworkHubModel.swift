@@ -1174,6 +1174,13 @@ final class NetworkHubModel {
             }
             parts.append(text)
         }
+        let warned = parsed.nodes.prefix(cap).filter {
+            !HubTunnelConfiguration.conversionWarnings(for: $0).isEmpty
+        }.count
+        if warned > 0 {
+            parts.append(hubText("另有 \(warned) 个节点带有已忽略的不兼容字段（不影响连接，可在节点详情查看）",
+                                 "\(warned) nodes carry ignored incompatible fields (connection unaffected; see node details)"))
+        }
         if !parts.isEmpty { notice = parts.joined(separator: " ") }
     }
 

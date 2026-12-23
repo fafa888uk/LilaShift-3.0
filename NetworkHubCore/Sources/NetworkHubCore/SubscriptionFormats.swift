@@ -46,7 +46,7 @@ extension HubSubscriptionParser {
         if scheme == "vless" || scheme == "vmess" {
             guard let user = url.user, UUID(uuidString: user) != nil, url.password == nil else { throw HubError.invalidNode }
         }
-        if ["trojan", "hysteria2", "hy2", "tuic", "ss", "shadowsocks", "anytls", "wireguard", "wg"].contains(scheme) {
+        if ["trojan", "hysteria2", "hy2", "tuic", "ss", "shadowsocks", "anytls", "wireguard", "wg", "ssh", "naive"].contains(scheme) {
             guard let user = url.user, !user.isEmpty else { throw HubError.invalidNode }
         }
         if scheme == "vless" {
@@ -68,8 +68,9 @@ extension HubSubscriptionParser {
                       transport == nil || transport == "tcp" || transport == "raw" else { throw HubError.invalidReality }
             }
         }
-        let implicitPort: Int? = ["https", "trojan", "hysteria2", "hy2", "tuic", "anytls"].contains(scheme) ? 443
+        let implicitPort: Int? = ["https", "trojan", "hysteria2", "hy2", "tuic", "anytls", "naive"].contains(scheme) ? 443
             : scheme == "http" ? 80
+            : scheme == "ssh" ? 22
             : ["wireguard", "wg"].contains(scheme) ? 51820
             : scheme == "hysteria" ? 443 : nil
         let normalized = scheme == "wg" ? "wireguard" : scheme

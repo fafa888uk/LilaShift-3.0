@@ -155,7 +155,7 @@ enum NetworkHubRequests {
             let data = try await collect(bytes, response: response, limit: HubTunnelRuleFeed.byteLimit)
             let name = source.name
             let feed = try await Task.detached(priority: .userInitiated) {
-                try HubTunnelRuleFeed(name: name, data: data)
+                try HubTunnelRuleFeed(name: name, payload: data)
             }.value
             try Task.checkCancellation()
             feeds.append(feed)

@@ -7,7 +7,7 @@ public enum HubTunnelMode: String, CaseIterable, Codable, Identifiable, Sendable
 }
 
 public enum HubTunnelConfigurationError: Error, LocalizedError {
-    case unsupportedNode, unrecognizedParameter, unsafeTLS, missingNode, invalidRule(Int), invalidDomain(Int), invalidCandidates, invalidRuleFeed
+    case unsupportedNode, unsafeTLS, missingNode, invalidRule(Int), invalidDomain(Int), invalidCandidates, invalidRuleFeed
     /// A single named parameter/field the converter cannot map. Carries
     /// the offending key so the message can name it instead of failing
     /// with a generic sentence.
@@ -30,7 +30,6 @@ public enum HubTunnelConfigurationError: Error, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .unsupportedNode: "该节点的协议或格式当前隧道无法连接。"
-        case .unrecognizedParameter: "节点的连接参数无法识别或组合不受支持。可以把这个节点的 sing-box JSON outbound 单独导入（该路径会原样使用节点参数），或向服务商确认节点参数。"
         case .unsupportedParameter(let name): "节点带有无法转换的参数「\(name)」。可以把这个节点的 sing-box JSON outbound 单独导入（该路径会原样使用节点参数），或向服务商索取不带此参数的版本。"
         case .unsupportedTransport(let name): "节点使用了 \(name) 传输，当前隧道核心（sing-box）不支持，导入 sing-box JSON 也无法使用。请向服务商索取同一节点的 WebSocket、gRPC 或 TCP 版本。"
         case .unsupportedEncryption: "节点启用了 VLESS 新版加密（mlkem768x25519plus），当前隧道核心尚不支持。请向服务商索取 encryption 为 none 的普通版本节点。"
@@ -130,8 +129,8 @@ public enum HubTunnelConfiguration {
             }
             let custom = try HubTunnelCustomRule.parse(customRules)
             for rule in custom {
-                if let type = rule.referenceType,
-                   !ruleFeeds.contains(where: { $0.name == rule.value && $0.supports(type) }) {
+                for reference in rule.references
+                where !ruleFeeds.contains(where: { $0.name == reference.name && $0.supports(reference.type) }) {
                     throw HubTunnelConfigurationError.invalidRuleFeed
                 }
             }
@@ -241,13 +240,21 @@ public enum HubTunnelConfiguration {
         // that without weakening make(), regenerate the rule text
         // without reference lines for sizing and add a per-rule
         // allowance plus the feed reserve back on top.
-        let hasReferences = parsed.contains { $0.referenceType != nil }
+        let hasReferences = parsed.contains { !$0.references.isEmpty }
         let sizingRules = hasReferences
             ? customRules.split(whereSeparator: \.isNewline)
                 .filter { line in
                     let type = line.split(separator: ",").first?
                         .trimmingCharacters(in: .whitespaces).uppercased() ?? ""
-                    return !["RULE-SET", "GEOIP", "GEOSITE"].contains(type)
+                    if ["RULE-SET", "GEOIP", "GEOSITE"].contains(type) { return false }
+                    // Logical rules can embed references as
+                    // TYPE=value sub-rules; they leave the sizing text
+                    // for the same reason.
+                    if ["AND", "OR", "NOT"].contains(type) {
+                        return !line.contains("GEOIP=") && !line.contains("GEOSITE=")
+                            && !line.contains("RULE-SET=")
+                    }
+                    return true
                 }
                 .joined(separator: "\n")
             : customRules
@@ -259,7 +266,7 @@ public enum HubTunnelConfiguration {
         // Each stripped reference rule re-enters the real config as a
         // grouped {"rule_set":[name],...} object; 96 bytes covers the
         // name (<=40) plus JSON scaffolding with room to spare.
-        let referenceRuleBytes = parsed.filter { $0.referenceType != nil }.count * 96
+        let referenceRuleBytes = parsed.filter { !$0.references.isEmpty }.count * 96
         let generated = data.count + feedReserve + referenceRuleBytes
         return HubRuleCapacityReport(
             ruleCount: parsed.count,
@@ -319,6 +326,22 @@ public enum HubTunnelConfiguration {
         return result
     }
 
+    /// Feed names referenced by GEOIP/GEOSITE/RULE-SET rules in a
+    /// rule text, including references embedded in logical rules.
+    /// Used at connect time to attach bundled feeds (e.g. the
+    /// built-in China GEOIP set) the user has not configured a
+    /// source for.
+    public static func referencedFeedNames(in customRules: String) -> [String] {
+        guard let parsed = try? HubTunnelCustomRule.parse(customRules) else { return [] }
+        var names: [String] = []
+        for rule in parsed {
+            for reference in rule.references where !names.contains(reference.name) {
+                names.append(reference.name)
+            }
+        }
+        return names
+    }
+
     /// Import-time conversion check for one node: nil when the node can
     /// be converted into a tunnel configuration, otherwise the Chinese
     /// explanation (naming the offending parameter where known) that the
@@ -332,13 +355,13 @@ public enum HubTunnelConfiguration {
         } catch let error as HubTunnelConfigurationError {
             return error.errorDescription
         } catch {
-            return HubTunnelConfigurationError.unrecognizedParameter.errorDescription
+            return HubTunnelConfigurationError.unsupportedNode.errorDescription
         }
     }
 
     private static func outbound(_ node: HubNode) throws -> [String: Any] {
         let allowed = ["vless", "vmess", "trojan", "shadowsocks", "hysteria2", "tuic", "socks", "http",
-                       "anytls", "wireguard"]
+                       "anytls", "wireguard", "ssh"]
         var result: [String: Any]
         switch node.format {
         case .singBox:
@@ -352,8 +375,14 @@ public enum HubTunnelConfiguration {
             if type == "hysteria" {
                 throw HubTunnelConfigurationError.unsupportedProtocol("Hysteria v1")
             }
+            // The bundled core is built without the sing-naive
+            // module, so a NaiveProxy outbound would fail inside
+            // the core; refuse it by name at conversion time.
+            if type == "naive" {
+                throw HubTunnelConfigurationError.unsupportedProtocol("NaiveProxy")
+            }
             guard allowed.contains(type) else {
-                throw HubTunnelConfigurationError.unsupportedNode
+                throw HubTunnelConfigurationError.unsupportedProtocol(type)
             }
             if type == "wireguard" {
                 // Endpoints carry the server in the first peer, not in
@@ -404,7 +433,9 @@ public enum HubTunnelConfiguration {
             }
         }
         if let options = result["tls"] {
-            guard let tls = options as? [String: Any] else { throw HubTunnelConfigurationError.unrecognizedParameter }
+            guard let tls = options as? [String: Any] else {
+                throw HubTunnelConfigurationError.unsupportedParameter("tls")
+            }
             let untrusted = ["certificate", "certificate_path", "certificate_provider", "certificate_public_key_sha256",
                              "client_certificate", "client_certificate_path", "client_key", "client_key_path",
                              "spoof", "spoof_method", "kernel_rx", "kernel_tx"]
@@ -449,7 +480,7 @@ public enum HubTunnelConfiguration {
         switch node.scheme {
         case "vless":
             guard let user = url.user, UUID(uuidString: user) != nil else {
-                throw HubTunnelConfigurationError.unrecognizedParameter
+                throw HubTunnelConfigurationError.unsupportedParameter("uuid")
             }
             // Xray's post-quantum VLESS encryption is not implemented
             // by the bundled upstream sing-box core (only downstream
@@ -474,11 +505,11 @@ public enum HubTunnelConfiguration {
             // before this switch). This form previously had no conversion
             // at all and always failed as unsupported.
             guard let user = url.user, UUID(uuidString: user) != nil, url.password == nil else {
-                throw HubTunnelConfigurationError.unrecognizedParameter
+                throw HubTunnelConfigurationError.unsupportedParameter("uuid")
             }
             let cipher = options.removeValue(forKey: "encryption") ?? "auto"
             guard ["auto", "none", "zero", "aes-128-cfb", "aes-128-gcm", "chacha20-poly1305"].contains(cipher) else {
-                throw HubTunnelConfigurationError.unrecognizedParameter
+                throw HubTunnelConfigurationError.unsupportedParameter("encryption")
             }
             result["type"] = "vmess"
             result["uuid"] = user
@@ -494,17 +525,18 @@ public enum HubTunnelConfiguration {
                 ?? options.removeValue(forKey: "aid")
             if alterRaw != nil { options.removeValue(forKey: "aid") }
             if let alter = alterRaw {
-                guard let value = Int(alter), (0...65_535).contains(value) else {
-                    throw HubTunnelConfigurationError.unrecognizedParameter
+                // A malformed alterId falls back to the protocol
+                // default (0) instead of sinking the whole node.
+                if let value = Int(alter), (0...65_535).contains(value) {
+                    result["alter_id"] = value
                 }
-                result["alter_id"] = value
             }
             result["packet_encoding"] = try packetEncoding(&options)
             result["tls"] = try tls(&options, defaultEnabled: false)
             result["transport"] = try transport(&options)
         case "trojan":
             guard let password = url.user, !password.isEmpty, url.password == nil else {
-                throw HubTunnelConfigurationError.unrecognizedParameter
+                throw HubTunnelConfigurationError.unsupportedParameter("password")
             }
             result["type"] = "trojan"
             result["password"] = password
@@ -514,7 +546,7 @@ public enum HubTunnelConfiguration {
             result["transport"] = try transport(&options)
         case "hysteria2", "hy2":
             guard let password = url.user, !password.isEmpty, url.password == nil else {
-                throw HubTunnelConfigurationError.unrecognizedParameter
+                throw HubTunnelConfigurationError.unsupportedParameter("password")
             }
             result["type"] = "hysteria2"
             result["password"] = password
@@ -523,11 +555,38 @@ public enum HubTunnelConfiguration {
                let password = options.removeValue(forKey: "obfs-password"), !password.isEmpty {
                 result["obfs"] = ["type": obfs, "password": password]
             } else if url.queryItems?.contains(where: { $0.name.lowercased() == "obfs" }) == true {
-                throw HubTunnelConfigurationError.unrecognizedParameter
+                // An obfs type other than salamander (or a missing
+                // obfs password) cannot be honoured by the core;
+                // connecting without it would fail at the server,
+                // so refuse by name instead of silently dropping it.
+                throw HubTunnelConfigurationError.unsupportedParameter("obfs")
+            }
+            // Port hopping (v2rayN "mports", sing-box style "ports"):
+            // "443,8443,20000-30000" -> server_ports + hop interval.
+            if let ports = options.removeValue(forKey: "mports") ?? options.removeValue(forKey: "ports") {
+                let ranges = ports.split(separator: ",").map { part -> String in
+                    let trimmed = part.trimmingCharacters(in: .whitespaces)
+                    return trimmed.replacingOccurrences(of: "-", with: ":")
+                }.filter { !$0.isEmpty }
+                if !ranges.isEmpty { result["server_ports"] = ranges }
+                if let hop = options.removeValue(forKey: "hop-interval") ?? options.removeValue(forKey: "hopinterval"),
+                   let duration = singBoxDuration(hop) {
+                    result["hop_interval"] = duration
+                }
+            }
+            // Bandwidth caps arrive as plain Mbps numbers.
+            if let up = options.removeValue(forKey: "up"), let value = Int(up), value > 0 {
+                result["up_mbps"] = value
+            }
+            if let down = options.removeValue(forKey: "down"), let value = Int(down), value > 0 {
+                result["down_mbps"] = value
             }
         case "tuic":
-            guard let user = url.user, UUID(uuidString: user) != nil, let password = url.password, !password.isEmpty else {
-                throw HubTunnelConfigurationError.unrecognizedParameter
+            guard let user = url.user, UUID(uuidString: user) != nil else {
+                throw HubTunnelConfigurationError.unsupportedParameter("uuid")
+            }
+            guard let password = url.password, !password.isEmpty else {
+                throw HubTunnelConfigurationError.unsupportedParameter("password")
             }
             result["type"] = "tuic"
             result["uuid"] = user
@@ -561,7 +620,7 @@ public enum HubTunnelConfiguration {
             }
         case "anytls":
             guard let password = url.user, !password.isEmpty, url.password == nil else {
-                throw HubTunnelConfigurationError.unrecognizedParameter
+                throw HubTunnelConfigurationError.unsupportedParameter("password")
             }
             result["type"] = "anytls"
             result["password"] = password
@@ -569,22 +628,38 @@ public enum HubTunnelConfiguration {
             // Idle-session tuning arrives either hyphenated or
             // underscored, with Go-style duration values ("30s") or
             // bare second counts; normalize to sing-box durations.
+            // A malformed value drops the tuning (the core default
+            // applies) instead of sinking the whole node.
             for key in ["idle_session_check_interval", "idle_session_timeout"] {
                 let hyphenated = key.replacingOccurrences(of: "_", with: "-")
-                if let raw = options.removeValue(forKey: key) ?? options.removeValue(forKey: hyphenated) {
-                    guard let duration = singBoxDuration(raw) else {
-                        throw HubTunnelConfigurationError.unsupportedParameter(key)
-                    }
+                if let raw = options.removeValue(forKey: key) ?? options.removeValue(forKey: hyphenated),
+                   let duration = singBoxDuration(raw) {
                     result[key] = duration
                 }
             }
             if let raw = options.removeValue(forKey: "min_idle_session")
-                ?? options.removeValue(forKey: "min-idle-session") {
-                guard let value = Int(raw), value >= 0 else {
-                    throw HubTunnelConfigurationError.unsupportedParameter("min_idle_session")
-                }
+                ?? options.removeValue(forKey: "min-idle-session"),
+               let value = Int(raw), value >= 0 {
                 result["min_idle_session"] = value
             }
+        case "ssh":
+            guard let user = url.user, !user.isEmpty else {
+                throw HubTunnelConfigurationError.unsupportedParameter("user")
+            }
+            result["type"] = "ssh"
+            result["user"] = user
+            result["password"] = url.password
+            if let privateKey = options.removeValue(forKey: "privatekey"), !privateKey.isEmpty {
+                result["private_key"] = privateKey
+            }
+            if let passphrase = options.removeValue(forKey: "passphrase"), !passphrase.isEmpty {
+                result["private_key_passphrase"] = passphrase
+            }
+        case "naive", "naive+https", "naive+quic":
+            // The bundled core is built without the sing-naive
+            // module (it is not in the tunnel core's module graph),
+            // so the node can be imported and labelled but not run.
+            throw HubTunnelConfigurationError.unsupportedProtocol("NaiveProxy")
         case "wireguard", "wg":
             result = try wireguardEndpoint(node, url: url, options: &options)
         case "ssr":
@@ -594,10 +669,10 @@ public enum HubTunnelConfiguration {
         default:
             throw HubTunnelConfigurationError.unsupportedNode
         }
-        if let leftover = options.keys.sorted().first {
-            throw HubTunnelConfigurationError.unsupportedParameter(leftover)
-        }
-        guard ["", "/"].contains(url.path) else { throw HubTunnelConfigurationError.unrecognizedParameter }
+        // Tolerance-first: query parameters the converter does not
+        // consume are client-local hints or fields with no sing-box
+        // equivalent. They no longer sink the node; the ignored names
+        // are surfaced separately by conversionWarnings(for:).
         return result
     }
 
@@ -678,7 +753,9 @@ public enum HubTunnelConfiguration {
         options.removeValue(forKey: "spx")
         let security = options.removeValue(forKey: "security")?.lowercased() ?? (defaultEnabled ? "tls" : "none")
         if security == "none", !defaultEnabled { return nil }
-        guard ["tls", "reality"].contains(security) else { throw HubTunnelConfigurationError.unsafeTLS }
+        guard ["tls", "reality"].contains(security) else {
+            throw HubTunnelConfigurationError.unsupportedParameter("security")
+        }
         var value: [String: Any] = ["enabled": true]
         value["server_name"] = options.removeValue(forKey: "sni")
         if let fingerprint = options.removeValue(forKey: "fp") {
@@ -691,7 +768,7 @@ public enum HubTunnelConfiguration {
                 .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")
                 .trimmingCharacters(in: CharacterSet(charactersIn: "="))
             value["reality"] = ["enabled": true, "public_key": key, "short_id": options.removeValue(forKey: "sid") ?? ""]
-        } else if security == "reality" { throw HubTunnelConfigurationError.unsafeTLS }
+        } else if security == "reality" { throw HubTunnelConfigurationError.unsupportedParameter("pbk") }
         return value
     }
 
@@ -699,20 +776,24 @@ public enum HubTunnelConfiguration {
         let kind = options.removeValue(forKey: "type")?.lowercased() ?? "tcp"
         switch kind {
         case "tcp", "raw":
+            // An Xray TCP "http" camouflage header has no sing-box
+            // equivalent; refuse it by name rather than connecting
+            // with a handshake the server does not expect.
             guard ["none", ""].contains(options.removeValue(forKey: "headertype") ?? "") else {
-                throw HubTunnelConfigurationError.unrecognizedParameter
+                throw HubTunnelConfigurationError.unsupportedParameter("headerType")
             }
             return nil
         case "ws":
             var value: [String: Any] = ["type": "ws", "path": options.removeValue(forKey: "path") ?? "/"]
             if let host = options.removeValue(forKey: "host") { value["headers"] = ["Host": host] }
             if let early = options.removeValue(forKey: "maxearlydata") {
-                guard let count = Int(early), (0...65_535).contains(count) else {
-                    throw HubTunnelConfigurationError.unrecognizedParameter
+                if let count = Int(early), (0...65_535).contains(count) {
+                    value["max_early_data"] = count
+                    value["early_data_header_name"] = options.removeValue(forKey: "earlydataheadername")
+                        ?? "Sec-WebSocket-Protocol"
+                } else {
+                    options.removeValue(forKey: "earlydataheadername")
                 }
-                value["max_early_data"] = count
-                value["early_data_header_name"] = options.removeValue(forKey: "earlydataheadername")
-                    ?? "Sec-WebSocket-Protocol"
             } else {
                 options.removeValue(forKey: "earlydataheadername")
             }
@@ -740,9 +821,9 @@ public enum HubTunnelConfiguration {
 
     static func packetEncoding(_ options: inout [String: String]) throws -> String? {
         guard let value = options.removeValue(forKey: "packetencoding")?.lowercased() else { return nil }
-        guard ["xudp", "packetaddr"].contains(value) else {
-            throw HubTunnelConfigurationError.unrecognizedParameter
-        }
+        // An unrecognized encoding hint falls back to the core
+        // default instead of sinking the node.
+        guard ["xudp", "packetaddr"].contains(value) else { return nil }
         return value
     }
 
@@ -753,7 +834,9 @@ public enum HubTunnelConfiguration {
     static func shadowsocksPlugin(_ raw: String) throws -> (String, String?) {
         let parts = raw.split(separator: ";", omittingEmptySubsequences: false).map(String.init)
         guard let name = parts.first?.lowercased(), ["obfs-local", "v2ray-plugin"].contains(name) else {
-            throw HubTunnelConfigurationError.unrecognizedParameter
+            // An unknown plugin changes the wire format; connecting
+            // without it would fail at the server, so refuse by name.
+            throw HubTunnelConfigurationError.unsupportedParameter("plugin")
         }
         let opts = parts.dropFirst().joined(separator: ";")
         return (name, opts.isEmpty ? nil : opts)
@@ -772,7 +855,7 @@ public enum HubTunnelConfiguration {
         }
         guard let credentials, let colon = credentials.firstIndex(of: ":"), colon != credentials.startIndex,
               colon < credentials.index(before: credentials.endIndex) else {
-            throw HubTunnelConfigurationError.unrecognizedParameter
+            throw HubTunnelConfigurationError.unsupportedNode
         }
         return (String(credentials[..<colon]), String(credentials[credentials.index(after: colon)...]))
     }
