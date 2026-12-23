@@ -258,15 +258,18 @@ private final class LilaEntranceLedger: @unchecked Sendable {
 /// render at rest through `enabled: false`; real users are
 /// unaffected, the fade still plays for them.
 ///
-/// Detection uses the suite's own `-LilaShift.UITesting`
-/// launch argument (via LilaUITesting, the same flag that
-/// suppresses popups in tests): CI build 6b2c23f proved the
-/// XCTestConfigurationFilePath environment variable alone is
-/// NOT visible to the app process in this UI-test setup — the
-/// fade gate stayed on and the failures were unchanged.
+/// Detection accepts any of three signals, because CI proved
+/// each one unreliable on its own: build 6b2c23f's gate stayed
+/// shut with only the XCTestConfigurationFilePath environment
+/// check, and build 6b2c2c51's diagnostic line showed the gate
+/// open (animate=0) while LilaUITesting read 0 in the same
+/// process. The suite's own `-LilaShift.UITesting` launch
+/// argument, read straight from the process arguments, is the
+/// deterministic one; the other two stay as fallbacks.
 private enum LilaTestEnvironment {
     static var isRunningTests: Bool {
         LilaUITesting.isActive
+            || ProcessInfo.processInfo.arguments.contains("-LilaShift.UITesting")
             || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     }
 }

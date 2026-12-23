@@ -287,6 +287,13 @@ struct AuroraProductTabs: View {
                     }
                 }
         } else if let feature = LilaFeatureRegistry.feature(id: route.featureID) {
+            // TEMP-DIAG (60000010 UI gate): log the resolved
+            // destination for every catalog push so the CI log
+            // shows where a tap actually landed. Remove once
+            // the gate is green.
+            NSLog("LILA-DIAG route %@ status %@ dest %@",
+                  route.featureID, String(describing: feature.status),
+                  feature.auroraDestination?.identifier ?? "nil")
             AuroraFeatureRouteView(feature: feature)
         } else {
             ContentUnavailableView(L("Not Available"), systemImage: "rectangle.slash")
