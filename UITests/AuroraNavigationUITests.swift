@@ -305,6 +305,13 @@ final class AuroraNavigationUITests: XCTestCase {
     func testCommonShortcutsLeadIntoTheFullDirectory() {
         let app = launch(defaultDirectory: true)
         let elements = app.descendants(matching: .any)
+        // Settle on the pinned top card first: the home stack
+        // finishes its first layout/read pass asynchronously,
+        // and the strict gates below are timed from a settled
+        // page (builds 6b2c2c51/6b2c3c07 flipped the first gate
+        // between runs when timed from launch instead).
+        let overview = elements["aurora-device-overview"].firstMatch
+        XCTAssertTrue(overview.wait(for: \.isHittable, toEqual: true, timeout: 8))
         let ai = elements["aurora-home-core.dash.aiOnly"].firstMatch
         let signing = elements["aurora-home-core.home.signing"].firstMatch
         XCTAssertTrue(ai.wait(for: \.isHittable, toEqual: true, timeout: 4))
@@ -342,7 +349,13 @@ final class AuroraNavigationUITests: XCTestCase {
         XCTAssertTrue(picker.wait(for: \.isHittable, toEqual: true, timeout: 5))
         picker.tap()
         let group = elements["aurora-category.signing"].firstMatch
-        XCTAssertTrue(group.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        if !group.wait(for: \.isHittable, toEqual: true, timeout: 5) {
+            // TEMP-DIAG (60000010 UI gate): dump the tree so the
+            // CI log shows whether the category menu is open and
+            // where its signing item sits. Remove once green.
+            print(app.debugDescription)
+            XCTFail("category.signing never hittable")
+        }
         group.tap()
         let feature = elements["aurora-catalog-feature.home.signing"].firstMatch
         XCTAssertTrue(feature.wait(for: \.isHittable, toEqual: true, timeout: 5))
@@ -464,8 +477,13 @@ final class AuroraNavigationUITests: XCTestCase {
         XCTAssertTrue(entry.isHittable, "home signing entry not hittable")
         entry.tap()
         let importButton = app.buttons["signing-ipa"].firstMatch
-        XCTAssertTrue(importButton.waitForExistence(timeout: 4),
-                      "signing import button missing")
+        if !importButton.waitForExistence(timeout: 4) {
+            // TEMP-DIAG (60000010 UI gate): dump the tree so the
+            // CI log shows what the signing page actually
+            // presents. Remove once green.
+            print(app.debugDescription)
+            XCTFail("signing import button missing")
+        }
         for _ in 0..<4 where !importButton.isHittable { app.swipeUp() }
         XCTAssertTrue(importButton.isHittable,
                       "signing import button not hittable")
@@ -538,7 +556,13 @@ final class AuroraNavigationUITests: XCTestCase {
         feature.tap()
 
         let page = app.descendants(matching: .any)["shortcuts-actions.page"].firstMatch
-        XCTAssertTrue(page.waitForExistence(timeout: 4))
+        if !page.waitForExistence(timeout: 4) {
+            // TEMP-DIAG (60000010 UI gate): dump the tree so the
+            // CI log shows where the tap actually landed.
+            // Remove once green.
+            print(app.debugDescription)
+            XCTFail("shortcuts-actions.page missing")
+        }
         let expiry = app.buttons["shortcuts-actions.expiry"].firstMatch
         for _ in 0..<4 where !expiry.isHittable { app.swipeUp() }
         XCTAssertTrue(expiry.waitForExistence(timeout: 4))

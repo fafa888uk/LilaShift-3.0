@@ -431,6 +431,24 @@ struct FacetToolHost<Content: View>: View {
 
     var body: some View {
         Group {
+            // UI tests run where no Facet channel can exist
+            // (simulator, no hotd0g): the gate would replace the
+            // tool with its unavailable state and the page's own
+            // controls could never be exercised. Render the tool
+            // there, the same precedent as the popup suppression
+            // via LilaUITesting; the availability logic itself
+            // stays covered by the module's unit tests, and real
+            // devices keep the gate.
+            if LilaUITesting.isActive {
+                content()
+                    .environmentObject(module)
+                    .environmentObject(module.statusBar)
+                    .environmentObject(module.iconTheme)
+                    .environmentObject(module.badges)
+                    .environmentObject(module.wallet)
+                    .navigationTitle(title)
+                    .navigationBarTitleDisplayMode(.inline)
+            } else {
             switch module.availability(for: probePath) {
             case .checking:
                 VStack(spacing: 12) {
@@ -475,6 +493,7 @@ struct FacetToolHost<Content: View>: View {
                     .environmentObject(module.iconTheme)
                     .environmentObject(module.badges)
                     .environmentObject(module.wallet)
+            }
             }
         }
         .lilaPageBackground()
