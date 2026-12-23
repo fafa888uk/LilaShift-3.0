@@ -474,7 +474,7 @@ final class NetworkHubModel {
             library.subscriptions.append(subscription)
             Self.recordImport(in: &library, parsed: parsed, kind: .imported)
         }
-        announce(parsed)
+        announce(parsed, origin: subscription.isPresetFreeSubscription ? .presetFreeSubscription : .userProvided)
     }
 
     /// A second pull joins a refresh through its final commit. Do not cancel a
@@ -722,7 +722,9 @@ final class NetworkHubModel {
                 self.refreshFailures[id] = nil
                 self.refreshSummary = nil
             }
-            if let parsed = fetched?.parsed { self.announce(parsed) }
+            if let parsed = fetched?.parsed {
+                self.announce(parsed, origin: HubPresetSubscription.isPresetSource(url) ? .presetFreeSubscription : .userProvided)
+            }
         }
     }
 
@@ -1174,7 +1176,7 @@ final class NetworkHubModel {
         return operationID
     }
 
-    private func announce(_ parsed: HubParsedSubscription) {
+    private func announce(_ parsed: HubParsedSubscription, origin: HubNodeOrigin = .userProvided) {
         var parts: [String] = []
         if parsed.rejected + parsed.invalidReality > 0 {
             parts.append(hubText("跳过不支持或无效的记录", "Unsupported or invalid entries skipped")
@@ -1187,7 +1189,7 @@ final class NetworkHubModel {
         // is a pure in-memory conversion per node, so cap the work for
         // very large subscriptions and say so when capped.
         let cap = 1_000
-        let issues = parsed.nodes.prefix(cap).compactMap { HubTunnelConfiguration.conversionIssue(for: $0) }
+        let issues = parsed.nodes.prefix(cap).compactMap { HubTunnelConfiguration.conversionIssue(for: $0, origin: origin) }
         if !issues.isEmpty {
             var text = hubText("其中 \(issues.count) 个节点参数不受支持、暂时无法连接：\(issues[0])",
                                "\(issues.count) of the imported nodes cannot be connected yet: \(issues[0])")
@@ -1202,6 +1204,16 @@ final class NetworkHubModel {
         if warned > 0 {
             parts.append(hubText("另有 \(warned) 个节点带有已忽略的不兼容字段（不影响连接，可在节点详情查看）",
                                  "\(warned) nodes carry ignored incompatible fields (connection unaffected; see node details)"))
+        }
+        // The scoped preset allowance is never silent either: nodes
+        // let through with an unverified certificate are counted and
+        // named here, and carry the full notice in node details.
+        let noticed = parsed.nodes.prefix(cap).filter {
+            !HubTunnelConfiguration.conversionNotices(for: $0, origin: origin).isEmpty
+        }.count
+        if noticed > 0 {
+            parts.append(hubText("另有 \(noticed) 个节点使用自签证书，已按内置免费订阅策略放行，连接时不校验证书（可在节点详情查看）",
+                                 "\(noticed) nodes use self-signed certificates and were allowed under the built-in free subscription policy without certificate verification (see node details)"))
         }
         if !parts.isEmpty { notice = parts.joined(separator: " ") }
     }

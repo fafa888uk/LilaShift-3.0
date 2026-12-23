@@ -83,7 +83,7 @@ class NodeRuleCompatTests(unittest.TestCase):
         self.assertNotIn("node: selectedNode", body)
         # The node's own issue is reported separately, after applying.
         apply_body = view[end:view.index("private func importSummary", end)]
-        self.assertIn("conversionIssue(for: node)", apply_body)
+        self.assertIn("conversionIssue(for: node, origin: model.library.origin(of: node))", apply_body)
 
     def test_rule_importer_covers_formats_and_types(self):
         importer = read("NetworkHubCore/Sources/NetworkHubCore/RuleConfigImport.swift")

@@ -242,7 +242,7 @@ private struct NetworkHubNodeView: View {
                     LabeledContent(hubText("端口", "Port"), value: String(node.port))
                     LabeledContent(hubText("协议", "Protocol", localizationKey: "Network Protocol Label"), value: node.scheme.uppercased())
                     if let group = node.group { LabeledContent(hubText("分组", "Group"), value: group) }
-                    if let issue = HubTunnelConfiguration.conversionIssue(for: node) {
+                    if let issue = HubTunnelConfiguration.conversionIssue(for: node, origin: model.library.origin(of: node)) {
                         // Protocols the bundled core cannot run
                         // (SSR, Hysteria v1, …) imported and probed
                         // like healthy nodes until connect time.
@@ -259,6 +259,14 @@ private struct NetworkHubNodeView: View {
                         Label(hubText("已忽略不兼容字段：\(warnings.joined(separator: "、"))（不影响连接）",
                                       "Ignored incompatible fields: \(warnings.joined(separator: ", ")) (connection unaffected)"),
                               systemImage: "info.circle")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    let notices = HubTunnelConfiguration.conversionNotices(for: node, origin: model.library.origin(of: node))
+                    if !notices.isEmpty {
+                        // The one scoped conversion allowance (preset
+                        // Hysteria2 insecure): the node connects, and
+                        // the notice says exactly what was allowed.
+                        Label(notices.joined(separator: " "), systemImage: "info.circle")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     Button(hubText("测试 TCP 连接", "Test TCP connection"), systemImage: "timer") { model.probe([node]) }

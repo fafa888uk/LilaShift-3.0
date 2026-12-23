@@ -56,8 +56,10 @@ class ImportConversionWiringTests(unittest.TestCase):
     def test_import_time_check_is_wired_into_announce(self):
         model = read("GestaltX/NetworkHub/NetworkHubModel.swift")
         self.assertIn("HubTunnelConfiguration.conversionIssue(for:", model)
+        self.assertIn("conversionIssue(for: $0, origin: origin)", model)
         core = read("NetworkHubCore/Sources/NetworkHubCore/TunnelConfiguration.swift")
-        self.assertIn("public static func conversionIssue(for node: HubNode) -> String?", core)
+        self.assertIn("public static func conversionIssue(for node: HubNode, origin: HubNodeOrigin = .userProvided) -> String?",
+                      core)
 
 
 if __name__ == "__main__":

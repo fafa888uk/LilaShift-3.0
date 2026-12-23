@@ -27,6 +27,13 @@ public enum HubPresetSubscription {
         subscription.source == source
     }
 
+    /// The same identity check by address alone, for call sites that
+    /// hold the URL rather than the subscription (an edit-and-refetch
+    /// in flight, an import about to be filed).
+    public static func isPresetSource(_ url: URL?) -> Bool {
+        url == source
+    }
+
     // MARK: - Display naming
 
     /// Whole-name shapes that carry account information instead of a
@@ -168,6 +175,20 @@ public enum HubPresetSubscription {
     }
 }
 
+/// Where a node came from, for the one conversion policy that is
+/// deliberately scoped to a single source: Hysteria2 nodes from the
+/// built-in free subscription may keep their `insecure` flag — their
+/// servers use self-signed certificates and the allowance is what
+/// makes the built-in subscription connect at all — while the same
+/// flag on any user-supplied node stays refused. Callers determine
+/// the origin from the subscription that owns the node (see
+/// `HubLibrary.origin(of:)`), never from the node's name, address
+/// or parameters.
+public enum HubNodeOrigin: Sendable {
+    case presetFreeSubscription
+    case userProvided
+}
+
 public extension HubSubscription {
     /// True for the built-in free subscription (identified by its
     /// source, so an entry the user added manually with the same
@@ -208,5 +229,19 @@ public extension HubLibrary {
         }
         subscriptions.append(HubPresetSubscription.makeSubscription())
         return true
+    }
+
+    /// Ids of the nodes owned by the built-in free subscription.
+    /// Node ids are unique across the whole library (enforced by
+    /// `validated()`), so membership in this set is an exact source
+    /// determination, suitable for threading into tunnel conversion.
+    public var presetFreeSubscriptionNodeIDs: Set<UUID> {
+        Set(subscriptions.filter(\.isPresetFreeSubscription).flatMap { $0.nodes.map(\.id) })
+    }
+
+    /// The origin of a stored node, by the subscription that owns it.
+    /// A node no subscription owns counts as user-provided.
+    public func origin(of node: HubNode) -> HubNodeOrigin {
+        presetFreeSubscriptionNodeIDs.contains(node.id) ? .presetFreeSubscription : .userProvided
     }
 }

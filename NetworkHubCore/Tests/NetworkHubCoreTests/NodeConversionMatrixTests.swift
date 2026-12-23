@@ -205,4 +205,100 @@ final class NodeConversionMatrixTests: XCTestCase {
         let issue = try XCTUnwrap(HubTunnelConfiguration.conversionIssue(for: try node(json)))
         XCTAssertTrue(issue.contains("NaiveProxy"))
     }
+
+    // MARK: - Preset Hysteria2 insecure allowance (scoped by origin)
+
+    private func proxy(_ raw: String, origin: HubNodeOrigin) throws -> [String: Any] {
+        let parsed = try node(raw)
+        let data = try HubTunnelConfiguration.make(
+            mode: .proxy, node: parsed,
+            presetFreeSubscriptionNodeIDs: origin == .presetFreeSubscription ? [parsed.id] : [])
+        let config = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let outbounds = try XCTUnwrap(config["outbounds"] as? [[String: Any]])
+        return try XCTUnwrap(outbounds.first(where: { $0["tag"] as? String == "proxy" }))
+    }
+
+    /// The built-in free subscription's Hysteria2 nodes all carry
+    /// insecure=1 (self-signed server certificates). From the preset
+    /// source — and only from there — the flag converts to sing-box's
+    /// tls.insecure and the node carries the named notice.
+    func testPresetHy2InsecureConvertsWithNotice() throws {
+        let uri = "hysteria2://fixture@example.test:443?insecure=1&sni=tls.example.test"
+        let parsed = try node(uri)
+        let out = try proxy(uri, origin: .presetFreeSubscription)
+        XCTAssertEqual(out["type"] as? String, "hysteria2")
+        let tls = try XCTUnwrap(out["tls"] as? [String: Any])
+        XCTAssertEqual(tls["insecure"] as? Bool, true)
+        XCTAssertNil(HubTunnelConfiguration.conversionIssue(for: parsed, origin: .presetFreeSubscription))
+        XCTAssertEqual(HubTunnelConfiguration.conversionNotices(for: parsed, origin: .presetFreeSubscription),
+                       [HubTunnelConfiguration.presetInsecureTLSNotice])
+    }
+
+    /// The identical node from any user source keeps the unsafeTLS
+    /// refusal, with the default (no origin) behaving the same.
+    func testUserHy2InsecureStillRefused() throws {
+        let uri = "hysteria2://fixture@example.test:443?insecure=1&sni=tls.example.test"
+        let parsed = try node(uri)
+        XCTAssertThrowsError(try proxy(uri, origin: .userProvided))
+        let issue = try XCTUnwrap(HubTunnelConfiguration.conversionIssue(for: parsed, origin: .userProvided))
+        XCTAssertTrue(issue.contains("证书校验"))
+        XCTAssertEqual(HubTunnelConfiguration.conversionIssue(for: parsed), issue)
+        XCTAssertEqual(HubTunnelConfiguration.conversionNotices(for: parsed, origin: .userProvided), [])
+        XCTAssertEqual(HubTunnelConfiguration.conversionNotices(for: parsed), [])
+    }
+
+    /// The allowance is Hysteria2-only even for the preset source:
+    /// a Trojan link with insecure=1 is refused from either origin.
+    func testPresetInsecureAllowanceIsHysteria2Only() throws {
+        let uri = "trojan://fixture@example.test:443?insecure=1&sni=tls.example.test"
+        let parsed = try node(uri)
+        XCTAssertThrowsError(try proxy(uri, origin: .presetFreeSubscription))
+        XCTAssertNotNil(HubTunnelConfiguration.conversionIssue(for: parsed, origin: .presetFreeSubscription))
+        XCTAssertEqual(HubTunnelConfiguration.conversionNotices(for: parsed, origin: .presetFreeSubscription), [])
+    }
+
+    /// Clash spelling of the same allowance: skip-cert-verify on a
+    /// preset Hysteria2 node converts; on a user node it refuses.
+    func testPresetHy2ClashSkipCertVerifyScopedByOrigin() throws {
+        let yaml = """
+        - {name: HY2 fixture, type: hysteria2, server: example.test, port: 443, password: fixture, sni: tls.example.test, skip-cert-verify: true}
+        """
+        let parsed = try node(yaml)
+        let out = try proxy(yaml, origin: .presetFreeSubscription)
+        XCTAssertEqual(out["type"] as? String, "hysteria2")
+        let tls = try XCTUnwrap(out["tls"] as? [String: Any])
+        XCTAssertEqual(tls["insecure"] as? Bool, true)
+        XCTAssertEqual(HubTunnelConfiguration.conversionNotices(for: parsed, origin: .presetFreeSubscription),
+                       [HubTunnelConfiguration.presetInsecureTLSNotice])
+        XCTAssertThrowsError(try proxy(yaml, origin: .userProvided))
+    }
+
+    /// Certificate overrides stay refused even for preset Hysteria2:
+    /// the allowance covers only the insecure boolean.
+    func testPresetHy2CertificateOverrideStillRefused() throws {
+        let json = #"{"type":"hysteria2","server":"example.test","server_port":443,"password":"fixture","tls":{"enabled":true,"insecure":true,"certificate_path":"/tmp/fixture.pem"}}"#
+        let parsed = try node(json)
+        XCTAssertNotNil(HubTunnelConfiguration.conversionIssue(for: parsed, origin: .presetFreeSubscription))
+        // The plain insecure sing-box shape from the preset converts.
+        let plain = #"{"type":"hysteria2","server":"example.test","server_port":443,"password":"fixture","tls":{"enabled":true,"insecure":true,"server_name":"tls.example.test"}}"#
+        let out = try proxy(plain, origin: .presetFreeSubscription)
+        let tls = try XCTUnwrap(out["tls"] as? [String: Any])
+        XCTAssertEqual(tls["insecure"] as? Bool, true)
+        XCTAssertThrowsError(try proxy(plain, origin: .userProvided))
+    }
+
+    /// Origin is determined by subscription ownership, never by the
+    /// node's contents: a library holding the preset subscription
+    /// reports its nodes as preset-origin and all others as user.
+    func testLibraryOriginComesFromOwningSubscription() throws {
+        var library = HubLibrary()
+        XCTAssertTrue(library.ensurePresetFreeSubscription())
+        let presetNode = try node("hysteria2://fixture@example.test:443?insecure=1")
+        library.subscriptions[0].nodes = [presetNode]
+        let userNode = try node("hysteria2://fixture@other.example.test:443?insecure=1")
+        library.subscriptions.append(HubSubscription(name: "user", source: nil, nodes: [userNode]))
+        XCTAssertEqual(library.origin(of: presetNode), .presetFreeSubscription)
+        XCTAssertEqual(library.origin(of: userNode), .userProvided)
+        XCTAssertEqual(library.presetFreeSubscriptionNodeIDs, [presetNode.id])
+    }
 }

@@ -52,7 +52,7 @@ extension HubTunnelConfiguration {
         return ""
     }
 
-    static func clashOutbound(_ node: HubNode) throws -> [String: Any] {
+    static func clashOutbound(_ node: HubNode, origin: HubNodeOrigin) throws -> [String: Any] {
         let parsed = try HubSubscriptionParser.parse(Data(node.configuration.utf8))
         guard let verified = parsed.nodes.first, parsed.nodes.count == 1, verified.host == node.host,
               verified.port == node.port,
@@ -312,7 +312,7 @@ extension HubTunnelConfiguration {
             result["multiplex"] = multiplex
         }
         if type != "ss", type != "wireguard", type != "ssh" {
-            result["tls"] = try clashTLS(type: type, fields: &fields)
+            result["tls"] = try clashTLS(type: type, fields: &fields, origin: origin)
             if ["vless", "vmess", "trojan"].contains(type) {
                 result["transport"] = try clashTransport(fields: &fields)
             }
@@ -367,8 +367,15 @@ extension HubTunnelConfiguration {
         return result
     }
 
-    private static func clashTLS(type: String, fields: inout [String: Node]) throws -> [String: Any]? {
-        if try clashFlag("skip-cert-verify", fields: &fields) == true { throw HubTunnelConfigurationError.unsafeTLS }
+    private static func clashTLS(type: String, fields: inout [String: Node], origin: HubNodeOrigin) throws -> [String: Any]? {
+        // Scoped allowance (see HubNodeOrigin): a Hysteria2 node owned
+        // by the built-in free subscription may keep skip-cert-verify
+        // as tls.insecure; every other type and source keeps the
+        // refusal. The flag is consumed either way.
+        let skipVerify = try clashFlag("skip-cert-verify", fields: &fields) == true
+        if skipVerify, !(origin == .presetFreeSubscription && type == "hysteria2") {
+            throw HubTunnelConfigurationError.unsafeTLS
+        }
         var options: [String: String] = [:]
         // A reality-opts block implies TLS even when the tls flag
         // itself is absent or false in the source config.
@@ -409,7 +416,14 @@ extension HubTunnelConfiguration {
             options["pbk"] = try clashString("public-key", fields: &realityFields)
             options["sid"] = try clashString("short-id", fields: &realityFields)
         }
-        return try tls(&options, defaultEnabled: false)
+        var converted = try tls(&options, defaultEnabled: false)
+        if skipVerify {
+            // Only reachable for the preset Hysteria2 allowance above.
+            var value = converted ?? ["enabled": true]
+            value["insecure"] = true
+            converted = value
+        }
+        return converted
     }
 
     private static func clashTransport(fields: inout [String: Node]) throws -> [String: Any]? {

@@ -26,6 +26,56 @@ extension HubTunnelConfiguration {
         }
     }
 
+    /// The notice recorded on a node whose conversion used the scoped
+    /// preset allowance: it states plainly that the server certificate
+    /// is not verified, so the allowance is never silent.
+    public static let presetInsecureTLSNotice =
+        "该节点使用自签证书，连接时不校验证书；已按内置免费订阅策略放行。"
+
+    /// Non-blocking notices about a node's conversion, as full
+    /// sentences (unlike `conversionWarnings`, which names dropped
+    /// fields). Today the only notice is the preset Hysteria2
+    /// insecure allowance; it is reported for exactly the nodes the
+    /// converter lets through under that allowance — preset origin,
+    /// Hysteria2, and an insecure flag in the stored configuration —
+    /// and for no others.
+    public static func conversionNotices(for node: HubNode, origin: HubNodeOrigin = .userProvided) -> [String] {
+        guard origin == .presetFreeSubscription, presetInsecureRequested(node) else { return [] }
+        return [presetInsecureTLSNotice]
+    }
+
+    /// Whether the node's stored configuration asks to skip TLS
+    /// certificate verification, in whichever spelling its format
+    /// uses. Mirrors the converter's own truthiness rules.
+    private static func presetInsecureRequested(_ node: HubNode) -> Bool {
+        switch node.format {
+        case .uri:
+            guard ["hysteria2", "hy2"].contains(node.scheme),
+                  let components = URLComponents(string: node.configuration) else { return false }
+            return (components.queryItems ?? []).contains { item in
+                guard ["allowinsecure", "allow_insecure", "insecure"].contains(item.name.lowercased()) else {
+                    return false
+                }
+                let value = item.value ?? ""
+                return value != "0" && value.lowercased() != "false"
+            }
+        case .clash:
+            guard node.scheme == "hysteria2",
+                  let map = try? Yams.compose(yaml: node.configuration)?.sequence?.first?.mapping else {
+                return false
+            }
+            for (key, value) in map where key.string == "skip-cert-verify" {
+                return value.bool == true
+            }
+            return false
+        case .singBox:
+            guard let raw = try? JSONSerialization.jsonObject(with: Data(node.configuration.utf8)) as? [String: Any],
+                  raw["type"] as? String == "hysteria2",
+                  let tls = raw["tls"] as? [String: Any] else { return false }
+            return tls["insecure"] as? Bool == true
+        }
+    }
+
     // MARK: - URI links
 
     private static let uriGlobalOptions: Set<String> = ["allowinsecure", "allow_insecure", "insecure"]

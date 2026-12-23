@@ -61,7 +61,7 @@ public enum HubTunnelConfiguration {
         mode: HubTunnelMode, node: HubNode?, dns: HubTunnelDNS = .https, customRules: String = "",
         filter: HubDNSFilter = HubDNSFilter(), automaticNodes: [HubNode] = [],
         directResolver: HubTunnelDNSProvider = .ali, proxyResolver: HubTunnelDNSProvider = .cloudflare,
-        ruleFeeds: [HubTunnelRuleFeed] = []
+        ruleFeeds: [HubTunnelRuleFeed] = [], presetFreeSubscriptionNodeIDs: Set<UUID> = []
     ) throws -> Data {
         var outbounds: [[String: Any]] = [["type": "direct", "tag": "direct",
             "domain_resolver": Self.bootstrapResolver]]
@@ -76,10 +76,13 @@ public enum HubTunnelConfiguration {
                 outbounds.append(configured)
             }
         }
+        func origin(of candidate: HubNode) -> HubNodeOrigin {
+            presetFreeSubscriptionNodeIDs.contains(candidate.id) ? .presetFreeSubscription : .userProvided
+        }
         if mode != .direct {
             if automaticNodes.isEmpty {
                 guard let node else { throw HubTunnelConfigurationError.missingNode }
-                appendConverted(try outbound(node))
+                appendConverted(try outbound(node, origin: origin(of: node)))
             } else {
                 let candidates = Set(automaticNodes.map(\.id))
                 guard (2...8).contains(automaticNodes.count), candidates.count == automaticNodes.count else {
@@ -87,7 +90,7 @@ public enum HubTunnelConfiguration {
                 }
                 let tags = automaticNodes.map { "node-" + $0.id.uuidString.lowercased() }
                 for (candidate, tag) in zip(automaticNodes, tags) {
-                    var configured = try outbound(candidate)
+                    var configured = try outbound(candidate, origin: origin(of: candidate))
                     configured["tag"] = tag
                     appendConverted(configured)
                 }
@@ -225,7 +228,8 @@ public enum HubTunnelConfiguration {
         directResolver: HubTunnelDNSProvider = .ali,
         proxyResolver: HubTunnelDNSProvider = .cloudflare,
         referenceFeedCount: Int = 0,
-        sharedContainerAvailable: Bool
+        sharedContainerAvailable: Bool,
+        presetFreeSubscriptionNodeIDs: Set<UUID> = []
     ) throws -> HubRuleCapacityReport {
         let parsed = try HubTunnelCustomRule.parse(customRules)
         // Feeds are validated for presence at connect time; here each
@@ -261,7 +265,8 @@ public enum HubTunnelConfiguration {
         let data = try make(
             mode: .rules, node: effectiveNode, dns: dns, customRules: sizingRules,
             filter: filter, automaticNodes: automaticNodes,
-            directResolver: directResolver, proxyResolver: proxyResolver
+            directResolver: directResolver, proxyResolver: proxyResolver,
+            presetFreeSubscriptionNodeIDs: presetFreeSubscriptionNodeIDs
         )
         // Each stripped reference rule re-enters the real config as a
         // grouped {"rule_set":[name],...} object; 96 bytes covers the
@@ -347,10 +352,12 @@ public enum HubTunnelConfiguration {
     /// explanation (naming the offending parameter where known) that the
     /// connect path would surface later. Import flows run this over the
     /// parsed nodes so an unusable node is flagged on arrival instead of
-    /// when the user first taps Connect.
-    public static func conversionIssue(for node: HubNode) -> String? {
+    /// when the user first taps Connect. `origin` carries the one scoped
+    /// policy exception (see `HubNodeOrigin`); it defaults to the strict
+    /// user-provided treatment.
+    public static func conversionIssue(for node: HubNode, origin: HubNodeOrigin = .userProvided) -> String? {
         do {
-            _ = try outbound(node)
+            _ = try outbound(node, origin: origin)
             return nil
         } catch let error as HubTunnelConfigurationError {
             return error.errorDescription
@@ -359,7 +366,7 @@ public enum HubTunnelConfiguration {
         }
     }
 
-    private static func outbound(_ node: HubNode) throws -> [String: Any] {
+    private static func outbound(_ node: HubNode, origin: HubNodeOrigin) throws -> [String: Any] {
         let allowed = ["vless", "vmess", "trojan", "shadowsocks", "hysteria2", "tuic", "socks", "http",
                        "anytls", "wireguard", "ssh"]
         var result: [String: Any]
@@ -414,9 +421,9 @@ public enum HubTunnelConfiguration {
             }
             result = raw
         case .uri:
-            result = try uriOutbound(node)
+            result = try uriOutbound(node, origin: origin)
         case .clash:
-            result = try clashOutbound(node)
+            result = try clashOutbound(node, origin: origin)
         }
         if result["detour"] != nil { throw HubTunnelConfigurationError.chainedProxy }
         let isWireGuard = result["type"] as? String == "wireguard"
@@ -439,7 +446,16 @@ public enum HubTunnelConfiguration {
             let untrusted = ["certificate", "certificate_path", "certificate_provider", "certificate_public_key_sha256",
                              "client_certificate", "client_certificate_path", "client_key", "client_key_path",
                              "spoof", "spoof_method", "kernel_rx", "kernel_tx"]
-            guard tls["insecure"] as? Bool != true, !untrusted.contains(where: { tls[$0] != nil }),
+            // The single scoped exception to the insecure refusal: a
+            // Hysteria2 node owned by the built-in free subscription
+            // may keep tls.insecure (its servers use self-signed
+            // certificates; see HubNodeOrigin). The certificate
+            // override keys below stay refused for every source.
+            let presetHy2Insecure = origin == .presetFreeSubscription
+                && result["type"] as? String == "hysteria2"
+                && tls["insecure"] as? Bool == true
+            guard (tls["insecure"] as? Bool != true || presetHy2Insecure),
+                  !untrusted.contains(where: { tls[$0] != nil }),
                   (tls["ech"] as? [String: Any])?["config_path"] == nil else {
                 throw HubTunnelConfigurationError.unsafeTLS
             }
@@ -462,7 +478,7 @@ public enum HubTunnelConfiguration {
         return result
     }
 
-    private static func uriOutbound(_ node: HubNode) throws -> [String: Any] {
+    private static func uriOutbound(_ node: HubNode, origin: HubNodeOrigin) throws -> [String: Any] {
         _ = try HubSubscriptionParser.parseURI(node.configuration)
         if node.scheme == "vmess", let payload = node.configuration.components(separatedBy: "://").last,
            !payload.contains("@"), let data = HubSubscriptionParser.base64(payload) {
@@ -471,9 +487,20 @@ public enum HubTunnelConfiguration {
         guard let url = URLComponents(string: node.configuration) else { throw HubTunnelConfigurationError.unsupportedNode }
         var options: [String: String] = [:]
         for option in url.queryItems ?? [] { options[option.name.lowercased()] = option.value ?? "" }
+        // Set when the scoped preset allowance below consumed an
+        // insecure flag for a Hysteria2 node; the hy2 branch then
+        // writes it into the TLS block as sing-box's `insecure`.
+        var presetInsecure = false
         for insecureKey in ["allowinsecure", "allow_insecure", "insecure"] {
             if options.removeValue(forKey: insecureKey).map({ $0 != "0" && $0.lowercased() != "false" }) == true {
-                throw HubTunnelConfigurationError.unsafeTLS
+                // Scoped allowance (see HubNodeOrigin): only the
+                // built-in free subscription's Hysteria2 nodes may
+                // keep the flag. Every other scheme and every other
+                // source keeps the refusal, exactly as before.
+                guard origin == .presetFreeSubscription, ["hysteria2", "hy2"].contains(node.scheme) else {
+                    throw HubTunnelConfigurationError.unsafeTLS
+                }
+                presetInsecure = true
             }
         }
         var result: [String: Any] = ["server": node.host, "server_port": Int(node.port)]
@@ -551,6 +578,14 @@ public enum HubTunnelConfiguration {
             result["type"] = "hysteria2"
             result["password"] = password
             result["tls"] = try tls(&options, defaultEnabled: true)
+            if presetInsecure, var tls = result["tls"] as? [String: Any] {
+                // sing-box spells the allowance `insecure` on the TLS
+                // block (allowInsecure in client terms). The scoped
+                // post-check in outbound() lets it through for this
+                // source and protocol only.
+                tls["insecure"] = true
+                result["tls"] = tls
+            }
             if let obfs = options.removeValue(forKey: "obfs"), obfs == "salamander",
                let password = options.removeValue(forKey: "obfs-password"), !password.isEmpty {
                 result["obfs"] = ["type": obfs, "password": password]

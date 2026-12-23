@@ -80,7 +80,8 @@ class NetworkFixes60000009Tests(unittest.TestCase):
 
     def test_node_page_marks_unusable_nodes(self):
         view = read("GestaltX/NetworkHub/NetworkHubNodesView.swift")
-        self.assertIn("HubTunnelConfiguration.conversionIssue(for: node)", view)
+        self.assertIn("HubTunnelConfiguration.conversionIssue(for: node, origin: model.library.origin(of: node))",
+                      view)
 
 
 if __name__ == "__main__":

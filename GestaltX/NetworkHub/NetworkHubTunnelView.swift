@@ -340,7 +340,7 @@ final class NetworkHubTunnelController {
 
     func start(
         settings newSettings: HubTunnelSessionSettings, node: HubNode?, automaticNodes: [HubNode],
-        rules: String, filter: HubDNSFilter
+        rules: String, filter: HubDNSFilter, presetFreeSubscriptionNodeIDs: Set<UUID> = []
     ) async {
         guard !busy else { return }
         guard let identifier = Self.providerIdentifier else {
@@ -378,7 +378,8 @@ final class NetworkHubTunnelController {
             configuration = try HubTunnelConfiguration.make(
                 mode: newSettings.mode, node: node, dns: newSettings.dns, customRules: rules, filter: filter,
                 automaticNodes: automaticNodes, directResolver: newSettings.directDNS,
-                proxyResolver: newSettings.proxyDNS, ruleFeeds: feeds
+                proxyResolver: newSettings.proxyDNS, ruleFeeds: feeds,
+                presetFreeSubscriptionNodeIDs: presetFreeSubscriptionNodeIDs
             )
         }
         catch {
@@ -1104,7 +1105,8 @@ struct NetworkHubTunnelView: View {
         let node = model.nodes.first { $0.id == settings.nodeID }
         Task {
             await tunnel.start(settings: settings, node: node, automaticNodes: candidates,
-                               rules: effectiveRules, filter: filter)
+                               rules: effectiveRules, filter: filter,
+                               presetFreeSubscriptionNodeIDs: model.library.presetFreeSubscriptionNodeIDs)
         }
     }
 
@@ -1216,7 +1218,7 @@ struct NetworkHubTunnelView: View {
         // The rules are in effect now. A selected node that cannot
         // convert is a separate problem and is reported as one —
         // it no longer masquerades as a rule-import failure.
-        if let node = selectedNode, let issue = HubTunnelConfiguration.conversionIssue(for: node) {
+        if let node = selectedNode, let issue = HubTunnelConfiguration.conversionIssue(for: node, origin: model.library.origin(of: node)) {
             message += hubText("另：当前节点「\(node.displayName)」暂时无法连接（\(issue)），与本次导入无关，规则已生效。",
                                " Separately: the current node “\(node.displayName)” cannot connect yet (\(issue)); that is unrelated to this import and the rules are in effect.")
         }
