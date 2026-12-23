@@ -228,15 +228,21 @@ final class PlistStore {
         do {
             try Hotd0g.grant("/private/var/mobile/Library")
         } catch {
-            // Name the stage and the likely cause instead of a
-            // bare kernel string: with a pasted token this means
-            // the token does not cover Library (or went stale at
-            // the last reboot); without one, the shim channel
-            // itself was refused.
+            // Name the stage, then let FacetAccessTier supply
+            // the tier-correct cause: with a pasted token this
+            // means the token does not cover Library (or went
+            // stale at the last reboot); for direct signings —
+            // whose shim grants by itself — the old text sent
+            // the user to regenerate a token they never use,
+            // which could not change the outcome. Only the
+            // random-bundle tier hears about tokens now.
             throw PlistStoreError.io(
                 LilaCopy.localized(
-                    "获取 Library 访问权限失败（授权阶段）：\(error.localizedDescription)。若已贴沙盒令牌，请确认令牌覆盖 Library 且为本次开机后生成；否则重新生成令牌再贴一次。",
-                    "Library access grant failed (grant stage): \(error.localizedDescription). With a pasted token, confirm it covers Library and was minted after the last reboot; otherwise regenerate and paste it again."))
+                    "获取 Library 访问权限失败（授权阶段）。",
+                    "Library access grant failed (grant stage). ")
+                + FacetAccessTier.failureText(
+                    underlying: error.localizedDescription,
+                    target: "/private/var/mobile/Library"))
         }
         let path = "/private/var/mobile/Library/Preferences/" + domain.fileName
         let url = URL(fileURLWithPath: path)

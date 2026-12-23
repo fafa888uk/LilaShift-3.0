@@ -204,6 +204,14 @@ final class FacetModuleModel: ObservableObject {
                 return .unavailable(L("This build is signed with an application-identifier that belongs to another app, so the helper service refuses the connection. Re-sign with a wildcard profile or one whose app id matches this app.")
                     + "\n\n" + L("Or paste a blobswap sandbox token below — that works with any certificate."))
             }
+            if FacetAccessTier.current.neverNeedsToken {
+                // Direct tiers never involve a token; name the
+                // real channel failure instead of the generic
+                // "signature not accepted" text (FacetAccessTier).
+                return .unavailable(FacetAccessTier.failureText(
+                    underlying: error.localizedDescription,
+                    target: "/private/var/mobile/Library"))
+            }
             return .unavailable(
                 L("Could not obtain access through the sandbox token channel. This iOS version may have patched it, or the app signature is not accepted by the helper service. LilaShift's other features are unaffected.")
                 + "\n\n" + error.localizedDescription)
@@ -380,8 +388,16 @@ struct FacetToolHost<Content: View>: View {
                 } actions: {
                     Button(L("Retry")) { module.probeIfNeeded(force: true) }
                         .buttonStyle(.borderedProminent)
-                    Button(L("Paste Sandbox Token (blobswap)")) { showTokenImport = true }
-                        .buttonStyle(.bordered)
+                    // The paste-a-token remedy only exists for
+                    // the random-bundle tier. Direct signings
+                    // (wildcard / bound-bundle / free-dev) grant
+                    // through the shim itself — offering them a
+                    // token import as the fix sends them on a
+                    // detour that cannot change the outcome.
+                    if !FacetAccessTier.current.neverNeedsToken {
+                        Button(L("Paste Sandbox Token (blobswap)")) { showTokenImport = true }
+                            .buttonStyle(.bordered)
+                    }
                 }
                 .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
