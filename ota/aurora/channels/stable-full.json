@@ -1,31 +1,31 @@
 {
   "schemaVersion": 2,
   "version": "6.0.0",
-  "buildNumber": 60000004,
+  "buildNumber": 60000005,
   "channel": "stable",
-  "releaseDate": "2026-12-23T02:11:00Z",
+  "releaseDate": "2026-12-23T02:40:00Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "signature": "rhGJ25t7GZMxUgPegiwLrZZyYhvLqkGrILDOjvgp+ffg3L3zfBGtXMqqZ3qmGjbFO80f4bUprs2c7XgOtUmgDw==",
+  "signature": "86jW/i11Omh/cn+Hm4kFE7++VP1H/leqyXOBcCKa97yxZLYJhrkvsCOn5doObr+HGA9n/oFp1WYETReeN9s6Cg==",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
-      "6.0.0 正式版（Build 60000004）",
-      "修复首页检测卡死：检测改为限时异步，不再长时间停在未检测",
-      "修复写入 errno=1：写入全程单一租约、先验真可写、失败自动重试，并给出定性原因提示",
-      "新增地区两档：一键解锁与 eSIM 地区可选「仅改区域 LL」（默认）或「完整美版 LL + LL/A」（带风险提示）",
-      "已知问题：iOS 27.4 写入待复测；钱包点卡闪退个案定位中；Duo 读回显示问题将在下一包修复",
-      "同一功能在不同设备/签名下可用性可能不同，写入失败请把机型、iOS 版本、证书类型与截图发官方群",
-      "上一正式版 6.0.0（60000002）保留可回滚"
+      "6.0.0 正式版（Build 60000005）",
+      "获取层路线修复：iOS 27.3 及以上直接走 mgcache 路线获取设备访问，不再先撞 legacy 老路线",
+      "iOS 27.2 及以下新增实测覆盖校验：授权句柄当场验真，杜绝「假成功」句柄导致的读错与写入拦截",
+      "解决多台 iPhone Duo 与 iOS 27.3 设备读取失败、写入被 cachesWritable=false 拦截的问题，已在 iPhone Duo（iOS 27.3）真机实测读写通过",
+      "包含 60000004 全部修复：首页检测卡死、写入 errno=1、地区两档（仅改区域 LL 默认 / 完整美版 LL + LL/A）",
+      "已知问题：钱包点卡闪退仍在定位，遇到的请把 .ips 崩溃日志发官方群；其余机型持续收集反馈中",
+      "上一正式版 6.0.0（60000004）保留可回滚"
     ],
     "en": [
-      "6.0.0 stable (Build 60000004)",
-      "Fixed the home-page check hang: the check is now time-bounded and asynchronous",
-      "Fixed write error errno=1: a single write lease, verified writability before writing, automatic retries, and a specific reason when a write cannot proceed",
-      "New two-tier region modes: region code LL only (default) or full US LL + LL/A (with a risk warning)",
-      "Known issues: writing on iOS 27.4 needs re-testing; isolated wallet-card crash reports are being investigated; the Duo read-back display issue will be fixed in the next build",
-      "Availability of the same feature can differ by device and signing setup; if a write fails, send your model, iOS version, certificate type and a screenshot to the official group",
-      "The previous stable 6.0.0 (60000002) remains available for rollback"
+      "6.0.0 stable (Build 60000005)",
+      "Access-route fix: on iOS 27.3 and later, device access now goes straight through the mgcache route instead of trying the legacy route first",
+      "On iOS 27.2 and earlier, a live coverage check verifies the access handle on the spot, eliminating false-success handles behind wrong reads and blocked writes",
+      "Fixes read failures and writes blocked by cachesWritable=false on multiple iPhone Duo and iOS 27.3 devices; read/write verified on an iPhone Duo running iOS 27.3",
+      "Includes all 60000004 fixes: home-page check hang, write errno=1, and the two-tier region modes (LL only by default, or full US LL + LL/A)",
+      "Known issues: the wallet-card crash is still being investigated, please send the .ips crash log to the official group; feedback for other models is still being collected",
+      "The previous stable 6.0.0 (60000004) remains available for rollback"
     ]
   },
   "rolloutPercentage": 100,
@@ -33,9 +33,9 @@
   "resourceManifestURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
   "bundleIdentifier": "com.fafa.lilashift.aurora",
   "status": "published",
-  "sequence": 17,
+  "sequence": 18,
   "variant": "full",
-  "fileSize": 34126910,
-  "sha256": "11b4b505d5f8120719c84145e1257a5952f25d00bfdcbf2a3e6830897d88bac3",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.0.0-60000004/LilaShift_Full_6.0.0_60000004_resign.ipa"
+  "fileSize": 34124181,
+  "sha256": "330db26d20f7c98f67044cdf134a0eb3867c0065b6f79dd9e38815914ae6e331",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.0.0-60000005/LilaShift_Full_6.0.0_60000005_resign.ipa"
 }
