@@ -354,14 +354,15 @@ final class AuroraNavigationUITests: XCTestCase {
         let picker = elements["aurora-tools-categories"].firstMatch
         XCTAssertTrue(picker.wait(for: \.isHittable, toEqual: true, timeout: 5))
         picker.tap()
-        // The category picker is a Menu hosting a Picker: its
-        // options surface as menu items labelled
-        // "<group title> · <count>", and the Picker option's
-        // own accessibility identifier does not carry into the
-        // presented menu (CI tree dump, build 6b2c47cb: menu
-        // closed again by dump time, no aurora-category.*
-        // elements anywhere). Select by label instead.
-        let group = app.menuItems.matching(
+        // The category picker is a Menu hosting a Picker: on
+        // this iOS its options surface as plain Buttons in a
+        // popover list, labelled "<group title> · <count>",
+        // and the Picker option's own accessibility identifier
+        // does not carry into the presented menu (CI tree
+        // dumps, builds 6b2c47cb and 6b2c5351: menu open, items
+        // are Buttons, no aurora-category.* elements). Select
+        // by label instead.
+        let group = app.buttons.matching(
             NSPredicate(format: "label BEGINSWITH %@", "签名与安装")).firstMatch
         if !group.waitForExistence(timeout: 5) {
             // TEMP-DIAG (60000010 UI gate): dump the tree so the
