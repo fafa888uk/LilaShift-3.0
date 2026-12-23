@@ -37,7 +37,7 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
                     "page.systemTweaks", "page.funSpringBoard", "page.facetRespring",
                     "page.brightnessWrite", "classic.fields"]
         case .backup:
-            return ["page.backups", "page.facetBackups", "page.modifiedValues",
+            return ["page.backups", "page.facetBackups", "page.oneClickRestore", "page.modifiedValues",
                     "page.restoreIntelligence", "dash.restore"]
         case .signing:
             return ["page.appSourceStore", "home.signing", "page.signingHealth",

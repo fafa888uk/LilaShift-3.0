@@ -199,6 +199,7 @@ enum LilaFeatureRegistry {
         case "classic.about": return ["关于", "紫序", "LilaShift", "许可"]
         case "page.appearance": return ["设置", "偏好", "外观", "应用外观", "排序", "快捷", "settings", "shortcuts", "preferences"]
         case "page.backups": return ["备份", "还原", "恢复", "backup", "restore"]
+        case "page.oneClickRestore": return ["一键还原", "一键恢复", "恢复原状", "全部还原", "出厂", "恢复出厂", "one-click restore", "restore all", "yjhy"]
         case "page.deviceDiagnostics": return ["本机", "设备", "设备诊断", "机型", "存储", "屏幕", "CPU", "storage", "model"]
         case "page.wallpaperStudio": return ["创作", "壁纸", "壁纸工坊", "视频壁纸", "动态壁纸", "素材", "wallpaper", "spbz"]
         case "page.structuredLog": return ["结构化日志"]
@@ -370,7 +371,7 @@ enum LilaFeatureRegistry {
         case "page.brightnessWrite", "page.walletCardSkin",
              "page.notificationSoundCaptureGuide":
             return .studio
-        case "page.facetBackups":
+        case "page.facetBackups", "page.oneClickRestore":
             return .tools
         default:
             break

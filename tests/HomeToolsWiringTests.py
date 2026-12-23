@@ -35,6 +35,7 @@ LEAVES = {
         "facetStatusBar": "StatusBarTool", "facetIconTheme": "IconThemeTool",
         "facetBadges": "BadgeTool", "facetWalletCard": "WalletCardTool",
         "facetRespring": "RespringTool", "facetBackups": "FacetBackupsView",
+        "oneClickRestore": "OneClickRestoreView",
         "appGlass": "AppGlassView", "liquidGlassCustom": "LiquidGlassCustomView",
         "wechatLab": "WeChatLabView", "batteryPower": "BatteryPowerView",
         "wallpaperCatalog": "WallpaperCatalogView", "funRingtone": "FunRingtoneView",
@@ -179,7 +180,7 @@ class HomeToolsWiringTests(unittest.TestCase):
         groups = directory.split("var orderedIDs:", 1)[1].split("private static let membership", 1)[0]
         listed = re.findall(r'"([\w.]+)"', groups)
         self.assertCountEqual(listed, expected)
-        self.assertEqual(len(expected), 98)
+        self.assertEqual(len(expected), 99)
         self.assertIn(r"LilaFeatureRegistry.visible.map(\.id)", directory)
         self.assertIn("LilaFeatureRegistry.canonicalIDs", directory)
         self.assertEqual(directory.count("ForEach(listing.groups)"), 2)

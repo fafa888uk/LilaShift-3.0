@@ -50,6 +50,10 @@ enum AuroraOfficialPage: String, Equatable {
     case facetWalletCard
     case facetRespring
     case facetBackups
+    // One-click restore (60000007): aggregate executor over the
+    // device-parameter original backup and every Facet store's
+    // recorded originals.
+    case oneClickRestore
     // App Liquid Glass (hotd0g): WeChat first, extensible catalog.
     case appGlass
     case liquidGlassCustom
