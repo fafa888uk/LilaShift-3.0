@@ -154,18 +154,26 @@ struct NetworkHubSubscriptionsView: View {
     }
 
     private func row(_ subscription: HubSubscription) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        // The summary is assembled in plain statements, outside
+        // the ViewBuilder below: inside a result builder, an `if`
+        // whose branch only mutates a local yields a `()` branch
+        // result, which cannot conform to View — the build #32
+        // failure ("Type '()' cannot conform to 'View'"). The
+        // stepped concatenation itself is a6ec538's fix for the
+        // type-check timeout and is kept verbatim; only its
+        // location moves out of the builder.
+        let origin = subscription.source == nil ? LilaCopy.localized("本地", "Local") : "HTTPS"
+        var summary = origin
+        if subscription.isPresetFreeSubscription {
+            summary += " · " + hubText("内置", "Built-in")
+        }
+        summary += " · \(subscription.nodes.count) "
+        summary += hubText("个节点", "nodes", localizationKey: "Network Node Count Unit")
+        if !subscription.enabled {
+            summary += " · " + hubText("已停用", "Disabled")
+        }
+        return VStack(alignment: .leading, spacing: 8) {
             Text(subscription.name).font(.headline).privacySensitive()
-            let origin = subscription.source == nil ? LilaCopy.localized("本地", "Local") : "HTTPS"
-            var summary = origin
-            if subscription.isPresetFreeSubscription {
-                summary += " · " + hubText("内置", "Built-in")
-            }
-            summary += " · \(subscription.nodes.count) "
-            summary += hubText("个节点", "nodes", localizationKey: "Network Node Count Unit")
-            if !subscription.enabled {
-                summary += " · " + hubText("已停用", "Disabled")
-            }
             Text(summary)
                 .foregroundStyle(LilaColors.muted)
             if subscription.source != nil {
