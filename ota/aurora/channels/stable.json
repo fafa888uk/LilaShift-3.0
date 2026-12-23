@@ -6,7 +6,7 @@
   "releaseDate": "2026-12-23T04:34:10Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "signature": "lCaWdLffou51UgGMfSIGoGyFcYr5yQYNsAWID2doMiP00PYJPd74oEMSVrUflLHb3kxR9L0HlzvtWOCtsjQ7AQ==",
+  "signature": "uiBi8I5wffy6mzzdbf5MxO9kS6L5kloDhg4MRMxBw8X/QcurOs9+Sgc1r3n3/rHpsJEu/UYbq1gIsVq6Q9X9Bw==",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
@@ -16,7 +16,7 @@
       "Facet 多处写入加固：写前校验、逐字节回读、失败回滚",
       "访问层补齐上游最新修复（含 iOS 26 查询标志回退），与上游保持一致",
       "App 内用户可见文案已移除第三方开源项目名称与作者署名，许可证全文保留；App 内令牌助手下载改走官网地址",
-      "如实说明：本版未经真机验收，核心读写与各机型表现待真机反馈确认；已知问题：钱包点卡闪退仍在定位，遇到的请把 .ips 崩溃日志发官方群；iOS 27.4 写入待复测",
+      "如实说明：本版未经真机实测，核心读写与各机型表现待真机反馈确认；已知问题：钱包点卡闪退仍在定位，遇到的请把 .ips 崩溃日志发官方群；iOS 27.4 写入待复测",
       "上一正式版 6.0.0（60000005）保留可回滚"
     ],
     "en": [
