@@ -62,6 +62,10 @@ public struct HubSubscription: Codable, Identifiable, Sendable {
         self.quota = quota
         updated = now
         lastAttempt = now
+        // The built-in free subscription presents its nodes under the
+        // uniform preset names on every fetch, whichever entry point
+        // (refresh, edit-and-refetch, first seed) delivered them.
+        if isPresetFreeSubscription { applyPresetDisplayNames() }
     }
 
     public func isDue(at now: Date) -> Bool {

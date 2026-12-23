@@ -274,11 +274,24 @@ final class NetworkHubModel {
         guard !loaded else { return }
         perform(hubText("读取本地资料", "Loading local data")) {
             try await self.loadLocalLibrary()
+            try await self.ensurePresetFreeSubscription()
             self.cleanTemporaryExports()
             self.startMonitor()
             try? await self.vault.prepareShare()
             self.findSharedConfiguration()
             try await self.refreshSubscriptions(dueOnly: true)
+        }
+    }
+
+    /// Seed the built-in free subscription into the stored library.
+    /// A freshly seeded entry has never been fetched, so the due-only
+    /// refresh that follows in `open()` picks it up immediately; an
+    /// existing library only gains the new entry and nothing else —
+    /// the user's subscriptions and current node stay as they were.
+    private func ensurePresetFreeSubscription() async throws {
+        guard !library.subscriptions.contains(where: { $0.source == HubPresetSubscription.source }) else { return }
+        library = try await vault.update { library in
+            _ = library.ensurePresetFreeSubscription()
         }
     }
 
@@ -714,6 +727,15 @@ final class NetworkHubModel {
     }
 
     func removeSubscription(_ id: UUID) {
+        // The built-in free subscription is part of the app, not user
+        // data: it cannot be deleted (and would be re-seeded on the
+        // next open even if the stored entry went missing).
+        if let target = library.subscriptions.first(where: { $0.id == id }),
+           target.isPresetFreeSubscription {
+            notice = hubText("紫序免费订阅是内置订阅，不能删除。",
+                             "The built-in LilaShift free subscription cannot be deleted.")
+            return
+        }
         perform(hubText("保存变更", "Saving changes")) {
             self.library = try await self.vault.update { $0.subscriptions.removeAll { $0.id == id } }
             self.refreshFailures[id] = nil
