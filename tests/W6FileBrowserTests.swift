@@ -285,22 +285,32 @@ final class W6FileBrowserTests: XCTestCase {
 
     // MARK: - Splash-ad path table (feature 3)
 
-    func testSplashTableCoversSevenApps() {
-        XCTAssertEqual(W6SplashAdPathTable.entries.count, 14)
+    func testSplashTableCoversBundledApps() {
+        // The bundled table was upgraded to the dedicated
+        // 66-path table (49896b8, 58000061: 23 app groups /
+        // 66 paths, v1.0.11) shared with the splash-ad lock;
+        // these counts pin the upgraded table, counted from
+        // the production entries.
+        XCTAssertEqual(W6SplashAdPathTable.entries.count, 66)
         let bundleIDs = Set(W6SplashAdPathTable.entries.map(\.bundleID))
-        XCTAssertEqual(bundleIDs.count, 8)
-        // 7 apps: 携程旅行 ships under two bundle IDs.
-        XCTAssertEqual(W6SplashAdPathTable.apps.count, 7)
+        XCTAssertEqual(bundleIDs.count, 27)
+        // 25 apps: 携程旅行 ships under two bundle IDs.
+        XCTAssertEqual(W6SplashAdPathTable.apps.count, 25)
         XCTAssertEqual(W6SplashAdPathTable.apps.map(\.appName),
-                       ["淘宝", "京东", "大众点评", "中国移动", "腾讯视频", "番茄小说", "携程旅行"])
+                       ["微博", "微博轻享版", "知乎", "网易云音乐", "QQ音乐", "哔哩哔哩",
+                        "哔哩哔哩国际版", "小红书", "淘宝", "闲鱼", "京东", "美团",
+                        "大众点评", "中国移动", "腾讯视频", "番茄小说", "携程旅行",
+                        "高德地图", "百度", "百度贴吧", "百度网盘", "喜马拉雅",
+                        "虎扑", "豆瓣", "菜鸟"])
     }
 
     func testSplashTableEntriesAreAllPendingVerification() {
         XCTAssertTrue(W6SplashAdPathTable.entries.allSatisfy { $0.verification == .pendingVerification })
-        XCTAssertEqual(W6SplashAdPathTable.entries(for: "com.taobao.taobao4iphone").count, 3)
-        XCTAssertEqual(W6SplashAdPathTable.entries(for: "com.tencent.live4iphone").count, 5)
+        XCTAssertEqual(W6SplashAdPathTable.entries(for: "com.taobao.taobao4iphone").count, 6)
+        XCTAssertEqual(W6SplashAdPathTable.entries(for: "com.tencent.live4iphone").count, 6)
         XCTAssertEqual(W6SplashAdPathTable.entries(for: "com.360buy.jdmobile").map(\.relativePath),
-                       ["Library/Caches/startADImage"])
+                       ["Library/Caches/startADImage", "Library/Caches/JADYun",
+                        "Library/Caches/JDAdSDK"])
         XCTAssertEqual(W6SplashAdPathTable.entries(for: "com.dragon.read").map(\.relativePath),
                        ["Documents/TTAdSplashSimpleCache"])
         XCTAssertTrue(W6SplashAdPathTable.entries(for: "com.apple.mobilesafari").isEmpty)
@@ -320,7 +330,7 @@ final class W6FileBrowserTests: XCTestCase {
         try FileManager.default.createDirectory(at: adDir, withIntermediateDirectories: true)
         try write("ad", to: adDir.appendingPathComponent("splash.png"))
         let matches = W6SplashAdPathTable.matches(in: container, bundleID: "com.360buy.jdmobile")
-        XCTAssertEqual(matches.count, 1)
+        XCTAssertEqual(matches.count, 3)
         XCTAssertTrue(matches[0].exists)
         XCTAssertEqual(matches[0].byteCount, 2)
         XCTAssertTrue(matches[0].containerReachable)
