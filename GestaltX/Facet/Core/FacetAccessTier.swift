@@ -127,7 +127,7 @@ enum FacetAccessTier: Equatable {
     static var currentTokenLiveness: TokenLiveness {
         tokenLiveness(savedCount: Hotd0g.savedTokenStrings.count,
                       hotd0gPaths: Hotd0g.activeTokenPaths,
-                      gxPaths: GXSandboxToken.activeTokenPaths)
+                      gxPaths: GXSandboxToken.activeTokenPaths())
     }
 
     /// User-facing text for a channel failure, tier-aware.
