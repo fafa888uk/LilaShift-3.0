@@ -1,6 +1,30 @@
 {
   "releases": [
     {
+      "version": "6.0.0",
+      "buildNumber": 60000002,
+      "channel": "stable",
+      "variant": "full",
+      "releaseDate": "2026-12-23T01:17:00Z",
+      "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.0.0/LilaShift_Full_6.0.0_60000002_resign.ipa",
+      "fileSize": 34086828,
+      "sha256": "e51f6893f5a398b8bbae85ec4241e6288e5099ed7741b5e1686a1db9497cf780",
+      "changelog": {
+        "zh": [
+          "6.0.0 正式版（Build 60000002）",
+          "核心读写已在 iOS 27.3（Duo）、27.3.1（18 Pro Max）真机修改成功，27.2 读取已验证；令牌助手请用 1.0.4",
+          "已知问题：iOS 27.4 写入目前仍可能失败（原因已定位、正在修复）；个别设备首页检测可能长时间停在未检测（下一版修复）；钱包点卡闪退个案定位中",
+          "上一正式版 5.8.0（58000063）保留可回滚"
+        ],
+        "en": [
+          "6.0.0 stable (Build 60000002)",
+          "Core read/write verified on real devices: iOS 27.3 (Duo) and 27.3.1 (18 Pro Max); read verified on 27.2; use Token Helper 1.0.4",
+          "Known issues: writing may still fail on iOS 27.4 (cause identified, fix in progress); home-page check may stay on not checked on some devices (fixed next build); isolated wallet-card crash reports under investigation",
+          "The previous stable 5.8.0 (58000063) remains available for rollback"
+        ]
+      }
+    },
+    {
       "version": "5.8.0",
       "buildNumber": 58000063,
       "channel": "stable",
