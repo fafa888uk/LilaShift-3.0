@@ -109,6 +109,7 @@ class NodeRuleCompatTests(unittest.TestCase):
         self.assertNotIn("IP-ASN", rules_text)
         feed = read("NetworkHubCore/Sources/NetworkHubCore/HubBundledCNFeed.swift")
         self.assertIn("HubBundledRuleFeeds", feed)
+        self.assertIn("import Foundation", feed)
         self.assertIn('bundledName: "cn"', feed)
         view = read("GestaltX/NetworkHub/NetworkHubTunnelView.swift")
         self.assertIn("HubDefaultRules.rulesText", view)
