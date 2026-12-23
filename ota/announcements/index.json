@@ -27,7 +27,7 @@
         "en": "Stable update: 6.0.0 (Build 60000006)"
       },
       "body": {
-        "zh": "紫序 6.0.0 正式版（60000006）已推送：本版修令牌机制——绑定包名证书、通配证书、免费签本来就不需要令牌，首页不再误报「令牌失效」；只有随机包名证书需要令牌，失效时首页有一键重生成引导，配令牌助手 1.0.5（官网下载页）打开自动生成、跳回紫序自动导入；令牌验证失败不再卡死进程。另含 Facet 写入加固（写前校验、回读、失败回滚）、访问层上游补齐、App 内文案移除第三方项目名称（许可证全文保留）。如实说明：本版未经真机验收，核心读写与各机型表现待反馈确认；已知问题：钱包点卡闪退仍在定位，遇到的请把 .ips 崩溃日志发官方群；iOS 27.4 写入待复测。上一正式版 6.0.0（60000005）保留可回滚。",
+        "zh": "紫序 6.0.0 正式版（60000006）已推送：本版修令牌机制——绑定包名证书、通配证书、免费签本来就不需要令牌，首页不再误报「令牌失效」；只有随机包名证书需要令牌，失效时首页有一键重生成引导，配令牌助手 1.0.5（官网下载页）打开自动生成、跳回紫序自动导入；令牌验证失败不再卡死进程。另含 Facet 写入加固（写前校验、回读、失败回滚）、访问层上游补齐、App 内文案移除第三方项目名称（许可证全文保留）。如实说明：本版未经真机实测，核心读写与各机型表现待反馈确认；已知问题：钱包点卡闪退仍在定位，遇到的请把 .ips 崩溃日志发官方群；iOS 27.4 写入待复测。上一正式版 6.0.0（60000005）保留可回滚。",
         "en": "LilaShift 6.0.0 stable (Build 60000006) is out: this build fixes the token system — bound-bundle-ID certificates, wildcard certificates and free signing never needed tokens, and the home screen no longer shows a false \"token expired\" alert; only random-bundle-ID certificates need tokens, with a one-tap regeneration guide on the home screen (Token Helper 1.0.5 from the official download page auto-generates and jumps back to import automatically); a failed token check no longer poisons the session. Also included: Facet write hardening (pre-write validation, read-back, rollback on failure), upstream access-layer catch-up, and removal of third-party project names from user-visible in-app text (license full texts kept). Disclosure: this build has not been verified on real devices yet; core read/write and per-model behavior await feedback. Known issues: the wallet-card crash is still being investigated, please send the .ips crash log to the official group; iOS 27.4 writes are pending re-test. The previous stable 6.0.0 (60000005) remains available for rollback."
       },
       "publishedAt": "2026-12-23T04:34:10Z",
@@ -99,7 +99,7 @@
         "en": "Stable update: 5.8.0 (Build 58000063)"
       },
       "body": {
-        "zh": "Build 58000063 已推送正式版：含 58000062 全部内容，钱包卡片对回 Facet 开源原版，新增 GestaltX 父授权移植（splork 路线，实验入口）。钱包点卡与父授权未经真机验收，58000060 保留可回滚。\n\niOS 27.3 / 27.3.1 用户注意：本版在 27.3 系统上存在设备信息、eSIM 等功能写入失败、部分页面读取不到的问题，正在加急修复，修复版 58000064 将于今晚发布；iOS 27.2.1 及以下不受影响，可照常使用。",
+        "zh": "Build 58000063 已推送正式版：含 58000062 全部内容，钱包卡片对回 Facet 开源原版，新增 GestaltX 父授权移植（splork 路线，实验入口）。钱包点卡与父授权未经真机实测，58000060 保留可回滚。\n\niOS 27.3 / 27.3.1 用户注意：本版在 27.3 系统上存在设备信息、eSIM 等功能写入失败、部分页面读取不到的问题，正在加急修复，修复版 58000064 将于今晚发布；iOS 27.2.1 及以下不受影响，可照常使用。",
         "en": "Build 58000063 is now stable: includes all of 58000062, wallet cards restored to the original Facet implementation, and adds the GestaltX parent-grant port (splork route, experimental entry). Wallet cards and the parent grant are not yet device-verified; 58000060 remains for rollback.\n\nNote for iOS 27.3 / 27.3.1 users: on iOS 27.3, this build has known issues — writes fail in features such as Device Info and eSIM, and some pages cannot read data. A fix is in progress and build 58000064 will be released tonight. iOS 27.2.1 and below are not affected and can be used as normal."
       },
       "publishedAt": "2026-12-22T16:16:00Z",
@@ -117,7 +117,7 @@
         "en": "Stable update: 5.8.0 (Build 58000060)"
       },
       "body": {
-        "zh": "Build 58000060 已推送正式版：修复自定义图标新增失败（WebClips 授权），含 58000059 全部内容。本版未经真机验收，58000059 与 58000050 保留可回滚。",
+        "zh": "Build 58000060 已推送正式版：修复自定义图标新增失败（WebClips 授权），含 58000059 全部内容。本版未经真机实测，58000059 与 58000050 保留可回滚。",
         "en": "Build 58000060 is now stable: fixes custom icon creation (WebClips grant), includes all of 58000059. Not yet device-verified; 58000059 and 58000050 remain for rollback."
       },
       "publishedAt": "2026-12-22T01:24:42Z",
@@ -135,7 +135,7 @@
         "en": "Stable update: 5.8.0 (Build 58000059)"
       },
       "body": {
-        "zh": "Build 58000059 已推送正式版：首页置顶、令牌助手 1.0.3、节点导入全格式、图标恢复与钱包闪退修复。本版未经真机验收，上一正式版 58000050 保留可回滚。",
+        "zh": "Build 58000059 已推送正式版：首页置顶、令牌助手 1.0.3、节点导入全格式、图标恢复与钱包闪退修复。本版未经真机实测，上一正式版 58000050 保留可回滚。",
         "en": "Build 58000059 is now stable: pinned home cards, Token Helper 1.0.3, full-format node import, icon restore and wallet crash fixes. Not yet device-verified; 58000050 remains for rollback."
       },
       "publishedAt": "2026-12-22T00:46:02Z",
