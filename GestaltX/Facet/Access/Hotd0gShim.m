@@ -25,7 +25,7 @@
 */
 
 #import "Hotd0gShim.h"
-#import "Splork/GXHotd0gAccess.h"
+#import "../../Splork/GXHotd0gAccess.h"
 
 #import <dirent.h>
 #import <dlfcn.h>
