@@ -314,6 +314,12 @@ final class AuroraNavigationUITests: XCTestCase {
         XCTAssertTrue(overview.wait(for: \.isHittable, toEqual: true, timeout: 8))
         let ai = elements["aurora-home-core.dash.aiOnly"].firstMatch
         let signing = elements["aurora-home-core.home.signing"].firstMatch
+        // The first core card can sit right at the fold and is
+        // pushed below it whenever the status card above renders
+        // tall (builds 6b2c2c51–6b2c47cb flipped this gate
+        // between runs): scroll it into view if needed, then
+        // apply the strict gate.
+        for _ in 0..<4 where !ai.isHittable { app.swipeUp() }
         XCTAssertTrue(ai.wait(for: \.isHittable, toEqual: true, timeout: 4))
         // The signing card sits in the next home section, below
         // the first-screen fold in the current layout (device
@@ -348,23 +354,36 @@ final class AuroraNavigationUITests: XCTestCase {
         let picker = elements["aurora-tools-categories"].firstMatch
         XCTAssertTrue(picker.wait(for: \.isHittable, toEqual: true, timeout: 5))
         picker.tap()
-        let group = elements["aurora-category.signing"].firstMatch
-        if !group.wait(for: \.isHittable, toEqual: true, timeout: 5) {
+        // The category picker is a Menu hosting a Picker: its
+        // options surface as menu items labelled
+        // "<group title> · <count>", and the Picker option's
+        // own accessibility identifier does not carry into the
+        // presented menu (CI tree dump, build 6b2c47cb: menu
+        // closed again by dump time, no aurora-category.*
+        // elements anywhere). Select by label instead.
+        let group = app.menuItems.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "签名与安装")).firstMatch
+        if !group.waitForExistence(timeout: 5) {
             // TEMP-DIAG (60000010 UI gate): dump the tree so the
-            // CI log shows whether the category menu is open and
-            // where its signing item sits. Remove once green.
+            // CI log shows the presented menu. Remove once green.
             print(app.debugDescription)
-            XCTFail("category.signing never hittable")
+            XCTFail("signing category menu item missing")
         }
         group.tap()
         let feature = elements["aurora-catalog-feature.home.signing"].firstMatch
         XCTAssertTrue(feature.wait(for: \.isHittable, toEqual: true, timeout: 5))
         XCTAssertFalse(elements["aurora-catalog-feature.dash.aiOnly"].firstMatch.isHittable)
         feature.tap()
-        XCTAssertTrue(app.buttons["signing-ipa"].firstMatch.waitForExistence(timeout: 8))
+        // Same deep-list reveal as the signing-page test: the
+        // import button sits pages below the signing page's
+        // fold (CI tree dump, build 6b2c47cb).
+        let signingImport = app.buttons["signing-ipa"].firstMatch
+        for _ in 0..<6 where !signingImport.exists { app.swipeUp() }
+        XCTAssertTrue(signingImport.waitForExistence(timeout: 8))
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(feature.wait(for: \.isHittable, toEqual: true, timeout: 5))
         open(0, in: app, round: 1)
+        for _ in 0..<4 where !all.isHittable { app.swipeUp() }
         XCTAssertTrue(all.wait(for: \.isHittable, toEqual: true, timeout: 5))
         all.tap()
         XCTAssertTrue(elements["aurora-catalog-feature.dash.aiOnly"].firstMatch
@@ -477,6 +496,11 @@ final class AuroraNavigationUITests: XCTestCase {
         XCTAssertTrue(entry.isHittable, "home signing entry not hittable")
         entry.tap()
         let importButton = app.buttons["signing-ipa"].firstMatch
+        // The signing page is a long list (four pages in the
+        // CI tree dump) and the import button's section sits
+        // well below the fold: scroll until it exists, the
+        // same reveal pattern as the entry itself.
+        for _ in 0..<6 where !importButton.exists { app.swipeUp() }
         if !importButton.waitForExistence(timeout: 4) {
             // TEMP-DIAG (60000010 UI gate): dump the tree so the
             // CI log shows what the signing page actually
@@ -555,14 +579,15 @@ final class AuroraNavigationUITests: XCTestCase {
         XCTAssertTrue(feature.isHittable)
         feature.tap()
 
-        let page = app.descendants(matching: .any)["shortcuts-actions.page"].firstMatch
-        if !page.waitForExistence(timeout: 4) {
-            // TEMP-DIAG (60000010 UI gate): dump the tree so the
-            // CI log shows where the tap actually landed.
-            // Remove once green.
-            print(app.debugDescription)
-            XCTFail("shortcuts-actions.page missing")
-        }
+        // The routed page's root carries the route identifier:
+        // AuroraFeatureRouteView's outer accessibilityIdentifier
+        // replaces the destination root's own (the CI tree dump
+        // in build 6b2c47cb shows the page's CollectionView as
+        // aurora-destination.official.shortcutsActions, fully
+        // rendered, with no shortcuts-actions.page element).
+        // Inner controls keep their own identifiers.
+        let page = app.descendants(matching: .any)["aurora-destination.official.shortcutsActions"].firstMatch
+        XCTAssertTrue(page.waitForExistence(timeout: 4))
         let expiry = app.buttons["shortcuts-actions.expiry"].firstMatch
         for _ in 0..<4 where !expiry.isHittable { app.swipeUp() }
         XCTAssertTrue(expiry.waitForExistence(timeout: 4))

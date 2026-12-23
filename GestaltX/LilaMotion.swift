@@ -290,15 +290,6 @@ private struct LilaEntranceModifier: ViewModifier {
             .opacity(!animate || shown ? 1 : 0)
             .offset(y: 0)
             .onAppear {
-                // TEMP-DIAG (60000010 UI gate): one line per
-                // appearance of the home device card, so the CI
-                // log shows the gate values the app actually
-                // computed. Remove once the gate is green.
-                if key == "home.deviceOverview" {
-                    NSLog("LILA-DIAG entrance animate=%d shown=%d uitesting=%d",
-                          animate ? 1 : 0, shown ? 1 : 0,
-                          LilaUITesting.isActive ? 1 : 0)
-                }
                 guard animate, !shown else {
                     shown = true
                     return
