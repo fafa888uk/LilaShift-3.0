@@ -742,6 +742,8 @@ struct W6SplashAdPathsView: View {
     /// ctrip.com / ctrip.wireless) must still be recognised when
     /// only the second one is installed.
     @State private var installedTableApps: [W6CrossAppTarget] = []
+    @State private var inventoryCount = 0
+    @State private var unresolvableTableApps = 0
 
     private var tableApps: [(bundleID: String, appName: String)] {
         W6SplashAdPathTable.apps
@@ -776,8 +778,22 @@ struct W6SplashAdPathsView: View {
             }
             Section {
                 if installedTableApps.isEmpty {
-                    Text(L("None of the table apps are installed, or their containers could not be listed on this device."))
-                        .font(.subheadline).foregroundStyle(.secondary)
+                    // Same three-way split as AdLockView: nothing
+                    // listable at all / table apps genuinely not
+                    // installed / installed but container not
+                    // locatable — one sentence used to blur all
+                    // three.
+                    if inventoryCount == 0 {
+                        Text(L("No installed apps could be listed on this device at all, so the table apps cannot be checked either. The app inventory channel returned nothing — screenshot this page and send it back."))
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    } else if unresolvableTableApps > 0 {
+                        Text(String(format: L("%d table apps are installed, but their containers could not be located on this device (the container-resolution channel is restricted on this iOS version), so their paths cannot be checked."),
+                                    unresolvableTableApps))
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    } else {
+                        Text(L("None of the apps in the splash-ad table are installed on this device."))
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
                 } else {
                     Picker(L("Check against app"), selection: $checkedAppID) {
                         Text(L("Choose an app")).tag(String?(nil))
@@ -826,10 +842,15 @@ struct W6SplashAdPathsView: View {
             // thread, instead of on every body evaluation.
             let wanted = Set(W6SplashAdPathTable.entries.map(\.bundleID))
             let listed = await Task.detached(priority: .userInitiated) {
-                W6CrossAppBrowser.installedApps().filter { wanted.contains($0.bundleID) }
+                let all = W6CrossAppBrowser.installedApps()
+                let table = all.filter { wanted.contains($0.bundleID) }
+                return (total: all.count, table: table,
+                        unresolvable: table.filter { $0.containerURL == nil }.count)
             }.value
             guard !Task.isCancelled else { return }
-            installedTableApps = listed
+            inventoryCount = listed.total
+            installedTableApps = listed.table
+            unresolvableTableApps = listed.unresolvable
         }
     }
 

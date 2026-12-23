@@ -34,6 +34,7 @@ struct CacheCleanSections: View {
     @State private var measured: [String: (caches: Int64, tmp: Int64)] = [:]
     @State private var messages: [String: String] = [:]
     @State private var scannedCount = 0
+    @State private var skippedNoContainer = 0
     @State private var hasScanned = false
     @State private var isWorking = false
     @State private var pendingClean: W6CrossAppTarget?
@@ -89,6 +90,14 @@ struct CacheCleanSections: View {
                     Text(String(format: L("Measured %d apps · %@ cleanable in total"),
                                 measured.count, Self.byteText(totalCleanable)))
                         .font(.subheadline).foregroundStyle(.secondary)
+                    if apps.isEmpty {
+                        Text(L("No installed apps could be listed on this device. The app inventory channel returned nothing — screenshot this page and send it back."))
+                            .font(.caption).foregroundStyle(.orange)
+                    } else if skippedNoContainer > 0 {
+                        Text(String(format: L("%d apps were skipped because their containers could not be located (the container-resolution channel is restricted on this iOS version); they were not measured."),
+                                    skippedNoContainer))
+                            .font(.caption).foregroundStyle(.orange)
+                    }
                 }
                 ForEach(rankedApps) { app in
                     appRow(app)
@@ -174,8 +183,13 @@ struct CacheCleanSections: View {
             let start = first ? 0 : snapshotScanned
             let batch = Array(all.dropFirst(start).prefix(Self.pageSize))
             var results: [String: (caches: Int64, tmp: Int64)] = [:]
+            var skipped = 0
             for app in batch {
-                guard let root = app.containerURL else { continue }
+                // Counted, not silently dropped: an app whose
+                // container cannot be located is reported in the
+                // summary ("N apps skipped…") instead of the
+                // scan quietly measuring fewer apps than exist.
+                guard let root = app.containerURL else { skipped += 1; continue }
                 if let m = CacheCleanEngine.measureAppCache(containerRoot: root) {
                     results[app.bundleID] = m
                 }
@@ -186,7 +200,9 @@ struct CacheCleanSections: View {
                     apps = all
                     measured = [:]
                     messages = [:]
+                    skippedNoContainer = 0
                 }
+                skippedNoContainer += skipped
                 measured.merge(results) { _, new in new }
                 scannedCount = newScanned
                 hasScanned = true

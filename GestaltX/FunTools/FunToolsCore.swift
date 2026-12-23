@@ -248,6 +248,10 @@ enum FunToolsPaths {
 struct FunContainer: Identifiable, Equatable, Sendable {
     let bundleID: String
     let path: String
+    /// True for LilaShift's own container, which is always
+    /// listable (plain sandbox access) even when the cross-app
+    /// channel cannot enumerate anything else.
+    var isOwn: Bool = false
     var id: String { path }
     var shortID: String { String(path.split(separator: "/").last ?? "") }
 }
@@ -258,29 +262,130 @@ struct FunFileEntry: Identifiable, Equatable, Sendable {
     var id: String { relativePath }
 }
 
+/// The outcome of one container enumeration, with the failure
+/// kept separate from the result. The old `list()` collapsed
+/// three different failures — the root could not be listed at
+/// all, the root listed but no container metadata could be
+/// read, and the grant itself was refused — into one generic
+/// "needs a token" sentence, so a device where the channel
+/// reached the root but not the metadata looked identical to
+/// one where nothing worked (60000007 device reports: the
+/// manager showed 0 containers behind the generic text).
+struct FunContainerScan: Sendable {
+    var containers: [FunContainer]
+    /// User-facing failure detail when enumeration could not
+    /// produce a complete list; nil when it did. Set even when
+    /// some containers were found (partial coverage).
+    var problem: String?
+    /// Entries the root listing returned (0 when the root
+    /// itself was unreadable).
+    var listedEntries: Int
+}
+
 enum FunContainers {
     static let root = "/private/var/mobile/Containers/Data/Application"
     static let maxScanEntries = 20_000
 
-    /// Every data container whose metadata plist identifies it.
-    /// Unidentified containers are skipped, never guessed.
-    static func list() throws -> [FunContainer] {
+    /// Enumerates containers without collapsing the failure
+    /// modes: grant refusal, unreadable root and unreadable
+    /// metadata each surface as their own named problem, and
+    /// LilaShift's own container is always included because it
+    /// needs no channel at all.
+    static func scan() -> FunContainerScan {
+        var grantProblem: String?
         Hotd0g.consumeSavedTokens()
-        do { try Hotd0g.grant(root) } catch {
-            if !Hotd0g.hasTokenCoverage(for: root) && !Hotd0g.isUnsandboxed { throw error }
+        do {
+            try Hotd0g.grant(root)
+        } catch {
+            grantProblem = FacetAccessTier.failureText(
+                underlying: error.localizedDescription, target: root)
+        }
+        let listing = Hotd0g.listDirectoryDetailed(root)
+        guard listing.error == nil else {
+            return FunContainerScan(
+                containers: ownContainerOnly(),
+                problem: grantProblem ?? FacetAccessTier.failureText(
+                    underlying: listing.error!, target: root),
+                listedEntries: 0)
         }
         var found: [FunContainer] = []
-        for entry in Hotd0g.listDirectory(root) {
+        var metadataFailures = 0
+        for entry in listing.names {
             let path = root + "/" + entry
             if let bundleID = metadataIdentifier(of: path) {
                 found.append(FunContainer(bundleID: bundleID, path: path))
+            } else {
+                metadataFailures += 1
             }
         }
-        guard !found.isEmpty else {
-            throw FunToolsError.zh("没有读到任何应用容器。需要 令牌通道或沙盒令牌，且目标应用至少打开过一次。",
-                                   "No app containers could be read. This needs the token channel or a sandbox token, and each app opened at least once.")
+        let ownID = Bundle.main.bundleIdentifier
+        if let own = ownContainerEntry(),
+           !found.contains(where: { $0.bundleID == ownID }) {
+            found.append(own)
         }
-        return found.sorted { $0.bundleID < $1.bundleID }
+        found.sort { $0.bundleID < $1.bundleID }
+        var problem = grantProblem
+        if metadataFailures > 0, found.count <= 1 {
+            // Some entries are support files, not containers, so
+            // a handful of misses is normal; only a sweep where
+            // (almost) nothing could be identified is a failure.
+            let detail = metadataProblemText(listed: listing.names.count,
+                                             failures: metadataFailures)
+            problem = problem.map { $0 + "\n" + detail } ?? detail
+        }
+        return FunContainerScan(containers: found, problem: problem,
+                                listedEntries: listing.names.count)
+    }
+
+    /// Root listed fine but the containers' metadata plists
+    /// were unreadable: the channel reached the root and not
+    /// what is below it. The remedy differs by tier, so the
+    /// text is composed per tier instead of the old blanket
+    /// sentence.
+    private static func metadataProblemText(listed: Int, failures: Int) -> String {
+        let base = LilaCopy.localized(
+            "容器根目录列出了 \(listed) 个条目，其中 \(failures) 个条目的元数据 plist 读不到，无法确认它们属于哪个应用，已跳过。",
+            "The container root listed \(listed) entries, but the metadata plist of \(failures) entries could not be read, so their owning apps cannot be verified and they were skipped.")
+        switch FacetAccessTier.current {
+        case .tokenRequired:
+            return base + LilaCopy.localized(
+                "当前令牌只覆盖了容器根目录、未覆盖到各容器：请在令牌助手重新生成令牌后重新导入再扫描。",
+                " The current token covers the container root only, not the containers themselves: regenerate the token in the token helper, import it again, then rescan.")
+        case .direct(let method):
+            return base + LilaCopy.localized(
+                "当前签名（\(method.label)）的自授权只到达根目录、未延伸到各容器，属通道限制，与令牌无关；请把这行提示截图反馈。",
+                " The self-grant under the current signing (\(method.label)) reached the root only and does not extend into the containers — a channel limit, not a token problem. Screenshot this message and send it back.")
+        case .unsandboxed:
+            return base
+        case .unread:
+            return base + LilaCopy.localized(
+                "签名方式未读取到，无法判断原因；请先到「签名体检」确认签名状态。",
+                " The signing method could not be read, so the cause cannot be determined; check the Signing Checkup page first.")
+        }
+    }
+
+    private static func ownContainerEntry() -> FunContainer? {
+        guard let ownID = Bundle.main.bundleIdentifier else { return nil }
+        // NSHomeDirectory() IS this app's data container — plain
+        // sandbox access, no channel involved.
+        return FunContainer(bundleID: ownID, path: NSHomeDirectory(),
+                            isOwn: true)
+    }
+
+    private static func ownContainerOnly() -> [FunContainer] {
+        ownContainerEntry().map { [$0] } ?? []
+    }
+
+    /// Every data container whose metadata plist identifies it.
+    /// Unidentified containers are skipped, never guessed.
+    /// Throws the scan's named problem when nothing at all
+    /// could be enumerated.
+    static func list() throws -> [FunContainer] {
+        let result = scan()
+        if result.containers.isEmpty, let problem = result.problem {
+            throw FunToolsError.message(problem)
+        }
+        return result.containers
     }
 
     private static func metadataIdentifier(of container: String) -> String? {
