@@ -264,20 +264,40 @@ enum DeviceModelDecision: Equatable {
     }
 }
 
-/// Region mode for China Unlock. The one-tap unlock always stages exactly
-/// the 10-item definition (eSIM + region code LL + seven AI keys) in either
-/// mode — except on hardware that natively supports Apple Intelligence,
-/// where it stages only the 3 non-AI items (eSIM + region code LL) and
-/// skips the seven AI keys. The sales-region suffix and the regulatory
-/// model number are never staged by the one-tap, because a regulatory
-/// model that does not match the hardware makes the system discard the
-/// whole MobileGestalt cache at boot and rebuild it from factory data,
-/// so the region change does not stick. The mode only affects manual
-/// region presets (which sales-region key is created on iOS 27) and
-/// restoring an unlock applied by an older build.
+/// Region mode for the China one-tap presets (China Unlock and China
+/// eSIM Unlock), chosen by the user on both cards and stored.
+///
+/// - `regionCodeOnly` (the default, and the historical one-tap
+///   behavior): staging writes only the region code (LL) alongside
+///   the preset's own items. The sales-region suffix and the
+///   regulatory model number are never staged, so China-model
+///   dual-SIM compatibility is preserved.
+/// - `fullUS` (explicit opt-in, owner decision 2026-12-23): staging
+///   additionally writes the sales-region suffix (LL/A) and — only
+///   when the device has a verified `USRegulatoryModelMapping`
+///   entry — the matching US regulatory model number, in the same
+///   batch. A device with no verified entry stages no model number
+///   rather than a guessed one, and the cards say so.
+///
+/// A sales suffix or regulatory model that does not match the
+/// hardware can make the system discard the whole MobileGestalt
+/// cache at boot and rebuild it from factory data, so the Full US
+/// selection carries that risk warning on the cards;
+/// region-code-only has no such risk. The mode also decides which
+/// sales-region key a manual preset creates on iOS 27, and the
+/// restore paths follow the mode an unlock was staged under.
 enum ChinaUnlockRegionMode: String, CaseIterable, Identifiable {
     case regionCodeOnly, fullUS
     var id: String { rawValue }
+
+    /// Card-facing name of the mode (the picker rows on the China
+    /// Unlock and China eSIM Unlock cards).
+    var title: String {
+        switch self {
+        case .regionCodeOnly: L("Region Code Only (LL)")
+        case .fullUS: L("Full US (LL + LL/A)")
+        }
+    }
     static let userDefaultsKey = "GestaltX.chinaUnlockRegionMode"
     static var stored: Self {
         get {

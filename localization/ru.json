@@ -2935,5 +2935,11 @@
   "Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again.": "Родительская авторизация не вступила в силу: в профиле подписи нет разрешения Siri или исключения VoiceShortcuts. При регистрации App ID включите Siri и App Groups и подпишите заново.",
   "Protected App Groups in the final signature: %@": "Защищённые App Groups в итоговой подписи: %@",
   "Registration requirement: the App ID used for signing must have Siri and App Groups enabled, or parent authorization cannot take effect.": "Требование к регистрации: для App ID, используемого при подписи, должны быть включены Siri и App Groups, иначе родительская авторизация не сработает.",
-  "Device reading timed out before access could be confirmed. Try reading again.": "Чтение устройства превысило время ожидания, и доступ не был подтверждён. Попробуйте прочитать снова."
+  "Device reading timed out before access could be confirmed. Try reading again.": "Чтение устройства превысило время ожидания, и доступ не был подтверждён. Попробуйте прочитать снова.",
+  "Region Mode": "Режим региона",
+  "Region Code Only (LL)": "Только код региона (LL)",
+  "Full US (LL + LL/A)": "Полная американская версия (LL + LL/A)",
+  "Writes only the region code; China-model dual-SIM compatibility is preserved.": "Записывается только код региона; совместимость с двумя SIM-картами у китайских моделей сохраняется.",
+  "Full US also changes the sales region and the model number. If the sales suffix or the model number does not match the hardware, the system may rebuild the entire device configuration cache from factory values at restart, and this change and all previous ones will be lost. China-model dual-SIM may also be affected. Region Code Only has none of these risks.": "Полная американская версия также изменяет регион продажи и номер модели. Если суффикс региона продажи или номер модели не соответствует оборудованию, система при перезагрузке может перестроить весь кэш конфигурации устройства по заводским значениям, и это изменение и все предыдущие будут потеряны. Две SIM-карты у китайских моделей также могут быть затронуты. У режима «Только код региона» таких рисков нет.",
+  "This device's model is not in the supported table, so Full US will not write a model number.": "Модель этого устройства отсутствует в таблице поддерживаемых, поэтому полная американская версия не запишет номер модели."
 }

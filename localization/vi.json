@@ -2935,5 +2935,11 @@
   "Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again.": "Ủy quyền gốc chưa có hiệu lực: hồ sơ ký thiếu quyền Siri hoặc ngoại lệ VoiceShortcuts. Khi đăng ký App ID, hãy bật Siri và App Groups rồi ký lại.",
   "Protected App Groups in the final signature: %@": "App Groups được bảo vệ trong chữ ký cuối: %@",
   "Registration requirement: the App ID used for signing must have Siri and App Groups enabled, or parent authorization cannot take effect.": "Yêu cầu đăng ký: App ID dùng để ký phải bật Siri và App Groups, nếu không ủy quyền gốc sẽ không có hiệu lực.",
-  "Device reading timed out before access could be confirmed. Try reading again.": "Việc đọc thiết bị đã hết thời gian chờ trước khi quyền truy cập được xác nhận. Hãy thử đọc lại."
+  "Device reading timed out before access could be confirmed. Try reading again.": "Việc đọc thiết bị đã hết thời gian chờ trước khi quyền truy cập được xác nhận. Hãy thử đọc lại.",
+  "Region Mode": "Chế độ khu vực",
+  "Region Code Only (LL)": "Chỉ mã khu vực (LL)",
+  "Full US (LL + LL/A)": "Bản Mỹ đầy đủ (LL + LL/A)",
+  "Writes only the region code; China-model dual-SIM compatibility is preserved.": "Chỉ ghi mã khu vực; khả năng tương thích hai SIM của máy Trung Quốc được giữ nguyên.",
+  "Full US also changes the sales region and the model number. If the sales suffix or the model number does not match the hardware, the system may rebuild the entire device configuration cache from factory values at restart, and this change and all previous ones will be lost. China-model dual-SIM may also be affected. Region Code Only has none of these risks.": "Bản Mỹ đầy đủ còn thay đổi khu vực bán hàng và số model. Nếu hậu tố bán hàng hoặc số model không khớp với phần cứng, hệ thống có thể xây dựng lại toàn bộ bộ nhớ đệm cấu hình thiết bị theo giá trị gốc khi khởi động lại, và thay đổi này cùng mọi thay đổi trước đó sẽ bị mất. Hai SIM của máy Trung Quốc cũng có thể bị ảnh hưởng. Chế độ chỉ mã khu vực không có các rủi ro này.",
+  "This device's model is not in the supported table, so Full US will not write a model number.": "Model của thiết bị này không có trong bảng hỗ trợ, vì vậy bản Mỹ đầy đủ sẽ không ghi số model."
 }

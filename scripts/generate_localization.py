@@ -2939,6 +2939,12 @@ After a respring, reopen LilaShift and confirm the display looks right within 90
 Known limitation: on notch and Dynamic Island models the status bar, sensor housing and Live Activity pill are positioned by hardware data, so a different canvas can leave them offset. Some apps also lay out poorly at non-native sizes.	已知限制：刘海与灵动岛机型的状态栏、传感器开孔与灵动岛药丸位置由硬件数据决定，画布不同可能让它们错位。部分应用在非原生尺寸下布局也会不适配。
 Before you start	使用前须知
 Change the system rendering canvas size with model presets or a custom size. Experimental: the original preferences file is backed up first, sizes must stay within 50%–150% of native, and an unconfirmed apply restores the native size automatically.	用机型预设或自定义尺寸修改系统渲染画布。实验功能：写前备份原文件，尺寸必须在原生的 50%–150% 内，应用后未确认会自动恢复原生。
+Region Mode	地区模式
+Region Code Only (LL)	仅改区域（LL）
+Full US (LL + LL/A)	完整美版（LL + LL/A）
+Writes only the region code; China-model dual-SIM compatibility is preserved.	只写地区代码，保留国行双卡兼容。
+Full US also changes the sales region and the model number. If the sales suffix or the model number does not match the hardware, the system may rebuild the entire device configuration cache from factory values at restart, and this change and all previous ones will be lost. China-model dual-SIM may also be affected. Region Code Only has none of these risks.	完整美版会同时改销售地区和型号。销售后缀或型号与硬件不符时，系统可能在重启时按出厂值重建整个设备配置缓存，本次及以往改动会全部丢失；国行双卡也可能受影响。仅改区域没有这些风险。
+This device's model is not in the supported table, so Full US will not write a model number.	本机型号不在支持表内，完整美版将不写型号。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

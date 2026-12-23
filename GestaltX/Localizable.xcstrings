@@ -187968,6 +187968,390 @@
           }
         }
       }
+    },
+    "Region Mode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Region Mode"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地区模式"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo de región"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حالت منطقه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地域モード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지역 모드"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Режим региона"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chế độ khu vực"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地區模式"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地區模式"
+          }
+        }
+      }
+    },
+    "Region Code Only (LL)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Region Code Only (LL)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅改区域（LL）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo código de región (LL)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فقط کد منطقه (LL)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地域コードのみ (LL)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지역 코드만 (LL)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Только код региона (LL)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ mã khu vực (LL)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅改地區（LL）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅改地區（LL）"
+          }
+        }
+      }
+    },
+    "Full US (LL + LL/A)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full US (LL + LL/A)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完整美版（LL + LL/A）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EE. UU. completo (LL + LL/A)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آمریکای کامل (LL + LL/A)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完全な米国版 (LL + LL/A)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "완전한 미국판 (LL + LL/A)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Полная американская версия (LL + LL/A)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản Mỹ đầy đủ (LL + LL/A)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完整美版（LL + LL/A）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完整美版（LL + LL/A）"
+          }
+        }
+      }
+    },
+    "Writes only the region code; China-model dual-SIM compatibility is preserved.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writes only the region code; China-model dual-SIM compatibility is preserved."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只写地区代码，保留国行双卡兼容。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe solo el código de región; se conserva la compatibilidad con la doble SIM de los modelos para China."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فقط کد منطقه نوشته می‌شود؛ سازگاری دو سیم‌کارته مدل‌های چین حفظ می‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地域コードのみを書き込みます。中国モデル版のデュアル SIM 互換性は維持されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지역 코드만 기록합니다. 중국 모델의 듀얼 SIM 호환성이 유지됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Записывается только код региона; совместимость с двумя SIM-картами у китайских моделей сохраняется."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ ghi mã khu vực; khả năng tương thích hai SIM của máy Trung Quốc được giữ nguyên."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只寫入地區代碼，保留國行雙卡兼容。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只寫入地區代碼，保留國行雙卡相容性。"
+          }
+        }
+      }
+    },
+    "Full US also changes the sales region and the model number. If the sales suffix or the model number does not match the hardware, the system may rebuild the entire device configuration cache from factory values at restart, and this change and all previous ones will be lost. China-model dual-SIM may also be affected. Region Code Only has none of these risks.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full US also changes the sales region and the model number. If the sales suffix or the model number does not match the hardware, the system may rebuild the entire device configuration cache from factory values at restart, and this change and all previous ones will be lost. China-model dual-SIM may also be affected. Region Code Only has none of these risks."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完整美版会同时改销售地区和型号。销售后缀或型号与硬件不符时，系统可能在重启时按出厂值重建整个设备配置缓存，本次及以往改动会全部丢失；国行双卡也可能受影响。仅改区域没有这些风险。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EE. UU. completo también cambia la región de venta y el número de modelo. Si el sufijo de ventas o el número de modelo no coinciden con el hardware, el sistema puede reconstruir toda la caché de configuración del dispositivo con los valores de fábrica al reiniciar, y se perderán este cambio y todos los anteriores. La doble SIM de los modelos para China también puede verse afectada. Solo código de región no tiene ninguno de estos riesgos."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آمریکای کامل منطقه فروش و شماره مدل را نیز تغییر می‌دهد. اگر پسوند فروش یا شماره مدل با سخت‌افزار مطابقت نداشته باشد، سیستم ممکن است هنگام راه‌اندازی مجدد کل حافظه نهان پیکربندی دستگاه را با مقادیر کارخانه بازسازی کند و این تغییر و همه تغییرات قبلی از بین بروند. دو سیم‌کارته مدل‌های چین نیز ممکن است تحت تأثیر قرار گیرد. حالت فقط کد منطقه هیچ‌یک از این خطرها را ندارد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完全な米国版では販売地域とモデル番号も変更されます。販売サフィックスやモデル番号がハードウェアと一致しない場合、再起動時にシステムがデバイス設定キャッシュ全体を工場出荷時の値で再構築し、今回および過去のすべての変更が失われる可能性があります。中国モデル版のデュアル SIM にも影響する場合があります。地域コードのみにはこれらのリスクはありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "완전한 미국판은 판매 지역과 모델 번호도 변경합니다. 판매 접미사나 모델 번호가 하드웨어와 일치하지 않으면, 재시작 시 시스템이 기기 구성 캐시 전체를 공장 값으로 다시 빌드할 수 있으며, 이번 변경과 이전의 모든 변경이 사라집니다. 중국 모델의 듀얼 SIM에도 영향이 있을 수 있습니다. 지역 코드만 모드에는 이러한 위험이 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Полная американская версия также изменяет регион продажи и номер модели. Если суффикс региона продажи или номер модели не соответствует оборудованию, система при перезагрузке может перестроить весь кэш конфигурации устройства по заводским значениям, и это изменение и все предыдущие будут потеряны. Две SIM-карты у китайских моделей также могут быть затронуты. У режима «Только код региона» таких рисков нет."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản Mỹ đầy đủ còn thay đổi khu vực bán hàng và số model. Nếu hậu tố bán hàng hoặc số model không khớp với phần cứng, hệ thống có thể xây dựng lại toàn bộ bộ nhớ đệm cấu hình thiết bị theo giá trị gốc khi khởi động lại, và thay đổi này cùng mọi thay đổi trước đó sẽ bị mất. Hai SIM của máy Trung Quốc cũng có thể bị ảnh hưởng. Chế độ chỉ mã khu vực không có các rủi ro này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完整美版會同時改銷售地區和型號。銷售後綴或型號與硬件不符時，系統可能在重啟時按出廠值重建整個裝置配置快取，本次及以往改動會全部遺失；國行雙卡也可能受影響。僅改地區沒有這些風險。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完整美版會同時更改銷售地區和型號。銷售後綴或型號與硬體不符時，系統可能在重新啟動時按出廠值重建整個裝置設定快取，本次及以往變更會全部遺失；國行雙卡也可能受到影響。僅改地區沒有這些風險。"
+          }
+        }
+      }
+    },
+    "This device's model is not in the supported table, so Full US will not write a model number.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device's model is not in the supported table, so Full US will not write a model number."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机型号不在支持表内，完整美版将不写型号。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El modelo de este dispositivo no está en la tabla de compatibilidad, por lo que EE. UU. completo no escribirá un número de modelo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مدل این دستگاه در جدول پشتیبانی نیست، بنابراین آمریکای کامل شماره مدلی نمی‌نویسد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスのモデルは対応表にないため、完全な米国版ではモデル番号を書き込みません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기의 모델이 지원 표에 없어, 완전한 미국판에서는 모델 번호를 기록하지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Модель этого устройства отсутствует в таблице поддерживаемых, поэтому полная американская версия не запишет номер модели."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model của thiết bị này không có trong bảng hỗ trợ, vì vậy bản Mỹ đầy đủ sẽ không ghi số model."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機型號不在支援表內，完整美版將不會寫入型號。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機型號不在支援表內，完整美版將不會寫入型號。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

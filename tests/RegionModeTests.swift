@@ -2,15 +2,16 @@ import Foundation
 import XCTest
 @testable import GestaltX
 
-/// Offline tests for the item-5 region mode choice: the US regulatory
-/// model mapping (refuses unknown models) and the one-tap unlock, which
-/// stages exactly the 10 items in either region mode on non-native
-/// hardware — and exactly the 3 non-AI items on hardware that natively
-/// supports Apple Intelligence, where the seven AI keys are skipped. The
-/// sales-region suffix and the regulatory model number are never
-/// staged, so a regulatory model that does not match the hardware
-/// cannot make the system discard the cache at boot. No device or
-/// signing is needed.
+/// Offline tests for the region mode choice: the US regulatory
+/// model mapping (refuses unknown models) and the one-tap unlock.
+/// Region-code-only staging is exactly the 10 items on non-native
+/// hardware — and exactly the 3 non-AI items on hardware that
+/// natively supports Apple Intelligence, where the seven AI keys
+/// are skipped. Full US staging (user-selected) additionally
+/// writes the sales-region suffix and, for a device with a
+/// verified mapping entry, the mapped US regulatory model number
+/// in the same batch; an unmapped device stages no model number,
+/// never a guessed one. No device or signing is needed.
 final class RegionModeTests: XCTestCase {
     struct Failure: Error { let message: String }
 
@@ -67,10 +68,10 @@ final class RegionModeTests: XCTestCase {
         XCTAssert(manager.changeCount == 3 && manager.regionID == "keep",
                    "Region-code-only staging still changes exactly 3 items on native hardware")
 
-        // Full US mode stages exactly the same 3 items as region-code-only
-        // on this native fixture: the sales-region suffix and the
-        // regulatory model number are never staged by the one-tap, in
-        // either mode.
+        // Full US mode stages the sales-region suffix and the mapped
+        // US model number in the same batch as the region code: the
+        // 3 region-code-only items on this native fixture, plus both
+        // suffixes and the model number (A3518 Air China → A3260).
         ChinaUnlockRegionMode.stored = .fullUS
         let fullUS = GestaltManager()
         fullUS.loadSnapshotForTests(snapshot)
@@ -79,14 +80,14 @@ final class RegionModeTests: XCTestCase {
         guard let preview = fullUS.preview else { throw Failure(message: "Preview exists after Full US staging") }
         XCTAssert(preview.extra[GestaltKeys.regionCode] as? String == "LL",
                    "Full US sets RegionCode to LL")
-        XCTAssert(preview.extra[GestaltKeys.regionInfo] as? String == "CH/A"
-                   && preview.extra[GestaltKeys.legacyRegionInfo] as? String == "CH/A",
-                   "Full US leaves both sales-region suffixes at CH/A")
-        XCTAssert(preview.extra[GestaltKeys.modelNumber] as? String == "A3518",
-                   "Full US keeps the factory model number")
+        XCTAssert(preview.extra[GestaltKeys.regionInfo] as? String == "LL/A"
+                   && preview.extra[GestaltKeys.legacyRegionInfo] as? String == "LL/A",
+                   "Full US writes LL/A into both sales-region suffixes")
+        XCTAssert(preview.extra[GestaltKeys.modelNumber] as? String == "A3260",
+                   "Full US writes the mapped US model number A3260")
         XCTAssert(fullUS.isChinaUnlockedInPreview, "Full US preview reads as unlocked")
-        XCTAssert(fullUS.changeCount == 3 && fullUS.regionID == "keep",
-                   "Full US staging changes exactly 3 items on native hardware, got \(fullUS.changeCount)")
+        XCTAssert(fullUS.changeCount == 6 && fullUS.regionID == "US" && fullUS.modelID == "A3260",
+                   "Full US staging changes exactly 6 items on native hardware, got \(fullUS.changeCount)")
 
         // Restore after staging returns the original document.
         fullUS.restoreChinaUnlock()
@@ -97,8 +98,10 @@ final class RegionModeTests: XCTestCase {
                    && restored.extra[GestaltKeys.modelNumber] as? String == "A3518",
                    "Restore returns suffixes and model number to their originals")
 
-        // Unknown device: the one-tap still stages exactly the 10 items;
-        // the sales-region suffixes and the model number are untouched.
+        // Unknown device in Full US mode: the one-tap stages the 10
+        // items plus the two sales-region suffixes, but no model
+        // number — the mapping has no entry for it, and a guessed
+        // A-number is never written.
         ChinaUnlockRegionMode.stored = .fullUS
         let unknownOriginal = try fixture(productType: "iPhone99,9", modelNumber: "A9999")
         let unknownSnapshot = DocumentSnapshot(data: try unknownOriginal.encoded(), document: unknownOriginal,
@@ -108,12 +111,13 @@ final class RegionModeTests: XCTestCase {
         unknown.stageChinaUnlock()
         guard let unknownPreview = unknown.preview else { throw Failure(message: "Preview exists for unknown device") }
         XCTAssert(unknownPreview.extra[GestaltKeys.regionCode] as? String == "LL"
-                   && unknownPreview.extra[GestaltKeys.regionInfo] as? String == "CH/A",
-                   "Unknown device stages the region code and leaves the sales region alone")
+                   && unknownPreview.extra[GestaltKeys.regionInfo] as? String == "LL/A"
+                   && unknownPreview.extra[GestaltKeys.legacyRegionInfo] as? String == "LL/A",
+                   "Unknown device stages the region code and the sales-region suffixes")
         XCTAssert(unknownPreview.extra[GestaltKeys.modelNumber] as? String == "A9999",
                    "Unknown device leaves the model number untouched")
-        XCTAssert(unknown.changeCount == 10,
-                   "Unknown device stages exactly 10 items, got \(unknown.changeCount)")
+        XCTAssert(unknown.changeCount == 12,
+                   "Unknown device stages exactly 12 items, got \(unknown.changeCount)")
         XCTAssert(unknown.isChinaUnlockedInPreview,
                    "Unknown device still reads as unlocked")
 

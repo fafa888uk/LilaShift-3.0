@@ -2935,5 +2935,11 @@
   "Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again.": "La autorización principal no está en vigor: el perfil de firma carece del permiso de Siri o de la excepción de VoiceShortcuts. Registra el App ID con Siri y App Groups activados y vuelve a firmar.",
   "Protected App Groups in the final signature: %@": "App Groups protegidos en la firma final: %@",
   "Registration requirement: the App ID used for signing must have Siri and App Groups enabled, or parent authorization cannot take effect.": "Requisito de registro: el App ID usado para firmar debe tener Siri y App Groups activados; de lo contrario, la autorización principal no puede aplicarse.",
-  "Device reading timed out before access could be confirmed. Try reading again.": "La lectura del dispositivo agotó el tiempo antes de que se confirmara el acceso. Intenta leer de nuevo."
+  "Device reading timed out before access could be confirmed. Try reading again.": "La lectura del dispositivo agotó el tiempo antes de que se confirmara el acceso. Intenta leer de nuevo.",
+  "Region Mode": "Modo de región",
+  "Region Code Only (LL)": "Solo código de región (LL)",
+  "Full US (LL + LL/A)": "EE. UU. completo (LL + LL/A)",
+  "Writes only the region code; China-model dual-SIM compatibility is preserved.": "Escribe solo el código de región; se conserva la compatibilidad con la doble SIM de los modelos para China.",
+  "Full US also changes the sales region and the model number. If the sales suffix or the model number does not match the hardware, the system may rebuild the entire device configuration cache from factory values at restart, and this change and all previous ones will be lost. China-model dual-SIM may also be affected. Region Code Only has none of these risks.": "EE. UU. completo también cambia la región de venta y el número de modelo. Si el sufijo de ventas o el número de modelo no coinciden con el hardware, el sistema puede reconstruir toda la caché de configuración del dispositivo con los valores de fábrica al reiniciar, y se perderán este cambio y todos los anteriores. La doble SIM de los modelos para China también puede verse afectada. Solo código de región no tiene ninguno de estos riesgos.",
+  "This device's model is not in the supported table, so Full US will not write a model number.": "El modelo de este dispositivo no está en la tabla de compatibilidad, por lo que EE. UU. completo no escribirá un número de modelo."
 }

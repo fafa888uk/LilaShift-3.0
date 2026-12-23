@@ -2935,5 +2935,11 @@
   "Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again.": "親認証が有効になっていません：署名プロファイルに Siri 権限または VoiceShortcuts 例外がありません。App ID の登録時に Siri と App Groups を有効にして、再度署名してください。",
   "Protected App Groups in the final signature: %@": "最終署名に含まれる保護された App Group：%@",
   "Registration requirement: the App ID used for signing must have Siri and App Groups enabled, or parent authorization cannot take effect.": "登録要件：署名に使う App ID では Siri と App Groups を有効にする必要があります。有効でない場合、親認証は適用されません。",
-  "Device reading timed out before access could be confirmed. Try reading again.": "アクセスを確認する前に、デバイスの読み取りがタイムアウトしました。再度読み取ってください。"
+  "Device reading timed out before access could be confirmed. Try reading again.": "アクセスを確認する前に、デバイスの読み取りがタイムアウトしました。再度読み取ってください。",
+  "Region Mode": "地域モード",
+  "Region Code Only (LL)": "地域コードのみ (LL)",
+  "Full US (LL + LL/A)": "完全な米国版 (LL + LL/A)",
+  "Writes only the region code; China-model dual-SIM compatibility is preserved.": "地域コードのみを書き込みます。中国モデル版のデュアル SIM 互換性は維持されます。",
+  "Full US also changes the sales region and the model number. If the sales suffix or the model number does not match the hardware, the system may rebuild the entire device configuration cache from factory values at restart, and this change and all previous ones will be lost. China-model dual-SIM may also be affected. Region Code Only has none of these risks.": "完全な米国版では販売地域とモデル番号も変更されます。販売サフィックスやモデル番号がハードウェアと一致しない場合、再起動時にシステムがデバイス設定キャッシュ全体を工場出荷時の値で再構築し、今回および過去のすべての変更が失われる可能性があります。中国モデル版のデュアル SIM にも影響する場合があります。地域コードのみにはこれらのリスクはありません。",
+  "This device's model is not in the supported table, so Full US will not write a model number.": "このデバイスのモデルは対応表にないため、完全な米国版ではモデル番号を書き込みません。"
 }

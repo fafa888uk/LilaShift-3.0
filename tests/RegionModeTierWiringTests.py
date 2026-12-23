@@ -1,0 +1,198 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Static wiring checks for the two-tier region write mode.
+
+Owner decision 2026-12-23: the China one-tap presets get two
+user-selectable region modes on the China Unlock and China eSIM
+Unlock cards. Region-code-only (the default, and the historical
+one-tap behavior) stages only the region code; Full US — an
+explicit opt-in — stages the sales-region suffix (LL/A) and the
+device's verified US regulatory model number in the same batch.
+The model number is staged only through the preview's existing
+`applyModel` route, set from the verified
+`USRegulatoryModelMapping` entry for this device; a device with
+no verified entry stages no model number, never a guessed one,
+and the cards carry the Full US risk warning plus that note.
+"""
+import json
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CAPABILITIES = ROOT / "GestaltX" / "Capabilities.swift"
+MANAGER = ROOT / "GestaltX" / "GestaltManager.swift"
+CONTENT_VIEW = ROOT / "GestaltX" / "ContentView.swift"
+GENERATOR = ROOT / "scripts" / "generate_localization.py"
+CATALOG = ROOT / "GestaltX" / "Localizable.xcstrings"
+
+MODE_LABEL_KEY = "Region Mode"
+TIER_ONE_TITLE_KEY = "Region Code Only (LL)"
+TIER_TWO_TITLE_KEY = "Full US (LL + LL/A)"
+TIER_ONE_DETAIL_KEY = (
+    "Writes only the region code; China-model dual-SIM "
+    "compatibility is preserved.")
+RISK_KEY = (
+    "Full US also changes the sales region and the model number. "
+    "If the sales suffix or the model number does not match the "
+    "hardware, the system may rebuild the entire device "
+    "configuration cache from factory values at restart, and this "
+    "change and all previous ones will be lost. China-model "
+    "dual-SIM may also be affected. Region Code Only has none of "
+    "these risks.")
+NO_MODEL_NOTE_KEY = (
+    "This device's model is not in the supported table, so Full "
+    "US will not write a model number.")
+ALL_KEYS = (MODE_LABEL_KEY, TIER_ONE_TITLE_KEY, TIER_TWO_TITLE_KEY,
+            TIER_ONE_DETAIL_KEY, RISK_KEY, NO_MODEL_NOTE_KEY)
+ALL_LOCALES = {"en", "es", "fa", "ja", "ko", "ru", "vi",
+               "zh-Hans", "zh-Hant-HK", "zh-Hant-TW"}
+REGION_ID_TERNARY = 'chinaUnlockRegionMode == .fullUS ? "US" : "keep"'
+
+
+def read(path):
+    return path.read_text(encoding="utf-8")
+
+
+def body(source, start_marker, end_marker):
+    start = source.index(start_marker)
+    end = source.index(end_marker, start)
+    return source[start:end]
+
+
+class RegionModeTierWiringTests(unittest.TestCase):
+    def test_mode_enum_keeps_region_code_only_as_default(self):
+        capabilities = read(CAPABILITIES)
+        enum = body(capabilities, "enum ChinaUnlockRegionMode",
+                    "enum PresetChoice")
+        self.assertIn("case regionCodeOnly, fullUS", enum)
+        # The stored preference falls back to region-code-only.
+        self.assertIn("else { return .regionCodeOnly }", enum)
+        # Both modes carry their card-facing titles.
+        self.assertIn('L("' + TIER_ONE_TITLE_KEY + '")', enum)
+        self.assertIn('L("' + TIER_TWO_TITLE_KEY + '")', enum)
+
+    def test_setter_persists_the_mode_in_one_place(self):
+        setter = body(read(MANAGER), "func setChinaUnlockRegionMode",
+                      "/// Stages the full China Unlock")
+        self.assertIn("chinaUnlockRegionMode = mode", setter)
+        self.assertIn("ChinaUnlockRegionMode.stored = mode", setter)
+
+    def test_us_model_preset_comes_from_the_verified_mapping(self):
+        helper = body(read(MANAGER), "var chinaUnlockUSModelPreset",
+                      "/// True while the full China Unlock is staged")
+        self.assertIn("USRegulatoryModelMapping.usRegulatoryModel",
+                      helper)
+        self.assertIn("ModelPreset.all.first { $0.id == mapped }",
+                      helper)
+        # The manager loads the stored mode at startup.
+        self.assertIn("chinaUnlockRegionMode = ChinaUnlockRegionMode.stored",
+                      read(MANAGER))
+
+    def test_stage_functions_branch_on_the_mode(self):
+        manager = read(MANAGER)
+        for start, end in (
+                ("func stageChinaUnlock()",
+                 "/// Stages a restore of the full China Unlock"),
+                ("func stageChinaESIMRegion()",
+                 "/// Stages a restore of the eSIM+region preset")):
+            with self.subTest(start=start):
+                staged = body(manager, start, end)
+                # Full US passes the US sales region so the preview
+                # writes the LL/A suffix; region-only passes keep.
+                self.assertIn("regionID = " + REGION_ID_TERNARY, staged)
+                self.assertIn('modelID = "keep"', staged)
+                # The model selection is set only in Full US mode
+                # and only from the verified preset.
+                self.assertIn(
+                    "if chinaUnlockRegionMode == .fullUS, "
+                    "let usModel = chinaUnlockUSModelPreset", staged)
+                self.assertIn("modelID = usModel.id", staged)
+                self.assertLess(staged.index('modelID = "keep"'),
+                                staged.index("modelID = usModel.id"))
+                # The stage functions never write the model key
+                # directly: the model goes through the preview's
+                # applyModel route only.
+                self.assertNotIn("GestaltKeys.modelNumber", staged)
+        # The preview still applies the model through applyModel.
+        preview = body(manager, "var preview: GestaltDocument?",
+                       "private func log(")
+        self.assertIn(
+            "doc.applyModel(ModelPreset.all.first { $0.id == modelID })",
+            preview)
+
+    def test_restores_cover_all_three_full_us_keys(self):
+        manager = read(MANAGER)
+        for start, end in (
+                ("func restoreChinaUnlock()",
+                 "/// Stages only the seven Apple Intelligence presets"),
+                ("func restoreChinaESIMRegion()",
+                 "func stageCacheOption")):
+            with self.subTest(start=start):
+                restored = body(manager, start, end)
+                branch = body(restored,
+                              "if chinaUnlockRegionMode == .fullUS",
+                              "working = document")
+                for key in ("GestaltKeys.regionInfo",
+                            "GestaltKeys.legacyRegionInfo",
+                            "GestaltKeys.modelNumber"):
+                    self.assertIn(
+                        f"snapshot.originalValue(for: {key})", branch)
+                # The staged US model selection is withdrawn too.
+                self.assertIn('modelID = "keep"', branch)
+
+    def test_both_cards_show_the_mode_selector(self):
+        view = read(CONTENT_VIEW)
+        # One shared selector row, used by exactly the two cards.
+        self.assertEqual(view.count("ChinaUnlockRegionModeRow()"), 2)
+        unlock_card = body(view, "struct ChinaUnlockCard",
+                           "struct ChinaAIOnlyCard")
+        esim_card = body(view, "struct ChinaESIMRegionCard",
+                         "struct AppleIntelligenceCheckupCard")
+        self.assertIn("ChinaUnlockRegionModeRow()", unlock_card)
+        self.assertIn("ChinaUnlockRegionModeRow()", esim_card)
+
+    def test_selector_binds_through_the_setter_and_warns(self):
+        row = body(read(CONTENT_VIEW),
+                   "private struct ChinaUnlockRegionModeRow",
+                   "struct ChinaUnlockCard")
+        self.assertIn('Picker(L("' + MODE_LABEL_KEY + '")', row)
+        self.assertIn("get: { model.chinaUnlockRegionMode }", row)
+        self.assertIn("set: { model.setChinaUnlockRegionMode($0) }",
+                      row)
+        self.assertIn(".pickerStyle(.menu)", row)
+        self.assertIn('L("' + TIER_ONE_DETAIL_KEY + '")', row)
+        # The risk warning renders only while Full US is selected,
+        # in the app's red warning treatment.
+        self.assertIn("if model.chinaUnlockRegionMode == .fullUS", row)
+        self.assertIn('Image(systemName: "exclamationmark.triangle.fill")',
+                      row)
+        self.assertIn('L("' + RISK_KEY + '")', row)
+        # The no-model note is gated on a loaded document with no
+        # verified US model preset.
+        self.assertIn(
+            "model.hasDocument && model.chinaUnlockUSModelPreset == nil",
+            row)
+        self.assertIn('L("' + NO_MODEL_NOTE_KEY + '")', row)
+
+    def test_new_copy_is_fully_localized(self):
+        generator = read(GENERATOR)
+        catalog = json.loads(read(CATALOG))["strings"]
+        for key in ALL_KEYS:
+            with self.subTest(key=key[:40]):
+                self.assertIn(key, generator)
+                self.assertIn(key, catalog)
+                locales = catalog[key]["localizations"]
+                self.assertEqual(set(locales), ALL_LOCALES)
+                for locale, entry in locales.items():
+                    with self.subTest(locale=locale):
+                        self.assertTrue(
+                            entry["stringUnit"]["value"].strip())
+        for path in sorted((ROOT / "localization").glob("*.json")):
+            data = json.loads(read(path))
+            for key in ALL_KEYS:
+                with self.subTest(file=path.name, key=key[:40]):
+                    self.assertIn(key, data)
+                    self.assertTrue(data[key].strip())
+
+
+if __name__ == "__main__":
+    unittest.main()

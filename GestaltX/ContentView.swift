@@ -4,6 +4,51 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// Region write mode selector shared by the China Unlock and China
+/// eSIM Unlock cards: region-code-only is the default and the
+/// historical one-tap behavior; Full US is an explicit opt-in that
+/// also stages the sales-region suffix and this device's verified
+/// US regulatory model number, and shows the risk warning while it
+/// is selected (plus a note when this device has no verified US
+/// model, in which case Full US writes no model number).
+private struct ChinaUnlockRegionModeRow: View {
+    @EnvironmentObject private var model: GestaltManager
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Picker(L("Region Mode"), selection: Binding(
+                get: { model.chinaUnlockRegionMode },
+                set: { model.setChinaUnlockRegionMode($0) }
+            )) {
+                ForEach(ChinaUnlockRegionMode.allCases) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("china-unlock-region-mode")
+            if model.chinaUnlockRegionMode == .regionCodeOnly {
+                Text(L("Writes only the region code; China-model dual-SIM compatibility is preserved."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            if model.chinaUnlockRegionMode == .fullUS {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.red)
+                    Text(L("Full US also changes the sales region and the model number. If the sales suffix or the model number does not match the hardware, the system may rebuild the entire device configuration cache from factory values at restart, and this change and all previous ones will be lost. China-model dual-SIM may also be affected. Region Code Only has none of these risks."))
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                }
+                if model.hasDocument && model.chinaUnlockUSModelPreset == nil {
+                    Text(L("This device's model is not in the supported table, so Full US will not write a model number."))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+}
+
 struct ChinaUnlockCard: View {
     let onReviewChanges: () -> Void
     @EnvironmentObject private var model: GestaltManager
@@ -40,6 +85,8 @@ struct ChinaUnlockCard: View {
                 Divider().frame(height: 36).background(Color.primary.opacity(0.12))
                 statusColumn(title: L("Apple Intelligence"), value: aiStatusText)
             }
+
+            ChinaUnlockRegionModeRow()
 
             DisclosureGroup {
                 VStack(alignment: .leading, spacing: 10) {
@@ -455,6 +502,8 @@ struct ChinaESIMRegionCard: View {
                 Divider().frame(height: 36).background(Color.primary.opacity(0.12))
                 statusColumn(title: L("Region Code"), value: model.previewRegionCode ?? L("Not read yet"))
             }
+
+            ChinaUnlockRegionModeRow()
 
             if model.hasDocument {
                 if model.isChinaESIMRegionStaged && model.changeCount > 0 {

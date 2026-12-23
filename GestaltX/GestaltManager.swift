@@ -849,6 +849,22 @@ final class GestaltManager: ObservableObject {
         return DeviceModelSupport.decision(for: productType, originalRegModel: originalRegModel)
     }
 
+    /// The verified US regulatory model preset for this device, or
+    /// `nil` when the device has no verified mapping entry. Full US
+    /// staging sets `modelID` to this preset, so the preview writes
+    /// the mapped US model number through the same `applyModel`
+    /// path as the manual model picker; with no entry it stages no
+    /// model number at all — never a guessed one.
+    var chinaUnlockUSModelPreset: ModelPreset? {
+        guard let document = working ?? snapshot?.document else { return nil }
+        let productType = document.extra[GestaltKeys.productType] as? String ?? ""
+        let originalRegModel = snapshot?.originalValue(for: GestaltKeys.modelNumber) as? String
+            ?? document.extra[GestaltKeys.modelNumber] as? String
+        guard let mapped = USRegulatoryModelMapping.usRegulatoryModel(originalRegModel: originalRegModel,
+                                                                       productType: productType) else { return nil }
+        return ModelPreset.all.first { $0.id == mapped }
+    }
+
     /// True while the full China Unlock is staged (not yet applied):
     /// eSIM flags enabled, region code US and all seven AI presets
     /// enabled — or, on hardware that natively supports Apple
@@ -894,8 +910,9 @@ final class GestaltManager: ObservableObject {
     /// code LL and all seven AI presets enabled — or, on hardware that
     /// natively supports Apple Intelligence, eSIM enabled and region
     /// code LL with the seven AI presets skipped by nativeness. The
-    /// sales-region suffix and the regulatory model number are never
-    /// part of the unlock, so they are not required here.
+    /// sales-region suffix and the regulatory model number are not
+    /// required here: this reports the unlock's core state, which is
+    /// the same in either region mode (Full US stages them on top).
     var isChinaUnlockedInPreview: Bool {
         isESIMUnlockedInPreview && previewRegionCode == "LL"
             && (isNativeAppleIntelligence
@@ -1478,19 +1495,35 @@ final class GestaltManager: ObservableObject {
         }
     }
 
+    /// Sets the stored China Unlock region mode from a card's
+    /// selector: updates the published mode and persists it in one
+    /// place, so both cards (and everything that consults the mode)
+    /// always agree.
+    func setChinaUnlockRegionMode(_ mode: ChinaUnlockRegionMode) {
+        chinaUnlockRegionMode = mode
+        ChinaUnlockRegionMode.stored = mode
+    }
+
     /// Stages the full China Unlock: eSIM cache flags, region code US and
-    /// the seven Apple Intelligence presets — exactly the 10 items, in either
-    /// region mode. On hardware that natively supports Apple Intelligence
+    /// the seven Apple Intelligence presets — exactly the 10 items in
+    /// region-code-only mode. On hardware that natively supports Apple Intelligence
     /// only the 3 non-AI items are staged (eSIM + region code) and the
     /// seven AI presets are skipped, never staged — staging them would
     /// only record type-change diffs (1 → true) for values that are
     /// already on. Nothing is written here; the user still reviews the
     /// changes and applies them, and a restart is required before they
-    /// take effect. The sales-region suffix, the regulatory model number,
-    /// `siriOnDevice` and WAPI are never staged: a regulatory model that
-    /// does not match the hardware makes the system discard the whole
-    /// MobileGestalt cache at boot and rebuild it from factory data, so
-    /// the region change does not stick.
+    /// take effect. `siriOnDevice` and WAPI are never staged.
+    ///
+    /// In Full US mode (the stored, user-chosen region mode) staging
+    /// additionally passes the US sales region, so the preview writes
+    /// the LL/A sales suffix in the same batch, and sets the model
+    /// picker to this device's verified US regulatory model
+    /// (`chinaUnlockUSModelPreset`), so the preview writes that model
+    /// number too. A device with no verified mapping entry stages no
+    /// model number — never a guessed one. Region-code-only staging
+    /// passes neither, exactly as the one-tap always behaved; it also
+    /// withdraws any model selection, so the unlock's own contribution
+    /// stays exactly the items above.
     ///
     /// This is an explicit user action, so it is deliberately not gated
     /// by the AI staging guard (see `AIStagingGuard`): it stages
@@ -1513,7 +1546,14 @@ final class GestaltManager: ObservableObject {
         }
         guard stageCacheOption(.enable) else { return false }
         regionCodeID = ChinaUnlock.regionCodeID
-        regionID = "keep"
+        // Full US stages the sales suffix (and the verified US
+        // model, when this device has one) alongside the region
+        // code; region-code-only stages neither.
+        regionID = chinaUnlockRegionMode == .fullUS ? "US" : "keep"
+        modelID = "keep"
+        if chinaUnlockRegionMode == .fullUS, let usModel = chinaUnlockUSModelPreset {
+            modelID = usModel.id
+        }
         // Native Apple Intelligence hardware already supports the seven
         // AI presets: staging them would claim a change that is not
         // one. Skip them; the staged flag reads the skip as satisfied
@@ -1533,8 +1573,9 @@ final class GestaltManager: ObservableObject {
     /// the seven AI presets back to their recorded originals (`.disable`
     /// removes keys that were originally absent). `siriOnDevice` and WAPI
     /// are left untouched. The sales-region suffixes and the model number
-    /// are also restored when the stored mode is Full US, so an unlock
-    /// applied by an older build can still be reverted.
+    /// are also restored when the stored mode is Full US — Full US
+    /// staging writes them, and an unlock applied by an older build
+    /// may have too.
     @discardableResult
     func restoreChinaUnlock() -> Bool {
         guard stageCacheOption(.restoreOriginal) else { return false }
@@ -1551,6 +1592,10 @@ final class GestaltManager: ObservableObject {
                 document.set(snapshot.originalValue(for: GestaltKeys.regionInfo), for: GestaltKeys.regionInfo)
                 document.set(snapshot.originalValue(for: GestaltKeys.legacyRegionInfo), for: GestaltKeys.legacyRegionInfo)
                 document.set(snapshot.originalValue(for: GestaltKeys.modelNumber), for: GestaltKeys.modelNumber)
+                // Full US staging set the model picker to the US
+                // model; withdraw that selection too, or the preview
+                // would re-apply it over the restored original.
+                modelID = "keep"
             }
             // ADR-2-02: restore the two AdvAI CacheData slots to their
             // snapshot originals. A failed slot is logged and does not
@@ -1654,7 +1699,9 @@ final class GestaltManager: ObservableObject {
     /// eSIM+region part of the one-tap unlock, without the seven AI presets.
     /// Guarded by the eSIM cache layout exactly like `stageChinaUnlock`:
     /// if the layout cannot be verified, the preset is stopped and the
-    /// reason is shown (`message`).
+    /// reason is shown (`message`). In Full US mode it stages the sales
+    /// suffix and the verified US model in the same batch, exactly like
+    /// `stageChinaUnlock`; region-code-only stages neither.
     @discardableResult
     func stageChinaESIMRegion() -> Bool {
         guard !isBusy else { return false }
@@ -1665,13 +1712,22 @@ final class GestaltManager: ObservableObject {
         }
         guard stageCacheOption(.enable) else { return false }
         regionCodeID = ChinaUnlock.regionCodeID
-        regionID = "keep"
+        // Full US stages the sales suffix (and the verified US
+        // model, when this device has one) alongside the region
+        // code; region-code-only stages neither.
+        regionID = chinaUnlockRegionMode == .fullUS ? "US" : "keep"
+        modelID = "keep"
+        if chinaUnlockRegionMode == .fullUS, let usModel = chinaUnlockUSModelPreset {
+            modelID = usModel.id
+        }
         return true
     }
 
     /// Stages a restore of the eSIM+region preset: eSIM flags back to the
     /// recorded originals and region code back to its recorded original.
-    /// The seven AI presets are left untouched.
+    /// The seven AI presets are left untouched. In Full US mode the
+    /// sales-region suffixes and the model number — which Full US
+    /// staging writes — are reset to their recorded originals too.
     @discardableResult
     func restoreChinaESIMRegion() -> Bool {
         guard stageCacheOption(.restoreOriginal) else { return false }
@@ -1682,6 +1738,15 @@ final class GestaltManager: ObservableObject {
             // alone would leave a previously applied `LL` in `working`.
             // Reset the working document itself to the recorded original.
             document.set(snapshot.originalValue(for: GestaltKeys.regionCode), for: GestaltKeys.regionCode)
+            if chinaUnlockRegionMode == .fullUS {
+                // Full US staging also writes the sales-region
+                // suffixes and the US model number; restore those
+                // too, and withdraw the staged model selection.
+                document.set(snapshot.originalValue(for: GestaltKeys.regionInfo), for: GestaltKeys.regionInfo)
+                document.set(snapshot.originalValue(for: GestaltKeys.legacyRegionInfo), for: GestaltKeys.legacyRegionInfo)
+                document.set(snapshot.originalValue(for: GestaltKeys.modelNumber), for: GestaltKeys.modelNumber)
+                modelID = "keep"
+            }
             working = document
         }
         return true

@@ -2935,5 +2935,11 @@
   "Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again.": "상위 승인이 적용되지 않았습니다: 서명 프로파일에 Siri 권한 또는 VoiceShortcuts 예외가 없습니다. App ID를 등록할 때 Siri와 App Groups를 활성화한 뒤 다시 서명하세요.",
   "Protected App Groups in the final signature: %@": "최종 서명의 보호된 App Group: %@",
   "Registration requirement: the App ID used for signing must have Siri and App Groups enabled, or parent authorization cannot take effect.": "등록 요구 사항: 서명에 사용하는 App ID에서 Siri와 App Groups를 활성화해야 합니다. 그렇지 않으면 상위 승인이 적용되지 않습니다.",
-  "Device reading timed out before access could be confirmed. Try reading again.": "접근이 확인되기 전에 기기 읽기가 시간 초과되었습니다. 다시 읽어 보세요."
+  "Device reading timed out before access could be confirmed. Try reading again.": "접근이 확인되기 전에 기기 읽기가 시간 초과되었습니다. 다시 읽어 보세요.",
+  "Region Mode": "지역 모드",
+  "Region Code Only (LL)": "지역 코드만 (LL)",
+  "Full US (LL + LL/A)": "완전한 미국판 (LL + LL/A)",
+  "Writes only the region code; China-model dual-SIM compatibility is preserved.": "지역 코드만 기록합니다. 중국 모델의 듀얼 SIM 호환성이 유지됩니다.",
+  "Full US also changes the sales region and the model number. If the sales suffix or the model number does not match the hardware, the system may rebuild the entire device configuration cache from factory values at restart, and this change and all previous ones will be lost. China-model dual-SIM may also be affected. Region Code Only has none of these risks.": "완전한 미국판은 판매 지역과 모델 번호도 변경합니다. 판매 접미사나 모델 번호가 하드웨어와 일치하지 않으면, 재시작 시 시스템이 기기 구성 캐시 전체를 공장 값으로 다시 빌드할 수 있으며, 이번 변경과 이전의 모든 변경이 사라집니다. 중국 모델의 듀얼 SIM에도 영향이 있을 수 있습니다. 지역 코드만 모드에는 이러한 위험이 없습니다.",
+  "This device's model is not in the supported table, so Full US will not write a model number.": "이 기기의 모델이 지원 표에 없어, 완전한 미국판에서는 모델 번호를 기록하지 않습니다."
 }

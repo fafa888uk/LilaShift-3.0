@@ -2935,5 +2935,11 @@
   "Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again.": "مجوز والد اعمال نشده است: نمایهٔ امضا فاقد مجوز Siri یا استثنای VoiceShortcuts است. هنگام ثبت App ID گزینه‌های Siri و App Groups را فعال کنید و دوباره امضا کنید.",
   "Protected App Groups in the final signature: %@": "گروه‌های برنامهٔ محافظت‌شده در امضای نهایی: %@",
   "Registration requirement: the App ID used for signing must have Siri and App Groups enabled, or parent authorization cannot take effect.": "الزام ثبت: App ID مورد استفاده برای امضا باید Siri و App Groups فعال داشته باشد، وگرنه مجوز والد اعمال نمی‌شود.",
-  "Device reading timed out before access could be confirmed. Try reading again.": "خواندن دستگاه پیش از تأیید دسترسی به پایان زمان رسید. لطفاً دوباره خواندن را امتحان کنید."
+  "Device reading timed out before access could be confirmed. Try reading again.": "خواندن دستگاه پیش از تأیید دسترسی به پایان زمان رسید. لطفاً دوباره خواندن را امتحان کنید.",
+  "Region Mode": "حالت منطقه",
+  "Region Code Only (LL)": "فقط کد منطقه (LL)",
+  "Full US (LL + LL/A)": "آمریکای کامل (LL + LL/A)",
+  "Writes only the region code; China-model dual-SIM compatibility is preserved.": "فقط کد منطقه نوشته می‌شود؛ سازگاری دو سیم‌کارته مدل‌های چین حفظ می‌شود.",
+  "Full US also changes the sales region and the model number. If the sales suffix or the model number does not match the hardware, the system may rebuild the entire device configuration cache from factory values at restart, and this change and all previous ones will be lost. China-model dual-SIM may also be affected. Region Code Only has none of these risks.": "آمریکای کامل منطقه فروش و شماره مدل را نیز تغییر می‌دهد. اگر پسوند فروش یا شماره مدل با سخت‌افزار مطابقت نداشته باشد، سیستم ممکن است هنگام راه‌اندازی مجدد کل حافظه نهان پیکربندی دستگاه را با مقادیر کارخانه بازسازی کند و این تغییر و همه تغییرات قبلی از بین بروند. دو سیم‌کارته مدل‌های چین نیز ممکن است تحت تأثیر قرار گیرد. حالت فقط کد منطقه هیچ‌یک از این خطرها را ندارد.",
+  "This device's model is not in the supported table, so Full US will not write a model number.": "مدل این دستگاه در جدول پشتیبانی نیست، بنابراین آمریکای کامل شماره مدلی نمی‌نویسد."
 }

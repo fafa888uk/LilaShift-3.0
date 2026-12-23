@@ -2935,5 +2935,11 @@
   "Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again.": "父授權未生效：這份簽名的描述文件缺 Siri 聲明或 VoiceShortcuts 例外。請在註冊 App ID 時勾選 Siri 與 App Groups 後重新簽名。",
   "Protected App Groups in the final signature: %@": "最終簽名中的受保護 App Group：%@",
   "Registration requirement: the App ID used for signing must have Siri and App Groups enabled, or parent authorization cannot take effect.": "註冊要求：簽名用的 App ID 必須開啟 Siri 與 App Groups，否則父授權無法生效。",
-  "Device reading timed out before access could be confirmed. Try reading again.": "設備讀取超時，未能在時限內確認存取權限。請重新讀取。"
+  "Device reading timed out before access could be confirmed. Try reading again.": "設備讀取超時，未能在時限內確認存取權限。請重新讀取。",
+  "Region Mode": "地區模式",
+  "Region Code Only (LL)": "僅改地區（LL）",
+  "Full US (LL + LL/A)": "完整美版（LL + LL/A）",
+  "Writes only the region code; China-model dual-SIM compatibility is preserved.": "只寫入地區代碼，保留國行雙卡相容性。",
+  "Full US also changes the sales region and the model number. If the sales suffix or the model number does not match the hardware, the system may rebuild the entire device configuration cache from factory values at restart, and this change and all previous ones will be lost. China-model dual-SIM may also be affected. Region Code Only has none of these risks.": "完整美版會同時更改銷售地區和型號。銷售後綴或型號與硬體不符時，系統可能在重新啟動時按出廠值重建整個裝置設定快取，本次及以往變更會全部遺失；國行雙卡也可能受到影響。僅改地區沒有這些風險。",
+  "This device's model is not in the supported table, so Full US will not write a model number.": "本機型號不在支援表內，完整美版將不會寫入型號。"
 }
