@@ -28,9 +28,14 @@ class UIRootQueryTests(unittest.TestCase):
         source = read("UITests/AuroraNavigationUITests.swift")
         self.assertIn("app.scrollViews[roots[index]].firstMatch", source)
 
-    def test_network_root_uses_scroll_view_query(self):
+    def test_network_root_uses_table_query(self):
+        # The network hub root (NetworkHubView) is a List, exposed
+        # in the accessibility tree as a table; a scroll-view query
+        # for "network-hub" can never match (CI build 6b2c165).
         source = read("UITests/AuroraNavigationUITests.swift")
-        self.assertIn("app.scrollViews[roots[2]].firstMatch", source)
+        self.assertIn("app.tables[roots[2]].firstMatch", source)
+        self.assertIn("app.tables[roots[index]].firstMatch", source)
+        self.assertNotIn("app.scrollViews[roots[2]]", source)
 
 
 if __name__ == "__main__":

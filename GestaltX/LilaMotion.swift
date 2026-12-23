@@ -247,6 +247,22 @@ private final class LilaEntranceLedger: @unchecked Sendable {
 /// under Reduce Motion, lightweight effects, or when the
 /// caller passes `enabled: false` — snapshot hosts do, so a
 /// synchronous first-frame capture never sees hidden content.
+/// True while the app is hosted by XCTest (unit or UI tests).
+/// The entrance fade renders at rest there: it starts from
+/// opacity 0, and a view the test runner never lets animate
+/// stays invisible and untappable for the whole test. CI builds
+/// 6b2c076/6b2c165 failed exactly that way — every home content
+/// element (home is the only entrance-animated page) sat at a
+/// normal frame yet never passed the hittable gate, while all
+/// non-animated pages interacted fine. Snapshot hosts already
+/// render at rest through `enabled: false`; real users are
+/// unaffected, the fade still plays for them.
+private enum LilaTestEnvironment {
+    static var isRunningTests: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    }
+}
+
 private struct LilaEntranceModifier: ViewModifier {
     let index: Int
     let key: String
@@ -256,8 +272,9 @@ private struct LilaEntranceModifier: ViewModifier {
     @State private var shown = false
 
     func body(content: Content) -> some View {
-        let animate = enabled && LilaEffectsPolicy.animateControls(reduceMotion: reduceMotion,
-                                                                    lightweight: lightweight)
+        let animate = enabled && !LilaTestEnvironment.isRunningTests
+            && LilaEffectsPolicy.animateControls(reduceMotion: reduceMotion,
+                                                 lightweight: lightweight)
         return content
             .opacity(!animate || shown ? 1 : 0)
             .offset(y: 0)

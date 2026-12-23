@@ -297,14 +297,18 @@ struct FeatureCatalogView: View {
                     // in category display order, each item once.
                     // A selected group already scopes the list, so
                     // the extra grouping is skipped then.
+                    // The header and its rows are direct children
+                    // of the LazyVStack: wrapping each group in a
+                    // plain VStack would make the whole group a
+                    // single lazy child, so every row in it builds
+                    // as soon as the group header scrolls into view
+                    // (a broad search can match dozens of rows).
                     ForEach(result?.groups ?? [], id: \.category) { group in
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(group.category.title)
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                            ForEach(group.items) { item in
-                                catalogRow(item)
-                            }
+                        Text(group.category.title)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        ForEach(group.items) { item in
+                            catalogRow(item)
                         }
                     }
                     .transition(LilaTransition.slide)
