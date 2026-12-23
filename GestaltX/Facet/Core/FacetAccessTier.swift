@@ -96,6 +96,40 @@ enum FacetAccessTier: Equatable {
         }
     }
 
+    /// Whether any saved token is actually live in this process,
+    /// judged across BOTH token ledgers. Two independent consume
+    /// implementations read the same saved strings — this type's
+    /// `Hotd0g` ledger and the GX layer's `GXSandboxToken` ledger
+    /// (consumed at launch) — and a sandbox extension can only be
+    /// consumed once per process, so whichever side consumed a
+    /// token first owns the record and the other side's ledger
+    /// stays empty even though the token is live and covering
+    /// paths. Judging liveness from the Hotd0g ledger alone
+    /// reported live tokens as "rejected by the system (stale
+    /// after reboot)" and sent users to regenerate tokens that
+    /// could not change anything (60000010, fix 5). Pure, so the
+    /// ledger combinations are unit-testable.
+    enum TokenLiveness: Equatable {
+        case noneSaved
+        case live
+        case savedButDead
+    }
+
+    static func tokenLiveness(savedCount: Int,
+                              hotd0gPaths: [String],
+                              gxPaths: [String]) -> TokenLiveness {
+        if savedCount == 0 { return .noneSaved }
+        return (hotd0gPaths.isEmpty && gxPaths.isEmpty) ? .savedButDead : .live
+    }
+
+    /// The running process's token liveness, from the union of
+    /// the two ledgers.
+    static var currentTokenLiveness: TokenLiveness {
+        tokenLiveness(savedCount: Hotd0g.savedTokenStrings.count,
+                      hotd0gPaths: Hotd0g.activeTokenPaths,
+                      gxPaths: GXSandboxToken.activeTokenPaths)
+    }
+
     /// User-facing text for a channel failure, tier-aware.
     /// `underlying` is the real failure detail (grant stage,
     /// errno text, XPC detail); `target` is the path access was
@@ -111,19 +145,20 @@ enum FacetAccessTier: Equatable {
                 "访问通道失败：\(underlying)。当前签名是\(method.label)，可直接授权、无需令牌，这次失败与令牌无关；多为系统版本已限制该通道，或助手服务未响应。请把这行提示截图反馈。",
                 "Access channel failed: \(underlying). The current signing (\(method.label)) grants access directly and never uses a token, so this failure is not a token problem — the iOS version may have restricted the channel, or the helper service did not respond. Screenshot this message and send it back.")
         case .tokenRequired:
-            if Hotd0g.savedTokenStrings.isEmpty {
+            switch currentTokenLiveness {
+            case .noneSaved:
                 return LilaCopy.localized(
                     "当前签名（随机包名证书）需要沙盒令牌，但还没有导入任何令牌。请打开紫序令牌助手生成令牌，复制后切回紫序自动导入，或在令牌页手动粘贴。",
                     "This signing (random-bundle certificate) needs a sandbox token, and none has been imported yet. Generate one in the LilaShift token helper, copy it, then switch back to import it automatically, or paste it on the token page.")
-            }
-            if Hotd0g.activeTokenPaths.isEmpty {
+            case .savedButDead:
                 return LilaCopy.localized(
                     "已保存的令牌已被系统拒绝（多为重启后失效，属正常现象）。请回紫序令牌助手重新生成令牌，复制后切回紫序自动导入再重试。",
                     "The saved token was rejected by the system (usually because it predates the last reboot — that is normal). Generate a fresh token in the LilaShift token helper, copy it, switch back to import it, then try again.")
+            case .live:
+                return LilaCopy.localized(
+                    "已导入的令牌未覆盖目标路径 \(target)：\(underlying)。请在令牌助手里补生成覆盖该路径的令牌后重新导入。",
+                    "The imported token does not cover the target path \(target): \(underlying). In the token helper, also generate a token covering that path and import it again.")
             }
-            return LilaCopy.localized(
-                "已导入的令牌未覆盖目标路径 \(target)：\(underlying)。请在令牌助手里补生成覆盖该路径的令牌后重新导入。",
-                "The imported token does not cover the target path \(target): \(underlying). In the token helper, also generate a token covering that path and import it again.")
         case .unread:
             return LilaCopy.localized(
                 "访问通道失败：\(underlying)。签名方式未读取到，无法判断是否需要令牌；请先到「签名体检」确认签名状态，并把这行提示截图反馈。",

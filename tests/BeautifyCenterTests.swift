@@ -201,6 +201,64 @@ final class BeautifyCenterTests: XCTestCase {
         }
     }
 
+    // MARK: Core-write banner (60000010, fix 1)
+
+    func testCoreWriteBannerFollowsMeasuredAccess() {
+        // 24C101 is iOS 27.3.1, a sentinel-gated build. The old
+        // banner keyed on the build alone and printed "core
+        // writes blocked" in red on exactly this build while
+        // the GX route was measured working on the same page.
+        var env = environment(build: "24C101")
+        env.mgAccessAvailable = true
+        XCTAssertEqual(BeautifyEvaluator.coreWriteBanner(in: env),
+                       .liveRouteWorks)
+        env.mgAccessAvailable = false
+        XCTAssertEqual(BeautifyEvaluator.coreWriteBanner(in: env),
+                       .measuredBlocked)
+        env.mgAccessAvailable = nil
+        XCTAssertEqual(BeautifyEvaluator.coreWriteBanner(in: env),
+                       .unverified)
+        // A supported build shows no banner whatever the probe
+        // said.
+        var supported = environment(build: "24B83")
+        supported.mgAccessAvailable = false
+        XCTAssertEqual(BeautifyEvaluator.coreWriteBanner(in: supported),
+                       .none)
+        supported.mgAccessAvailable = nil
+        XCTAssertEqual(BeautifyEvaluator.coreWriteBanner(in: supported),
+                       .none)
+    }
+
+    // MARK: Facet measured exemption (60000010, fix 3)
+
+    func testFacetProbeReleasesHotd0gEntriesOnGatedBuild() {
+        // Measured Facet access releases hotd0g and
+        // container-lease entries on a gated build, the same
+        // way measured MG access releases MobileGestalt ones.
+        var env = environment(build: "24C101")
+        env.facetAccessAvailable = true
+        XCTAssertEqual(BeautifyEvaluator.availability(
+            for: entry("beauty.appGlass"), in: env), .available)
+        XCTAssertEqual(BeautifyEvaluator.availability(
+            for: entry("beauty.dialerTheme"), in: env), .available)
+        // Measured failure keeps the gate.
+        var denied = environment(build: "24C101")
+        denied.facetAccessAvailable = false
+        guard case .systemBlocked = BeautifyEvaluator.availability(
+            for: entry("beauty.appGlass"), in: denied) else {
+            return XCTFail("measured-failing Facet channel must stay gated")
+        }
+        // Unmeasured keeps the gate too, but the reason must say
+        // the channel was not measured instead of borrowing the
+        // legacy mechanism's verdict.
+        let unmeasured = environment(build: "24C101")
+        guard case .systemBlocked(let reason) = BeautifyEvaluator.availability(
+            for: entry("beauty.appGlass"), in: unmeasured) else {
+            return XCTFail("unmeasured Facet channel must stay gated")
+        }
+        XCTAssertTrue(reason.contains("尚未实测"), reason)
+    }
+
     func testReasonsAreSimplifiedChinese() {
         // Reasons shown to the user are Simplified Chinese (the
         // default language), never Traditional or English-only.

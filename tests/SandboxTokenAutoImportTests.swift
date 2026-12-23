@@ -200,4 +200,38 @@ final class WalletCardUpstreamBehaviorTests: XCTestCase {
         XCTAssertNil(Skins.image(fromArt: Data("not an image".utf8)))
         XCTAssertNil(Skins.image(fromArt: Data()))
     }
+
+    // MARK: Token liveness across both ledgers (60000010, fix 5)
+
+    func testTokenLivenessMergesGXAndHotd0gLedgers() {
+        // Nothing saved at all.
+        XCTAssertEqual(
+            FacetAccessTier.tokenLiveness(savedCount: 0,
+                                          hotd0gPaths: [], gxPaths: []),
+            .noneSaved)
+        // The regression: the GX layer consumed the saved token
+        // at launch, so the Hotd0g ledger is empty while the
+        // token is live. Judging from the Hotd0g ledger alone
+        // reported this as "rejected by the system (stale after
+        // reboot)" and sent the user to regenerate a token that
+        // could not change anything.
+        XCTAssertEqual(
+            FacetAccessTier.tokenLiveness(
+                savedCount: 1, hotd0gPaths: [],
+                gxPaths: ["/private/var/mobile/Containers"]),
+            .live)
+        // Symmetric case: Hotd0g consumed, GX ledger empty.
+        XCTAssertEqual(
+            FacetAccessTier.tokenLiveness(
+                savedCount: 1,
+                hotd0gPaths: ["/private/var/mobile/Library"],
+                gxPaths: []),
+            .live)
+        // Saved, but neither ledger holds a consumed path: the
+        // token really is dead (the reboot case).
+        XCTAssertEqual(
+            FacetAccessTier.tokenLiveness(savedCount: 2,
+                                          hotd0gPaths: [], gxPaths: []),
+            .savedButDead)
+    }
 }

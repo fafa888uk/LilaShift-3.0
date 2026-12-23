@@ -25,6 +25,7 @@
 */
 
 #import "Hotd0gShim.h"
+#import "Splork/GXHotd0gAccess.h"
 
 #import <dirent.h>
 #import <dlfcn.h>
@@ -944,6 +945,35 @@ static BOOL IsGranted(NSString *directory);
 static BOOL HasGrantedAncestor(NSString *path);
 static void MarkGranted(NSString *directory, BOOL granted);
 
+/// GX-route grant attempt (60000010, fix 2). The core write path's
+/// parent-grant backend reaches the three hotd0g roots through the
+/// Photos traversal and a multi-strategy XPC connection; this
+/// shim's own fid route is a single strategy whose resolve step
+/// stalls outright on some builds (27.3.1 device reports: core
+/// writes fine through GX, every Facet grant dead through the
+/// shim). A GX handle is a plain sandbox extension handle held
+/// for the process lifetime, exactly like the handles
+/// ConsumeScope returns, so a successful acquire is recorded in
+/// the same grant cache. Returns nil when GX declines, leaving
+/// the caller on the fid/bookmark route.
+static NSDictionary *GrantViaGXRoute(NSString *path) {
+    NSString *route = nil;
+    NSDictionary *detail = nil;
+    int64_t handle = [GXHotd0gAccess acquirePath:path
+                                           route:&route
+                                          detail:&detail];
+    if (handle < 0) {
+        L(@"grant(gx): %@ declined (%@)", path,
+          [GXHotd0gAccess descriptionForError:handle]);
+        return nil;
+    }
+    MarkGranted(path, YES);
+    L(@"grant(gx): %@ via %@ (handle %lld)", path, route ?: @"?", handle);
+    return @{ @"ok": @YES, @"stage": @"done",
+              @"detail": @"granted through the GX route",
+              @"path": path, @"handle": @(handle) };
+}
+
 static NSDictionary *GrantPath(NSString *path, BOOL forced) {
     if (!path.length) {
         return @{ @"ok": @NO, @"stage": @"path", @"detail": @"empty path" };
@@ -992,6 +1022,13 @@ static NSDictionary *GrantPath(NSString *path, BOOL forced) {
                              @"/private/var/mobile/Media"]) {
         if ([canonical isEqualToString:root] ||
             [canonical hasPrefix:[root stringByAppendingString:@"/"]]) {
+            // GX route first (60000010, fix 2): the same
+            // siriactionsd channel the core write path uses,
+            // with the stronger route/connection strategy.
+            // Only a GX decline falls back to this shim's
+            // fid/bookmark routes below.
+            NSDictionary *gxGrant = GrantViaGXRoute(canonical);
+            if (gxGrant) return gxGrant;
             NSDictionary *grant = hd_fid_grant(canonical);
             // FileProvider refuses some items (EPERM, e.g. hidden
             // .facet-backups); the root token covers every
@@ -999,6 +1036,8 @@ static NSDictionary *GrantPath(NSString *path, BOOL forced) {
             if (![grant[@"ok"] boolValue] && !ConnectionLost() &&
                 ![canonical isEqualToString:root]) {
                 L(@"grant %@ failed (%@), falling back to %@", canonical, grant[@"detail"], root);
+                NSDictionary *rootGrant = GrantViaGXRoute(root);
+                if (rootGrant) return rootGrant;
                 grant = hd_fid_grant(root);
                 if ([grant[@"ok"] boolValue]) MarkGranted(root, YES);
             }

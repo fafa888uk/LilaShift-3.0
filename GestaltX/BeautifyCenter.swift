@@ -286,6 +286,14 @@ struct BeautifyEnvironment: Equatable, Sendable {
     /// Only MobileGestalt-channel entries consult it — see
     /// `BeautifyEvaluator.availability`.
     var mgAccessAvailable: Bool? = nil
+    /// Whether the Facet (hotd0g) channel actually granted and
+    /// opened a representative target when the probe ran
+    /// (60000010, fix 3): `true` granted, `false` measured
+    /// failing, `nil` not probed. Hotd0g- and container-lease-
+    /// channel entries consult it the same way MobileGestalt
+    /// entries consult `mgAccessAvailable` — measured access,
+    /// not the build number, is the verdict on iOS 27 builds.
+    var facetAccessAvailable: Bool? = nil
 
     static let unchecked = BeautifyEnvironment(
         osBuild: nil, dynamicIsland: nil, alwaysOn: nil,
@@ -331,21 +339,32 @@ enum BeautifyEvaluator {
     /// makes the actual lease the real check: on a gated build
     /// such an entry is blocked only when the probe could not
     /// grant live access either. The hotd0g and container-lease
-    /// channels are not the MobileGestalt lease — this grants
-    /// them nothing, so the sentinel keeps gating them on the
-    /// build alone.
+    /// channels get the same measured treatment through the
+    /// Facet probe (60000010, fix 3): a gated build blocks them
+    /// only when the probe could not grant Facet access either,
+    /// and an unmeasured Facet channel says so in its reason
+    /// instead of borrowing the legacy mechanism's verdict.
     static func availability(
         for entry: BeautifyEntry, in environment: BeautifyEnvironment
     ) -> BeautifyAvailability {
+        let facetMeasured = (entry.channel == .hotd0g || entry.channel == .containerLease)
+            && environment.facetAccessAvailable == true
         let sentinelBlocks = entry.channel != .local
             && VersionSentinel.gatesFunction(forBuild: environment.osBuild)
             && !(entry.channel == .mobileGestalt && environment.mgAccessAvailable == true)
+            && !facetMeasured
         if sentinelBlocks {
             switch VersionSentinel.state(forBuild: environment.osBuild) {
             case .blocked(let build):
+                if (entry.channel == .hotd0g || entry.channel == .containerLease),
+                   environment.facetAccessAvailable == nil {
+                    return .systemBlocked(reason: LilaCopy.localized(
+                        "当前系统构建 \(build) 已封堵旧访问通道，美化通道尚未实测，暂按不可用处理。",
+                        "Build \(build) blocks the legacy access channel and the beautify channel has not been measured yet, so this is treated as unavailable for now."))
+                }
                 return .systemBlocked(reason: LilaCopy.localized(
-                    "当前系统构建 \(build) 已封堵核心写入机制（iOS 27.3 beta 2 起）。停留在 27.3 beta 1 或更低版本可用，不要升级。",
-                    "Build \(build) blocks the core write mechanism (iOS 27.3 beta 2+). Stay on 27.3 beta 1 or earlier."))
+                    "当前系统构建 \(build) 已封堵旧写入机制，且当前通道实测不可用。",
+                    "Build \(build) blocks the legacy write mechanism, and the current access route was measured unavailable."))
             case .unknownBuild:
                 return .systemBlocked(reason: LilaCopy.localized(
                     "未能读取系统构建号，无法确认写入机制是否被封堵，已按不可用处理。",
@@ -382,6 +401,40 @@ enum BeautifyEvaluator {
                 "Paste a blobswap token first, or use a wildcard / matching-bundle certificate."))
         }
         return .available
+    }
+
+    /// What the detection card's core-write banner may say
+    /// (60000010, fix 1). The old banner keyed only on
+    /// `VersionSentinel.gatesFunction` — the legacy worse_query
+    /// verdict — and printed "core writes are blocked" in red
+    /// on builds where the GX route was measured working on
+    /// the same page (27.3.1 device report: reads and writes
+    /// succeeded under the red banner). Same merged discipline
+    /// as `DiagnosticsEngine.diagnoseSentinel`: the build gate
+    /// describes the legacy mechanism only; when a live route
+    /// was measured, the measurement is the verdict; when it
+    /// was not measured, the banner says unverified instead of
+    /// borrowing the blocked verdict.
+    enum CoreWriteBanner: Equatable, Sendable {
+        /// Build does not gate the legacy mechanism: no banner.
+        case none
+        /// Gated build, live access measured working.
+        case liveRouteWorks
+        /// Gated build, live access measured failing.
+        case measuredBlocked
+        /// Gated build, live access not probed.
+        case unverified
+    }
+
+    static func coreWriteBanner(in environment: BeautifyEnvironment) -> CoreWriteBanner {
+        guard VersionSentinel.gatesFunction(forBuild: environment.osBuild) else {
+            return .none
+        }
+        switch environment.mgAccessAvailable {
+        case .some(true): return .liveRouteWorks
+        case .some(false): return .measuredBlocked
+        case .none: return .unverified
+        }
     }
 
     /// Available first, unavailable sunk to the bottom; relative
@@ -526,7 +579,13 @@ struct BeautifyProbe: Equatable, Sendable {
     var bundleMatches: Bool?
     var siriEntitlement: Bool?
     var packetTunnelEntitlement: Bool?
-    var containerEntitlement: Bool?
+    /// Facet channel verdict from a real grant + open probe
+    /// against a representative Facet root (60000010, fix 4):
+    /// replaces the old entitlement-key search for a private
+    /// container key, which no real signing carries — that
+    /// check read ✗ on every device regardless of actual
+    /// container access. `nil` = not probed.
+    var facetAccessAvailable: Bool?
     /// HealthKit entitlement on the signing certificate; health
     /// features are unavailable without it.
     var healthKitEntitlement: Bool?
@@ -597,7 +656,6 @@ enum BeautifyProber {
         result.bundleMatches = signing.bundleMatches
         result.siriEntitlement = signing.siri
         result.packetTunnelEntitlement = signing.packetTunnel
-        result.containerEntitlement = signing.container
         result.healthKitEntitlement = signing.classification.healthKitEntitlement
         result.healthKitLabel = signing.classification.healthKitLabel
         result.tokenSaved = !Hotd0g.savedTokenStrings.isEmpty
@@ -615,6 +673,19 @@ enum BeautifyProber {
         let mgAccess = await Task.detached(priority: .utility) {
             DeviceAccessProvider.liveAccessAvailable
         }.value
+        // The Facet channel verdict (60000010, fix 3/4): a real
+        // grant + directory open against the Containers root —
+        // the representative target every cross-app Facet tool
+        // depends on — through the unified Hotd0g path (which
+        // tries the GX route first inside the shim since fix 2).
+        // This releases the hotd0g / container-lease badges on
+        // gated builds and drives the detection card's container
+        // mark; a listing error is a measured failure, never a
+        // guessed one.
+        let facetAccess = await Task.detached(priority: .utility) { () -> Bool in
+            Hotd0g.listDirectoryDetailed("/private/var/mobile/Containers").error == nil
+        }.value
+        result.facetAccessAvailable = facetAccess
         result.environment = BeautifyEnvironment(
             osBuild: result.osBuild,
             dynamicIsland: BeautifyHardwareKnowledge.dynamicIsland(
@@ -624,7 +695,8 @@ enum BeautifyProber {
             maximumRefreshRate: result.maximumRefreshRate,
             tokenReady: result.tokenSaved || Hotd0g.isUnsandboxed,
             directChannel: signing.directChannel,
-            mgAccessAvailable: mgAccess)
+            mgAccessAvailable: mgAccess,
+            facetAccessAvailable: facetAccess)
         return result
     }
 
@@ -638,7 +710,6 @@ enum BeautifyProber {
         var classification: BeautifySigningClassification
         var siri: Bool?
         var packetTunnel: Bool?
-        var container: Bool?
         var kind: String { classification.kind }
         var bundleMatches: Bool? { classification.bundleMatches }
         var directChannel: Bool { classification.directChannel }
@@ -647,9 +718,11 @@ enum BeautifyProber {
     /// Same entitlement reading as the signing health check,
     /// summarized for the detection card: certificate kind
     /// （通配 / 包名匹配 / 随机包名）, bundle-id consistency, and the
-    /// Siri / packet-tunnel / container / HealthKit entitlements.
-    /// Classification itself is the pure, unit-tested
-    /// `BeautifySigningClassifier`.
+    /// Siri / packet-tunnel / HealthKit entitlements. Container
+    /// access is NOT read from entitlements — no signing carries
+    /// a key for it — it is measured by the Facet probe instead
+    /// (60000010, fix 4). Classification itself is the pure,
+    /// unit-tested `BeautifySigningClassifier`.
     private static func readSigning() -> SigningReading {
         var entitlements: [String: Any]?
         if let executable = Bundle.main.executableURL,
@@ -670,10 +743,7 @@ enum BeautifyProber {
             classification: classification,
             siri: entitlements?["com.apple.developer.siri"] as? Bool,
             packetTunnel: entitlements == nil ? nil
-                : (networkExtension?.contains("packet-tunnel-provider") ?? false),
-            container: entitlements?.keys.contains {
-                $0.contains("mobile-container") || $0.contains("MobileContainer")
-            })
+                : (networkExtension?.contains("packet-tunnel-provider") ?? false))
     }
 }
 
@@ -808,15 +878,7 @@ struct AuroraBeautifyView: View {
                                  yesNoUnknown(probe.watchPaired,
                                               yes: LilaCopy.localized("已配对（健康数据经 HealthKit 读取）", "Paired"),
                                               no: LilaCopy.localized("未配对", "Not paired")))
-                    if VersionSentinel.gatesFunction(forBuild: probe.osBuild) {
-                        Label(LilaCopy.localized(
-                            "当前系统已封堵核心写入机制（iOS 27.3 beta 2 起，beta 1 支持）。写入类功能已标「系统封堵」，本地创作类不受影响。",
-                            "This iOS build blocks the core write mechanism (27.3 beta 2+; beta 1 works). Write features are marked blocked; local creation is unaffected."),
-                            systemImage: "exclamationmark.triangle.fill")
-                            .font(.subheadline)
-                            .foregroundStyle(LilaColors.error)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                    coreWriteBannerView
                 } else {
                     Text(LilaCopy.localized("正在检测设备…", "Checking this device…"))
                         .font(.subheadline)
@@ -825,6 +887,43 @@ struct AuroraBeautifyView: View {
             }
         }
         .accessibilityIdentifier("beautify-detection-card")
+    }
+
+    /// The core-write banner, driven by the pure
+    /// `BeautifyEvaluator.coreWriteBanner` verdict (60000010,
+    /// fix 1): measured live access outranks the build-number
+    /// verdict, and an unmeasured route reads "unverified",
+    /// never "blocked".
+    @ViewBuilder
+    private var coreWriteBannerView: some View {
+        switch BeautifyEvaluator.coreWriteBanner(in: probe.environment) {
+        case .none:
+            EmptyView()
+        case .liveRouteWorks:
+            Label(LilaCopy.localized(
+                "旧写入机制已被此系统构建封堵，但新通道实测可用，核心写入正常。",
+                "The legacy write mechanism is blocked on this build, but the current access route was measured working; core writes are available."),
+                systemImage: "checkmark.shield")
+                .font(.subheadline)
+                .foregroundStyle(LilaColors.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        case .measuredBlocked:
+            Label(LilaCopy.localized(
+                "当前系统已封堵旧写入机制，且新通道实测不可用。写入类功能暂不可用，本地创作类不受影响。",
+                "This iOS build blocks the legacy write mechanism, and the current access route was measured unavailable. Write features are unavailable for now; local creation is unaffected."),
+                systemImage: "exclamationmark.triangle.fill")
+                .font(.subheadline)
+                .foregroundStyle(LilaColors.error)
+                .fixedSize(horizontal: false, vertical: true)
+        case .unverified:
+            Label(LilaCopy.localized(
+                "核心写入通道未验证：旧机制已被此系统构建封堵，新通道尚未实测，写入是否可用以各功能页的实测结果为准。",
+                "Core write access is unverified: the legacy mechanism is blocked on this build and the current route has not been measured yet; each feature page's own measurement decides."),
+                systemImage: "questionmark.circle")
+                .font(.subheadline)
+                .foregroundStyle(LilaColors.warning)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private func detectionRow(_ label: String, _ value: String) -> some View {
@@ -865,17 +964,39 @@ struct AuroraBeautifyView: View {
         func mark(_ value: Bool?) -> String {
             yesNoUnknown(value, yes: "✓", no: "✗")
         }
+        // The container mark is the Facet probe's measured
+        // verdict (60000010, fix 4), three-state like the others:
+        // ✓ measured working, ✗ measured failing, 无法确认 when
+        // the probe has not run.
         return "Siri \(mark(probe.siriEntitlement)) · packet-tunnel \(mark(probe.packetTunnelEntitlement)) · "
-            + LilaCopy.localized("容器", "Container") + " \(mark(probe.containerEntitlement))"
+            + LilaCopy.localized("容器", "Container") + " \(mark(probe.facetAccessAvailable))"
     }
 
     private var tokenSummary: String {
         let token = probe.tokenSaved
             ? LilaCopy.localized("令牌已保存", "Token saved")
             : LilaCopy.localized("未保存令牌", "No token saved")
-        let channel = yesNoUnknown(probe.channelConnected,
-                                   yes: LilaCopy.localized("通道已连接", "channel connected"),
-                                   no: LilaCopy.localized("通道未连接", "channel not connected"))
+        // The bare connection object existing is not channel
+        // health (60000010, fix 2): the summary merges it with
+        // the Facet grant probe — verified only when a real
+        // grant was measured, "object up, grant unmeasured"
+        // when it was not.
+        let channel: String
+        switch (probe.channelConnected, probe.facetAccessAvailable) {
+        case (_, .some(true)):
+            channel = LilaCopy.localized("通道已连接（授权实测可用）",
+                                         "channel connected (grant measured working)")
+        case (_, .some(false)):
+            channel = LilaCopy.localized("通道对象已建（授权实测失败）",
+                                         "channel object up (grant measured failing)")
+        case (.some(true), .none):
+            channel = LilaCopy.localized("通道对象已建（授权待实测）",
+                                         "channel object up (grant unmeasured)")
+        case (.some(false), .none):
+            channel = LilaCopy.localized("通道未连接", "channel not connected")
+        case (.none, .none):
+            channel = LilaCopy.localized("无法确认", "Unknown")
+        }
         return "\(token) · \(channel)"
     }
 

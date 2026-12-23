@@ -26,9 +26,16 @@ class ContainerLeaseWiringTests(unittest.TestCase):
         core = read("GestaltX/FunTools/FunToolsCore.swift")
         body = core.split("static func scan() -> FunContainerScan")[1]
         body = body.split("private static func identify")[0]
-        self.assertIn("launchApplicationInventory(false)", body)
-        self.assertIn('app["container"] as? String', body)
-        self.assertIn('app["identifier"] as? String', body)
+        # 60000010 (fix 6): the scan may build the inventory
+        # database (discover: true); a read-only pass that comes
+        # back empty is named in the problem text instead of
+        # collapsing the list.
+        self.assertIn("launchApplicationInventory(true)", body)
+        self.assertIn("tallyInventory(apps", body)
+        tally = core.split("static func tallyInventory")[1]
+        tally = tally.split("static func inventoryProblemNote")[0]
+        self.assertIn('app["container"] as? String', tally)
+        self.assertIn('app["identifier"] as? String', tally)
 
     def test_residual_identification_is_lease_first(self):
         core = read("GestaltX/FunTools/FunToolsCore.swift")

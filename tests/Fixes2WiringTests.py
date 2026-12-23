@@ -33,8 +33,13 @@ class Fixes2WiringTests(unittest.TestCase):
         self.assertIn("case tokenRequired", tier)
         self.assertIn("static func failureText", tier)
         # The token remedy is keyed on observed token state.
-        self.assertIn("Hotd0g.savedTokenStrings.isEmpty", tier)
-        self.assertIn("Hotd0g.activeTokenPaths.isEmpty", tier)
+        # 60000010 (fix 5): the state is the union of BOTH
+        # in-process ledgers (Hotd0g + GXSandboxToken), judged by
+        # the pure tokenLiveness function.
+        self.assertIn("Hotd0g.savedTokenStrings.count", tier)
+        self.assertIn("GXSandboxToken.activeTokenPaths", tier)
+        self.assertIn("hotd0gPaths.isEmpty && gxPaths.isEmpty", tier)
+        self.assertIn("switch currentTokenLiveness", tier)
 
     def test_appglass_store_is_tier_aware(self):
         store = read("GestaltX/Facet/AppGlass/AppGlassStore.swift")

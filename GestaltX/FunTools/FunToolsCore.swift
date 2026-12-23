@@ -280,6 +280,13 @@ struct FunContainerScan: Sendable {
     /// Entries the root listing returned (0 when the root
     /// itself was unreadable).
     var listedEntries: Int
+    /// Inventory entries that carried an identifier but no
+    /// locatable container (60000010, fix 6). The W6 cross-app
+    /// browser counts the same skips and names them on its
+    /// page; the scan used to drop them silently, so a device
+    /// whose inventory was half-built looked identical to one
+    /// with nothing installed.
+    var skippedNoContainer: Int = 0
 }
 
 enum FunContainers {
@@ -292,6 +299,54 @@ enum FunContainers {
     /// LS withheld everything and hundreds of leases would stall
     /// the scan.
     static let maxResidualIdentifications = 512
+
+    /// Step 1 of the scan as a pure tally, so the counting is
+    /// unit-testable: every installed inventory entry with an
+    /// identifier is accounted for — it either lands in the
+    /// container list or in the skipped count, never in neither
+    /// (60000010, fix 6, the W6 browser's discipline).
+    static func tallyInventory(_ apps: [[String: Any]],
+                               ownBundleID: String?)
+        -> (containers: [FunContainer], skippedNoContainer: Int) {
+        var containers: [FunContainer] = []
+        var skipped = 0
+        for app in apps {
+            guard let bundleID = app["identifier"] as? String,
+                  !bundleID.isEmpty else { continue }
+            if let installed = app["installed"] as? NSNumber,
+               !installed.boolValue { continue }
+            guard let path = app["container"] as? String,
+                  !path.isEmpty else {
+                skipped += 1
+                continue
+            }
+            containers.append(FunContainer(
+                bundleID: bundleID, path: path,
+                isOwn: bundleID == ownBundleID))
+        }
+        return (containers, skipped)
+    }
+
+    /// The inventory shortfall line for the scan's problem text,
+    /// pure so the wording is testable: an inventory that
+    /// produced nothing at all names the unbuilt database
+    /// instead of presenting an empty device; a partial
+    /// inventory names how many apps were skipped for having
+    /// no locatable container.
+    static func inventoryProblemNote(inventoryEmpty: Bool,
+                                     skippedNoContainer: Int) -> String? {
+        if inventoryEmpty {
+            return LilaCopy.localized(
+                "应用清单数据库未建立：未能取得已装应用清单（清单发现失败或尚未建库），容器列表可能不完整。",
+                "The app inventory database is not built: no installed-app inventory could be read (discovery failed or has not run yet), so the container list may be incomplete.")
+        }
+        if skippedNoContainer > 0 {
+            return LilaCopy.localized(
+                "应用清单中有 \(skippedNoContainer) 个应用未能定位容器，已跳过。",
+                "\(skippedNoContainer) app(s) in the inventory had no locatable container and were skipped.")
+        }
+        return nil
+    }
 
     /// Enumerates containers without collapsing the failure
     /// modes, and — since 60000009 — without relying on the
@@ -315,25 +370,19 @@ enum FunContainers {
     /// The hotd0g channel remains as a fallback for entries
     /// LaunchServices did not map.
     static func scan() -> FunContainerScan {
-        var found: [FunContainer] = []
-        var knownPaths = Set<String>()
-
         // 1. LaunchServices inventory: authoritative identity
-        //    and path for every installed app.
-        let inventory = GXCustomizationAccess.launchApplicationInventory(false)
-        if let apps = inventory["applications"] as? [[String: Any]] {
-            for app in apps {
-                guard let bundleID = app["identifier"] as? String,
-                      let path = app["container"] as? String,
-                      !bundleID.isEmpty else { continue }
-                if let installed = app["installed"] as? NSNumber,
-                   !installed.boolValue { continue }
-                let isOwn = bundleID == Bundle.main.bundleIdentifier
-                found.append(FunContainer(bundleID: bundleID, path: path,
-                                          isOwn: isOwn))
-                knownPaths.insert(path)
-            }
-        }
+        //    and path for every installed app. Discovery is
+        //    allowed to build the database (60000010, fix 6);
+        //    the W6 browser's read-only pass could afford a
+        //    cold empty result, the manager cannot — an unbuilt
+        //    database here is named in the problem text below
+        //    instead of collapsing the list to LilaShift itself.
+        let inventory = GXCustomizationAccess.launchApplicationInventory(true)
+        let apps = inventory["applications"] as? [[String: Any]] ?? []
+        let tally = tallyInventory(apps,
+                                   ownBundleID: Bundle.main.bundleIdentifier)
+        var found = tally.containers
+        var knownPaths = Set(found.map(\.path))
 
         // 2. Root listing through the hotd0g channel catches
         //    any container LaunchServices withheld; each unknown
@@ -389,8 +438,18 @@ enum FunContainers {
                 problem = problem.map { $0 + "\n" + detail } ?? detail
             }
         }
+        // Inventory shortfalls are named even on a partial
+        // success (60000010, fix 6): unplaced apps are counted,
+        // and an inventory that produced nothing says the
+        // database was not built.
+        if let note = inventoryProblemNote(
+            inventoryEmpty: apps.isEmpty,
+            skippedNoContainer: tally.skippedNoContainer) {
+            problem = problem.map { $0 + "\n" + note } ?? note
+        }
         return FunContainerScan(containers: found, problem: problem,
-                                listedEntries: listing.names.count)
+                                listedEntries: listing.names.count,
+                                skippedNoContainer: tally.skippedNoContainer)
     }
 
     /// Identifies one container directory the LS inventory did

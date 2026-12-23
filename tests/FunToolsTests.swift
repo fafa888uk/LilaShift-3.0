@@ -177,4 +177,50 @@ final class FunToolsTests: XCTestCase {
                        ["Documents", "Library/Preferences",
                         "Library/Application Support"])
     }
+
+    // MARK: Container inventory tally (60000010, fix 6)
+
+    func testContainerInventoryTallyCountsUnplacedApps() {
+        // Fake inventory: one placed app (our own), one app with
+        // an identifier but no container, one uninstalled app,
+        // and two malformed entries. Every installed, identified
+        // entry must be accounted for — placed or counted as
+        // skipped, never silently dropped.
+        let root = "/private/var/mobile/Containers/Data/Application"
+        let apps: [[String: Any]] = [
+            ["identifier": "com.fafa.lilashift.aurora",
+             "container": root + "/AAAA",
+             "installed": NSNumber(value: true)],
+            ["identifier": "com.example.unplaced",
+             "installed": NSNumber(value: true)],
+            ["identifier": "com.example.removed",
+             "container": root + "/BBBB",
+             "installed": NSNumber(value: false)],
+            ["identifier": "", "container": root + "/CCCC"],
+            ["name": "no identifier", "container": root + "/DDDD"],
+        ]
+        let tally = FunContainers.tallyInventory(
+            apps, ownBundleID: "com.fafa.lilashift.aurora")
+        XCTAssertEqual(tally.containers.map(\.bundleID),
+                       ["com.fafa.lilashift.aurora"])
+        XCTAssertEqual(tally.containers.first?.isOwn, true)
+        XCTAssertEqual(tally.skippedNoContainer, 1)
+    }
+
+    func testContainerInventoryProblemNotes() {
+        // Empty inventory: the note names the unbuilt database
+        // instead of presenting an empty device.
+        let empty = FunContainers.inventoryProblemNote(
+            inventoryEmpty: true, skippedNoContainer: 0)
+        XCTAssertTrue(empty?.contains("应用清单数据库未建立") == true,
+                      empty ?? "nil")
+        // Partial inventory: the note names the skip count.
+        let partial = FunContainers.inventoryProblemNote(
+            inventoryEmpty: false, skippedNoContainer: 3)
+        XCTAssertTrue(partial?.contains("3 个应用未能定位容器") == true,
+                      partial ?? "nil")
+        // Complete inventory: no note.
+        XCTAssertNil(FunContainers.inventoryProblemNote(
+            inventoryEmpty: false, skippedNoContainer: 0))
+    }
 }
