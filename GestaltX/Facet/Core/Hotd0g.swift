@@ -4,9 +4,15 @@
 //  Swift wrapper over the AirBeep hotd0g shim (Hotd0gShim.{h,m}).
 //
 //  The shim reconnects after an interrupted/invalidated XPC connection and
-//  writes files in place with open(O_WRONLY|O_TRUNC) instead of Foundation's
+//  writes files in place with open(O_WRONLY) instead of Foundation's
 //  atomic temp-file + rename, which the granted sandbox extension does not
 //  always cover. Facet's status-bar and call-tone tools go through it.
+//
+//  Write hardening aligned with upstream Facet v0.2.6 (2ab2de0): writes no
+//  longer truncate on open — the descriptor writer lands every byte first
+//  (retrying on EINTR), then ftruncates to the new length and fsyncs, and
+//  `writeVerified` adds a byte-for-byte readback with rollback to the
+//  previous file state on any failure.
 //
 
 import Foundation
@@ -50,7 +56,7 @@ enum Hotd0g {
         }
     }
 
-    // MARK: - External sandbox tokens (blobswap / hotd0g helper compatibility)
+    // MARK: - External sandbox tokens (blobswap / token helper compatibility)
 
     private static let tokenDefaultsKey = "Facet.sandboxTokens.v1"
     private static let tokenLock = NSLock()
@@ -198,8 +204,20 @@ enum Hotd0g {
     }
 
     /// Consumes any previously saved external sandbox tokens on launch.
+    ///
+    /// 60000006 fix: the consumed-set signature used to be latched
+    /// BEFORE any token was actually consumed, so a first call in
+    /// which every consume failed (e.g. all tokens stale after a
+    /// reboot, or a transient kernel refusal) poisoned the rest of
+    /// the process — every later call short-circuited on `already`
+    /// and never retried. Now the signature is
+    /// latched only after at least one token consumed
+    /// successfully; a fully failed pass leaves it unset so the
+    /// next caller retries for real. `force` lets a caller (the
+    /// home token/certificate recheck) bypass the latch once and
+    /// re-attempt consumption of the same saved set.
     @discardableResult
-    static func consumeSavedTokens() -> [String] {
+    static func consumeSavedTokens(force: Bool = false) -> [String] {
         let saved = savedTokenStrings
         guard !saved.isEmpty else { return [] }
         // Consuming the same token twice fails in the kernel, so
@@ -209,8 +227,7 @@ enum Hotd0g {
         for raw in saved { hasher.combine(raw) }
         let signature = hasher.finalize()
         tokenLock.lock()
-        let already = lastConsumedSignature == signature
-        if !already { lastConsumedSignature = signature }
+        let already = !force && lastConsumedSignature == signature
         let current = consumedRoots.sorted()
         tokenLock.unlock()
         if already { return current }
@@ -224,6 +241,9 @@ enum Hotd0g {
         }
         tokenLock.lock()
         consumedRoots.formUnion(okRoots)
+        // Latch only on real success: an all-failed pass must not
+        // suppress retries for the rest of this process.
+        if !okRoots.isEmpty { lastConsumedSignature = signature }
         let all = consumedRoots.sorted()
         tokenLock.unlock()
         return all
@@ -451,7 +471,8 @@ enum Hotd0g {
     /// Reads a whole file, or nil when it does not exist.
     static func readOptional(_ path: String) throws -> Data? {
         if hasTokenCoverage(for: path) {
-            let fd = open(path, O_RDONLY)
+            var fd: Int32 = -1
+            repeat { fd = open(path, O_RDONLY) } while fd < 0 && errno == EINTR
             if fd < 0 {
                 if errno == ENOENT { return nil }
                 throw Hotd0gError.io(String(cString: strerror(errno)) + " (open)")
@@ -461,6 +482,7 @@ enum Hotd0g {
             var buf = [UInt8](repeating: 0, count: 16384)
             while true {
                 let n = Darwin.read(fd, &buf, buf.count)
+                if n < 0 && errno == EINTR { continue }
                 if n > 0 {
                     out.append(contentsOf: buf[0..<n])
                 } else if n == 0 {
@@ -478,35 +500,70 @@ enum Hotd0g {
         return nil
     }
 
-    /// Writes in place. The file must already exist (open without O_CREAT).
+    /// Lands every byte on an already-open descriptor (retrying on EINTR),
+    /// then truncates to the new length and fsyncs. Truncating only after
+    /// the bytes land means a failed write never zeroes the file first.
+    /// Upstream Facet v0.2.6 (2ab2de0), adapted to this file's style.
+    private static func writeDescriptor(_ fd: Int32, _ data: Data) throws {
+        var writeErrno: Int32 = 0
+        var ok = true
+        data.withUnsafeBytes { raw in
+            var remaining = raw.count
+            var base = raw.baseAddress
+            while remaining > 0 {
+                guard let ptr = base else { break }
+                let n = Darwin.write(fd, ptr, remaining)
+                if n < 0 && errno == EINTR { continue }
+                if n <= 0 {
+                    writeErrno = n < 0 ? errno : EIO
+                    ok = false
+                    break
+                }
+                remaining -= n
+                base = ptr.advanced(by: n)
+            }
+        }
+        if !ok {
+            throw Hotd0gError.io(String(cString: strerror(writeErrno)) + " (write)")
+        }
+        var truncRes: Int32 = 0
+        repeat { truncRes = Darwin.ftruncate(fd, off_t(data.count)) } while truncRes < 0 && errno == EINTR
+        guard truncRes == 0 else {
+            throw Hotd0gError.io(String(cString: strerror(errno)) + " (ftruncate)")
+        }
+        var syncRes: Int32 = 0
+        repeat { syncRes = Darwin.fsync(fd) } while syncRes < 0 && errno == EINTR
+        guard syncRes == 0 else {
+            throw Hotd0gError.io(String(cString: strerror(errno)) + " (fsync)")
+        }
+    }
+
+    /// Writes in place without pre-truncating on open (truncates only after
+    /// all bytes land, retrying on EINTR). The file must already exist.
     static func write(_ path: String, _ data: Data) throws {
         if hasTokenCoverage(for: path) {
-            let fd = open(path, O_WRONLY | O_TRUNC)
+            var fd: Int32 = -1
+            repeat { fd = open(path, O_WRONLY) } while fd < 0 && errno == EINTR
             guard fd >= 0 else {
                 throw Hotd0gError.io(String(cString: strerror(errno)) + " (open)")
             }
-            defer { close(fd) }
-            var ok = true
-            data.withUnsafeBytes { raw in
-                var remaining = raw.count
-                var base = raw.baseAddress
-                while remaining > 0 {
-                    let n = Darwin.write(fd, base, remaining)
-                    if n <= 0 { ok = false; break }
-                    remaining -= n
-                    base = base?.advanced(by: n)
-                }
+            var needsClose = true
+            defer { if needsClose { close(fd) } }
+            try writeDescriptor(fd, data)
+            needsClose = false
+            guard close(fd) == 0 else {
+                throw Hotd0gError.io(String(cString: strerror(errno)) + " (close)")
             }
-            fsync(fd)
-            if !ok { throw Hotd0gError.io(String(cString: strerror(errno)) + " (write)") }
             return
         }
         try check(dict(hd_write_file(path, data)))
     }
 
     /// Writes, creating the file if needed: grant the parent directory, then
-    /// open with O_CREAT. The consumed sandbox extension is process-wide, so the
-    /// Darwin open here sees the same access the shim's own writes do.
+    /// open with O_CREAT (without O_TRUNC so a failed write does not zero
+    /// out an existing file before bytes are written). The consumed sandbox
+    /// extension is process-wide, so the Darwin open here sees the same
+    /// access the shim's own writes do.
     static func writeCreating(_ path: String, _ data: Data) throws {
         let dir = (path as NSString).deletingLastPathComponent
         try grant(dir)
@@ -514,28 +571,52 @@ enum Hotd0g {
     }
 
     private static func openWriteCreate(_ path: String, _ data: Data, regrantDir dir: String) throws {
-        var fd = open(path, O_CREAT | O_WRONLY | O_TRUNC, 0o644)
+        var fd: Int32 = -1
+        repeat { fd = open(path, O_CREAT | O_WRONLY, 0o644) } while fd < 0 && errno == EINTR
         if fd < 0, errno == EACCES || errno == EPERM {
             try grant(dir)
-            fd = open(path, O_CREAT | O_WRONLY | O_TRUNC, 0o644)
+            repeat { fd = open(path, O_CREAT | O_WRONLY, 0o644) } while fd < 0 && errno == EINTR
         }
         guard fd >= 0 else {
             throw Hotd0gError.io(String(cString: strerror(errno)) + " (open)")
         }
-        defer { close(fd) }
-        var ok = true
-        data.withUnsafeBytes { raw in
-            var remaining = raw.count
-            var base = raw.baseAddress
-            while remaining > 0 {
-                let n = Darwin.write(fd, base, remaining)
-                if n <= 0 { ok = false; break }
-                remaining -= n
-                base = base?.advanced(by: n)
-            }
+        var needsClose = true
+        defer { if needsClose { close(fd) } }
+        try writeDescriptor(fd, data)
+        needsClose = false
+        guard close(fd) == 0 else {
+            throw Hotd0gError.io(String(cString: strerror(errno)) + " (close)")
         }
-        fsync(fd)
-        if !ok { throw Hotd0gError.io(String(cString: strerror(errno)) + " (write)") }
+    }
+
+    /// Transactional write with byte-for-byte readback verification and
+    /// automatic rollback to the prior file state if writing or
+    /// verification fails. Upstream Facet v0.2.6 (2ab2de0); upstream wraps
+    /// the transaction in its transport lock — this port has no such lock,
+    /// so callers that need mutual exclusion hold their own (PlistStore
+    /// holds its transaction lock; the remaining callers are one-shot user
+    /// actions). Byte equality is the right check for the plain files this
+    /// serves; preference plists keep PlistStore's semantic read-back,
+    /// because cfprefsd may normalize those files after a write.
+    static func writeVerified(_ path: String, _ data: Data, creating: Bool) throws {
+        let previous = try readOptional(path)
+        do {
+            if creating {
+                try writeCreating(path, data)
+            } else {
+                try write(path, data)
+            }
+            guard let actual = try readOptional(path), actual == data else {
+                throw Hotd0gError.io("readback mismatch after writing \((path as NSString).lastPathComponent)")
+            }
+        } catch {
+            if let previous {
+                try? writeCreating(path, previous)
+            } else if creating {
+                try? remove(path)
+            }
+            throw error
+        }
     }
 
     /// Removes a file after granting its parent directory.

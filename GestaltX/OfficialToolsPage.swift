@@ -56,7 +56,7 @@ struct OfficialToolsPage: View {
                 NavigationLink {
                     CamloStudioView()
                 } label: {
-                    Label(L("Camlo Studio"), systemImage: "wand.and.stars")
+                    Label(L("视频壁纸工坊"), systemImage: "wand.and.stars")
                 }
                 NavigationLink {
                     LocalPlistWorkspaceView()

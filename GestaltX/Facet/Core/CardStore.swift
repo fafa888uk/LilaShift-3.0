@@ -34,7 +34,7 @@ final class CardStore {
     private let fm = FileManager.default
     private(set) var cardsRoot: String?
     private(set) var passesRoot: String?
-    private(set) var accessMethod = "hotd0g"
+    private(set) var accessMethod = "令牌通道"
 
     private let candidates = [
         "/private/var/mobile/Library/Passes/Cards",
@@ -115,7 +115,7 @@ final class CardStore {
             }
             cardsRoot = root
             passesRoot = (root as NSString).deletingLastPathComponent
-            accessMethod = "hotd0g · AirBeep shim"
+            accessMethod = "令牌通道"
             migrateLegacyBackupsIfNeeded(to: root)
             FacetLog.shared.append("[wallet] grant \(root) via \(accessMethod)")
             return root

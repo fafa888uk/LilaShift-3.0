@@ -8,7 +8,7 @@
 //  at f4ca825; every upstream Swift file carries an SPDX
 //  GPL-3.0-only header (verified 2026-12-20). No upstream code
 //  is copied: writes go through LilaShift's own WeChatExptEngine
-//  and hotd0g channel, with per-feature backup/restore.
+//  and token channel, with per-feature backup/restore.
 //
 //  The manifest is built in on purpose. Upstream fetches a
 //  remote JSON with no signature; LilaShift does not fetch an

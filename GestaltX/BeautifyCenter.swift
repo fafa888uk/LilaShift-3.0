@@ -798,7 +798,7 @@ struct AuroraBeautifyView: View {
                                  entitlementSummary)
                     detectionRow(LilaCopy.localized("健康权限（HealthKit）", "HealthKit Entitlement"),
                                  probe.healthKitLabel)
-                    detectionRow(LilaCopy.localized("hotd0g 令牌与通道", "hotd0g Token & Channel"),
+                    detectionRow(LilaCopy.localized("令牌与通道", "Token & Channel"),
                                  tokenSummary)
                     detectionRow(LilaCopy.localized("LocalDevVPN 通道", "LocalDevVPN Channel"),
                                  localDevVPNSummary)

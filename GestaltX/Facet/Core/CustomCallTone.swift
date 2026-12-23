@@ -214,8 +214,8 @@ extension CallToneStore {
         let files = try existingFilesForCustom()
         guard !files.isEmpty else {
             throw CallToneError.zh(
-                "没找到通话录音提示音文件。需要 hotd0g 通道，且系统版本包含该文件。",
-                "No call-recording tone files found. This needs the hotd0g channel and an OS build that ships them.")
+                "没找到通话录音提示音文件。需要 令牌通道，且系统版本包含该文件。",
+                "No call-recording tone files found. This needs the token channel and an OS build that ships them.")
         }
         try backupOriginalsForCustom(files: files)
         var written: [(path: String, original: Data)] = []

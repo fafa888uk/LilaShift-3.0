@@ -3,11 +3,11 @@ import json
 ROOT = Path(__file__).resolve().parents[1]
 TRANSLATIONS = '''
 CarPlay Wallpaper	CarPlay 壁纸
-Replace cached CarPlay Light and Dark wallpapers with your own photos. Originals are backed up first and can be restored in one tap. Needs the hotd0g access channel; connect to your car first to generate the cache.	用自己的照片替换已缓存的 CarPlay 深色与浅色壁纸。原图先备份，可一键恢复。需要 hotd0g 通道；先连车机生成缓存。
+Replace cached CarPlay Light and Dark wallpapers with your own photos. Originals are backed up first and can be restored in one tap. Needs the token access channel; connect to your car first to generate the cache.	用自己的照片替换已缓存的 CarPlay 深色与浅色壁纸。原图先备份，可一键恢复。需要 令牌通道；先连车机生成缓存。
 SpringBoard Tweaks	SpringBoard 调整
-SpringBoard and system preference switches with original-value backup and restore. Needs the hotd0g access channel; reboot to apply.	SpringBoard 与系统偏好开关，写前备份原值可还原。需要 hotd0g 通道；重启生效。
+SpringBoard and system preference switches with original-value backup and restore. Needs the token access channel; reboot to apply.	SpringBoard 与系统偏好开关，写前备份原值可还原。需要 令牌通道；重启生效。
 Home Screen Layout Backup	桌面布局备份
-Back up and restore Home Screen icon layouts in named slots, with export and import. Needs the hotd0g access channel.	多槽位备份与恢复桌面图标布局，可导出导入。需要 hotd0g 通道。
+Back up and restore Home Screen icon layouts in named slots, with export and import. Needs the token access channel.	多槽位备份与恢复桌面图标布局，可导出导入。需要 令牌通道。
 Duo Full-Screen Adaptation	Duo 全屏适配
 duo.compatibility.detail	逐项核对配置，分别记录内外屏实测结果。仅查看，不更改应用或系统。	Check app configurations and record outer and inner display observations separately. Apps and system settings are not changed.
 Check the display, biometric hardware, power mode and free storage.	检查显示、生物识别硬件、电源模式与可用空间。
@@ -39,7 +39,7 @@ Customize shortcuts, organize your tools or back up preferences. The app uses a 
 Review device requirements and pairing status information.	查看设备要求与配对状态信息。
 Notification Sound Guide	通知音指南
 Review requirements and status messages for the sound library.	查看声音库的要求与状态信息。
-Silence the call-recording start/stop tones with same-duration silence. Originals are backed up and restorable. Needs the hotd0g access channel.	以等长静音替换通话录音提示音，原文件已备份可还原。需要 hotd0g 通道。
+Silence the call-recording start/stop tones with same-duration silence. Originals are backed up and restorable. Needs the token access channel.	以等长静音替换通话录音提示音，原文件已备份可还原。需要 令牌通道。
 Siri LLM	Siri 大模型
 Let Siri answer with your GPT relay model instead of Qianwen: model choice, one-tap proxy module import, certificate guidance and connection test.	让 Siri 用你的 GPT 中转模型回答：模型选择、一键导入代理模块、证书引导与连接测试。
 Global High Refresh	全局高刷
@@ -353,7 +353,6 @@ Load a document first.	请先加载文稿。
 That key already exists. Edit the existing field instead.	此键名已存在，请直接编辑已有字段。
 Enter a model name before applying.	请先输入机型名称再应用。
 A little more possibility.	多一点可能。
-More Projects by huamidev	huamidev 的更多项目
 Supported OS	支持系统
 Languages	语言
 Compatibility	兼容性
@@ -547,7 +546,6 @@ Restore pre-unlock state	还原解锁前状态
 Latest backup	最新备份
 A backup is created before writing.	写入前会创建备份。
 Tools LilaShift	紫序工具
-Author @steam8871	作者 @steam8871
 Data read from this device	已读取本机数据
 Open Source & Acknowledgements	开源与鸣谢
 Original Project	原项目
@@ -1377,7 +1375,7 @@ Export Bookmarks	导出书签
 Export Selected	导出所选
 Import Theme	导入主题
 Installation	安装方式
-Key: waGD2UTpntjbDXD1r3oALQ (Erosion-CN MGCacheLayout). Not present in upstream GestaltX 1.1.1.	键：waGD2UTpntjbDXD1r3oALQ（Erosion-CN MGCacheLayout）。上游 GestaltX 1.1.1 中没有。
+Key: waGD2UTpntjbDXD1r3oALQ. Not present in the 1.1.1 key set.	键：waGD2UTpntjbDXD1r3oALQ。1.1.1 键集合中没有。
 MobileGestalt Keys	MobileGestalt 键
 Model Cache Probe	模型缓存探测
 No Voice Memos recordings were found.	未找到语音备忘录录音。
@@ -2119,8 +2117,8 @@ X-Ray 透视/导出	X-Ray 透视/导出	X-Ray & Export
 手指拖动试穿变身与视差；仅为预览，不宣称帧率。	拖动预览变身和视差效果。预览不代表实际帧率。	Scrub the morph and parallax by hand; preview only, no frame rate claimed.
 管理本App已导入的壁纸包，可批量删除本地副本。	管理已导入紫序的壁纸包，支持批量删除本地副本。	Manage packs imported into this app, with batch delete of local copies.
 透视.tendies包结构与清单，检查路径安全，导出原包。	查看 .tendies 壁纸包的结构与清单，检查文件路径并导出原包。	Inspect a .tendies pack's structure and manifest, check path safety, export the original.
-Camlo Studio	Camlo 创作工坊
-Inspired by Kianuni/Camlo 1.3.4 (GPL-3.0). Everything here exports files only; nothing writes the Lock Screen directly.	创意源自 Kianuni/Camlo 1.3.4（GPL-3.0）。这里只导出文件，不会更改锁屏。
+视频壁纸工坊	视频壁纸工坊	Video Wallpaper Studio
+Everything here exports files only; nothing writes the Lock Screen directly.	这里只导出文件，不会更改锁屏。
 Choose Sleep Image	选择熄屏画面
 Choose Locked Image	选择锁屏画面
 Choose Unlock Image	选择解锁画面
@@ -2586,7 +2584,7 @@ Clearing all badges…	正在清除全部角标…
 Clock text	时钟文字
 Could not list cards:	未能读取卡片列表：
 Could not obtain a lease:	未能取得访问许可：
-Could not obtain access through the hotd0g sandbox escape. This iOS version may have patched it, or the app signature is not accepted by the helper service. LilaShift's other features are unaffected.	无法通过 hotd0g 沙盒逃逸取得访问权限。此 iOS 版本可能已修复该漏洞，或应用签名不被辅助服务接受。紫序的其他功能不受影响。
+Could not obtain access through the sandbox token channel. This iOS version may have patched it, or the app signature is not accepted by the helper service. LilaShift's other features are unaffected.	无法通过 hotd0g 沙盒逃逸取得访问权限。此 iOS 版本可能已修复该漏洞，或应用签名不被辅助服务接受。紫序的其他功能不受影响。
 Could not obtain access:	未获得访问权限：
 Could not reach the helper service:	未能连接辅助服务：
 Crop & Preview	裁剪与预览
@@ -2613,7 +2611,7 @@ Icon Image	图标图片
 Later	稍后
 Loading app badges…	正在读取应用角标…
 Moves the original app icon into the App Library and places the custom icon in its exact Home Screen spot after a SpringBoard refresh.	刷新 SpringBoard 后，原应用图标将自动移入 App 资源库，新图标直接出现在原位置。
-Needs the hotd0g access channel; if this iOS version has patched it, the page explains why it is unavailable.	需要 hotd0g 访问通道；若此 iOS 版本已修复该漏洞，页面会说明不可用原因。
+Needs the token access channel; if this iOS version has patched it, the page explains why it is unavailable.	需要 hotd0g 访问通道；若此 iOS 版本已修复该漏洞，页面会说明不可用原因。
 Network type	网络制式
 New Custom Icon	新建自定义图标
 No .pkpass found in the Passes directory	Passes 目录里没有 .pkpass
@@ -2625,7 +2623,7 @@ Original preferences restored on disk. Reboot your device immediately without re
 Original preferences restored. Refresh SpringBoard to apply.	已还原原始偏好，刷新 SpringBoard 生效。
 Original status bar restored. Restart your device without refreshing SpringBoard.	已还原原始状态栏。请直接重启设备，不要刷新 SpringBoard。
 Output	输出
-Override the carrier name, clock, battery and signal bars, or hide status icons. Needs the hotd0g access channel; originals are backed up in place.	覆盖运营商名称、时钟、电量与信号格，或隐藏状态图标。需要 hotd0g 访问通道；原始状态原地备份。
+Override the carrier name, clock, battery and signal bars, or hide status icons. Needs the token access channel; originals are backed up in place.	覆盖运营商名称、时钟、电量与信号格，或隐藏状态图标。需要 hotd0g 访问通道；原始状态原地备份。
 Override the cellular name shown in the status bar. The second SIM only appears on a dual-SIM device.	覆盖状态栏里显示的运营商名称。副卡只在双卡设备上显示。
 Personalization Backups	个性化备份
 Puts the original pre-write artwork files back.	把写入前的原始卡面文件放回去。
@@ -2639,8 +2637,8 @@ Refresh SpringBoard now?	现在重新整理 SpringBoard？
 Reloads the Home Screen process	重新载入主画面进程
 Refreshing SpringBoard…	正在刷新 SpringBoard…
 Remove All Custom Icons & Restore Layout	移除所有自定义图标并还原布局
-Replace Home Screen app icons with your own images via WebClips. Needs the hotd0g access channel; the original layout is backed up in place.	用 WebClip 把主屏幕应用图标换成自己的图片。需要 hotd0g 访问通道；原始布局原地备份。
-Replace the artwork of a real Wallet card. Needs the hotd0g access channel; the original artwork is backed up in place before writing.	替换钱包里真实卡片的卡面。需要 hotd0g 访问通道；写入前原始卡面原地备份。
+Replace Home Screen app icons with your own images via WebClips. Needs the token access channel; the original layout is backed up in place.	用 WebClip 把主屏幕应用图标换成自己的图片。需要 hotd0g 访问通道；原始布局原地备份。
+Replace the artwork of a real Wallet card. Needs the token access channel; the original artwork is backed up in place before writing.	替换钱包里真实卡片的卡面。需要 hotd0g 访问通道；写入前原始卡面原地备份。
 Replaces the back-to-app breadcrumb shown at the top left.	替换左上角显示的返回应用面包屑。
 Reset Crop	重置裁剪
 Respring did not finish.	刷新未完成。
@@ -2664,7 +2662,7 @@ Scanning Wallet…	正在扫描钱包…
 Search apps or Bundle ID	搜索应用名或 Bundle ID
 Second SIM bars	副卡信号格数
 Second SIM name	副卡名称
-Set, change or clear the red notification badge on any app. Needs the hotd0g access channel; current badges are backed up before every change.	设置、修改或清除任意应用的红点角标。需要 hotd0g 访问通道；每次修改前先备份当前角标。
+Set, change or clear the red notification badge on any app. Needs the token access channel; current badges are backed up before every change.	设置、修改或清除任意应用的红点角标。需要 hotd0g 访问通道；每次修改前先备份当前角标。
 Shown value	显示值
 Status Bar	状态栏
 Status bar archive removed. Reboot your device immediately without respringing — respringing causes SpringBoard to write the old override back from systemstatusd.	已删除状态栏覆盖归档。请立刻重启手机，切勿刷新 SpringBoard——刷新会让 SpringBoard 把 systemstatusd 内存里的旧覆盖重新写回磁盘。
@@ -2737,10 +2735,10 @@ Open LilaShift to import the GPX route in Virtual Location.	打开紫序，在�
 Open LilaShift to finish importing in App Signing.	打开紫序，在应用签名中完成导入。
 WeChat Liquid Glass	微信液态玻璃
 Liquid Glass Customization	液态玻璃定制
-System-level Liquid Glass switches written to the global preference domain: gray fallback material, per-surface rim highlights, Dock and Lock Screen glass, forcing glass in older apps, highlight and border opacity, with original-value backup, read-back verification and reset-all. Needs the hotd0g access channel; reboot to apply.	系统级液态玻璃开关，写入全局偏好域：灰底回退材质、分区去亮边、Dock 与锁屏玻璃、强制老 App 启用、高光与边框透明度；原值备份、回读确认、可重置全部。需要 hotd0g 通道，重启生效。
-Turn on the Liquid Glass interface inside WeChat and other apps by writing each app's own local experiment switch. Needs the hotd0g access channel; the original state is backed up before the first write.	写入各应用自身的本地实验开关，开启微信等应用内的液态玻璃界面。需要 hotd0g 访问通道；首次写入前会备份原始状态。
+System-level Liquid Glass switches written to the global preference domain: gray fallback material, per-surface rim highlights, Dock and Lock Screen glass, forcing glass in older apps, highlight and border opacity, with original-value backup, read-back verification and reset-all. Needs the token access channel; reboot to apply.	系统级液态玻璃开关，写入全局偏好域：灰底回退材质、分区去亮边、Dock 与锁屏玻璃、强制老 App 启用、高光与边框透明度；原值备份、回读确认、可重置全部。需要 令牌通道，重启生效。
+Turn on the Liquid Glass interface inside WeChat and other apps by writing each app's own local experiment switch. Needs the token access channel; the original state is backed up before the first write.	写入各应用自身的本地实验开关，开启微信等应用内的液态玻璃界面。需要 hotd0g 访问通道；首次写入前会备份原始状态。
 Turn on the Liquid Glass interface inside WeChat and other apps, by writing each app's own local experiment switch. No injection and no re-signing of the target app.	写入各应用自身的本地实验开关，开启微信等应用内的液态玻璃界面。不注入、不重签目标应用。
-Needs the hotd0g access channel; if this iOS version has patched it, this page explains why it is unavailable.	需要 hotd0g 访问通道；若当前 iOS 版本已修复该通道，本页会说明不可用的原因。
+Needs the token access channel; if this iOS version has patched it, this page explains why it is unavailable.	需要 hotd0g 访问通道；若当前 iOS 版本已修复该通道，本页会说明不可用的原因。
 New Feature	新功能
 Turn on Liquid Glass inside WeChat and QQ. Backs up the original switch first.	开启微信与 QQ 内的液态玻璃。会先备份原始开关状态。
 WeChat	微信
@@ -2778,7 +2776,7 @@ Read-back verification failed; the original files were restored.	回读校验失
 WeChat/QQ local experiment switch	微信/QQ 本地实验开关
 Use Restore on the tool page to put the original switch state back.	在工具页点「还原」，即可恢复原始开关状态。
 System Ringtone Import	系统铃声导入
-Import audio as a ringtone file, verify it, and manage imported tones. Needs the hotd0g access channel; appearance in Settings is not guaranteed.	导入音频为铃声文件并校验，可管理已导入铃声。需要 hotd0g 通道；不保证在「设置」中出现。
+Import audio as a ringtone file, verify it, and manage imported tones. Needs the token access channel; appearance in Settings is not guaranteed.	导入音频为铃声文件并校验，可管理已导入铃声。需要 令牌通道；不保证在「设置」中出现。
 App Container Manager	应用容器管理
 Browse verified app data containers, measure cache, and clear only cache folders with confirmation.	浏览已核实的应用数据容器，测量缓存，确认后只清理缓存目录。
 True Cache Cleaner	真清缓存
@@ -2794,7 +2792,7 @@ Export an app's Documents and preferences to a verified archive and restore it w
 Duplicate File Finder	重复文件查找
 Find identical files by size and SHA-256 in a folder you pick, then delete extras with confirmation.	在所选文件夹按大小与 SHA-256 找完全相同的文件，确认后删除多余副本。
 System Adjust	系统调整
-Status-bar build number, Clock second-hand freeze and wallpaper parallax switches with original-value backup, read-back verification and restore. Items without a reliable iOS 27 write path are labelled not wired. Needs the hotd0g access channel; reboot to apply.	状态栏构建号、时钟秒针冻结与壁纸视差开关，写入前备份原值、回读校验、可还原。无可靠 iOS 27 写路的项目标注未打通。需要 hotd0g 通道；重启生效。
+Status-bar build number, Clock second-hand freeze and wallpaper parallax switches with original-value backup, read-back verification and restore. Items without a reliable iOS 27 write path are labelled not wired. Needs the token access channel; reboot to apply.	状态栏构建号、时钟秒针冻结与壁纸视差开关，写入前备份原值、回读校验、可还原。无可靠 iOS 27 写路的项目标注未打通。需要 令牌通道；重启生效。
 Camera Adjust	相机调整
 Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.	相机直方图、长焦画中画、专业参数指示器、倒计时单拍、保留全部设置、夜景星芒抑制、C2PA 真实性凭证与方向指示叠加层。写入前备份；重启生效。
 App Source Store	应用源商店
@@ -2802,7 +2800,7 @@ Subscribe to AltStore-format sources, browse apps, and one-tap download, sign an
 Wi-Fi File Sharing	Wi-Fi 文件分享
 Share and receive files over your local Wi-Fi with a one-time PIN. Stops when you leave the page.	用一次性 PIN 在局域网分享与接收文件，离开页面自动停止。
 Home Screen Presets	桌面整套预设
-Save the whole desktop — layout plus applied custom-icon theme — under a name, switch between saved looks, and restore the original desktop. Switching auto-saves the current desktop first. Needs the hotd0g access channel.	整套保存桌面布局与当前图标主题，命名后随时切换，也可恢复原状；切换前自动保存当前桌面。需要 hotd0g 通道。
+Save the whole desktop — layout plus applied custom-icon theme — under a name, switch between saved looks, and restore the original desktop. Switching auto-saves the current desktop first. Needs the token access channel.	整套保存桌面布局与当前图标主题，命名后随时切换，也可恢复原状；切换前自动保存当前桌面。需要 令牌通道。
 Online Icon Themes	在线图标主题
 Browse Cowabunga-format online icon-theme sources, download a theme, and apply it to apps on this home screen with the original layout backed up. Clock and Calendar are skipped by default.	浏览 Cowabunga 格式在线图标主题源，下载后应用到本机桌面已有应用，原布局先备份可恢复；时钟与日历默认跳过。
 Plugin Injection	插件注入
@@ -2918,7 +2916,7 @@ No action is needed while live access keeps working.	实际访问保持可用期
 The write did not match the readback. The previous file was restored.	写入内容与回读不一致，已恢复写入前的文件。
 Custom Resolution	自定义分辨率
 Custom resolution is unavailable on this iOS version.	当前 iOS 版本不能用自定义分辨率。
-This feature writes through the hotd0g token channel. On blocked builds the channel cannot be established, so no size can be written or restored here.	本功能通过 hotd0g 令牌通道写入。在被封堵的系统版本上通道无法建立，因此这里既不能写入也不能恢复尺寸。
+This feature writes through the token channel. On blocked builds the channel cannot be established, so no size can be written or restored here.	本功能通过 令牌通道写入。在被封堵的系统版本上通道无法建立，因此这里既不能写入也不能恢复尺寸。
 Apply this resolution?	应用这个分辨率？
 Write and verify	写入并校验
 Restore the native resolution?	恢复原生分辨率？

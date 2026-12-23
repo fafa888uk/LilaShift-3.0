@@ -213,7 +213,7 @@ enum SystemTweaksStore {
         try apply(
             path: path, backupName: "thermal.plist",
             changes: [thermalKey: disabled ? true : nil],
-            unwritableHint: "disabled.plist 属于 root，本机 App 可能写不进。温控未被修改，不要相信任何“已成功”提示；可改用电脑端 Nugget 写入。")
+            unwritableHint: "disabled.plist 属于 root，本机 App 可能写不进。温控未被修改，不要相信任何“已成功”提示；可改用电脑端工具写入。")
     }
 
     static var otaState: (Bool?, String?) {
@@ -607,6 +607,9 @@ struct SigningHealthView: View {
         case .notNeeded:
             return LilaCopy.localized("签名状态正常，无需令牌，全部功能可直接使用。",
                                       "Signing is healthy: no token needed, every feature works directly.")
+        case .notNeededForSigning:
+            return LilaCopy.localized("当前签名可直达，无需令牌，全部功能可直接使用。",
+                                      "This signing reaches the channel directly: no token needed, every feature works directly.")
         case .usable:
             return LilaCopy.localized("签名状态正常，令牌可用，全部功能可正常使用。",
                                       "Signing is healthy: the token works and every feature is available.")
@@ -627,7 +630,7 @@ struct SigningHealthView: View {
 
     private var verdictSymbol: String {
         switch verdict {
-        case .notNeeded, .usable: return "checkmark.shield.fill"
+        case .notNeeded, .notNeededForSigning, .usable: return "checkmark.shield.fill"
         case .partial, .notImported, .stale: return "exclamationmark.shield"
         case .unchecked: return "shield"
         }
@@ -635,7 +638,7 @@ struct SigningHealthView: View {
 
     private var verdictColor: Color {
         switch verdict {
-        case .notNeeded, .usable: return LilaColors.success
+        case .notNeeded, .notNeededForSigning, .usable: return LilaColors.success
         case .partial, .notImported, .stale: return LilaColors.warning
         case .unchecked: return LilaColors.muted
         }
@@ -684,6 +687,10 @@ struct SigningHealthView: View {
             return LilaCopy.localized(
                 "当前安装无需令牌，系统通道直接可用。",
                 "This install needs no token; the system channel works directly.")
+        case .notNeededForSigning:
+            return LilaCopy.localized(
+                "当前签名无需令牌，系统通道直接可用。",
+                "The current signing needs no token; the system channel works directly.")
         case .usable:
             return LilaCopy.localized(
                 "令牌已导入可用（覆盖 \(Hotd0g.activeTokenPaths.count) 个路径）。复制新令牌回紫序会自动识别导入。",
@@ -694,12 +701,12 @@ struct SigningHealthView: View {
                 "Token imported (\(coveredCount) path(s) covered), but /private/var/mobile/Library is not covered: mint a Library token in the helper and copy it back to import.")
         case .notImported:
             return LilaCopy.localized(
-                "尚未导入令牌。随机包名证书需在 hotd0g 助手生成令牌，复制后回紫序自动识别，或点下方导入。",
-                "No token imported yet. With a random-bundle certificate, mint a token in the hotd0g helper and copy it back (auto-import), or import below.")
+                "尚未导入令牌。随机包名证书需在 令牌助手生成令牌，复制后回紫序自动识别，或点下方导入。",
+                "No token imported yet. With a random-bundle certificate, mint a token in the token helper and copy it back (auto-import), or import below.")
         case .stale:
             return LilaCopy.localized(
-                "已保存的令牌已被系统拒绝（多为重启后旧令牌失效）。回 hotd0g 助手点 Active 重新生成，再复制新令牌导入。",
-                "The saved token is rejected by the system (usually stale after a reboot). Tap Active in the hotd0g helper to mint a fresh one, then copy and import it.")
+                "已保存的令牌已被系统拒绝（多为重启后旧令牌失效）。回 令牌助手点 Active 重新生成，再复制新令牌导入。",
+                "The saved token is rejected by the system (usually stale after a reboot). Tap Active in the token helper to mint a fresh one, then copy and import it.")
         case .unchecked:
             return LilaCopy.localized("令牌状态未检查。", "Token status not checked.")
         }

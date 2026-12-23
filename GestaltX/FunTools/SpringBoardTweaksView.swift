@@ -41,8 +41,8 @@ struct FunSpringBoardView: View {
     var body: some View {
         List {
             Section {
-                Text(sbText("按组开关系统偏好（需要 hotd0g 通道）。改动先攒在本页，点「应用改动」才写入；写入前自动备份每个键的原值，可一键还原。应用后请按弹窗提示操作：直写磁盘时须立即整机重启、不要只刷新 SpringBoard（cfprefsd 会忽略并可能覆盖直写内容）。个别开关在部分机型/系统版本上可能不生效，以真机为准。",
-                            "Grouped system-preference switches (needs hotd0g). Changes stage on this page until you tap Apply; original values are backed up before writing and can be restored. After applying, follow the alert: direct disk writes need an immediate reboot, not just a respring (cfprefsd ignores and may overwrite disk edits). Some switches may not take effect on every model/OS version; judge on device."))
+                Text(sbText("按组开关系统偏好（需要 令牌通道）。改动先攒在本页，点「应用改动」才写入；写入前自动备份每个键的原值，可一键还原。应用后请按弹窗提示操作：直写磁盘时须立即整机重启、不要只刷新 SpringBoard（cfprefsd 会忽略并可能覆盖直写内容）。个别开关在部分机型/系统版本上可能不生效，以真机为准。",
+                            "Grouped system-preference switches (needs the token channel). Changes stage on this page until you tap Apply; original values are backed up before writing and can be restored. After applying, follow the alert: direct disk writes need an immediate reboot, not just a respring (cfprefsd ignores and may overwrite disk edits). Some switches may not take effect on every model/OS version; judge on device."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }

@@ -652,13 +652,10 @@ struct DuoAdaptationView: View {
                 "After writing, restart the device and cold-launch the app so the inner display reflows with the new tag; respring alone is not enough. A confirmed tag does not guarantee in-app layout: overlapping navigation or misplaced overlays are the app's own adaptation limits. Try another target SDK and record what you observe."))
                 .font(.footnote)
                 .foregroundStyle(LilaColors.muted)
-            if let url = URL(string: "https://github.com/81199000/DouDuo") {
-                Link(LilaCopy.localized(
-                    "抖音内屏专用替代：DouDuo（独立开源客户端，需单独安装签名）",
-                    "Douyin inner-display alternative: DouDuo (independent open-source client, install and sign separately)"),
-                     destination: url)
-                    .font(.footnote)
-            }
+            Text(LilaCopy.localized(
+                "抖音内屏专用替代客户端（独立客户端，需单独安装签名）",
+                "Douyin inner-display alternative client (independent client, install and sign separately)"))
+                .font(.footnote)
         }
     }
 }

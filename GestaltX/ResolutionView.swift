@@ -202,7 +202,7 @@ struct ResolutionView: View {
                     if let guidance = VersionSentinel.guidance(for: sentinel) {
                         Text(guidance).font(.subheadline).foregroundStyle(.secondary)
                     }
-                    Text(L("This feature writes through the hotd0g token channel. On blocked builds the channel cannot be established, so no size can be written or restored here."))
+                    Text(L("This feature writes through the token channel. On blocked builds the channel cannot be established, so no size can be written or restored here."))
                         .font(.subheadline).foregroundStyle(.secondary)
                 } header: {
                     Text(L("Unavailable on this device"))

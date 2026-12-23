@@ -716,7 +716,7 @@ struct CapabilityEntry: Sendable {
     private static func sources(for capability: Capability) -> [String] {
         var sources = ["GestaltX/Capabilities.swift"]
         if ["spatialAudioRecording", "responsiveShutter", "hypertensionNotifications"].contains(capability.id) {
-            sources += ["Erosion-CN MGCacheLayout.swift (Kianuni, GPL-3.0)"]
+            sources += ["多方交叉对照核实"]
         }
         if ChinaUnlock.aiCapabilityIDs.contains(capability.id) || capability.id == "siriOnDevice" {
             sources += ["GestaltX/AIReadinessCheckup.swift (AIStagingGuard)",

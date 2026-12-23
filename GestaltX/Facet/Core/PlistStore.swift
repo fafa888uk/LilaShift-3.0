@@ -5,6 +5,7 @@
 //  domain with a backup: other settings may have changed in the meantime.
 
 import Foundation
+import Darwin
 
 enum PlistDomain: String, CaseIterable {
     case springboard = "com.apple.springboard"
@@ -30,10 +31,35 @@ enum PlistStoreError: LocalizedError {
 final class PlistStore {
     static let shared = PlistStore()
 
-    let accessMethod = "hotd0g · Library/Preferences"
+    let accessMethod = "令牌通道 · Library/Preferences"
     private let transaction = NSLock()
     private let recordKey = "Facet.prefs.written.v1"
     private let inPlaceBackupDir = "/private/var/mobile/Library/SpringBoard/.facet-prefs"
+
+    // MARK: - cfprefsd cache sync (upstream Facet v0.2.6, e2494e1)
+
+    private typealias CFPreferencesFlushFn = @convention(c) (CFString, CFString) -> Void
+
+    private static let cfPrefsFlushFn: CFPreferencesFlushFn? = {
+        let rtldDefault = UnsafeMutableRawPointer(bitPattern: -2)
+        guard let sym = dlsym(rtldDefault, "_CFPreferencesFlushCachesForIdentifier") else {
+            return nil
+        }
+        return unsafeBitCast(sym, to: CFPreferencesFlushFn.self)
+    }()
+
+    /// Forces `cfprefsd` (`handleFlushSourceForDomainMessage:`, XPC op 4 — unguarded
+    /// for all sandboxed clients) to synchronously flush any pending dirty changes to
+    /// disk, clear its in-memory `_plist` cache and cached fd, and bump the domain's
+    /// shared-memory generation counter so running processes reload from disk.
+    func flushPreferencesDaemon(for domain: PlistDomain) {
+        guard let flush = Self.cfPrefsFlushFn else { return }
+        if domain == .globalPreferences {
+            flush(kCFPreferencesAnyApplication, kCFPreferencesCurrentUser)
+        } else {
+            flush(domain.rawValue as CFString, kCFPreferencesCurrentUser)
+        }
+    }
 
     // MARK: - Keys Facet has written (for restore)
 
@@ -158,6 +184,10 @@ final class PlistStore {
 
     private func readDiskDictionary(_ domain: PlistDomain) -> [String: Any]? {
         guard (try? Hotd0g.grant("/private/var/mobile/Library")) != nil else { return nil }
+        // Flush cfprefsd first so pending in-memory changes are committed
+        // to disk and the daemon drops its cached _plist / fd before we
+        // read (upstream Facet v0.2.6, e2494e1).
+        flushPreferencesDaemon(for: domain)
         let path = "/private/var/mobile/Library/Preferences/" + domain.fileName
         // Read through Hotd0g's open() path, not FileManager:
         // the consumed sandbox extension covers plain syscalls,
@@ -210,7 +240,14 @@ final class PlistStore {
         }
         let path = "/private/var/mobile/Library/Preferences/" + domain.fileName
         let url = URL(fileURLWithPath: path)
-        let existing = try StoredFile.readIfPresent(url)
+        // Flush cfprefsd before reading so any pending dirty keys in memory
+        // are committed to disk first and cfprefsd drops its cached
+        // _plist / fd (upstream Facet v0.2.6, e2494e1). Read through
+        // Hotd0g first, like readDiskDictionary: the consumed sandbox
+        // extension covers plain syscalls, not every Foundation route
+        // (upstream Facet v0.2.6, 2ab2de0).
+        flushPreferencesDaemon(for: domain)
+        let existing = try Hotd0g.readOptional(path) ?? (try StoredFile.readIfPresent(url))
         var dict = try existing.map { try StoredFile.dictionary($0, at: url) } ?? [:]
         if let owner {
             do {
@@ -229,11 +266,16 @@ final class PlistStore {
                 dict.removeValue(forKey: key)
             }
         }
-        guard let data = try? PropertyListSerialization.data(fromPropertyList: dict, format: .binary, options: 0) else {
-            throw PlistStoreError.io("could not encode \(domain.fileName)")
+        // Preflight validation, upstream Facet v0.2.6 (2ab2de0): the
+        // encoded bytes must carry the binary-plist magic and re-parse
+        // as a dictionary before anything touches the disk.
+        guard let data = try? PropertyListSerialization.data(fromPropertyList: dict, format: .binary, options: 0),
+              data.starts(with: Data("bplist00".utf8)),
+              (try? StoredFile.dictionary(data, at: url)) != nil else {
+            throw PlistStoreError.io("could not encode valid binary plist for \(domain.fileName)")
         }
-        // Write in place through Hotd0g (open O_WRONLY|O_TRUNC):
-        // Foundation's write may go through a temp file + rename
+        // Write in place through Hotd0g (open O_WRONLY, no truncate on
+        // open): Foundation's write may go through a temp file + rename
         // the sandbox extension does not cover. Unlock first if
         // the plist carries the immutable flag, restore after.
         let wasLocked = Hotd0g.isLocked(path) == true
@@ -246,39 +288,67 @@ final class PlistStore {
             }
         }
         defer { if wasLocked { try? Hotd0g.setLocked(path, true) } }
+        // Rollback, upstream Facet v0.2.6 (2ab2de0): if the write or the
+        // read-back verification fails, restore the exact previous bytes
+        // (or remove a file this write created) before reporting the
+        // failure, so a failed apply never leaves a half-written domain.
+        // The per-key originals snapshot above stays the restore path
+        // for successful writes.
         do {
-            if existing != nil {
-                try Hotd0g.write(path, data)
-            } else {
-                try Hotd0g.writeCreating(path, data)
-            }
-        } catch {
-            throw PlistStoreError.io(
-                LilaCopy.localized(
-                    "写入 \(domain.fileName) 失败（写入阶段）：\(error.localizedDescription)",
-                    "Writing \(domain.fileName) failed (write stage): \(error.localizedDescription)"))
-        }
-        // Semantic read-back: cfprefsd may normalize the file,
-        // so byte equality is the wrong check. Every changed
-        // key must read back with the intended value (or be
-        // absent when removed).
-        let readBack = readDiskDictionary(domain) ?? [:]
-        for (key, value) in changes {
-            let matches: Bool
-            if let value {
-                matches = (readBack[key] as? NSObject)?.isEqual(value as? NSObject) ?? false
-            } else {
-                matches = readBack[key] == nil
-            }
-            guard matches else {
+            do {
+                if existing != nil {
+                    try Hotd0g.write(path, data)
+                } else {
+                    try Hotd0g.writeCreating(path, data)
+                }
+            } catch {
                 throw PlistStoreError.io(
                     LilaCopy.localized(
-                        "写入后回读不一致（校验阶段）：\(key) 未确认落盘，请重启后再看或用还原恢复。",
-                        "Read-back mismatch (verify stage): \(key) not confirmed on disk; reboot and check, or restore."))
+                        "写入 \(domain.fileName) 失败（写入阶段）：\(error.localizedDescription)",
+                        "Writing \(domain.fileName) failed (write stage): \(error.localizedDescription)"))
             }
+            // Semantic read-back: cfprefsd may normalize the file,
+            // so byte equality is the wrong check here (upstream's
+            // writeVerified byte compare serves plain files via
+            // Hotd0g.writeVerified). Every changed key must read back
+            // with the intended value (or be absent when removed).
+            let readBack = readDiskDictionary(domain) ?? [:]
+            for (key, value) in changes {
+                let matches: Bool
+                if let value {
+                    matches = (readBack[key] as? NSObject)?.isEqual(value as? NSObject) ?? false
+                } else {
+                    matches = readBack[key] == nil
+                }
+                guard matches else {
+                    throw PlistStoreError.io(
+                        LilaCopy.localized(
+                            "写入后回读不一致（校验阶段）：\(key) 未确认落盘，请重启后再看或用还原恢复。",
+                            "Read-back mismatch (verify stage): \(key) not confirmed on disk; reboot and check, or restore."))
+                }
+            }
+        } catch {
+            if let existing {
+                try? Hotd0g.write(path, existing)
+            } else {
+                try? Hotd0g.remove(path)
+            }
+            throw error
         }
-        FacetLog.shared.append("[prefs] wrote \(changes.count) key(s) directly to \(domain.fileName) — reboot required")
-        log("wrote \(changes.count) key(s) directly to \(domain.fileName) (reboot required)")
+        // Flush cfprefsd again after the verified disk write to clear any
+        // race-read cache and increment the domain's shmem generation
+        // counter (upstream Facet v0.2.6, e2494e1).
+        flushPreferencesDaemon(for: domain)
+        if domain == .globalPreferences, let probeKey = changes.keys.first {
+            _ = CFPreferencesCopyValue(
+                probeKey as CFString,
+                kCFPreferencesAnyApplication,
+                kCFPreferencesCurrentUser,
+                kCFPreferencesAnyHost
+            )
+        }
+        FacetLog.shared.append("[prefs] wrote + verified + synced cfprefsd for \(changes.count) key(s) in \(domain.fileName) — reboot required")
+        log("wrote + verified + synced cfprefsd (\(changes.count) key(s)) in \(domain.fileName) (reboot required)")
     }
 
     // MARK: - Restore

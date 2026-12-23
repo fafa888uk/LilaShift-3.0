@@ -2,7 +2,7 @@
 //
 //  WeChatLabStore.swift
 //  Per-feature status / enable / restore for WeChat Lab over the
-//  same mmexpt cache files and hotd0g channel as App Liquid
+//  same mmexpt cache files and token channel as App Liquid
 //  Glass. Before the first write of a feature, every key's
 //  original state (existence, exptId, exact item bytes, value)
 //  is snapshotted per account directory; restore puts those

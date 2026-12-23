@@ -33,7 +33,7 @@
 //  amount. A target that cannot be re-measured is reported as
 //  a failure with the real reason — never as freed space.
 //
-//  Capability: the lease is the worse_query / hotd0g channel
+//  Capability: the lease is the worse_query / token channel
 //  family. From iOS 27.3 beta 2 the primary channel is
 //  blocked; only the fallback remains and it is NOT verified
 //  on 27.3 from LilaShift's side. `capability(osBuild:)`

@@ -58,20 +58,26 @@ struct PublicDeviceProfile: Equatable {
 /// layer can impersonate another:
 /// A — public system information (always available, never faked);
 /// B — a user-imported MobileGestalt plist (see `PlistVerification`);
-/// C — a live read of the system MobileGestalt cache through the
-/// worse_query lease (`acquireLiveAccess`), upstream GestaltX's own
-/// acquisition: each usable App Group is tried until one grants
-/// access to the cache directory. When every worse_query lease is
-/// denied — the expected outcome on iOS 27.3+, whose
+/// C — a live read of the system MobileGestalt cache through
+/// `acquireLiveAccess`. Below iOS 27.3 that is upstream GestaltX's
+/// legacy acquisition: a worse_query lease on the cache directory,
+/// each usable App Group tried in turn, and every granted lease
+/// coverage-verified before it is accepted (60000005 — see
+/// `acquireLiveAccess`). On iOS 27.3+, whose
 /// canonicalURLForPart normalisation defeats the legacy symlink
-/// lease — the same acquisition falls back to the splork D-layer
+/// lease — and can leave it holding a scope over the group
+/// container's own Library/Caches while still returning a handle —
+/// the acquisition dispatches straight to the splork D-layer
 /// route (`GXMGTokenAccess`, GestaltX 1.2.0's unified cache route:
 /// hotd0g parent grant + single-group race on 27.3+, the legacy
-/// query through the container-manager API below it), which yields
-/// the same type3 scope handle. Tier C fails closed with the true
-/// reason when no route grants a lease. The `MobileGestaltAccess`
-/// inspection above remains as the direct-container diagnostic; it
-/// never substitutes for the lease.
+/// query through the container-manager API below it), exactly as
+/// upstream's own customization access does; below 27.3 the same
+/// D layer stays behind the legacy loop as its fallback. Both
+/// routes yield the same type3 scope handle. Tier C fails closed
+/// with the true reason when no route grants a lease. The
+/// `MobileGestaltAccess` inspection above remains as the
+/// direct-container diagnostic; it never substitutes for the
+/// lease.
 enum DeviceAccessProvider {
     static func access() -> MobileGestaltAccess {
         MobileGestaltAccess.inspect(groups: GXEntitlementsReader.effectiveAppGroups(), container: {
@@ -96,6 +102,31 @@ enum DeviceAccessProvider {
     /// container (P1-2). The Swift copy of that rule that used to
     /// live here was removed so the two paths cannot diverge again;
     /// the rule itself is tested through the reader's pure entry.
+    ///
+    /// 60000005 route correction, from build 60000002 field
+    /// evidence: on iOS 27.3+ the worse_query lease does not
+    /// reliably fail. canonicalURLForPart normalisation can leave
+    /// it holding a scope over the group container's own
+    /// Library/Caches and still return a handle — a fake success
+    /// that reads stale bytes (an iPhone Duo on 27.3 read its
+    /// pre-write region back after a cold reboot while GestaltX
+    /// itself, on the same device, read the new value) and dies
+    /// with EPERM at the writer (the same Duo model and iOS whose
+    /// neighbour with the same class of signing wrote fine — the
+    /// acquisition had reported success, the real open was
+    /// refused). Upstream GestaltX never consults worse_query for
+    /// the cache on this OS: its customization access dispatches
+    /// straight to GXMGTokenAccess. So on 27.3+ this acquisition
+    /// does the same and never enters the loop below. Below 27.3
+    /// the loop keeps its order and call shape, but a granted
+    /// lease is now accepted only after `leaseCoversCacheTarget`
+    /// proves the handle really reaches the cache file — the
+    /// equivalent of the token-path prefix check the GX layer
+    /// runs before consuming a legacy token (GXMGTokenAccess's
+    /// legacy branch), in the only form available here:
+    /// worse_query returns a bare handle, no token path, so the
+    /// Swift layer trial-reads the target file under the held
+    /// handle and requires its bytes to parse as a plist.
     static func acquireLiveAccess() throws -> Int64 {
         #if targetEnvironment(simulator)
         throw GestaltFailure("Device access unavailable")
@@ -112,7 +143,29 @@ enum DeviceAccessProvider {
         failureStateLock.lock()
         lastGrantedRouteIsDLayer = false
         failureStateLock.unlock()
+        // iOS 27.3+ (60000005): never enter the worse_query loop.
+        // The legacy lease can fake-succeed on this OS — a handle
+        // whose scope covers only the group container's own
+        // Library/Caches — so the loop's "denied, fall back"
+        // contract no longer holds; upstream GestaltX dispatches
+        // the cache path straight to GXMGTokenAccess, and so does
+        // this acquisition. The D layer verifies the token path
+        // itself before consuming, so a handle returned here is
+        // coverage-checked by construction.
+        if mgCacheRouteRequired {
+            if let dHandle = acquireMGCacheAccess(target: target) {
+                failureStateLock.lock()
+                lastGrantedRouteIsDLayer = true
+                failureStateLock.unlock()
+                recordAcquireRoute("route=mgcache, via=iOS 27.3+ direct dispatch, coverage=gx token-path verified")
+                clearLiveReadFailure()
+                return dHandle
+            }
+            recordAcquireRoute("route=mgcache, via=iOS 27.3+ direct dispatch, result=failed (see recorded failure)")
+            throw GestaltFailure(lastLiveReadFailureKey ?? "MobileGestalt access was denied. Check the OS version and App Group signing.")
+        }
         var rejection: Int64 = -1
+        var unverifiedGroups: [String] = []
         for signedGroup in signedGroups {
             // Flags (P2-4, recorded — not unified): alt_flags=false,
             // create_dir=false, with the -4 create-and-retry below.
@@ -133,34 +186,104 @@ enum DeviceAccessProvider {
                                                          withIntermediateDirectories: true)
                 handle = worse_query(target, signedGroup, false, false)
             }
-            if handle >= 0 { clearLiveReadFailure(); return handle }
+            if handle >= 0 {
+                // A granted handle is not yet access (60000005):
+                // the GX layer refuses a legacy token whose path
+                // does not cover the cache directory before it
+                // consumes it, and the same discipline applies to
+                // a worse_query lease. worse_query exposes no
+                // token path, so the coverage proof is the
+                // equivalent trial read under the held handle
+                // (`leaseCoversCacheTarget`). A lease that fails
+                // it is the 27.3-style fake success arriving
+                // early — scope over the group container's own
+                // Library/Caches only — so release it and keep
+                // going: the next group, then the D layer, may
+                // still grant real access.
+                if leaseCoversCacheTarget() {
+                    recordAcquireRoute("route=worse_query, group=\(signedGroup), coverage=trial-read plist verified")
+                    clearLiveReadFailure()
+                    return handle
+                }
+                worse_query_release(handle)
+                unverifiedGroups.append(signedGroup)
+                recordAcquireRoute("route=worse_query, group=\(signedGroup), coverage=trial-read FAILED, lease released as fake success")
+                continue
+            }
             rejection = handle
         }
-        if rejection == -1 {
+        if rejection == -1 && unverifiedGroups.isEmpty {
             recordLiveReadFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.",
                                   detail: signedGroupEvidence(GXEntitlementsReader.signedAppGroups()))
             throw GestaltFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.")
         }
-        // Every worse_query lease was denied. On iOS 27.3+ that is
-        // the expected outcome — the legacy symlink lease is
-        // normalised away by canonicalURLForPart — so fall back to
-        // the splork D-layer route (GXMGTokenAccess) before giving
-        // up. The D layer honours the selected GX access route and
-        // picks its own method by OS version (27.3+ race after a
-        // hotd0g parent grant; the same legacy query through the
-        // container-manager API below 27.3), so this point is only
-        // ever reached on a device whose worse_query lease already
-        // failed: a working 27.0–27.2.1 lease is taken above and
-        // its behaviour is unchanged.
+        // No worse_query lease was accepted: every group was
+        // denied, or granted a lease that failed the coverage
+        // verification above. Fall back to the splork D-layer
+        // route (GXMGTokenAccess) before giving up. The D layer
+        // honours the selected GX access route and picks its own
+        // method by OS version (27.3+ race after a hotd0g parent
+        // grant; the same legacy query through the
+        // container-manager API below 27.3). Since 60000005 this
+        // point is only reached below iOS 27.3 — 27.3+ dispatches
+        // to the D layer directly, above — and a working,
+        // coverage-verified 27.0–27.2.1 lease is taken in the
+        // loop and never gets here.
         if let dHandle = acquireMGCacheAccess(target: target) {
             failureStateLock.lock()
             lastGrantedRouteIsDLayer = true
             failureStateLock.unlock()
+            recordAcquireRoute("route=mgcache, via=fallback after worse_query, coverage=gx token-path verified")
             clearLiveReadFailure()
             return dHandle
         }
+        if !unverifiedGroups.isEmpty {
+            recordAcquireRoute("route=none granted, worse_query leases failed coverage verification for groups: \(unverifiedGroups.joined(separator: ", ")), mgcache fallback also failed")
+        }
         throw GestaltFailure(lastLiveReadFailureKey ?? "MobileGestalt access was denied. Check the OS version and App Group signing.")
         #endif
+    }
+
+    /// Whether this OS dispatches the cache acquisition straight
+    /// to the D layer (60000005): iOS 27.3 is where
+    /// canonicalURLForPart normalisation broke the legacy symlink
+    /// lease — and, per build 60000002 field evidence, turned its
+    /// failure into a possible fake success — and it is the OS
+    /// from which upstream GestaltX's own cache route is
+    /// GXMGTokenAccess alone. Below 27.3 the legacy lease is the
+    /// upstream-verified primary and keeps that place.
+    private static var mgCacheRouteRequired: Bool {
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        return (version.majorVersion, version.minorVersion) >= (27, 3)
+    }
+
+    /// Coverage proof for a worse_query lease, in the equivalent
+    /// form available to the Swift layer (60000005). The GX layer
+    /// refuses a legacy token whose path does not cover the cache
+    /// directory — it checks the token path's prefix before
+    /// consuming (GXMGTokenAccess's legacy branch). worse_query
+    /// returns a bare int64 handle and exposes no token path, so
+    /// the equivalent check here is behavioural: under the held
+    /// handle, trial-read the target cache file itself and
+    /// require its bytes to parse as a plist dictionary. A fake
+    /// success — a scope covering only the group container's own
+    /// Library/Caches — cannot produce the real cache file: the
+    /// read fails outright, or yields bytes that are not the
+    /// cache plist. The read is the same one the store performs
+    /// first under any accepted lease (`loadDevice`), so a lease
+    /// that passes here cannot disagree with the read it stands
+    /// for; the parse keeps a same-named foreign file from
+    /// passing on readability alone.
+    private static func leaseCoversCacheTarget() -> Bool {
+        let url = URL(fileURLWithPath: GestaltKeys.devicePath)
+        guard let data = try? Data(contentsOf: url), !data.isEmpty else { return false }
+        let parsed: Any
+        do {
+            parsed = try PropertyListSerialization.propertyList(from: data, options: [], format: nil)
+        } catch {
+            return false
+        }
+        return parsed is NSDictionary
     }
 
     // MARK: - Splork D-layer fallback (GXMGTokenAccess)
@@ -186,6 +309,30 @@ enum DeviceAccessProvider {
     /// resurrect a stale verdict from an earlier, unrelated
     /// attempt.
     private static var lastGrantedRouteIsDLayer = false
+
+    /// The route evidence of the most recent acquisition
+    /// (60000005): which route the attempt actually took — the
+    /// legacy worse_query lease or the D layer (mgcache), direct
+    /// or as fallback — and what the coverage verification
+    /// decided. Recorded on every outcome, success or failure, so
+    /// a field report can settle in one look whether a bad read
+    /// or write ever held real cache access, instead of inferring
+    /// it from the symptom. Kept beside the recorded failure
+    /// rather than inside it: a success has no failure record,
+    /// and its route is exactly what a later failure is compared
+    /// against.
+    private static var acquireRouteEvidenceStorage: String?
+
+    static var lastAcquireRouteEvidence: String? {
+        failureStateLock.lock(); defer { failureStateLock.unlock() }
+        return acquireRouteEvidenceStorage
+    }
+
+    private static func recordAcquireRoute(_ evidence: String) {
+        failureStateLock.lock()
+        acquireRouteEvidenceStorage = evidence
+        failureStateLock.unlock()
+    }
 
     /// Coordination for the bounded async probe (`probeLiveAccess`,
     /// in the extension below): the one in-flight detached probe,
@@ -445,7 +592,7 @@ enum DeviceAccessProvider {
         }
         var accessErrno: Int32 = 0
         let writable = target.withCString { ptr -> Bool in
-            if access(ptr, W_OK) == 0 { return true }
+            if _DarwinFoundation3.access(ptr, W_OK) == 0 { return true }
             accessErrno = errno
             return false
         }

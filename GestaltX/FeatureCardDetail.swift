@@ -149,7 +149,7 @@ enum FeatureCardDetailBuilder {
     /// Device prerequisites are distinct from preset compatibility.
     static let needsDeviceConditionPageIDs: Set<String> = Set([
         "page.dvtLocation",
-        // Facet optional module: needs the hotd0g access channel,
+        // Facet optional module: needs the token access channel,
         // which a future iOS update can patch away.
         "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
         "page.facetWalletCard", "page.facetRespring", "page.facetBackups",
@@ -331,7 +331,7 @@ enum FeatureCardDetailBuilder {
             return L("dvt.catalog.subtitle")
         }
         if item.id.hasPrefix("page.facet") || item.id == "page.appGlass" || item.id == "page.liquidGlassCustom" || item.id == "page.duoAdaptation" {
-            return L("Needs the hotd0g access channel; if this iOS version has patched it, the page explains why it is unavailable.")
+            return L("Needs the token access channel; if this iOS version has patched it, the page explains why it is unavailable.")
         }
         return L("None")
     }
@@ -390,7 +390,7 @@ enum FeatureCardDetailBuilder {
         case .needsDeviceCondition:
             if let page = item.preferencePage { return page.requirement }
             if item.id.hasPrefix("page.facet") || item.id == "page.appGlass" || item.id == "page.liquidGlassCustom" || item.id == "page.duoAdaptation" {
-                return L("Needs the hotd0g access channel; if this iOS version has patched it, the page explains why it is unavailable.")
+                return L("Needs the token access channel; if this iOS version has patched it, the page explains why it is unavailable.")
             }
             return L("dvt.catalog.subtitle")
         case .previewOnly:

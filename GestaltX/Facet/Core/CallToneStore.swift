@@ -3,7 +3,7 @@
 //  CallToneStore.swift
 //  Silence the iOS call-recording disclosure tones by replacing
 //  them with self-generated silence of the same duration, through
-//  the existing hotd0g channel. File names/paths cross-checked
+//  the existing token channel. File names/paths cross-checked
 //  2026-12-19 against AirBeep (LinkPass888) and Facet (huami),
 //  both GPL-3.0; no upstream audio assets or code are used.
 //  Originals are backed up before the first write and restored
@@ -147,8 +147,8 @@ enum CallToneStore {
         let files = try existing()
         guard !files.isEmpty else {
             throw CallToneError.zh(
-                "没找到通话录音提示音文件。需要 hotd0g 通道，且系统版本包含该文件。",
-                "No call-recording tone files found. This needs the hotd0g channel and an OS build that ships them.")
+                "没找到通话录音提示音文件。需要 令牌通道，且系统版本包含该文件。",
+                "No call-recording tone files found. This needs the token channel and an OS build that ships them.")
         }
         if silenced {
             clearCustomMarker()

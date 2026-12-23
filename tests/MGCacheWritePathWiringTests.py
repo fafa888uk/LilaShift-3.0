@@ -2,7 +2,11 @@
 
 The read line (af84ab3) put the GX D-layer route behind the
 worse_query lease in GestaltManager's acquisition, so reads on
-iOS 27.3+ flow through it. This line completes the write side:
+iOS 27.3+ flow through it. (60000005 later superseded that
+order: on 27.3+ the acquisition now dispatches straight to the
+D layer, and below 27.3 a legacy lease must pass a coverage
+verification — see AcquireRouteWiringTests.) This line
+completes the write side:
 
 - writes share the one acquisition chain (commit already runs
   inside acquireLiveAccess), and the real writer path gained a
@@ -238,13 +242,19 @@ class MGCacheWritePathWiringTests(unittest.TestCase):
         self.assertNotIn("commit(", experiment)
         self.assertNotIn("GestaltManager.apply", experiment)
 
-    # -- legacy priority does not regress -----------------------------
+    # -- acquire route order (60000005 doctrine) ------------------
 
-    def test_worse_query_lease_stays_first_and_unchanged(self):
+    def test_acquire_route_order_matches_60000005_doctrine(self):
         manager = read(MANAGER)
-        acquire = manager.split("static func acquireLiveAccess() throws -> Int64 {", 1)[1][:4200]
-        self.assertLess(acquire.index("worse_query(target, signedGroup"),
-                        acquire.index("acquireMGCacheAccess(target: target)"))
+        acquire = manager.split("static func acquireLiveAccess() throws -> Int64 {", 1)[1]
+        acquire = acquire.split("static func releaseLiveAccess", 1)[0]
+        # On iOS 27.3+ the acquisition dispatches straight to
+        # the D layer; the worse_query loop is only entered below
+        # 27.3, where the legacy call shape is unchanged.
+        self.assertLess(acquire.index("if mgCacheRouteRequired"),
+                        acquire.index("for signedGroup in signedGroups"))
+        self.assertIn("var handle = worse_query(target, signedGroup, false, false)",
+                      acquire)
         # Both handle kinds release through the one C release —
         # the D-layer handle is the same type3 scope handle.
         self.assertIn("worse_query_release(handle)", manager)

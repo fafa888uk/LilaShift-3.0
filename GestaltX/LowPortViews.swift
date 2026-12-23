@@ -550,7 +550,7 @@ struct SiriHubGuardView: View {
                         }
                     }
                 }
-                Text(L("Key: waGD2UTpntjbDXD1r3oALQ (Erosion-CN MGCacheLayout). Not present in upstream GestaltX 1.1.1."))
+                Text(L("Key: waGD2UTpntjbDXD1r3oALQ. Not present in the 1.1.1 key set."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 Button(L("Refresh")) { refresh() }

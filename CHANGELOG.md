@@ -2,6 +2,13 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [6.0.0] - Build 60000005 · Acquire-route correction: D layer direct on iOS 27.3+, coverage-verified legacy leases below
+
+- Root cause, from 60000002 field evidence: on iOS 27.3+ the legacy worse_query lease can return a handle whose scope covers only the group container's own Library/Caches — a fake success. Reads under it return stale bytes (an iPhone Duo on 27.3 read its pre-write region back after a cold reboot while GestaltX itself, on the same device, read the new value) and writes under it die with EPERM at the real open. Upstream GestaltX never consults worse_query for the cache on this OS; its customization access dispatches straight to GXMGTokenAccess.
+- Fix: on iOS 27.3+ the acquisition now dispatches straight to the D layer (GXMGTokenAccess), exactly like upstream, and never enters the worse_query loop. Below 27.3 the loop keeps its order, but a granted lease is accepted only after a coverage proof — a trial read of the real cache file under the held handle whose bytes must parse as a plist (the equivalent of the token-path prefix check the GX layer runs before consuming a legacy token); a lease that fails the proof is released as a fake success and the next group, then the D layer, is tried.
+- Every acquisition outcome now records route evidence (`lastAcquireRouteEvidence`: which route was taken and what the coverage verification decided), so a field report can settle in one look whether a bad read or write ever held real cache access.
+- Verification status: not device-verified. Local repository checks are green (Python wiring suite including the new acquire-route contracts, Node tests, license check); the Swift changes are not compiled locally and are proven by the CI build only. 60000004 remains available for rollback.
+
 ## [6.0.0] - Build 60000004 · Write-path EPERM repair, home-page probe bound, two-tier region mode, definite failure copy
 
 - Write EPERM repair (60000003 closed-loop + 60000004 write-fix merged): one apply now runs under a single writability-verified lease. After a granted handle, writability is proven before any write (the GX layer's cachesWritable verdict on the D-layer route, an access(W_OK) check under the held lease as fallback); an unusable handle is released and re-acquired inside the same operation, bounded at 3 attempts. Total failure stops before writing and reports the diagnostics evidence (parent route, canRace, cachesWritable, errno) instead of a bare "errno=1". The device writer's three open-stage failures (lstat pre-check, open, fstat descriptor check) now carry distinct messages.

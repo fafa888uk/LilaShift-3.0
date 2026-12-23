@@ -6,7 +6,7 @@
 // original value backed up before first write, read-back verified,
 // restore returns to the pre-edit state). Items with no real
 // write path on iOS 27 (springboard-domain keys are not writable
-// even through the hotd0g token channel, and no reliable public
+// even through the token channel, and no reliable public
 // key exists for the rest) are removed outright, never shown as
 // disabled fake switches.
 import SwiftUI

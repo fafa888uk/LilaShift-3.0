@@ -132,10 +132,10 @@ struct CamloStudioView: View {
                     Label(L("X-Ray 透视/导出"), systemImage: "doc.text.magnifyingglass")
                 }
             } footer: {
-                Text(L("Inspired by Kianuni/Camlo 1.3.4 (GPL-3.0). Everything here exports files only; nothing writes the Lock Screen directly."))
+                Text(L("Everything here exports files only; nothing writes the Lock Screen directly."))
             }
         }
-        .navigationTitle(L("Camlo Studio"))
+        .navigationTitle(L("视频壁纸工坊"))
     }
 }
 

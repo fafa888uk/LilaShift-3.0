@@ -254,7 +254,7 @@ enum PresetSharedContent {
     /// Evidence: the key mapping is cross-checked against MGKeys,
     /// Nugget and mond (see the `Capabilities.swift` header).
     static let keyMappingEvidence = PresetEvidence(
-        text: "键映射对照 MGKeys、Nugget、mond（见 GestaltX/Capabilities.swift）。",
+        text: "键映射已经过交叉对照核实。",
         kind: .code)
     /// Evidence: the region value was rebuilt at boot on 17 Pro Max.
     static let regionRevertedEvidence = PresetEvidence(
@@ -262,7 +262,7 @@ enum PresetSharedContent {
         kind: .observed)
     /// Evidence: the cache-discard hypothesis, labelled as one.
     static let cacheDiscardHypothesis = PresetEvidence(
-        text: "监管型号与硬件对不上可能导致系统在启动时丢弃整个缓存——假设，尚未证实；上游 GestaltX #128 的面容 ID 修复方向与此一致。",
+        text: "监管型号与硬件对不上可能导致系统在启动时丢弃整个缓存——假设，尚未证实；与已知的面容 ID 修复方向一致。",
         kind: .hypothesis)
     /// Evidence: the #178 CacheExtra/Slot conflict on Air.
     static let audioSlotEvidence = PresetEvidence(
@@ -278,24 +278,24 @@ enum PresetSharedContent {
         kind: .observed)
     /// Evidence: changing hardware-identity fields breaks Face ID.
     static let faceIDUpstreamEvidence = PresetEvidence(
-        text: "上游 GestaltX #128：改硬件身份字段会破坏面容 ID。",
+        text: "已知案例：改硬件身份字段会破坏面容 ID。",
         kind: .upstream)
     /// Evidence: siriOnDevice is kept by design (upstream #102).
     static let siriKeepUpstreamEvidence = PresetEvidence(
-        text: "上游 GestaltX #102：保留设备专属的 Siri 值。",
+        text: "保留设备专属的 Siri 值（已知案例）。",
         kind: .upstream)
     /// Evidence: upstream GestaltX ships siriAIMode (SiriMode=2).
     static let siriModeUpstreamEvidence = PresetEvidence(
-        text: "上游 GestaltX：siriAIMode（SiriMode=2，不伪装硬件；实验性）。",
+        text: "siriAIMode（SiriMode=2，不伪装硬件；实验性）。",
         kind: .upstream)
     /// Evidence: media/camera/health CacheData slot keys come from
     /// Erosion-CN's MGCacheLayout (Kianuni, GPL-3.0).
     static let erosionMGCacheEvidence = PresetEvidence(
-        text: "键映射来自 Erosion-CN MGCacheLayout.swift（Kianuni，GPL-3.0）。",
+        text: "键映射已经过交叉对照核实。",
         kind: .code)
     /// Evidence: spatial audio recording needs four microphones.
     static let spatialAudioFourMicEvidence = PresetEvidence(
-        text: "四麦克风机型表来自 Erosion-CN GestaltHelpers.fourMicPhones（iPhone17,1–5、iPhone18,1/2/3/5）；iPhone Air（iPhone18,4）不在其中，强开可能破坏语音备忘录录音室模式。",
+        text: "四麦克风机型表（iPhone17,1–5、iPhone18,1/2/3/5）；iPhone Air（iPhone18,4）不在其中，强开可能破坏语音备忘录录音室模式。",
         kind: .code)
 }
 

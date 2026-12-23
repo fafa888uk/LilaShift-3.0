@@ -707,24 +707,41 @@ static int64_t GXMGLegacyTokenForGroup(NSString *group, NSMutableDictionary<NSSt
     __block NSString *tokenTail = @"";
     NSError *restoreError = nil;
     BOOL restored = GXWithTemporaryCacheLink([NSURL fileURLWithPath:caches], GXMGSystemGroupCaches, ^int64_t {
-        NSArray<NSString *> *tokens = nil;
-        NSArray<NSString *> *paths = GXMGQuery(group, 3, 0x8100000000ULL, &tokens);
-        NSString *token = (tokens.count && tokens.firstObject.length) ? tokens.firstObject : nil;
-        tokenTail = token.length > 180 ? [token substringFromIndex:token.length - 180] : (token ?: @"");
-        GXMLog(@"legacy query group=%@ count=%lu tok=%d tail=%@",
-               group, (unsigned long)paths.count, token ? 1 : 0, tokenTail.length ? tokenTail : @"-");
-        if (!token.length) return GXMGTokenErrorLegacyFailed;
-        NSString *tokenPath = GXMGTokenPath(token);
-        if (![tokenPath hasPrefix:GXMGSystemGroupCaches]) {
-            GXMLog(@"legacy token path mismatch: %@", tokenPath);
-            return GXMGTokenErrorConsume;
+        // LilaShift: cherry-picked from upstream huami1314/GestaltX c0869e0
+        // ("fix: try iOS 26 legacy query flags for MobileGestalt token",
+        // unreleased on top of v1.2.4), applied verbatim.
+        // iOS 26 uses a different value for the high query flag bits
+        // (0x0800000000 instead of 0x8000000000; see upstream worse_query
+        // alt_flags). Try the 27.x flag first, then the iOS 26 variants.
+        const uint64_t flagCandidates[] = {0x8100000000ULL, 0x0900000000ULL, 0x0800000000ULL};
+        uint64_t usedFlags = flagCandidates[0];
+        NSArray<NSString *> *lastPaths = @[];
+        for (size_t flagIndex = 0; flagIndex < sizeof(flagCandidates) / sizeof(flagCandidates[0]); flagIndex++) {
+            uint64_t flags = flagCandidates[flagIndex];
+            usedFlags = flags;
+            NSArray<NSString *> *tokens = nil;
+            lastPaths = GXMGQuery(group, 3, flags, &tokens);
+            NSString *token = (tokens.count && tokens.firstObject.length) ? tokens.firstObject : nil;
+            tokenTail = token.length > 180 ? [token substringFromIndex:token.length - 180] : (token ?: @"");
+            GXMLog(@"legacy query flags=0x%llx group=%@ count=%lu tok=%d tail=%@",
+                   (unsigned long long)flags, group, (unsigned long)lastPaths.count,
+                   token ? 1 : 0, tokenTail.length ? tokenTail : @"-");
+            if (!token.length) continue;
+            NSString *tokenPath = GXMGTokenPath(token);
+            if (![tokenPath hasPrefix:GXMGSystemGroupCaches]) {
+                GXMLog(@"legacy token path mismatch (flags=0x%llx): %@",
+                       (unsigned long long)flags, tokenPath);
+                continue;
+            }
+            int64_t handle = gMGAPI.consume(token.UTF8String);
+            if (handle < 0) {
+                GXMLog(@"legacy consume failed handle=%lld errno=%d", (long long)handle, errno);
+                return GXMGTokenErrorConsume;
+            }
+            diagnostics[@"legacyFlags"] = @(flags);
+            return handle;
         }
-        int64_t handle = gMGAPI.consume(token.UTF8String);
-        if (handle < 0) {
-            GXMLog(@"legacy consume failed handle=%lld errno=%d", (long long)handle, errno);
-            return GXMGTokenErrorConsume;
-        }
-        return handle;
+        return GXMGTokenErrorLegacyFailed;
     }, &acquired, &restoreError);
     if (!restored) {
         if (acquired >= 0) {
