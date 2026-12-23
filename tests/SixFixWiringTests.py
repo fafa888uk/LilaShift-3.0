@@ -53,7 +53,11 @@ class SixFixWiringTests(unittest.TestCase):
 
     def test_fix2_shim_grant_prefers_gx_route(self):
         shim = read("GestaltX/Facet/Access/Hotd0gShim.m")
-        self.assertIn('#import "Splork/GXHotd0gAccess.h"', shim)
+        # Import path corrected after build #34: quoted imports resolve
+        # relative to the importing file, and Hotd0gShim.m sits in
+        # GestaltX/Facet/Access/, so the root-relative "Splork/..." form
+        # used by GestaltX/-level files cannot resolve from here.
+        self.assertIn('#import "../../Splork/GXHotd0gAccess.h"', shim)
         self.assertIn("GrantViaGXRoute", shim)
         self.assertIn("[GXHotd0gAccess acquirePath:path", shim)
         grant = shim.split("static NSDictionary *GrantPath")[1]
