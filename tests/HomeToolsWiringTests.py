@@ -338,10 +338,17 @@ class HomeToolsWiringTests(unittest.TestCase):
     def test_four_page_deadline_includes_tap_and_keeps_failure_evidence(self):
         ui = read("UITests/AuroraNavigationUITests.swift").split("func testSamaeBeautyPagesOpenDirectly()", 1)[1]
         ui = ui.split("func testSigningPageReachableFromHome()", 1)[0]
-        self.assertLess(ui.index("let started ="), ui.index("feature.tap()"))
-        self.assertIn("elapsed() <= 4", ui)
-        self.assertIn(r"control.wait(for: \.isHittable", ui)
-        self.assertIn(r"control.wait(for: \.isEnabled", ui)
+        # Per-stage budgets (builds 6b2c165-6b2c2c51: the shared
+        # 4 s total charged the runner's post-tap idle wait to
+        # the page): title, hittable and enabled each get their
+        # own 4 s clock via the stage helper, and a failed stage
+        # keeps its screenshot evidence.
+        self.assertIn('stage("title"', ui)
+        self.assertIn('stage("hittable"', ui)
+        self.assertIn('stage("enabled"', ui)
+        self.assertIn("title.waitForExistence(timeout: 4)", ui)
+        self.assertIn(r"control.wait(for: \.isHittable, toEqual: true, timeout: 4)", ui)
+        self.assertIn(r"control.wait(for: \.isEnabled, toEqual: true, timeout: 4)", ui)
         self.assertIn("evidence.lifetime = .keepAlways", ui)
         self.assertNotIn("cache-status", ui)
         for name, file in [("passcode.choose-photo", "W10AirCardViews"),
