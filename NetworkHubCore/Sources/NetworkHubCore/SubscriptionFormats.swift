@@ -46,8 +46,12 @@ extension HubSubscriptionParser {
             let flow = query["flow"]
             let transport = query["type"]?.lowercased()
             if security == "reality" {
-                guard !["1", "true"].contains(query["allowinsecure"]?.lowercased() ?? ""),
-                      let fingerprint = query["fp"], !fingerprint.isEmpty else { throw HubError.invalidReality }
+                // The uTLS fingerprint is optional at import time:
+                // Xray treats it as an optional hint and conversion
+                // fills the chrome default when it is absent.
+                guard !["1", "true"].contains(query["allowinsecure"]?.lowercased() ?? "") else {
+                    throw HubError.invalidReality
+                }
                 try validateReality(key: query["pbk"], shortID: query["sid"], name: query["sni"], flow: flow, transport: transport)
             } else if query["pbk"] != nil || query["sid"] != nil {
                 throw HubError.invalidReality
@@ -127,9 +131,9 @@ extension HubSubscriptionParser {
             }
             let tls = record["tls"] as? [String: Any]
             if kind == "vless", let reality = tls?["reality"] as? [String: Any], reality["enabled"] as? Bool == true {
-                let utls = tls?["utls"] as? [String: Any]
-                guard tls?["enabled"] as? Bool == true, tls?["insecure"] as? Bool != true,
-                      utls?["enabled"] as? Bool == true else { throw HubError.invalidReality }
+                guard tls?["enabled"] as? Bool == true, tls?["insecure"] as? Bool != true else {
+                    throw HubError.invalidReality
+                }
                 try validateReality(key: reality["public_key"] as? String, shortID: reality["short_id"] as? String,
                                     name: tls?["server_name"] as? String, flow: record["flow"] as? String,
                                     transport: (record["transport"] as? [String: Any])?["type"] as? String)
@@ -196,8 +200,7 @@ extension HubSubscriptionParser {
                 guard let uuid = record["uuid"] as? String, UUID(uuidString: uuid) != nil else { throw HubError.invalidNode }
             }
             if kind == "vless", let reality = record["reality-opts"] as? [String: Any] {
-                guard record["tls"] as? Bool == true, record["skip-cert-verify"] as? Bool != true,
-                      let fingerprint = record["client-fingerprint"] as? String, !fingerprint.isEmpty else {
+                guard record["tls"] as? Bool == true, record["skip-cert-verify"] as? Bool != true else {
                     throw HubError.invalidReality
                 }
                 try validateReality(key: reality["public-key"] as? String, shortID: reality["short-id"] as? String,

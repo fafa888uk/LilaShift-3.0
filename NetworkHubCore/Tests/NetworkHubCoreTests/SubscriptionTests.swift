@@ -23,6 +23,14 @@ final class SubscriptionTests: XCTestCase {
         XCTAssertEqual(node.export, reality + "\n")
     }
 
+    /// The uTLS fingerprint is an optional hint in Xray share links
+    /// (chrome when absent); a Reality link without fp must import,
+    /// with conversion filling the default.
+    func testRealityWithoutFingerprintImports() throws {
+        let noFingerprint = reality.replacingOccurrences(of: "&fp=chrome", with: "")
+        XCTAssertEqual(try parse(noFingerprint).nodes.count, 1)
+    }
+
     func testBase64URLSafeAndDuplicates() throws {
         let encoded = Data((reality + "\n" + reality).utf8).base64EncodedString()
             .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")

@@ -13,6 +13,7 @@ import (
 	"github.com/sagernet/sing-box/dns"
 	"github.com/sagernet/sing-box/dns/transport"
 	"github.com/sagernet/sing-box/dns/transport/local"
+	"github.com/sagernet/sing-box/protocol/anytls"
 	"github.com/sagernet/sing-box/protocol/direct"
 	"github.com/sagernet/sing-box/protocol/group"
 	"github.com/sagernet/sing-box/protocol/http"
@@ -24,6 +25,7 @@ import (
 	"github.com/sagernet/sing-box/protocol/tun"
 	"github.com/sagernet/sing-box/protocol/vless"
 	"github.com/sagernet/sing-box/protocol/vmess"
+	"github.com/sagernet/sing-box/protocol/wireguard"
 )
 
 func packetCoreContext(ctx context.Context) context.Context {
@@ -33,6 +35,13 @@ func packetCoreContext(ctx context.Context) context.Context {
 	output := outbound.NewRegistry()
 	direct.RegisterOutbound(output)
 	group.RegisterURLTest(output)
+	// anytls (outbound) and wireguard (endpoint) back the Swift
+	// converter's support for those node types; without registering
+	// them here the core would reject converted configurations as
+	// unknown types. Their module requirements (sing-anytls,
+	// wireguard-go, wintun) are pinned in go.mod/go.sum at the
+	// versions sing-box v1.14.7 itself requires.
+	anytls.RegisterOutbound(output)
 	http.RegisterOutbound(output)
 	hysteria2.RegisterOutbound(output)
 	shadowsocks.RegisterOutbound(output)
@@ -42,11 +51,14 @@ func packetCoreContext(ctx context.Context) context.Context {
 	vless.RegisterOutbound(output)
 	vmess.RegisterOutbound(output)
 
+	endpoints := endpoint.NewRegistry()
+	wireguard.RegisterEndpoint(endpoints)
+
 	resolver := dns.NewTransportRegistry()
 	local.RegisterTransport(resolver)
 	transport.RegisterUDP(resolver)
 	transport.RegisterTCP(resolver)
 	transport.RegisterHTTPS(resolver)
 	transport.RegisterTLS(resolver)
-	return box.Context(ctx, input, output, endpoint.NewRegistry(), resolver, boxservice.NewRegistry(), certificate.NewRegistry())
+	return box.Context(ctx, input, output, endpoints, resolver, boxservice.NewRegistry(), certificate.NewRegistry())
 }
