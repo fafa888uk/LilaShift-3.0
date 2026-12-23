@@ -554,7 +554,9 @@ final class CardStore {
     }
 
     private static func digest(_ data: Data) -> String {
-        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        // ADR-2-08: BackupEngine owns the only SHA-256
+        // implementation; this helper delegates to it.
+        BackupEngine.sha256Hex(of: data)
     }
 
     private static func stamp() -> String {

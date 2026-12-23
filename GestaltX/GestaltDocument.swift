@@ -1433,6 +1433,13 @@ actor GestaltFileStore {
         // field failure ("acquisition reported success, write open
         // refused with errno=1 EPERM"). Local-file commits take
         // no device lease, as before.
+        // The identity preflight is a pure in-memory comparison
+        // and runs BEFORE the lease is taken: a rejected identity
+        // edit must precede any sandbox access (the guard inside
+        // commitImpl stays as the second line of defence).
+        guard expected.source != .device || edited.preservesDeviceIdentity(of: expected.document, excludingHardwareIdentity: recordingRestoredHardware) else {
+            throw GestaltFailure("Device identity fields cannot be changed in the system plist. Open a local file to edit these fields.")
+        }
         if expected.source == .device && leaseHoldCount == 0 {
             return try withWriteLeaseSync {
                 try commitImpl(edited, expected: expected, restoring: record,
