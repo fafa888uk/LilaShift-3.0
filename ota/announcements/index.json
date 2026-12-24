@@ -19,6 +19,20 @@
       "enabled": true
     },
     {
+      "id": "release-6.0.0-60000011-20261224",
+      "type": "release",
+      "severity": "info",
+      "title": {
+        "zh": "正式版更新：6.0.0（Build 60000011）",
+        "en": "Stable update: 6.0.0 (Build 60000011)"
+      },
+      "body": {
+        "zh": "紫序 6.0.0 正式版（60000011）已推送：本版修的都是真机反馈回来的实际问题。一、美化目录误报「系统封堵」：目录页的探针测了一条没有任何功能会走的路径，它失败就把微信液态玻璃、状态栏、自定义图标等一整片标成封堵，实际上点进去能正常改；现在各功能按自己的通道分别实测，测通就放行。二、应用声音库入口原先只看系统构建号就置灰，实际通道与构建号无关，假门已拆。三、系统设置页（锁屏文字）的访问层原先是永远报错的占位桩，现已接回真实通道。四、VPN 约 20 分钟自动断开：隧道进程内存贴得太近系统上限、活跃使用后被系统杀掉，本版已收紧内存预算。全量自动化测试通过（单元 1884 项、界面 16 项）。如实说明：本版未经真机实测，实际表现待真机反馈确认；已知问题：钱包点卡闪退仍在定位，遇到的请把 .ips 崩溃日志发官方群。上一正式版 6.0.0（60000009）保留可回滚。",
+        "en": "LilaShift 6.0.0 stable (Build 60000011) is out, fixing issues reported from real devices. (1) The beautify catalog falsely stamped a whole page of features as system-blocked: its probe measured a path no feature opens, and its failure on iOS 27.3.1 blocked WeChat liquid glass, the status bar, custom icons and more - while the features worked when opened. Each channel is now measured on its own route. (2) The App Sound Library tile was disabled by a build-number-only gate unrelated to its real channel; the gate is removed. (3) The System Settings page (lock-screen footnote) had a placeholder access stub that always failed; it now uses the real channel. (4) The VPN dropped after about 20 minutes because the tunnel process ran too close to the system memory limit and was killed under sustained use; the budget is tightened. The full automated suite passes (1884 unit, 16 UI). Disclosure: this build has not been verified on real devices yet. Known issue: the wallet-card crash is still being investigated, please send the .ips crash log to the official group. The previous stable 6.0.0 (60000009) remains available for rollback."
+      },
+      "enabled": true
+    },
+    {
       "id": "release-6.0.0-60000009-20261223",
       "type": "release",
       "severity": "info",
@@ -30,7 +44,7 @@
         "zh": "紫序 6.0.0 正式版（60000009）已推送：本版做了一轮全源码严格审计，逐模块与上游原版对照、共修复 60 多项差异。最重要的是应用容器管理改走正确路线：此前容器根目录能列出条目、却进不去每个容器读元数据，最终只剩紫序自己；现在名单以系统应用清单为准、再逐个容器授权访问并回读验证，真清缓存与开屏广告名单同源受益。另有核心读写与上游对齐 8 项、Facet 修复 22 项（删除假授权、钱包不再写坏文件、角标回读校验等）、网络修复 11 项、美化恢复到此前实测通过版本的材质与背景、健康假开关与壁纸开关落盘修复。如实说明：本版未经真机实测，实际表现待真机反馈确认；已知问题：钱包点卡闪退仍在定位，遇到的请把 .ips 崩溃日志发官方群。上一正式版 6.0.0（60000008）保留可回滚。",
         "en": "LilaShift 6.0.0 stable (Build 60000009) is out: this build went through a full-source strict audit, every module compared against its upstream original, with 60+ discrepancies fixed. Most importantly, app container management now takes the correct route: previously the container root listed entries but no container's metadata could be read, so the list collapsed to LilaShift itself; now the list comes from the system application inventory with per-container granted access and read-back verification, and cache cleaning plus the splash-ad list benefit from the same fix. Also included: 8 core read/write alignments with upstream, 22 Facet fixes (fake grants removed, the wallet no longer writes corrupted files, badge read-back verification), 11 network fixes, appearance restored to the values that passed device acceptance, and the health fake toggle plus wallpaper toggle persistence fixed. Disclosure: this build has not been verified on real devices yet; behavior awaits device feedback. Known issue: the wallet-card crash is still being investigated, please send the .ips crash log to the official group. The previous stable 6.0.0 (60000008) remains available for rollback."
       },
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "release-6.0.0-60000008-20261223",
