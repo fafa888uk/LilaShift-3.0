@@ -155,6 +155,12 @@ final class NetworkHubTunnelController {
     @ObservationIgnored private var publication: SharedTunnelConfiguration.Publication?
     @ObservationIgnored private var enablingAutoReconnect = false
     @ObservationIgnored private var autoReconnectAttemptedGeneration: String?
+    /// Identifies the current connection's persisted configuration:
+    /// the container publication's generation when one landed, else a
+    /// per-connect token when the saved profile alone carries the
+    /// configuration. Nil when nothing was persisted anywhere, which
+    /// is the only case where auto-reconnect must stay off.
+    @ObservationIgnored private var persistenceGeneration: String?
 
     init() {
         var loaded = HubTunnelSessionSettings.decoded(
@@ -276,8 +282,22 @@ final class NetworkHubTunnelController {
         busy = true
         defer { busy = false }
         do {
-            manager = try await NETunnelProviderManager.loadAllFromPreferences().first {
+            let all = try await NETunnelProviderManager.loadAllFromPreferences()
+            let matches = all.filter {
                 ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == identifier
+            }
+            manager = matches.first
+            // Re-signed installs accumulate duplicate profiles with
+            // the same provider identifier. The app drives the first
+            // match while Settings displays the one the user selected,
+            // so with duplicates the two surfaces describe different
+            // configurations and disagree about whether the VPN is
+            // on. Remove every idle duplicate so exactly one profile
+            // remains; a duplicate that is somehow running is left
+            // for the next load, never torn down here.
+            for duplicate in matches.dropFirst()
+            where [NEVPNStatus.disconnected, .invalid].contains(duplicate.connection.status) {
+                try? await duplicate.removeFromPreferences()
             }
             loadFailed = false
             managerPresent = manager != nil
@@ -428,14 +448,14 @@ final class NetworkHubTunnelController {
                     "The \(configuration.count)-byte VPN configuration could not be written to the shared container. Nothing was connected and any existing connection is untouched. Check the App Group entitlement and free space, then retry. (System reason: \(publishError.localizedDescription))")
                 return
             }
-            // Inline delivery still works; only on-demand revive is
-            // unavailable, and that is reported, not hidden. The
-            // system's own reason rides along so a screenshot of the
-            // warning names the failing step instead of a guess.
+            // Inline delivery still works, and the configuration is
+            // also persisted in the saved profile below, so a system
+            // restart (Settings switch, on-demand) resolves it from
+            // the profile with no container at all. The container is
+            // only a mirror for oversized configurations; its absence
+            // on a re-signed install no longer disables revival, so
+            // there is nothing to warn about here.
             published = nil
-            saveWarning = hubText(
-                "配置未能写入共享容器：本次可连接，但系统杀掉扩展后无法自动恢复。自动重连将保持关闭。（系统原因：\(publishError.localizedDescription)）",
-                "The configuration could not be written to the shared container: this connection can start, but it cannot auto-recover if the system kills the extension. Auto-reconnect stays off. (System reason: \(publishError.localizedDescription))")
         }
         publication = published
         guard gate.isCurrent(token) else {
@@ -476,17 +496,38 @@ final class NetworkHubTunnelController {
             let proto = NETunnelProviderProtocol()
             proto.providerBundleIdentifier = identifier
             proto.serverAddress = "LilaShift Network Hub"
+            // Persist the configuration in the saved profile itself,
+            // so a system-initiated start (the Settings switch, an
+            // on-demand restart) can resolve it with no start options
+            // and no App Group container. Inline configurations are
+            // stored whole; oversized ones store the manifest that
+            // names their container generation file. Without this, a
+            // re-signed install whose signing carries no usable App
+            // Group container could never be started from Settings
+            // at all — the profile held nothing to start from.
+            switch delivery {
+            case .inline:
+                proto.providerConfiguration = ["LilaShift.configuration": configuration as NSData]
+                persistenceGeneration = published?.manifest.generation ?? UUID().uuidString
+            case .sharedFile:
+                if let manifest = published?.manifest.encoded() {
+                    proto.providerConfiguration = ["LilaShift.configurationManifest": manifest as NSData]
+                }
+                persistenceGeneration = published?.manifest.generation
+            case .exceedsGeneratedLimit, .sharedContainerUnavailable:
+                persistenceGeneration = nil
+            }
             manager.protocolConfiguration = proto
             manager.localizedDescription = "LilaShift Network Hub"
             manager.isEnabled = true
-            // The configuration was already published to the App
-            // Group container above. On-demand is enabled only after
-            // the tunnel reports connected (see waitForOutcome), and
-            // only when the
-            // shared publication succeeded: enabling it here makes
-            // iOS start the tunnel itself on save, racing the manual
-            // start below; the second start fails and iOS tears the
-            // connection down while it still shows connecting.
+            // The configuration was persisted above (the profile
+            // itself, plus the App Group container when it accepted
+            // the publication). On-demand is enabled only after the
+            // tunnel reports connected (see waitForOutcome):
+            // enabling it here makes iOS start the tunnel itself on
+            // save, racing the manual start below; the second start
+            // fails and iOS tears the connection down while it still
+            // shows connecting.
             manager.isOnDemandEnabled = false
             do {
                 try await manager.saveToPreferences()
@@ -547,14 +588,15 @@ final class NetworkHubTunnelController {
     /// revive. Also runs when a slow tunnel connects after
     /// waitForOutcome gave up waiting.
     private func enableAutoReconnectIfNeeded() {
-        guard let manager, let publication, !manager.isOnDemandEnabled,
+        guard let manager, let generation = persistenceGeneration,
+              !manager.isOnDemandEnabled,
               !enablingAutoReconnect,
-              autoReconnectAttemptedGeneration != publication.manifest.generation else {
-            if publication == nil { autoReconnectEnabled = false }
+              autoReconnectAttemptedGeneration != generation else {
+            if persistenceGeneration == nil { autoReconnectEnabled = false }
             return
         }
         enablingAutoReconnect = true
-        autoReconnectAttemptedGeneration = publication.manifest.generation
+        autoReconnectAttemptedGeneration = generation
         manager.onDemandRules = [NEOnDemandRuleConnect()]
         manager.isOnDemandEnabled = true
         Task { @MainActor in
@@ -639,8 +681,11 @@ final class NetworkHubTunnelController {
         // tunnel immediately after the manual disconnect. If saving
         // that fails the tunnel is still stopped (the user's action
         // wins), but the failure is reported: the system may revive
-        // it, and the shared configuration is cleared so a revive
-        // has nothing complete to start from.
+        // it, and the shared configuration is cleared so an automatic
+        // revive has nothing complete to start from. A deliberate
+        // start from the Settings switch is different: the profile
+        // keeps the last configuration for exactly that, and the
+        // switch is the user's own action.
         manager.isOnDemandEnabled = false
         Task { @MainActor in
             var warnings: [String] = []
@@ -654,6 +699,7 @@ final class NetworkHubTunnelController {
             }
             manager.connection.stopVPNTunnel()
             publication = nil
+            persistenceGeneration = nil
             if !SharedTunnelConfiguration.clear() {
                 warnings.append(hubText(
                     "共享容器中的 VPN 配置未能清除；如系统自动重连，请在系统设置中断开该 VPN。",

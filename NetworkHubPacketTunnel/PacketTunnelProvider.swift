@@ -15,9 +15,17 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         // the start options; larger ones (a full 20,000-rule import
         // generates ~389 KB) arrive as a small manifest in the start
         // options naming a generation file in the App Group
-        // container. On-demand restarts carry no start options and
-        // read the manifest the app published in the container.
-        guard let data = SharedTunnelConfiguration.resolve(options: options),
+        // container. System-initiated starts (the Settings switch,
+        // on-demand restarts) carry no start options: they resolve
+        // from the configuration persisted in the saved profile's
+        // providerConfiguration, which needs no App Group at all, and
+        // fall back to the container manifest for oversized
+        // configurations. A re-signed install whose signing carries
+        // no usable App Group container therefore still starts from
+        // the system switch; the container is an accelerator for
+        // large configurations, never the only path.
+        let profile = (protocolConfiguration as? NETunnelProviderProtocol)?.providerConfiguration
+        guard let data = SharedTunnelConfiguration.resolve(options: options, profile: profile),
               (1...SharedTunnelConfiguration.generatedByteLimit).contains(data.count),
               let config = String(data: data, encoding: .utf8) else {
             completionHandler(TunnelError.invalidConfiguration)
@@ -403,14 +411,27 @@ enum SharedTunnelConfiguration {
     /// whose file is missing or whose byte count does not match is
     /// rejected outright: starting a torn or stale file would run
     /// rules the user never confirmed.
-    static func resolve(options: [String: NSObject]?) -> Data? {
+    ///
+    /// Source order: start options (app-initiated starts), then the
+    /// saved profile's providerConfiguration (system-initiated
+    /// starts: the Settings switch and on-demand restarts), then the
+    /// App Group container (oversized configurations whose manifest
+    /// the profile carries, and installs upgraded from versions that
+    /// only published to the container).
+    static func resolve(options: [String: NSObject]?, profile: [String: AnyObject]?) -> Data? {
         if let inline = options?["LilaShift.configuration"] as? Data {
             return (1...inlineByteLimit).contains(inline.count) ? inline : nil
         }
         if let manifestData = options?["LilaShift.configurationManifest"] as? Data {
             return load(manifestData: manifestData)
         }
-        // On-demand restart: the published manifest, then the
+        if let inline = profile?["LilaShift.configuration"] as? Data {
+            return (1...inlineByteLimit).contains(inline.count) ? inline : nil
+        }
+        if let manifestData = profile?["LilaShift.configurationManifest"] as? Data {
+            return load(manifestData: manifestData)
+        }
+        // Container fallback: the published manifest, then the
         // pre-manifest single file for upgrades.
         for containerURL in candidateContainers {
             if let pointer = try? Data(contentsOf: containerURL.appendingPathComponent(pointerFileName)),
