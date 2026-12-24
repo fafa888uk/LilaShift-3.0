@@ -2,6 +2,38 @@
   "releases": [
     {
       "version": "6.0.0",
+      "buildNumber": 60000014,
+      "channel": "stable",
+      "variant": "full",
+      "releaseDate": "2026-12-24T19:40:17Z",
+      "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.0.0-60000014/LilaShift_Full_6.0.0_60000014_resign.ipa",
+      "fileSize": 34937763,
+      "sha256": "012c4e6f90fdd963e3a89826ce4bf47faef858b41edb6f2b9e7e4d448c23398f",
+      "changelog": {
+        "zh": [
+          "6.0.0 正式版（Build 60000014）",
+          "修复系统设置里 VPN 开关打不开：此前存进系统的 VPN 档案只有服务地址、没有任何配置，系统设置里拨开关时隧道扩展取不到配置、连接建不起来；这类签名下共享容器又不可用，配置没有第二条路。本版在连接时把配置一并存进系统档案，扩展按启动参数、系统档案、共享容器的顺序取配置，断开后在系统设置里拨开关可用上次配置直接重连",
+          "修复 App 与系统显示状态不一致：换签安装会攒出同名的重复 VPN 档案，App 与系统设置各看一份；本版加载时清理闲置的重复档案，两边从此看同一份",
+          "连接时不再出现「配置未能写入共享容器」的误报：内联配置本来就能直接连接，该提示已移除",
+          "修复钱包点开卡片闪退：卡片详情页取不到数据模型导致点击必崩，已改为显式传参，用户已确认修好",
+          "补回 Siri 与 Apple Intelligence 共存规则：此前规则转换漏掉了 Siri 网关的直连保护，Siri 请求被兜底规则送进代理后失败；14 条共存规则已补进内置默认规则（共 1,665 条），连接紫序的 VPN 即可走这套规则，实际效果待更多机型反馈确认",
+          "全量自动化测试通过（单元 1900 项、界面 16 项，0 失败），本地守护套件全绿",
+          "本版系统 VPN 三项修复已经过用户设备确认；上一正式版 6.0.0（60000011）保留可回滚"
+        ],
+        "en": [
+          "6.0.0 stable (Build 60000014)",
+          "Fixed the VPN toggle in system Settings doing nothing: the saved VPN profile carried no configuration at all, so the tunnel extension had nothing to start with, and the shared container is unavailable under this signing. The configuration is now stored inside the system profile at connect time; the extension resolves it in the order launch options, system profile, shared container, and the Settings toggle can reconnect with the last configuration after a disconnect",
+          "Fixed the app and Settings showing different VPN states: re-signed installs left duplicate profiles behind and each side read a different one; idle duplicates are now removed on load",
+          "Removed the misleading shared-container warning on connect: inline configurations connect directly and never needed the container",
+          "Fixed the wallet card tap crash: the card detail page could not find its data model and crashed on every tap; it now receives the model explicitly (confirmed fixed on device)",
+          "Restored the Siri / Apple Intelligence coexistence rules: rule conversion had dropped the direct-route protection for the Siri gateway, so Siri requests fell through to the proxy catch-all and failed. The 14 rules are back in the built-in default rule set (1,665 rules total); their real-world effect is to be confirmed by feedback from more devices",
+          "Full automated test suite passed (1,900 unit tests, 16 UI tests, 0 failures); local guard suites green",
+          "The three system-VPN fixes in this build have been confirmed on the user's device. The previous stable 6.0.0 (60000011) remains available for rollback"
+        ]
+      }
+    },
+    {
+      "version": "6.0.0",
       "buildNumber": 60000011,
       "channel": "stable",
       "variant": "full",
