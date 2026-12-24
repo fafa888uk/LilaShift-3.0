@@ -229,24 +229,50 @@ final class BeautifyCenterTests: XCTestCase {
                        .none)
     }
 
-    // MARK: Facet measured exemption (60000010, fix 3)
+    // MARK: Route measured exemptions (60000010 fix 3, split per route in 60000011)
 
-    func testFacetProbeReleasesHotd0gEntriesOnGatedBuild() {
-        // Measured Facet access releases hotd0g and
-        // container-lease entries on a gated build, the same
-        // way measured MG access releases MobileGestalt ones.
-        var env = environment(build: "24C101")
-        env.facetAccessAvailable = true
+    func testRouteProbesReleaseTheirOwnEntriesOnGatedBuild() {
+        // Each channel is released by its OWN route's measured
+        // verdict, the way measured MG access releases
+        // MobileGestalt entries. 60000010 released both hotd0g
+        // and container-lease entries from one shared Facet
+        // verdict whose probe listed the bare Containers node —
+        // a directory no feature opens; its failure on 27.3.1
+        // stamped working features system-blocked. 60000011
+        // measures the Facet grant and the container route
+        // separately, and a verdict from one route must not
+        // release the other.
+        var facetOK = environment(build: "24C101")
+        facetOK.facetAccessAvailable = true
         XCTAssertEqual(BeautifyEvaluator.availability(
-            for: entry("beauty.appGlass"), in: env), .available)
+            for: entry("beauty.appGlass"), in: facetOK), .available)
+        // The Facet verdict does not speak for the container
+        // route: the dialer theme (container-lease) stays
+        // gated while its own route is unmeasured, and the
+        // reason says so.
+        guard case .systemBlocked(let containerReason) = BeautifyEvaluator.availability(
+            for: entry("beauty.dialerTheme"), in: facetOK) else {
+            return XCTFail("container-lease entry must not be released by the Facet verdict")
+        }
+        XCTAssertTrue(containerReason.contains("尚未实测"), containerReason)
+        // The container verdict releases container-lease
+        // entries.
+        var containerOK = environment(build: "24C101")
+        containerOK.containerAccessAvailable = true
         XCTAssertEqual(BeautifyEvaluator.availability(
-            for: entry("beauty.dialerTheme"), in: env), .available)
-        // Measured failure keeps the gate.
+            for: entry("beauty.dialerTheme"), in: containerOK), .available)
+        // Measured failure keeps the gate, per route.
         var denied = environment(build: "24C101")
         denied.facetAccessAvailable = false
         guard case .systemBlocked = BeautifyEvaluator.availability(
             for: entry("beauty.appGlass"), in: denied) else {
             return XCTFail("measured-failing Facet channel must stay gated")
+        }
+        var containerDenied = environment(build: "24C101")
+        containerDenied.containerAccessAvailable = false
+        guard case .systemBlocked = BeautifyEvaluator.availability(
+            for: entry("beauty.dialerTheme"), in: containerDenied) else {
+            return XCTFail("measured-failing container route must stay gated")
         }
         // Unmeasured keeps the gate too, but the reason must say
         // the channel was not measured instead of borrowing the

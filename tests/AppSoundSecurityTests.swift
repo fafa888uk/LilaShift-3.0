@@ -2,35 +2,22 @@
 // App Audio Library security tests (Stage 13).
 //
 // The store's security properties, asserted as guarantees rather
-// than as side effects of the happy path: the version-sentinel gate
-// the Tools-page tile uses, the path allowlist, the sibling-`.bak`
-// backup verification, and stale-pinning refusal. The behavioural
-// scenarios here intentionally overlap `AppSoundTests` — that file
-// proves the flows work; this file names the properties that must
-// never regress.
+// than as side effects of the happy path: the path allowlist,
+// the sibling-`.bak` backup verification, and stale-pinning
+// refusal. The behavioural scenarios here intentionally
+// overlap `AppSoundTests` — that file proves the flows work;
+// this file names the properties that must never regress.
+// (The version-sentinel tile gate asserted here until 60000010
+// was removed in the 60000011 false-block audit: the store
+// rides GXCustomizationAccess's route dispatch, not the
+// legacy mechanism the sentinel classifies, and the page
+// measures availability per app itself.)
 import Foundation
 import XCTest
 @testable import GestaltX
 
 final class AppSoundSecurityTests: XCTestCase {
     let fm = FileManager.default
-
-    func testSentinelGateBlocksOnBlockedAndUnreadableBuilds() {
-        // 27.3 beta 1 is the last supported build: the tile is enabled.
-        XCTAssertNil(AppSoundAvailability.unavailableReason(forBuild: "24C5037i"),
-                     "A supported build must not be gated")
-        // 27.3 beta 2 blocked worse_query: the tile is disabled with guidance.
-        XCTAssertNotNil(AppSoundAvailability.unavailableReason(forBuild: "24C5049d"),
-                        "A blocked build must be gated")
-        // Fail-open (P0-3): an unparsable build is not evidence of a
-        // block, so the tile is not gated on the build string alone —
-        // the lease attempt decides. A build that cannot be read at
-        // all is still never assumed supported.
-        XCTAssertNil(AppSoundAvailability.unavailableReason(forBuild: "not-a-build"),
-                     "An unparsable build must not be gated")
-        XCTAssertNotNil(AppSoundAvailability.unavailableReason(forBuild: nil),
-                        "An unreadable build must be gated")
-    }
 
     func testPathAllowlistRejectsTraversalAndAbsolutePaths() {
         XCTAssertFalse(AppSoundDirectory.validPath("Library/../outside.wav"),

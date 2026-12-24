@@ -74,9 +74,13 @@ class FalseBlockAuditTests(unittest.TestCase):
     def test_app_sound_tile_has_no_sentinel_gate(self):
         views = read("GestaltX/AppSoundViews.swift")
         content = read("GestaltX/ContentView.swift")
+        security = read("tests/AppSoundSecurityTests.swift")
         self.assertNotIn("AppSoundAvailability", views)
         self.assertNotIn("AppSoundAvailability", content)
         self.assertNotIn("enum AppSoundAvailability", views)
+        # The Swift test target must not reference the removed
+        # gate either — that miss failed CI step 7 in #47.
+        self.assertNotIn("AppSoundAvailability", security)
 
     def test_system_settings_model_uses_real_lease(self):
         src = read("GestaltX/SystemSettingsView.swift")
