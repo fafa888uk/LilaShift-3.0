@@ -1,0 +1,165 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Static wiring checks for Standalone 5G (carrier bundle rebinding).
+
+The Swift engine tests live in tests/Carrier5GEngineTests.swift and
+need Xcode; these checks run anywhere and pin the write-path facts,
+the safety invariants (permanent original backup, lock probe,
+read-back verification), the home/registry wiring, localization
+coverage and the CarrierSwitch attribution so a merge cannot
+silently drop them.
+"""
+import json
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CARRIER5G = ROOT / "GestaltX" / "Facet" / "Carrier5G"
+
+
+def read(path):
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+def module_sources():
+    return {p.name: p.read_text(encoding="utf-8")
+            for p in sorted(CARRIER5G.glob("*.swift"))}
+
+
+class Carrier5GWiringTests(unittest.TestCase):
+    def test_module_files_exist(self):
+        for name in ("CarrierBundleEngine.swift", "Carrier5GStore.swift",
+                     "Carrier5GView.swift"):
+            self.assertIn(name, module_sources())
+
+    def test_store_paths_and_slots(self):
+        store = module_sources()["Carrier5GStore.swift"]
+        self.assertIn(
+            '"/private/var/mobile/Library/Carrier Bundles/BundleLinks"', store)
+        self.assertIn('"/System/Library/Carrier Bundles/iPhone"', store)
+        engine = module_sources()["CarrierBundleEngine.swift"]
+        self.assertIn('"Carrier1Bundle.bundle"', engine)
+        self.assertIn('"Carrier2Bundle.bundle"', engine)
+        # OperatorNBundle.bundle is deliberately out of scope: the
+        # engine must never name it as an operation target.
+        self.assertNotIn('linkName: "OperatorNBundle', engine)
+        self.assertNotIn('case .operator', engine)
+
+    def test_target_candidates_cover_both_layouts(self):
+        engine = module_sources()["CarrierBundleEngine.swift"]
+        for needle in ('"/46000"', '"/CMCC_cn.bundle"',
+                       '"/45412"', '"/CMCC_hk.bundle"',
+                       '"/45501"', '"/CTM_mo.bundle"',
+                       '"/NonPublicNetwork.bundle"'):
+            self.assertIn(needle, engine)
+        # Numeric layout is preferred over the named layout.
+        self.assertLess(engine.index('"/46000"'),
+                        engine.index('"/CMCC_cn.bundle"'))
+
+    def test_original_backup_is_permanent(self):
+        engine = module_sources()["CarrierBundleEngine.swift"]
+        self.assertIn('".lilashift-original.bak"', engine)
+        # Deleting backups refuses when the original is selected,
+        # and when the live link is missing or not a symlink.
+        self.assertIn("The original backup is kept permanently", engine)
+        self.assertIn("Restore a configuration before deleting backups.",
+                      engine)
+        # The engine documents the no-pruning policy and never
+        # calls its own delete path automatically.
+        self.assertIn("never pruned", engine)
+        self.assertNotIn("deleteBackups(", engine.split(
+            "static func deleteBackups")[0])
+
+    def test_lock_requires_reversibility_probe(self):
+        engine = module_sources()["CarrierBundleEngine.swift"]
+        self.assertIn("probeDirectoryModeControl", engine)
+        set_locked = engine[engine.index("static func setLocked"):]
+        set_locked = set_locked[:set_locked.index("static func", 10)]
+        self.assertLess(set_locked.index("probeDirectoryModeControl"),
+                        set_locked.index("0o555"))
+
+    def test_switch_backs_up_verifies_and_rolls_back(self):
+        engine = module_sources()["CarrierBundleEngine.swift"]
+        for needle in ("nextBackupName", "readBack == target",
+                       "rollbackAttempted", "rollbackSucceeded",
+                       "is not a symbolic link; nothing was changed"):
+            self.assertIn(needle, engine)
+        # Unverified targets are refused unless explicitly allowed.
+        self.assertIn("allowUnverifiedTarget", engine)
+
+    def test_store_grants_bundlelinks_itself(self):
+        store = module_sources()["Carrier5GStore.swift"]
+        # Feasibility note: the Library root grant does not always
+        # cover child-directory operations, so the store grants
+        # (and force-grants) BundleLinks itself via the existing
+        # Facet layer; no new access channel may appear here.
+        self.assertIn("Hotd0g.grant(bundleLinksPath)", store)
+        self.assertIn("Hotd0g.grantForced(bundleLinksPath)", store)
+        self.assertIn("Hotd0g.consumeSavedTokens()", store)
+
+    def test_no_unbacked_feature_promises(self):
+        # Calibration (feasibility note, 2026-12-25): no-roaming
+        # and no-+86 effects have no implementation basis in the
+        # rebinding route. They must not appear as features, and
+        # the engine must not write bundle-internal Overlay keys.
+        joined = "\n".join(module_sources().values())
+        self.assertNotIn("免漫游", joined)
+        self.assertNotIn("免 +86", joined)
+        self.assertNotIn("免+86", joined)
+        self.assertNotIn("Show5GStandaloneSwitch", joined)
+        self.assertNotIn("ShowVoNRSwitch", joined)
+        self.assertNotIn("Overlay", module_sources()["CarrierBundleEngine.swift"])
+        # Roaming may only be mentioned as an explicit non-claim.
+        for line in joined.splitlines():
+            if "roaming" in line.lower():
+                self.assertIn("does not change", line)
+
+    def test_home_and_route_wiring(self):
+        self.assertIn("case carrier5G", read("GestaltX/AuroraDestination.swift"))
+        self.assertIn("Carrier5GView()",
+                      read("GestaltX/AuroraClassicPageHost.swift"))
+        self.assertIn('page(id: "page.carrier5G"',
+                      read("GestaltX/FeatureCatalog.swift"))
+        self.assertIn('"page.carrier5G"',
+                      read("GestaltX/AuroraToolDirectory.swift"))
+        registry = read("GestaltX/AuroraFeatureRegistry.swift")
+        self.assertIn('"page.carrier5G"', registry)
+        self.assertIn("独立5G", registry)
+
+    def test_swift_engine_tests_registered(self):
+        pbxproj = read("GestaltX.xcodeproj/project.pbxproj")
+        self.assertIn("Carrier5GEngineTests.swift", pbxproj)
+        tests = read("tests/Carrier5GEngineTests.swift")
+        for needle in ("testOriginalBackupSurvivesSecondSwitch",
+                       "testSlotIsolation",
+                       "testDeleteBackupGuards",
+                       "testLockProbeAndRoundTrip"):
+            self.assertIn(needle, tests)
+
+    def test_localization_covers_new_strings(self):
+        strings = json.loads(read("GestaltX/Localizable.xcstrings"))["strings"]
+        keys = set()
+        for text in module_sources().values():
+            keys.update(re.findall(r'\bL\("((?:[^"\\]|\\.)*)"\)', text))
+        self.assertTrue(keys)
+        for key in keys:
+            self.assertIn(key, strings, key)
+            loc = strings[key]["localizations"]
+            self.assertIn("zh-Hans", loc, key)
+            self.assertTrue(any(k.startswith("zh-Hant") for k in loc), key)
+            self.assertIn("en", loc, key)
+
+    def test_third_party_notices_credit_carrierswitch(self):
+        texts = []
+        for path in ("THIRD_PARTY_NOTICES.md",
+                     "GestaltX/Licenses/ThirdPartyNotices.txt"):
+            text = read(path)
+            texts.append(text)
+            self.assertIn("https://github.com/campsv/CarrierSwitch", text, path)
+            self.assertIn("CarrierSwitch (design reference, GPL-3.0)", text, path)
+            self.assertIn("No CarrierSwitch code is copied", text, path)
+        self.assertEqual(texts[0], texts[1])
+
+
+if __name__ == "__main__":
+    unittest.main()

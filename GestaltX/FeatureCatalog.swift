@@ -503,6 +503,17 @@ enum FeatureCatalog {
              chineseTitle: "国行 eSIM 写卡向导（18 Pro Max）",
              chineseSubtitle: "国行 iPhone 18 Pro Max（A3718）分步写卡：先自检打标，再六步引导，写完回读校验；iOS 27.3 起以新通道实际访问结果为准。",
              destination: .officialTools, symbol: "simcard.fill"),
+        // Standalone 5G (60000016): per-slot carrier bundle
+        // rebinding over the Facet access layer. The first
+        // backup of each slot is kept permanently as the
+        // restore-default original; targets are verified
+        // before writing and read back afterwards.
+        page(id: "page.carrier5G", category: .systemSettings,
+             title: "Standalone 5G",
+             subtitle: "Rebind each SIM slot to a carrier bundle already on the device (CMCC, CMHK, CTM, NonPublicNetwork) so the target bundle's own standalone 5G and VoNR switches appear after a restart. Original binding backed up permanently, every write read back and verified.",
+             chineseTitle: "独立 5G",
+             chineseSubtitle: "把每张卡换绑到设备已有的运营商包（移动、CMHK、CTM、NonPublicNetwork），重启后由目标包自身的配置显示独立 5G 与 VoNR 开关；原绑定永久备份，每次写入回读校验。",
+             destination: .officialTools, symbol: "antenna.radiowaves.left.and.right"),
         // Localizable contains the shared translations. Short catalog
         // descriptions added in 5.6 are provided by the Aurora table.
         page(id: "page.brightnessWrite", category: .screenLock,

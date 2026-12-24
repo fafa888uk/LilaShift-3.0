@@ -3009,6 +3009,134 @@
         }
       }
     },
+    "1. Open Settings → Cellular and pick the SIM you changed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. Open Settings → Cellular and pick the SIM you changed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. 打开「设置 → 蜂窝网络」，选择你改过的那张卡。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. Abre Ajustes → Datos móviles y elige la SIM que cambiaste."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "۱. «تنظیمات ← تلفن همراه» را باز کنید و سیمی را که تغییر داده‌اید انتخاب کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1.「設定 → モバイル通信」を開き、変更した SIM を選びます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. 설정 → 셀룰러를 열고 변경한 SIM을 선택합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. Откройте «Настройки → Сотовая связь» и выберите изменённую SIM."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. Mở Cài đặt → Di động và chọn SIM bạn đã thay đổi."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. 開啟「設定 → 流動網絡」，選擇你更改過的 SIM 卡。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. 開啟「設定 → 行動服務」，選擇你更改過的 SIM 卡。"
+          }
+        }
+      }
+    },
+    "2. Under Voice & Data, check that the Standalone 5G switch is now shown, and turn it on.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Under Voice & Data, check that the Standalone 5G switch is now shown, and turn it on."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. 在「语音与数据」里确认已出现「独立 5G」开关，并把它打开。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. En Voz y datos, comprueba que ahora aparece el interruptor de 5G independiente y actívalo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "۲. در «صدا و داده» بررسی کنید که کلید 5G مستقل اکنون نمایش داده می‌شود و آن را روشن کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2.「音声通話とデータ」で「5G 独立」スイッチが表示されていることを確認し、オンにします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. 음성 및 데이터에서 독립형 5G 스위치가 표시되는지 확인하고 켭니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. В разделе «Голос и данные» проверьте, что появился переключатель «Автономный 5G», и включите его."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Trong Thoại & dữ liệu, kiểm tra công tắc 5G độc lập đã xuất hiện và bật nó lên."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. 在「語音與數據」中確認已出現「獨立 5G」開關，並將其開啟。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. 在「語音與數據」中確認已出現「獨立 5G」開關，並將其開啟。"
+          }
+        }
+      }
+    },
     "2–3张图合成变身方案，导出静态PNG；不直写锁屏。": {
       "localizations": {
         "en": {
@@ -3069,6 +3197,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "2–3 張圖合成變身方案，匯出靜態 PNG；不直接寫入鎖屏。"
+          }
+        }
+      }
+    },
+    "3. Make a call and confirm it stays on 5G if you enabled VoNR.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. Make a call and confirm it stays on 5G if you enabled VoNR."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. 打一通电话；若已开启 VoNR，确认通话保持在 5G。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. Haz una llamada y confirma que se mantiene en 5G si activaste VoNR."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "۳. تماس بگیرید و اگر VoNR را فعال کرده‌اید، مطمئن شوید تماس روی 5G می‌ماند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. 電話をかけ、VoNR を有効にした場合は通話が 5G のままであることを確認します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. 전화를 걸어 VoNR을 켠 경우 통화가 5G로 유지되는지 확인합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. Позвоните и убедитесь, что звонок остаётся в 5G, если вы включили VoNR."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. Gọi một cuộc và xác nhận cuộc gọi vẫn ở 5G nếu bạn đã bật VoNR."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. 撥打一通電話；如已開啟 VoNR，確認通話保持在 5G。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. 撥打一通電話；如已開啟 VoNR，確認通話保持在 5G。"
+          }
+        }
+      }
+    },
+    "4. If a slot has no service, come back here and use Restore default for that slot, then restart again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4. If a slot has no service, come back here and use Restore default for that slot, then restart again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4. 若某个卡槽无服务，回到本页对该卡槽点「恢复默认」，再重启一次。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4. Si una ranura se queda sin servicio, vuelve aquí, usa Restaurar valores predeterminados para esa ranura y reinicia de nuevo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "۴. اگر شکافی بدون سرویس ماند، به اینجا برگردید، برای آن شکاف «بازیابی پیش‌فرض» را بزنید و دوباره راه‌اندازی کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4. スロットにサービスが表示されない場合は、ここに戻ってそのスロットの「デフォルトに戻す」を実行し、もう一度再起動します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4. 슬롯에 서비스가 없으면 여기로 돌아와 해당 슬롯의 기본값 복원을 실행한 뒤 다시 재시동합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4. Если в слоте нет сети, вернитесь сюда, выполните «Восстановить по умолчанию» для этого слота и перезагрузите ещё раз."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4. Nếu một khe không có dịch vụ, quay lại đây, dùng Khôi phục mặc định cho khe đó rồi khởi động lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4. 若某個卡槽沒有服務，返回本頁對該卡槽點「恢復預設」，再重新啟動一次。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4. 若某個卡槽沒有服務，返回本頁對該卡槽點「回復預設」，再重新啟動一次。"
           }
         }
       }
@@ -8065,6 +8321,70 @@
         }
       }
     },
+    "Access channel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access channel"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "访问通道"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canal de acceso"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کانال دسترسی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセス経路"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "접근 채널"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Канал доступа"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kênh truy cập"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存取通道"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存取通道"
+          }
+        }
+      }
+    },
     "Access channel on this iOS version": {
       "localizations": {
         "en": {
@@ -9985,6 +10305,70 @@
         }
       }
     },
+    "After restarting": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After restarting"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重启之后"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Después de reiniciar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پس از راه‌اندازی مجدد"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再起動後"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "재시동 후"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "После перезагрузки"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sau khi khởi động lại"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新啟動之後"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新啟動之後"
+          }
+        }
+      }
+    },
     "All": {
       "localizations": {
         "en": {
@@ -10945,6 +11329,70 @@
         }
       }
     },
+    "Allow targets that cannot be verified": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow targets that cannot be verified"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许无法验证的目标"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir destinos que no se pueden verificar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اجازه به هدف‌هایی که قابل تأیید نیستند"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確認できないターゲットを許可"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확인할 수 없는 대상 허용"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешить цели, которые нельзя проверить"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cho phép đích không thể xác minh"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允許無法驗證的目標"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允許無法驗證的目標"
+          }
+        }
+      }
+    },
     "Already on from the factory — no change needed.": {
       "localizations": {
         "en": {
@@ -11645,6 +12093,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "IPA 中的一個項目疑似解壓炸彈。"
+          }
+        }
+      }
+    },
+    "An iOS update can rebuild these bindings and quietly undo the change; the status above always shows the binding actually in place.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An iOS update can rebuild these bindings and quietly undo the change; the status above always shows the binding actually in place."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 更新可能重建这些绑定并悄悄撤销改动；上方状态始终显示实际生效的绑定。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una actualización de iOS puede reconstruir estos enlaces y deshacer el cambio sin avisar; el estado de arriba siempre muestra el enlace realmente vigente."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "به‌روزرسانی iOS ممکن است این پیوندها را بازسازی و تغییر را بی‌سروصدا خنثی کند؛ وضعیت بالا همیشه پیوند واقعی را نشان می‌دهد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS のアップデートでこれらのバインドが再構築され、変更が静かに元に戻ることがあります。上部のステータスには常に実際のバインドが表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 업데이트가 이 바인딩을 재구성해 변경을 조용히 되돌릴 수 있습니다. 위 상태에는 항상 실제 바인딩이 표시됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновление iOS может перестроить эти привязки и незаметно отменить изменение; статус выше всегда показывает фактическую привязку."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản cập nhật iOS có thể dựng lại các liên kết này và âm thầm hoàn tác thay đổi; trạng thái phía trên luôn cho thấy liên kết thực tế."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 更新可能重建這些綁定並悄悄撤銷更改；上方狀態始終顯示實際生效的綁定。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 更新可能重建這些綁定並悄悄撤銷變更；上方狀態始終顯示實際生效的綁定。"
           }
         }
       }
@@ -15233,6 +15745,70 @@
         }
       }
     },
+    "Apply the recommended setup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply the recommended setup"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一键应用推荐方案"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplicar la configuración recomendada"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اعمال تنظیم پیشنهادی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "おすすめ設定を適用"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "추천 설정 적용"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Применить рекомендованную настройку"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Áp dụng thiết lập được đề xuất"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一鍵套用推薦方案"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一鍵套用推薦方案"
+          }
+        }
+      }
+    },
     "Apply these changes?": {
       "localizations": {
         "en": {
@@ -15421,6 +15997,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "應用到裝置"
+          }
+        }
+      }
+    },
+    "Apply to this slot": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply to this slot"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用到此卡槽"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplicar a esta ranura"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اعمال به این شکاف"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このスロットに適用"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 슬롯에 적용"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Применить к этому слоту"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Áp dụng cho khe này"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "套用到此卡槽"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "套用到此卡槽"
           }
         }
       }
@@ -21889,6 +22529,70 @@
         }
       }
     },
+    "Both slots go back to their original bindings and the directory permission is restored. The changes only take effect after a restart.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Both slots go back to their original bindings and the directory permission is restored. The changes only take effect after a restart."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "双卡都回到原始绑定，目录权限也一并还原。改动在重启后才生效。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ambas ranuras vuelven a sus enlaces originales y se restaura el permiso del directorio. Los cambios solo surten efecto tras reiniciar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هر دو شکاف به پیوندهای اصلی خود برمی‌گردند و مجوز پوشه نیز بازیابی می‌شود. تغییرات تنها پس از راه‌اندازی مجدد اعمال می‌شوند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "両スロットが元のバインドに戻り、ディレクトリの権限も復元されます。変更は再起動後に有効になります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "두 슬롯 모두 원래 바인딩으로 돌아가고 디렉터리 권한도 복원됩니다. 변경 사항은 재시동 후에 적용됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оба слота вернутся к исходным привязкам, а права каталога будут восстановлены. Изменения вступят в силу только после перезагрузки."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cả hai khe đều quay lại liên kết gốc và quyền thư mục được khôi phục. Thay đổi chỉ có hiệu lực sau khi khởi động lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雙卡都回到原始綁定，目錄權限也一併還原。更改在重新啟動後才生效。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雙卡都回到原始綁定，目錄權限也一併還原。變更在重新啟動後才生效。"
+          }
+        }
+      }
+    },
     "Breadcrumb text": {
       "localizations": {
         "en": {
@@ -22977,6 +23681,134 @@
         }
       }
     },
+    "BundleLinks directory": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks directory"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks 目录"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Directorio BundleLinks"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پوشه BundleLinks"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks ディレクトリ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks 디렉터리"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каталог BundleLinks"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thư mục BundleLinks"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks 目錄"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks 目錄"
+          }
+        }
+      }
+    },
+    "BundleLinks is locked. Unlock it below before changing a binding.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks is locked. Unlock it below before changing a binding."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks 已锁定。先在下方解锁，再更改绑定。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks está bloqueado. Desbloquéalo abajo antes de cambiar un enlace."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks قفل است. پیش از تغییر پیوند، آن را در پایین باز کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks はロックされています。バインドを変更する前に、下でロックを解除してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks가 잠겨 있습니다. 바인딩을 변경하기 전에 아래에서 잠금을 해제하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks заблокирован. Разблокируйте его ниже, прежде чем менять привязку."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks đang bị khóa. Hãy mở khóa ở bên dưới trước khi thay đổi liên kết."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks 已鎖定。先在下方解鎖，再更改綁定。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks 已鎖定。先在下方解鎖，再更改綁定。"
+          }
+        }
+      }
+    },
     "Bundled code": {
       "localizations": {
         "en": {
@@ -23037,6 +23869,198 @@
           "stringUnit": {
             "state": "translated",
             "value": "直接整合的程式碼"
+          }
+        }
+      }
+    },
+    "CMHK": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CMHK"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CMHK（中国移动香港）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CMHK"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CMHK"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CMHK"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CMHK"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CMHK"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CMHK"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CMHK（中國移動香港）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CMHK（中國移動香港）"
+          }
+        }
+      }
+    },
+    "CTM": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CTM"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CTM（澳门电讯）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CTM"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CTM"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CTM"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CTM"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CTM"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CTM"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CTM（澳門電訊）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CTM（澳門電訊）"
+          }
+        }
+      }
+    },
+    "CTM Macau profile. Its own configuration includes the standalone 5G and VoNR switches, which appear after a restart.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CTM Macau profile. Its own configuration includes the standalone 5G and VoNR switches, which appear after a restart."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "澳门电讯（CTM）配置。其自身配置带有独立 5G 与 VoNR 开关，重启后出现。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perfil de CTM Macao. Su propia configuración incluye los interruptores de 5G independiente y VoNR, que aparecen tras reiniciar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پروفایل CTM ماکائو. پیکربندی خودش شامل کلیدهای 5G مستقل و VoNR است که پس از راه‌اندازی مجدد ظاهر می‌شوند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CTM マカオのプロファイル。その構成自体に 5G 独立と VoNR のスイッチが含まれ、再起動後に表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CTM 마카오 프로필. 자체 구성에 독립형 5G 및 VoNR 스위치가 포함되어 있어 재시동 후 나타납니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Профиль CTM (Макао). Его собственная конфигурация включает переключатели автономного 5G и VoNR, которые появятся после перезагрузки."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hồ sơ CTM Ma Cao. Cấu hình của chính nó có công tắc 5G độc lập và VoNR, xuất hiện sau khi khởi động lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "澳門電訊（CTM）設定。其自身設定帶有獨立 5G 與 VoNR 開關，重新啟動後出現。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "澳門電訊（CTM）設定。其自身設定帶有獨立 5G 與 VoNR 開關，重新啟動後出現。"
           }
         }
       }
@@ -26561,6 +27585,70 @@
         }
       }
     },
+    "Carrier code": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier code"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "运营商代码"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código de operador"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کد اپراتور"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャリアコード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "통신사 코드"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Код оператора"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mã nhà mạng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "營運商代碼"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電信業者代碼"
+          }
+        }
+      }
+    },
     "Carrier name": {
       "localizations": {
         "en": {
@@ -27457,6 +28545,70 @@
         }
       }
     },
+    "Change binding": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change binding"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更改绑定"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar enlace"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تغییر پیوند"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バインドを変更"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "바인딩 변경"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменить привязку"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đổi liên kết"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更改綁定"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更改綁定"
+          }
+        }
+      }
+    },
     "Change the Security Research Device capability flag.": {
       "localizations": {
         "en": {
@@ -27517,6 +28669,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "更改安全研究裝置功能旗標。"
+          }
+        }
+      }
+    },
+    "Change the carrier binding?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change the carrier binding?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更改运营商绑定？"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Cambiar el enlace del operador?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیوند اپراتور تغییر کند؟"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャリアバインドを変更しますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "통신사 바인딩을 변경할까요?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменить привязку оператора?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đổi liên kết nhà mạng?"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更改營運商綁定？"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更改電信業者綁定？"
           }
         }
       }
@@ -27901,6 +29117,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "已變更"
+          }
+        }
+      }
+    },
+    "Changes take effect after a restart. Needs the token access channel; if this iOS version has patched it, this page explains why it is unavailable.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes take effect after a restart. Needs the token access channel; if this iOS version has patched it, this page explains why it is unavailable."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改动在重启后生效。需要令牌访问通道；若此 iOS 版本已封堵该通道，本页会说明不可用原因。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los cambios surten efecto tras reiniciar. Necesita el canal de acceso por token; si esta versión de iOS lo ha bloqueado, esta página explica por qué no está disponible."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تغییرات پس از راه‌اندازی مجدد اعمال می‌شوند. به کانال دسترسی توکن نیاز دارد؛ اگر این نسخه iOS آن را بسته باشد، این صفحه دلیل در دسترس نبودن را توضیح می‌دهد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変更は再起動後に有効になります。トークンアクセス経路が必要です。この iOS バージョンで塞がれている場合、その理由をこのページで説明します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "변경 사항은 재시동 후 적용됩니다. 토큰 접근 채널이 필요하며, 이 iOS 버전에서 차단된 경우 이 페이지에서 이유를 설명합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменения вступят в силу после перезагрузки. Нужен канал доступа по токену; если эта версия iOS его закрыла, на этой странице объясняется, почему функция недоступна."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thay đổi có hiệu lực sau khi khởi động lại. Cần kênh truy cập bằng token; nếu phiên bản iOS này đã vá, trang này sẽ giải thích lý do không khả dụng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更改在重新啟動後生效。需要令牌存取通道；若此 iOS 版本已封堵該通道，本頁會說明不可用原因。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "變更在重新啟動後生效。需要權杖存取通道；若此 iOS 版本已封堵該通道，本頁會說明不可用原因。"
           }
         }
       }
@@ -30269,6 +31549,326 @@
           "stringUnit": {
             "state": "translated",
             "value": "國行 AI"
+          }
+        }
+      }
+    },
+    "China Broadnet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "China Broadnet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中国广电"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "China Broadnet"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "China Broadnet"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中国広電"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차이나 브로드넷"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "China Broadnet"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "China Broadnet"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中國廣電"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中國廣電"
+          }
+        }
+      }
+    },
+    "China Mobile (CMCC)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "China Mobile (CMCC)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中国移动（CMCC）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefonía China Mobile (CMCC)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "چاینا موبایل (CMCC)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中国移動 (CMCC)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차이나모바일 (CMCC)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чайна Мобайл (CMCC)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "China Mobile Trung Quốc (CMCC)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中國移動（CMCC）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中國移動（CMCC）"
+          }
+        }
+      }
+    },
+    "China Mobile Hong Kong profile. Its own configuration includes the standalone 5G and VoNR switches, which appear after a restart.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "China Mobile Hong Kong profile. Its own configuration includes the standalone 5G and VoNR switches, which appear after a restart."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中国移动香港（CMHK）配置。其自身配置带有独立 5G 与 VoNR 开关，重启后出现。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perfil de China Mobile Hong Kong. Su propia configuración incluye los interruptores de 5G independiente y VoNR, que aparecen tras reiniciar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پروفایل China Mobile Hong Kong. پیکربندی خودش شامل کلیدهای 5G مستقل و VoNR است که پس از راه‌اندازی مجدد ظاهر می‌شوند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中国移動香港のプロファイル。その構成自体に 5G 独立と VoNR のスイッチが含まれ、再起動後に表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차이나모바일 홍콩 프로필. 자체 구성에 독립형 5G 및 VoNR 스위치가 포함되어 있어 재시동 후 나타납니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Профиль China Mobile Hong Kong. Его собственная конфигурация включает переключатели автономного 5G и VoNR, которые появятся после перезагрузки."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hồ sơ China Mobile Hong Kong. Cấu hình của chính nó có công tắc 5G độc lập và VoNR, xuất hiện sau khi khởi động lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中國移動香港（CMHK）設定。其自身設定帶有獨立 5G 與 VoNR 開關，重新啟動後出現。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中國移動香港（CMHK）設定。其自身設定帶有獨立 5G 與 VoNR 開關，重新啟動後出現。"
+          }
+        }
+      }
+    },
+    "China Telecom": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "China Telecom"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中国电信"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "China Telecom"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "China Telecom"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中国電信"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차이나텔레콤"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "China Telecom"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "China Telecom"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中國電信"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中國電信"
+          }
+        }
+      }
+    },
+    "China Unicom": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "China Unicom"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中国联通"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "China Unicom"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "China Unicom"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中国聯通"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차이나유니콤"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "China Unicom"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "China Unicom"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中國聯通"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中國聯通"
           }
         }
       }
@@ -40577,6 +42177,134 @@
         }
       }
     },
+    "Current status": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current status"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前状态"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estado actual"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وضعیت کنونی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在の状態"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재 상태"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текущее состояние"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trạng thái hiện tại"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前狀態"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前狀態"
+          }
+        }
+      }
+    },
+    "Currently bound": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Currently bound"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前绑定"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enlace actual"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیوند کنونی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在のバインド"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재 바인딩"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текущая привязка"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liên kết hiện tại"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前綁定"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前綁定"
+          }
+        }
+      }
+    },
     "Custom": {
       "localizations": {
         "en": {
@@ -47105,6 +48833,70 @@
         }
       }
     },
+    "Direct (no sandbox)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direct (no sandbox)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直通（无沙盒）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Directo (sin sandbox)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مستقیم (بدون سندباکس)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直接（サンドボックスなし）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "직접 (샌드박스 없음)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Напрямую (без песочницы)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trực tiếp (không sandbox)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直通（無沙盒）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直通（無沙盒）"
+          }
+        }
+      }
+    },
     "Direct syscalls (svc #0x80):": {
       "localizations": {
         "en": {
@@ -47165,6 +48957,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "直接系統呼叫 (svc #0x80)："
+          }
+        }
+      }
+    },
+    "Directory state": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Directory state"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目录状态"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estado del directorio"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وضعیت پوشه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディレクトリの状態"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "디렉터리 상태"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Состояние каталога"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trạng thái thư mục"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目錄狀態"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目錄狀態"
           }
         }
       }
@@ -48385,6 +50241,70 @@
         }
       }
     },
+    "Done. Restart the iPhone for the change to take effect, then check Settings → Cellular → Voice & Data.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done. Restart the iPhone for the change to take effect, then check Settings → Cellular → Voice & Data."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成。重启 iPhone 让改动生效，然后到「设置 → 蜂窝网络 → 语音与数据」确认。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listo. Reinicia el iPhone para que el cambio surta efecto y luego comprueba Ajustes → Datos móviles → Voz y datos."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انجام شد. برای اعمال تغییر آیفون را راه‌اندازی مجدد کنید و سپس «تنظیمات ← تلفن همراه ← صدا و داده» را بررسی کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了しました。変更を有効にするには iPhone を再起動し、「設定 → モバイル通信 → 音声通話とデータ」を確認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "완료되었습니다. 변경을 적용하려면 iPhone을 재시동한 뒤 설정 → 셀룰러 → 음성 및 데이터를 확인하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Готово. Перезагрузите iPhone, чтобы изменение вступило в силу, затем проверьте «Настройки → Сотовая связь → Голос и данные»."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xong. Khởi động lại iPhone để thay đổi có hiệu lực, rồi kiểm tra Cài đặt → Di động → Thoại & dữ liệu."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成。重新啟動 iPhone 讓更改生效，然後到「設定 → 流動網絡 → 語音與數據」確認。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成。重新啟動 iPhone 讓變更生效，然後到「設定 → 行動服務 → 語音與數據」確認。"
+          }
+        }
+      }
+    },
     "Douyin": {
       "localizations": {
         "en": {
@@ -49405,6 +51325,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "每個找到的目標都會先清空並鎖死，然後回讀校驗。在白名單裡或不存在的目標會跳過。"
+          }
+        }
+      }
+    },
+    "Each planned slot is backed up first, and the changes only take effect after a restart.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each planned slot is backed up first, and the changes only take effect after a restart."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个计划中的卡槽都会先备份，改动在重启后才生效。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada ranura planificada se respalda primero, y los cambios solo surten efecto tras reiniciar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هر شکاف برنامه‌ریزی‌شده ابتدا پشتیبان‌گیری می‌شود و تغییرات تنها پس از راه‌اندازی مجدد اعمال می‌شوند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "計画された各スロットは先にバックアップされ、変更は再起動後に有効になります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "계획된 각 슬롯은 먼저 백업되며, 변경 사항은 재시동 후에 적용됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каждый запланированный слот сначала копируется в резерв, а изменения вступят в силу только после перезагрузки."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mỗi khe trong kế hoạch đều được sao lưu trước, và thay đổi chỉ có hiệu lực sau khi khởi động lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每個計劃中的卡槽都會先備份，更改在重新啟動後才生效。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每個計劃中的卡槽都會先備份，變更在重新啟動後才生效。"
           }
         }
       }
@@ -58625,6 +60609,70 @@
         }
       }
     },
+    "For devices using one physical QPE card with an eSIM setup: the one-tap recommendation then only plans slot 1 and leaves slot 2 untouched. Individual slot settings below are not affected.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For devices using one physical QPE card with an eSIM setup: the one-tap recommendation then only plans slot 1 and leaves slot 2 untouched. Individual slot settings below are not affected."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "适用于单张实体 QPE 卡加 eSIM 的设备：开启后一键推荐只规划卡槽 1，不动卡槽 2。下方各卡槽的单独设置不受影响。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para dispositivos con una tarjeta QPE física y una configuración eSIM: la recomendación de un toque entonces solo planifica la ranura 1 y deja intacta la ranura 2. Los ajustes individuales de abajo no se ven afectados."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برای دستگاه‌هایی با یک کارت فیزیکی QPE و تنظیم eSIM: پیشنهاد یک‌لمسی در این حالت فقط شکاف ۱ را برنامه‌ریزی می‌کند و شکاف ۲ را دست‌نخورده می‌گذارد. تنظیمات جداگانه شکاف‌ها در پایین تحت تأثیر قرار نمی‌گیرند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "物理 QPE カード 1 枚と eSIM 構成のデバイス向け：ワンタップのおすすめはスロット 1 のみを計画し、スロット 2 には触れません。下の各スロットの個別設定には影響しません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "물리적 QPE 카드 1장과 eSIM 구성을 쓰는 기기용: 원탭 추천이 슬롯 1만 계획하고 슬롯 2는 건드리지 않습니다. 아래의 슬롯별 개별 설정에는 영향이 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для устройств с одной физической картой QPE и eSIM: рекомендация в одно касание тогда планирует только слот 1 и не трогает слот 2. Индивидуальные настройки слотов ниже не затрагиваются."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dành cho thiết bị dùng một thẻ QPE vật lý với thiết lập eSIM: đề xuất một chạm khi đó chỉ lên kế hoạch cho khe 1 và không đụng tới khe 2. Các thiết lập riêng từng khe bên dưới không bị ảnh hưởng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "適用於單張實體 QPE 卡加 eSIM 的裝置：開啟後一鍵推薦只規劃卡槽 1，不動卡槽 2。下方各卡槽的單獨設定不受影響。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "適用於單張實體 QPE 卡加 eSIM 的裝置：開啟後一鍵推薦只規劃卡槽 1，不動卡槽 2。下方各卡槽的單獨設定不受影響。"
+          }
+        }
+      }
+    },
     "Force the Metal performance overlay on Metal apps. Backs up first; reboot to apply.": {
       "localizations": {
         "en": {
@@ -60097,6 +62145,70 @@
         }
       }
     },
+    "Generic non-public-network profile. Its own configuration includes the standalone 5G and VoNR switches, which appear after a restart. Community experience often prefers it on Qualcomm-baseband models.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generic non-public-network profile. Its own configuration includes the standalone 5G and VoNR switches, which appear after a restart. Community experience often prefers it on Qualcomm-baseband models."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通用非公用网络配置。其自身配置带有独立 5G 与 VoNR 开关，重启后出现。社区经验在高通基带机型上常优先选它。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perfil genérico de red no pública. Su propia configuración incluye los interruptores de 5G independiente y VoNR, que aparecen tras reiniciar. La experiencia de la comunidad suele preferirlo en modelos con módem Qualcomm."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پروفایل عمومی شبکه غیرعمومی. پیکربندی خودش شامل کلیدهای 5G مستقل و VoNR است که پس از راه‌اندازی مجدد ظاهر می‌شوند. تجربه جامعه کاربری در مدل‌های با بیس‌باند Qualcomm اغلب آن را ترجیح می‌دهد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "汎用の非公衆ネットワークプロファイル。その構成自体に 5G 独立と VoNR のスイッチが含まれ、再起動後に表示されます。Qualcomm ベースバンドのモデルではコミュニティの経験上よく選ばれます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "범용 비공용 네트워크 프로필. 자체 구성에 독립형 5G 및 VoNR 스위치가 포함되어 있어 재시동 후 나타납니다. 퀄컴 베이스밴드 모델에서 커뮤니티 경험상 자주 선호됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Универсальный профиль непубличной сети. Его собственная конфигурация включает переключатели автономного 5G и VoNR, которые появятся после перезагрузки. По опыту сообщества, на моделях с модемом Qualcomm его часто предпочитают."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hồ sơ mạng phi công cộng dùng chung. Cấu hình của chính nó có công tắc 5G độc lập và VoNR, xuất hiện sau khi khởi động lại. Kinh nghiệm cộng đồng thường ưu tiên nó trên các máy dùng baseband Qualcomm."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通用非公用網絡設定。其自身設定帶有獨立 5G 與 VoNR 開關，重新啟動後出現。社區經驗在高通基帶型號上常優先選它。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通用非公用網路設定。其自身設定帶有獨立 5G 與 VoNR 開關，重新啟動後出現。社群經驗在高通基帶型號上常優先選它。"
+          }
+        }
+      }
+    },
     "Genuine MDM": {
       "localizations": {
         "en": {
@@ -61565,6 +63677,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "高"
+          }
+        }
+      }
+    },
+    "Helper service": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helper service"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "助手服务"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servicio auxiliar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سرویس کمکی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ヘルパーサービス"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "헬퍼 서비스"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вспомогательная служба"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dịch vụ trợ giúp"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "助手服務"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "助手服務"
           }
         }
       }
@@ -74241,6 +76417,262 @@
         }
       }
     },
+    "Lock BundleLinks": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock BundleLinks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁定 BundleLinks"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquear BundleLinks"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل کردن BundleLinks"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks をロック"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks 잠금"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заблокировать BundleLinks"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khóa BundleLinks"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖定 BundleLinks"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖定 BundleLinks"
+          }
+        }
+      }
+    },
+    "Lock BundleLinks (0555)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock BundleLinks (0555)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁定 BundleLinks（0555）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquear BundleLinks (0555)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل کردن BundleLinks (0555)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks をロック (0555)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks 잠금 (0555)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заблокировать BundleLinks (0555)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khóa BundleLinks (0555)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖定 BundleLinks（0555）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖定 BundleLinks（0555）"
+          }
+        }
+      }
+    },
+    "Lock BundleLinks after switching": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock BundleLinks after switching"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换后锁定 BundleLinks"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquear BundleLinks después de cambiar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل کردن BundleLinks پس از تعویض"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切り替え後に BundleLinks をロック"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전환 후 BundleLinks 잠금"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Блокировать BundleLinks после переключения"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khóa BundleLinks sau khi chuyển"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切換後鎖定 BundleLinks"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切換後鎖定 BundleLinks"
+          }
+        }
+      }
+    },
+    "Lock BundleLinks?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock BundleLinks?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁定 BundleLinks？"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Bloquear BundleLinks?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks قفل شود؟"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks をロックしますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks를 잠글까요?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заблокировать BundleLinks?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khóa BundleLinks?"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖定 BundleLinks？"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖定 BundleLinks？"
+          }
+        }
+      }
+    },
     "Lock Screen Display": {
       "localizations": {
         "en": {
@@ -74817,6 +77249,70 @@
         }
       }
     },
+    "Lock supported on this route": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock supported on this route"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前通道支持锁定"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloqueo compatible en esta ruta"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پشتیبانی از قفل در این مسیر"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この経路でロック可能"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 경로에서 잠금 지원"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Блокировка поддерживается на этом маршруте"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuyến này hỗ trợ khóa"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前通道支援鎖定"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前通道支援鎖定"
+          }
+        }
+      }
+    },
     "Lock verification failed: the directory mode did not read back as 0555.": {
       "localizations": {
         "en": {
@@ -75201,6 +77697,70 @@
         }
       }
     },
+    "Locked (0555)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locked (0555)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已锁定（0555）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloqueado (0555)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل‌شده (0555)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック中 (0555)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠김 (0555)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заблокировано (0555)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã khóa (0555)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已鎖定（0555）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已鎖定（0555）"
+          }
+        }
+      }
+    },
     "Locked: contents cleared, placeholder in place, directory read back as 0555.": {
       "localizations": {
         "en": {
@@ -75389,6 +77949,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "鎖死會清空一個開屏廣告快取目標，放入一個唯讀佔位符，並把資料夾鎖住，讓廣告 SDK 沒法再重建它。只能攔住本機快取的開屏廣告；純網路即時載入的廣告仍可能出現——建議再配合代理去廣告規則，兩邊一起用。"
+          }
+        }
+      }
+    },
+    "Locking is not offered on this access route: it cannot be verified that the directory could be unlocked again afterwards.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locking is not offered on this access route: it cannot be verified that the directory could be unlocked again afterwards."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前访问通道不提供锁定：无法确认之后还能把目录解开。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El bloqueo no se ofrece en esta ruta de acceso: no se puede verificar que el directorio pudiera desbloquearse después."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل کردن در این مسیر دسترسی ارائه نمی‌شود: نمی‌توان تأیید کرد که پوشه بعداً دوباره بازشدنی باشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアクセス経路ではロックを提供しません。後でディレクトリのロックを再び解除できることを確認できないためです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 접근 경로에서는 잠금을 제공하지 않습니다. 나중에 디렉터리를 다시 열 수 있는지 확인할 수 없기 때문입니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Блокировка на этом маршруте доступа не предлагается: нельзя подтвердить, что каталог потом удастся разблокировать снова."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuyến truy cập này không cung cấp khóa: không thể xác minh rằng thư mục có thể mở khóa lại sau đó."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前存取通道不提供鎖定：無法確認之後還能把目錄解開。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前存取通道不提供鎖定：無法確認之後還能把目錄解開。"
+          }
+        }
+      }
+    },
+    "Locking makes the directory read-only so the binding cannot be rewritten casually. It is optional and off by default; restore stays possible after unlocking.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locking makes the directory read-only so the binding cannot be rewritten casually. It is optional and off by default; restore stays possible after unlocking."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁定后目录变只读，绑定不会被随意改写。此项可选、默认关闭；解锁后仍可恢复。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El bloqueo deja el directorio en solo lectura para que el enlace no se reescriba a la ligera. Es opcional y está desactivado por defecto; la restauración sigue siendo posible tras desbloquear."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل کردن پوشه را فقط‌خواندنی می‌کند تا پیوند به‌سادگی بازنویسی نشود. اختیاری است و به‌طور پیش‌فرض خاموش است؛ پس از باز کردن قفل، بازیابی همچنان ممکن است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロックするとディレクトリが読み取り専用になり、バインドが気軽に書き換えられなくなります。任意で既定ではオフです。ロック解除後は復元も可能です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠그면 디렉터리가 읽기 전용이 되어 바인딩이 함부로 다시 쓰이지 않습니다. 선택 사항이며 기본값은 꺼짐입니다. 잠금을 해제한 뒤에는 복원도 가능합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Блокировка делает каталог доступным только для чтения, чтобы привязку нельзя было случайно переписать. Это необязательно и по умолчанию выключено; после разблокировки восстановление по-прежнему возможно."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khóa khiến thư mục thành chỉ đọc để liên kết không bị ghi lại tùy tiện. Đây là tùy chọn và mặc định tắt; sau khi mở khóa vẫn khôi phục được."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖定後目錄變唯讀，綁定不會被隨意改寫。此項可選、預設關閉；解鎖後仍可還原。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖定後目錄變唯讀，綁定不會被隨意改寫。此項可選、預設關閉；解鎖後仍可還原。"
           }
         }
       }
@@ -87873,6 +90561,70 @@
         }
       }
     },
+    "No original backup exists for this slot yet. It is created automatically before the first switch.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No original backup exists for this slot yet. It is created automatically before the first switch."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此卡槽还没有原始备份。它会在第一次切换前自动创建。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay copia original para esta ranura. Se crea automáticamente antes del primer cambio."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برای این شکاف هنوز پشتیبان اصلی وجود ندارد. پیش از نخستین تعویض به‌طور خودکار ساخته می‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このスロットの元のバックアップはまだありません。初回の切り替え前に自動で作成されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 슬롯의 원본 백업이 아직 없습니다. 첫 전환 전에 자동으로 생성됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для этого слота пока нет исходной резервной копии. Она создаётся автоматически перед первым переключением."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khe này chưa có bản sao lưu gốc. Nó sẽ được tạo tự động trước lần chuyển đầu tiên."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此卡槽還沒有原始備份。它會在第一次切換前自動建立。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此卡槽還沒有原始備份。它會在第一次切換前自動建立。"
+          }
+        }
+      }
+    },
     "No original-state backup exists for": {
       "localizations": {
         "en": {
@@ -89793,6 +92545,70 @@
         }
       }
     },
+    "No usable carrier bundle was found for this target on this device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No usable carrier bundle was found for this target on this device."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备上没有找到该目标可用的运营商包。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontró ningún paquete de operador utilizable para este destino en este dispositivo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برای این هدف، باندل اپراتور قابل‌استفاده‌ای روی این دستگاه یافت نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスには、このターゲットに使えるキャリアバンドルが見つかりませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기에서 이 대상에 사용할 수 있는 통신사 번들을 찾지 못했습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На этом устройстве не найден пригодный пакет оператора для этой цели."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tìm thấy gói nhà mạng khả dụng cho đích này trên thiết bị."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這部裝置上沒有找到該目標可用的營運商包。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台裝置上沒有找到該目標可用的電信業者包。"
+          }
+        }
+      }
+    },
     "No valid token found. Copy the full token text from blobswap and try again.": {
       "localizations": {
         "en": {
@@ -90109,6 +92925,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "沒有已驗證的依機型 eSIM 硬體對照表，因此無法確認是否存在 eSIM 硬體。"
+          }
+        }
+      }
+    },
+    "NonPublicNetwork": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NonPublicNetwork"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NonPublicNetwork（非公用网络）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NonPublicNetwork"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NonPublicNetwork"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NonPublicNetwork"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NonPublicNetwork"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NonPublicNetwork"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NonPublicNetwork"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NonPublicNetwork（非公用網絡）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NonPublicNetwork（非公用網路）"
           }
         }
       }
@@ -93761,6 +96641,70 @@
         }
       }
     },
+    "On some access routes the system bundle folder cannot be read, so a target's existence cannot be confirmed before writing. Off by default: unverified targets are refused. Turning this on writes the binding on trust and relies on the read-back check and the backup.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On some access routes the system bundle folder cannot be read, so a target's existence cannot be confirmed before writing. Off by default: unverified targets are refused. Turning this on writes the binding on trust and relies on the read-back check and the backup."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在某些访问通道下系统运营商包目录不可读，写入前无法确认目标是否存在。默认关闭：无法验证的目标会被拒绝。开启后将凭信任写入绑定，靠回读校验与备份兜底。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En algunas rutas de acceso la carpeta de paquetes del sistema no se puede leer, así que la existencia del destino no puede confirmarse antes de escribir. Desactivado por defecto: los destinos no verificados se rechazan. Activarlo escribe el enlace por confianza y se apoya en la verificación por relectura y en la copia de seguridad."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در برخی مسیرهای دسترسی، پوشه باندل‌های سیستم خواندنی نیست و وجود هدف پیش از نوشتن قابل تأیید نیست. به‌طور پیش‌فرض خاموش است: هدف‌های تأییدنشده رد می‌شوند. روشن کردن آن پیوند را بر اساس اعتماد می‌نویسد و به بررسی بازخوانی و پشتیبان متکی است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一部のアクセス経路ではシステムバンドルのフォルダを読めないため、書き込み前にターゲットの存在を確認できません。既定ではオフで、未確認のターゲットは拒否されます。オンにすると信頼ベースで書き込み、読み戻し確認とバックアップに依存します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일부 접근 경로에서는 시스템 번들 폴더를 읽을 수 없어 쓰기 전에 대상의 존재를 확인할 수 없습니다. 기본값은 꺼짐이며 확인되지 않은 대상은 거부됩니다. 켜면 신뢰를 바탕으로 바인딩을 쓰고 재읽기 확인과 백업에 의존합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На некоторых маршрутах доступа папку системных пакетов прочитать нельзя, поэтому существование цели перед записью подтвердить невозможно. По умолчанию выключено: неподтверждённые цели отклоняются. Включение запишет привязку на доверии, полагаясь на проверку чтением и резервную копию."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trên một số tuyến truy cập, thư mục gói hệ thống không đọc được nên không thể xác nhận đích tồn tại trước khi ghi. Mặc định tắt: đích chưa xác minh sẽ bị từ chối. Bật lên sẽ ghi liên kết dựa trên tin tưởng và dựa vào kiểm tra đọc lại cùng bản sao lưu."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在某些存取通道下系統營運商包目錄不可讀，寫入前無法確認目標是否存在。預設關閉：無法驗證的目標會被拒絕。開啟後將憑信任寫入綁定，靠回讀驗證與備份兜底。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在某些存取通道下系統電信業者包目錄不可讀，寫入前無法確認目標是否存在。預設關閉：無法驗證的目標會被拒絕。開啟後將憑信任寫入綁定，靠回讀驗證與備份兜底。"
+          }
+        }
+      }
+    },
     "On this iPhone, go to Settings, then Privacy & Security → Developer Mode.": {
       "localizations": {
         "en": {
@@ -94909,6 +97853,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "這裡只列出已匯入 紫序 的壁紙包。沙盒內無法列出系統鎖屏；刪除只刪本地副本。"
+          }
+        }
+      }
+    },
+    "Only the binding changes. Nothing inside any carrier bundle is edited, and this tool does not change roaming or dialing-prefix behaviour.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the binding changes. Nothing inside any carrier bundle is edited, and this tool does not change roaming or dialing-prefix behaviour."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只改绑定。任何运营商包内部都不做修改，本工具也不改变漫游与拨号前缀行为。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo cambia el enlace. No se edita nada dentro de ningún paquete de operador, y esta herramienta no cambia el roaming ni el comportamiento de prefijos de marcación."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تنها پیوند تغییر می‌کند. هیچ‌چیز داخل باندل‌های اپراتور ویرایش نمی‌شود و این ابزار رفتار رومینگ یا پیش‌شماره‌گیری را تغییر نمی‌دهد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変わるのはバインドだけです。キャリアバンドルの内部は一切編集されず、このツールはローミングや発信プレフィックスの動作も変更しません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "바인딩만 바뀝니다. 어떤 통신사 번들 내부도 편집하지 않으며, 이 도구는 로밍이나 전화 접두사 동작을 변경하지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Меняется только привязка. Внутри пакетов оператора ничего не редактируется, и этот инструмент не меняет поведение роуминга или префиксов набора."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ liên kết thay đổi. Không có gì bên trong gói nhà mạng bị chỉnh sửa, và công cụ này không thay đổi hành vi chuyển vùng hay tiền tố quay số."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只改綁定。任何營運商包內部都不做修改，本工具也不改變漫遊與撥號前綴行為。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只改綁定。任何電信業者包內部都不做修改，本工具也不改變漫遊與撥號前綴行為。"
           }
         }
       }
@@ -96321,6 +99329,70 @@
         }
       }
     },
+    "Operations and warnings are recorded here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Operations and warnings are recorded here."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作与警告记录在这里。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las operaciones y advertencias se registran aquí."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عملیات و هشدارها اینجا ثبت می‌شوند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作と警告はここに記録されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "작업과 경고가 여기에 기록됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Операции и предупреждения записываются здесь."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các thao tác và cảnh báo được ghi tại đây."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作與警告記錄在這裡。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作與警告記錄在這裡。"
+          }
+        }
+      }
+    },
     "Or paste a blobswap sandbox token below — that works with any certificate.": {
       "localizations": {
         "en": {
@@ -97533,6 +100605,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "修改前原值快照"
+          }
+        }
+      }
+    },
+    "Original · kept permanently": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original · kept permanently"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原始备份 · 永久保留"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original · se conserva siempre"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اصلی · برای همیشه نگه داشته می‌شود"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オリジナル · 永久保存"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "원본 · 영구 보관"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Исходная · хранится постоянно"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản gốc · giữ vĩnh viễn"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原始備份 · 永久保留"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原始備份 · 永久保留"
           }
         }
       }
@@ -105217,6 +108353,70 @@
         }
       }
     },
+    "Puts both slots back on their original bindings and restores the directory permission recorded before the first lock.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puts both slots back on their original bindings and restores the directory permission recorded before the first lock."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把双卡放回各自的原始绑定，并还原第一次锁定前记录的目录权限。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devuelve ambas ranuras a sus enlaces originales y restaura el permiso del directorio registrado antes del primer bloqueo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هر دو شکاف را به پیوندهای اصلی خود برمی‌گرداند و مجوز پوشه ثبت‌شده پیش از نخستین قفل را بازیابی می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "両スロットを元のバインドに戻し、初回ロック前に記録したディレクトリ権限を復元します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "두 슬롯을 원래 바인딩으로 되돌리고 첫 잠금 전에 기록된 디렉터리 권한을 복원합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Возвращает оба слота к исходным привязкам и восстанавливает права каталога, записанные перед первой блокировкой."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đưa cả hai khe về liên kết gốc và khôi phục quyền thư mục đã ghi trước lần khóa đầu tiên."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把雙卡放回各自的原始綁定，並還原第一次鎖定前記錄的目錄權限。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把雙卡放回各自的原始綁定，並還原第一次鎖定前記錄的目錄權限。"
+          }
+        }
+      }
+    },
     "Puts the original pre-write artwork files back.": {
       "localizations": {
         "en": {
@@ -105277,6 +108477,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "把寫入前的原始卡面檔案放回去。"
+          }
+        }
+      }
+    },
+    "QPE + eSIM single-SIM mode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QPE + eSIM single-SIM mode"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QPE + eSIM 单卡模式"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo de una sola SIM QPE + eSIM"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حالت تک‌سیم QPE + eSIM"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QPE + eSIM シングル SIM モード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QPE + eSIM 단일 SIM 모드"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Режим одной SIM: QPE + eSIM"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chế độ một SIM QPE + eSIM"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QPE + eSIM 單卡模式"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QPE + eSIM 單卡模式"
           }
         }
       }
@@ -105917,6 +109181,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "重新啟動後重讀一致：該值在裝置重新啟動後仍保持。"
+          }
+        }
+      }
+    },
+    "Re-read status": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Re-read status"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新读取状态"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a leer el estado"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خواندن دوباره وضعیت"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "状態を再読み込み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "상태 다시 읽기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перечитать состояние"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đọc lại trạng thái"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新讀取狀態"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新讀取狀態"
           }
         }
       }
@@ -108929,6 +112257,70 @@
         }
       }
     },
+    "Reading the current carrier bindings…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading the current carrier bindings…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在读取当前运营商绑定…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leyendo los enlaces de operador actuales…"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در حال خواندن پیوندهای کنونی اپراتور…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在のキャリアバインドを読み込み中…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재 통신사 바인딩을 읽는 중…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтение текущих привязок оператора…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang đọc các liên kết nhà mạng hiện tại…"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在讀取目前營運商綁定…"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在讀取目前電信業者綁定…"
+          }
+        }
+      }
+    },
     "Reading…": {
       "localizations": {
         "en": {
@@ -109313,6 +112705,134 @@
         }
       }
     },
+    "Rebind each SIM slot to a carrier bundle already on the device (CMCC, CMHK, CTM, NonPublicNetwork) so the target bundle's own standalone 5G and VoNR switches appear after a restart. Original binding backed up permanently, every write read back and verified.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rebind each SIM slot to a carrier bundle already on the device (CMCC, CMHK, CTM, NonPublicNetwork) so the target bundle's own standalone 5G and VoNR switches appear after a restart. Original binding backed up permanently, every write read back and verified."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把每张卡换绑到设备已有的运营商包（移动、CMHK、CTM、NonPublicNetwork），重启后由目标包自身的配置显示独立 5G 与 VoNR 开关；原绑定永久备份，每次写入回读校验。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reenlaza cada ranura SIM a un paquete de operador ya presente en el dispositivo (CMCC, CMHK, CTM, NonPublicNetwork) para que los interruptores de 5G independiente y VoNR propios del paquete de destino aparezcan tras reiniciar. El enlace original se respalda de forma permanente y cada escritura se verifica por relectura."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هر شکاف سیم را به باندل اپراتوری که از پیش روی دستگاه هست (CMCC، CMHK، CTM، NonPublicNetwork) پیوند می‌دهد تا کلیدهای 5G مستقل و VoNR خود باندل هدف پس از راه‌اندازی مجدد ظاهر شوند. پیوند اصلی برای همیشه پشتیبان‌گیری می‌شود و هر نوشتن با بازخوانی تأیید می‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各 SIM スロットをデバイスに既にあるキャリアバンドル（CMCC、CMHK、CTM、NonPublicNetwork）に付け替え、再起動後に対象バンドル自体の 5G 独立と VoNR のスイッチが表示されるようにします。元のバインドは永久にバックアップされ、書き込みのたびに読み戻して確認します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "각 SIM 슬롯을 기기에 이미 있는 통신사 번들(CMCC, CMHK, CTM, NonPublicNetwork)로 다시 바인딩해, 재시동 후 대상 번들 자체의 독립형 5G 및 VoNR 스위치가 나타나게 합니다. 원래 바인딩은 영구 백업되며 모든 쓰기는 재읽기로 확인합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Привязывает каждый слот SIM к пакету оператора, уже имеющемуся на устройстве (CMCC, CMHK, CTM, NonPublicNetwork), чтобы после перезагрузки появились собственные переключатели автономного 5G и VoNR целевого пакета. Исходная привязка копируется навсегда, а каждая запись проверяется чтением."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liên kết lại mỗi khe SIM sang một gói nhà mạng đã có trên thiết bị (CMCC, CMHK, CTM, NonPublicNetwork) để công tắc 5G độc lập và VoNR của chính gói đích xuất hiện sau khi khởi động lại. Liên kết gốc được sao lưu vĩnh viễn và mỗi lần ghi đều được đọc lại để xác minh."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把每張卡換綁到裝置已有的營運商包（移動、CMHK、CTM、NonPublicNetwork），重新啟動後由目標包自身的設定顯示獨立 5G 與 VoNR 開關；原綁定永久備份，每次寫入回讀驗證。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把每張卡換綁到裝置已有的電信業者包（中國移動、CMHK、CTM、NonPublicNetwork），重新啟動後由目標包自身的設定顯示獨立 5G 與 VoNR 開關；原綁定永久備份，每次寫入回讀驗證。"
+          }
+        }
+      }
+    },
+    "Rebinds each SIM slot to another carrier bundle already on this iPhone, so the system shows that bundle's own standalone 5G and VoNR switches. The current binding is backed up before anything changes, and the first backup of each slot is kept permanently.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rebinds each SIM slot to another carrier bundle already on this iPhone, so the system shows that bundle's own standalone 5G and VoNR switches. The current binding is backed up before anything changes, and the first backup of each slot is kept permanently."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把每个卡槽换绑到这台 iPhone 已有的另一个运营商包，系统便会显示该包自带的独立 5G 与 VoNR 开关。任何改动前先备份当前绑定，每个卡槽的第一份备份永久保留。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reenlaza cada ranura SIM a otro paquete de operador ya presente en este iPhone, para que el sistema muestre los interruptores de 5G independiente y VoNR propios de ese paquete. El enlace actual se respalda antes de cualquier cambio, y la primera copia de cada ranura se conserva siempre."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هر شکاف سیم را به باندل اپراتور دیگری که از پیش روی این آیفون هست پیوند می‌دهد تا سیستم کلیدهای 5G مستقل و VoNR خود آن باندل را نشان دهد. پیوند کنونی پیش از هر تغییری پشتیبان‌گیری می‌شود و نخستین پشتیبان هر شکاف برای همیشه نگه داشته می‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各 SIM スロットを、この iPhone に既にある別のキャリアバンドルに付け替えることで、そのバンドル自体の 5G 独立と VoNR のスイッチをシステムに表示させます。変更前に現在のバインドをバックアップし、各スロットの最初のバックアップは永久に保持されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "각 SIM 슬롯을 이 iPhone에 이미 있는 다른 통신사 번들로 다시 바인딩해, 시스템이 그 번들 자체의 독립형 5G 및 VoNR 스위치를 표시하게 합니다. 변경 전에 현재 바인딩을 백업하며, 각 슬롯의 첫 백업은 영구 보관됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Привязывает каждый слот SIM к другому пакету оператора, уже имеющемуся на этом iPhone, чтобы система показывала собственные переключатели автономного 5G и VoNR этого пакета. Текущая привязка копируется перед любым изменением, а первая копия каждого слота хранится постоянно."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liên kết lại mỗi khe SIM sang một gói nhà mạng khác đã có sẵn trên iPhone này, để hệ thống hiển thị công tắc 5G độc lập và VoNR của chính gói đó. Liên kết hiện tại được sao lưu trước mọi thay đổi, và bản sao lưu đầu tiên của mỗi khe được giữ vĩnh viễn."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把每個卡槽換綁到這部 iPhone 已有的另一個營運商包，系統便會顯示該包自帶的獨立 5G 與 VoNR 開關。任何更改前先備份目前綁定，每個卡槽的第一份備份永久保留。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把每個卡槽換綁到這台 iPhone 已有的另一個電信業者包，系統便會顯示該包自帶的獨立 5G 與 VoNR 開關。任何變更前先備份目前綁定，每個卡槽的第一份備份永久保留。"
+          }
+        }
+      }
+    },
     "Received": {
       "localizations": {
         "en": {
@@ -109565,6 +113085,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "建議依據本裝置自身的讀取資料於裝置上產生，不會向任何地方傳送資料。"
+          }
+        }
+      }
+    },
+    "Recommended setup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recommended setup"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "推荐方案"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configuración recomendada"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تنظیم پیشنهادی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "おすすめ設定"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "추천 설정"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Рекомендованная настройка"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thiết lập được đề xuất"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "推薦方案"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "推薦方案"
           }
         }
       }
@@ -115905,6 +119489,70 @@
         }
       }
     },
+    "Restore both slots to default": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore both slots to default"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "双卡恢复默认"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar ambas ranuras a los valores predeterminados"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازیابی هر دو شکاف به پیش‌فرض"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "両スロットをデフォルトに戻す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "두 슬롯 모두 기본값으로 복원"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановить оба слота по умолчанию"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khôi phục cả hai khe về mặc định"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雙卡恢復預設"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雙卡回復預設"
+          }
+        }
+      }
+    },
     "Restore complete.": {
       "localizations": {
         "en": {
@@ -115965,6 +119613,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "復原完成。"
+          }
+        }
+      }
+    },
+    "Restore default": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore default"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复默认"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar valores predeterminados"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازیابی پیش‌فرض"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デフォルトに戻す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기본값 복원"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановить по умолчанию"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khôi phục mặc định"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復預設"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回復預設"
+          }
+        }
+      }
+    },
+    "Restore everything": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore everything"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部恢复"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar todo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازیابی همه‌چیز"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべて復元"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모두 복원"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановить всё"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khôi phục tất cả"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部還原"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部還原"
           }
         }
       }
@@ -117181,6 +120957,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "恢復原生分辨率？"
+          }
+        }
+      }
+    },
+    "Restore the original binding?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore the original binding?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复原始绑定？"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Restaurar el enlace original?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیوند اصلی بازیابی شود؟"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "元のバインドに戻しますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "원래 바인딩으로 복원할까요?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановить исходную привязку?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khôi phục liên kết gốc?"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還原原始綁定？"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還原原始綁定？"
           }
         }
       }
@@ -121143,6 +124983,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "沙盒權杖"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沙盒權杖"
+          }
+        }
+      }
+    },
+    "Sandbox token": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sandbox token"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沙盒令牌"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token de sandbox"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "توکن سندباکس"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サンドボックストークン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "샌드박스 토큰"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Токен песочницы"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token sandbox"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沙盒令牌"
           }
         },
         "zh-Hant-TW": {
@@ -128641,6 +132545,70 @@
         }
       }
     },
+    "Single-SIM mode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Single-SIM mode"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单卡模式"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo de una sola SIM"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حالت تک‌سیم"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シングル SIM モード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "단일 SIM 모드"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Режим одной SIM"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chế độ một SIM"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "單卡模式"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "單卡模式"
+          }
+        }
+      }
+    },
     "Siri AI Mode": {
       "localizations": {
         "en": {
@@ -129725,6 +133693,198 @@
           "stringUnit": {
             "state": "translated",
             "value": "插槽"
+          }
+        }
+      }
+    },
+    "Slot 1": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slot 1"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卡槽 1"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ranura 1"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شکاف ۱"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スロット 1"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "슬롯 1"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Слот 1"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khe 1"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卡槽 1"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卡槽 1"
+          }
+        }
+      }
+    },
+    "Slot 2": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slot 2"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卡槽 2"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ranura 2"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شکاف ۲"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スロット 2"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "슬롯 2"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Слот 2"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khe 2"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卡槽 2"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卡槽 2"
+          }
+        }
+      }
+    },
+    "Slot plan:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slot plan:"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卡槽方案："
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan de ranura:"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برنامه شکاف:"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スロット計画："
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "슬롯 계획:"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "План слота:"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kế hoạch khe:"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卡槽方案："
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卡槽方案："
           }
         }
       }
@@ -132285,6 +136445,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在暫存所選檔案…"
+          }
+        }
+      }
+    },
+    "Standalone 5G": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standalone 5G"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "独立 5G"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5G independiente"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5G مستقل"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スタンドアロン 5G"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "독립형 5G"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Автономный 5G"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5G độc lập"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "獨立 5G"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "獨立 5G"
+          }
+        }
+      }
+    },
+    "Standalone 5G: with the CMHK, CTM or NonPublicNetwork profile bound, the system's own Standalone 5G switch appears under Settings → Cellular → Voice & Data after a restart, because those profiles carry it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standalone 5G: with the CMHK, CTM or NonPublicNetwork profile bound, the system's own Standalone 5G switch appears under Settings → Cellular → Voice & Data after a restart, because those profiles carry it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "独立 5G：绑定 CMHK、CTM 或 NonPublicNetwork 配置后，重启后在「设置 → 蜂窝网络 → 语音与数据」会出现系统自带的「独立 5G」开关，因为这些包本身带有它。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5G independiente: con el perfil de CMHK, CTM o NonPublicNetwork enlazado, el interruptor de 5G independiente propio del sistema aparece en Ajustes → Datos móviles → Voz y datos tras reiniciar, porque esos perfiles lo incluyen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5G مستقل: با پیوند پروفایل CMHK، CTM یا NonPublicNetwork، کلید 5G مستقل خود سیستم پس از راه‌اندازی مجدد در «تنظیمات ← تلفن همراه ← صدا و داده» ظاهر می‌شود، چون این پروفایل‌ها آن را دارند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5G 独立：CMHK、CTM、または NonPublicNetwork のプロファイルをバインドすると、再起動後に「設定 → モバイル通信 → 音声通話とデータ」にシステム自体の「5G 独立」スイッチが表示されます。これらのプロファイルがそれを持っているためです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "독립형 5G: CMHK, CTM 또는 NonPublicNetwork 프로필을 바인딩하면 재시동 후 설정 → 셀룰러 → 음성 및 데이터에 시스템 자체의 독립형 5G 스위치가 나타납니다. 해당 프로필에 포함되어 있기 때문입니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Автономный 5G: при привязке профиля CMHK, CTM или NonPublicNetwork собственный переключатель «Автономный 5G» системы появится в «Настройки → Сотовая связь → Голос и данные» после перезагрузки, потому что эти профили его содержат."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5G độc lập: khi liên kết hồ sơ CMHK, CTM hoặc NonPublicNetwork, công tắc 5G độc lập của chính hệ thống sẽ xuất hiện trong Cài đặt → Di động → Thoại & dữ liệu sau khi khởi động lại, vì các hồ sơ đó có sẵn nó."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "獨立 5G：綁定 CMHK、CTM 或 NonPublicNetwork 設定後，重新啟動後在「設定 → 流動網絡 → 語音與數據」會出現系統自帶的「獨立 5G」開關，因為這些包本身帶有它。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "獨立 5G：綁定 CMHK、CTM 或 NonPublicNetwork 設定後，重新啟動後在「設定 → 行動服務 → 語音與數據」會出現系統自帶的「獨立 5G」開關，因為這些包本身帶有它。"
           }
         }
       }
@@ -137473,6 +141761,70 @@
         }
       }
     },
+    "Target carrier bundle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target carrier bundle"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标运营商包"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paquete de operador de destino"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "باندل اپراتور هدف"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ターゲットキャリアバンドル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대상 통신사 번들"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Целевой пакет оператора"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gói nhà mạng đích"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標營運商包"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標電信業者包"
+          }
+        }
+      }
+    },
     "Target does not exist.": {
       "localizations": {
         "en": {
@@ -142593,6 +146945,70 @@
         }
       }
     },
+    "The bound bundle no longer exists on this device. Restore the original binding below before relying on this slot.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bound bundle no longer exists on this device. Restore the original binding below before relying on this slot."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前绑定的包已不在这台设备上。依赖此卡槽前，先在下方恢复原始绑定。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El paquete enlazado ya no existe en este dispositivo. Restaura el enlace original abajo antes de confiar en esta ranura."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "باندل پیوندشده دیگر روی این دستگاه وجود ندارد. پیش از اتکا به این شکاف، پیوند اصلی را در پایین بازیابی کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バインド先のバンドルはこのデバイスに存在しません。このスロットを使う前に、下で元のバインドに戻してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "바인딩된 번들이 이 기기에 더 이상 없습니다. 이 슬롯을 사용하기 전에 아래에서 원래 바인딩으로 복원하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Привязанный пакет больше не существует на этом устройстве. Восстановите исходную привязку ниже, прежде чем пользоваться этим слотом."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gói đã liên kết không còn tồn tại trên thiết bị này. Hãy khôi phục liên kết gốc ở bên dưới trước khi dùng khe này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前綁定的包已不在這部裝置上。依賴此卡槽前，先在下方還原原始綁定。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前綁定的包已不在這台裝置上。依賴此卡槽前，先在下方還原原始綁定。"
+          }
+        }
+      }
+    },
     "The cache integrity checks did not all pass.": {
       "localizations": {
         "en": {
@@ -143997,6 +148413,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "裁切結果會填滿螢幕而不拉伸，原圖會保留。"
+          }
+        }
+      }
+    },
+    "The current binding is backed up first, and the change only takes effect after a restart.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The current binding is backed up first, and the change only takes effect after a restart."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前绑定会先备份，改动在重启后才生效。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El enlace actual se respalda primero, y el cambio solo surte efecto tras reiniciar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیوند کنونی ابتدا پشتیبان‌گیری می‌شود و تغییر تنها پس از راه‌اندازی مجدد اعمال می‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在のバインドは先にバックアップされ、変更は再起動後に有効になります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재 바인딩이 먼저 백업되며, 변경 사항은 재시동 후에 적용됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текущая привязка сначала копируется в резерв, а изменение вступит в силу только после перезагрузки."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liên kết hiện tại được sao lưu trước, và thay đổi chỉ có hiệu lực sau khi khởi động lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前綁定會先備份，更改在重新啟動後才生效。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前綁定會先備份，變更在重新啟動後才生效。"
+          }
+        }
+      }
+    },
+    "The current carrier bindings could not be read. Check the access channel, then reopen this page.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The current carrier bindings could not be read. Check the access channel, then reopen this page."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取当前运营商绑定。检查访问通道后重新打开本页。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron leer los enlaces de operador actuales. Comprueba el canal de acceso y vuelve a abrir esta página."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیوندهای کنونی اپراتور خوانده نشدند. کانال دسترسی را بررسی کنید و این صفحه را دوباره باز کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在のキャリアバインドを読み込めませんでした。アクセス経路を確認して、このページを開き直してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재 통신사 바인딩을 읽을 수 없습니다. 접근 채널을 확인한 뒤 이 페이지를 다시 여세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось прочитать текущие привязки оператора. Проверьте канал доступа и откройте эту страницу снова."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không đọc được các liên kết nhà mạng hiện tại. Hãy kiểm tra kênh truy cập rồi mở lại trang này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取目前營運商綁定。檢查存取通道後重新開啟本頁。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取目前電信業者綁定。檢查存取通道後重新開啟本頁。"
           }
         }
       }
@@ -145469,6 +150013,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "在此系統版本上無法開啟診斷報告容器。"
+          }
+        }
+      }
+    },
+    "The directory becomes read-only. You can unlock it here at any time; switching and restoring need it unlocked first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The directory becomes read-only. You can unlock it here at any time; switching and restoring need it unlocked first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目录将变只读。你随时可在此解锁；切换与恢复需先解锁。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El directorio pasará a ser de solo lectura. Puedes desbloquearlo aquí en cualquier momento; cambiar y restaurar requieren desbloquearlo primero."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پوشه فقط‌خواندنی می‌شود. هر زمان می‌توانید آن را اینجا باز کنید؛ تعویض و بازیابی نیازمند باز بودن آن هستند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディレクトリは読み取り専用になります。ここでいつでも解除できます。切り替えと復元には先に解除が必要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "디렉터리가 읽기 전용이 됩니다. 여기서 언제든 잠금을 해제할 수 있으며, 전환과 복원에는 먼저 해제가 필요합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каталог станет доступен только для чтения. Разблокировать его можно здесь в любой момент; для переключения и восстановления сначала нужна разблокировка."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thư mục sẽ trở thành chỉ đọc. Bạn có thể mở khóa tại đây bất cứ lúc nào; chuyển đổi và khôi phục cần mở khóa trước."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目錄將變唯讀。你隨時可在此解鎖；切換與還原需先解鎖。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目錄將變唯讀。你隨時可在此解鎖；切換與還原需先解鎖。"
+          }
+        }
+      }
+    },
+    "The directory becomes writable again, so bindings can be changed or restored.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The directory becomes writable again, so bindings can be changed or restored."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目录恢复可写，便可更改或恢复绑定。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El directorio vuelve a ser escribible, así que los enlaces pueden cambiarse o restaurarse."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پوشه دوباره نوشتنی می‌شود تا پیوندها قابل تغییر یا بازیابی باشند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディレクトリが再び書き込み可能になり、バインドの変更や復元ができます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "디렉터리가 다시 쓰기 가능해져 바인딩을 변경하거나 복원할 수 있습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каталог снова станет доступен для записи, чтобы привязки можно было менять или восстанавливать."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thư mục trở lại ghi được, để có thể thay đổi hoặc khôi phục liên kết."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目錄恢復可寫，便可更改或還原綁定。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目錄恢復可寫，便可更改或還原綁定。"
           }
         }
       }
@@ -148481,6 +153153,70 @@
         }
       }
     },
+    "The operation did not complete. See the log below for details.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The operation did not complete. See the log below for details."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作未完成。详情见下方日志。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La operación no se completó. Consulta el registro de abajo para más detalles."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عملیات کامل نشد. برای جزئیات، گزارش پایین را ببینید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作は完了しませんでした。詳細は下のログをご覧ください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "작업이 완료되지 않았습니다. 자세한 내용은 아래 로그를 확인하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Операция не завершилась. Подробности см. в журнале ниже."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thao tác chưa hoàn tất. Xem nhật ký bên dưới để biết chi tiết."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作未完成。詳情見下方記錄。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作未完成。詳情見下方記錄。"
+          }
+        }
+      }
+    },
     "The original backup is invalid or belongs to another file. It was kept unchanged.": {
       "localizations": {
         "en": {
@@ -149629,6 +154365,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "讀取失敗，請重新讀取裝置。"
+          }
+        }
+      }
+    },
+    "The recommendation is a starting point: every slot can also be set individually below.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The recommendation is a starting point: every slot can also be set individually below."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "推荐只是起点：下方也可逐卡单独设置。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La recomendación es un punto de partida: cada ranura también puede ajustarse individualmente abajo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیشنهاد تنها یک نقطه شروع است: هر شکاف را می‌توان در پایین به‌صورت جداگانه نیز تنظیم کرد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "おすすめは出発点にすぎません。各スロットは下で個別にも設定できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "추천은 출발점일 뿐입니다. 각 슬롯은 아래에서 개별적으로도 설정할 수 있습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Рекомендация — лишь отправная точка: каждый слот можно настроить отдельно ниже."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đề xuất chỉ là điểm bắt đầu: mỗi khe cũng có thể đặt riêng ở bên dưới."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "推薦只是起點：下方也可逐卡單獨設定。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "推薦只是起點：下方也可逐卡單獨設定。"
           }
         }
       }
@@ -151361,6 +156161,70 @@
         }
       }
     },
+    "The stock China Mobile profile. The standalone 5G and VoNR switches stay hidden, exactly as shipped.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The stock China Mobile profile. The standalone 5G and VoNR switches stay hidden, exactly as shipped."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出厂的中国移动配置。独立 5G 与 VoNR 开关保持隐藏，与出厂一致。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El perfil de fábrica de China Mobile. Los interruptores de 5G independiente y VoNR permanecen ocultos, tal como viene de fábrica."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پروفایل کارخانه‌ای China Mobile. کلیدهای 5G مستقل و VoNR پنهان می‌مانند، دقیقاً مانند حالت کارخانه."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出荷時の中国移動プロファイル。5G 独立と VoNR のスイッチは出荷時どおり非表示のままです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "출고 시 차이나모바일 프로필. 독립형 5G 및 VoNR 스위치는 출고 상태 그대로 숨겨진 채로 유지됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заводской профиль China Mobile. Переключатели автономного 5G и VoNR остаются скрытыми, как при поставке."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hồ sơ China Mobile gốc. Công tắc 5G độc lập và VoNR vẫn bị ẩn, đúng như khi xuất xưởng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出廠的中國移動設定。獨立 5G 與 VoNR 開關保持隱藏，與出廠一致。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出廠的中國移動設定。獨立 5G 與 VoNR 開關保持隱藏，與出廠一致。"
+          }
+        }
+      }
+    },
     "The stored artwork value is malformed, so it cannot be restored.": {
       "localizations": {
         "en": {
@@ -152125,6 +156989,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "系統設定檔案不是有效的字典，已停止操作。"
+          }
+        }
+      }
+    },
+    "The target carrier bundle cannot be confirmed to exist from this access route, so nothing was written. You can allow unverified targets under Advanced, at your own risk.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The target carrier bundle cannot be confirmed to exist from this access route, so nothing was written. You can allow unverified targets under Advanced, at your own risk."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前访问通道无法确认目标运营商包存在，因此没有写入任何内容。你可在「高级」里允许未验证目标，风险自担。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede confirmar que el paquete de operador de destino exista desde esta ruta de acceso, así que no se escribió nada. Puedes permitir destinos no verificados en Avanzado, bajo tu propio riesgo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "از این مسیر دسترسی نمی‌توان وجود باندل اپراتور هدف را تأیید کرد، بنابراین چیزی نوشته نشد. می‌توانید در «پیشرفته» هدف‌های تأییدنشده را با مسئولیت خودتان مجاز کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアクセス経路からはターゲットのキャリアバンドルの存在を確認できないため、何も書き込まれませんでした。「詳細設定」で未確認ターゲットを許可できますが、自己責任となります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 접근 경로에서는 대상 통신사 번들의 존재를 확인할 수 없어 아무것도 쓰지 않았습니다. 고급에서 확인되지 않은 대상을 허용할 수 있으나 위험은 본인이 부담합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "С этого маршрута доступа нельзя подтвердить существование целевого пакета оператора, поэтому ничего не было записано. Неподтверждённые цели можно разрешить в разделе «Дополнительно» на свой риск."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể xác nhận gói nhà mạng đích tồn tại từ tuyến truy cập này, nên không có gì được ghi. Bạn có thể cho phép đích chưa xác minh trong Nâng cao, với rủi ro tự chịu."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前存取通道無法確認目標營運商包存在，因此沒有寫入任何內容。你可在「進階」裡允許未驗證目標，風險自擔。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前存取通道無法確認目標電信業者包存在，因此沒有寫入任何內容。你可在「進階」裡允許未驗證目標，風險自擔。"
           }
         }
       }
@@ -163009,6 +167937,262 @@
         }
       }
     },
+    "Unlock": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解锁"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desbloquear"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "باز کردن"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック解除"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠금 해제"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разблокировать"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở khóa"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解鎖"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解鎖"
+          }
+        }
+      }
+    },
+    "Unlock BundleLinks": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock BundleLinks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解锁 BundleLinks"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desbloquear BundleLinks"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "باز کردن BundleLinks"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks のロックを解除"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks 잠금 해제"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разблокировать BundleLinks"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở khóa BundleLinks"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解鎖 BundleLinks"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解鎖 BundleLinks"
+          }
+        }
+      }
+    },
+    "Unlock BundleLinks?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock BundleLinks?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解锁 BundleLinks？"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Desbloquear BundleLinks?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks باز شود؟"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks のロックを解除しますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BundleLinks 잠금을 해제할까요?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разблокировать BundleLinks?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở khóa BundleLinks?"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解鎖 BundleLinks？"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解鎖 BundleLinks？"
+          }
+        }
+      }
+    },
+    "Unlocked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlocked"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未锁定"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desbloqueado"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "باز"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック解除済み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠금 해제됨"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разблокировано"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã mở khóa"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未鎖定"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未鎖定"
+          }
+        }
+      }
+    },
     "Unplugged": {
       "localizations": {
         "en": {
@@ -166145,6 +171329,70 @@
         }
       }
     },
+    "VoNR voice calls: the same profiles carry the VoNR switch, so calls can stay on 5G instead of dropping to 4G.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VoNR voice calls: the same profiles carry the VoNR switch, so calls can stay on 5G instead of dropping to 4G."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VoNR 通话：同样的配置带有 VoNR 开关，通话可保持在 5G，不必回落到 4G。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llamadas VoNR: los mismos perfiles incluyen el interruptor VoNR, así que las llamadas pueden quedarse en 5G en lugar de bajar a 4G."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تماس صوتی VoNR: همان پروفایل‌ها کلید VoNR را دارند، پس تماس‌ها می‌توانند روی 5G بمانند و به 4G برنگردند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VoNR 音声通話：同じプロファイルに VoNR スイッチが含まれているため、通話は 4G に落ちず 5G のままにできます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VoNR 음성 통화: 같은 프로필에 VoNR 스위치가 포함되어 있어 통화가 4G로 떨어지지 않고 5G로 유지될 수 있습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Голос VoNR: те же профили содержат переключатель VoNR, поэтому звонки могут оставаться в 5G, а не падать в 4G."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuộc gọi thoại VoNR: các hồ sơ đó có công tắc VoNR, nên cuộc gọi có thể ở lại 5G thay vì rớt xuống 4G."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VoNR 通話：同樣的設定帶有 VoNR 開關，通話可保持在 5G，不必回落到 4G。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VoNR 通話：同樣的設定帶有 VoNR 開關，通話可保持在 5G，不必回落到 4G。"
+          }
+        }
+      }
+    },
     "Voice Memo Export": {
       "localizations": {
         "en": {
@@ -167933,6 +173181,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "報告涵蓋範圍"
+          }
+        }
+      }
+    },
+    "What changes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What changes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会改动什么"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué cambia"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "چه چیزی تغییر می‌کند"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "何が変わるか"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "무엇이 바뀌나요"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что меняется"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Điều gì thay đổi"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "會改動甚麼"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "會改動什麼"
           }
         }
       }
@@ -170621,6 +175933,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "不存在"
+          }
+        }
+      }
+    },
+    "already on a profile with the standalone switches; keeping it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "already on a profile with the standalone switches; keeping it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在带独立开关的配置上，保持不变。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ya está en un perfil con los interruptores independientes; se mantiene."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "از پیش روی پروفایلی با کلیدهای مستقل است؛ همان می‌ماند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すでに独立スイッチのあるプロファイルです。そのままにします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이미 독립 스위치가 있는 프로필입니다. 그대로 유지합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "уже на профиле с автономными переключателями; оставляем как есть."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "đã ở hồ sơ có công tắc độc lập; giữ nguyên."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在帶獨立開關的設定上，保持不變。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在帶獨立開關的設定上，保持不變。"
           }
         }
       }
@@ -185981,6 +191357,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "未能確認預期值，仍保留還原記錄。"
+          }
+        }
+      }
+    },
+    "the original binding saved before the first switch is put back, and the change only takes effect after a restart.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the original binding saved before the first switch is put back, and the change only takes effect after a restart."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将放回第一次切换前保存的原始绑定，改动在重启后才生效。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "se restaura el enlace original guardado antes del primer cambio, y el cambio solo surte efecto tras reiniciar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیوند اصلی ذخیره‌شده پیش از نخستین تعویض برگردانده می‌شود و تغییر تنها پس از راه‌اندازی مجدد اعمال می‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "初回切り替え前に保存した元のバインドに戻します。変更は再起動後に有効になります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "첫 전환 전에 저장된 원래 바인딩으로 되돌리며, 변경 사항은 재시동 후에 적용됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "будет возвращена исходная привязка, сохранённая перед первым переключением, а изменение вступит в силу только после перезагрузки."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "liên kết gốc đã lưu trước lần chuyển đầu tiên sẽ được đưa lại, và thay đổi chỉ có hiệu lực sau khi khởi động lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將放回第一次切換前保存的原始綁定，更改在重新啟動後才生效。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將放回第一次切換前保存的原始綁定，變更在重新啟動後才生效。"
           }
         }
       }

@@ -217,6 +217,21 @@ implementation over its existing container lease, with a tiered
 safety policy (safe / cautious / never-touch) and read-back
 verification that upstream does not have.
 
+6c. CarrierSwitch (design reference, GPL-3.0)
+Author: campsv — https://github.com/campsv/CarrierSwitch
+License: GNU GPL v3; full text: LICENSE (standard GPL v3 text).
+Design reference for the Standalone 5G tool: per-slot carrier
+bundle symlink rebinding (Carrier1Bundle.bundle /
+Carrier2Bundle.bundle under Library/Carrier Bundles/
+BundleLinks), the target candidate order (numeric and named
+bundle layouts), identity-checked backup, rename and read-back
+with rollback, and the reversible directory-lock probe
+(GestaltX/Facet/Carrier5G/). No CarrierSwitch code is copied;
+the engine is LilaShift's own implementation over its existing
+Facet access layer, with a stronger backup policy (the first
+backup of each slot is kept permanently as the restore-default
+original and is never pruned or overwritten).
+
 7. Gester (design reference, MIT)
 Author: sasobhabha; copyright (c) 2026 KAMUI contributors
 Source: https://github.com/sasobhabha/Gester
@@ -280,6 +295,10 @@ projects below has been ported.
   (GestaltX/GXLaunchServicesDatabase.m); independently implemented,
   no code copied. License: GNU GPL v3; full text: GestaltX-GPL-3.0.txt.
   Not shipped in the IPA.
+- campsv/CarrierSwitch (GPL-3.0): https://github.com/campsv/CarrierSwitch
+  Per-slot carrier-bundle symlink rebinding researched
+  (GestaltX/Facet/Carrier5G/); independently implemented,
+  no code copied. License: GNU GPL v3; full text: GestaltX-GPL-3.0.txt.
 
 
 MGKeys license (source: PoomSmart/MGKeys, revision db9cf77fa9d5330070b3dcb73fc1fd6a271fc421):

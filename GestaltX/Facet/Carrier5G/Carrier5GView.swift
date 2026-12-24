@@ -1,0 +1,698 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//
+//  Carrier5GView.swift
+//  "Standalone 5G" tool page: per-slot carrier bundle
+//  rebinding with permanent original backups, verified
+//  write-back, optional BundleLinks locking and one-tap
+//  restore. Hosted by FacetToolHost, so the hotd0g
+//  availability gate and the blobswap token import come from
+//  the Facet module unchanged.
+//
+//  Honest scope, mirrored in the copy below: rebinding only
+//  makes the system render the TARGET bundle's own
+//  configuration. The standalone 5G and VoNR switches appear
+//  because the CMHK / CTM / NonPublicNetwork bundles carry
+//  them; nothing inside any bundle is edited, and this tool
+//  does not change roaming or dialing-prefix behaviour.
+//
+
+import SwiftUI
+
+@MainActor
+final class Carrier5GModel: ObservableObject {
+    @Published private(set) var status: Carrier5GStatus?
+    @Published private(set) var busy = false
+    @Published var alertMessage: String?
+    @Published private(set) var logLines: [String] = []
+    @Published var selectedTarget: [CarrierSlot: CarrierTargetID] = [.slot1: .cmhk, .slot2: .cmhk]
+    @Published var lockAfterSwitch = false
+    @Published var allowUnverifiedTarget = false
+    @Published var qpeSingleSIM = false {
+        didSet { UserDefaults.standard.set(qpeSingleSIM, forKey: Self.qpeKey) }
+    }
+
+    private static let qpeKey = "Carrier5G.qpeSingleSIM.v1"
+
+    init() {
+        qpeSingleSIM = UserDefaults.standard.bool(forKey: Self.qpeKey)
+    }
+
+    var isLoaded: Bool { status != nil }
+
+    func slotStatus(_ slot: CarrierSlot) -> CarrierSlotStatus? {
+        status?.status(for: slot)
+    }
+
+    /// Slots the one-tap recommendation applies to (QPE+eSIM
+    /// single-SIM mode scopes it to slot 1 only).
+    var recommendationSlots: [CarrierSlot] {
+        qpeSingleSIM ? [.slot1] : CarrierSlot.allCases
+    }
+
+    func recommendation(for slot: CarrierSlot) -> CarrierTargetID? {
+        guard recommendationSlots.contains(slot),
+              let slotStatus = slotStatus(slot) else { return nil }
+        return Carrier5GStore.recommendedTarget(for: slotStatus)
+    }
+
+    var hasRecommendation: Bool {
+        CarrierSlot.allCases.contains { recommendation(for: $0) != nil }
+    }
+
+    func refresh() {
+        run { log in Carrier5GStore.loadStatus(log: log) } apply: { [weak self] loaded in
+            self?.status = loaded
+        }
+    }
+
+    func applyRecommended() {
+        let plan: [(CarrierSlot, CarrierTargetID)] = recommendationSlots.compactMap { slot in
+            recommendation(for: slot).map { (slot, $0) }
+        }
+        guard !plan.isEmpty else { return }
+        let lock = lockAfterSwitch
+        let unverified = allowUnverifiedTarget
+        run { log in
+            var results: [CarrierOperationResult] = []
+            for (slot, target) in plan {
+                results.append(Carrier5GStore.applyTarget(
+                    slot: slot, target: target, lockAfter: lock,
+                    allowUnverifiedTarget: unverified, log: log))
+            }
+            return (results, Carrier5GStore.loadStatus(log: log))
+        } apply: { [weak self] outcome in
+            self?.status = outcome.1
+            self?.report(outcome.0)
+        }
+    }
+
+    func apply(slot: CarrierSlot) {
+        guard let target = selectedTarget[slot] else { return }
+        let lock = lockAfterSwitch
+        let unverified = allowUnverifiedTarget
+        run { log in
+            let result = Carrier5GStore.applyTarget(
+                slot: slot, target: target, lockAfter: lock,
+                allowUnverifiedTarget: unverified, log: log)
+            return ([result], Carrier5GStore.loadStatus(log: log))
+        } apply: { [weak self] outcome in
+            self?.status = outcome.1
+            self?.report(outcome.0)
+        }
+    }
+
+    func restoreOriginal(slot: CarrierSlot) {
+        run { log in
+            let result = Carrier5GStore.restoreOriginal(slot: slot, log: log)
+            return ([result], Carrier5GStore.loadStatus(log: log))
+        } apply: { [weak self] outcome in
+            self?.status = outcome.1
+            self?.report(outcome.0)
+        }
+    }
+
+    func restoreBackup(slot: CarrierSlot, name: String) {
+        run { log in
+            let result = Carrier5GStore.restoreBackup(slot: slot, name: name, log: log)
+            return ([result], Carrier5GStore.loadStatus(log: log))
+        } apply: { [weak self] outcome in
+            self?.status = outcome.1
+            self?.report(outcome.0)
+        }
+    }
+
+    func restoreAllDefaults() {
+        run { log in
+            let results = Carrier5GStore.restoreAllDefaults(log: log)
+            return (results, Carrier5GStore.loadStatus(log: log))
+        } apply: { [weak self] outcome in
+            self?.status = outcome.1
+            self?.report(outcome.0)
+        }
+    }
+
+    func setLocked(_ locked: Bool) {
+        run { log in
+            let result = Carrier5GStore.setLocked(locked, log: log)
+            return ([result], Carrier5GStore.loadStatus(log: log))
+        } apply: { [weak self] outcome in
+            self?.status = outcome.1
+            self?.report(outcome.0)
+        }
+    }
+
+    func deleteBackup(slot: CarrierSlot, name: String) {
+        run { log in
+            let result = Carrier5GStore.deleteBackup(slot: slot, name: name, log: log)
+            return ([result], Carrier5GStore.loadStatus(log: log))
+        } apply: { [weak self] outcome in
+            self?.status = outcome.1
+            self?.report(outcome.0)
+        }
+    }
+
+    private func report(_ results: [CarrierOperationResult]) {
+        for result in results {
+            logLines.append((result.ok ? "✓ " : "✗ ") + result.message)
+            logLines.append(contentsOf: result.warnings)
+        }
+        if let first = results.first(where: { !$0.ok }) {
+            alertMessage = first.userMessage
+                ?? L("The operation did not complete. See the log below for details.")
+        } else if !results.isEmpty {
+            alertMessage = L("Done. Restart the iPhone for the change to take effect, then check Settings → Cellular → Voice & Data.")
+        }
+    }
+
+    private func run<T>(_ work: @escaping (@escaping (String) -> Void) -> T,
+                        apply: @escaping (T) -> Void) {
+        guard !busy else { return }
+        busy = true
+        let collector = LineCollector(tag: "carrier5g")
+        Task {
+            let value = await Task.detached(priority: .userInitiated) {
+                work { collector.add($0) }
+            }.value
+            logLines.append(contentsOf: collector.snapshot)
+            busy = false
+            apply(value)
+        }
+    }
+}
+
+struct Carrier5GView: View {
+    @StateObject private var model = Carrier5GModel()
+    @State private var pending: PendingAction?
+
+    private enum PendingAction: Identifiable {
+        case apply(CarrierSlot)
+        case applyRecommended
+        case restoreOriginal(CarrierSlot)
+        case restoreAll
+        case setLocked(Bool)
+
+        var id: String {
+            switch self {
+            case .apply(let slot): return "apply-\(slot.rawValue)"
+            case .applyRecommended: return "apply-recommended"
+            case .restoreOriginal(let slot): return "restore-\(slot.rawValue)"
+            case .restoreAll: return "restore-all"
+            case .setLocked(let locked): return "lock-\(locked)"
+            }
+        }
+    }
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: LilaSpacing.large) {
+                header
+                if model.isLoaded {
+                    statusSection
+                    recommendationSection
+                    ForEach(CarrierSlot.allCases, id: \.rawValue) { slot in
+                        slotSection(slot)
+                    }
+                    lockSection
+                    restoreAllSection
+                    qpeSection
+                    advancedSection
+                    effectsSection
+                    checklistSection
+                    logSection
+                } else if model.busy {
+                    ProgressView(L("Reading the current carrier bindings…"))
+                } else {
+                    Text(L("The current carrier bindings could not be read. Check the access channel, then reopen this page."))
+                        .font(.footnote)
+                        .foregroundStyle(LilaColors.muted)
+                }
+            }
+            .padding(LilaSpacing.large)
+            .lilaContentWidth()
+        }
+        .background(LilaAuroraBackground())
+        .navigationTitle(LilaCopy.localized("独立 5G", "Standalone 5G"))
+        .navigationBarTitleDisplayMode(.inline)
+        .task { if !model.isLoaded { model.refresh() } }
+        .alert(L("LilaShift"), isPresented: Binding(
+            get: { model.alertMessage != nil },
+            set: { if !$0 { model.alertMessage = nil } }
+        )) {
+            Button(L("OK")) { model.alertMessage = nil }
+        } message: {
+            Text(model.alertMessage ?? "")
+        }
+        .confirmationDialog(
+            confirmTitle,
+            isPresented: Binding(
+                get: { pending != nil },
+                set: { if !$0 { pending = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            if let pending {
+                Button(confirmButtonTitle, role: .destructive) {
+                    let action = pending
+                    self.pending = nil
+                    perform(action)
+                }
+                Button(L("Cancel"), role: .cancel) { self.pending = nil }
+            }
+        } message: {
+            Text(confirmMessage)
+        }
+    }
+
+    // MARK: Sections
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: LilaSpacing.small) {
+            Text(L("Rebinds each SIM slot to another carrier bundle already on this iPhone, so the system shows that bundle's own standalone 5G and VoNR switches. The current binding is backed up before anything changes, and the first backup of each slot is kept permanently."))
+                .font(.subheadline)
+                .foregroundStyle(LilaColors.muted)
+            Text(L("Changes take effect after a restart. Needs the token access channel; if this iOS version has patched it, this page explains why it is unavailable."))
+                .font(.footnote)
+                .foregroundStyle(LilaColors.muted)
+        }
+    }
+
+    private var statusSection: some View {
+        LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                sectionTitle(L("Current status"), symbol: "antenna.radiowaves.left.and.right")
+                if let status = model.status {
+                    labelledRow(L("Access channel"), status.accessChannel)
+                    labelledRow(L("BundleLinks directory"),
+                                String(format: "%04o", status.directoryMode)
+                                    + (status.directoryLocked ? " · " + L("Locked") : ""))
+                    labelledRow(L("Lock supported on this route"),
+                                status.lockProbePassed ? L("Yes") : L("No"))
+                    if let error = status.accessError, !error.isEmpty {
+                        Text(error)
+                            .font(.footnote)
+                            .foregroundStyle(LilaColors.error)
+                    }
+                }
+                ForEach(CarrierSlot.allCases, id: \.rawValue) { slot in
+                    Divider()
+                    slotStatusRows(slot)
+                }
+                Button(L("Re-read status")) { model.refresh() }
+                    .buttonStyle(.bordered)
+                    .disabled(model.busy)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func slotStatusRows(_ slot: CarrierSlot) -> some View {
+        if let slotStatus = model.slotStatus(slot) {
+            labelledRow(slotTitle(slot),
+                        localizedBundleName(CarrierBundleEngine.displayName(forTarget: slotStatus.linkTarget)))
+            if let code = CarrierBundleEngine.operatorCode(forTarget: slotStatus.linkTarget) {
+                labelledRow(L("Carrier code"), code)
+            }
+            if let target = slotStatus.linkTarget {
+                Text(target)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(LilaColors.muted)
+                    .textSelection(.enabled)
+            }
+            if !slotStatus.linkTargetExists, slotStatus.linkTarget != nil {
+                Text(L("The bound bundle no longer exists on this device. Restore the original binding below before relying on this slot."))
+                    .font(.footnote)
+                    .foregroundStyle(LilaColors.error)
+            }
+            if let error = slotStatus.accessError {
+                Text(error)
+                    .font(.footnote)
+                    .foregroundStyle(LilaColors.error)
+            }
+        }
+    }
+
+    private var recommendationSection: some View {
+        LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                sectionTitle(L("Recommended setup"), symbol: "wand.and.stars")
+                ForEach(model.recommendationSlots, id: \.rawValue) { slot in
+                    if let target = model.recommendation(for: slot) {
+                        Text(L("Slot plan:") + " " + slotTitle(slot) + " → "
+                            + localizedTargetName(target))
+                            .font(.subheadline)
+                            .foregroundStyle(LilaColors.ink)
+                    } else if let slotStatus = model.slotStatus(slot),
+                              Carrier5GStore.currentTargetID(for: slotStatus) != nil {
+                        Text(slotTitle(slot) + ": " + L("already on a profile with the standalone switches; keeping it."))
+                            .font(.subheadline)
+                            .foregroundStyle(LilaColors.muted)
+                    }
+                }
+                Button(L("Apply the recommended setup")) { pending = .applyRecommended }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(model.busy || !model.hasRecommendation)
+                Text(L("The recommendation is a starting point: every slot can also be set individually below."))
+                    .font(.footnote)
+                    .foregroundStyle(LilaColors.muted)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func slotSection(_ slot: CarrierSlot) -> some View {
+        LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                sectionTitle(slotTitle(slot), symbol: "simcard")
+                if let slotStatus = model.slotStatus(slot) {
+                    labelledRow(L("Currently bound"),
+                                localizedBundleName(CarrierBundleEngine.displayName(forTarget: slotStatus.linkTarget)))
+                }
+                Picker(L("Target carrier bundle"), selection: targetBinding(for: slot)) {
+                    ForEach(CarrierTargetID.allCases, id: \.self) { target in
+                        Text(localizedTargetName(target)).tag(target)
+                    }
+                }
+                .pickerStyle(.menu)
+                Text(targetNote(for: model.selectedTarget[slot] ?? .cmhk))
+                    .font(.footnote)
+                    .foregroundStyle(LilaColors.muted)
+                HStack(spacing: LilaSpacing.medium) {
+                    Button(L("Apply to this slot")) { pending = .apply(slot) }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(model.busy || (model.status?.directoryLocked ?? false))
+                    Button(L("Restore default")) { pending = .restoreOriginal(slot) }
+                        .buttonStyle(.bordered)
+                        .disabled(model.busy
+                            || model.slotStatus(slot)?.originalBackup == nil)
+                }
+                if model.status?.directoryLocked == true {
+                    Text(L("BundleLinks is locked. Unlock it below before changing a binding."))
+                        .font(.footnote)
+                        .foregroundStyle(LilaColors.muted)
+                }
+                backupsList(slot)
+            }
+        }
+        .accessibilityIdentifier("carrier5g.slot.\(slot.rawValue)")
+    }
+
+    @ViewBuilder
+    private func backupsList(_ slot: CarrierSlot) -> some View {
+        if let slotStatus = model.slotStatus(slot), !slotStatus.backups.isEmpty {
+            Divider()
+            Text(L("Backups"))
+                .font(.subheadline.bold())
+                .foregroundStyle(LilaColors.ink)
+            ForEach(slotStatus.backups, id: \.name) { backup in
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: LilaSpacing.small) {
+                        Text(localizedBundleName(CarrierBundleEngine.displayName(forTarget: backup.target)))
+                            .font(.subheadline)
+                            .foregroundStyle(LilaColors.ink)
+                        if backup.isOriginal {
+                            Text(L("Original · kept permanently"))
+                                .font(.caption.bold())
+                                .foregroundStyle(LilaColors.success)
+                        }
+                        Spacer()
+                        Button(L("Restore")) {
+                            model.restoreBackup(slot: slot, name: backup.name)
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .disabled(model.busy)
+                        if !backup.isOriginal {
+                            Button(L("Delete")) {
+                                model.deleteBackup(slot: slot, name: backup.name)
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                            .tint(LilaColors.error)
+                            .disabled(model.busy)
+                        }
+                    }
+                    Text(backup.savedAt, format: .dateTime)
+                        .font(.caption)
+                        .foregroundStyle(LilaColors.muted)
+                    Text(backup.target)
+                        .font(.caption2.monospaced())
+                        .foregroundStyle(LilaColors.muted)
+                }
+            }
+        }
+    }
+
+    private var lockSection: some View {
+        LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                sectionTitle(L("Lock BundleLinks"), symbol: "lock")
+                if let status = model.status {
+                    labelledRow(L("Directory state"),
+                                status.directoryLocked ? L("Locked (0555)") : L("Unlocked"))
+                    if status.directoryLocked {
+                        Button(L("Unlock BundleLinks")) { pending = .setLocked(false) }
+                            .buttonStyle(.bordered)
+                            .disabled(model.busy)
+                    } else if status.lockProbePassed {
+                        Button(L("Lock BundleLinks (0555)")) { pending = .setLocked(true) }
+                            .buttonStyle(.bordered)
+                            .disabled(model.busy)
+                    } else {
+                        Text(L("Locking is not offered on this access route: it cannot be verified that the directory could be unlocked again afterwards."))
+                            .font(.footnote)
+                            .foregroundStyle(LilaColors.muted)
+                    }
+                }
+                Text(L("Locking makes the directory read-only so the binding cannot be rewritten casually. It is optional and off by default; restore stays possible after unlocking."))
+                    .font(.footnote)
+                    .foregroundStyle(LilaColors.muted)
+            }
+        }
+    }
+
+    private var restoreAllSection: some View {
+        LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                sectionTitle(L("Restore everything"), symbol: "arrow.counterclockwise")
+                Text(L("Puts both slots back on their original bindings and restores the directory permission recorded before the first lock."))
+                    .font(.footnote)
+                    .foregroundStyle(LilaColors.muted)
+                Button(L("Restore both slots to default"), role: .destructive) {
+                    pending = .restoreAll
+                }
+                .buttonStyle(.bordered)
+                .disabled(model.busy)
+            }
+        }
+    }
+
+    private var qpeSection: some View {
+        LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                sectionTitle(L("Single-SIM mode"), symbol: "person.crop.square.filled.and.at.rectangle")
+                Toggle(L("QPE + eSIM single-SIM mode"), isOn: $model.qpeSingleSIM)
+                    .font(.subheadline)
+                Text(L("For devices using one physical QPE card with an eSIM setup: the one-tap recommendation then only plans slot 1 and leaves slot 2 untouched. Individual slot settings below are not affected."))
+                    .font(.footnote)
+                    .foregroundStyle(LilaColors.muted)
+            }
+        }
+    }
+
+    private var advancedSection: some View {
+        LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                sectionTitle(L("Advanced"), symbol: "slider.horizontal.3")
+                Toggle(L("Lock BundleLinks after switching"), isOn: $model.lockAfterSwitch)
+                    .font(.subheadline)
+                Toggle(L("Allow targets that cannot be verified"), isOn: $model.allowUnverifiedTarget)
+                    .font(.subheadline)
+                Text(L("On some access routes the system bundle folder cannot be read, so a target's existence cannot be confirmed before writing. Off by default: unverified targets are refused. Turning this on writes the binding on trust and relies on the read-back check and the backup."))
+                    .font(.footnote)
+                    .foregroundStyle(LilaColors.muted)
+            }
+        }
+    }
+
+    private var effectsSection: some View {
+        LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                sectionTitle(L("What changes"), symbol: "info.circle")
+                Text(L("Standalone 5G: with the CMHK, CTM or NonPublicNetwork profile bound, the system's own Standalone 5G switch appears under Settings → Cellular → Voice & Data after a restart, because those profiles carry it."))
+                    .font(.footnote)
+                    .foregroundStyle(LilaColors.muted)
+                Text(L("VoNR voice calls: the same profiles carry the VoNR switch, so calls can stay on 5G instead of dropping to 4G."))
+                    .font(.footnote)
+                    .foregroundStyle(LilaColors.muted)
+                Text(L("Only the binding changes. Nothing inside any carrier bundle is edited, and this tool does not change roaming or dialing-prefix behaviour."))
+                    .font(.footnote)
+                    .foregroundStyle(LilaColors.muted)
+                Text(L("An iOS update can rebuild these bindings and quietly undo the change; the status above always shows the binding actually in place."))
+                    .font(.footnote)
+                    .foregroundStyle(LilaColors.muted)
+            }
+        }
+    }
+
+    private var checklistSection: some View {
+        LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                sectionTitle(L("After restarting"), symbol: "checklist")
+                Text(L("1. Open Settings → Cellular and pick the SIM you changed."))
+                    .font(.footnote).foregroundStyle(LilaColors.muted)
+                Text(L("2. Under Voice & Data, check that the Standalone 5G switch is now shown, and turn it on."))
+                    .font(.footnote).foregroundStyle(LilaColors.muted)
+                Text(L("3. Make a call and confirm it stays on 5G if you enabled VoNR."))
+                    .font(.footnote).foregroundStyle(LilaColors.muted)
+                Text(L("4. If a slot has no service, come back here and use Restore default for that slot, then restart again."))
+                    .font(.footnote).foregroundStyle(LilaColors.muted)
+            }
+        }
+    }
+
+    private var logSection: some View {
+        LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                HStack {
+                    sectionTitle(L("Log"), symbol: "text.alignleft")
+                    Spacer()
+                    if model.busy { ProgressView() }
+                }
+                if model.logLines.isEmpty {
+                    Text(L("Operations and warnings are recorded here."))
+                        .font(.caption)
+                        .foregroundStyle(LilaColors.muted)
+                } else {
+                    Text(model.logLines.joined(separator: "\n"))
+                        .font(.caption.monospaced())
+                        .foregroundStyle(LilaColors.muted)
+                        .textSelection(.enabled)
+                }
+            }
+        }
+    }
+
+    // MARK: Helpers
+
+    private func sectionTitle(_ title: String, symbol: String) -> some View {
+        HStack(spacing: LilaSpacing.small) {
+            Image(systemName: symbol)
+                .foregroundStyle(LilaColors.brand)
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(LilaColors.ink)
+        }
+    }
+
+    private func labelledRow(_ label: String, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(label)
+                .font(.subheadline)
+                .foregroundStyle(LilaColors.muted)
+            Spacer()
+            Text(value)
+                .font(.subheadline)
+                .foregroundStyle(LilaColors.ink)
+                .multilineTextAlignment(.trailing)
+        }
+    }
+
+    private func slotTitle(_ slot: CarrierSlot) -> String {
+        switch slot {
+        case .slot1: return L("Slot 1")
+        case .slot2: return L("Slot 2")
+        }
+    }
+
+    private func targetBinding(for slot: CarrierSlot) -> Binding<CarrierTargetID> {
+        Binding(
+            get: { model.selectedTarget[slot] ?? .cmhk },
+            set: { model.selectedTarget[slot] = $0 })
+    }
+
+    private func localizedTargetName(_ target: CarrierTargetID) -> String {
+        switch target {
+        case .cmcc: return L("China Mobile (CMCC)")
+        case .cmhk: return L("CMHK")
+        case .ctm: return L("CTM")
+        case .nonPublic: return L("NonPublicNetwork")
+        }
+    }
+
+    private func localizedBundleName(_ raw: String) -> String {
+        switch raw {
+        case "China Mobile (CMCC)": return L("China Mobile (CMCC)")
+        case "China Unicom": return L("China Unicom")
+        case "China Telecom": return L("China Telecom")
+        case "China Broadnet": return L("China Broadnet")
+        case "CMHK": return L("CMHK")
+        case "CTM": return L("CTM")
+        case "NonPublicNetwork": return L("NonPublicNetwork")
+        case "Unknown": return L("Unknown")
+        default: return raw
+        }
+    }
+
+    private func targetNote(for target: CarrierTargetID) -> String {
+        switch target {
+        case .cmcc:
+            return L("The stock China Mobile profile. The standalone 5G and VoNR switches stay hidden, exactly as shipped.")
+        case .cmhk:
+            return L("China Mobile Hong Kong profile. Its own configuration includes the standalone 5G and VoNR switches, which appear after a restart.")
+        case .ctm:
+            return L("CTM Macau profile. Its own configuration includes the standalone 5G and VoNR switches, which appear after a restart.")
+        case .nonPublic:
+            return L("Generic non-public-network profile. Its own configuration includes the standalone 5G and VoNR switches, which appear after a restart. Community experience often prefers it on Qualcomm-baseband models.")
+        }
+    }
+
+    // MARK: Confirmation
+
+    private var confirmTitle: String {
+        switch pending {
+        case .apply, .applyRecommended: return L("Change the carrier binding?")
+        case .restoreOriginal, .restoreAll: return L("Restore the original binding?")
+        case .setLocked(let locked): return locked ? L("Lock BundleLinks?") : L("Unlock BundleLinks?")
+        case nil: return ""
+        }
+    }
+
+    private var confirmButtonTitle: String {
+        switch pending {
+        case .apply, .applyRecommended: return L("Change binding")
+        case .restoreOriginal, .restoreAll: return L("Restore")
+        case .setLocked(let locked): return locked ? L("Lock") : L("Unlock")
+        case nil: return ""
+        }
+    }
+
+    private var confirmMessage: String {
+        switch pending {
+        case .apply(let slot):
+            return L("Slot plan:") + " " + slotTitle(slot) + " → "
+                + localizedTargetName(model.selectedTarget[slot] ?? .cmhk)
+                + ". " + L("The current binding is backed up first, and the change only takes effect after a restart.")
+        case .applyRecommended:
+            return L("Each planned slot is backed up first, and the changes only take effect after a restart.")
+        case .restoreOriginal(let slot):
+            return slotTitle(slot) + ": " + L("the original binding saved before the first switch is put back, and the change only takes effect after a restart.")
+        case .restoreAll:
+            return L("Both slots go back to their original bindings and the directory permission is restored. The changes only take effect after a restart.")
+        case .setLocked(let locked):
+            return locked
+                ? L("The directory becomes read-only. You can unlock it here at any time; switching and restoring need it unlocked first.")
+                : L("The directory becomes writable again, so bindings can be changed or restored.")
+        case nil: return ""
+        }
+    }
+
+    private func perform(_ action: PendingAction) {
+        switch action {
+        case .apply(let slot): model.apply(slot: slot)
+        case .applyRecommended: model.applyRecommended()
+        case .restoreOriginal(let slot): model.restoreOriginal(slot: slot)
+        case .restoreAll: model.restoreAllDefaults()
+        case .setLocked(let locked): model.setLocked(locked)
+        }
+    }
+}

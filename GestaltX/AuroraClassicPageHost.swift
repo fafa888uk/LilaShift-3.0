@@ -192,6 +192,7 @@ struct AuroraFeatureRouteView: View {
         case .funHomeLayout: FacetToolHost(title: L("Home Screen Layout Backup")) { FunHomeLayoutView() }
         case .funFontInstaller: FunFontInstallerView()
         case .duoAdaptation: FacetToolHost(title: L("Duo Full-Screen Adaptation")) { DuoAdaptationView() }
+        case .carrier5G: FacetToolHost(title: LilaCopy.localized("独立 5G", "Standalone 5G")) { Carrier5GView() }
         case .globalRefresh: GlobalRefreshView()
         case .systemTweaks: SystemTweaksView()
         case .signingHealth: SigningHealthView()
