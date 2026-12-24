@@ -31,7 +31,7 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
     var orderedIDs: [String] {
         switch self {
         case .system:
-            return ["dash.aiOnly", "dash.esimRegion", "page.esimWizard", "dash.unlock",
+            return ["dash.aiOnly", "dash.esimRegion", "page.esimWizard", "page.carrier5G", "dash.unlock",
                     "page.systemAdjust", "page.globalRefresh", "page.customResolution", "page.duoAdaptation",
                     "dash.siriAIMode", "page.lilaIntelligence", "dash.presets",
                     "page.systemTweaks", "page.funSpringBoard", "page.facetRespring",

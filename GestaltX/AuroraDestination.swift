@@ -76,6 +76,8 @@ enum AuroraOfficialPage: String, Equatable {
     case funFontInstaller
     // Duo full-screen adaptation (hotd0g): per-app SDK tag.
     case duoAdaptation
+    // Standalone 5G (hotd0g): per-slot carrier bundle rebinding.
+    case carrier5G
     case globalRefresh
     case systemTweaks
     case signingHealth
