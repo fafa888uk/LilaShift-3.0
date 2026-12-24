@@ -53,6 +53,20 @@ DOMAIN-SUFFIX, recaptcha.net, PROXY
 DOMAIN-SUFFIX, hcaptcha.com, PROXY
 DOMAIN-SUFFIX, arkoselabs.com, PROXY
 DOMAIN-SUFFIX, funcaptcha.com, PROXY
+DOMAIN-SUFFIX, guzzoni.apple.com, DIRECT
+DOMAIN-SUFFIX, siri.apple.com, DIRECT
+DOMAIN, dejavu.apple.com, DIRECT
+DOMAIN, sequoia.apple.com, DIRECT
+DOMAIN-SUFFIX, smoot.apple.com, DIRECT
+DOMAIN, gspe1-ssl.ls.apple.com, PROXY
+DOMAIN-SUFFIX, issuer.apple.com, PROXY
+DOMAIN-SUFFIX, ropes.apple.com, PROXY
+DOMAIN, mask-api.icloud.com, PROXY
+DOMAIN, mask.icloud.com, PROXY
+DOMAIN, mask-h2.icloud.com, PROXY
+DOMAIN-SUFFIX, app.apple.com, PROXY
+DOMAIN-SUFFIX, apple-relay.apple.com, PROXY
+DOMAIN-SUFFIX, apple-relay.akamaized.net, PROXY
 DOMAIN, apple-relay.cloudflare.com, PROXY
 DOMAIN, apple-relay.fastly-edge.com, PROXY
 DOMAIN, cp4.cloudflare.com, PROXY
@@ -1666,5 +1680,5 @@ FINAL, PROXY
 """
 
     /// Number of bundled rules, FINAL included.
-    public static let ruleCount = 1651
+    public static let ruleCount = 1665
 }

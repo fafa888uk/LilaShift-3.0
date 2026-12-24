@@ -9,10 +9,14 @@
 
 ## 条数核对
 
-- [Rule] 段候选规则：1666 条
-- 成功转换并内置：1651 条（含末尾 FINAL）
+- [Rule] 段候选规则：1680 条
+- 成功转换并内置：1665 条（含末尾 FINAL）
 - 跳过：15 条（全部为 IP-ASN，逐条列于下）
 - `no-resolve` 标记：51 处（sing-box 的 ip_cidr 匹配不解析域名，该标记无对应语义，转换时丢弃，行为等价）
+
+## 2026-12-24 补充：Siri / Apple 智能共存规则（+14 条）
+
+源文件 [General] 段的 `skip-proxy` / `always-real-ip` 对 guzzoni 的保护不进包（见上），在 Shadowrocket 里由通用设置兜底；紫序自带隧道没有对应兜底，guzzoni.apple.com 此前落到 `DOMAIN-SUFFIX, apple.com, PROXY` 兜底被代理，国行 Siri 语音网关随之失败（客户真机实证：紫序 VPN 已连接、普通应用正常、Siri 报「发生了问题」）。已按 `ProxyRuleGenerator` 的共存规则集在源文件 04 段补齐规则形式等价物：Siri 网关组（guzzoni / siri.apple.com / dejavu / sequoia / smoot）DIRECT，专用云计算组（gspe1 / issuer / ropes / mask*.icloud / app.apple.com / apple-relay.apple.com / apple-relay.akamaized.net）PROXY，全部排在 apple.com / icloud.com 兜底之前。
 - 策略映射：0 条（具名策略组映射为 PROXY 的条数；本文件策略均为 DIRECT/PROXY/REJECT 直通时为 0）
 
 ## 跳过明细（IP-ASN）

@@ -101,10 +101,10 @@ class NodeRuleCompatTests(unittest.TestCase):
         defaults = read("NetworkHubCore/Sources/NetworkHubCore/HubDefaultRules.swift")
         self.assertIn("GEOIP, cn, DIRECT", defaults)
         self.assertTrue(defaults.rstrip().endswith("}"))
-        self.assertIn("ruleCount = 1651", defaults)
+        self.assertIn("ruleCount = 1665", defaults)
         rules_text = defaults.split('"""', 2)[1]
         lines = [line for line in rules_text.splitlines() if line.strip()]
-        self.assertEqual(len(lines), 1651)
+        self.assertEqual(len(lines), 1665)
         self.assertEqual(lines[-1], "FINAL, PROXY")
         self.assertNotIn("IP-ASN", rules_text)
         feed = read("NetworkHubCore/Sources/NetworkHubCore/HubBundledCNFeed.swift")
@@ -117,9 +117,42 @@ class NodeRuleCompatTests(unittest.TestCase):
 
     def test_conversion_report_is_filed(self):
         report = read("docs/default-rules-v4-conversion.md")
-        self.assertIn("1666", report)
-        self.assertIn("1651", report)
+        self.assertIn("1680", report)
+        self.assertIn("1665", report)
         self.assertIn("IP-ASN", report)
+
+    def test_siri_coexistence_rules_precede_apple_catchalls(self):
+        # The China Siri voice gateway must go DIRECT with a real IP
+        # and the PCC relay set PROXY, all BEFORE the apple.com /
+        # icloud.com suffix catch-alls — otherwise the gateway is
+        # proxied and Siri fails on device while every other app
+        # works (customer report 2026-12-24). In the source config
+        # this protection lived in [General] skip-proxy /
+        # always-real-ip, which the conversion does not bundle, so
+        # the rule-form equivalents must be present here.
+        defaults = read("NetworkHubCore/Sources/NetworkHubCore/HubDefaultRules.swift")
+        rules_text = defaults.split('"""', 2)[1]
+        for line in [
+            "DOMAIN-SUFFIX, guzzoni.apple.com, DIRECT",
+            "DOMAIN-SUFFIX, siri.apple.com, DIRECT",
+            "DOMAIN, dejavu.apple.com, DIRECT",
+            "DOMAIN, sequoia.apple.com, DIRECT",
+            "DOMAIN-SUFFIX, smoot.apple.com, DIRECT",
+            "DOMAIN, gspe1-ssl.ls.apple.com, PROXY",
+            "DOMAIN-SUFFIX, issuer.apple.com, PROXY",
+            "DOMAIN-SUFFIX, ropes.apple.com, PROXY",
+            "DOMAIN, mask-api.icloud.com, PROXY",
+            "DOMAIN, mask.icloud.com, PROXY",
+            "DOMAIN, mask-h2.icloud.com, PROXY",
+            "DOMAIN-SUFFIX, app.apple.com, PROXY",
+            "DOMAIN-SUFFIX, apple-relay.apple.com, PROXY",
+            "DOMAIN-SUFFIX, apple-relay.akamaized.net, PROXY",
+        ]:
+            self.assertIn(line, rules_text)
+        gateway = rules_text.index("DOMAIN-SUFFIX, guzzoni.apple.com, DIRECT")
+        catchall = rules_text.index("DOMAIN-SUFFIX, apple.com, PROXY")
+        self.assertLess(gateway, catchall,
+                        "guzzoni must be pinned DIRECT before the apple.com catch-all")
 
     def test_singbox_json_logical_lines_reach_the_pipeline(self):
         # Codemagic build #29 (first real XCTest run) failed

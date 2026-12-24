@@ -33,8 +33,8 @@ SOURCE = Path.home() / "workspace/your_files/Shadowrocket-自用分流规则-v4.
 CN4 = Path("/tmp/chnroutes.txt")
 CN6 = Path("/tmp/cn6_raw.txt")
 
-EXPECTED_CANDIDATES = 1666
-EXPECTED_IMPORTED = 1651
+EXPECTED_CANDIDATES = 1680
+EXPECTED_IMPORTED = 1665
 EXPECTED_SKIPPED_ASN = 15
 
 SECRET_PATTERNS = [
