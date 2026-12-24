@@ -1,33 +1,33 @@
 {
   "schemaVersion": 2,
   "version": "6.0.0",
-  "buildNumber": 60000011,
+  "buildNumber": 60000014,
   "channel": "stable",
-  "releaseDate": "2026-12-24T08:39:24Z",
+  "releaseDate": "2026-12-24T19:40:17Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "signature": "s8L2zYVgWaJofCM0fMurggr0F0zQAKAgeLuq28mtcxQ/0Q1/JSW0AeADT18Kbv2fx0NBy1u104p9MMrnUTeRCg==",
+  "signature": "AcryoIUR1ivRwWWxYS746mKLcWT31clzWnd4H3PokjoxJ4C8bVTNB76qX1HtmxpLP4nodz+dUSY8VqkiACtbAA==",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
-      "6.0.0 正式版（Build 60000011）",
-      "修复美化目录误报「系统封堵」：此前目录页用一个没有任何功能实际会走的路径做探针，它在 iOS 27.3.1 上失败，就把微信液态玻璃、液态玻璃定制、Duo 全屏、状态栏、自定义图标、应用角标、桌面预设、在线图标主题一并标成已封堵——实际上点进去能正常修改。本版改为各功能按自己的通道分别实测：玻璃与 Facet 类走授权实测、容器类走容器实测，测到可用就放行",
-      "修复应用声音库入口被假门禁用：入口原先只看系统构建号就置灰并显示封堵指引，但声音库实际走核心通道分发、与构建号无关，且页面自身会逐个应用测可用性；假门已拆除",
-      "修复系统设置页（锁屏文字）永远不可用：该页的访问层原先没有接通真实通道，任何系统上都读不到、写不了；本版接回核心通道的真实获取路径，与声音库同一套分发",
-      "修复 VPN 约 20 分钟自动断开：隧道核心是 Go 运行时，内存上限贴得太近扩展的系统上限，活跃使用一段时间后进程被系统杀掉、VPN 开关随之关闭且不自恢复；本版把堆上限由 42MB 收紧到 32MB、回收更积极，给运行时与缓冲留足余量",
-      "全量自动化测试通过（单元 1884 项、界面 16 项，0 失败），本地守护套件全绿",
-      "如实说明：本版未经真机实测，美化各功能、VPN 长时连接与锁屏文字的实际表现待真机反馈确认；已知问题：钱包点卡闪退仍在定位，遇到的请把 .ips 崩溃日志发官方群",
-      "上一正式版 6.0.0（60000009）保留可回滚"
+      "6.0.0 正式版（Build 60000014）",
+      "修复系统设置里 VPN 开关打不开：此前存进系统的 VPN 档案只有服务地址、没有任何配置，系统设置里拨开关时隧道扩展取不到配置、连接建不起来；这类签名下共享容器又不可用，配置没有第二条路。本版在连接时把配置一并存进系统档案，扩展按启动参数、系统档案、共享容器的顺序取配置，断开后在系统设置里拨开关可用上次配置直接重连",
+      "修复 App 与系统显示状态不一致：换签安装会攒出同名的重复 VPN 档案，App 与系统设置各看一份；本版加载时清理闲置的重复档案，两边从此看同一份",
+      "连接时不再出现「配置未能写入共享容器」的误报：内联配置本来就能直接连接，该提示已移除",
+      "修复钱包点开卡片闪退：卡片详情页取不到数据模型导致点击必崩，已改为显式传参，用户已确认修好",
+      "补回 Siri 与 Apple Intelligence 共存规则：此前规则转换漏掉了 Siri 网关的直连保护，Siri 请求被兜底规则送进代理后失败；14 条共存规则已补进内置默认规则（共 1,665 条），连接紫序的 VPN 即可走这套规则，实际效果待更多机型反馈确认",
+      "全量自动化测试通过（单元 1900 项、界面 16 项，0 失败），本地守护套件全绿",
+      "本版系统 VPN 三项修复已经过用户设备确认；上一正式版 6.0.0（60000011）保留可回滚"
     ],
     "en": [
-      "6.0.0 stable (Build 60000011)",
-      "Fixed false 'system blocked' verdicts in the beautify catalog: the catalog probed a path no feature actually opens, and its failure on iOS 27.3.1 stamped WeChat liquid glass, glass customization, Duo full-screen, the status bar, custom icons, app badges, home-screen presets and online icon themes as blocked - while the features themselves worked when opened. Each channel is now measured on its own route: Facet features by a real grant probe, container features by the container route, and a measured pass releases the entry",
-      "Fixed the App Sound Library tile being disabled by a build-number-only gate: the store actually rides the core channel dispatch, unrelated to the build number, and the page measures availability per app itself; the gate is removed",
-      "Fixed the System Settings page (lock-screen footnote) being permanently unusable: its access layer was never wired to the real channel; it now acquires through the real core channel dispatch",
-      "Fixed the VPN dropping after about 20 minutes: the tunnel core's memory budget sat too close to the extension limit, so iOS killed the process under sustained use and the VPN switched off without recovering; the heap cap is tightened from 42 MB to 32 MB with more eager collection",
-      "Full automated test suite passes (1884 unit tests, 16 UI tests, 0 failures); the local guard suite is green",
-      "Disclosure: this build has not been verified on real devices yet; beautify features, long VPN sessions and the lock-screen footnote await device feedback. Known issue: the wallet-card crash is still being investigated, please send the .ips crash log to the official group",
-      "The previous stable 6.0.0 (60000009) remains available for rollback"
+      "6.0.0 stable (Build 60000014)",
+      "Fixed the VPN toggle in system Settings doing nothing: the saved VPN profile carried no configuration at all, so the tunnel extension had nothing to start with, and the shared container is unavailable under this signing. The configuration is now stored inside the system profile at connect time; the extension resolves it in the order launch options, system profile, shared container, and the Settings toggle can reconnect with the last configuration after a disconnect",
+      "Fixed the app and Settings showing different VPN states: re-signed installs left duplicate profiles behind and each side read a different one; idle duplicates are now removed on load",
+      "Removed the misleading shared-container warning on connect: inline configurations connect directly and never needed the container",
+      "Fixed the wallet card tap crash: the card detail page could not find its data model and crashed on every tap; it now receives the model explicitly (confirmed fixed on device)",
+      "Restored the Siri / Apple Intelligence coexistence rules: rule conversion had dropped the direct-route protection for the Siri gateway, so Siri requests fell through to the proxy catch-all and failed. The 14 rules are back in the built-in default rule set (1,665 rules total); their real-world effect is to be confirmed by feedback from more devices",
+      "Full automated test suite passed (1,900 unit tests, 16 UI tests, 0 failures); local guard suites green",
+      "The three system-VPN fixes in this build have been confirmed on the user's device. The previous stable 6.0.0 (60000011) remains available for rollback"
     ]
   },
   "rolloutPercentage": 100,
@@ -35,9 +35,9 @@
   "resourceManifestURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
   "bundleIdentifier": "com.fafa.lilashift.aurora",
   "status": "published",
-  "sequence": 23,
+  "sequence": 24,
   "variant": "full",
-  "fileSize": 34966280,
-  "sha256": "57de02d32d0748cc628b476b9270041cdddd301dea2da5bdc28620578b795c7b",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.0.0-60000011/LilaShift_Full_6.0.0_60000011_resign.ipa"
+  "fileSize": 34937763,
+  "sha256": "012c4e6f90fdd963e3a89826ce4bf47faef858b41edb6f2b9e7e4d448c23398f",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.0.0-60000014/LilaShift_Full_6.0.0_60000014_resign.ipa"
 }
