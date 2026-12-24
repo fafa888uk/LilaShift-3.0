@@ -1,35 +1,33 @@
 {
   "schemaVersion": 2,
   "version": "6.0.0",
-  "buildNumber": 60000009,
+  "buildNumber": 60000011,
   "channel": "stable",
-  "releaseDate": "2026-12-23T10:06:59Z",
+  "releaseDate": "2026-12-24T08:36:00Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "signature": "sIAJ1hPKhEqCtyXQZ/8MVjoBK9Usr9uYjH7UcCYDxYCkM94bWTXjVysUD6O0P3Mi70D7xh25/jvq7sKBLu6CBg==",
+  "signature": "2+yEo4QV87lsS8aRTi3ApEsQSyibFiFGLAQWW+1CBGhD2LEKX/pthwKORCOYz3TKouJXmc/qtn2at7X5QwbQDw==",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
-      "6.0.0 正式版（Build 60000009）",
-      "全源码严格审计一轮：逐模块与上游原版对照，共修复 60 多项差异，本地守护测试与全量检查已通过",
-      "应用容器管理改走正确路线：名单以系统应用清单为准，再用核心通道逐个容器授权访问并回读验证——此前根目录能列出条目、却进不去每个容器读元数据，名单最终只剩紫序自己；真清缓存与开屏广告名单同源受益",
-      "核心读写与上游对齐 8 项：获取路径恢复上游分发、沙盒令牌改走上游消费方式、写租约拆分并同租约提交、可写判定改文件级试开仲裁等",
-      "Facet 修复 22 项：删除两处假授权、钱包不再写坏文件、角标回读校验后才删快照、提示音回滚名单修正、符号链接只解除链接本体、逐工具独立探针等",
-      "网络修复 11 项：EMP 校验和与重放窗口、VMess 参数消费、Clash 转换补齐、Hysteria v1 具名提示、订阅校验修正、配额提醒计数持久化等",
-      "美化恢复：玻璃材质与透明度、背景三层恢复到此前实测通过版本的数值，并去掉逐卡合成开销；健康后台同步的假开关改为失败回滚，壁纸目录开关改为即时落盘；纯说明小字按口径清理",
-      "如实说明：本版未经真机实测，容器枚举、核心读写与 Facet 各工具的实际表现待真机反馈确认；已知问题：钱包点卡闪退仍在定位，遇到的请把 .ips 崩溃日志发官方群",
-      "上一正式版 6.0.0（60000008）保留可回滚"
+      "6.0.0 正式版（Build 60000011）",
+      "修复美化目录误报「系统封堵」：此前目录页用一个没有任何功能实际会走的路径做探针，它在 iOS 27.3.1 上失败，就把微信液态玻璃、液态玻璃定制、Duo 全屏、状态栏、自定义图标、应用角标、桌面预设、在线图标主题一并标成已封堵——实际上点进去能正常修改。本版改为各功能按自己的通道分别实测：玻璃与 Facet 类走授权实测、容器类走容器实测，测到可用就放行",
+      "修复应用声音库入口被假门禁用：入口原先只看系统构建号就置灰并显示封堵指引，但声音库实际走核心通道分发、与构建号无关，且页面自身会逐个应用测可用性；假门已拆除",
+      "修复系统设置页（锁屏文字）永远不可用：该页的访问层原先是一个永远报错的占位桩，任何系统上都读不到、写不了；本版接回核心通道的真实获取路径，与声音库同一套分发",
+      "修复 VPN 约 20 分钟自动断开：隧道核心是 Go 运行时，内存上限贴得太近扩展的系统上限，活跃使用一段时间后进程被系统杀掉、VPN 开关随之关闭且不自恢复；本版把堆上限由 42MB 收紧到 32MB、回收更积极，给运行时与缓冲留足余量",
+      "全量自动化测试通过（单元 1884 项、界面 16 项，0 失败），本地守护套件全绿",
+      "如实说明：本版未经真机实测，美化各功能、VPN 长时连接与锁屏文字的实际表现待真机反馈确认；已知问题：钱包点卡闪退仍在定位，遇到的请把 .ips 崩溃日志发官方群",
+      "上一正式版 6.0.0（60000009）保留可回滚"
     ],
     "en": [
-      "6.0.0 stable (Build 60000009)",
-      "A full-source strict audit: every module compared line by line against its upstream original, with 60+ discrepancies fixed; local guard tests and the full check suite pass",
-      "App container management now takes the correct route: the list comes from the system application inventory, then each container is accessed through the core channel with per-container grants and read-back verification - previously the root directory listed entries but no container's metadata could be read, so the list collapsed to LilaShift itself; cache cleaning and the splash-ad list benefit from the same fix",
-      "Core read/write aligned with upstream in 8 places: upstream acquire-path dispatch restored, sandbox tokens consumed the upstream way, write leases split with same-lease commit, writability decided by file-level trial open, and more",
-      "22 Facet fixes: two fake-grant paths removed, the wallet no longer writes corrupted files, badge snapshots are deleted only after read-back verification, sound rollback lists corrected, symlinks are only unlinked, per-tool probes, and more",
-      "11 network fixes: EMP checksum and replay window, VMess parameter handling, Clash conversion gaps, named notice for Hysteria v1, subscription validator fixes, quota-reminder counters persisted, and more",
-      "Appearance restored: glass material and opacity plus the three-layer background return to the values that passed device acceptance, and per-card compositing overhead is removed; the health background-sync fake toggle now rolls back on failure, the wallpaper source toggle persists immediately; pure-explanation small print removed per policy",
-      "Disclosure: this build has not been verified on real devices yet; container listing, core read/write and Facet tools await device feedback. Known issue: the wallet-card crash is still being investigated, please send the .ips crash log to the official group",
-      "The previous stable 6.0.0 (60000008) remains available for rollback"
+      "6.0.0 stable (Build 60000011)",
+      "Fixed false 'system blocked' verdicts in the beautify catalog: the catalog probed a path no feature actually opens, and its failure on iOS 27.3.1 stamped WeChat liquid glass, glass customization, Duo full-screen, the status bar, custom icons, app badges, home-screen presets and online icon themes as blocked - while the features themselves worked when opened. Each channel is now measured on its own route: Facet features by a real grant probe, container features by the container route, and a measured pass releases the entry",
+      "Fixed the App Sound Library tile being disabled by a build-number-only gate: the store actually rides the core channel dispatch, unrelated to the build number, and the page measures availability per app itself; the gate is removed",
+      "Fixed the System Settings page (lock-screen footnote) being permanently unusable: its access layer was a placeholder stub that always threw; it now acquires through the real core channel dispatch",
+      "Fixed the VPN dropping after about 20 minutes: the tunnel core's memory budget sat too close to the extension limit, so iOS killed the process under sustained use and the VPN switched off without recovering; the heap cap is tightened from 42 MB to 32 MB with more eager collection",
+      "Full automated test suite passes (1884 unit tests, 16 UI tests, 0 failures); the local guard suite is green",
+      "Disclosure: this build has not been verified on real devices yet; beautify features, long VPN sessions and the lock-screen footnote await device feedback. Known issue: the wallet-card crash is still being investigated, please send the .ips crash log to the official group",
+      "The previous stable 6.0.0 (60000009) remains available for rollback"
     ]
   },
   "rolloutPercentage": 100,
@@ -37,9 +35,9 @@
   "resourceManifestURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
   "bundleIdentifier": "com.fafa.lilashift.aurora",
   "status": "published",
-  "sequence": 22,
+  "sequence": 23,
   "variant": "full",
-  "fileSize": 34642343,
-  "sha256": "7fd40174e512e992cad19be93c25939407c88e83a0d30184dbde16762396a5fd",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.0.0-60000009/LilaShift_Full_6.0.0_60000009_resign.ipa"
+  "fileSize": 34966280,
+  "sha256": "57de02d32d0748cc628b476b9270041cdddd301dea2da5bdc28620578b795c7b",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.0.0-60000011/LilaShift_Full_6.0.0_60000011_resign.ipa"
 }
