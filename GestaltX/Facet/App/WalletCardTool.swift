@@ -27,7 +27,17 @@ struct WalletCardTool: View {
                 Section {
                     ForEach(model.cards) { card in
                         NavigationLink {
-                            CardDetailView(cardID: card.id)
+                            // The model is passed explicitly, NOT via
+                            // @EnvironmentObject: FacetToolHost injects the
+                            // environment objects into the tool page itself,
+                            // and a pushed navigation destination does not
+                            // inherit environment objects applied to a page
+                            // inside the stack — CardDetailView's lookup
+                            // trapped with EXC_BREAKPOINT
+                            // (EnvironmentObject.error(), GestaltX-2026-12-24
+                            // -194340.ips). The list page worked because it
+                            // IS the injected page; the detail page is not.
+                            CardDetailView(cardID: card.id, model: model)
                         } label: {
                             CardRowContent(card: card)
                         }
@@ -74,7 +84,11 @@ struct WalletCardTool: View {
 struct CardDetailView: View {
     let cardID: String
 
-    @EnvironmentObject private var model: FacetWalletModel
+    // Explicitly passed by the list page (see the NavigationLink
+    // above): an @EnvironmentObject lookup here trapped on device
+    // because pushed destinations do not inherit the tool page's
+    // injected environment objects.
+    @ObservedObject var model: FacetWalletModel
     @State private var pickerItem: PhotosPickerItem?
     @State private var showPicker = false
     @State private var pickedImage: IdentifiableImage?
