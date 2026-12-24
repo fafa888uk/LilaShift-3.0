@@ -14,10 +14,24 @@ final class DefaultRulesTests: XCTestCase {
     func testDefaultRulesParseCompletely() throws {
         let parsed = try HubTunnelCustomRule.parse(HubDefaultRules.rulesText)
         XCTAssertEqual(parsed.count, HubDefaultRules.ruleCount)
-        XCTAssertEqual(HubDefaultRules.ruleCount, 1_651)
+        XCTAssertEqual(HubDefaultRules.ruleCount, 1_665)
         XCTAssertTrue(HubDefaultRules.rulesText.hasSuffix("FINAL, PROXY"))
         XCTAssertTrue(HubDefaultRules.rulesText.contains("GEOIP, cn, DIRECT"))
         XCTAssertFalse(HubDefaultRules.rulesText.contains("IP-ASN"))
+    }
+
+    /// The Siri / Apple Intelligence coexistence set must survive
+    /// conversion: the China Siri gateway goes DIRECT ahead of the
+    /// apple.com catch-all (its protection lived in the source
+    /// config's [General] section, which is not bundled), or Siri
+    /// fails on device while every other app works.
+    func testSiriCoexistenceRulesPrecedeCatchAlls() throws {
+        let text = HubDefaultRules.rulesText
+        let gateway = try XCTUnwrap(text.range(of: "DOMAIN-SUFFIX, guzzoni.apple.com, DIRECT"))
+        let catchAll = try XCTUnwrap(text.range(of: "DOMAIN-SUFFIX, apple.com, PROXY"))
+        XCTAssertTrue(gateway.lowerBound < catchAll.lowerBound)
+        XCTAssertTrue(text.contains("DOMAIN-SUFFIX, issuer.apple.com, PROXY"))
+        XCTAssertTrue(text.contains("DOMAIN, mask-h2.icloud.com, PROXY"))
     }
 
     /// The China GEOIP snapshot ships in the bundle, resolves by the
