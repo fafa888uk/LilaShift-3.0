@@ -419,21 +419,23 @@ final class NetworkHubTunnelController {
         let published: SharedTunnelConfiguration.Publication?
         do {
             published = try SharedTunnelConfiguration.publish(configuration)
-        } catch {
+        } catch let publishError {
             if delivery == .sharedFile {
                 lastAttemptFailed = true
                 updateStatus()
                 self.error = hubText(
-                    "无法把 \(configuration.count) 字节的 VPN 配置写入共享容器，未连接，现有连接未改动。请检查 App Group 权限与可用空间后重试。",
-                    "The \(configuration.count)-byte VPN configuration could not be written to the shared container. Nothing was connected and any existing connection is untouched. Check the App Group entitlement and free space, then retry.")
+                    "无法把 \(configuration.count) 字节的 VPN 配置写入共享容器，未连接，现有连接未改动。请检查 App Group 权限与可用空间后重试。（系统原因：\(publishError.localizedDescription)）",
+                    "The \(configuration.count)-byte VPN configuration could not be written to the shared container. Nothing was connected and any existing connection is untouched. Check the App Group entitlement and free space, then retry. (System reason: \(publishError.localizedDescription))")
                 return
             }
             // Inline delivery still works; only on-demand revive is
-            // unavailable, and that is reported, not hidden.
+            // unavailable, and that is reported, not hidden. The
+            // system's own reason rides along so a screenshot of the
+            // warning names the failing step instead of a guess.
             published = nil
             saveWarning = hubText(
-                "配置未能写入共享容器：本次可连接，但系统杀掉扩展后无法自动恢复。自动重连将保持关闭。",
-                "The configuration could not be written to the shared container: this connection can start, but it cannot auto-recover if the system kills the extension. Auto-reconnect stays off.")
+                "配置未能写入共享容器：本次可连接，但系统杀掉扩展后无法自动恢复。自动重连将保持关闭。（系统原因：\(publishError.localizedDescription)）",
+                "The configuration could not be written to the shared container: this connection can start, but it cannot auto-recover if the system kills the extension. Auto-reconnect stays off. (System reason: \(publishError.localizedDescription))")
         }
         publication = published
         guard gate.isCurrent(token) else {
@@ -1522,58 +1524,95 @@ enum SharedTunnelConfiguration {
         let manifest: HubTunnelConfigurationManifest
         /// Pointer contents before this publication, for rollback.
         let previousPointer: Data?
+        /// The container this publication actually landed in.
+        let container: URL
     }
 
-    private static var containerURL: URL? {
+    /// Every candidate container, in resolution order. A group can
+    /// resolve (the system returns a URL) yet refuse writes — the
+    /// classic re-signed install, where the container belongs to a
+    /// different app identity — so resolution alone never proved
+    /// usability; publish tries each candidate until a full
+    /// write + verify succeeds, and the extension scans the same
+    /// list when reviving.
+    private static var candidateContainers: [URL] {
         let hostID = Bundle.main.bundleIdentifier ?? "com.fafa.lilashift.aurora"
+        var seen = Set<String>()
+        var containers: [URL] = []
         for group in ["group.com.fafa.lilashift.aurora", "group." + hostID] {
-            if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) {
-                return container
+            if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group),
+               seen.insert(container.path).inserted {
+                containers.append(container)
             }
         }
-        return nil
+        return containers
     }
 
-    static var isContainerAvailable: Bool { containerURL != nil }
+    static var isContainerAvailable: Bool { !candidateContainers.isEmpty }
+
+    /// Write with the strongest options first, then degrade: the
+    /// complete-file-protection option is refused by some group
+    /// containers on re-signed installs, and a plainer write that
+    /// lands beats a protected write that never happens (the file
+    /// holds routing configuration, not secrets).
+    private static func write(_ data: Data, to url: URL) throws {
+        do {
+            try data.write(to: url, options: [.atomic, .completeFileProtection])
+        } catch {
+            do {
+                try data.write(to: url, options: [.atomic])
+            } catch {
+                try data.write(to: url)
+            }
+        }
+    }
 
     /// Write `data` as a new generation and publish its manifest.
     /// Throws without touching the previous pointer when the
     /// container is unavailable or any write/verify step fails.
     static func publish(_ data: Data) throws -> Publication {
-        guard let containerURL else { throw HubError.storageFailure }
+        let candidates = candidateContainers
+        guard !candidates.isEmpty else { throw HubError.storageFailure }
         guard (1...HubTunnelTransport.generatedByteLimit).contains(data.count) else {
             throw HubError.tooLarge
         }
         let manifest = HubTunnelConfigurationManifest(
             generation: UUID().uuidString, byteCount: data.count)
         guard let manifestData = manifest.encoded() else { throw HubError.storageFailure }
-        let fileURL = containerURL.appendingPathComponent(manifest.fileName)
-        let pointerURL = containerURL.appendingPathComponent(
-            HubTunnelConfigurationManifest.pointerFileName)
-        let previousPointer = try? Data(contentsOf: pointerURL)
-        do {
-            try data.write(to: fileURL, options: [.atomic, .completeFileProtection])
-            // Read back and verify size before publishing the pointer:
-            // the extension will reject a mismatch, so fail here
-            // while the previous configuration is still intact.
-            let written = try Data(contentsOf: fileURL)
-            guard manifest.accepts(written) else { throw HubError.storageFailure }
-            try manifestData.write(to: pointerURL, options: [.atomic, .completeFileProtection])
-        } catch {
-            try? FileManager.default.removeItem(at: fileURL)
-            throw error
+        var lastError: Error = HubError.storageFailure
+        for containerURL in candidates {
+            let fileURL = containerURL.appendingPathComponent(manifest.fileName)
+            let pointerURL = containerURL.appendingPathComponent(
+                HubTunnelConfigurationManifest.pointerFileName)
+            let previousPointer = try? Data(contentsOf: pointerURL)
+            do {
+                try write(data, to: fileURL)
+                // Read back and verify size before publishing the pointer:
+                // the extension will reject a mismatch, so fail here
+                // while the previous configuration is still intact.
+                let written = try Data(contentsOf: fileURL)
+                guard manifest.accepts(written) else { throw HubError.storageFailure }
+                try write(manifestData, to: pointerURL)
+                return Publication(manifest: manifest, previousPointer: previousPointer,
+                                   container: containerURL)
+            } catch {
+                lastError = error
+                try? FileManager.default.removeItem(at: fileURL)
+                continue
+            }
         }
-        return Publication(manifest: manifest, previousPointer: previousPointer)
+        throw lastError
     }
 
     /// Restore the pointer that preceded a failed start and remove
     /// the failed generation file.
     static func rollback(_ publication: Publication?) {
-        guard let publication, let containerURL else { return }
+        guard let publication else { return }
+        let containerURL = publication.container
         let pointerURL = containerURL.appendingPathComponent(
             HubTunnelConfigurationManifest.pointerFileName)
         if let previous = publication.previousPointer {
-            try? previous.write(to: pointerURL, options: [.atomic, .completeFileProtection])
+            try? write(previous, to: pointerURL)
         } else {
             try? FileManager.default.removeItem(at: pointerURL)
         }
@@ -1584,18 +1623,23 @@ enum SharedTunnelConfiguration {
     /// After a successful start, remove generation files the current
     /// pointer does not name (including the legacy single file).
     static func commit(_ publication: Publication?) {
-        guard let containerURL else { return }
         let keep = publication?.manifest.fileName
-        guard let entries = try? FileManager.default.contentsOfDirectory(
-            at: containerURL, includingPropertiesForKeys: nil) else { return }
-        for entry in entries {
-            let name = entry.lastPathComponent
-            let isGeneration = name.hasPrefix("lilashift-tunnel-configuration-")
-                && name.hasSuffix(".json")
-                && name != HubTunnelConfigurationManifest.pointerFileName
-            if (isGeneration && name != keep)
-                || name == HubTunnelConfigurationManifest.legacyFileName {
-                try? FileManager.default.removeItem(at: entry)
+        for containerURL in candidateContainers {
+            guard let entries = try? FileManager.default.contentsOfDirectory(
+                at: containerURL, includingPropertiesForKeys: nil) else { continue }
+            for entry in entries {
+                let name = entry.lastPathComponent
+                let isGeneration = name.hasPrefix("lilashift-tunnel-configuration-")
+                    && name.hasSuffix(".json")
+                    && name != HubTunnelConfigurationManifest.pointerFileName
+                // Only the container the publication landed in keeps
+                // its current generation; generations anywhere else
+                // are stale by definition.
+                let isKept = publication != nil && containerURL == publication!.container && name == keep
+                if (isGeneration && !isKept)
+                    || name == HubTunnelConfigurationManifest.legacyFileName {
+                    try? FileManager.default.removeItem(at: entry)
+                }
             }
         }
     }
@@ -1605,13 +1649,14 @@ enum SharedTunnelConfiguration {
     /// system revive might still find a configuration.
     @discardableResult
     static func clear() -> Bool {
-        guard let containerURL else { return true }
-        guard let entries = try? FileManager.default.contentsOfDirectory(
-            at: containerURL, includingPropertiesForKeys: nil) else { return false }
         var cleared = true
-        for entry in entries where entry.lastPathComponent.hasPrefix("lilashift-tunnel-configuration") {
-            do { try FileManager.default.removeItem(at: entry) }
-            catch { cleared = false }
+        for containerURL in candidateContainers {
+            guard let entries = try? FileManager.default.contentsOfDirectory(
+                at: containerURL, includingPropertiesForKeys: nil) else { cleared = false; continue }
+            for entry in entries where entry.lastPathComponent.hasPrefix("lilashift-tunnel-configuration") {
+                do { try FileManager.default.removeItem(at: entry) }
+                catch { cleared = false }
+            }
         }
         return cleared
     }

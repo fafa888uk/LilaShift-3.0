@@ -380,15 +380,22 @@ enum SharedTunnelConfiguration {
         var fileName: String { "lilashift-tunnel-configuration-\(generation).json" }
     }
 
-    private static var containerURL: URL? {
+    /// Every candidate container, in the app's publish order. The
+    /// app publishes into the first container that accepts a full
+    /// write + verify, which is not necessarily the first one that
+    /// resolves, so revival scans them all.
+    private static var candidateContainers: [URL] {
         let host = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
         let hostID = Bundle(url: host)?.bundleIdentifier ?? "com.fafa.lilashift.aurora"
+        var seen = Set<String>()
+        var containers: [URL] = []
         for group in ["group.com.fafa.lilashift.aurora", "group." + hostID] {
-            if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) {
-                return container
+            if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group),
+               seen.insert(container.path).inserted {
+                containers.append(container)
             }
         }
-        return nil
+        return containers
     }
 
     /// Resolve the configuration for this start, or nil when no
@@ -405,22 +412,29 @@ enum SharedTunnelConfiguration {
         }
         // On-demand restart: the published manifest, then the
         // pre-manifest single file for upgrades.
-        guard let containerURL else { return nil }
-        if let pointer = try? Data(contentsOf: containerURL.appendingPathComponent(pointerFileName)),
-           let data = load(manifestData: pointer) {
-            return data
+        for containerURL in candidateContainers {
+            if let pointer = try? Data(contentsOf: containerURL.appendingPathComponent(pointerFileName)),
+               let data = load(manifestData: pointer) {
+                return data
+            }
+            if let legacy = try? Data(contentsOf: containerURL.appendingPathComponent(legacyFileName)),
+               (1...generatedByteLimit).contains(legacy.count) {
+                return legacy
+            }
         }
-        guard let legacy = try? Data(contentsOf: containerURL.appendingPathComponent(legacyFileName)),
-              (1...generatedByteLimit).contains(legacy.count) else { return nil }
-        return legacy
+        return nil
     }
 
     private static func load(manifestData: Data) -> Data? {
         guard manifestData.count <= 4_096,
               let manifest = try? JSONDecoder().decode(Manifest.self, from: manifestData),
-              manifest.isValid, let containerURL,
-              let data = try? Data(contentsOf: containerURL.appendingPathComponent(manifest.fileName)),
-              data.count == manifest.byteCount else { return nil }
-        return data
+              manifest.isValid else { return nil }
+        for containerURL in candidateContainers {
+            if let data = try? Data(contentsOf: containerURL.appendingPathComponent(manifest.fileName)),
+               data.count == manifest.byteCount {
+                return data
+            }
+        }
+        return nil
     }
 }
