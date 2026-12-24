@@ -54,9 +54,9 @@ enum AppGlassCatalog {
 
     static let douyin = AppGlassTarget(
         id: "douyin", name: "Douyin", bundleID: "com.ss.iphone.ugc.Aweme",
-        symbol: "music.note", support: .catalogOnly,
-        keySummary: "liquid_glass (unverified for Douyin; TikTok keys do not apply)",
-        pathSummary: "Library/AWEStorage/UnifyStorage.sqlite (probe only)")
+        symbol: "music.note", support: .writable,
+        keySummary: "ttk_tabbar_liquid_glass_enabled (+29 Aweme glass keys)",
+        pathSummary: "Library/AWEStorage/UnifyStorage.sqlite · UNIFYTABLE (com.aweme.AWEStorage.foundation)")
 
     static let taobao = AppGlassTarget(
         id: "taobao", name: "Taobao", bundleID: "com.taobao.taobao4iphone",
@@ -94,8 +94,7 @@ enum AppGlassCatalog {
         keySummary: "WWKLegacyUIKitAppearanceForceEnabled",
         pathSummary: "Documents/MMappedKV/mmkv.default")
 
-    /// Writable apps first (WeChat is the headline entry);
-    /// Douyin stays last as read-only probe only.
+    /// Writable apps first (WeChat is the headline entry).
     static let all: [AppGlassTarget] = [
         wechat, qq, taobao, xhs, bilibili, weibo, x, wecom, douyin,
     ]

@@ -274,4 +274,43 @@ final class AppGlassTests: XCTestCase {
         XCTAssertTrue(summary.contains("liquid_glass=bool:true"), summary)
         XCTAssertTrue(summary.contains("capsule_count=number:3"), summary)
     }
+
+    // MARK: - Douyin writer (AWEStorage experiment blocks)
+
+    private func douyinArchivedBlock(_ dict: [String: Any]) throws -> Data {
+        try NSKeyedArchiver.archivedData(
+            withRootObject: dict as NSDictionary, requiringSecureCoding: false)
+    }
+
+    func testDouyinGlassKeyCatalogue() {
+        XCTAssertEqual(AppGlassStore.douyinGlassKeys.count, 30)
+        XCTAssertEqual(Set(AppGlassStore.douyinGlassKeys).count, 30)
+        XCTAssertTrue(AppGlassStore.douyinGlassKeys.contains(AppGlassStore.douyinMasterKey))
+        XCTAssertEqual(AppGlassStore.douyinStorageRows.count, 4)
+        XCTAssertEqual(AppGlassCatalog.douyin.support, .writable)
+    }
+
+    func testDouyinPatchBlockEnablesAndRemovesKeys() throws {
+        let original = try douyinArchivedBlock(["existing_key": NSNumber(value: 7)])
+        let enabled = try XCTUnwrap(AppGlassStore.douyinPatchBlock(original, enabled: true))
+        let enabledDict = try XCTUnwrap(
+            (try? NSKeyedUnarchiver.unarchiveTopLevelObjectWithData(enabled)) as? NSDictionary)
+        for key in AppGlassStore.douyinGlassKeys {
+            XCTAssertEqual((enabledDict[key] as? NSNumber)?.boolValue, true, key)
+        }
+        XCTAssertEqual((enabledDict["existing_key"] as? NSNumber)?.intValue, 7)
+
+        let disabled = try XCTUnwrap(AppGlassStore.douyinPatchBlock(enabled, enabled: false))
+        let disabledDict = try XCTUnwrap(
+            (try? NSKeyedUnarchiver.unarchiveTopLevelObjectWithData(disabled)) as? NSDictionary)
+        for key in AppGlassStore.douyinGlassKeys {
+            XCTAssertNil(disabledDict[key], key)
+        }
+        XCTAssertEqual((disabledDict["existing_key"] as? NSNumber)?.intValue, 7)
+    }
+
+    func testDouyinPatchBlockRejectsForeignData() {
+        XCTAssertNil(AppGlassStore.douyinPatchBlock(Data("not a block".utf8), enabled: true))
+        XCTAssertNil(AppGlassStore.douyinPatchBlock(Data(), enabled: true))
+    }
 }

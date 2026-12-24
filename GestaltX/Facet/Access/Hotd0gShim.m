@@ -901,7 +901,25 @@ static NSDictionary *hd_fid_grant(NSString *path) {
         return @{ @"ok": @NO, @"stage": @"inode",
                   @"detail": @"could not resolve the directory inode" };
     }
-    return GrantFid(inode);
+    NSDictionary *grant = GrantFid(inode);
+    if (![grant[@"ok"] boolValue]) return grant;
+    // 60000015: a consumed scope is not proof the grant landed on the
+    // path that was asked for, or that the target is writable through
+    // it (the same false-success class Erosion-CN v1.0.19 tightened).
+    // Verify both before the caller caches this as a successful
+    // grant; a mismatch must surface here, not at the first write.
+    NSString *expected = NormalizedPrivatePath([path stringByStandardizingPath]);
+    NSString *resolved = grant[@"path"];
+    if (resolved.length && ![resolved isEqualToString:expected]) {
+        return @{ @"ok": @NO, @"stage": @"verify",
+                  @"detail": [NSString stringWithFormat:
+                      @"grant resolved to %@ instead of %@", resolved, expected] };
+    }
+    if (access(expected.fileSystemRepresentation, W_OK) != 0) {
+        return @{ @"ok": @NO, @"stage": @"verify",
+                  @"detail": @"granted path is not writable" };
+    }
+    return grant;
 }
 
 static NSDictionary *hd_bookmark_grant(NSString *path) {
@@ -1053,11 +1071,19 @@ static NSDictionary *GrantPath(NSString *path, BOOL forced) {
                           O_RDONLY | O_DIRECTORY);
             if (fd >= 0) {
                 close(fd);
-                MarkGranted(canonical, YES);
-                L(@"grant %@: already accessible, treating as granted", canonical);
-                return @{ @"ok": @YES, @"stage": @"done",
-                          @"detail": @"already accessible",
-                          @"path": canonical };
+                // 60000015: a read-only open is not a write grant
+                // (Erosion-CN v1.0.19). Only an actually writable
+                // directory may be cached as already accessible;
+                // otherwise the first write fails with the grant
+                // already recorded and never retried.
+                if (access(canonical.fileSystemRepresentation, W_OK) == 0) {
+                    MarkGranted(canonical, YES);
+                    L(@"grant %@: already accessible, treating as granted", canonical);
+                    return @{ @"ok": @YES, @"stage": @"done",
+                              @"detail": @"already accessible",
+                              @"path": canonical };
+                }
+                L(@"grant %@: readable but not writable, keeping the grant failure", canonical);
             }
             return grant;
         }

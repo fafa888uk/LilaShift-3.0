@@ -37121,6 +37121,70 @@
         }
       }
     },
+    "Could not open Douyin's experiment store. Fully quit Douyin and try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not open Douyin's experiment store. Fully quit Douyin and try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法打开抖音的实验存储。请彻底退出抖音后重试。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo abrir el almacén de experimentos de Douyin. Cierra Douyin por completo e inténtalo de nuevo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "باز کردن مخزن آزمایش‌های Douyin ممکن نشد. Douyin را کاملاً ببندید و دوباره تلاش کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Douyin の実験ストアを開けませんでした。Douyin を完全に終了してからもう一度お試しください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Douyin 실험 저장소를 열 수 없습니다. Douyin을 완전히 종료한 후 다시 시도하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось открыть хранилище экспериментов Douyin. Полностью закройте Douyin и попробуйте снова."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không mở được kho thử nghiệm của Douyin. Hãy thoát hẳn Douyin rồi thử lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法開啟抖音的實驗儲存。請完全退出抖音後再試一次。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法開啟抖音的實驗儲存。請完全退出抖音後再試一次。"
+          }
+        }
+      }
+    },
     "Could not open the database snapshot: %@": {
       "localizations": {
         "en": {
@@ -114621,6 +114685,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "還原備份"
+          }
+        }
+      }
+    },
+    "Restore China Defaults": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore China Defaults"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复国行默认"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar valores predeterminados de China"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازگرداندن پیش‌فرض‌های چین"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中国向けデフォルトに戻す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "중국 기본값으로 복원"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановить китайские настройки по умолчанию"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khôi phục mặc định Trung Quốc"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復中國預設值"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復中國預設值"
           }
         }
       }

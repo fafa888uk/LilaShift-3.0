@@ -32,6 +32,7 @@ DOMAIN, captive.apple.com, DIRECT
 DOMAIN, localhost, DIRECT
 DOMAIN, 1.courier-push-apple.com.akadns.net, DIRECT
 DOMAIN, apac-asia-courier-4.push-apple.com.akadns.net, DIRECT
+DOMAIN-SUFFIX, apple.com.akadns.net, PROXY
 DOMAIN-SUFFIX, push.apple.com, DIRECT
 DOMAIN-SUFFIX, local, DIRECT
 DOMAIN, crl3.digicert.com, DIRECT
@@ -66,6 +67,7 @@ DOMAIN, mask.icloud.com, PROXY
 DOMAIN, mask-h2.icloud.com, PROXY
 DOMAIN-SUFFIX, app.apple.com, PROXY
 DOMAIN-SUFFIX, apple-relay.apple.com, PROXY
+DOMAIN-SUFFIX, apple-cloudcompute.com, PROXY
 DOMAIN-SUFFIX, apple-relay.akamaized.net, PROXY
 DOMAIN, apple-relay.cloudflare.com, PROXY
 DOMAIN, apple-relay.fastly-edge.com, PROXY
@@ -1680,5 +1682,5 @@ FINAL, PROXY
 """
 
     /// Number of bundled rules, FINAL included.
-    public static let ruleCount = 1665
+    public static let ruleCount = 1667
 }

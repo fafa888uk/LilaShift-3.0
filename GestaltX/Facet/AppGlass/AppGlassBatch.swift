@@ -5,10 +5,9 @@
 //  App Liquid Glass target (GlassForSlabs increment: its
 //  per-app modules already exist here as writers; the missing
 //  piece was one-tap status/restore over all of them).
-//  Douyin is catalog-only (read-only probe) and is never part
-//  of a batch write. Each app is attempted independently; one
-//  app's failure (not installed, no backup, channel error) is
-//  reported per app and never stops or fakes the others.
+//  Each app is attempted independently; one app's failure (not
+//  installed, no backup, channel error) is reported per app and
+//  never stops or fakes the others.
 
 import Foundation
 
@@ -21,8 +20,8 @@ struct AppGlassBatchEntry: Identifiable, Equatable, Sendable {
 }
 
 enum AppGlassBatch {
-    /// Writable targets only; catalog-only apps (Douyin probe)
-    /// are excluded from every batch operation.
+    /// Writable targets only; catalog-only apps are excluded
+    /// from every batch operation.
     static var targets: [AppGlassTarget] {
         AppGlassCatalog.all.filter { $0.support == .writable }
     }
@@ -37,6 +36,7 @@ enum AppGlassBatch {
         case AppGlassCatalog.weibo.id: return try AppGlassStore.weiboStatus()
         case AppGlassCatalog.x.id: return try AppGlassStore.xStatus()
         case AppGlassCatalog.wecom.id: return try AppGlassStore.weComStatus()
+        case AppGlassCatalog.douyin.id: return try AppGlassStore.douyinStatus()
         default:
             throw AppGlassError.underlying(LilaCopy.localized(
                 "该应用没有可写开关，未执行。", "No writable switch for this app; skipped."))
@@ -53,6 +53,7 @@ enum AppGlassBatch {
         case AppGlassCatalog.weibo.id: return try AppGlassStore.restoreWeibo()
         case AppGlassCatalog.x.id: return try AppGlassStore.restoreX()
         case AppGlassCatalog.wecom.id: return try AppGlassStore.restoreWeCom()
+        case AppGlassCatalog.douyin.id: return try AppGlassStore.restoreDouyin()
         default:
             throw AppGlassError.underlying(LilaCopy.localized(
                 "该应用没有可写开关，未执行。", "No writable switch for this app; skipped."))

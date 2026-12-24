@@ -745,6 +745,20 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   preference key qq_liquid_glass_enabled_<uin> in
   Library/Preferences/com.tencent.mqq.plist were cross-checked
   against it. No code is copied.
+  60000015: the Douyin writer (GestaltX/Facet/AppGlass/
+  AppGlassDouyin.swift) implements the same AWEStorage mechanism
+  this project documents for TikTok — UNIFYTABLE rows under domain
+  com.aweme.AWEStorage.foundation, the 30 Aweme liquid-glass
+  experiment keys, ttzip/bplist block handling and the lg_lock_*
+  anti-revert triggers — re-implemented in LilaShift's own store
+  idiom against Douyin's container (Douyin and TikTok share the
+  Aweme storage stack; Douyin's glass UI behind these keys is
+  shipping on real devices). Its vendored single-file Zstandard
+  decompressor (Sources/Vendor/zstddeclib.c) is compiled into
+  LilaShift as GestaltX/Facet/AppGlass/Vendor/zstddeclib.c for
+  ttzip unwrapping; zstd is Copyright (c) Meta Platforms, Inc.
+  and affiliates, dual-licensed BSD/GPLv2, and the BSD-style
+  license is selected.
 - **GlassForSlabs** (research reference, GPL-3.0) — by VincentGan260.
   Source: https://github.com/VincentGan260/GlassForSlabs (checked at
   ce11e14ee4f40572efba494d5b8e4ecf70330bdb, 2026-12-19).
@@ -757,8 +771,9 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   against it (re-checked 2026-12-20 for the Weibo/X/WeCom/QQ
   writers). No code is copied; the writers in
   GestaltX/Facet/AppGlass/ and GXAppGlassArchivePatch.{h,m} are
-  independent implementations. Douyin remains read-only probe
-  only; no TikTok key is applied to it.
+  independent implementations. (Douyin was read-only probe only
+  at that check; its writer landed in 60000015 — see the
+  LiquidGlassHelper entry above.)
   Phase-2 batch status/restore (2026-12-20,
   GestaltX/Facet/AppGlass/AppGlassBatch.swift) is LilaShift's
   own code over those writers; per-file check at ce11e14: the

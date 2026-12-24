@@ -22,8 +22,7 @@ final class AppGlassModel: ObservableObject {
     @Published private(set) var batchReport: String?
     @Published private(set) var batchBusy = false
 
-    /// Batch status over every writable app (Douyin excluded:
-    /// read-only probe only, never batch-written).
+    /// Batch status over every writable app.
     func batchCheck() { runBatch(restore: false) }
 
     /// Batch restore: only apps with a backup are restored;
@@ -65,6 +64,7 @@ final class AppGlassModel: ObservableObject {
             case AppGlassCatalog.weibo.id: return try AppGlassStore.weiboStatus()
             case AppGlassCatalog.x.id: return try AppGlassStore.xStatus()
             case AppGlassCatalog.wecom.id: return try AppGlassStore.weComStatus()
+            case AppGlassCatalog.douyin.id: return try AppGlassStore.douyinStatus()
             default: return AppGlassStatus(accounts: [])
             }
         }
@@ -91,6 +91,8 @@ final class AppGlassModel: ObservableObject {
                 status = try AppGlassStore.setXEnabled(enabled)
             case AppGlassCatalog.wecom.id:
                 status = try AppGlassStore.setWeComEnabled(enabled)
+            case AppGlassCatalog.douyin.id:
+                status = try AppGlassStore.setDouyinEnabled(enabled)
             default:
                 status = AppGlassStatus(accounts: [])
             }
@@ -131,6 +133,7 @@ final class AppGlassModel: ObservableObject {
             case AppGlassCatalog.weibo.id: return try AppGlassStore.restoreWeibo()
             case AppGlassCatalog.x.id: return try AppGlassStore.restoreX()
             case AppGlassCatalog.wecom.id: return try AppGlassStore.restoreWeCom()
+            case AppGlassCatalog.douyin.id: return try AppGlassStore.restoreDouyin()
             default: return AppGlassStatus(accounts: [])
             }
         } onSuccess: { [weak self] _ in
@@ -279,18 +282,16 @@ struct AppGlassView: View {
                             .foregroundStyle(LilaColors.muted)
                     }
                     actionRow(for: target)
-                } else if target.id == AppGlassCatalog.douyin.id {
-                    Text(L("No verified Douyin switch yet (upstream covers TikTok, not Douyin). Run the read-only probe first; nothing is written."))
-                        .font(.footnote)
-                        .foregroundStyle(LilaColors.muted)
-                    Button(L("Probe Douyin (read-only)")) { model.probeDouyin() }
-                        .buttonStyle(.bordered)
-                        .disabled(model.busyID != nil)
-                    if let report = model.probeReport {
-                        Text(report)
-                            .font(.caption.monospaced())
-                            .foregroundStyle(LilaColors.muted)
-                            .textSelection(.enabled)
+                    if target.id == AppGlassCatalog.douyin.id {
+                        Button(L("Probe Douyin (read-only)")) { model.probeDouyin() }
+                            .buttonStyle(.bordered)
+                            .disabled(model.busyID != nil)
+                        if let report = model.probeReport {
+                            Text(report)
+                                .font(.caption.monospaced())
+                                .foregroundStyle(LilaColors.muted)
+                                .textSelection(.enabled)
+                        }
                     }
                 } else {
                     Text(L("Catalogued with its verified switch; the writer for this app is not in LilaShift yet, so there is no toggle here."))
@@ -384,8 +385,8 @@ struct AppGlassView: View {
                     .font(.headline)
                     .foregroundStyle(LilaColors.ink)
                 Text(LilaCopy.localized(
-                    "一次检查全部可写应用的液态玻璃状态，或把有备份的应用全部还原到原始状态。抖音仅只读探查，不参与批量写入。批量还原前请彻底退出相关应用。",
-                    "Check every writable app at once, or restore all apps that have a backup. Douyin is read-only probe only and never batch-written. Fully quit the apps before batch restore."))
+                    "一次检查全部可写应用的液态玻璃状态，或把有备份的应用全部还原到原始状态。批量还原前请彻底退出相关应用。",
+                    "Check every writable app at once, or restore all apps that have a backup. Fully quit the apps before batch restore."))
                     .font(.footnote)
                     .foregroundStyle(LilaColors.muted)
                 HStack(spacing: LilaSpacing.small) {

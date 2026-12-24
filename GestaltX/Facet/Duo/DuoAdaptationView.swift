@@ -548,8 +548,8 @@ private struct DuoCompatibilityDetails: View {
                 "Launch on the outer display, unfold, rotate and resume from the background. Cold launch inside, fold and unfold again. Check content, navigation and touch targets."))
             if install.id == "com.ss.iphone.ugc.Aweme" {
                 Text(LilaCopy.localized(
-                    "抖音：横向视频留黑可能正常。重点检查频道栏是否重叠，底部的首页、加号和消息是否错位，点击位置是否对应。",
-                    "Douyin: letterboxing a landscape video may be normal. Check overlapping channels, misplaced Home, plus and Messages controls, and touch locations."))
+                    "抖音：横向视频留黑可能正常。重点检查频道栏是否重叠，底部的首页、加号和消息是否错位，点击位置是否对应。半折时看视频与评论是否按折痕分列、评论面板是否贴边、点赞评论胶囊是否被系统栏遮挡；清屏后顶栏与互动栏应全部隐藏。判定标准参考同生态 Duo 客户端的经典布局验收项（60000015）。",
+                    "Douyin: letterboxing a landscape video may be normal. Check overlapping channels, misplaced Home, plus and Messages controls, and touch locations. Half-folded, check video and comments split along the crease, the comment panel hugs the edge, and the like/comment capsule is not covered by the system bar; in clear-screen mode the top bar and action rail must all hide."))
             }
             Text(LilaCopy.localized(
                 "整窗居中窄长请记录「窄窗」。底栏已铺满而搜索或列表挤在角落，请记录「内容未展开」。后者可能需要应用本身更新布局。",

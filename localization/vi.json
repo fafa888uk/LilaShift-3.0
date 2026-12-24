@@ -2960,5 +2960,7 @@
   "这里只列出前25项。": "Chỉ 25 mục đầu tiên được liệt kê tại đây.",
   "远程资源中心": "Trung tâm tài nguyên từ xa",
   "透视.tendies包结构与清单，检查路径安全，导出原包。": "Soi cấu trúc và bản kê của gói .tendies, kiểm tra an toàn đường dẫn, xuất bản gốc.",
-  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "Parallax con quay hồi chuyển, độ sâu 25%–100% tùy chỉnh; xuất PNG tĩnh."
+  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "Parallax con quay hồi chuyển, độ sâu 25%–100% tùy chỉnh; xuất PNG tĩnh.",
+  "Restore China Defaults": "Khôi phục mặc định Trung Quốc",
+  "Could not open Douyin's experiment store. Fully quit Douyin and try again.": "Không mở được kho thử nghiệm của Douyin. Hãy thoát hẳn Douyin rồi thử lại."
 }

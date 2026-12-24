@@ -157,9 +157,10 @@ struct IPAAuditCVEEntry: Equatable, Codable, Sendable {
     let sources: [String]
 }
 
-/// The 13-entry radar. Verification date: 2026-11-28 (NVD API
+/// The 16-entry radar. Verification date: 2026-11-28 (NVD API
 /// 2.0 + Apple support advisories; full per-entry table in
-/// `records/w3-wqguard.md`).
+/// `records/w3-wqguard.md`); three entries added 2026-12-25,
+/// each carrying its own check date in its verification note.
 enum IPAAuditCVERadar {
     static let verificationDate = "2026-11-28"
 
@@ -393,6 +394,61 @@ enum IPAAuditCVERadar {
             patch27: nil,
             impact: "Proof-of-concept overwrite of MobileGestalt values via bookassetd (upstream description; not an NVD impact statement).",
             sources: []),
+        IPAAuditCVEEntry(
+            id: "CVE-2026-114015",
+            title: "Certificate validation bypass (gs-loc / wloc local MITM vector)",
+            subsystem: "TLS / Certificate Validation",
+            verifiedCVSS: 8.1,
+            upstreamClaimedCVSS: nil,
+            verifiedCVSSByID: [:],
+            unverifiedIDs: [],
+            verification: .partiallyVerified,
+            verificationNote: "NVD record exists with the CNA (Apple) description, references and CVSS 3.1 8.1 HIGH, and names the fixed versions iOS 26.7.5 / 27.3.1; the record was still 'Awaiting Analysis' when checked on 2026-12-25, so the entry is partially verified. Added 2026-12-25 from the WQGuard cross-check.",
+            fixedVersionNote: "iOS 26.7.5 / 27.3.1",
+            patch26: IPAAuditOSVersion(major: 26, minor: 7, patch: 5),
+            patch27: IPAAuditOSVersion(major: 27, minor: 3, patch: 1),
+            impact: "An attacker in a privileged network position may be able to intercept network traffic.",
+            sources: [
+                "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2026-114015",
+                "https://support.apple.com/en-us/150281",
+            ]),
+        IPAAuditCVEEntry(
+            id: "CVE-2026-145459",
+            title: "MobileBackup weaponised SQLite arbitrary code execution",
+            subsystem: "MobileBackup / SQLite",
+            verifiedCVSS: 7.0,
+            upstreamClaimedCVSS: nil,
+            verifiedCVSSByID: [:],
+            unverifiedIDs: [],
+            verification: .verified,
+            verificationNote: "NVD (Analyzed, CVSS 3.1 7.0 HIGH) confirms the ID, score, impact and the iOS 27.3.1 fix; the record notes a report of exploitation in an extremely sophisticated targeted attack, and CISA lists it in the Known Exploited Vulnerabilities catalog. No iOS 26-branch fix is named, so the 26 branch stays unknown. Checked 2026-12-25.",
+            fixedVersionNote: "iOS 27.3.1",
+            patch26: nil,
+            patch27: IPAAuditOSVersion(major: 27, minor: 3, patch: 1),
+            impact: "Processing a maliciously crafted SQLite database may lead to arbitrary code execution.",
+            sources: [
+                "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2026-145459",
+                "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-145459",
+                "https://support.apple.com/en-us/150281",
+            ]),
+        IPAAuditCVEEntry(
+            id: "CVE-2026-132413",
+            title: "tccd race condition sandbox escape",
+            subsystem: "TCC / Sandbox",
+            verifiedCVSS: 7.8,
+            upstreamClaimedCVSS: nil,
+            verifiedCVSSByID: [:],
+            unverifiedIDs: [],
+            verification: .partiallyVerified,
+            verificationNote: "NVD record exists with the CNA (Apple) description, references and CVSS 3.1 7.8 HIGH, and names the fixed versions iOS 26.7.4 / 27.3; the record was still 'Awaiting Analysis' when checked on 2026-12-25, so the entry is partially verified. Added 2026-12-25 from the WQGuard cross-check.",
+            fixedVersionNote: "iOS 26.7.4 / 27.3",
+            patch26: IPAAuditOSVersion(major: 26, minor: 7, patch: 4),
+            patch27: IPAAuditOSVersion(major: 27, minor: 3, patch: 0),
+            impact: "An app may be able to break out of its sandbox.",
+            sources: [
+                "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2026-132413",
+                "https://support.apple.com/en-us/150141",
+            ]),
     ]
 
     /// Evaluates one entry against a device OS version. A branch

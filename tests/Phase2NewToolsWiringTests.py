@@ -48,15 +48,18 @@ class WeChatLabWiringTests(unittest.TestCase):
 
 
 class AppGlassBatchWiringTests(unittest.TestCase):
-    def test_batch_excludes_douyin_and_reports_per_app(self):
+    def test_batch_includes_douyin_and_reports_per_app(self):
         batch = read("GestaltX/Facet/AppGlass/AppGlassBatch.swift")
         self.assertIn("support == .writable", batch)
-        self.assertNotIn("douyinStatus", batch)
+        # Douyin joined the writable set in 60000015 and takes
+        # part in batch check/restore like every other writer.
+        self.assertIn("douyinStatus", batch)
+        self.assertIn("restoreDouyin", batch)
         self.assertIn("No backup; skipped.", batch)
         view = read("GestaltX/Facet/AppGlass/AppGlassView.swift")
         self.assertIn("batchCheck()", view)
         self.assertIn("batchRestoreAll()", view)
-        self.assertIn("抖音仅只读探查，不参与批量写入", view)
+        self.assertNotIn("抖音仅只读探查，不参与批量写入", view)
 
 
 class BatteryPowerWiringTests(unittest.TestCase):

@@ -4,12 +4,14 @@ import Foundation
 
 enum CacheOptionChoice: Int, CaseIterable, Identifiable {
     case keep, enable, restoreOriginal
+    case chinaDefault
     var id: Int { rawValue }
     var title: LocalizedStringResource {
         switch self {
         case .keep: "Keep Current"
         case .enable: "Enable"
         case .restoreOriginal: "Disable (Restore Original)"
+        case .chinaDefault: "Restore China Defaults"
         }
     }
 }
@@ -254,12 +256,14 @@ enum DeviceCacheOptions {
 
 enum WAPIChoice: Int, CaseIterable, Identifiable {
     case keep, disable, restoreOriginal
+    case chinaDefault
     var id: Int { rawValue }
     var title: LocalizedStringResource {
         switch self {
         case .keep: "Keep Current"
         case .disable: "Disable WAPI"
         case .restoreOriginal: "Restore Original"
+        case .chinaDefault: "Restore China Defaults"
         }
     }
 }

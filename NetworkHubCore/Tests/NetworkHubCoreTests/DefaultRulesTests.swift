@@ -14,7 +14,7 @@ final class DefaultRulesTests: XCTestCase {
     func testDefaultRulesParseCompletely() throws {
         let parsed = try HubTunnelCustomRule.parse(HubDefaultRules.rulesText)
         XCTAssertEqual(parsed.count, HubDefaultRules.ruleCount)
-        XCTAssertEqual(HubDefaultRules.ruleCount, 1_665)
+        XCTAssertEqual(HubDefaultRules.ruleCount, 1_667)
         XCTAssertTrue(HubDefaultRules.rulesText.hasSuffix("FINAL, PROXY"))
         XCTAssertTrue(HubDefaultRules.rulesText.contains("GEOIP, cn, DIRECT"))
         XCTAssertFalse(HubDefaultRules.rulesText.contains("IP-ASN"))

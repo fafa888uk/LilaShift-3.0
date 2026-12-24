@@ -109,6 +109,8 @@ WAPI	WAPI
 Disable WAPI	关闭 WAPI
 Disabling may show Wi-Fi and change some network options. Restart to apply.	关闭后可显示为 Wi-Fi，部分联网选项可能随之变化。重启后生效。
 Restore Original	恢复原值
+Restore China Defaults	恢复国行默认
+Could not open Douyin's experiment store. Fully quit Douyin and try again.	无法打开抖音的实验存储。请彻底退出抖音后重试。
 Restore the original lock screen text here, from the value recorded before LilaShift changed it. The Backups page does not cover lock screen text.	锁屏文字的还原在这里完成，恢复为 紫序 修改前记录的原值。备份页不包含锁屏文字。
 Supported	支持
 Unsupported	不支持

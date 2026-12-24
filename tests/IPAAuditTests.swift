@@ -703,8 +703,62 @@ final class IPAAuditTests: XCTestCase {
 
     // MARK: - CVE radar
 
-    func testCVERadarHasThirteenEntries() {
-        XCTAssertEqual(IPAAuditCVERadar.entries.count, 13)
+    func testCVERadarHasSixteenEntries() {
+        XCTAssertEqual(IPAAuditCVERadar.entries.count, 16)
+    }
+
+    func testCVERadarDecemberAdditions() {
+        let byID = Dictionary(uniqueKeysWithValues: IPAAuditCVERadar.entries.map { ($0.id, $0) })
+        XCTAssertEqual(byID["CVE-2026-114015"]?.verifiedCVSS, 8.1)
+        XCTAssertEqual(byID["CVE-2026-114015"]?.verification, .partiallyVerified)
+        XCTAssertEqual(byID["CVE-2026-145459"]?.verifiedCVSS, 7.0)
+        XCTAssertEqual(byID["CVE-2026-145459"]?.verification, .verified)
+        XCTAssertEqual(byID["CVE-2026-132413"]?.verifiedCVSS, 7.8)
+        XCTAssertEqual(byID["CVE-2026-132413"]?.verification, .partiallyVerified)
+        // 145459 names no iOS 26 fix: exposure on 26 stays unknown.
+        XCTAssertEqual(
+            IPAAuditCVERadar.exposure(of: byID["CVE-2026-145459"]!,
+                                      for: IPAAuditOSVersion(major: 26, minor: 7, patch: 5)),
+            .unknown)
+        XCTAssertEqual(
+            IPAAuditCVERadar.exposure(of: byID["CVE-2026-145459"]!,
+                                      for: IPAAuditOSVersion(major: 27, minor: 3, patch: 1)),
+            .patched)
+        XCTAssertEqual(
+            IPAAuditCVERadar.exposure(of: byID["CVE-2026-114015"]!,
+                                      for: IPAAuditOSVersion(major: 27, minor: 3, patch: 0)),
+            .exposed)
+    }
+
+    func testThreatCatalogDecemberRules() {
+        let tcc = IPAAuditThreatCatalog.match(
+            dylibs: [], symbols: [], strings: [],
+            entitlements: [IPAAuditEntitlement(
+                key: "com.apple.private.tcc.manager", value: "true", source: "XML")])
+        XCTAssertTrue(tcc.contains(where: { $0.ruleID == "ENT_PRIVATE_TCC" }))
+        let backup = IPAAuditThreatCatalog.match(
+            dylibs: [], symbols: [], strings: [],
+            entitlements: [IPAAuditEntitlement(
+                key: "com.apple.private.mobilebackup.restore", value: "true", source: "XML")])
+        XCTAssertTrue(backup.contains(where: { $0.ruleID == "ENT_PRIVATE_MOBILEBACKUP" }))
+        // A packet-tunnel value is required; other NE values do not fire.
+        let tunnel = IPAAuditThreatCatalog.match(
+            dylibs: [], symbols: [], strings: [],
+            entitlements: [IPAAuditEntitlement(
+                key: "com.apple.developer.networking.networkextension",
+                value: "[packet-tunnel-provider]", source: "XML")])
+        XCTAssertTrue(tunnel.contains(where: { $0.ruleID == "ENT_NE_PACKET_TUNNEL" }))
+        let noTunnel = IPAAuditThreatCatalog.match(
+            dylibs: [], symbols: [], strings: [],
+            entitlements: [IPAAuditEntitlement(
+                key: "com.apple.developer.networking.networkextension",
+                value: "[app-proxy-provider]", source: "XML")])
+        XCTAssertFalse(noTunnel.contains(where: { $0.ruleID == "ENT_NE_PACKET_TUNNEL" }))
+        let mitm = IPAAuditThreatCatalog.match(
+            dylibs: ["/System/Library/PrivateFrameworks/MobileBackup.framework/MobileBackup"],
+            symbols: [], strings: ["wloc-mitm"], entitlements: [])
+        XCTAssertTrue(mitm.contains(where: { $0.ruleID == "DYLIB_MOBILEBACKUP_FW" }))
+        XCTAssertTrue(mitm.contains(where: { $0.ruleID == "WLOC_MITM_MARKER" }))
     }
 
     func testCVERadarStoresNVDVerifiedScoresNotUpstreamClaims() {

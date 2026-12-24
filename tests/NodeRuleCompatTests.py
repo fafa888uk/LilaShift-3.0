@@ -101,10 +101,10 @@ class NodeRuleCompatTests(unittest.TestCase):
         defaults = read("NetworkHubCore/Sources/NetworkHubCore/HubDefaultRules.swift")
         self.assertIn("GEOIP, cn, DIRECT", defaults)
         self.assertTrue(defaults.rstrip().endswith("}"))
-        self.assertIn("ruleCount = 1665", defaults)
+        self.assertIn("ruleCount = 1667", defaults)
         rules_text = defaults.split('"""', 2)[1]
         lines = [line for line in rules_text.splitlines() if line.strip()]
-        self.assertEqual(len(lines), 1665)
+        self.assertEqual(len(lines), 1667)
         self.assertEqual(lines[-1], "FINAL, PROXY")
         self.assertNotIn("IP-ASN", rules_text)
         feed = read("NetworkHubCore/Sources/NetworkHubCore/HubBundledCNFeed.swift")
@@ -118,7 +118,7 @@ class NodeRuleCompatTests(unittest.TestCase):
     def test_conversion_report_is_filed(self):
         report = read("docs/default-rules-v4-conversion.md")
         self.assertIn("1680", report)
-        self.assertIn("1665", report)
+        self.assertIn("1667", report)
         self.assertIn("IP-ASN", report)
 
     def test_siri_coexistence_rules_precede_apple_catchalls(self):

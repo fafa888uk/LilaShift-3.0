@@ -21,6 +21,7 @@
 // Facet transplant (v0.2.3, GPL-3.0): hotd0g access shim + status-bar
 // override blob builder. See GestaltX/Facet/ and THIRD_PARTY_NOTICES.md.
 #import "Facet/Access/Hotd0gShim.h"
+#import "Facet/AppGlass/Vendor/LilaZstd.h"
 #import "Facet/Access/StatusBar.h"
 
 // Splork transplant (2026-12-22, GPL-3.0): GestaltX 1.2.0's unified

@@ -157,6 +157,14 @@ enum IPAAuditThreatCatalog {
             detail: "Bundles its own Brotli decoder instead of the system one. Check the bundled version against CVE-2026-111497 (Brotli heap out-of-bounds write, fixed in Brotli 1.2.1). Bundling alone does not prove the vulnerable version is present.",
             severity: .caution,
             relatedCVE: "CVE-2026-111497"),
+        IPAAuditRule(
+            id: "DYLIB_MOBILEBACKUP_FW",
+            needle: "MobileBackup.framework",
+            source: .dylib,
+            title: "Private framework linkage (MobileBackup)",
+            detail: "Direct linkage to the private MobileBackup framework, the restore path abused by the CVE-2026-145459 weaponised-SQLite backup exploit. Ordinary apps have no reason to link it.",
+            severity: .highRisk,
+            relatedCVE: "CVE-2026-145459"),
     ]
 
     /// Private-API symbol rules. The eleven `container_query_*`
@@ -322,6 +330,38 @@ enum IPAAuditThreatCatalog {
             detail: "Embeds a well-known wallet brand name. Brand strings alone do not prove impersonation — check the bundle ID and signing identity against the real vendor before concluding anything.",
             severity: .caution,
             relatedCVE: nil),
+        IPAAuditRule(
+            id: "MOBILEBACKUP_DAEMON",
+            needle: "com.apple.mobilebackupd",
+            source: .string,
+            title: "Backup daemon reference (mobilebackupd)",
+            detail: "References the mobilebackupd backup/restore daemon. Upstream links this area to CVE-2026-145459 (weaponised SQLite processed during backup); the string alone does not prove the exploit path is used.",
+            severity: .caution,
+            relatedCVE: "CVE-2026-145459"),
+        IPAAuditRule(
+            id: "TCC_DAEMON",
+            needle: "com.apple.tccd",
+            source: .string,
+            title: "Privacy daemon reference (tccd)",
+            detail: "References the tccd privacy daemon (also matches com.apple.tccd.system). Upstream links private TCC access to CVE-2026-132413 (tccd race / sandbox escape); the string alone does not prove the bypass is used.",
+            severity: .caution,
+            relatedCVE: "CVE-2026-132413"),
+        IPAAuditRule(
+            id: "WLOC_MITM_MARKER",
+            needle: "wloc-mitm",
+            source: .string,
+            title: "Location MITM weaponisation marker (wloc-mitm)",
+            detail: "Embeds the wloc-mitm marker used by on-device location MITM tooling built on CVE-2026-114015 (certificate validation bypass). This is an explicit tooling marker, not a system string an ordinary app would contain.",
+            severity: .highRisk,
+            relatedCVE: "CVE-2026-114015"),
+        IPAAuditRule(
+            id: "WLOC_CLLS_PATH",
+            needle: "/clls/wloc",
+            source: .string,
+            title: "Location service endpoint reference (/clls/wloc)",
+            detail: "References the CoreLocation wloc endpoint that gs-loc style tooling intercepts for location spoofing (CVE-2026-114015). The reference alone does not prove interception; combined with a local tunnel it is the MITM hijack shape.",
+            severity: .caution,
+            relatedCVE: "CVE-2026-114015"),
     ]
 
     /// Entitlement rules, matched against the merged XML+DER
@@ -341,6 +381,30 @@ enum IPAAuditThreatCatalog {
             source: .entitlement,
             title: "Wildcard keychain access group",
             detail: "A keychain access group contains a wildcard, which broadens the keychain items this app can read. Only flagged when the value contains '*'.",
+            severity: .caution,
+            relatedCVE: nil),
+        IPAAuditRule(
+            id: "ENT_PRIVATE_MOBILEBACKUP",
+            needle: "com.apple.private.mobilebackup",
+            source: .entitlement,
+            title: "Private MobileBackup entitlement",
+            detail: "Declares a restricted Apple private MobileBackup entitlement (prefix match), which can drive privileged backupd restore or SQLite payload staging (CVE-2026-145459). Never issued to ordinary apps.",
+            severity: .highRisk,
+            relatedCVE: "CVE-2026-145459"),
+        IPAAuditRule(
+            id: "ENT_PRIVATE_TCC",
+            needle: "com.apple.private.tcc.",
+            source: .entitlement,
+            title: "Private TCC entitlement",
+            detail: "Declares a restricted Apple private TCC entitlement (prefix match), enabling unauthorised access to the privacy daemon or silent consent bypass (CVE-2026-132413). Never issued to ordinary apps.",
+            severity: .highRisk,
+            relatedCVE: "CVE-2026-132413"),
+        IPAAuditRule(
+            id: "ENT_NE_PACKET_TUNNEL",
+            needle: "com.apple.developer.networking.networkextension",
+            source: .entitlement,
+            title: "Packet-tunnel network extension",
+            detail: "The app declares a packet-tunnel provider, so once installed it can route and inspect all of the device's traffic. Only flagged when the value contains 'packet-tunnel-provider'. Legitimate VPN apps declare this too — check the publisher before trusting it.",
             severity: .caution,
             relatedCVE: nil),
     ]
@@ -381,13 +445,25 @@ enum IPAAuditThreatCatalog {
             }
         }
         for rule in entitlementRules {
-            for entitlement in entitlements where entitlement.key == rule.needle {
+            for entitlement in entitlements {
+                // Two rules match an entitlement-key prefix (the
+                // private MobileBackup / TCC families); the rest
+                // match the exact key.
+                let keyMatches = (rule.id == "ENT_PRIVATE_MOBILEBACKUP"
+                                  || rule.id == "ENT_PRIVATE_TCC")
+                    ? entitlement.key.hasPrefix(rule.needle)
+                    : entitlement.key == rule.needle
+                guard keyMatches else { continue }
                 if rule.id == "ENT_WILDCARD_KEYCHAIN_GROUP",
                    !entitlement.value.contains("*") {
                     continue
                 }
                 if rule.id == "ENT_GET_TASK_ALLOW",
                    entitlement.value != "true" {
+                    continue
+                }
+                if rule.id == "ENT_NE_PACKET_TUNNEL",
+                   !entitlement.value.contains("packet-tunnel-provider") {
                     continue
                 }
                 findings.append(IPAAuditFinding(

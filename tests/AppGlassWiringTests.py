@@ -73,7 +73,7 @@ class AppGlassWiringTests(unittest.TestCase):
                        "AppGlassMMKV"):
             self.assertIn(needle, writers)
         catalog = (APPGLASS / "AppGlassCatalog.swift").read_text(encoding="utf-8")
-        self.assertEqual(catalog.count("support: .writable"), 8)
+        self.assertEqual(catalog.count("support: .writable"), 9)
         store = (APPGLASS / "AppGlassStore.swift").read_text(encoding="utf-8")
         # QQ switch key is created for discovered UINs, not only
         # flipped when it already exists.
@@ -89,9 +89,15 @@ class AppGlassWiringTests(unittest.TestCase):
                        "WWKLegacyUIKitAppearanceForceEnabled",
                        "GXAppGlassXPatchArchive"):
             self.assertIn(needle, writers)
-        # Douyin stays probe-only; no TikTok key is written.
-        self.assertIn("support: .catalogOnly", catalog)
-        self.assertEqual(catalog.count("support: .catalogOnly"), 1)
+        # Douyin is writable through its own AWEStorage writer
+        # (60000015); the read-only probe remains as a diagnostic.
+        self.assertIn("ttk_tabbar_liquid_glass_enabled", catalog)
+        self.assertNotIn("support: .catalogOnly", catalog)
+        douyin_writer = (APPGLASS / "AppGlassDouyin.swift").read_text(encoding="utf-8")
+        self.assertIn("setDouyinEnabled", douyin_writer)
+        self.assertIn("restoreDouyin", douyin_writer)
+        self.assertIn("lg_lock_ins", douyin_writer)
+        self.assertIn("com.aweme.AWEStorage.foundation", douyin_writer)
 
     def test_qq_accounts_and_write_path_regression(self):
         store = (APPGLASS / "AppGlassStore.swift").read_text(encoding="utf-8")
