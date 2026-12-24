@@ -364,12 +364,8 @@ final class AuroraNavigationUITests: XCTestCase {
         // by label instead.
         let group = app.buttons.matching(
             NSPredicate(format: "label BEGINSWITH %@", "签名与安装")).firstMatch
-        if !group.waitForExistence(timeout: 5) {
-            // TEMP-DIAG (60000010 UI gate): dump the tree so the
-            // CI log shows the presented menu. Remove once green.
-            print(app.debugDescription)
-            XCTFail("signing category menu item missing")
-        }
+        XCTAssertTrue(group.waitForExistence(timeout: 5),
+                      "signing category menu item missing")
         group.tap()
         let feature = elements["aurora-catalog-feature.home.signing"].firstMatch
         XCTAssertTrue(feature.wait(for: \.isHittable, toEqual: true, timeout: 5))
@@ -502,13 +498,8 @@ final class AuroraNavigationUITests: XCTestCase {
         // well below the fold: scroll until it exists, the
         // same reveal pattern as the entry itself.
         for _ in 0..<6 where !importButton.exists { app.swipeUp() }
-        if !importButton.waitForExistence(timeout: 4) {
-            // TEMP-DIAG (60000010 UI gate): dump the tree so the
-            // CI log shows what the signing page actually
-            // presents. Remove once green.
-            print(app.debugDescription)
-            XCTFail("signing import button missing")
-        }
+        XCTAssertTrue(importButton.waitForExistence(timeout: 4),
+                      "signing import button missing")
         for _ in 0..<4 where !importButton.isHittable { app.swipeUp() }
         XCTAssertTrue(importButton.isHittable,
                       "signing import button not hittable")
