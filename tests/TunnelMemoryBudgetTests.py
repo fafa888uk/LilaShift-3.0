@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-only
 """Tunnel memory-budget wiring tests (60000011).
 
 The packet-tunnel extension lives under the iOS jetsam limit
