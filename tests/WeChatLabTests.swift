@@ -81,11 +81,11 @@ final class WeChatLabTests: XCTestCase {
 }
 
 final class AppGlassBatchTests: XCTestCase {
-    func testBatchTargetsExcludeCatalogOnlyDouyin() {
+    func testBatchTargetsIncludeDouyin() {
         let ids = AppGlassBatch.targets.map(\.id)
-        XCTAssertFalse(ids.contains(AppGlassCatalog.douyin.id))
+        XCTAssertTrue(ids.contains(AppGlassCatalog.douyin.id))
         XCTAssertEqual(ids, ["wechat", "qq", "taobao", "xhs",
-                             "bilibili", "weibo", "x", "wecom"])
+                             "bilibili", "weibo", "x", "wecom", "douyin"])
     }
 
     func testSummaryLinesReportPerApp() {

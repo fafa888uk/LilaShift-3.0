@@ -32,7 +32,7 @@ final class AppGlassTests: XCTestCase {
         XCTAssertEqual(
             AppGlassCatalog.all.filter { $0.support == .writable }.map(\.id),
             ["wechat", "qq", "taobao", "xhs", "bilibili",
-             "weibo", "x", "wecom"])
+             "weibo", "x", "wecom", "douyin"])
         XCTAssertEqual(Set(AppGlassCatalog.all.map(\.id)).count,
                        AppGlassCatalog.all.count)
     }
