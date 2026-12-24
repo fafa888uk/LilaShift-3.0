@@ -418,7 +418,7 @@ enum SharedTunnelConfiguration {
     /// App Group container (oversized configurations whose manifest
     /// the profile carries, and installs upgraded from versions that
     /// only published to the container).
-    static func resolve(options: [String: NSObject]?, profile: [String: AnyObject]?) -> Data? {
+    static func resolve(options: [String: NSObject]?, profile: [String: Any]?) -> Data? {
         if let inline = options?["LilaShift.configuration"] as? Data {
             return (1...inlineByteLimit).contains(inline.count) ? inline : nil
         }
