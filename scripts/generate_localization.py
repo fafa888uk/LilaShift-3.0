@@ -2966,6 +2966,91 @@ None of the apps in the splash-ad table are installed on this device.	开屏广�
 %d table apps are installed, but their containers could not be located on this device (the container-resolution channel is restricted on this iOS version), so their targets cannot be checked.	%d 个表格里的应用已安装，但这台设备无法定位它们的容器（此 iOS 版本限制了容器解析通道），因此无法检查它们的目标。
 %d table apps are installed, but their containers could not be located on this device (the container-resolution channel is restricted on this iOS version), so their paths cannot be checked.	%d 个表格里的应用已安装，但这台设备无法定位它们的容器（此 iOS 版本限制了容器解析通道），因此无法检查它们的路径。
 %d table apps are installed, but their containers could not be located on this device, so they are not listed above.	%d 个表格里的应用已安装，但这台设备无法定位它们的容器，因此未列在上方。
+1. Open Settings → Cellular and pick the SIM you changed.	1. 打开「设置 → 蜂窝网络」，选择你改过的那张卡。
+2. Under Voice & Data, check that the Standalone 5G switch is now shown, and turn it on.	2. 在「语音与数据」里确认已出现「独立 5G」开关，并把它打开。
+3. Make a call and confirm it stays on 5G if you enabled VoNR.	3. 打一通电话；若已开启 VoNR，确认通话保持在 5G。
+4. If a slot has no service, come back here and use Restore default for that slot, then restart again.	4. 若某个卡槽无服务，回到本页对该卡槽点「恢复默认」，再重启一次。
+Access channel	访问通道
+After restarting	重启之后
+Allow targets that cannot be verified	允许无法验证的目标
+An iOS update can rebuild these bindings and quietly undo the change; the status above always shows the binding actually in place.	iOS 更新可能重建这些绑定并悄悄撤销改动；上方状态始终显示实际生效的绑定。
+Apply the recommended setup	一键应用推荐方案
+Apply to this slot	应用到此卡槽
+Both slots go back to their original bindings and the directory permission is restored. The changes only take effect after a restart.	双卡都回到原始绑定，目录权限也一并还原。改动在重启后才生效。
+BundleLinks directory	BundleLinks 目录
+BundleLinks is locked. Unlock it below before changing a binding.	BundleLinks 已锁定。先在下方解锁，再更改绑定。
+CMHK	CMHK（中国移动香港）
+CTM	CTM（澳门电讯）
+CTM Macau profile. Its own configuration includes the standalone 5G and VoNR switches, which appear after a restart.	澳门电讯（CTM）配置。其自身配置带有独立 5G 与 VoNR 开关，重启后出现。
+Carrier code	运营商代码
+Change binding	更改绑定
+Change the carrier binding?	更改运营商绑定？
+Changes take effect after a restart. Needs the token access channel; if this iOS version has patched it, this page explains why it is unavailable.	改动在重启后生效。需要令牌访问通道；若此 iOS 版本已封堵该通道，本页会说明不可用原因。
+China Broadnet	中国广电
+China Mobile (CMCC)	中国移动（CMCC）
+China Mobile Hong Kong profile. Its own configuration includes the standalone 5G and VoNR switches, which appear after a restart.	中国移动香港（CMHK）配置。其自身配置带有独立 5G 与 VoNR 开关，重启后出现。
+China Telecom	中国电信
+China Unicom	中国联通
+Current status	当前状态
+Currently bound	当前绑定
+Direct (no sandbox)	直通（无沙盒）
+Directory state	目录状态
+Done. Restart the iPhone for the change to take effect, then check Settings → Cellular → Voice & Data.	完成。重启 iPhone 让改动生效，然后到「设置 → 蜂窝网络 → 语音与数据」确认。
+Each planned slot is backed up first, and the changes only take effect after a restart.	每个计划中的卡槽都会先备份，改动在重启后才生效。
+For devices using one physical QPE card with an eSIM setup: the one-tap recommendation then only plans slot 1 and leaves slot 2 untouched. Individual slot settings below are not affected.	适用于单张实体 QPE 卡加 eSIM 的设备：开启后一键推荐只规划卡槽 1，不动卡槽 2。下方各卡槽的单独设置不受影响。
+Generic non-public-network profile. Its own configuration includes the standalone 5G and VoNR switches, which appear after a restart. Community experience often prefers it on Qualcomm-baseband models.	通用非公用网络配置。其自身配置带有独立 5G 与 VoNR 开关，重启后出现。社区经验在高通基带机型上常优先选它。
+Helper service	助手服务
+Lock BundleLinks	锁定 BundleLinks
+Lock BundleLinks (0555)	锁定 BundleLinks（0555）
+Lock BundleLinks after switching	切换后锁定 BundleLinks
+Lock BundleLinks?	锁定 BundleLinks？
+Lock supported on this route	当前通道支持锁定
+Locked (0555)	已锁定（0555）
+Locking is not offered on this access route: it cannot be verified that the directory could be unlocked again afterwards.	当前访问通道不提供锁定：无法确认之后还能把目录解开。
+Locking makes the directory read-only so the binding cannot be rewritten casually. It is optional and off by default; restore stays possible after unlocking.	锁定后目录变只读，绑定不会被随意改写。此项可选、默认关闭；解锁后仍可恢复。
+No original backup exists for this slot yet. It is created automatically before the first switch.	此卡槽还没有原始备份。它会在第一次切换前自动创建。
+No usable carrier bundle was found for this target on this device.	这台设备上没有找到该目标可用的运营商包。
+NonPublicNetwork	NonPublicNetwork（非公用网络）
+On some access routes the system bundle folder cannot be read, so a target's existence cannot be confirmed before writing. Off by default: unverified targets are refused. Turning this on writes the binding on trust and relies on the read-back check and the backup.	在某些访问通道下系统运营商包目录不可读，写入前无法确认目标是否存在。默认关闭：无法验证的目标会被拒绝。开启后将凭信任写入绑定，靠回读校验与备份兜底。
+Only the binding changes. Nothing inside any carrier bundle is edited, and this tool does not change roaming or dialing-prefix behaviour.	只改绑定。任何运营商包内部都不做修改，本工具也不改变漫游与拨号前缀行为。
+Operations and warnings are recorded here.	操作与警告记录在这里。
+Original · kept permanently	原始备份 · 永久保留
+Puts both slots back on their original bindings and restores the directory permission recorded before the first lock.	把双卡放回各自的原始绑定，并还原第一次锁定前记录的目录权限。
+QPE + eSIM single-SIM mode	QPE + eSIM 单卡模式
+Re-read status	重新读取状态
+Reading the current carrier bindings…	正在读取当前运营商绑定…
+Rebinds each SIM slot to another carrier bundle already on this iPhone, so the system shows that bundle's own standalone 5G and VoNR switches. The current binding is backed up before anything changes, and the first backup of each slot is kept permanently.	把每个卡槽换绑到这台 iPhone 已有的另一个运营商包，系统便会显示该包自带的独立 5G 与 VoNR 开关。任何改动前先备份当前绑定，每个卡槽的第一份备份永久保留。
+Recommended setup	推荐方案
+Restore both slots to default	双卡恢复默认
+Restore default	恢复默认
+Restore everything	全部恢复
+Restore the original binding?	恢复原始绑定？
+Sandbox token	沙盒令牌
+Single-SIM mode	单卡模式
+Slot 1	卡槽 1
+Slot 2	卡槽 2
+Slot plan:	卡槽方案：
+Standalone 5G: with the CMHK, CTM or NonPublicNetwork profile bound, the system's own Standalone 5G switch appears under Settings → Cellular → Voice & Data after a restart, because those profiles carry it.	独立 5G：绑定 CMHK、CTM 或 NonPublicNetwork 配置后，重启后在「设置 → 蜂窝网络 → 语音与数据」会出现系统自带的「独立 5G」开关，因为这些包本身带有它。
+Target carrier bundle	目标运营商包
+The bound bundle no longer exists on this device. Restore the original binding below before relying on this slot.	当前绑定的包已不在这台设备上。依赖此卡槽前，先在下方恢复原始绑定。
+The current binding is backed up first, and the change only takes effect after a restart.	当前绑定会先备份，改动在重启后才生效。
+The current carrier bindings could not be read. Check the access channel, then reopen this page.	无法读取当前运营商绑定。检查访问通道后重新打开本页。
+The directory becomes read-only. You can unlock it here at any time; switching and restoring need it unlocked first.	目录将变只读。你随时可在此解锁；切换与恢复需先解锁。
+The directory becomes writable again, so bindings can be changed or restored.	目录恢复可写，便可更改或恢复绑定。
+The operation did not complete. See the log below for details.	操作未完成。详情见下方日志。
+The recommendation is a starting point: every slot can also be set individually below.	推荐只是起点：下方也可逐卡单独设置。
+The stock China Mobile profile. The standalone 5G and VoNR switches stay hidden, exactly as shipped.	出厂的中国移动配置。独立 5G 与 VoNR 开关保持隐藏，与出厂一致。
+The target carrier bundle cannot be confirmed to exist from this access route, so nothing was written. You can allow unverified targets under Advanced, at your own risk.	当前访问通道无法确认目标运营商包存在，因此没有写入任何内容。你可在「高级」里允许未验证目标，风险自担。
+Unlock	解锁
+Unlock BundleLinks	解锁 BundleLinks
+Unlock BundleLinks?	解锁 BundleLinks？
+Unlocked	未锁定
+VoNR voice calls: the same profiles carry the VoNR switch, so calls can stay on 5G instead of dropping to 4G.	VoNR 通话：同样的配置带有 VoNR 开关，通话可保持在 5G，不必回落到 4G。
+What changes	会改动什么
+already on a profile with the standalone switches; keeping it.	已在带独立开关的配置上，保持不变。
+the original binding saved before the first switch is put back, and the change only takes effect after a restart.	将放回第一次切换前保存的原始绑定，改动在重启后才生效。
+Standalone 5G	独立 5G
+Rebind each SIM slot to a carrier bundle already on the device (CMCC, CMHK, CTM, NonPublicNetwork) so the target bundle's own standalone 5G and VoNR switches appear after a restart. Original binding backed up permanently, every write read back and verified.	把每张卡换绑到设备已有的运营商包（移动、CMHK、CTM、NonPublicNetwork），重启后由目标包自身的配置显示独立 5G 与 VoNR 开关；原绑定永久备份，每次写入回读校验。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():
