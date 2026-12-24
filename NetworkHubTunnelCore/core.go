@@ -41,10 +41,17 @@ func init() { applyMemoryBudget() }
 
 // applyMemoryBudget caps the Go heap well below the extension jetsam
 // limit and collects more eagerly; sing-box + gVisor otherwise grow
-// until iOS terminates the extension in the background.
+// until iOS terminates the extension in the background. The heap cap
+// alone does not bound resident memory: the runtime, goroutine
+// stacks, gVisor buffers and the Swift host sit outside it, so the
+// cap keeps a wide margin under the ~50 MB limit — at 42 MB the
+// extension was still jetsam-killed after ~20 minutes of active use
+// (user report, 2026-12-24: VPN switch off, manual reconnect),
+// which is why the budget tightened to 32 MB with a lower GC
+// target.
 func applyMemoryBudget() {
-	debug.SetMemoryLimit(42 << 20)
-	debug.SetGCPercent(50)
+	debug.SetMemoryLimit(32 << 20)
+	debug.SetGCPercent(30)
 }
 
 func NewCore() *Core { return &Core{} }
