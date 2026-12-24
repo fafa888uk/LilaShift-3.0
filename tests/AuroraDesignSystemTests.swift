@@ -644,7 +644,7 @@ final class AuroraDesignSystemTests: XCTestCase {
     func testPrimaryToolsKeepAllRoutesAndCompactShortcuts() {
         let tools = LilaFeatureRegistry.features(in: .tools)
         let main = tools.filter(LilaToolDirectory.usesCard)
-        XCTAssertEqual(main.count, 29) // home-owned entries no longer duplicated here
+        XCTAssertEqual(main.count, 30) // home-owned entries no longer duplicated here
         XCTAssertEqual(Set(tools.map(\.id)).subtracting(main.map(\.id)), LilaToolDirectory.shortLinks)
         XCTAssertEqual(Set(LilaToolDirectory.defaults.filter { $0.category == .profile }.map(\.id)),
                        Set(LilaFeatureRegistry.features(in: .profile).map(\.id)))

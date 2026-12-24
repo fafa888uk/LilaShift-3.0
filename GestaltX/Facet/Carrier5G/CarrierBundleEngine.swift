@@ -164,11 +164,16 @@ enum CarrierBundleEngine {
 
     // MARK: POSIX helpers
 
+    /// Identity of a directory entry for rename verification.
+    /// Deliberately device + inode ONLY: rename() updates the
+    /// entry's ctime, so a ctime-bearing identity can never
+    /// match after the very rename it is meant to verify (that
+    /// mismatch failed every switch at the backup step). Inode
+    /// reuse inside one operation is not a realistic race here,
+    /// and every use site also verifies the link target.
     private struct FileIdentity: Equatable {
         let device: UInt64
         let inode: UInt64
-        let ctimeSec: Int64
-        let ctimeNsec: Int64
     }
 
     private static func lstatMode(_ path: String) -> stat? {
@@ -178,15 +183,7 @@ enum CarrierBundleEngine {
     }
 
     private static func identity(of st: stat) -> FileIdentity {
-        #if canImport(Darwin)
-        return FileIdentity(device: UInt64(st.st_dev), inode: UInt64(st.st_ino),
-                            ctimeSec: Int64(st.st_ctimespec.tv_sec),
-                            ctimeNsec: Int64(st.st_ctimespec.tv_nsec))
-        #else
-        return FileIdentity(device: UInt64(st.st_dev), inode: UInt64(st.st_ino),
-                            ctimeSec: Int64(st.st_ctim.tv_sec),
-                            ctimeNsec: Int64(st.st_ctim.tv_nsec))
-        #endif
+        FileIdentity(device: UInt64(st.st_dev), inode: UInt64(st.st_ino))
     }
 
     private static func identity(ofPath path: String) -> FileIdentity? {
@@ -481,11 +478,25 @@ enum CarrierBundleEngine {
             if wasLocked { setDirectoryMode(directory, originalMode) }
             return finish(failure("Could not inspect the current link", status: before))
         }
-        guard rename(linkPath, backupPath) == 0, identity(ofPath: backupPath) == oldIdentity else {
+        guard rename(linkPath, backupPath) == 0 else {
             let code = errno
             if wasLocked { setDirectoryMode(directory, originalMode) }
             return finish(failure("Could not back up the current link: \(errnoText(code))",
                                   status: inspect(directory: directory, slot: slot)))
+        }
+        guard identity(ofPath: backupPath) == oldIdentity else {
+            // The rename landed but what sits at the backup name
+            // is not the link we inspected (a race swapped it).
+            // Put it back if it is still a symlink to the old
+            // target, and change nothing else.
+            if kind(ofMode: lstatMode(backupPath)?.st_mode ?? 0) == .symbolicLink,
+               readLink(backupPath) == oldTarget {
+                rename(backupPath, linkPath)
+            }
+            if wasLocked { setDirectoryMode(directory, originalMode) }
+            return finish(failure(
+                "The backup did not verify as the original link; the switch was not performed.",
+                status: inspect(directory: directory, slot: slot)))
         }
 
         // Step 2: create the new link under a temporary name and
@@ -664,11 +675,23 @@ enum CarrierBundleEngine {
                 return failure("Could not inspect the current link", status: before)
             }
             let name = "\(slot.linkName).lilashift-replaced-\(timestamp())-\(uniqueSuffix())"
-            guard rename(linkPath, directory + "/" + name) == 0,
-                  identity(ofPath: directory + "/" + name) == currentIdentity else {
+            let savedPath = directory + "/" + name
+            guard rename(linkPath, savedPath) == 0 else {
+                let code = errno
                 if wasLocked { setDirectoryMode(directory, originalMode) }
-                return failure("Could not set the current link aside: \(errnoText(errno))",
+                return failure("Could not set the current link aside: \(errnoText(code))",
                                status: before)
+            }
+            guard identity(ofPath: savedPath) == currentIdentity else {
+                if let st = lstatMode(savedPath),
+                   kind(ofMode: st.st_mode) == .symbolicLink,
+                   readLink(savedPath) == before.linkTarget {
+                    rename(savedPath, linkPath)
+                }
+                if wasLocked { setDirectoryMode(directory, originalMode) }
+                return failure(
+                    "The current link could not be verified after being set aside; the restore was not performed.",
+                    status: before)
             }
             savedName = name
             savedIdentity = currentIdentity
@@ -694,13 +717,25 @@ enum CarrierBundleEngine {
             return ok
         }
 
-        guard rename(backupPath, linkPath) == 0,
-              identity(ofPath: linkPath) == backupIdentity else {
+        guard rename(backupPath, linkPath) == 0 else {
             let code = errno
             let undone = undoAfterFailedRestore()
             let after = inspect(directory: directory, slot: slot)
             var result = failure("Could not restore the backup: \(errnoText(code))",
                                  status: after)
+            result.rollbackAttempted = true
+            result.rollbackSucceeded = undone
+                && after.linkKind == .symbolicLink
+                && after.linkTarget == before.linkTarget
+            result.warnings = warnings
+            return result
+        }
+        guard identity(ofPath: linkPath) == backupIdentity else {
+            let undone = undoAfterFailedRestore()
+            let after = inspect(directory: directory, slot: slot)
+            var result = failure(
+                "The restored entry did not verify as the backup; the restore was undone.",
+                status: after)
             result.rollbackAttempted = true
             result.rollbackSucceeded = undone
                 && after.linkKind == .symbolicLink
