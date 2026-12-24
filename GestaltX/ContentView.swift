@@ -1274,15 +1274,22 @@ struct ToolGroupView: View {
                             )
                         }
                         .buttonStyle(.plain)
-                        .disabled(model.isBusy || AppSoundAvailability.unavailableReason(forBuild: SystemDeviceIdentitySource().osBuild) != nil)
-                        // Sound replacement goes through the worse_query lease,
-                        // so it is blocked wherever the version sentinel says
-                        // the mechanism is blocked. The tile stays visible
-                        // with the reason instead of opening an empty list.
-                        if let audioGuidance = AppSoundAvailability.unavailableReason(forBuild: SystemDeviceIdentitySource().osBuild) {
-                            Text(audioGuidance)
-                                .font(.footnote).foregroundStyle(.secondary)
-                        }
+                        // No build-number gate on this tile
+                        // (60000011): the tile used to disable
+                        // itself wherever VersionSentinel gated
+                        // the build, on the premise that sound
+                        // replacement rides the legacy
+                        // worse_query lease. It does not —
+                        // AppSoundStore resolves and leases app
+                        // containers through GXCustomizationAccess
+                        // (the GestaltX four-way route dispatch,
+                        // hotd0g first), and the page measures
+                        // availability per app itself
+                        // (LaunchArtworkAvailability, retryable
+                        // partial scans). The sentinel-only stamp
+                        // disabled a working feature on every
+                        // iOS 27.3+ device; the page's own
+                        // measurements are the verdict now.
                     }
                 }
 

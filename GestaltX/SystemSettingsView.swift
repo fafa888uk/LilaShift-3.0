@@ -10,12 +10,10 @@ final class SystemSettingsModel: ObservableObject {
     @Published private(set) var lockScreenText = ""
     @Published var message: String?
     private let store: SystemSettingsStore
-    /// The device's iOS build string, injected for tests. Production
-    /// reads it from the device; the version-sentinel gate in
-    /// `load()` uses it to refuse gated builds (blocked, or no
-    /// build readable at all) with stay/downgrade guidance instead
-    /// of a misleading "not accessible" error. An unparsable build
-    /// string fails open and proceeds to the store's lease probe.
+    /// The device's iOS build string, injected for tests. Kept
+    /// for the initializer's test seam; availability is no
+    /// longer gated on it (60000011) — the store's own access
+    /// attempt is the verdict, like every other measured page.
     private let osBuild: String?
 
     init(osBuild: String? = SystemDeviceIdentitySource().osBuild) {
@@ -24,9 +22,34 @@ final class SystemSettingsModel: ObservableObject {
             .appendingPathComponent("GestaltX/SystemSettings", isDirectory: true)
         let deviceID = UIDevice.current.identifierForVendor?.uuidString
             ?? UserDefaults.standard.string(forKey: "GestaltX.installationID") ?? "local"
-        store = SystemSettingsStore(storage: directory, deviceID: deviceID, acquire: { _ in
-            throw GestaltFailure("These system settings are not accessible on this device.")
-        }, release: { _ in }, event: { _ in })
+        store = SystemSettingsStore(storage: directory, deviceID: deviceID, acquire: { path in
+            #if targetEnvironment(simulator)
+            throw GestaltFailure("Device access unavailable")
+            #else
+            // The production lease (60000011). This model used
+            // to ship with a placeholder acquire that always
+            // threw, so the page could not read or write on
+            // ANY iOS version — and the version-sentinel gate
+            // in load() masked the stub behind build guidance
+            // on 27.3+. The real door is the same one the
+            // container tools use: GXCustomizationAccess's
+            // four-way route dispatch for the file's parent
+            // directory. The token sentinel handle
+            // (GXSandboxTokenLeaseHandle, INT64_MAX) means a
+            // saved token already covers the path — access is
+            // granted and there is no lease to release.
+            let handle = GXCustomizationAccess.acquirePath(path)
+            if handle == Int64.max { return handle }
+            guard handle >= 0 else {
+                throw GestaltFailure("Device access unavailable")
+            }
+            return handle
+            #endif
+        }, release: { handle in
+            if handle >= 0, handle != Int64.max {
+                DeviceAccessProvider.releaseLiveAccess(handle)
+            }
+        }, event: { _ in })
     }
     var hasChanges: Bool { !staged.isEmpty }
     func stageText(_ text: String) {
@@ -45,19 +68,15 @@ final class SystemSettingsModel: ObservableObject {
     }
     func load() async {
         guard !isBusy, !hasChanges else { return }
-        // Version sentinel (Stage 13): on builds where Apple blocked
-        // the mechanism (27.3 beta 2 and later) — or when no build
-        // can be read at all — report the stay/downgrade guidance
-        // and do not attempt worse_query: the acquire closure's
-        // generic "not accessible" error would mislead the user
-        // about the real cause. The gate is the sentinel's one
-        // predicate; an unparsable build string fails open and the
-        // store's lease probe decides (P1-1).
-        let sentinel = VersionSentinel.state(forBuild: osBuild)
-        if VersionSentinel.gatesFunction(sentinel) {
-            message = VersionSentinel.guidance(for: sentinel)
-            return
-        }
+        // No version-sentinel pre-block (60000011). The Stage 13
+        // gate refused every gated build before the store could
+        // try — on the premise that the only route was the
+        // legacy mechanism and the acquire error would mislead.
+        // The acquire is now the real GX route dispatch, whose
+        // failures name the actual channel state, and the
+        // footnote's System Group target is reachable on iOS
+        // 27 (see SystemSetting.file). The store's attempt is
+        // the measurement: per-file errors render in the view.
         isBusy = true; defer { isBusy = false }
         do { accept(try await store.load(), clearing: []) }
         catch { message = error.localizedDescription }

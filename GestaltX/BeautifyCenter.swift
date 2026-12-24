@@ -286,14 +286,29 @@ struct BeautifyEnvironment: Equatable, Sendable {
     /// Only MobileGestalt-channel entries consult it — see
     /// `BeautifyEvaluator.availability`.
     var mgAccessAvailable: Bool? = nil
-    /// Whether the Facet (hotd0g) channel actually granted and
-    /// opened a representative target when the probe ran
-    /// (60000010, fix 3): `true` granted, `false` measured
-    /// failing, `nil` not probed. Hotd0g- and container-lease-
-    /// channel entries consult it the same way MobileGestalt
-    /// entries consult `mgAccessAvailable` — measured access,
-    /// not the build number, is the verdict on iOS 27 builds.
+    /// Whether the Facet (hotd0g) channel actually granted a
+    /// representative target when the probe ran (60000010, fix
+    /// 3; probe corrected in 60000011): `true` granted, `false`
+    /// measured failing, `nil` not probed. The measurement is
+    /// FacetToolHost's own probe — a real `Hotd0g.grant` of the
+    /// default probe path (Library/SpringBoard) — because that
+    /// is the gate every Facet tool page itself applies.
+    /// Hotd0g-channel entries consult it the same way
+    /// MobileGestalt entries consult `mgAccessAvailable` —
+    /// measured access, not the build number, is the verdict
+    /// on iOS 27 builds.
     var facetAccessAvailable: Bool? = nil
+    /// Whether the cross-app container route actually worked
+    /// when the probe ran (60000011): a grant + listing of
+    /// `/private/var/mobile/Containers/Data/Application`, the
+    /// exact root AppGlass and the container tools open first.
+    /// Container-lease entries consult this verdict. The
+    /// 60000010 probe listed the bare `Containers` node instead
+    /// — a directory no feature ever opens — and its failure
+    /// on iOS 27.3.1 stamped every hotd0g/container entry
+    /// system-blocked while the features themselves worked
+    /// (device-verified: AppGlass opened, WeChat glass wrote).
+    var containerAccessAvailable: Bool? = nil
 
     static let unchecked = BeautifyEnvironment(
         osBuild: nil, dynamicIsland: nil, alwaysOn: nil,
@@ -339,25 +354,35 @@ enum BeautifyEvaluator {
     /// makes the actual lease the real check: on a gated build
     /// such an entry is blocked only when the probe could not
     /// grant live access either. The hotd0g and container-lease
-    /// channels get the same measured treatment through the
-    /// Facet probe (60000010, fix 3): a gated build blocks them
-    /// only when the probe could not grant Facet access either,
-    /// and an unmeasured Facet channel says so in its reason
-    /// instead of borrowing the legacy mechanism's verdict.
+    /// channels get the same measured treatment, each through
+    /// its own route's probe (60000010, fix 3; routes separated
+    /// in 60000011): hotd0g entries consult the Facet grant
+    /// probe, container-lease entries the Data/Application
+    /// listing. A gated build blocks an entry only when its
+    /// own route was measured failing, and an unmeasured route
+    /// says so in its reason instead of borrowing the legacy
+    /// mechanism's verdict.
     static func availability(
         for entry: BeautifyEntry, in environment: BeautifyEnvironment
     ) -> BeautifyAvailability {
-        let facetMeasured = (entry.channel == .hotd0g || entry.channel == .containerLease)
-            && environment.facetAccessAvailable == true
+        // The measured verdict of the entry's OWN route.
+        let routeMeasured: Bool?
+        switch entry.channel {
+        case .hotd0g: routeMeasured = environment.facetAccessAvailable
+        case .containerLease: routeMeasured = environment.containerAccessAvailable
+        case .local, .mobileGestalt: routeMeasured = nil
+        }
+        let routeWorks = (entry.channel == .hotd0g || entry.channel == .containerLease)
+            && routeMeasured == true
         let sentinelBlocks = entry.channel != .local
             && VersionSentinel.gatesFunction(forBuild: environment.osBuild)
             && !(entry.channel == .mobileGestalt && environment.mgAccessAvailable == true)
-            && !facetMeasured
+            && !routeWorks
         if sentinelBlocks {
             switch VersionSentinel.state(forBuild: environment.osBuild) {
             case .blocked(let build):
                 if (entry.channel == .hotd0g || entry.channel == .containerLease),
-                   environment.facetAccessAvailable == nil {
+                   routeMeasured == nil {
                     return .systemBlocked(reason: LilaCopy.localized(
                         "当前系统构建 \(build) 已封堵旧访问通道，美化通道尚未实测，暂按不可用处理。",
                         "Build \(build) blocks the legacy access channel and the beautify channel has not been measured yet, so this is treated as unavailable for now."))
@@ -579,13 +604,18 @@ struct BeautifyProbe: Equatable, Sendable {
     var bundleMatches: Bool?
     var siriEntitlement: Bool?
     var packetTunnelEntitlement: Bool?
-    /// Facet channel verdict from a real grant + open probe
-    /// against a representative Facet root (60000010, fix 4):
-    /// replaces the old entitlement-key search for a private
-    /// container key, which no real signing carries — that
-    /// check read ✗ on every device regardless of actual
-    /// container access. `nil` = not probed.
+    /// Facet channel verdict from FacetToolHost's own probe —
+    /// a real grant of the default probe path (60000010, fix 4;
+    /// probe corrected in 60000011, see
+    /// `BeautifyEnvironment.containerAccessAvailable`).
+    /// `nil` = not probed.
     var facetAccessAvailable: Bool?
+    /// Cross-app container route verdict: a grant + listing of
+    /// the Data/Application root the container tools open
+    /// (60000011). Drives the detection card's container mark
+    /// and the container-lease catalog entries. `nil` = not
+    /// probed.
+    var containerAccessAvailable: Bool?
     /// HealthKit entitlement on the signing certificate; health
     /// features are unavailable without it.
     var healthKitEntitlement: Bool?
@@ -673,19 +703,37 @@ enum BeautifyProber {
         let mgAccess = await Task.detached(priority: .utility) {
             DeviceAccessProvider.liveAccessAvailable
         }.value
-        // The Facet channel verdict (60000010, fix 3/4): a real
-        // grant + directory open against the Containers root —
-        // the representative target every cross-app Facet tool
-        // depends on — through the unified Hotd0g path (which
-        // tries the GX route first inside the shim since fix 2).
-        // This releases the hotd0g / container-lease badges on
-        // gated builds and drives the detection card's container
-        // mark; a listing error is a measured failure, never a
-        // guessed one.
+        // The Facet channel verdict (60000010, fix 3/4; probe
+        // corrected in 60000011): FacetToolHost's own probe —
+        // a real grant of the default probe path
+        // (Library/SpringBoard), the same gate every Facet
+        // tool page applies on open. The 60000010 probe listed
+        // the bare Containers node instead: no feature opens
+        // that directory, its listing fails on iOS 27.3.1 for
+        // reasons unrelated to the Facet grant, and the false
+        // verdict stamped every hotd0g/container catalog entry
+        // system-blocked on devices where the Facet pages
+        // themselves opened and wrote fine.
         let facetAccess = await Task.detached(priority: .utility) { () -> Bool in
-            Hotd0g.listDirectoryDetailed("/private/var/mobile/Containers").error == nil
+            do {
+                try Hotd0g.grant(FacetModuleModel.defaultProbePath)
+                return true
+            } catch {
+                return false
+            }
         }.value
         result.facetAccessAvailable = facetAccess
+        // The container route verdict (60000011): a grant +
+        // listing of the Data/Application root — the exact
+        // first step AppGlass and the container tools perform
+        // (AppGlassStore.containersRoot). Drives the
+        // container-lease catalog entries and the detection
+        // card's container mark.
+        let containerAccess = await Task.detached(priority: .utility) { () -> Bool in
+            Hotd0g.listDirectoryDetailed(
+                "/private/var/mobile/Containers/Data/Application").error == nil
+        }.value
+        result.containerAccessAvailable = containerAccess
         result.environment = BeautifyEnvironment(
             osBuild: result.osBuild,
             dynamicIsland: BeautifyHardwareKnowledge.dynamicIsland(
@@ -696,7 +744,8 @@ enum BeautifyProber {
             tokenReady: result.tokenSaved || Hotd0g.isUnsandboxed,
             directChannel: signing.directChannel,
             mgAccessAvailable: mgAccess,
-            facetAccessAvailable: facetAccess)
+            facetAccessAvailable: facetAccess,
+            containerAccessAvailable: containerAccess)
         return result
     }
 
@@ -964,12 +1013,16 @@ struct AuroraBeautifyView: View {
         func mark(_ value: Bool?) -> String {
             yesNoUnknown(value, yes: "✓", no: "✗")
         }
-        // The container mark is the Facet probe's measured
-        // verdict (60000010, fix 4), three-state like the others:
-        // ✓ measured working, ✗ measured failing, 无法确认 when
-        // the probe has not run.
+        // The container mark is the container route's measured
+        // verdict (60000011): a grant + listing of the
+        // Data/Application root the container tools open —
+        // three-state like the others: ✓ measured working, ✗
+        // measured failing, 无法确认 when the probe has not
+        // run. (60000010's fix 4 sourced it from the Facet
+        // verdict, which was itself the bare-Containers
+        // listing; both are now measured on their own routes.)
         return "Siri \(mark(probe.siriEntitlement)) · packet-tunnel \(mark(probe.packetTunnelEntitlement)) · "
-            + LilaCopy.localized("容器", "Container") + " \(mark(probe.facetAccessAvailable))"
+            + LilaCopy.localized("容器", "Container") + " \(mark(probe.containerAccessAvailable))"
     }
 
     private var tokenSummary: String {

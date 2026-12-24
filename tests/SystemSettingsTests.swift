@@ -84,11 +84,17 @@ final class SystemSettingsTests: XCTestCase {
         XCTAssert(!FileManager.default.fileExists(atPath: failedFile.path), "Failed writes roll back")
     }
 
-    /// Version-sentinel gate (Stage 13): on a blocked or unreadable
-    /// build the model reports the stay/downgrade guidance and
-    /// never attempts a write. No device is needed: the build is
-    /// injected and only the message is asserted.
-    func testVersionSentinelGate() async {
+    /// No version-sentinel pre-block (60000011): the model used
+    /// to refuse gated builds with the sentinel guidance before
+    /// the store could try — while its production acquire was a
+    /// placeholder that always threw, so the page was dead on
+    /// every build and the gate only disguised that on 27.3+.
+    /// The acquire is now the real GX route dispatch and the
+    /// store's attempt is the verdict on every build: a blocked
+    /// build must NOT report the sentinel guidance, and a
+    /// snapshot (with per-file errors where access fails, e.g.
+    /// the simulator) must load.
+    func testVersionSentinelDoesNotPreBlock() async {
         let blocked = await SystemSettingsModel(osBuild: "24C5049d")
         await blocked.load()
         // await must not sit inside an XCTAssert autoclosure
@@ -96,16 +102,12 @@ final class SystemSettingsTests: XCTestCase {
         // hoist every awaited value first, then assert.
         let blockedMessage = await blocked.message
         let blockedSnapshot = await blocked.snapshot
-        XCTAssertEqual(blockedMessage,
-                       VersionSentinel.guidance(for: VersionSentinel.state(forBuild: "24C5049d")),
-                       "Blocked build must report the sentinel guidance, not the generic error")
-        XCTAssertNil(blockedSnapshot, "Blocked build must not load a snapshot")
-        // Fail-open (P0-3): an unparsable build no longer fails
-        // closed — the model proceeds like a supported build and the
-        // acquire attempt decides, so the message must not be the
-        // unknown-build sentinel guidance. (Whether the snapshot
-        // then loads is device-dependent, as in the supported case
-        // below, so only the message is asserted.)
+        XCTAssertNotEqual(blockedMessage,
+                          VersionSentinel.guidance(for: VersionSentinel.state(forBuild: "24C5049d")),
+                          "Blocked build must not be pre-refused with the sentinel guidance")
+        XCTAssertNotNil(blockedSnapshot, "Blocked build must still attempt the store load")
+        // An unparsable build likewise proceeds; the message
+        // must not be the unknown-build sentinel guidance.
         let unparseable = await SystemSettingsModel(osBuild: "not-a-build")
         await unparseable.load()
         let unparseableMessage = await unparseable.message

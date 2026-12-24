@@ -71,22 +71,32 @@ class SixFixWiringTests(unittest.TestCase):
     def test_fix3_evaluator_facet_exemption(self):
         src = read("GestaltX/BeautifyCenter.swift")
         self.assertIn("var facetAccessAvailable: Bool? = nil", src)
-        self.assertIn("environment.facetAccessAvailable == true", src)
+        # Each channel is released by its OWN route's measured
+        # verdict (60000011): hotd0g by the Facet grant probe,
+        # container-lease by the Data/Application listing.
+        self.assertIn("case .hotd0g: routeMeasured = environment.facetAccessAvailable", src)
+        self.assertIn("case .containerLease: routeMeasured = environment.containerAccessAvailable", src)
         self.assertIn("entry.channel == .containerLease", src)
-        # Unmeasured Facet channels get their own reason.
+        # Unmeasured channels get their own reason.
         self.assertIn("美化通道尚未实测", src)
-        # The probe measures a representative Facet target.
-        self.assertIn('Hotd0g.listDirectoryDetailed("/private/var/mobile/Containers")',
-                      src)
+        # The Facet probe is FacetToolHost's own grant probe,
+        # and the container probe lists the root AppGlass opens.
+        self.assertIn("try Hotd0g.grant(FacetModuleModel.defaultProbePath)", src)
+        self.assertIn('"/private/var/mobile/Containers/Data/Application"', src)
         self.assertIn("facetAccessAvailable: facetAccess", src)
+        # The 60000010 false probe — listing the bare Containers
+        # node no feature opens — must not come back.
+        self.assertNotIn('"/private/var/mobile/Containers")', src)
 
     def test_fix4_container_mark_is_measured(self):
         src = read("GestaltX/BeautifyCenter.swift")
         self.assertNotIn("mobile-container", src)
         self.assertNotIn("MobileContainer", src)
         self.assertNotIn("containerEntitlement", src)
-        self.assertIn("mark(probe.facetAccessAvailable)", src)
-        self.assertIn("var facetAccessAvailable: Bool?", src)
+        # The container mark reads the container route's own
+        # verdict (60000011), not the Facet grant verdict.
+        self.assertIn("mark(probe.containerAccessAvailable)", src)
+        self.assertIn("var containerAccessAvailable: Bool?", src)
 
     def test_fix5_token_liveness_merges_ledgers(self):
         tier = read("GestaltX/Facet/Core/FacetAccessTier.swift")

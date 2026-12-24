@@ -186,11 +186,18 @@ class MGCacheWritePathWiringTests(unittest.TestCase):
         self.assertIn("VersionSentinel.gatesFunction(sentinel)", adlock)
         self.assertIn("Hotd0g.consumeSavedTokens()", adlock)
         self.assertNotIn("liveAccessAvailable", adlock)
-        # The profile store's production acquire is a deliberate
-        # throwing stub for a different target directory.
+        # SystemSettingsModel used to be pinned here as a
+        # "deliberate throwing stub" whose sentinel gate stays.
+        # The 60000011 false-block audit superseded that call:
+        # the page is a shipped feature (lock screen text) whose
+        # target System Group is reachable on iOS 27, and a
+        # permanently dead page behind a build-number gate is
+        # the defect class under repair. The model now takes
+        # the real GX lease and load() never pre-blocks; the
+        # detailed pins live in FalseBlockAuditTests.
         settings = read(ROOT / "GestaltX" / "SystemSettingsView.swift")
-        self.assertIn("if VersionSentinel.gatesFunction(sentinel) {", settings)
-        self.assertNotIn("liveAccessAvailable", settings)
+        self.assertIn("GXCustomizationAccess.acquirePath(path)", settings)
+        self.assertNotIn("if VersionSentinel.gatesFunction(sentinel) {", settings)
         # Display-only diagnostics keep the plain sentinel read.
         monitor = read(ROOT / "GestaltX" / "MGMonitorView.swift")
         self.assertIn("model.monitorSentinel", monitor)
