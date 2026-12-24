@@ -19,6 +19,20 @@
       "enabled": true
     },
     {
+      "id": "release-6.0.0-60000014-20261225",
+      "type": "release",
+      "severity": "info",
+      "title": {
+        "zh": "正式版更新：6.0.0（Build 60000014）",
+        "en": "Stable update: 6.0.0 (Build 60000014)"
+      },
+      "body": {
+        "zh": "紫序 6.0.0 正式版（60000014）已推送：本版主修系统 VPN、钱包点卡与 Siri 规则三组真机反馈问题。一、系统设置里 VPN 开关打不开：存进系统的 VPN 档案原先没有任何配置，本版连接时把配置一并存进档案，断开后在系统设置里拨开关可用上次配置直接重连。二、App 与系统显示状态不一致：换签攒出的重复档案已在加载时清理。三、连接时「配置未能写入共享容器」的误报提示已移除。四、钱包点开卡片闪退已修复（用户已确认）。五、补回 Siri 与 Apple Intelligence 共存规则 14 条，内置默认规则共 1,665 条，实际效果待更多机型反馈。全量自动化测试通过（单元 1900 项、界面 16 项）。系统 VPN 三项已经过用户设备确认。上一正式版 6.0.0（60000011）保留可回滚。",
+        "en": "LilaShift 6.0.0 stable (Build 60000014) is out, fixing three groups of issues reported from real devices. (1) The VPN toggle in system Settings did nothing because the saved profile carried no configuration; the configuration is now stored in the profile at connect time and the Settings toggle can reconnect with it after a disconnect. (2) The app and Settings showed different VPN states because re-signed installs left duplicate profiles; idle duplicates are now removed on load. (3) The misleading shared-container warning on connect is removed. (4) The wallet card tap crash is fixed (confirmed on device). (5) The 14 Siri / Apple Intelligence coexistence rules are restored in the built-in default rule set (1,665 rules total); real-world effect to be confirmed by feedback from more devices. Full automated test suite passed (1,900 unit tests, 16 UI tests). The system-VPN fixes have been confirmed on the user's device. The previous stable 6.0.0 (60000011) remains available for rollback."
+      },
+      "enabled": true
+    },
+    {
       "id": "release-6.0.0-60000011-20261224",
       "type": "release",
       "severity": "info",
@@ -30,7 +44,7 @@
         "zh": "紫序 6.0.0 正式版（60000011）已推送：本版修的都是真机反馈回来的实际问题。一、美化目录误报「系统封堵」：目录页的探针测了一条没有任何功能会走的路径，它失败就把微信液态玻璃、状态栏、自定义图标等一整片标成封堵，实际上点进去能正常改；现在各功能按自己的通道分别实测，测通就放行。二、应用声音库入口原先只看系统构建号就置灰，实际通道与构建号无关，假门已拆。三、系统设置页（锁屏文字）的访问层原先没有接通真实通道，现已接回。四、VPN 约 20 分钟自动断开：隧道进程内存贴得太近系统上限、活跃使用后被系统杀掉，本版已收紧内存预算。全量自动化测试通过（单元 1884 项、界面 16 项）。如实说明：本版未经真机实测，实际表现待真机反馈确认；已知问题：钱包点卡闪退仍在定位，遇到的请把 .ips 崩溃日志发官方群。上一正式版 6.0.0（60000009）保留可回滚。",
         "en": "LilaShift 6.0.0 stable (Build 60000011) is out, fixing issues reported from real devices. (1) The beautify catalog falsely stamped a whole page of features as system-blocked: its probe measured a path no feature opens, and its failure on iOS 27.3.1 blocked WeChat liquid glass, the status bar, custom icons and more - while the features worked when opened. Each channel is now measured on its own route. (2) The App Sound Library tile was disabled by a build-number-only gate unrelated to its real channel; the gate is removed. (3) The System Settings page (lock-screen footnote) was never wired to the real channel; it is now connected. (4) The VPN dropped after about 20 minutes because the tunnel process ran too close to the system memory limit and was killed under sustained use; the budget is tightened. The full automated suite passes (1884 unit, 16 UI). Disclosure: this build has not been verified on real devices yet. Known issue: the wallet-card crash is still being investigated, please send the .ips crash log to the official group. The previous stable 6.0.0 (60000009) remains available for rollback."
       },
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "release-6.0.0-60000009-20261223",
