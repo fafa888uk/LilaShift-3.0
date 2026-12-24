@@ -27,8 +27,8 @@
         "en": "Stable update: 6.0.0 (Build 60000014)"
       },
       "body": {
-        "zh": "紫序 6.0.0 正式版（60000014）已推送：本版主修系统 VPN、钱包点卡与 Siri 规则三组真机反馈问题。一、系统设置里 VPN 开关打不开：存进系统的 VPN 档案原先没有任何配置，本版连接时把配置一并存进档案，断开后在系统设置里拨开关可用上次配置直接重连。二、App 与系统显示状态不一致：换签攒出的重复档案已在加载时清理。三、连接时「配置未能写入共享容器」的误报提示已移除。四、钱包点开卡片闪退已修复（用户已确认）。五、补回 Siri 与 Apple Intelligence 共存规则 14 条，内置默认规则共 1,665 条，实际效果待更多机型反馈。全量自动化测试通过（单元 1900 项、界面 16 项）。系统 VPN 三项已经过用户设备确认。上一正式版 6.0.0（60000011）保留可回滚。",
-        "en": "LilaShift 6.0.0 stable (Build 60000014) is out, fixing three groups of issues reported from real devices. (1) The VPN toggle in system Settings did nothing because the saved profile carried no configuration; the configuration is now stored in the profile at connect time and the Settings toggle can reconnect with it after a disconnect. (2) The app and Settings showed different VPN states because re-signed installs left duplicate profiles; idle duplicates are now removed on load. (3) The misleading shared-container warning on connect is removed. (4) The wallet card tap crash is fixed (confirmed on device). (5) The 14 Siri / Apple Intelligence coexistence rules are restored in the built-in default rule set (1,665 rules total); real-world effect to be confirmed by feedback from more devices. Full automated test suite passed (1,900 unit tests, 16 UI tests). The system-VPN fixes have been confirmed on the user's device. The previous stable 6.0.0 (60000011) remains available for rollback."
+        "zh": "紫序 6.0.0 正式版（60000014）已推送。本版修复：系统设置里 VPN 开关打不开、App 与系统状态显示不一致、连接时的误报提示；钱包点卡闪退已修好；补回 Siri 共存规则 14 条。系统 VPN 修复已经过设备确认，上一版 60000011 可回滚。",
+        "en": "LilaShift 6.0.0 stable (60000014) is out. Fixes: the VPN toggle in system Settings not working, the app/Settings state mismatch, and a misleading warning on connect; the wallet card tap crash is fixed; 14 Siri coexistence rules restored. The system-VPN fixes are confirmed on device. 60000011 remains available for rollback."
       },
       "enabled": true
     },
