@@ -493,8 +493,8 @@ final class AuroraDesignSystemTests: XCTestCase {
     // MARK: Destinations and document session
 
     func testEveryRegistrationResolvesToExactlyOneVisibleDestination() {
-        XCTAssertEqual(LilaFeatureRegistry.all.count, 103)
-        XCTAssertEqual(LilaFeatureRegistry.visible.count, 99)
+        XCTAssertEqual(LilaFeatureRegistry.all.count, 104)
+        XCTAssertEqual(LilaFeatureRegistry.visible.count, 100)
         XCTAssertEqual(LilaFeatureRegistry.aliases.count, 4)
         let visible = LilaFeatureRegistry.visible.compactMap(\.auroraDestination).map(\.identifier)
         XCTAssertEqual(visible.count, LilaFeatureRegistry.visible.count)
