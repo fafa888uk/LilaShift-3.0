@@ -48,6 +48,7 @@ func (*packetPlatform) NetworkInterfaces() ([]adapter.NetworkInterface, error) {
 	return nil, errors.ErrUnsupported
 }
 func (*packetPlatform) UnderNetworkExtension() bool                     { return true }
+func (*packetPlatform) UnderAppStore() bool                             { return false }
 func (*packetPlatform) NetworkExtensionIncludeAllNetworks() bool        { return false }
 func (*packetPlatform) ClearDNSCache()                                  {}
 func (*packetPlatform) RequestPermissionForWIFIState() error            { return errors.ErrUnsupported }
