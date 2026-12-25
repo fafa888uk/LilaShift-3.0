@@ -244,7 +244,7 @@ final class Carrier5GEngineTests: XCTestCase {
     private func plistData(_ dict: [String: Any], binary: Bool) throws -> Data {
         try PropertyListSerialization.data(
             fromPropertyList: dict,
-            format: binary ? .binaryFormat_v1_0 : .xmlFormat_v1_0,
+            format: binary ? .NSPropertyListBinaryFormat_v1_0 : .NSPropertyListXMLFormat_v1_0,
             options: 0)
     }
 
@@ -299,7 +299,7 @@ final class Carrier5GEngineTests: XCTestCase {
 
     func testLabInjectionRejectsNonDictionaryAndGarbage() throws {
         let arrayPlist = try PropertyListSerialization.data(
-            fromPropertyList: ["a", "b"], format: .binaryFormat_v1_0, options: 0)
+            fromPropertyList: ["a", "b"], format: .NSPropertyListBinaryFormat_v1_0, options: 0)
         XCTAssertThrowsError(try CarrierLabBuilder.inject(into: arrayPlist))
         XCTAssertThrowsError(try CarrierLabBuilder.inject(
             into: Data("not a plist".utf8)))
