@@ -331,7 +331,7 @@ struct Carrier5GView: View {
             if slotStatus.linkTarget != nil {
                 switch slotStatus.targetVisibility {
                 case .confirmed:
-                    break
+                    EmptyView()
                 case .missing:
                     Text(L("The bound bundle no longer exists on this device. Restore the original binding below before relying on this slot."))
                         .font(.footnote)

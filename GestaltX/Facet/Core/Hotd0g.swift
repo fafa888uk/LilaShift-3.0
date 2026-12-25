@@ -430,6 +430,12 @@ enum Hotd0g {
         return false
     }
 
+    /// Result holder for `timedShimCall`. Declared at type level:
+    /// Swift forbids nested types inside generic functions.
+    private final class ShimCallResultBox<T>: @unchecked Sendable {
+        var result: T?
+    }
+
     /// Runs one shim C entry point on a background thread and
     /// waits at most `timeout` seconds for its value; nil means
     /// the wait timed out. The C entry points cannot be
@@ -453,10 +459,7 @@ enum Hotd0g {
         _ label: String, timeout: TimeInterval,
         _ call: @escaping @Sendable () -> T
     ) -> T? {
-        final class ResultBox: @unchecked Sendable {
-            var result: T?
-        }
-        let box = ResultBox()
+        let box = ShimCallResultBox<T>()
         let done = DispatchSemaphore(value: 0)
         DispatchQueue.global(qos: .userInitiated).async {
             box.result = call()
