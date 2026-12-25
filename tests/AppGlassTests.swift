@@ -545,7 +545,7 @@ final class AppGlassTests: XCTestCase {
             block, targetLength: target))
         XCTAssertEqual(encoded.count, target)
         let decoded = try XCTUnwrap(AppGlassSnappy.decompressBlock(
-            encoded, start: 0, maxOutput: 1 << 20))
+            [UInt8](encoded), start: 0, maxOutput: 1 << 20))
         XCTAssertEqual(decoded.output, block)
         XCTAssertEqual(decoded.consumed, target)
 
@@ -558,7 +558,7 @@ final class AppGlassTests: XCTestCase {
             flipped, targetLength: target))
         XCTAssertEqual(reEncoded.count, target)
         XCTAssertEqual(
-            AppGlassSnappy.decompressBlock(reEncoded, start: 0, maxOutput: 1 << 20)?
+            AppGlassSnappy.decompressBlock([UInt8](reEncoded), start: 0, maxOutput: 1 << 20)?
                 .output, flipped)
 
         // A target below any possible encoding refuses.
@@ -570,7 +570,7 @@ final class AppGlassTests: XCTestCase {
             repetitive, targetLength: repetitive.count + 100))
         XCTAssertEqual(
             AppGlassSnappy.decompressBlock(
-                repEncoded, start: 0, maxOutput: 1 << 20)?.output, repetitive)
+                [UInt8](repEncoded), start: 0, maxOutput: 1 << 20)?.output, repetitive)
     }
 
     func testWALCopyPatchesVerifiesAndDisables() throws {
