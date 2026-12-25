@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: BSD-3-Clause
 //
 //  LilaZstd.h
-//  Declarations for the vendored single-file Zstandard decompressor
-//  (zstddeclib.c, Copyright (c) Meta Platforms, Inc. and affiliates;
-//  BSD-style license selected from its dual BSD/GPLv2 offer — see
-//  THIRD_PARTY_NOTICES.md). Only the decompression entry points the
-//  Douyin AWEStorage reader needs are declared here; the library
-//  itself is compiled from Vendor/zstddeclib.c.
+//  Declarations for the vendored single-file Zstandard library
+//  (Copyright (c) Meta Platforms, Inc. and affiliates; BSD-style
+//  license selected from its dual BSD/GPLv2 offer — see
+//  THIRD_PARTY_NOTICES.md). Only the decompression entry points
+//  the Douyin AWEStorage reader needs are declared here. Since
+//  the 2026-12-26 upstream port, the implementation is the full
+//  zstd 1.5.7 single-file library at
+//  Facet/AppGlass/Upstream/Vendor/Zstd/zstd.c (the ported Aweme
+//  writer also needs the compression side); the decode-only
+//  zstddeclib.c it replaces was removed to avoid duplicate
+//  symbols.
 //
 
 #ifndef LILA_ZSTD_H

@@ -48,5 +48,13 @@
 // App Liquid Glass: X feature-switch archive patch.
 #import "GXAppGlassArchivePatch.h"
 
+// AppGlass upstream port (2026-12-26, GPL-3.0-or-later):
+// GlassForSlabs' Aweme five-point writer (from GlassAssistant),
+// retargeted at Douyin, plus its ZB compatibility layer over
+// Facet's Hotd0gShim. See GestaltX/Facet/AppGlass/Upstream/ and
+// THIRD_PARTY_NOTICES.md.
+#import "Facet/AppGlass/Upstream/ZBGlassCompat.h"
+#import "Facet/AppGlass/Upstream/ZBTikTokStore.h"
+
 // CarPlay 壁纸：系统 CPBitmap 编解码（压缩缓存必须走系统读写器）。
 #import "GXCPBitmapCodec.h"

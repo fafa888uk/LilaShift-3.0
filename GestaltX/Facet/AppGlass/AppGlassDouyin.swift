@@ -352,6 +352,31 @@ extension AppGlassStore {
         return (on, douyinHasTriggers(db))
     }
 
+    /// The ported GlassForSlabs writer (Upstream/ZBTikTokStore,
+    /// GPL-3.0) governs containers whose Douyin install carries
+    /// the ab_chunk auxiliary store: it syncs the UnifyStorage
+    /// rows and the chunk / __metadata pair together in one
+    /// transaction, which the legacy sqlite-only writer below
+    /// never did (see upstream-port-inventory-20261226.md, D2).
+    static func douyinUpstreamStorePresent(_ container: String) -> Bool {
+        let dir = container + "/Documents/infra-filestorage/ab_chunk/regular"
+        try? Hotd0g.grant(dir)
+        let fm = FileManager.default
+        return fm.fileExists(atPath: dir + "/com.aweme.TTKLibraCommonManager.groupData.chunk")
+            && fm.fileExists(atPath: dir + "/__metadata")
+    }
+
+    /// Legacy lg_lock_* triggers (the pre-port writer's
+    /// anti-revert lock) would silently RAISE(IGNORE) the
+    /// ported writer's UPDATEs on the same rows, so they are
+    /// dropped before the ported writer runs on a container.
+    private static func douyinDropLegacyTriggers(_ container: String) {
+        guard let db = douyinOpenDB(douyinDBPath(container), readOnly: false)
+        else { return }
+        _ = douyinSetTriggers(db, create: false)
+        sqlite3_close(db)
+    }
+
     static func douyinStatus() throws -> AppGlassStatus {
         let found = try containers(for: AppGlassCatalog.douyin.bundleID)
         guard !found.isEmpty else {
@@ -370,14 +395,30 @@ extension AppGlassStore {
             if !rocksCopies.isEmpty {
                 isOn = rocksCopies.contains { $0.census.masterOn == true }
             }
+            var locked = state?.locked ?? false
+            var hasBackup = FileManager.default.fileExists(
+                atPath: douyinBackupFile(container).path)
+                || douyinRocksDBHasBackup(container: container)
+            // Ported-writer containers report through the
+            // writer's own cross-store consistency inspection
+            // instead of the legacy row-0 state (inventory D4).
+            if rocksCopies.isEmpty, douyinUpstreamStorePresent(container) {
+                let log = NSMutableString()
+                let r = ZBTikTokStore.inspect(withLog: log)
+                FacetLog.shared.append("[douyin-upstream] inspect\n\(log)")
+                if r.ok {
+                    isOn = (r.info["enabled"] as? NSNumber)?.boolValue ?? isOn
+                    locked = false
+                    hasBackup = hasBackup
+                        || ((r.info["canRestore"] as? NSNumber)?.boolValue ?? false)
+                }
+            }
             accounts.append(AppGlassAccountStatus(
                 id: tag(for: container),
                 isOn: isOn,
                 value: nil,
-                locked: state?.locked ?? false,
-                hasBackup: FileManager.default.fileExists(
-                    atPath: douyinBackupFile(container).path)
-                    || douyinRocksDBHasBackup(container: container)))
+                locked: locked,
+                hasBackup: hasBackup))
         }
         return AppGlassStatus(accounts: accounts)
     }
@@ -403,6 +444,26 @@ extension AppGlassStore {
             // only when rocksdb holds no copy at all does the
             // legacy sqlite path below run (older installs).
             if try douyinRocksDBApply(container: container, enabled: enabled) {
+                continue
+            }
+            // Ported GlassForSlabs writer: when the ab_chunk
+            // auxiliary store exists it is a live copy of the
+            // same experiment data, and only the five-point
+            // sync (rows + chunk + metadata, nested config
+            // group, original encapsulation) has real-device
+            // proof behind it. Legacy triggers come off first
+            // so they cannot eat the writer's UPDATEs.
+            if douyinUpstreamStorePresent(container) {
+                douyinDropLegacyTriggers(container)
+                let log = NSMutableString()
+                let r = ZBTikTokStore.setEnabled(enabled, log: log)
+                FacetLog.shared.append(
+                    "[douyin-upstream] setEnabled(\(enabled))\n\(log)")
+                guard r.ok else {
+                    throw AppGlassError.writeStageFailed(
+                        app: L("Douyin"), stage: "upstream writer",
+                        detail: r.message)
+                }
                 continue
             }
             let dbPath = douyinDBPath(container)
@@ -511,6 +572,19 @@ extension AppGlassStore {
             try? Hotd0g.grant(douyinStorageDir(container))
             if douyinRocksDBRestoreLatest(container: container) > 0 {
                 restored += 1
+            }
+            // Ported writer's baseline restore takes precedence
+            // over the legacy whole-file backup on containers it
+            // governs; with no upstream baseline, fall through
+            // to the legacy restore below.
+            if douyinUpstreamStorePresent(container) {
+                let log = NSMutableString()
+                let r = ZBTikTokStore.restoreLog(log)
+                FacetLog.shared.append("[douyin-upstream] restore\n\(log)")
+                if r.ok {
+                    restored += 1
+                    continue
+                }
             }
             let backupFile = douyinBackupFile(container)
             guard let original = try? Data(contentsOf: backupFile) else { continue }

@@ -1,0 +1,320 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+//  ZBGlassCompat.m
+//  LilaShift adaptation layer (2026-12-26) — see ZBGlassCompat.h.
+//
+//  Provenance, function by function:
+//  - ZBResult / ZBRes / ZBErrText / ZBMD5Hex / ZBSHA256Hex /
+//    ZBBackupDir / ZBWritePreserve: carried over verbatim from
+//    GlassForSlabs v2.2 Sources/ObjC/ZBStoreCommon.m
+//    (VincentGan260, GPL-3.0).
+//  - ZBReadData / ZBWriteData / ZBFileExists / ZBSetFrozen /
+//    ZBNormalizePath: carried over verbatim from GlassForSlabs
+//    v2.2 Sources/ObjC/ZBBackend.m (ZBNormalizePath is upstream's
+//    ZBNorm under its public name).
+//  - ZBWriteDataAtomic / ZBIsDirectory / ZBIsFrozen: implemented
+//    to the semantics declared in upstream ZBBackend.h.
+//  - ZBBackend (container discovery + grant): LilaShift-written
+//    adapter over Facet's Hotd0gShim (hd_grant_path) — upstream's
+//    hybrid hotd0g/worse_query backend is NOT ported; LilaShift
+//    already owns an equivalent access channel.
+//  - ZBDebugLog: upstream appends to Documents/zb_debug.log; here
+//    it is a no-op — the ported stores surface their diagnostics
+//    through the caller-provided log string instead.
+//
+
+#import "ZBGlassCompat.h"
+#import "../../Access/Hotd0gShim.h"
+#import <CommonCrypto/CommonDigest.h>
+#import <sys/stat.h>
+#import <fcntl.h>
+#import <unistd.h>
+#import <errno.h>
+#import <string.h>
+
+#pragma mark - 调试日志
+
+void ZBDebugLog(NSString *fmt, ...) {
+    (void)fmt;
+}
+
+#pragma mark - 结果与公共工具（上游 ZBStoreCommon.m 原样）
+
+@implementation ZBResult
+- (NSString *)description {
+    return [NSString stringWithFormat:@"<ZBResult ok=%d msg=%@>", self.ok, self.message];
+}
+@end
+
+ZBResult *ZBRes(BOOL ok, NSString *message, NSString *log, NSDictionary *info) {
+    ZBResult *r = [ZBResult new];
+    r.ok = ok;
+    r.message = message ?: @"";
+    r.log = log ?: @"";
+    r.info = info ?: @{};
+    return r;
+}
+
+NSString *ZBErrText(NSError *err) {
+    if (!err) return @"";
+    return err.localizedDescription ?: err.description ?: @"未知错误";
+}
+
+NSString *ZBMD5Hex(NSData *data) {
+    unsigned char d[CC_MD5_DIGEST_LENGTH] = {0};
+    CC_MD5(data.bytes, (CC_LONG)data.length, d);
+    NSMutableString *s = [NSMutableString stringWithCapacity:CC_MD5_DIGEST_LENGTH * 2];
+    for (int i = 0; i < CC_MD5_DIGEST_LENGTH; i++) [s appendFormat:@"%02x", d[i]];
+    return s;
+}
+
+NSString *ZBSHA256Hex(NSData *data) {
+    unsigned char d[CC_SHA256_DIGEST_LENGTH] = {0};
+    CC_SHA256(data.bytes, (CC_LONG)data.length, d);
+    NSMutableString *s = [NSMutableString stringWithCapacity:CC_SHA256_DIGEST_LENGTH * 2];
+    for (int i = 0; i < CC_SHA256_DIGEST_LENGTH; i++) [s appendFormat:@"%02x", d[i]];
+    return s;
+}
+
+NSString *ZBBackupDir(NSString *name) {
+    NSString *docs = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents"];
+    NSString *dir = [[docs stringByAppendingPathComponent:@"Backups"] stringByAppendingPathComponent:name];
+    [[NSFileManager defaultManager] createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];
+    return dir;
+}
+
+BOOL ZBWritePreserve(NSString *path, NSData *data, NSError **err) {
+    NSString *p = ZBNormalizePath(path);
+    struct stat st;
+    BOOL had = (lstat(p.fileSystemRepresentation, &st) == 0);
+    if (had && ((st.st_flags & (UF_IMMUTABLE | SF_IMMUTABLE)) || !(st.st_mode & 0222))) {
+        ZBSetFrozen(p, NO);
+        if (lstat(p.fileSystemRepresentation, &st) != 0) return NO;
+    }
+    mode_t mode = had ? (st.st_mode & 0777) : 0644;
+    if ((mode & 0222) == 0) mode |= 0200;
+    // 目标文件若是别的 UID 所有（防御性判断，iOS 上同为用户 mobile），rename 会把属主换成
+    // 本 App，目标 App 之后可能写不了自己的文件；此时就地截断写入，保留 inode/属主/权限。
+    if (had && st.st_uid != geteuid()) {
+        if (ZBWriteData(p, data, err)) {
+            chmod(p.fileSystemRepresentation, mode);
+            return YES;
+        }
+        return NO;
+    }
+    NSString *tmp = [[p stringByDeletingLastPathComponent] stringByAppendingPathComponent:
+                     [NSString stringWithFormat:@".%@.zbtmp", p.lastPathComponent]];
+    int fd = open(tmp.fileSystemRepresentation, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, mode);
+    if (fd >= 0) {
+        const uint8_t *ptr = data.bytes; NSUInteger rem = data.length; BOOL ok = YES;
+        while (rem > 0) {
+            ssize_t w = write(fd, ptr, rem);
+            if (w < 0) { if (errno == EINTR) continue; ok = NO; break; }
+            ptr += w; rem -= (NSUInteger)w;
+        }
+        if (ok) fsync(fd);
+        close(fd);
+        // 显式 chmod，避免受 umask 影响而丢失原权限位。
+        if (ok) chmod(tmp.fileSystemRepresentation, mode);
+        if (ok && rename(tmp.fileSystemRepresentation, p.fileSystemRepresentation) == 0) return YES;
+        unlink(tmp.fileSystemRepresentation);
+    }
+    return ZBWriteData(p, data, err);
+}
+
+#pragma mark - 文件辅助（上游 ZBBackend.m 原样）
+
+static NSString *ZBNorm(NSString *path) {
+    if (![path isKindOfClass:NSString.class] || path.length == 0) return @"";
+    if ([path isEqualToString:@"/var"]) return @"/private/var";
+    if ([path hasPrefix:@"/var/"]) return [@"/private" stringByAppendingString:path];
+    return path;
+}
+
+NSString *ZBNormalizePath(NSString *path) { return ZBNorm(path); }
+
+NSData *ZBReadData(NSString *path, NSError **err) {
+    int fd = open(ZBNorm(path).fileSystemRepresentation, O_RDONLY | O_CLOEXEC);
+    if (fd < 0) {
+        if (err) *err = [NSError errorWithDomain:NSPOSIXErrorDomain code:errno userInfo:@{NSLocalizedDescriptionKey: @(strerror(errno))}];
+        return nil;
+    }
+    struct stat st;
+    if (fstat(fd, &st) != 0) { close(fd); return nil; }
+    NSMutableData *data = [NSMutableData dataWithLength:(NSUInteger)MAX(st.st_size, 0)];
+    uint8_t *buf = data.mutableBytes;
+    NSUInteger want = data.length, got = 0;
+    while (got < want) {
+        ssize_t n = read(fd, buf + got, want - got);
+        if (n <= 0) break;
+        got += (NSUInteger)n;
+    }
+    close(fd);
+    data.length = got;
+    return data;
+}
+
+BOOL ZBWriteData(NSString *path, NSData *data, NSError **err) {
+    NSString *p = ZBNorm(path);
+    int fd = open(p.fileSystemRepresentation, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+    if (fd < 0) {
+        if (err) *err = [NSError errorWithDomain:NSPOSIXErrorDomain code:errno userInfo:@{NSLocalizedDescriptionKey: @(strerror(errno))}];
+        return NO;
+    }
+    const uint8_t *bytes = data.bytes;
+    NSUInteger remaining = data.length;
+    while (remaining > 0) {
+        ssize_t w = write(fd, bytes, remaining);
+        if (w < 0) {
+            if (errno == EINTR) continue;
+            close(fd);
+            if (err) *err = [NSError errorWithDomain:NSPOSIXErrorDomain code:errno userInfo:@{NSLocalizedDescriptionKey: @(strerror(errno))}];
+            return NO;
+        }
+        bytes += w; remaining -= (NSUInteger)w;
+    }
+    fsync(fd);
+    close(fd);
+    return YES;
+}
+
+BOOL ZBWriteDataAtomic(NSString *path, NSData *data, NSError **err) {
+    NSString *p = ZBNorm(path);
+    NSString *tmp = [[p stringByDeletingLastPathComponent] stringByAppendingPathComponent:
+                     [NSString stringWithFormat:@".%@.zbtmp", p.lastPathComponent]];
+    if (!ZBWriteData(tmp, data, err)) return NO;
+    if (rename(tmp.fileSystemRepresentation, p.fileSystemRepresentation) == 0) return YES;
+    unlink(tmp.fileSystemRepresentation);
+    return ZBWriteData(p, data, err);
+}
+
+BOOL ZBFileExists(NSString *path) {
+    struct stat st;
+    return lstat(ZBNorm(path).fileSystemRepresentation, &st) == 0;
+}
+
+BOOL ZBIsDirectory(NSString *path) {
+    struct stat st;
+    return lstat(ZBNorm(path).fileSystemRepresentation, &st) == 0 && S_ISDIR(st.st_mode);
+}
+
+BOOL ZBIsFrozen(NSString *path) {
+    struct stat st;
+    return lstat(ZBNorm(path).fileSystemRepresentation, &st) == 0 && (st.st_flags & UF_IMMUTABLE) != 0;
+}
+
+BOOL ZBSetFrozen(NSString *path, BOOL frozen) {
+    NSString *p = ZBNorm(path);
+    struct stat st;
+    if (lstat(p.fileSystemRepresentation, &st) != 0) return NO;
+    // 只用 UF_IMMUTABLE（与上游注释一致）。SF_IMMUTABLE 普通 App 无法清除，会导致之后还原失败、开关关不掉。
+    if (frozen) {
+        // 只清写位，保留原权限的其余比特（不再硬编码 0444）。
+        chmod(p.fileSystemRepresentation, st.st_mode & ~0222);
+        int rc = chflags(p.fileSystemRepresentation, UF_IMMUTABLE);
+        if (rc != 0) {
+            int fd = open(p.fileSystemRepresentation, O_RDONLY | O_CLOEXEC);
+            if (fd >= 0) { fchflags(fd, UF_IMMUTABLE); close(fd); }
+        }
+        lstat(p.fileSystemRepresentation, &st);
+        BOOL ok = (st.st_flags & UF_IMMUTABLE) != 0;
+        ZBDebugLog(@"freeze path=%@ ok=%d mode=%o flags=%u", p, ok, (unsigned)(st.st_mode & 0777), (unsigned)st.st_flags);
+        return ok;
+    } else {
+        // 先清 UF_IMMUTABLE，再恢复写权限
+        int rc = chflags(p.fileSystemRepresentation, 0);
+        if (rc != 0) {
+            int fd = open(p.fileSystemRepresentation, O_RDONLY | O_CLOEXEC);
+            if (fd >= 0) { fchflags(fd, 0); close(fd); }
+        }
+        // 只补所有者写位，保留原权限的其余比特（不再硬编码 0644）。
+        chmod(p.fileSystemRepresentation, (st.st_mode & 0777) | 0200);
+        lstat(p.fileSystemRepresentation, &st);
+        BOOL ok = (st.st_flags & UF_IMMUTABLE) == 0 && (st.st_mode & 0222) != 0;
+        ZBDebugLog(@"unfreeze path=%@ ok=%d mode=%o flags=%u", p, ok, (unsigned)(st.st_mode & 0777), (unsigned)st.st_flags);
+        return ok;
+    }
+}
+
+#pragma mark - ZBBackend（LilaShift 适配实现）
+
+@implementation ZBBackend {
+    NSMutableDictionary<NSString *, NSString *> *_containerCache;
+}
+
++ (instancetype)shared {
+    static ZBBackend *instance;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ instance = [ZBBackend new]; });
+    return instance;
+}
+
+- (instancetype)init {
+    if ((self = [super init])) {
+        _containerCache = [NSMutableDictionary dictionary];
+    }
+    return self;
+}
+
+- (int64_t)grantAccess:(NSString *)path {
+    if (!path.length) return -1;
+    NSDictionary *r = hd_grant_path(path);
+    if ([r[@"ok"] boolValue]) return 0;
+    // shim 报告失败但路径已可访问（已被导入令牌覆盖、或本进程
+    // 已持有覆盖该路径的扩展）时按成功处理——与 Swift 侧
+    // Hotd0g.grant 在 catch 里的 isAccessibleDirectory 回退一致。
+    struct stat st;
+    if (lstat(path.fileSystemRepresentation, &st) != 0) return -1;
+    if (S_ISDIR(st.st_mode)) {
+        return [[NSFileManager defaultManager] contentsOfDirectoryAtPath:path error:nil] ? 0 : -1;
+    }
+    int fd = open(path.fileSystemRepresentation, O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return -1;
+    close(fd);
+    return 0;
+}
+
+- (nullable NSString *)fastContainerForBundle:(NSString *)bundleID log:(NSMutableString *)log {
+    return [self containerForBundle:bundleID log:log];
+}
+
+- (nullable NSString *)containerForBundle:(NSString *)bundleID log:(NSMutableString *)log {
+    NSString *cached = _containerCache[bundleID];
+    if (cached.length) {
+        struct stat st;
+        if (lstat(cached.fileSystemRepresentation, &st) == 0) return cached;
+        [_containerCache removeObjectForKey:bundleID];
+    }
+    NSString *root = @"/var/mobile/Containers/Data/Application";
+    if ([self grantAccess:root] < 0) {
+        [log appendString:@"容器根目录授权失败\n"];
+        return nil;
+    }
+    NSArray<NSString *> *entries = [[NSFileManager defaultManager]
+                                    contentsOfDirectoryAtPath:root error:nil];
+    if (!entries) {
+        [log appendString:@"容器根目录不可读\n"];
+        return nil;
+    }
+    for (NSString *entry in entries) {
+        if (![NSUUID.alloc initWithUUIDString:entry]) continue;
+        NSString *container = [root stringByAppendingPathComponent:entry];
+        if ([self grantAccess:container] < 0) continue;
+        NSString *metaPath = [container stringByAppendingPathComponent:
+                              @".com.apple.mobile_container_manager.metadata.plist"];
+        NSData *metaData = [NSData dataWithContentsOfFile:metaPath];
+        if (!metaData) continue;
+        id meta = [NSPropertyListSerialization propertyListWithData:metaData
+                                                            options:NSPropertyListImmutable
+                                                             format:NULL error:nil];
+        if (![meta isKindOfClass:NSDictionary.class]) continue;
+        if ([meta[@"MCMMetadataIdentifier"] isEqual:bundleID]) {
+            _containerCache[bundleID] = container;
+            return container;
+        }
+    }
+    [log appendFormat:@"未找到 %@ 的数据容器\n", bundleID];
+    return nil;
+}
+
+@end

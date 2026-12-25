@@ -798,6 +798,31 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   own code over those writers; per-file check at ce11e14: the
   repository LICENSE is GPL v3 (README: GPL-3.0-or-later) and
   no upstream file is copied.
+  **Update (2026-12-26, upstream port):** the statement above
+  covered the state through 60000020. On branch
+  port/upstream-glass-20261226, code from GlassForSlabs v2.2
+  (checked at 36bb555, 2026-12-23) IS now copied, under GPL:
+  GestaltX/Facet/AppGlass/Upstream/ZBTikTokStore.m and
+  TikTokCodec.{h,m} — the Aweme five-point liquid-glass writer
+  originally written for TikTok in GlassAssistant 2.0.0/2.1.0
+  (ssdsl0126, GPL-3.0-or-later, based on WCDuoGlass) and
+  integrated by GlassForSlabs — are ported with their upstream
+  headers intact and retargeted at Douyin
+  (com.ss.iphone.ugc.Aweme, same Aweme storage stack); the
+  porting notes inside ZBTikTokStore.m list every adaptation.
+  GestaltX/Facet/AppGlass/Upstream/ZBGlassCompat.{h,m} is the
+  LilaShift-written compatibility layer for upstream's
+  ZBBackend/ZBStoreCommon helper surface (a handful of helper
+  functions are carried over verbatim from those files, marked
+  in ZBGlassCompat.m; the container/grant backend itself is
+  LilaShift's, over Facet's Hotd0gShim). The writer's vendored
+  single-file Zstandard library (facebook/zstd 1.5.7, BSD,
+  GestaltX/Facet/AppGlass/Upstream/Vendor/Zstd/, LICENSE
+  included) is compiled in as well and replaces the decode-only
+  zstddeclib.c previously vendored under
+  GestaltX/Facet/AppGlass/Vendor/ (removed; LilaZstd.h's
+  decompression declarations are now satisfied by the full
+  library).
   Per-file check (2026-12-19): the three repositories' LICENSE files
   are GPL v3, their source headers are GPL-3.0-only or unmarked
   under the repository license, and no AGPL or unlicensed material
