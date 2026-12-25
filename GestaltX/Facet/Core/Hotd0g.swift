@@ -1159,40 +1159,84 @@ enum WorkDeadline {
         }
     }
 
+    /// Lock-protected result slot for the detached worker.
+    /// Declared at type level: Swift forbids nested types inside
+    /// generic functions.
+    private final class ResultSlot<T>: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value: Result<T, Error>?
+        func store(_ result: Result<T, Error>) {
+            lock.lock()
+            value = result
+            lock.unlock()
+        }
+        func load() -> Result<T, Error>? {
+            lock.lock()
+            defer { lock.unlock() }
+            return value
+        }
+    }
+
+    /// Deadline race core (60000017, gate #19/#20 repair): the
+    /// first implementation raced the worker against a sleep
+    /// child inside a task group whose child result type was
+    /// `Result<T, Error>?`. That shape — generic + async + task
+    /// group + throwing closure — deterministically crashed the
+    /// Xcode 27.2 swift-frontend SIL verifier ("swifterror value
+    /// can only be loaded and stored from, or as a swifterror
+    /// argument", Broken module found) in the Release
+    /// whole-module package build, while the Debug gate build
+    /// compiled the same code fine. This version keeps the exact
+    /// public API and semantics (real result, real error, or a
+    /// TimeoutError naming the stage; worker cancelled on
+    /// deadline / caller cancellation) but races through a
+    /// lock-protected slot polled in 50 ms slices: no task group,
+    /// no throwing closure crossing the generic boundary.
+    private static func race<T: Sendable>(
+        stage: String, seconds: TimeInterval,
+        _ work: @escaping @Sendable () -> Result<T, Error>
+    ) async -> Result<T, Error> {
+        let slot = ResultSlot<T>()
+        let worker = Task.detached(priority: .userInitiated) {
+            if Task.isCancelled {
+                slot.store(.failure(CancellationError()))
+            } else {
+                slot.store(work())
+            }
+        }
+        let deadline = Date().addingTimeInterval(seconds)
+        while true {
+            if let result = slot.load() { return result }
+            if Task.isCancelled {
+                worker.cancel()
+                return .failure(CancellationError())
+            }
+            if Date() >= deadline {
+                worker.cancel()
+                return .failure(TimeoutError(
+                    stage: stage, seconds: Int(seconds.rounded())))
+            }
+            do {
+                try await Task.sleep(nanoseconds: 50_000_000)
+            } catch {
+                worker.cancel()
+                return .failure(CancellationError())
+            }
+        }
+    }
+
     /// Throwing-work variant.
     static func run<T: Sendable>(
         stage: String, seconds: TimeInterval,
         _ work: @escaping @Sendable () throws -> T
     ) async -> Result<T, Error> {
-        let worker = Task.detached(priority: .userInitiated) { () -> Result<T, Error> in
+        await race(stage: stage, seconds: seconds) {
             do {
                 try Task.checkCancellation()
                 return .success(try work())
             } catch {
                 return .failure(error)
             }
-        }
-        return await withTaskCancellationHandler {
-            await withTaskGroup(of: Result<T, Error>?.self) { group in
-                group.addTask { await worker.value }
-                group.addTask {
-                    do {
-                        try await Task.sleep(
-                            nanoseconds: UInt64(seconds * 1_000_000_000))
-                    } catch {
-                        return nil
-                    }
-                    return .failure(TimeoutError(
-                        stage: stage, seconds: Int(seconds.rounded())))
-                }
-                let first = await group.next() ?? nil
-                group.cancelAll()
-                worker.cancel()
-                return first ?? .failure(TimeoutError(
-                    stage: stage, seconds: Int(seconds.rounded())))
-            }
-        } onCancel: {
-            worker.cancel()
         }
     }
 
@@ -1202,11 +1246,6 @@ enum WorkDeadline {
         stage: String, seconds: TimeInterval,
         _ work: @escaping @Sendable () -> Result<T, Error>
     ) async -> Result<T, Error> {
-        await run(stage: stage, seconds: seconds) { () throws -> T in
-            switch work() {
-            case .success(let value): return value
-            case .failure(let error): throw error
-            }
-        }
+        await race(stage: stage, seconds: seconds, work)
     }
 }
