@@ -795,6 +795,7 @@ extension DouyinRocksPatcher {
             if fileRelative.hasSuffix(".sst") {
                 for entry in sstEntryValues(hit.output, needle: "persistDataKey") {
                     let slice = hit.output.subdata(in: entry.valueRange)
+                    let sstBlockInOutput = (entry.valueRange.lowerBound + range.lowerBound)..<(entry.valueRange.lowerBound + range.upperBound)
                     switch classifyStoredBlock(slice, requireGlass: false) {
                     case .bplist(let census, let blockBytes, let range, let mismatch):
                         copies.append(DouyinRocksCopy(
@@ -804,9 +805,7 @@ extension DouyinRocksPatcher {
                                 : (sstTrailerOK(bytes, blockRange: hit.blockRange)
                                     ? .snappySST(
                                         blockRange: hit.blockRange,
-                                        blockInOutput:
-                                            (entry.valueRange.lowerBound + range.lowerBound)..<
-                                            (entry.valueRange.lowerBound + range.upperBound))
+                                        blockInOutput: sstBlockInOutput)
                                     : .unwritable(reason: "SST 块尾校验未通过")),
                             census: census, blockSHA: shaPrefix(blockBytes),
                             keyAnchored: true))
@@ -986,6 +985,7 @@ extension DouyinRocksPatcher {
                 pos = valueStart + valueLength
                 guard keyString.contains("persistDataKey") else { continue batch }
                 let slice = Data(Array(bytes[valueRange]))
+                let walBlockRange = (valueRange.lowerBound + range.lowerBound)..<(valueRange.lowerBound + range.upperBound)
                 switch classifyStoredBlock(slice, requireGlass: false) {
                 case .bplist(let census, let blockBytes, let range, let mismatch):
                     copies.append(DouyinRocksCopy(
@@ -993,9 +993,7 @@ extension DouyinRocksPatcher {
                         form: mismatch
                             ? .unwritable(reason: "bplist 普查与解档结果不一致")
                             : .rawWAL(
-                                blockRange:
-                                    (valueRange.lowerBound + range.lowerBound)..<
-                                    (valueRange.lowerBound + range.upperBound),
+                                blockRange: walBlockRange,
                                 payloadRange: payload,
                                 crcOffset: record.crcOffset,
                                 recordType: record.recordType),
@@ -1030,6 +1028,7 @@ extension DouyinRocksPatcher {
                 bytes: bytes[record.keyRange], encoding: .utf8) ?? ""
             let anchored = keyString.contains("persistDataKey")
             let value = Data(Array(bytes[record.valueRange]))
+            let blobBlockRange = (record.valueRange.lowerBound + range.lowerBound)..<(record.valueRange.lowerBound + range.upperBound)
             if value.starts(with: Data("bplist00".utf8)) {
                 guard case .bplist(let census, let blockBytes, let range, let mismatch)
                         = classifyStoredBlock(value, requireGlass: !anchored)
@@ -1039,9 +1038,7 @@ extension DouyinRocksPatcher {
                     form: mismatch
                         ? .unwritable(reason: "bplist 普查与解档结果不一致")
                         : .rawBlob(
-                            blockRange:
-                                (record.valueRange.lowerBound + range.lowerBound)..<
-                                (record.valueRange.lowerBound + range.upperBound),
+                            blockRange: blobBlockRange,
                             valueRange: record.valueRange,
                             keyRange: record.keyRange,
                             crcOffset: record.crcOffset),
