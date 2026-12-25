@@ -1137,7 +1137,16 @@ enum AppGlassStore {
     /// diagnosed from the report alone. Values are reported as
     /// type / length / hash prefix only; JSON/plist dictionaries
     /// additionally list subkey names and boolean/numeric
-    /// subvalues. Long strings are never printed.
+    /// subvalues. Long strings are never printed. Probe v3
+    /// (60000018) adds: the current value + type of each of the
+    /// 30 glass keys in the persistDataKey row (strings clipped
+    /// at 80 characters — the one deliberate exception to the
+    /// no-values rule, since a wrong value shape is a live
+    /// suspect), a binary sample search over the rocksdb /
+    /// FilePermanent / ab_chunk stores, the persistDataKey
+    /// blob's SHA-256 prefix, and per-store modification
+    /// times, so the report alone can show WHICH store Douyin
+    /// actually maintains.
     static func probeDouyin() throws -> String {
         let containers = try containers(for: AppGlassCatalog.douyin.bundleID)
         guard !containers.isEmpty else {
@@ -1273,6 +1282,13 @@ enum AppGlassStore {
             lines.append("  grant UnifyStorage.sqlite: \(error.localizedDescription)")
         }
 
+        // Probe v3 items 2 + 4: the sqlite file may not be
+        // the store Douyin actually maintains — search the
+        // neighbouring stores for AB key names and compare
+        // modification times across all of them.
+        probeABStoresV3(container: container, storage: storage,
+                        dbPath: dbPath, lines: &lines)
+
         // Live database first (60000017 item 2): a direct
         // read-only open of the real file, with sqlite's own
         // error text when it fails. v1 only ever opened a shim
@@ -1329,6 +1345,110 @@ enum AppGlassStore {
         return body(db)
     }
 
+    /// Non-overlapping occurrence count of a byte pattern in
+    /// a blob (probe v3 item 2 helper).
+    private static func probeOccurrenceCount(_ data: Data, _ needle: Data) -> Int {
+        guard !needle.isEmpty, data.count >= needle.count else { return 0 }
+        var count = 0
+        var start = data.startIndex
+        while let range = data.range(of: needle, options: [], in: start..<data.endIndex) {
+            count += 1
+            start = range.upperBound
+        }
+        return count
+    }
+
+    /// File-only relative paths under one probe root (the
+    /// listing helper marks directories with a trailing "/").
+    private static func probeCollectFiles(root: String) -> [String] {
+        var entries: [(relative: String, size: Int?)] = []
+        collectProbeEntries(root: root, relative: "", depth: 0, into: &entries)
+        return entries.map { $0.relative }.filter { !$0.hasSuffix("/") }
+    }
+
+    private static let probeTimestampFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss Z"
+        return formatter
+    }()
+
+    /// Probe v3 items 2 + 4. Item 2: binary-search the
+    /// neighbouring stores for AB sample key names — if
+    /// Douyin's Libra layer keeps its groupData / settings in
+    /// the chunked file store or a rocksdb, the key NAMES
+    /// still appear verbatim there (GlassForSlabs' TikTok
+    /// writer patches an `infra-filestorage/ab_chunk` copy of
+    /// the groupData alongside the sqlite rows, which is why
+    /// that directory is searched too). Item 4: modification
+    /// times of the sqlite file and every neighbouring-store
+    /// file side by side — the store Douyin writes on launch
+    /// is the store it reads.
+    private static func probeABStoresV3(
+        container: String, storage: String, dbPath: String,
+        lines: inout [String]
+    ) {
+        let samples = ["ttk_tabbar", "persistDataKey",
+                       "AIGC_home_page_on_boarding", "abtestManager"]
+        let roots: [(label: String, path: String)] = [
+            ("Library/AWEStorage/rocksdb", storage + "/rocksdb"),
+            ("Library/AWEStorage/FilePermanent", storage + "/FilePermanent"),
+            ("Documents/infra-filestorage/ab_chunk",
+             container + "/Documents/infra-filestorage/ab_chunk"),
+        ]
+        var filesByRoot: [(label: String, path: String, files: [String])] = []
+        lines.append("[AB sample binary search (v3)]")
+        lines.append("  samples: " + samples.joined(separator: ", "))
+        var anyHit = false
+        for root in roots {
+            let files = probeCollectFiles(root: root.path)
+            filesByRoot.append((root.label, root.path, files))
+            if files.isEmpty {
+                lines.append("  \(root.label): not present / not readable")
+                continue
+            }
+            var rootHits = 0
+            for relative in files {
+                guard let data = ((try? Hotd0g.readOptional(
+                        root.path + "/" + relative)) ?? nil),
+                      data.count <= 64 * 1024 * 1024 else { continue }
+                let hits = samples.compactMap { sample -> String? in
+                    let n = probeOccurrenceCount(data, Data(sample.utf8))
+                    return n > 0 ? "\(sample)×\(n)" : nil
+                }
+                if !hits.isEmpty {
+                    lines.append("  \(root.label)/\(relative): "
+                        + hits.joined(separator: ", "))
+                    rootHits += 1
+                    anyHit = true
+                }
+            }
+            if rootHits == 0 {
+                lines.append("  \(root.label): \(files.count) file(s) searched, no sample hits")
+            }
+        }
+        if !anyHit {
+            lines.append("  no sample hits in any neighbouring store")
+        }
+
+        lines.append("[store modification times (v3)]")
+        func mtimeLine(_ label: String, _ path: String) {
+            if let date = Hotd0g.modificationDate(path) {
+                lines.append("  \(label): \(probeTimestampFormatter.string(from: date))")
+            } else {
+                lines.append("  \(label): unavailable")
+            }
+        }
+        mtimeLine("Library/AWEStorage/UnifyStorage.sqlite", dbPath)
+        mtimeLine("Library/AWEStorage/UnifyStorage.sqlite-wal", dbPath + "-wal")
+        mtimeLine("Library/AWEStorage/UnifyStorage.sqlite-shm", dbPath + "-shm")
+        for (label, path, files) in filesByRoot {
+            for relative in files {
+                mtimeLine("\(label)/\(relative)", path + "/" + relative)
+            }
+        }
+    }
+
     /// Probe v2 sections over one open handle (60000017):
     /// domain census, the four experiment rows in full, a
     /// whole-table glass-key census and the trigger list. Runs
@@ -1366,6 +1486,13 @@ enum AppGlassStore {
             lines.append("  row \(rowKey): \(data.count) bytes, "
                 + "head8 hex: \(douyinHexPrefix(data, 8)), "
                 + "ascii: \(douyinASCII(data.prefix(8)))")
+            if rowKey == douyinStorageRows.first {
+                // Probe v3 item 3: blob identity, so two probe
+                // runs (e.g. before / after a Douyin cold start)
+                // can be compared for a silent rewrite.
+                lines.append("    blob sha256 first16: "
+                    + "\(BackupEngine.sha256Hex(of: data).prefix(16)) (\(data.count) bytes)")
+            }
             if data.starts(with: Data("ttzip".utf8)) {
                 switch douyinTTZipContentSize(data) {
                 case .size(let declared):
@@ -1390,6 +1517,18 @@ enum AppGlassStore {
                     lines.append("    master \(douyinMasterKey): \(probeMasterDescription(master))")
                 } else {
                     lines.append("    master \(douyinMasterKey): absent")
+                }
+                if rowKey == douyinStorageRows.first {
+                    // Probe v3 item 1: v2 verified only the
+                    // master key's value; if any of the other
+                    // 29 keys carries a shape the tab bar
+                    // reader rejects, the whole block can read
+                    // as off. Dump every glass key's current
+                    // value + type for this row.
+                    lines.append("    glass key values (\(douyinGlassKeys.count)):")
+                    for key in douyinGlassKeys {
+                        lines.append("      \(key): \(probeGlassValueDescription(dict[key]))")
+                    }
                 }
             } else {
                 lines.append("    decode: FAILED (\(douyinDecodeStage(data)))")
@@ -1448,6 +1587,29 @@ enum AppGlassStore {
             lines.append("  \(trigger[0].text ?? "?"): \(trigger[1].text ?? "")")
         }
         return hits
+    }
+
+    /// Probe v3 item 1: one glass key's current value + type.
+    /// Strings are clipped at 80 characters; dictionaries list
+    /// their subkey names only. `nil` (key absent from the
+    /// decoded block) reads "absent".
+    private static func probeGlassValueDescription(_ value: Any?) -> String {
+        guard let value else { return "absent" }
+        if let number = value as? NSNumber {
+            return probeIsBoolean(number)
+                ? "bool \(number.boolValue)" : "number \(number.stringValue)"
+        }
+        if let string = value as? String {
+            let clipped = string.count > 80
+                ? String(string.prefix(80)) + "…" : string
+            return "string \"\(clipped)\""
+        }
+        if let dict = value as? [String: Any] {
+            return "dict (\(dict.count) keys: "
+                + dict.keys.sorted().joined(separator: ", ") + ")"
+        }
+        if let array = value as? [Any] { return "array count=\(array.count)" }
+        return "other \(type(of: value))"
     }
 
     /// How the master key's value is represented in a decoded
