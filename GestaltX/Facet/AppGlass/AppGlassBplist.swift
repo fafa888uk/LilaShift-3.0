@@ -291,13 +291,14 @@ enum AppGlassBplist {
             }
         }
         guard let rootEntries = table.dictEntries(rootIndex) else { return nil }
-        var entries: [Entry] = []
+        // Resolve every entry's key and value object first:
+        // inside an archive, a dictionary's values are UID
+        // objects pointing into $objects — resolve one level
+        // to the real value object before classifying (keys
+        // are direct string refs, but resolve them the same
+        // way for symmetry).
+        var resolved: [(key: String, valueIndex: Int)] = []
         for entry in rootEntries {
-            // Inside an archive, a dictionary's values are
-            // UID objects pointing into $objects — resolve
-            // one level to the real value object before
-            // classifying (keys are direct string refs, but
-            // resolve them the same way for symmetry).
             var keyIndex = entry.key
             var valueIndex = entry.value
             if let objects = archiveObjects {
@@ -313,15 +314,55 @@ enum AppGlassBplist {
             // A root dictionary whose keys are not all
             // readable strings is not a shape this reader can
             // census reliably — refuse the whole block.
-            guard let key = table.stringValue(keyIndex),
-                  let valueKind = table.kind(valueIndex)
+            guard let key = table.stringValue(keyIndex) else { return nil }
+            resolved.append((key: key, valueIndex: valueIndex))
+        }
+        // NSKeyedArchiver encodes an NSDictionary as a class
+        // dictionary — "NS.keys" and "NS.objects" parallel
+        // arrays of UIDs into $objects, plus "$class" — not
+        // as a native plist dict. When that shape is the
+        // resolved root, the real entries are the two arrays
+        // zipped together.
+        if let objects = archiveObjects,
+           let keysEntry = resolved.first(where: { $0.key == "NS.keys" }),
+           let objsEntry = resolved.first(where: { $0.key == "NS.objects" }),
+           let keyRefs = table.arrayElements(keysEntry.valueIndex),
+           let valueRefs = table.arrayElements(objsEntry.valueIndex),
+           keyRefs.count == valueRefs.count {
+            func resolveRef(_ ref: Int) -> Int {
+                if let uid = table.uidValue(ref),
+                   objects.indices.contains(uid) {
+                    return objects[uid]
+                }
+                return ref
+            }
+            var entries: [Entry] = []
+            for (keyRef, valueRef) in zip(keyRefs, valueRefs) {
+                let keyIndex = resolveRef(keyRef)
+                let valueIndex = resolveRef(valueRef)
+                guard let key = table.stringValue(keyIndex),
+                      let valueKind = table.kind(valueIndex)
+                else { return nil }
+                var markerOffset: Int? = nil
+                if case .bool = valueKind {
+                    markerOffset = table.offsets[valueIndex]
+                }
+                entries.append(Entry(
+                    key: key, valueKind: valueKind,
+                    valueMarkerOffset: markerOffset))
+            }
+            return Parsed(totalLength: end - base, rootEntries: entries)
+        }
+        var entries: [Entry] = []
+        for entry in resolved {
+            guard let valueKind = table.kind(entry.valueIndex)
             else { return nil }
             var markerOffset: Int? = nil
             if case .bool = valueKind {
-                markerOffset = table.offsets[valueIndex]
+                markerOffset = table.offsets[entry.valueIndex]
             }
             entries.append(Entry(
-                key: key, valueKind: valueKind,
+                key: entry.key, valueKind: valueKind,
                 valueMarkerOffset: markerOffset))
         }
         return Parsed(totalLength: end - base, rootEntries: entries)
