@@ -120,11 +120,20 @@ final class AppGlassModel: ObservableObject {
         guard busyID == nil else { return }
         busyID = AppGlassCatalog.douyin.id
         Task {
+            // Deadline (60000020 audit): this entry was the
+            // one call site still running on a bare detached
+            // task with no overall deadline — the same shape
+            // the 60000017 timeout pass eliminated. The
+            // serial rocksdb scan gets the same 90-second
+            // page deadline as the batch pass; on timeout
+            // the page unblocks and reports the stage.
             let result: Result<String, Error> =
-                await Task.detached(priority: .userInitiated) {
-                    do { return .success(try AppGlassStore.probeDouyin()) }
-                    catch { return .failure(error) }
-                }.value
+                await WorkDeadline.run(
+                    stage: LilaCopy.localized(
+                        "探查抖音存储", "Probing Douyin storage"),
+                    seconds: 90) {
+                    try AppGlassStore.probeDouyin()
+                }
             busyID = nil
             switch result {
             case .success(let report): probeReport = report
