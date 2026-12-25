@@ -132,6 +132,51 @@ final class Carrier5GModel: ObservableObject {
         }
     }
 
+    /// One-tap unlock: every slot is built and bound in turn
+    /// through the store's batch wrapper; the per-slot results
+    /// are reported individually so a slot this route cannot
+    /// handle is named in plain language instead of failing
+    /// the whole run.
+    func unlockAll() {
+        let lock = lockAfterSwitch
+        run { log in
+            let results = Carrier5GStore.applyLabProfileAllSlots(
+                lockAfter: lock, log: log)
+            return (Array(zip(CarrierSlot.allCases, results)),
+                    Carrier5GStore.loadStatus(log: log))
+        } apply: { [weak self] outcome in
+            self?.status = outcome.1
+            self?.reportUnlock(outcome.0)
+        }
+    }
+
+    private func reportUnlock(_ pairs: [(CarrierSlot, CarrierOperationResult)]) {
+        for (_, result) in pairs {
+            logLines.append((result.ok ? "✓ " : "✗ ") + result.message)
+            logLines.append(contentsOf: result.warnings)
+        }
+        let failures = pairs.filter { !$0.1.ok }
+        guard !failures.isEmpty else {
+            alertMessage = L("Done. Restart the iPhone for the change to take effect, then check Settings → Cellular → Voice & Data.")
+            return
+        }
+        var lines = failures.map { pair in
+            slotName(pair.0) + ": " + (pair.1.userMessage
+                ?? L("The operation did not complete. See the log below for details."))
+        }
+        if pairs.contains(where: { $0.1.ok }) {
+            lines.append(L("The other slot is done; restart the iPhone for the change to take effect."))
+        }
+        alertMessage = lines.joined(separator: "\n")
+    }
+
+    private func slotName(_ slot: CarrierSlot) -> String {
+        switch slot {
+        case .slot1: return L("Slot 1")
+        case .slot2: return L("Slot 2")
+        }
+    }
+
     func restoreOriginal(slot: CarrierSlot) {
         run { log in
             let result = Carrier5GStore.restoreOriginal(slot: slot, log: log)
@@ -214,11 +259,13 @@ final class Carrier5GModel: ObservableObject {
 struct Carrier5GView: View {
     @StateObject private var model = Carrier5GModel()
     @State private var pending: PendingAction?
+    @State private var showAdvanced = false
 
     private enum PendingAction: Identifiable {
         case apply(CarrierSlot)
         case applyLab(CarrierSlot)
         case applyRecommended
+        case unlockAll
         case restoreOriginal(CarrierSlot)
         case restoreAll
         case setLocked(Bool)
@@ -228,6 +275,7 @@ struct Carrier5GView: View {
             case .apply(let slot): return "apply-\(slot.rawValue)"
             case .applyLab(let slot): return "apply-lab-\(slot.rawValue)"
             case .applyRecommended: return "apply-recommended"
+            case .unlockAll: return "unlock-all"
             case .restoreOriginal(let slot): return "restore-\(slot.rawValue)"
             case .restoreAll: return "restore-all"
             case .setLocked(let locked): return "lock-\(locked)"
@@ -238,19 +286,10 @@ struct Carrier5GView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: LilaSpacing.large) {
-                header
                 if model.isLoaded {
+                    unlockSection
                     statusSection
-                    recommendationSection
-                    ForEach(CarrierSlot.allCases, id: \.rawValue) { slot in
-                        slotSection(slot)
-                    }
-                    lockSection
-                    restoreAllSection
-                    qpeSection
-                    advancedSection
-                    effectsSection
-                    checklistSection
+                    advancedGroup
                     logSection
                 } else if model.busy {
                     ProgressView(L("Reading the current carrier bindings…"))
@@ -298,14 +337,65 @@ struct Carrier5GView: View {
 
     // MARK: Sections
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: LilaSpacing.small) {
-            Text(L("Rebinds each SIM slot to another carrier bundle already on this iPhone, so the system shows that bundle's own standalone 5G and VoNR switches. The current binding is backed up before anything changes, and the first backup of each slot is kept permanently."))
-                .font(.subheadline)
-                .foregroundStyle(LilaColors.muted)
-            Text(L("Reading the bindings works on every access route; changing them needs a route that can write inside BundleLinks (so far only an install whose app itself runs without a sandbox is confirmed). This page opens or closes its controls to match what the current route can actually do."))
-                .font(.footnote)
-                .foregroundStyle(LilaColors.muted)
+    /// The whole main flow: one button builds the lab profile
+    /// for every slot and binds it, with restore-to-default as
+    /// the secondary action. Everything finer-grained lives in
+    /// the collapsed advanced group below.
+    private var unlockSection: some View {
+        LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                sectionTitle(L("Standalone 5G"), symbol: "lock.open.fill")
+                Text(L("For each slot, a local carrier bundle is built from the slot's current profile with the standalone 5G and VoNR switches switched on, and the slot is bound to it. The current binding is backed up first, and the change only takes effect after a restart."))
+                    .font(.subheadline)
+                    .foregroundStyle(LilaColors.muted)
+                Button(L("One-tap unlock standalone 5G")) { pending = .unlockAll }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(model.busy || !model.canBuildLab
+                        || (model.status?.directoryLocked ?? false))
+                if model.status?.directoryLocked == true {
+                    Text(L("BundleLinks is locked. Unlock it below before changing a binding."))
+                        .font(.footnote)
+                        .foregroundStyle(LilaColors.muted)
+                } else if !model.canBuildLab {
+                    Text(L("The current access route can read the bindings but cannot change them, so one-tap unlock is unavailable here."))
+                        .font(.footnote)
+                        .foregroundStyle(LilaColors.muted)
+                }
+                Divider()
+                Text(L("Puts both slots back on their original bindings and restores the directory permission recorded before the first lock."))
+                    .font(.footnote)
+                    .foregroundStyle(LilaColors.muted)
+                Button(L("Restore both slots to default"), role: .destructive) {
+                    pending = .restoreAll
+                }
+                .buttonStyle(.bordered)
+                .disabled(model.busy || !model.canWrite)
+            }
+        }
+    }
+
+    /// Everything that used to be the page: per-slot target
+    /// pickers and stock rebinding, the step-by-step lab entry,
+    /// backups, locking, the single-SIM scope, the unverified
+    /// target switch and the explanatory cards — kept intact,
+    /// behind one collapsed disclosure so the main flow stays
+    /// a single tap.
+    private var advancedGroup: some View {
+        DisclosureGroup(isExpanded: $showAdvanced) {
+            VStack(alignment: .leading, spacing: LilaSpacing.large) {
+                recommendationSection
+                ForEach(CarrierSlot.allCases, id: \.rawValue) { slot in
+                    slotSection(slot)
+                }
+                lockSection
+                qpeSection
+                advancedSection
+                effectsSection
+                checklistSection
+            }
+            .padding(.top, LilaSpacing.large)
+        } label: {
+            sectionTitle(L("Advanced options"), symbol: "slider.horizontal.3")
         }
     }
 
@@ -559,22 +649,6 @@ struct Carrier5GView: View {
         }
     }
 
-    private var restoreAllSection: some View {
-        LilaGlassCard {
-            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
-                sectionTitle(L("Restore everything"), symbol: "arrow.counterclockwise")
-                Text(L("Puts both slots back on their original bindings and restores the directory permission recorded before the first lock."))
-                    .font(.footnote)
-                    .foregroundStyle(LilaColors.muted)
-                Button(L("Restore both slots to default"), role: .destructive) {
-                    pending = .restoreAll
-                }
-                .buttonStyle(.bordered)
-                .disabled(model.busy || !model.canWrite)
-            }
-        }
-    }
-
     private var qpeSection: some View {
         LilaGlassCard {
             VStack(alignment: .leading, spacing: LilaSpacing.medium) {
@@ -758,6 +832,7 @@ struct Carrier5GView: View {
     private var confirmTitle: String {
         switch pending {
         case .apply, .applyLab, .applyRecommended: return L("Change the carrier binding?")
+        case .unlockAll: return L("Unlock standalone 5G?")
         case .restoreOriginal, .restoreAll: return L("Restore the original binding?")
         case .setLocked(let locked): return locked ? L("Lock BundleLinks?") : L("Unlock BundleLinks?")
         case nil: return ""
@@ -767,6 +842,7 @@ struct Carrier5GView: View {
     private var confirmButtonTitle: String {
         switch pending {
         case .apply, .applyLab, .applyRecommended: return L("Change binding")
+        case .unlockAll: return L("Unlock")
         case .restoreOriginal, .restoreAll: return L("Restore")
         case .setLocked(let locked): return locked ? L("Lock") : L("Unlock")
         case nil: return ""
@@ -783,6 +859,8 @@ struct Carrier5GView: View {
             return L("A local carrier bundle is built from the current profile and this slot is bound to it. The current binding is backed up first, and the change only takes effect after a restart.")
         case .applyRecommended:
             return L("Each planned slot is backed up first, and the changes only take effect after a restart.")
+        case .unlockAll:
+            return L("For each slot, a local carrier bundle is built from the slot's current profile with the standalone 5G and VoNR switches switched on, and the slot is bound to it. The current binding is backed up first, and the change only takes effect after a restart.")
         case .restoreOriginal(let slot):
             return slotTitle(slot) + ": " + L("the original binding saved before the first switch is put back, and the change only takes effect after a restart.")
         case .restoreAll:
@@ -800,6 +878,7 @@ struct Carrier5GView: View {
         case .apply(let slot): model.apply(slot: slot)
         case .applyLab(let slot): model.applyLab(slot: slot)
         case .applyRecommended: model.applyRecommended()
+        case .unlockAll: model.unlockAll()
         case .restoreOriginal(let slot): model.restoreOriginal(slot: slot)
         case .restoreAll: model.restoreAllDefaults()
         case .setLocked(let locked): model.setLocked(locked)

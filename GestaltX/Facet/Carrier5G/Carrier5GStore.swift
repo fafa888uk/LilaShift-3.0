@@ -329,6 +329,19 @@ enum Carrier5GStore {
         return result
     }
 
+    /// One-tap unlock: build the lab profile for every slot
+    /// and bind the slot to it, slot by slot, in slot order.
+    /// Each slot goes through the exact `applyLabProfile` path
+    /// (backup → build → verify → switch → read-back, automatic
+    /// rollback on failure), so one slot's failure lands in its
+    /// own result and never stops the other slot.
+    static func applyLabProfileAllSlots(lockAfter: Bool,
+                                        log: (String) -> Void) -> [CarrierOperationResult] {
+        CarrierSlot.allCases.map {
+            applyLabProfile(slot: $0, lockAfter: lockAfter, log: log)
+        }
+    }
+
     static func restoreOriginal(slot: CarrierSlot,
                                 log: (String) -> Void) -> CarrierOperationResult {
         if let grantError = grantAccess().error {

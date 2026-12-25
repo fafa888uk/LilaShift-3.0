@@ -3067,5 +3067,11 @@
   "The local profile could not be built or verified, so the binding was not changed.": "本地包生成或驗證失敗，綁定未更改。",
   "Whether this iPhone accepts a locally built carrier bundle can only be confirmed on the device after a restart. If the slot loses service or the switches do not appear, restore the default binding and restart again.": "本機是否接受本地自造包，只能在重新啟動後於真機確認。若某卡槽無服務或開關未出現，恢復預設綁定並再次重新啟動即可。",
   "A local carrier bundle is built from the current profile and this slot is bound to it. The current binding is backed up first, and the change only takes effect after a restart.": "將以目前設定生成本地電信商包，並把該卡槽綁定到它。會先備份目前綁定，更改在重新啟動後生效。",
-  "Rebinding only changes which profile the system reads; the carrier bundles already on this iPhone are never edited. The local lab profile is the one exception: it is a copy built and owned by LilaShift, and the original profile file is kept inside it unchanged.": "換綁只改變系統讀取哪一份設定，iPhone 上原有的電信商包從不修改。本地自造包是唯一的例外：它由紫序生成並管理，原始設定檔在包內原樣保留。"
+  "Rebinding only changes which profile the system reads; the carrier bundles already on this iPhone are never edited. The local lab profile is the one exception: it is a copy built and owned by LilaShift, and the original profile file is kept inside it unchanged.": "換綁只改變系統讀取哪一份設定，iPhone 上原有的電信商包從不修改。本地自造包是唯一的例外：它由紫序生成並管理，原始設定檔在包內原樣保留。",
+  "One-tap unlock standalone 5G": "一鍵解鎖獨立 5G",
+  "For each slot, a local carrier bundle is built from the slot's current profile with the standalone 5G and VoNR switches switched on, and the slot is bound to it. The current binding is backed up first, and the change only takes effect after a restart.": "將以每個卡槽目前的電信商配置為底生成本地電信商包，把獨立 5G 與 VoNR 開關寫進包裡，再把卡槽綁定到它。會先備份目前綁定，更改在重新啟動後生效。",
+  "The current access route can read the bindings but cannot change them, so one-tap unlock is unavailable here.": "目前存取通道只能讀取綁定、不能修改，無法在這裡一鍵解鎖。",
+  "The other slot is done; restart the iPhone for the change to take effect.": "另一個卡槽已完成，重新啟動 iPhone 後生效。",
+  "Advanced options": "進階選項",
+  "Unlock standalone 5G?": "解鎖獨立 5G？"
 }

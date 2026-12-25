@@ -3067,5 +3067,11 @@
   "The local profile could not be built or verified, so the binding was not changed.": "ローカルプロファイルを作成または検証できなかったため、紐付けは変更されていません。",
   "Whether this iPhone accepts a locally built carrier bundle can only be confirmed on the device after a restart. If the slot loses service or the switches do not appear, restore the default binding and restart again.": "この iPhone がローカル作成のキャリアバンドルを受け入れるかどうかは、再起動後に実機でしか確認できません。スロットが圏外になったりスイッチが表示されなかったりした場合は、デフォルトの紐付けに戻して再起動してください。",
   "A local carrier bundle is built from the current profile and this slot is bound to it. The current binding is backed up first, and the change only takes effect after a restart.": "現在のプロファイルからローカルキャリアバンドルを作成し、このスロットをそれに紐付けます。現在の紐付けは先にバックアップされ、変更は再起動後に有効になります。",
-  "Rebinding only changes which profile the system reads; the carrier bundles already on this iPhone are never edited. The local lab profile is the one exception: it is a copy built and owned by LilaShift, and the original profile file is kept inside it unchanged.": "紐付けの変更は、システムがどのプロファイルを読むかを変えるだけであり、この iPhone に元からあるキャリアバンドルが編集されることはありません。ローカルラボプロファイルは唯一の例外です。これは LilaShift が作成し管理するコピーで、元のプロファイルファイルはその中に無変更で保持されます。"
+  "Rebinding only changes which profile the system reads; the carrier bundles already on this iPhone are never edited. The local lab profile is the one exception: it is a copy built and owned by LilaShift, and the original profile file is kept inside it unchanged.": "紐付けの変更は、システムがどのプロファイルを読むかを変えるだけであり、この iPhone に元からあるキャリアバンドルが編集されることはありません。ローカルラボプロファイルは唯一の例外です。これは LilaShift が作成し管理するコピーで、元のプロファイルファイルはその中に無変更で保持されます。",
+  "One-tap unlock standalone 5G": "ワンタップで独立 5G をアンロック",
+  "For each slot, a local carrier bundle is built from the slot's current profile with the standalone 5G and VoNR switches switched on, and the slot is bound to it. The current binding is backed up first, and the change only takes effect after a restart.": "各スロットについて、現在のプロファイルをもとに独立 5G と VoNR のスイッチをオンにしたローカルキャリアバンドルを作成し、そのスロットをそのバンドルにバインドします。現在のバインドは先にバックアップされ、変更は再起動後に有効になります。",
+  "The current access route can read the bindings but cannot change them, so one-tap unlock is unavailable here.": "現在のアクセス経路ではバインドを読み取れますが変更はできないため、ワンタップアンロックはここでは利用できません。",
+  "The other slot is done; restart the iPhone for the change to take effect.": "もう一方のスロットは完了しました。変更を有効にするには iPhone を再起動してください。",
+  "Advanced options": "詳細オプション",
+  "Unlock standalone 5G?": "独立 5G をアンロックしますか？"
 }

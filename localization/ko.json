@@ -3067,5 +3067,11 @@
   "The local profile could not be built or verified, so the binding was not changed.": "로컬 프로필을 만들거나 검증할 수 없어 연결이 변경되지 않았습니다.",
   "Whether this iPhone accepts a locally built carrier bundle can only be confirmed on the device after a restart. If the slot loses service or the switches do not appear, restore the default binding and restart again.": "이 iPhone이 로컬로 만든 이동통신사 번들을 받아들이는지는 재시작 후 실제 기기에서만 확인할 수 있습니다. 슬롯에 신호가 없거나 스위치가 나타나지 않으면 기본 연결로 복원하고 다시 재시작하세요.",
   "A local carrier bundle is built from the current profile and this slot is bound to it. The current binding is backed up first, and the change only takes effect after a restart.": "현재 프로필로 로컬 이동통신사 번들을 만들고 이 슬롯을 그 번들에 연결합니다. 현재 연결은 먼저 백업되며, 변경 사항은 재시작 후에 적용됩니다.",
-  "Rebinding only changes which profile the system reads; the carrier bundles already on this iPhone are never edited. The local lab profile is the one exception: it is a copy built and owned by LilaShift, and the original profile file is kept inside it unchanged.": "연결 변경은 시스템이 어떤 프로필을 읽는지만 바꿀 뿐, 이 iPhone에 이미 있는 이동통신사 번들은 절대 편집하지 않습니다. 로컬 랩 프로필은 유일한 예외입니다. 이것은 LilaShift가 만들고 소유하는 복사본이며, 원본 프로필 파일은 그 안에 변경 없이 보관됩니다."
+  "Rebinding only changes which profile the system reads; the carrier bundles already on this iPhone are never edited. The local lab profile is the one exception: it is a copy built and owned by LilaShift, and the original profile file is kept inside it unchanged.": "연결 변경은 시스템이 어떤 프로필을 읽는지만 바꿀 뿐, 이 iPhone에 이미 있는 이동통신사 번들은 절대 편집하지 않습니다. 로컬 랩 프로필은 유일한 예외입니다. 이것은 LilaShift가 만들고 소유하는 복사본이며, 원본 프로필 파일은 그 안에 변경 없이 보관됩니다.",
+  "One-tap unlock standalone 5G": "한 번의 탭으로 독립 5G 잠금 해제",
+  "For each slot, a local carrier bundle is built from the slot's current profile with the standalone 5G and VoNR switches switched on, and the slot is bound to it. The current binding is backed up first, and the change only takes effect after a restart.": "각 슬롯마다 현재 프로필을 바탕으로 독립 5G 및 VoNR 스위치가 켜진 로컬 통신사 번들을 만들고 해당 슬롯을 그 번들에 바인딩합니다. 현재 바인딩은 먼저 백업되며, 변경 사항은 재시작 후 적용됩니다.",
+  "The current access route can read the bindings but cannot change them, so one-tap unlock is unavailable here.": "현재 접근 경로에서는 바인딩을 읽을 수 있지만 변경할 수 없어, 한 번의 탭으로 잠금 해제를 여기에서 사용할 수 없습니다.",
+  "The other slot is done; restart the iPhone for the change to take effect.": "다른 슬롯이 완료되었습니다. 변경 사항을 적용하려면 iPhone을 재시작하세요.",
+  "Advanced options": "고급 옵션",
+  "Unlock standalone 5G?": "독립 5G를 잠금 해제할까요?"
 }

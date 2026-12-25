@@ -156,6 +156,24 @@ class Carrier5GWiringTests(unittest.TestCase):
         self.assertIn('"CarrierLab1.bundle"', engine)
         self.assertIn('"Local lab profile"', engine)
 
+    def test_one_tap_unlock_wiring(self):
+        store = module_sources()["Carrier5GStore.swift"]
+        # The batch entry is a thin loop over the per-slot lab
+        # path; no second write path may grow beside it.
+        self.assertIn("applyLabProfileAllSlots", store)
+        batch = store[store.index("applyLabProfileAllSlots"):]
+        batch = batch[:batch.index("static func", 10)]
+        self.assertIn("applyLabProfile(slot:", batch)
+        view = module_sources()["Carrier5GView.swift"]
+        # The main flow is a single button plus restore; the
+        # fine-grained controls live behind the collapsed
+        # advanced disclosure, intact.
+        for needle in ("One-tap unlock standalone 5G", "unlockAll",
+                       "Advanced options", "DisclosureGroup",
+                       "Restore both slots to default",
+                       "The other slot is done"):
+            self.assertIn(needle, view, needle)
+
     def test_home_and_route_wiring(self):
         self.assertIn("case carrier5G", read("GestaltX/AuroraDestination.swift"))
         self.assertIn("Carrier5GView()",

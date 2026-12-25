@@ -9665,6 +9665,70 @@
         }
       }
     },
+    "Advanced options": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Advanced options"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高级选项"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opciones avanzadas"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "گزینه‌های پیشرفته"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "詳細オプション"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "고급 옵션"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дополнительные параметры"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tùy chọn nâng cao"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "進階選項"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "進階選項"
+          }
+        }
+      }
+    },
     "Advertise DisplayPort output support.": {
       "localizations": {
         "en": {
@@ -60993,6 +61057,70 @@
         }
       }
     },
+    "For each slot, a local carrier bundle is built from the slot's current profile with the standalone 5G and VoNR switches switched on, and the slot is bound to it. The current binding is backed up first, and the change only takes effect after a restart.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For each slot, a local carrier bundle is built from the slot's current profile with the standalone 5G and VoNR switches switched on, and the slot is bound to it. The current binding is backed up first, and the change only takes effect after a restart."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将以每个卡槽当前的运营商配置为底生成本地运营商包，把独立 5G 与 VoNR 开关写进包里，再把卡槽绑定到它。会先备份当前绑定，更改在重启后生效。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para cada ranura, se crea un paquete de operador local a partir de su perfil actual con los interruptores de 5G independiente y VoNR activados, y la ranura se vincula a ese paquete. Primero se hace una copia de seguridad de la vinculación actual y el cambio solo surte efecto tras reiniciar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برای هر شکاف، یک باندل اپراتور محلی از پروفایل فعلی آن ساخته می‌شود که کلیدهای 5G مستقل و VoNR در آن روشن است و شکاف به آن باندل پیوند می‌خورد. ابتدا از پیوند فعلی نسخه پشتیبان گرفته می‌شود و تغییر فقط پس از راه‌اندازی مجدد اعمال می‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各スロットについて、現在のプロファイルをもとに独立 5G と VoNR のスイッチをオンにしたローカルキャリアバンドルを作成し、そのスロットをそのバンドルにバインドします。現在のバインドは先にバックアップされ、変更は再起動後に有効になります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "각 슬롯마다 현재 프로필을 바탕으로 독립 5G 및 VoNR 스위치가 켜진 로컬 통신사 번들을 만들고 해당 슬롯을 그 번들에 바인딩합니다. 현재 바인딩은 먼저 백업되며, 변경 사항은 재시작 후 적용됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для каждого слота создаётся локальный пакет оператора на основе его текущего профиля с включёнными переключателями автономного 5G и VoNR, и слот привязывается к этому пакету. Текущая привязка сначала сохраняется в резервную копию, а изменение вступает в силу только после перезагрузки."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đối với mỗi khe, một gói nhà mạng cục bộ được tạo từ hồ sơ hiện tại của khe đó với các công tắc 5G độc lập và VoNR đã bật, và khe được liên kết với gói đó. Liên kết hiện tại được sao lưu trước và thay đổi chỉ có hiệu lực sau khi khởi động lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將以每個卡槽目前的電訊商配置為底生成本地電訊商包，把獨立 5G 與 VoNR 開關寫進包裏，再把卡槽綁定到它。會先備份目前綁定，更改在重新啟動後生效。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將以每個卡槽目前的電信商配置為底生成本地電信商包，把獨立 5G 與 VoNR 開關寫進包裡，再把卡槽綁定到它。會先備份目前綁定，更改在重新啟動後生效。"
+          }
+        }
+      }
+    },
     "Force the Metal performance overlay on Metal apps. Backs up first; reboot to apply.": {
       "localizations": {
         "en": {
@@ -97597,6 +97725,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "一鍵解鎖"
+          }
+        }
+      }
+    },
+    "One-tap unlock standalone 5G": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One-tap unlock standalone 5G"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一键解锁独立 5G"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desbloqueo de 5G independiente con un toque"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "باز کردن قفل 5G مستقل با یک لمس"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ワンタップで独立 5G をアンロック"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "한 번의 탭으로 독립 5G 잠금 해제"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разблокировка автономного 5G одним касанием"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở khóa 5G độc lập bằng một chạm"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一鍵解鎖獨立 5G"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一鍵解鎖獨立 5G"
           }
         }
       }
@@ -149121,6 +149313,70 @@
         }
       }
     },
+    "The current access route can read the bindings but cannot change them, so one-tap unlock is unavailable here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The current access route can read the bindings but cannot change them, so one-tap unlock is unavailable here."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前访问通道只能读取绑定、不能修改，无法在这里一键解锁。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ruta de acceso actual puede leer las vinculaciones pero no puede cambiarlas, por lo que el desbloqueo con un toque no está disponible aquí."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسیر دسترسی فعلی می‌تواند پیوندها را بخواند اما نمی‌تواند آن‌ها را تغییر دهد، بنابراین باز کردن قفل با یک لمس در اینجا در دسترس نیست."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在のアクセス経路ではバインドを読み取れますが変更はできないため、ワンタップアンロックはここでは利用できません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재 접근 경로에서는 바인딩을 읽을 수 있지만 변경할 수 없어, 한 번의 탭으로 잠금 해제를 여기에서 사용할 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текущий способ доступа может читать привязки, но не может их изменять, поэтому разблокировка одним касанием здесь недоступна."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuyến truy cập hiện tại có thể đọc các liên kết nhưng không thể thay đổi chúng, vì vậy mở khóa bằng một chạm không khả dụng tại đây."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前存取通道只能讀取綁定、不能修改，無法在這裏一鍵解鎖。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前存取通道只能讀取綁定、不能修改，無法在這裡一鍵解鎖。"
+          }
+        }
+      }
+    },
     "The current access route can read the carrier bindings but cannot change them. Changing a binding needs a route that can write inside BundleLinks; so far only an install whose app itself runs without a sandbox is confirmed to work. The controls on this page open automatically when the route can write.": {
       "localizations": {
         "en": {
@@ -154557,6 +154813,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "原值記錄屬於其他裝置。"
+          }
+        }
+      }
+    },
+    "The other slot is done; restart the iPhone for the change to take effect.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The other slot is done; restart the iPhone for the change to take effect."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另一个卡槽已完成，重启 iPhone 后生效。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La otra ranura está lista; reinicia el iPhone para que el cambio surta efecto."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شکاف دیگر انجام شد؛ برای اعمال تغییر، آیفون را راه‌اندازی مجدد کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "もう一方のスロットは完了しました。変更を有効にするには iPhone を再起動してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 슬롯이 완료되었습니다. 변경 사항을 적용하려면 iPhone을 재시작하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Другой слот готов; перезагрузите iPhone, чтобы изменение вступило в силу."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khe còn lại đã xong; khởi động lại iPhone để thay đổi có hiệu lực."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另一個卡槽已完成，重新啟動 iPhone 後生效。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另一個卡槽已完成，重新啟動 iPhone 後生效。"
           }
         }
       }
@@ -169341,6 +169661,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "解鎖 BundleLinks？"
+          }
+        }
+      }
+    },
+    "Unlock standalone 5G?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock standalone 5G?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解锁独立 5G？"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Desbloquear el 5G independiente?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5G مستقل باز شود؟"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "独立 5G をアンロックしますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "독립 5G를 잠금 해제할까요?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разблокировать автономный 5G?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở khóa 5G độc lập?"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解鎖獨立 5G？"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解鎖獨立 5G？"
           }
         }
       }

@@ -3071,6 +3071,12 @@ The local profile could not be built or verified, so the binding was not changed
 Whether this iPhone accepts a locally built carrier bundle can only be confirmed on the device after a restart. If the slot loses service or the switches do not appear, restore the default binding and restart again.	本机是否接受本地自造包，只能在重启后真机确认。若某卡槽无服务或开关未出现，恢复默认绑定并再次重启即可。
 A local carrier bundle is built from the current profile and this slot is bound to it. The current binding is backed up first, and the change only takes effect after a restart.	将以当前配置生成本地运营商包，并把该卡槽绑定到它。会先备份当前绑定，更改在重启后生效。
 Rebinding only changes which profile the system reads; the carrier bundles already on this iPhone are never edited. The local lab profile is the one exception: it is a copy built and owned by LilaShift, and the original profile file is kept inside it unchanged.	换绑只改变系统读取哪一份配置，iPhone 上原有的运营商包从不修改。本地自造包是唯一的例外：它由紫序生成并管理，原始配置文件在包内原样保留。
+One-tap unlock standalone 5G	一键解锁独立 5G
+For each slot, a local carrier bundle is built from the slot's current profile with the standalone 5G and VoNR switches switched on, and the slot is bound to it. The current binding is backed up first, and the change only takes effect after a restart.	将以每个卡槽当前的运营商配置为底生成本地运营商包，把独立 5G 与 VoNR 开关写进包里，再把卡槽绑定到它。会先备份当前绑定，更改在重启后生效。
+The current access route can read the bindings but cannot change them, so one-tap unlock is unavailable here.	当前访问通道只能读取绑定、不能修改，无法在这里一键解锁。
+The other slot is done; restart the iPhone for the change to take effect.	另一个卡槽已完成，重启 iPhone 后生效。
+Advanced options	高级选项
+Unlock standalone 5G?	解锁独立 5G？
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():
