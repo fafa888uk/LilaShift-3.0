@@ -805,8 +805,8 @@ extension DouyinRocksPatcher {
                                     ? .snappySST(
                                         blockRange: hit.blockRange,
                                         blockInOutput:
-                                            (entry.valueRange.lowerBound + range.lowerBound)
-                                            ..<(entry.valueRange.lowerBound + range.upperBound))
+                                            (entry.valueRange.lowerBound + range.lowerBound)..<
+                                            (entry.valueRange.lowerBound + range.upperBound))
                                     : .unwritable(reason: "SST 块尾校验未通过")),
                             census: census, blockSHA: shaPrefix(blockBytes),
                             keyAnchored: true))
@@ -994,8 +994,8 @@ extension DouyinRocksPatcher {
                             ? .unwritable(reason: "bplist 普查与解档结果不一致")
                             : .rawWAL(
                                 blockRange:
-                                    (valueRange.lowerBound + range.lowerBound)
-                                    ..<(valueRange.lowerBound + range.upperBound),
+                                    (valueRange.lowerBound + range.lowerBound)..<
+                                    (valueRange.lowerBound + range.upperBound),
                                 payloadRange: payload,
                                 crcOffset: record.crcOffset,
                                 recordType: record.recordType),
@@ -1040,8 +1040,8 @@ extension DouyinRocksPatcher {
                         ? .unwritable(reason: "bplist 普查与解档结果不一致")
                         : .rawBlob(
                             blockRange:
-                                (record.valueRange.lowerBound + range.lowerBound)
-                                ..<(record.valueRange.lowerBound + range.upperBound),
+                                (record.valueRange.lowerBound + range.lowerBound)..<
+                                (record.valueRange.lowerBound + range.upperBound),
                             valueRange: record.valueRange,
                             keyRange: record.keyRange,
                             crcOffset: record.crcOffset),
