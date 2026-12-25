@@ -277,7 +277,14 @@ enum Hotd0g {
         var consumedCount = 0
         var addedPaths: [String] = []
 
+        // Whole-pass budget (60000020 audit): the same
+        // 20-second cap consumeSavedTokens already had.
+        // Candidates past the budget stay unconsumed; the
+        // caller sees them as not consumed rather than
+        // hanging on a long paste.
+        let passDeadline = Date().addingTimeInterval(20)
         for tok in candidates {
+            if Date() > passDeadline { break }
             let fd = timedShimCall("consume token", timeout: 8) {
                 hd_consume_token(tok)
             }
