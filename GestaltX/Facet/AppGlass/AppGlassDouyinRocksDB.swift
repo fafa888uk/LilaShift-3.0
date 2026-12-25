@@ -1070,6 +1070,8 @@ extension DouyinRocksPatcher {
                                 reason: "ttzip（zstd）压缩层暂不支持等长改写"),
                             census: census, blockSHA: shaPrefix(value),
                             keyAnchored: anchored))
+                    case .other:
+                        continue
                     }
                 }
             } else if value.starts(with: Data("ttzip".utf8)) {
