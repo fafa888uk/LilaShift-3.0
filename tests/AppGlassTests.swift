@@ -313,4 +313,483 @@ final class AppGlassTests: XCTestCase {
         XCTAssertNil(AppGlassStore.douyinPatchBlock(Data("not a block".utf8), enabled: true))
         XCTAssertNil(AppGlassStore.douyinPatchBlock(Data(), enabled: true))
     }
+
+    // MARK: - Snappy decoder (Douyin probe v4)
+
+    /// Fixtures below were produced by an independent
+    /// reference encoder written from the Snappy format
+    /// specification (and cross-checked against a reference
+    /// decoder), so they pin the format, not this decoder's
+    /// own behaviour.
+    private func snappyHex(_ hex: String) -> [UInt8] {
+        var bytes: [UInt8] = []
+        var index = hex.startIndex
+        while index < hex.endIndex {
+            let next = hex.index(index, offsetBy: 2)
+            bytes.append(UInt8(hex[index..<next], radix: 16)!)
+            index = next
+        }
+        return bytes
+    }
+
+    private let snappyPlainText =
+        "ttk_tabbar_liquid_glass_enabled and some repeated repeated repeated data"
+
+    /// Literal-only block carrying `snappyPlainText`.
+    private var snappyLiteralBlock: [UInt8] {
+        snappyHex("48f04774746b5f7461626261725f6c69717569645f676c6173735f"
+            + "656e61626c656420616e6420736f6d6520726570656174656420726570"
+            + "65617465642072657065617465642064617461")
+    }
+
+    func testSnappyCRC32CKnownVector() {
+        XCTAssertEqual(
+            AppGlassSnappy.crc32c([UInt8]("123456789".utf8)), 0xe306_9283)
+        XCTAssertEqual(
+            AppGlassSnappy.unmaskCRC(AppGlassSnappy.maskCRC(0xdead_beef)),
+            0xdead_beef)
+    }
+
+    func testSnappyLiteralOnlyBlock() throws {
+        let block = try XCTUnwrap(AppGlassSnappy.decompressBlock(
+            snappyLiteralBlock, start: 0, maxOutput: 1 << 20))
+        XCTAssertEqual(String(decoding: block.output, as: UTF8.self), snappyPlainText)
+        XCTAssertEqual(block.consumed, snappyLiteralBlock.count)
+        XCTAssertEqual(
+            AppGlassSnappy.declaredLength(snappyLiteralBlock, start: 0),
+            snappyPlainText.utf8.count)
+    }
+
+    func testSnappyCopyBlocks() throws {
+        // literal "abcd" + copy-1 (offset 4, length 8) +
+        // literal "XYZ" + copy-2 (offset 15, length 3).
+        let mixed = try XCTUnwrap(AppGlassSnappy.decompressBlock(
+            snappyHex("120c6162636411040858595a0a0f00"),
+            start: 0, maxOutput: 1 << 20))
+        XCTAssertEqual(
+            String(decoding: mixed.output, as: UTF8.self), "abcdabcdabcdXYZabc")
+        // literal "hello " + copy-4 (offset 6, length 5).
+        let copy4 = try XCTUnwrap(AppGlassSnappy.decompressBlock(
+            snappyHex("0b1468656c6c6f201306000000"),
+            start: 0, maxOutput: 1 << 20))
+        XCTAssertEqual(String(decoding: copy4.output, as: UTF8.self), "hello hello")
+    }
+
+    func testSnappyEmbeddedBlockAtOffset() throws {
+        let bytes = [0xde, 0xad, 0xbe, 0xef] + snappyLiteralBlock + [0x00, 0x11]
+        let block = try XCTUnwrap(AppGlassSnappy.decompressBlock(
+            bytes, start: 4, maxOutput: 1 << 20))
+        XCTAssertEqual(String(decoding: block.output, as: UTF8.self), snappyPlainText)
+        XCTAssertEqual(block.consumed, snappyLiteralBlock.count)
+    }
+
+    func testSnappyRejectsInvalidStreams() {
+        XCTAssertNil(AppGlassSnappy.decompressBlock(
+            [0xff, 0xff, 0xff, 0xff, 0xff, 0xff], start: 0, maxOutput: 1 << 20))
+        XCTAssertNil(AppGlassSnappy.decompressBlock(
+            [0x05, 0x00, 0xff], start: 0, maxOutput: 1 << 20))
+        // Declared length over the caller's cap.
+        XCTAssertNil(AppGlassSnappy.decompressBlock(
+            snappyLiteralBlock, start: 0, maxOutput: 4))
+        // Truncated literal body.
+        XCTAssertNil(AppGlassSnappy.decompressBlock(
+            Array(snappyLiteralBlock.prefix(10)), start: 0, maxOutput: 1 << 20))
+        XCTAssertNil(AppGlassSnappy.declaredLength(
+            [0xff, 0xff, 0xff, 0xff, 0xff, 0xff], start: 0))
+    }
+
+    func testSnappyFramedStream() throws {
+        let framed = snappyHex(
+            "ff060000734e61507059"
+            + "004f0000f90fb98b"
+            + "48f04774746b5f7461626261725f6c69717569645f676c6173735f"
+            + "656e61626c656420616e6420736f6d6520726570656174656420726570"
+            + "65617465642072657065617465642064617461")
+        XCTAssertTrue(AppGlassSnappy.isFramedStream(framed, start: 0))
+        XCTAssertFalse(AppGlassSnappy.isFramedStream(snappyLiteralBlock, start: 0))
+        let chunks = try XCTUnwrap(AppGlassSnappy.parseFramed(
+            framed, start: 0, maxOutputPerChunk: 1 << 20))
+        XCTAssertEqual(chunks.count, 1)
+        XCTAssertEqual(chunks[0].type, 0x00)
+        XCTAssertEqual(chunks[0].note, "crc ok")
+        XCTAssertEqual(
+            String(decoding: try XCTUnwrap(chunks[0].output), as: UTF8.self),
+            snappyPlainText)
+    }
+
+    // MARK: - Douyin rocksdb writer (equal-length patch)
+
+    private func douyinFixtureDict(
+        keys: [String] = AppGlassStore.douyinGlassKeys,
+        nonBoolKey: String? = nil
+    ) -> [String: Any] {
+        var dict: [String: Any] = ["existing_key": NSNumber(value: 7)]
+        for (index, key) in keys.enumerated() {
+            if key == nonBoolKey {
+                dict[key] = "not-a-bool"
+            } else {
+                dict[key] = NSNumber(value: index % 3 != 0)
+            }
+        }
+        return dict
+    }
+
+    private func douyinFixtureBlock(
+        keys: [String] = AppGlassStore.douyinGlassKeys,
+        nonBoolKey: String? = nil
+    ) throws -> Data {
+        try douyinArchivedBlock(
+            douyinFixtureDict(keys: keys, nonBoolKey: nonBoolKey))
+    }
+
+    private func testVarint(_ value: Int) -> [UInt8] {
+        var out: [UInt8] = []
+        var rest = value
+        while true {
+            let byte = UInt8(rest & 0x7f)
+            rest >>= 7
+            if rest == 0 {
+                out.append(byte)
+                return out
+            }
+            out.append(byte | 0x80)
+        }
+    }
+
+    private func testLE32(_ value: UInt32) -> [UInt8] {
+        [UInt8(value & 0xff), UInt8((value >> 8) & 0xff),
+         UInt8((value >> 16) & 0xff), UInt8((value >> 24) & 0xff)]
+    }
+
+    private func testLE32(at offset: Int, in bytes: [UInt8]) -> UInt32 {
+        UInt32(bytes[offset]) | (UInt32(bytes[offset + 1]) << 8)
+            | (UInt32(bytes[offset + 2]) << 16) | (UInt32(bytes[offset + 3]) << 24)
+    }
+
+    private func testSnappyBlock(_ data: Data) throws -> Data {
+        try XCTUnwrap(AppGlassSnappy.compressBlockEqualLength(
+            data, targetLength: data.count + 64))
+    }
+
+    /// One legacy-format WAL file holding one FULL record
+    /// whose WriteBatch carries the given Put entries.
+    private func walFixture(entries: [(key: String, value: Data)]) -> Data {
+        var batch = Data(count: 12)
+        batch[8] = UInt8(entries.count)
+        for entry in entries {
+            batch.append(1)
+            batch.append(contentsOf: testVarint(entry.key.utf8.count))
+            batch.append(contentsOf: entry.key.utf8)
+            batch.append(contentsOf: testVarint(entry.value.count))
+            batch.append(entry.value)
+        }
+        var crcInput: [UInt8] = [1]
+        crcInput.append(contentsOf: batch)
+        let crc = AppGlassSnappy.maskCRC(AppGlassSnappy.crc32c(crcInput))
+        var file = Data(testLE32(crc))
+        file.append(contentsOf: [
+            UInt8(batch.count & 0xff), UInt8((batch.count >> 8) & 0xff), 1])
+        file.append(batch)
+        return file
+    }
+
+    /// One BlobDB record: masked CRC over key||value, then
+    /// the two size varints, key and value.
+    private func blobFixture(key: String, value: Data) -> Data {
+        var crcInput = [UInt8](key.utf8)
+        crcInput.append(contentsOf: value)
+        let crc = AppGlassSnappy.maskCRC(AppGlassSnappy.crc32c(crcInput))
+        var out = Data(testLE32(crc))
+        out.append(contentsOf: testVarint(key.utf8.count))
+        out.append(contentsOf: testVarint(value.count))
+        out.append(contentsOf: key.utf8)
+        out.append(value)
+        return out
+    }
+
+    private let persistKey = "com.aweme.abtestManager.persistDataKey"
+
+    func testBplistParsesArchivedDictAndFlipsBools() throws {
+        let block = try douyinFixtureBlock()
+        let parsed = try XCTUnwrap(AppGlassBplist.parse(block))
+        XCTAssertEqual(parsed.totalLength, block.count)
+        let census = DouyinRocksPatcher.census(from: parsed)
+        XCTAssertTrue(census.complete, "census: \(census.states)")
+        XCTAssertEqual(census.presentCount, 30)
+
+        let flipped = DouyinRocksPatcher.flipBlock(
+            block, census: census, enabled: true)
+        XCTAssertEqual(flipped.count, block.count)
+        let dict = try XCTUnwrap(
+            (try? NSKeyedUnarchiver.unarchiveTopLevelObjectWithData(flipped))
+                as? NSDictionary)
+        for key in AppGlassStore.douyinGlassKeys {
+            XCTAssertEqual((dict[key] as? NSNumber)?.boolValue, true, key)
+        }
+        XCTAssertEqual((dict["existing_key"] as? NSNumber)?.intValue, 7)
+    }
+
+    func testBplistParsesPlainPlistDict() throws {
+        let data = try PropertyListSerialization.data(
+            fromPropertyList: douyinFixtureDict(), format: .binary, options: 0)
+        let parsed = try XCTUnwrap(AppGlassBplist.parse(data))
+        let census = DouyinRocksPatcher.census(from: parsed)
+        XCTAssertTrue(census.complete)
+        XCTAssertEqual(census.topKeyCount, 31)
+    }
+
+    func testSnappyEqualLengthRecompression() throws {
+        let block = try douyinFixtureBlock()
+        let target = block.count + 500
+        let encoded = try XCTUnwrap(AppGlassSnappy.compressBlockEqualLength(
+            block, targetLength: target))
+        XCTAssertEqual(encoded.count, target)
+        let decoded = try XCTUnwrap(AppGlassSnappy.decompressBlock(
+            encoded, start: 0, maxOutput: 1 << 20))
+        XCTAssertEqual(decoded.output, block)
+        XCTAssertEqual(decoded.consumed, target)
+
+        // Same target for changed content of the same length
+        // (the patch case: bool flips inside the block).
+        let parsed = try XCTUnwrap(AppGlassBplist.parse(block))
+        let flipped = DouyinRocksPatcher.flipBlock(
+            block, census: DouyinRocksPatcher.census(from: parsed), enabled: true)
+        let reEncoded = try XCTUnwrap(AppGlassSnappy.compressBlockEqualLength(
+            flipped, targetLength: target))
+        XCTAssertEqual(reEncoded.count, target)
+        XCTAssertEqual(
+            AppGlassSnappy.decompressBlock(reEncoded, start: 0, maxOutput: 1 << 20)?
+                .output, flipped)
+
+        // A target below any possible encoding refuses.
+        XCTAssertNil(AppGlassSnappy.compressBlockEqualLength(
+            block, targetLength: 12))
+        // Copy-heavy content still reaches an exact length.
+        let repetitive = Data(String(repeating: "abcdefgh", count: 5000).utf8)
+        let repEncoded = try XCTUnwrap(AppGlassSnappy.compressBlockEqualLength(
+            repetitive, targetLength: repetitive.count + 100))
+        XCTAssertEqual(
+            AppGlassSnappy.decompressBlock(
+                repEncoded, start: 0, maxOutput: 1 << 20)?.output, repetitive)
+    }
+
+    func testWALCopyPatchesVerifiesAndDisables() throws {
+        let file = walFixture(entries: [
+            (key: persistKey, value: try douyinFixtureBlock())])
+        let copies = DouyinRocksPatcher.locate(
+            fileRelative: "000042.log", bytes: file)
+        XCTAssertEqual(copies.count, 1, "copies: \(copies)")
+        let copy = try XCTUnwrap(copies.first)
+        guard case .rawWAL = copy.form else {
+            return XCTFail("expected rawWAL, got \(copy.form)")
+        }
+        XCTAssertTrue(copy.keyAnchored)
+        XCTAssertTrue(copy.census.complete)
+        XCTAssertEqual(DouyinRocksPatcher.gate(copies, enabled: true), .ok)
+
+        let patched = try DouyinRocksPatcher.patchFile(
+            bytes: file, copies: copies, enabled: true).get()
+        XCTAssertEqual(patched.count, file.count)
+        let after = DouyinRocksPatcher.locate(
+            fileRelative: "000042.log", bytes: patched)
+        XCTAssertEqual(after.count, 1)
+        XCTAssertTrue(after[0].census.allTrue)
+
+        let disabled = try DouyinRocksPatcher.patchFile(
+            bytes: patched, copies: after, enabled: false).get()
+        let off = DouyinRocksPatcher.locate(
+            fileRelative: "000042.log", bytes: disabled)
+        XCTAssertTrue(off[0].census.allPresentFalse)
+    }
+
+    func testWALTwoCopiesBothPatch() throws {
+        let block = try douyinFixtureBlock()
+        let file = walFixture(entries: [
+            (key: persistKey, value: block), (key: persistKey, value: block)])
+        let copies = DouyinRocksPatcher.locate(
+            fileRelative: "000043.log", bytes: file)
+        XCTAssertEqual(copies.count, 2, "copies: \(copies)")
+        let patched = try DouyinRocksPatcher.patchFile(
+            bytes: file, copies: copies, enabled: true).get()
+        let after = DouyinRocksPatcher.locate(
+            fileRelative: "000043.log", bytes: patched)
+        XCTAssertEqual(after.count, 2)
+        XCTAssertTrue(after.allSatisfy { $0.census.allTrue })
+    }
+
+    func testGateRefusesIncompleteAndNonBoolCopies() throws {
+        let short = Array(AppGlassStore.douyinGlassKeys.dropLast())
+        let shortFile = walFixture(entries: [
+            (key: persistKey, value: try douyinFixtureBlock(keys: short))])
+        let shortCopies = DouyinRocksPatcher.locate(
+            fileRelative: "000044.log", bytes: shortFile)
+        XCTAssertEqual(shortCopies.first?.census.presentCount, 29)
+        XCTAssertEqual(
+            DouyinRocksPatcher.gate(shortCopies, enabled: true),
+            .incomplete(missing: 1))
+
+        let nonBoolFile = walFixture(entries: [(
+            key: persistKey,
+            value: try douyinFixtureBlock(
+                nonBoolKey: AppGlassStore.douyinGlassKeys[5]))])
+        let nonBoolCopies = DouyinRocksPatcher.locate(
+            fileRelative: "000045.log", bytes: nonBoolFile)
+        XCTAssertEqual(nonBoolCopies.first?.census.nonBoolPresent.count, 1)
+        if case .refused = DouyinRocksPatcher.gate(nonBoolCopies, enabled: true) {
+        } else {
+            XCTFail("expected refusal for a non-bool glass value")
+        }
+    }
+
+    func testBlobRawAndSnappyCopiesPatch() throws {
+        let block = try douyinFixtureBlock()
+        var rawFile = blobFixture(key: persistKey, value: block)
+        rawFile.append(contentsOf: [0x00, 0x01])
+        let rawCopies = DouyinRocksPatcher.locate(
+            fileRelative: "000077.blob", bytes: rawFile)
+        XCTAssertEqual(rawCopies.count, 1, "copies: \(rawCopies)")
+        guard case .rawBlob = rawCopies[0].form else {
+            return XCTFail("expected rawBlob, got \(rawCopies[0].form)")
+        }
+        let rawPatched = try DouyinRocksPatcher.patchFile(
+            bytes: rawFile, copies: rawCopies, enabled: true).get()
+        XCTAssertEqual(rawPatched.count, rawFile.count)
+        XCTAssertTrue(DouyinRocksPatcher.locate(
+            fileRelative: "000077.blob", bytes: rawPatched)[0].census.allTrue)
+
+        let snappyFile = blobFixture(
+            key: persistKey, value: try testSnappyBlock(block))
+        let snappyCopies = DouyinRocksPatcher.locate(
+            fileRelative: "000078.blob", bytes: snappyFile)
+        XCTAssertEqual(snappyCopies.count, 1, "copies: \(snappyCopies)")
+        guard case .snappyBlob = snappyCopies[0].form else {
+            return XCTFail("expected snappyBlob, got \(snappyCopies[0].form)")
+        }
+        let snappyPatched = try DouyinRocksPatcher.patchFile(
+            bytes: snappyFile, copies: snappyCopies, enabled: true).get()
+        XCTAssertEqual(snappyPatched.count, snappyFile.count)
+        XCTAssertTrue(DouyinRocksPatcher.locate(
+            fileRelative: "000078.blob", bytes: snappyPatched)[0].census.allTrue)
+    }
+
+    func testSSTTrailerCopyPatches() throws {
+        let block = try testSnappyBlock(try douyinFixtureBlock())
+        var trailerInput = [UInt8](block)
+        trailerInput.append(0x01)
+        let trailerCRC = AppGlassSnappy.maskCRC(
+            AppGlassSnappy.crc32c(trailerInput))
+        var file = block
+        file.append(0x01)
+        file.append(contentsOf: testLE32(trailerCRC))
+        file.append(contentsOf: [0xaa, 0xbb])
+        let copies = DouyinRocksPatcher.locate(
+            fileRelative: "000123.sst", bytes: file)
+        XCTAssertEqual(copies.count, 1, "copies: \(copies)")
+        guard case .snappySST = copies[0].form else {
+            return XCTFail("expected snappySST, got \(copies[0].form)")
+        }
+        let patched = try DouyinRocksPatcher.patchFile(
+            bytes: file, copies: copies, enabled: true).get()
+        XCTAssertEqual(patched.count, file.count)
+        // The trailer over the NEW block bytes verifies.
+        let patchedBytes = [UInt8](patched)
+        var checkInput = Array(patchedBytes[0..<block.count])
+        checkInput.append(0x01)
+        XCTAssertEqual(
+            AppGlassSnappy.maskCRC(AppGlassSnappy.crc32c(checkInput)),
+            testLE32(at: block.count + 1, in: patchedBytes))
+        XCTAssertTrue(DouyinRocksPatcher.locate(
+            fileRelative: "000123.sst", bytes: patched)[0].census.allTrue)
+    }
+
+    func testFramedChunkCopyPatches() throws {
+        let block = try douyinFixtureBlock()
+        let snappy = try testSnappyBlock(block)
+        let chunkCRC = AppGlassSnappy.maskCRC(
+            AppGlassSnappy.crc32c([UInt8](block)))
+        var file = Data(AppGlassSnappy.framedStreamIdentifier)
+        let bodyLength = 4 + snappy.count
+        file.append(0x00)
+        file.append(contentsOf: [
+            UInt8(bodyLength & 0xff), UInt8((bodyLength >> 8) & 0xff),
+            UInt8((bodyLength >> 16) & 0xff)])
+        file.append(contentsOf: testLE32(chunkCRC))
+        file.append(snappy)
+        let copies = DouyinRocksPatcher.locate(
+            fileRelative: "000555.data", bytes: file)
+        XCTAssertEqual(copies.count, 1, "copies: \(copies)")
+        guard case .snappyFramed = copies[0].form else {
+            return XCTFail("expected snappyFramed, got \(copies[0].form)")
+        }
+        let patched = try DouyinRocksPatcher.patchFile(
+            bytes: file, copies: copies, enabled: true).get()
+        XCTAssertEqual(patched.count, file.count)
+        // The chunk CRC now covers the patched content.
+        let patchedBytes = [UInt8](patched)
+        let decoded = try XCTUnwrap(AppGlassSnappy.decompressBlock(
+            patchedBytes, start: 18, maxOutput: 1 << 20))
+        XCTAssertEqual(
+            AppGlassSnappy.maskCRC(
+                AppGlassSnappy.crc32c([UInt8](decoded.output))),
+            testLE32(at: 14, in: patchedBytes))
+        XCTAssertTrue(DouyinRocksPatcher.locate(
+            fileRelative: "000555.data", bytes: patched)[0].census.allTrue)
+    }
+
+    func testUnframedEmbeddedCopyRefusesTheOrder() throws {
+        // A writable blob record followed by a bare Snappy
+        // block with no verifiable frame: the second copy
+        // governs, so the gate must refuse the whole order.
+        var file = blobFixture(key: persistKey, value: try douyinFixtureBlock())
+        file.append(try testSnappyBlock(try douyinFixtureBlock()))
+        let copies = DouyinRocksPatcher.locate(
+            fileRelative: "000079.blob", bytes: file)
+        XCTAssertEqual(copies.count, 2, "copies: \(copies)")
+        XCTAssertTrue(copies.contains { $0.form.isWritable })
+        XCTAssertTrue(copies.contains { !$0.form.isWritable })
+        if case .refused = DouyinRocksPatcher.gate(copies, enabled: true) {
+        } else {
+            XCTFail("expected the gate to refuse on the unframed copy")
+        }
+    }
+
+    func testPatchFileRejectsTamperedBytes() throws {
+        var file = walFixture(entries: [
+            (key: persistKey, value: try douyinFixtureBlock())])
+        let copies = DouyinRocksPatcher.locate(
+            fileRelative: "000042.log", bytes: file)
+        XCTAssertEqual(copies.count, 1)
+        // Corrupt one byte inside the stored block (a key
+        // string byte): the fingerprint no longer matches
+        // the census, so the patch must refuse, not write.
+        let blockStart = DouyinRocksPatcher.findBytes(
+            file, Data("bplist00".utf8), from: 0)
+        let at = try XCTUnwrap(blockStart)
+        file[at + 40] ^= 0xff
+        switch DouyinRocksPatcher.patchFile(
+            bytes: file, copies: copies, enabled: true) {
+        case .success:
+            XCTFail("tampered bytes must not patch")
+        case .failure(let failure):
+            guard case .fingerprintMismatch = failure else {
+                return XCTFail("expected fingerprintMismatch, got \(failure)")
+            }
+        }
+    }
+
+    func testBackupStampNeverOverwrites() {
+        XCTAssertEqual(
+            AppGlassStore.douyinRocksDBBackupStamp(
+                existing: [], stamp: "20261225-120000"),
+            "20261225-120000")
+        XCTAssertEqual(
+            AppGlassStore.douyinRocksDBBackupStamp(
+                existing: ["20261225-120000"], stamp: "20261225-120000"),
+            "20261225-120000-2")
+        XCTAssertEqual(
+            AppGlassStore.douyinRocksDBBackupStamp(
+                existing: ["20261225-120000", "20261225-120000-2"],
+                stamp: "20261225-120000"),
+            "20261225-120000-3")
+    }
 }
