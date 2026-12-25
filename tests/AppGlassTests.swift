@@ -313,4 +313,107 @@ final class AppGlassTests: XCTestCase {
         XCTAssertNil(AppGlassStore.douyinPatchBlock(Data("not a block".utf8), enabled: true))
         XCTAssertNil(AppGlassStore.douyinPatchBlock(Data(), enabled: true))
     }
+
+    // MARK: - Snappy decoder (Douyin probe v4)
+
+    /// Fixtures below were produced by an independent
+    /// reference encoder written from the Snappy format
+    /// specification (and cross-checked against a reference
+    /// decoder), so they pin the format, not this decoder's
+    /// own behaviour.
+    private func snappyHex(_ hex: String) -> [UInt8] {
+        var bytes: [UInt8] = []
+        var index = hex.startIndex
+        while index < hex.endIndex {
+            let next = hex.index(index, offsetBy: 2)
+            bytes.append(UInt8(hex[index..<next], radix: 16)!)
+            index = next
+        }
+        return bytes
+    }
+
+    private let snappyPlainText =
+        "ttk_tabbar_liquid_glass_enabled and some repeated repeated repeated data"
+
+    /// Literal-only block carrying `snappyPlainText`.
+    private var snappyLiteralBlock: [UInt8] {
+        snappyHex("48f04774746b5f7461626261725f6c69717569645f676c6173735f"
+            + "656e61626c656420616e6420736f6d6520726570656174656420726570"
+            + "65617465642072657065617465642064617461")
+    }
+
+    func testSnappyCRC32CKnownVector() {
+        XCTAssertEqual(
+            AppGlassSnappy.crc32c([UInt8]("123456789".utf8)), 0xe306_9283)
+        XCTAssertEqual(
+            AppGlassSnappy.unmaskCRC(AppGlassSnappy.maskCRC(0xdead_beef)),
+            0xdead_beef)
+    }
+
+    func testSnappyLiteralOnlyBlock() throws {
+        let block = try XCTUnwrap(AppGlassSnappy.decompressBlock(
+            snappyLiteralBlock, start: 0, maxOutput: 1 << 20))
+        XCTAssertEqual(String(decoding: block.output, as: UTF8.self), snappyPlainText)
+        XCTAssertEqual(block.consumed, snappyLiteralBlock.count)
+        XCTAssertEqual(
+            AppGlassSnappy.declaredLength(snappyLiteralBlock, start: 0),
+            snappyPlainText.utf8.count)
+    }
+
+    func testSnappyCopyBlocks() throws {
+        // literal "abcd" + copy-1 (offset 4, length 8) +
+        // literal "XYZ" + copy-2 (offset 15, length 3).
+        let mixed = try XCTUnwrap(AppGlassSnappy.decompressBlock(
+            snappyHex("120c6162636411040858595a0a0f00"),
+            start: 0, maxOutput: 1 << 20))
+        XCTAssertEqual(
+            String(decoding: mixed.output, as: UTF8.self), "abcdabcdabcdXYZabc")
+        // literal "hello " + copy-4 (offset 6, length 5).
+        let copy4 = try XCTUnwrap(AppGlassSnappy.decompressBlock(
+            snappyHex("0b1468656c6c6f201306000000"),
+            start: 0, maxOutput: 1 << 20))
+        XCTAssertEqual(String(decoding: copy4.output, as: UTF8.self), "hello hello")
+    }
+
+    func testSnappyEmbeddedBlockAtOffset() throws {
+        let bytes = [0xde, 0xad, 0xbe, 0xef] + snappyLiteralBlock + [0x00, 0x11]
+        let block = try XCTUnwrap(AppGlassSnappy.decompressBlock(
+            bytes, start: 4, maxOutput: 1 << 20))
+        XCTAssertEqual(String(decoding: block.output, as: UTF8.self), snappyPlainText)
+        XCTAssertEqual(block.consumed, snappyLiteralBlock.count)
+    }
+
+    func testSnappyRejectsInvalidStreams() {
+        XCTAssertNil(AppGlassSnappy.decompressBlock(
+            [0xff, 0xff, 0xff, 0xff, 0xff, 0xff], start: 0, maxOutput: 1 << 20))
+        XCTAssertNil(AppGlassSnappy.decompressBlock(
+            [0x05, 0x00, 0xff], start: 0, maxOutput: 1 << 20))
+        // Declared length over the caller's cap.
+        XCTAssertNil(AppGlassSnappy.decompressBlock(
+            snappyLiteralBlock, start: 0, maxOutput: 4))
+        // Truncated literal body.
+        XCTAssertNil(AppGlassSnappy.decompressBlock(
+            Array(snappyLiteralBlock.prefix(10)), start: 0, maxOutput: 1 << 20))
+        XCTAssertNil(AppGlassSnappy.declaredLength(
+            [0xff, 0xff, 0xff, 0xff, 0xff, 0xff], start: 0))
+    }
+
+    func testSnappyFramedStream() throws {
+        let framed = snappyHex(
+            "ff060000734e61507059"
+            + "004f0000f90fb98b"
+            + "48f04774746b5f7461626261725f6c69717569645f676c6173735f"
+            + "656e61626c656420616e6420736f6d6520726570656174656420726570"
+            + "65617465642072657065617465642064617461")
+        XCTAssertTrue(AppGlassSnappy.isFramedStream(framed, start: 0))
+        XCTAssertFalse(AppGlassSnappy.isFramedStream(snappyLiteralBlock, start: 0))
+        let chunks = try XCTUnwrap(AppGlassSnappy.parseFramed(
+            framed, start: 0, maxOutputPerChunk: 1 << 20))
+        XCTAssertEqual(chunks.count, 1)
+        XCTAssertEqual(chunks[0].type, 0x00)
+        XCTAssertEqual(chunks[0].note, "crc ok")
+        XCTAssertEqual(
+            String(decoding: try XCTUnwrap(chunks[0].output), as: UTF8.self),
+            snappyPlainText)
+    }
 }

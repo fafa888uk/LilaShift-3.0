@@ -1146,7 +1146,14 @@ enum AppGlassStore {
     /// FilePermanent / ab_chunk stores, the persistDataKey
     /// blob's SHA-256 prefix, and per-store modification
     /// times, so the report alone can show WHICH store Douyin
-    /// actually maintains.
+    /// actually maintains. Probe v4 adds the rocksdb store
+    /// under a Snappy decoder (AppGlassSnappy): whole-file,
+    /// framed and embedded raw blocks are decompressed and the
+    /// results mined for the AB key names and for a decodable
+    /// experiment dictionary — three devices (2026-12-25)
+    /// settled that rocksdb is the AB data's live home and the
+    /// sqlite file is a legacy copy — plus a best-effort read
+    /// of Douyin's own version from its bundle container.
     static func probeDouyin() throws -> String {
         let containers = try containers(for: AppGlassCatalog.douyin.bundleID)
         guard !containers.isEmpty else {
@@ -1289,6 +1296,16 @@ enum AppGlassStore {
         probeABStoresV3(container: container, storage: storage,
                         dbPath: dbPath, lines: &lines)
 
+        // Probe v4: three real devices (2026-12-25) settled
+        // that the AB data's live home is the rocksdb store —
+        // v3 could only search it as plaintext, and its values
+        // are Snappy-compressed. Run every rocksdb file under
+        // the decompressor and mine what comes out; also try
+        // to read Douyin's own version from its bundle
+        // container while we are here.
+        let v4Hits = probeRocksDBV4(storage: storage, lines: &lines)
+        probeDouyinAppVersion(container: container, lines: &lines)
+
         // Live database first (60000017 item 2): a direct
         // read-only open of the real file, with sqlite's own
         // error text when it fails. v1 only ever opened a shim
@@ -1317,7 +1334,7 @@ enum AppGlassStore {
             } ?? 0
         }
         hits += probeDouyinDatabase(data: dbData, lines: &lines)
-        return hits
+        return hits + v4Hits
     }
 
     /// Opens a throwaway read-only copy of the DB bytes for a
@@ -1446,6 +1463,312 @@ enum AppGlassStore {
             for relative in files {
                 mtimeLine("\(label)/\(relative)", path + "/" + relative)
             }
+        }
+    }
+
+    // MARK: - Douyin probe v4: rocksdb under the decompressor
+
+    /// Largest decompressed region the v4 scan will produce
+    /// from one block / chunk. The real AB block is ~10 MB;
+    /// 32 MB leaves headroom without letting a hostile length
+    /// preamble exhaust memory.
+    private static let probeV4MaxOutput = 32 * 1024 * 1024
+
+    /// Files larger than this are listed by v3 but not scanned
+    /// byte-by-byte (v3 used the same cap for its reads).
+    private static let probeV4FileCap = 64 * 1024 * 1024
+
+    /// Key names the v4 scan searches for in DECOMPRESSED
+    /// output: v3's sample set plus the hybrid AB storage key.
+    private static let probeV4Samples = [
+        "persistDataKey", "abtestManager", "ttk_tabbar",
+        "__hybrid.swift.abtest.storage.key__",
+    ]
+
+    private struct ProbeSnappyHit {
+        let offset: Int
+        let consumed: Int
+        let output: Data
+    }
+
+    /// First offset of `needle` in `data` at or after `from`.
+    private static func probeFindBytes(
+        _ data: Data, _ needle: Data, from: Int
+    ) -> Int? {
+        guard from >= 0, from < data.count, !needle.isEmpty else { return nil }
+        return data.range(of: needle, options: [],
+                          in: from..<data.endIndex)?.lowerBound
+    }
+
+    /// Whether a decompressed region is worth mining: an
+    /// archive magic at its head, one of the AB key names
+    /// anywhere inside, or text-shaped content (>= 90%
+    /// printable in the first 4 KB). Random bytes that happen
+    /// to parse as a Snappy stream almost never pass.
+    private static func probeSnappyOutputPlausible(_ output: Data) -> Bool {
+        if output.starts(with: Data("bplist00".utf8))
+            || output.starts(with: Data("ttzip".utf8)) { return true }
+        for sample in probeV4Samples
+        where output.range(of: Data(sample.utf8)) != nil { return true }
+        let head = output.prefix(4096)
+        guard !head.isEmpty else { return false }
+        let printable = head.filter {
+            $0 == 0x09 || $0 == 0x0a || $0 == 0x0d || ($0 >= 0x20 && $0 < 0x7f)
+        }.count
+        return printable * 10 >= head.count * 9
+    }
+
+    /// Sliding scan for raw Snappy blocks embedded in a larger
+    /// file (SST data blocks, blob records): a byte offset is
+    /// only worth a full decode when its varint preamble
+    /// declares a plausible output size, and a decode only
+    /// counts when the result also looks like real content.
+    /// After a hit the scan resumes past the consumed bytes,
+    /// so one block is never reported twice.
+    private static func probeSnappyScan(_ bytes: [UInt8]) -> [ProbeSnappyHit] {
+        var hits: [ProbeSnappyHit] = []
+        var offset = 0
+        while offset < bytes.count, hits.count < 50 {
+            guard let declared = AppGlassSnappy.declaredLength(bytes, start: offset),
+                  declared >= 64, declared <= probeV4MaxOutput else {
+                offset += 1
+                continue
+            }
+            if let block = AppGlassSnappy.decompressBlock(
+                bytes, start: offset, maxOutput: probeV4MaxOutput),
+               block.consumed >= 10,
+               probeSnappyOutputPlausible(block.output) {
+                hits.append(ProbeSnappyHit(
+                    offset: offset, consumed: block.consumed, output: block.output))
+                offset += block.consumed
+            } else {
+                offset += 1
+            }
+        }
+        return hits
+    }
+
+    /// Full report for one decoded candidate dictionary
+    /// (probe v4): total key count, the 30 glass keys' states,
+    /// and — for AB-shaped blocks (any glass key present, or
+    /// a healthy ttk_ population) — every glass key's value
+    /// and type, through the same describers the sqlite
+    /// census uses.
+    private static func probeReportCandidateDict(
+        _ dict: NSDictionary, origin: String, lines: inout [String]
+    ) {
+        let keys = (dict.allKeys as? [String] ?? []).sorted()
+        lines.append("    candidate dict @\(origin): \(keys.count) top-level keys")
+        let present = douyinGlassKeys.filter { dict[$0] != nil }
+        lines.append("      glass keys present (\(present.count)/\(douyinGlassKeys.count)): "
+            + (present.isEmpty ? "none" : present.joined(separator: ", ")))
+        if let master = dict[douyinMasterKey] {
+            lines.append("      master \(douyinMasterKey): \(probeMasterDescription(master))")
+        } else {
+            lines.append("      master \(douyinMasterKey): absent")
+        }
+        let ttkCount = keys.filter { $0.hasPrefix("ttk_") }.count
+        if !present.isEmpty || ttkCount >= 5 {
+            lines.append("      glass key values (\(douyinGlassKeys.count)):")
+            for key in douyinGlassKeys {
+                lines.append("        \(key): \(probeGlassValueDescription(dict[key]))")
+            }
+        } else {
+            lines.append("      sample keys: \(keys.prefix(20).joined(separator: ", "))")
+        }
+    }
+
+    /// Tries to decode an experiment dictionary out of a byte
+    /// region (probe v4): at the region start and at every
+    /// embedded bplist00 / ttzip magic (capped), always
+    /// through the writer's own decoder. A dictionary is
+    /// reported once per probe run, however many regions carry
+    /// a copy. Returns the number of dictionaries reported.
+    private static func probeMineRegion(
+        _ data: Data, origin: String,
+        lines: inout [String], seenDicts: inout Set<String>
+    ) -> Int {
+        var offsets: [Int] = [0]
+        for magic in ["bplist00", "ttzip"] {
+            var from = 0
+            while offsets.count < 9,
+                  let at = probeFindBytes(data, Data(magic.utf8), from: from) {
+                offsets.append(at)
+                from = at + 1
+            }
+        }
+        var reported = 0
+        for offset in Set(offsets).sorted() {
+            let slice = data.subdata(in: offset..<data.count)
+            guard slice.starts(with: Data("bplist00".utf8))
+                || slice.starts(with: Data("ttzip".utf8)),
+                  let dict = douyinDecodeBlock(slice) else { continue }
+            let keys = (dict.allKeys as? [String] ?? []).sorted()
+            let fingerprint = "\(keys.count)|" + keys.joined(separator: ",")
+            guard seenDicts.insert(fingerprint).inserted else { continue }
+            probeReportCandidateDict(
+                dict, origin: "\(origin) +\(offset)", lines: &lines)
+            reported += 1
+        }
+        return reported
+    }
+
+    /// Probe v4 core: every file of AWEStorage/rocksdb under
+    /// the Snappy decoder. Per file: a whole-file raw-block
+    /// attempt, a framed-stream parse wherever the stream
+    /// identifier appears, and a sliding scan for embedded raw
+    /// blocks (SST / blob records are Snappy blocks at unknown
+    /// offsets). Every decompressed region is then searched
+    /// for the AB key names and mined for a decodable
+    /// experiment dictionary; the raw bytes are mined too, for
+    /// values stored uncompressed (WAL records, plain blocks).
+    private static func probeRocksDBV4(storage: String, lines: inout [String]) -> Int {
+        var hits = 0
+        lines.append("[rocksdb snappy + structure scan (v4)]")
+        let dir = storage + "/rocksdb"
+        let files = probeCollectFiles(root: dir)
+        guard !files.isEmpty else {
+            lines.append("  rocksdb: not present / not readable")
+            return 0
+        }
+        var seenDicts: Set<String> = []
+        var totalRegions = 0
+        for relative in files {
+            let path = dir + "/" + relative
+            guard let data = ((try? Hotd0g.readOptional(path)) ?? nil) else {
+                lines.append("  \(relative): unreadable")
+                continue
+            }
+            guard data.count <= probeV4FileCap else {
+                lines.append("  \(relative): \(data.count) bytes, over the "
+                    + "\(probeV4FileCap)-byte scan cap, skipped")
+                continue
+            }
+            let bytes = [UInt8](data)
+            var outputs: [(origin: String, data: Data)] = []
+            var notes: [String] = []
+            if let block = AppGlassSnappy.decompressBlock(
+                bytes, start: 0, maxOutput: probeV4MaxOutput) {
+                outputs.append((
+                    "raw block @0 (consumed \(block.consumed) of \(data.count))",
+                    block.output))
+                notes.append("raw@0 ok: \(data.count) -> \(block.output.count) bytes")
+            }
+            var framedStreams = 0
+            var from = 0
+            let identifier = Data(AppGlassSnappy.framedStreamIdentifier)
+            while framedStreams < 4,
+                  let at = probeFindBytes(data, identifier, from: from) {
+                if let chunks = AppGlassSnappy.parseFramed(
+                    bytes, start: at, maxOutputPerChunk: probeV4MaxOutput) {
+                    framedStreams += 1
+                    var decoded = 0
+                    var crcBad = 0
+                    for chunk in chunks {
+                        if let output = chunk.output {
+                            outputs.append((
+                                "framed @\(at) chunk @\(chunk.offset)", output))
+                            decoded += 1
+                        }
+                        if chunk.note == "crc MISMATCH" { crcBad += 1 }
+                    }
+                    notes.append("framed @\(at): \(chunks.count) chunk(s), "
+                        + "\(decoded) with payload, \(crcBad) crc mismatch")
+                }
+                from = at + 1
+            }
+            let scan = probeSnappyScan(bytes)
+            for hit in scan {
+                outputs.append((
+                    "raw block @\(hit.offset) (consumed \(hit.consumed))",
+                    hit.output))
+            }
+            if !scan.isEmpty {
+                notes.append("embedded raw blocks: \(scan.count) at offsets "
+                    + scan.prefix(10).map { String($0.offset) }.joined(separator: ", ")
+                    + (scan.count > 10 ? ", …" : ""))
+            }
+            totalRegions += outputs.count
+            lines.append("  \(relative) (\(data.count) bytes): "
+                + (notes.isEmpty ? "no snappy streams found"
+                                  : notes.joined(separator: "; ")))
+            var minedFingerprints: Set<String> = []
+            for (origin, output) in outputs.prefix(24) {
+                let fingerprint = "\(output.count):"
+                    + "\(BackupEngine.sha256Hex(of: output).prefix(16))"
+                guard minedFingerprints.insert(fingerprint).inserted else { continue }
+                let sampleHits = probeV4Samples.compactMap { sample -> String? in
+                    let n = probeOccurrenceCount(output, Data(sample.utf8))
+                    return n > 0 ? "\(sample)×\(n)" : nil
+                }
+                if !sampleHits.isEmpty {
+                    hits += 1
+                    lines.append("    [\(origin)] samples after decompression: "
+                        + sampleHits.joined(separator: ", "))
+                }
+                hits += probeMineRegion(
+                    output, origin: "\(relative) \(origin)",
+                    lines: &lines, seenDicts: &seenDicts)
+            }
+            hits += probeMineRegion(
+                data, origin: "\(relative) raw",
+                lines: &lines, seenDicts: &seenDicts)
+        }
+        lines.append("  decompressed region(s) mined: \(totalRegions)")
+        return hits
+    }
+
+    /// Probe v4 item 3: Douyin's own version, best effort.
+    /// The data container carries no version; it lives in the
+    /// BUNDLE container — a sibling of the data container with
+    /// /Data/ swapped for /Bundle/ — in the sibling directory
+    /// that holds Aweme.app (its Info.plist) and that same
+    /// sibling's iTunesMetadata.plist. Every step is optional:
+    /// a channel that refuses is reported as such, and no
+    /// other app's metadata is ever substituted.
+    private static func probeDouyinAppVersion(
+        container: String, lines: inout [String]
+    ) {
+        lines.append("[Douyin app version (v4)]")
+        var found: [String] = []
+        func readVersion(at path: String, source: String) {
+            guard let data = ((try? Hotd0g.readOptional(path)) ?? nil),
+                  let plist = try? PropertyListSerialization.propertyList(
+                      from: data, format: nil),
+                  let dict = plist as? [String: Any] else { return }
+            let short = dict["CFBundleShortVersionString"] as? String
+                ?? dict["bundleShortVersionString"] as? String
+            let build = dict["CFBundleVersion"] as? String
+                ?? dict["bundleVersion"] as? String
+            if short != nil || build != nil {
+                found.append("  \(source): version \(short ?? "?") "
+                    + "(build \(build ?? "?"))")
+            }
+        }
+        readVersion(at: container + "/iTunesMetadata.plist",
+                    source: "data container iTunesMetadata.plist")
+        let bundleRoot = container.replacingOccurrences(
+            of: "/Containers/Data/", with: "/Containers/Bundle/")
+        if bundleRoot != container {
+            try? Hotd0g.grant(bundleRoot)
+            for sibling in Hotd0g.listDirectory(bundleRoot).prefix(200) {
+                let dir = bundleRoot + "/" + sibling
+                let names = Hotd0g.listDirectory(dir)
+                guard names.contains("Aweme.app") else { continue }
+                try? Hotd0g.grant(dir)
+                readVersion(at: dir + "/Aweme.app/Info.plist",
+                            source: "Aweme.app/Info.plist")
+                readVersion(at: dir + "/iTunesMetadata.plist",
+                            source: "bundle container iTunesMetadata.plist")
+                break
+            }
+        }
+        if found.isEmpty {
+            lines.append("  not readable via probe channels (tried the data "
+                + "container's iTunesMetadata.plist and the sibling bundle "
+                + "container holding Aweme.app)")
+        } else {
+            lines.append(contentsOf: found)
         }
     }
 
