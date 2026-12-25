@@ -13,6 +13,24 @@ struct AboutView: View {
     }
     private static let feedback = GestaltBrand.lilashift.appending(path: "issues/new/choose")
 
+    /// First sponsor wall, mirrored from the official site:
+    /// display name + group nickname only, never amounts.
+    private static let sponsors: [(name: String, nick: String)] = [
+        ("早早睡", "Air 27.3b1 6.0.0"),
+        ("用大的16pro 26.5", ""),
+        ("18pm 27.01", ""),
+        ("巴巴大人", "Duo27.3-5.7"),
+        ("Y.T", "iPhone16 pm27.3.1正式版"),
+        ("优机堂数码", "浦旗17Pro - 27.3"),
+        ("、不忘初心", "iphone16PRO-27.3-6.0.0"),
+        ("赵安英硕", "dou27.3.1"),
+        ("3235315", "17 pm 27.0.1 -5.7.0"),
+        ("靖新｜紫点灰灰", "18PM 27.3.1 6.0"),
+        ("Evo", ""),
+        ("潇瑞", "17 air27.3.1"),
+        ("ℒℴѵℯ 彼岸🥀花开 এ", "15pm 27.3.1-6009"),
+    ]
+
     @State private var mailFallbackAddress: String?
     @State private var showsSafetyNotice = false
     @State private var copiedAddress = false
@@ -47,6 +65,24 @@ struct AboutView: View {
                 Text(AL("Contact the Author"))
             } footer: {
                 Text(AL("Tap to reach us through the Mail app — the subject is prefilled for you."))
+            }
+            Section {
+                Text(LilaCopy.localized("感谢首批 13 位朋友的支持。这份心意将全部用于紫序的开发与服务器开销，名单长期保留。紫序免费开放，会一直做下去。",
+                                        "Thank you to our first 13 sponsors. Every bit of this support goes to LilaShift's development and server costs, and this list stays here for good. LilaShift is free and open, and it will keep going."))
+                    .font(.subheadline)
+                    .foregroundStyle(LilaColors.muted)
+                ForEach(Array(Self.sponsors.enumerated()), id: \.offset) { _, sponsor in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: sponsor.name)
+                        if !sponsor.nick.isEmpty {
+                            Text(LilaCopy.localized("群昵称：", "Group nickname: ") + sponsor.nick)
+                                .font(.subheadline)
+                                .foregroundStyle(LilaColors.muted)
+                        }
+                    }
+                }
+            } header: {
+                Text(LilaCopy.localized("紫序首批赞助商", "LilaShift's First Sponsors"))
             }
             Section {
                 Link(destination: GestaltBrand.website) {
