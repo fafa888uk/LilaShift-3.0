@@ -746,6 +746,8 @@ extension DouyinRocksPatcher {
                     blockBytes = hit.output
                     form = .unwritable(
                         reason: "ttzip（zstd）压缩层暂不支持等长改写")
+                case .other:
+                    continue
                 case .bplist(let minedCensus, let minedBytes, let range, let mismatch):
                     census = minedCensus
                     blockBytes = minedBytes
@@ -795,9 +797,9 @@ extension DouyinRocksPatcher {
             if fileRelative.hasSuffix(".sst") {
                 for entry in sstEntryValues(hit.output, needle: "persistDataKey") {
                     let slice = hit.output.subdata(in: entry.valueRange)
-                    let sstBlockInOutput = (entry.valueRange.lowerBound + range.lowerBound)..<(entry.valueRange.lowerBound + range.upperBound)
                     switch classifyStoredBlock(slice, requireGlass: false) {
                     case .bplist(let census, let blockBytes, let range, let mismatch):
+                        let sstBlockInOutput = (entry.valueRange.lowerBound + range.lowerBound)..<(entry.valueRange.lowerBound + range.upperBound)
                         copies.append(DouyinRocksCopy(
                             fileRelative: fileRelative,
                             form: mismatch
@@ -985,9 +987,9 @@ extension DouyinRocksPatcher {
                 pos = valueStart + valueLength
                 guard keyString.contains("persistDataKey") else { continue batch }
                 let slice = Data(Array(bytes[valueRange]))
-                let walBlockRange = (valueRange.lowerBound + range.lowerBound)..<(valueRange.lowerBound + range.upperBound)
                 switch classifyStoredBlock(slice, requireGlass: false) {
                 case .bplist(let census, let blockBytes, let range, let mismatch):
+                    let walBlockRange = (valueRange.lowerBound + range.lowerBound)..<(valueRange.lowerBound + range.upperBound)
                     copies.append(DouyinRocksCopy(
                         fileRelative: fileRelative,
                         form: mismatch
@@ -1028,11 +1030,11 @@ extension DouyinRocksPatcher {
                 bytes: bytes[record.keyRange], encoding: .utf8) ?? ""
             let anchored = keyString.contains("persistDataKey")
             let value = Data(Array(bytes[record.valueRange]))
-            let blobBlockRange = (record.valueRange.lowerBound + range.lowerBound)..<(record.valueRange.lowerBound + range.upperBound)
             if value.starts(with: Data("bplist00".utf8)) {
                 guard case .bplist(let census, let blockBytes, let range, let mismatch)
                         = classifyStoredBlock(value, requireGlass: !anchored)
                 else { continue }
+                let blobBlockRange = (record.valueRange.lowerBound + range.lowerBound)..<(record.valueRange.lowerBound + range.upperBound)
                 copies.append(DouyinRocksCopy(
                     fileRelative: fileRelative,
                     form: mismatch
@@ -1045,7 +1047,7 @@ extension DouyinRocksPatcher {
                     census: census, blockSHA: shaPrefix(blockBytes),
                     keyAnchored: anchored))
             } else if let block = AppGlassSnappy.decompressBlock(
-                value, start: 0, maxOutput: maxOutput),
+                [UInt8](value), start: 0, maxOutput: maxOutput),
                       block.consumed == value.count {
                 for (mined, _) in mineRegion(block.output, requireGlass: !anchored) {
                     switch mined {
