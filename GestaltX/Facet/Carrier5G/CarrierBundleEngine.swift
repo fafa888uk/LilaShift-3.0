@@ -25,8 +25,18 @@
 //  parameterised so the whole state machine is host-testable
 //  against a temporary directory; granting sandbox access to the
 //  real directory is the store's job (Facet/Hotd0g), the engine
-//  itself only issues plain POSIX calls, the same split the
-//  Facet core uses after a grant.
+//  itself only issues plain POSIX calls.
+//
+//  One asymmetry matters (60000017 audit): this engine mutates
+//  by renaming directory entries, while the Facet core's file
+//  writes go through the shim's in-place hd_write_file. A
+//  rename-based switch only completes on a route that may
+//  create, rename and delete entries inside BundleLinks itself —
+//  so far only an install whose app process runs unsandboxed.
+//  Read-only routes (the helper service's grant fallback)
+//  inspect fine but fail the first rename with EPERM;
+//  `probeEntryWrite` measures that distinction up front instead
+//  of discovering it mid-switch.
 //
 
 import Foundation
@@ -97,6 +107,18 @@ struct CarrierBackupInfo: Equatable, Sendable {
     let savedAt: Date
 }
 
+/// Three-state answer for "does the bound bundle still exist"
+/// (60000017 audit B item 6): the old boolean conflated "the
+/// kernel said no" with "this route cannot see /System at all",
+/// and the page turned the second into a false "the bundle no
+/// longer exists" alarm on routes that can read the links but
+/// not the system bundle folder.
+enum CarrierTargetVisibility: Equatable, Sendable {
+    case confirmed
+    case missing
+    case unverifiable(errno: Int32)
+}
+
 struct CarrierSlotStatus: Equatable, Sendable {
     var directoryPath: String = ""
     var directoryExists = false
@@ -105,7 +127,9 @@ struct CarrierSlotStatus: Equatable, Sendable {
     var directoryMode: UInt32 = 0
     var linkKind: CarrierLinkKind = .missing
     var linkTarget: String?
+    /// Kept in sync with `targetVisibility == .confirmed`.
     var linkTargetExists = false
+    var targetVisibility: CarrierTargetVisibility = .missing
     var linkTargetIsDirectory = false
     var backups: [CarrierBackupInfo] = []
 
@@ -182,6 +206,16 @@ enum CarrierBundleEngine {
         return st
     }
 
+    /// The errno an lstat on `path` fails with, or nil when the
+    /// entry is there. The three-state target check (60000017)
+    /// needs the reason, not just the fact: ENOENT is a real
+    /// "gone", anything else is "cannot tell from this route".
+    private static func lstatErrno(_ path: String) -> Int32? {
+        var st = stat()
+        guard lstat(path, &st) != 0 else { return nil }
+        return errno
+    }
+
     private static func identity(of st: stat) -> FileIdentity {
         FileIdentity(device: UInt64(st.st_dev), inode: UInt64(st.st_ino))
     }
@@ -251,10 +285,21 @@ enum CarrierBundleEngine {
                 if status.linkTarget?.isEmpty != false {
                     status.linkKind = .other
                     status.linkTarget = nil
-                } else if let target = status.linkTarget,
-                          let targetStat = lstatMode(target) {
-                    status.linkTargetExists = true
-                    status.linkTargetIsDirectory = kind(ofMode: targetStat.st_mode) == .directory
+                } else if let target = status.linkTarget {
+                    if let targetStat = lstatMode(target) {
+                        status.targetVisibility = .confirmed
+                        status.linkTargetExists = true
+                        status.linkTargetIsDirectory = kind(ofMode: targetStat.st_mode) == .directory
+                    } else {
+                        // ENOENT means the bundle really is
+                        // gone; any other errno (EPERM/EACCES
+                        // from a route that cannot see /System)
+                        // is "unverifiable", never "deleted"
+                        // (60000017 audit B item 6).
+                        let code = errno
+                        status.targetVisibility = code == ENOENT
+                            ? .missing : .unverifiable(errno: code)
+                    }
                 }
             }
         }
@@ -314,7 +359,7 @@ enum CarrierBundleEngine {
             }
             return nil
         }
-        if lstatMode(parent) == nil, errno == ENOENT { return nil }
+        if lstatErrno(parent) == ENOENT { return nil }
         return (valid[0], false)
     }
 
@@ -340,6 +385,129 @@ enum CarrierBundleEngine {
     static func probeDirectoryModeControl(directory: String) -> Bool {
         guard let st = lstatMode(directory) else { return false }
         return setDirectoryMode(directory, UInt32(st.st_mode & 0o7777))
+    }
+
+    // MARK: Entry-write probe
+
+    /// What the harmless entry-write probe concluded about the
+    /// current access route (60000017 audit B item 5). The probe
+    /// runs the exact mutation shape a rebind needs — create a
+    /// symlink, read it back, rename it, delete it — on a
+    /// throwaway name, so the page can say up front whether
+    /// applying a binding can work at all, and why not when it
+    /// cannot: EPERM with discretionary access allowing the
+    /// write means the sandbox refused; EACCES where the mode
+    /// bits themselves refuse is a plain permission problem;
+    /// EPERM while file *contents* are writable (access(W_OK)
+    /// passes) is the helper-service shape — data may be written
+    /// in place, directory entries may not change.
+    enum EntryWriteVerdict: Equatable, Sendable {
+        case available
+        case deniedBySandbox
+        case deniedByDAC
+        case dataWriteOnly
+        case notProbed(String)
+        case failed(Int32)
+    }
+
+    struct EntryWriteProbe: Equatable, Sendable {
+        var verdict: EntryWriteVerdict = .notProbed("not run")
+        /// One line per probe step with its outcome, for the log.
+        var steps: [String] = []
+        var directoryOwnerUID: UInt32 = 0
+        var directoryGroupID: UInt32 = 0
+        var processUID: UInt32 = 0
+        var accessWritable = false
+    }
+
+    static let probeNamePrefix = ".lilashift-probe-"
+
+    static func probeEntryWrite(directory: String) -> EntryWriteProbe {
+        var probe = EntryWriteProbe()
+        probe.processUID = UInt32(getuid())
+        guard let dirStat = lstatMode(directory) else {
+            probe.verdict = .failed(errno)
+            return probe
+        }
+        probe.directoryOwnerUID = UInt32(dirStat.st_uid)
+        probe.directoryGroupID = UInt32(dirStat.st_gid)
+        let mode = UInt32(dirStat.st_mode & 0o777)
+        if (mode & 0o222) == 0 {
+            // A locked directory refuses entry writes by design;
+            // probing it would only report the lock.
+            probe.verdict = .notProbed("directory locked")
+            return probe
+        }
+        probe.accessWritable = access(directory, W_OK) == 0
+        // Remove leftovers from an earlier probe that died
+        // mid-sequence before it could clean up.
+        if let names = try? FileManager.default.contentsOfDirectory(atPath: directory) {
+            for name in names where name.hasPrefix(probeNamePrefix) {
+                unlink(directory + "/" + name)
+            }
+        }
+        let stamp = String(UUID().uuidString.prefix(8))
+        let probeA = directory + "/" + probeNamePrefix + stamp + "-a"
+        let probeB = directory + "/" + probeNamePrefix + stamp + "-b"
+        func cleanup() { unlink(probeA); unlink(probeB) }
+        func classify(_ code: Int32) -> EntryWriteVerdict {
+            // Would plain discretionary access allow the write?
+            // (Owner match, effective-group match, or the other
+            // bit; supplementary groups are not consulted.)
+            let ownerWritable = probe.directoryOwnerUID == probe.processUID
+                && (mode & 0o200) != 0
+            let groupWritable = probe.directoryGroupID == UInt32(getegid())
+                && (mode & 0o020) != 0
+            let dacWritable = ownerWritable || groupWritable || (mode & 0o002) != 0
+            if code == EPERM, probe.accessWritable { return .dataWriteOnly }
+            if code == EPERM { return dacWritable ? .deniedBySandbox : .deniedByDAC }
+            if code == EACCES { return dacWritable ? .deniedBySandbox : .deniedByDAC }
+            return .failed(code)
+        }
+        if symlink("/System/Library/Carrier Bundles/iPhone", probeA) != 0 {
+            let code = errno
+            probe.steps.append("symlink: errno \(code) (\(errnoText(code)))")
+            probe.verdict = classify(code)
+            cleanup()
+            return probe
+        }
+        probe.steps.append("symlink: ok")
+        guard lstatMode(probeA) != nil, readLink(probeA) != nil else {
+            probe.steps.append("lstat/readlink: failed")
+            probe.verdict = .failed(EIO)
+            cleanup()
+            return probe
+        }
+        probe.steps.append("lstat/readlink: ok")
+        if rename(probeA, probeB) != 0 {
+            let code = errno
+            probe.steps.append("rename: errno \(code) (\(errnoText(code)))")
+            probe.verdict = classify(code)
+            cleanup()
+            return probe
+        }
+        probe.steps.append("rename: ok")
+        if unlink(probeB) != 0 {
+            let code = errno
+            probe.steps.append("unlink: errno \(code) (\(errnoText(code)))")
+            probe.verdict = classify(code)
+            cleanup()
+            return probe
+        }
+        probe.steps.append("unlink: ok")
+        probe.verdict = .available
+        return probe
+    }
+
+    /// Localized explanation attached to a write step the kernel
+    /// refused with EPERM/EACCES (60000017 audit B item 7): on a
+    /// read-only route the first rename is where a switch dies,
+    /// and the alert must name the route as the cause instead of
+    /// leaving a bare errno for the user to decode.
+    static func writeDeniedUserMessage(_ code: Int32) -> String? {
+        guard code == EPERM || code == EACCES else { return nil }
+        return L("This access route cannot change the links inside BundleLinks, so nothing was changed. The system said:")
+            + " " + errnoText(code)
     }
 
     static func setLocked(directory: String, slot: CarrierSlot, locked: Bool)
@@ -481,8 +649,10 @@ enum CarrierBundleEngine {
         guard rename(linkPath, backupPath) == 0 else {
             let code = errno
             if wasLocked { setDirectoryMode(directory, originalMode) }
-            return finish(failure("Could not back up the current link: \(errnoText(code))",
-                                  status: inspect(directory: directory, slot: slot)))
+            var result = failure("Could not back up the current link: \(errnoText(code))",
+                                 status: inspect(directory: directory, slot: slot))
+            result.userMessage = writeDeniedUserMessage(code)
+            return finish(result)
         }
         guard identity(ofPath: backupPath) == oldIdentity else {
             // The rename landed but what sits at the backup name
@@ -515,6 +685,7 @@ enum CarrierBundleEngine {
                                   warnings: &warnings)
             var result = failure("Could not create the new symlink: \(errnoText(code))",
                                  status: inspect(directory: directory, slot: slot))
+            result.userMessage = writeDeniedUserMessage(code)
             result.rollbackAttempted = true
             result.rollbackSucceeded = rolled
             return finish(result)
@@ -528,6 +699,7 @@ enum CarrierBundleEngine {
                                   warnings: &warnings)
             var result = failure("Could not activate the new link: \(errnoText(code))",
                                  status: inspect(directory: directory, slot: slot))
+            result.userMessage = writeDeniedUserMessage(code)
             result.rollbackAttempted = true
             result.rollbackSucceeded = rolled
             return finish(result)
@@ -679,8 +851,10 @@ enum CarrierBundleEngine {
             guard rename(linkPath, savedPath) == 0 else {
                 let code = errno
                 if wasLocked { setDirectoryMode(directory, originalMode) }
-                return failure("Could not set the current link aside: \(errnoText(code))",
-                               status: before)
+                var result = failure("Could not set the current link aside: \(errnoText(code))",
+                                     status: before)
+                result.userMessage = writeDeniedUserMessage(code)
+                return result
             }
             guard identity(ofPath: savedPath) == currentIdentity else {
                 if let st = lstatMode(savedPath),
@@ -723,6 +897,7 @@ enum CarrierBundleEngine {
             let after = inspect(directory: directory, slot: slot)
             var result = failure("Could not restore the backup: \(errnoText(code))",
                                  status: after)
+            result.userMessage = writeDeniedUserMessage(code)
             result.rollbackAttempted = true
             result.rollbackSucceeded = undone
                 && after.linkKind == .symbolicLink

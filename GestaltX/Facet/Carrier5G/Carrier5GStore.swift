@@ -14,9 +14,13 @@
 //  lesson), so the store force-grants BundleLinks itself before
 //  touching it. Whether the blobswap token set of the
 //  random-bundle signing tier covers this directory is NOT
-//  verified — the store uses the existing Facet grant verdicts
-//  and surfaces their error text unchanged instead of inventing
-//  a new channel.
+//  verified — and it matters less than it first looked: the
+//  60000017 audit established that only a route whose process
+//  can change directory entries can rebind at all, so the page
+//  does not present any channel as writable on the grant's word
+//  alone. The entry-write probe's verdict is what enables or
+//  disables the controls; the grant text is surfaced unchanged
+//  next to it.
 //
 
 import Foundation
@@ -25,9 +29,21 @@ struct Carrier5GStatus: Sendable {
     var slots: [CarrierSlot: CarrierSlotStatus] = [:]
     var directoryMode: UInt32 = 0
     var directoryLocked = false
-    /// Whether the lock reversibility probe passed, i.e. whether
-    /// offering the 0555 lock is safe on this access route.
-    var lockProbePassed = false
+    /// Whether the directory-mode (chmod) probe passed. Named
+    /// for what it actually measures (60000017): a no-op chmod
+    /// says nothing about whether directory *entries* can be
+    /// created, renamed or deleted — that is `entryWrite`.
+    var modeControlProbePassed = false
+    /// The entry-write probe's verdict: the single fact that
+    /// decides whether the page's write controls are enabled.
+    var entryWrite: CarrierBundleEngine.EntryWriteVerdict = .notProbed("not run")
+    /// Per-step probe detail for the log.
+    var entryWriteSteps: [String] = []
+    /// The route the grant took, as far as it can be known: the
+    /// shim grant does not distinguish a real extension from the
+    /// helper service's read-only fallback, and the status says
+    /// so instead of guessing.
+    var grantRoute = ""
     var accessChannel = ""
     var accessError: String?
 
@@ -47,13 +63,25 @@ enum Carrier5GStore {
 
     // MARK: Access
 
-    /// Grants BundleLinks through the Facet layer. Returns a
-    /// readable error when the grant fails; callers still run
-    /// the (read-only) inspection afterwards so the page can
-    /// show the engine's own verdict next to the grant's.
-    private static func grantAccess() -> String? {
+    /// Grants BundleLinks through the Facet layer. Returns the
+    /// readable error (nil on success) and the route taken, as
+    /// far as it can be known; callers still run the (read-only)
+    /// inspection afterwards so the page can show the engine's
+    /// own verdict next to the grant's. The route is honest
+    /// about its limit: a shim grant that "succeeds" may be a
+    /// real extension or the helper service's read-only
+    /// fallback, and the shim does not say which.
+    private static func grantAccess() -> (error: String?, route: String) {
         Hotd0g.installLogger()
         Hotd0g.consumeSavedTokens()
+        let route: String
+        if Hotd0g.isUnsandboxed {
+            route = "unsandboxed"
+        } else if !Hotd0g.activeTokenPaths.isEmpty {
+            route = "sandbox token"
+        } else {
+            route = "helper service (grant cannot distinguish a shim extension from the read-only fallback)"
+        }
         do {
             try Hotd0g.grant(bundleLinksPath)
         } catch {
@@ -61,10 +89,10 @@ enum Carrier5GStore {
             // from an earlier grant in this process; the forced
             // grant is the second attempt before giving up.
             let detail = Hotd0g.grantForced(bundleLinksPath)
-            if detail == "unsandboxed" { return nil }
-            return error.localizedDescription
+            if detail == "unsandboxed" { return (nil, route) }
+            return (error.localizedDescription, route)
         }
-        return nil
+        return (nil, route)
     }
 
     static var accessChannelDescription: String {
@@ -76,9 +104,11 @@ enum Carrier5GStore {
     // MARK: Status
 
     static func loadStatus(log: (String) -> Void) -> Carrier5GStatus {
-        let grantError = grantAccess()
+        let grant = grantAccess()
+        let grantError = grant.error
         var status = Carrier5GStatus()
         status.accessChannel = accessChannelDescription
+        status.grantRoute = grant.route
         status.accessError = grantError
         for slot in CarrierSlot.allCases {
             let slotStatus = CarrierBundleEngine.inspect(
@@ -93,13 +123,23 @@ enum Carrier5GStore {
             }
         }
         if status.directoryMode != 0 || status.slots[.slot1]?.directoryExists == true {
-            status.lockProbePassed = CarrierBundleEngine
+            status.modeControlProbePassed = CarrierBundleEngine
                 .probeDirectoryModeControl(directory: bundleLinksPath)
+            // The entry-write probe runs on every status load:
+            // its verdict is what the page's controls key off,
+            // and on a route that cannot write it costs four
+            // syscalls that fail fast.
+            let probe = CarrierBundleEngine.probeEntryWrite(directory: bundleLinksPath)
+            status.entryWrite = probe.verdict
+            status.entryWriteSteps = probe.steps
         }
         log("[carrier5g] status: slot1=\(describe(status.slots[.slot1])) "
             + "slot2=\(describe(status.slots[.slot2])) "
             + "mode=\(String(status.directoryMode, radix: 8)) "
-            + "lockProbe=\(status.lockProbePassed) "
+            + "modeControlProbe=\(status.modeControlProbePassed) "
+            + "entryWrite=\(status.entryWrite) "
+            + "entryWriteSteps=\(status.entryWriteSteps.joined(separator: " | ")) "
+            + "grantRoute=\(status.grantRoute) "
             + "grantError=\(grantError ?? "none")")
         return status
     }
@@ -143,7 +183,7 @@ enum Carrier5GStore {
     static func applyTarget(slot: CarrierSlot, target: CarrierTargetID,
                             lockAfter: Bool, allowUnverifiedTarget: Bool,
                             log: (String) -> Void) -> CarrierOperationResult {
-        if let grantError = grantAccess() {
+        if let grantError = grantAccess().error {
             log("[carrier5g] grant failed before switch: \(grantError)")
         }
         let candidates = target.candidates(systemRoot: systemBundlesPath)
@@ -178,7 +218,7 @@ enum Carrier5GStore {
 
     static func restoreOriginal(slot: CarrierSlot,
                                 log: (String) -> Void) -> CarrierOperationResult {
-        if let grantError = grantAccess() {
+        if let grantError = grantAccess().error {
             log("[carrier5g] grant failed before restore: \(grantError)")
         }
         let before = CarrierBundleEngine.inspect(directory: bundleLinksPath, slot: slot)
@@ -197,7 +237,7 @@ enum Carrier5GStore {
 
     static func restoreBackup(slot: CarrierSlot, name: String,
                               log: (String) -> Void) -> CarrierOperationResult {
-        if let grantError = grantAccess() {
+        if let grantError = grantAccess().error {
             log("[carrier5g] grant failed before restore: \(grantError)")
         }
         let before = CarrierBundleEngine.inspect(directory: bundleLinksPath, slot: slot)
@@ -234,7 +274,7 @@ enum Carrier5GStore {
 
     static func setLocked(_ locked: Bool,
                           log: (String) -> Void) -> CarrierOperationResult {
-        if let grantError = grantAccess() {
+        if let grantError = grantAccess().error {
             log("[carrier5g] grant failed before lock change: \(grantError)")
         }
         if locked { recordPreLockModeIfNeeded() }
@@ -246,7 +286,7 @@ enum Carrier5GStore {
 
     static func deleteBackup(slot: CarrierSlot, name: String,
                              log: (String) -> Void) -> CarrierOperationResult {
-        if let grantError = grantAccess() {
+        if let grantError = grantAccess().error {
             log("[carrier5g] grant failed before backup deletion: \(grantError)")
         }
         let result = CarrierBundleEngine.deleteBackups(

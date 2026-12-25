@@ -3047,5 +3047,17 @@
   "the original binding saved before the first switch is put back, and the change only takes effect after a restart.": "初回切り替え前に保存した元のバインドに戻します。変更は再起動後に有効になります。",
   "Slot plan:": "スロット計画：",
   "Standalone 5G": "スタンドアロン 5G",
-  "Rebind each SIM slot to a carrier bundle already on the device (CMCC, CMHK, CTM, NonPublicNetwork) so the target bundle's own standalone 5G and VoNR switches appear after a restart. Original binding backed up permanently, every write read back and verified.": "各 SIM スロットをデバイスに既にあるキャリアバンドル（CMCC、CMHK、CTM、NonPublicNetwork）に付け替え、再起動後に対象バンドル自体の 5G 独立と VoNR のスイッチが表示されるようにします。元のバインドは永久にバックアップされ、書き込みのたびに読み戻して確認します。"
+  "Rebind each SIM slot to a carrier bundle already on the device (CMCC, CMHK, CTM, NonPublicNetwork) so the target bundle's own standalone 5G and VoNR switches appear after a restart. Original binding backed up permanently, every write read back and verified.": "各 SIM スロットをデバイスに既にあるキャリアバンドル（CMCC、CMHK、CTM、NonPublicNetwork）に付け替え、再起動後に対象バンドル自体の 5G 独立と VoNR のスイッチが表示されるようにします。元のバインドは永久にバックアップされ、書き込みのたびに読み戻して確認します。",
+  "Loading app icons…": "アプリアイコンを読み込み中…",
+  "Directory permission control (chmod probe)": "ディレクトリ権限の制御（chmod プローブ）",
+  "Rebinding write access": "再バインドの書き込み可否",
+  "Unavailable on this access route": "このアクセス経路では利用できません",
+  "Not probed (directory is locked)": "未確認（ディレクトリがロック中）",
+  "Probe failed": "プローブに失敗しました",
+  "This access route cannot change the links inside BundleLinks, so nothing was changed. The system said:": "このアクセス経路では BundleLinks 内のリンクを変更できないため、何も変更されませんでした。システムの応答:",
+  "This access route cannot see the system carrier bundle folder, so it cannot be confirmed whether the bound bundle still exists. That does not mean it was deleted, and the binding itself is not a problem.": "このアクセス経路からはシステムのキャリアバンドルフォルダが見えないため、バインドされたバンドルがまだ存在するか確認できません。削除されたという意味ではなく、バインド自体に問題はありません。",
+  "The current access route can read the carrier bindings but cannot change them. Changing a binding needs a route that can write inside BundleLinks; so far only an install whose app itself runs without a sandbox is confirmed to work. The controls on this page open automatically when the route can write.": "現在のアクセス経路ではキャリアのバインドを読み取れますが、変更はできません。バインドの変更には BundleLinks 内に書き込める経路が必要です。現時点で確認されているのは、アプリ本体がサンドボックスなしで動作するインストール方法のみです。この経路で書き込みが可能になると、このページの操作は自動的に有効になります。",
+  "The current route cannot write, so this switch has no effect.": "現在の経路では書き込めないため、このスイッチは効果がありません。",
+  "This route cannot unlock the directory. Unlock it from the same install that locked it.": "この経路ではディレクトリのロックを解除できません。ロックしたときと同じインストール方法で解除してください。",
+  "Reading the bindings works on every access route; changing them needs a route that can write inside BundleLinks (so far only an install whose app itself runs without a sandbox is confirmed). This page opens or closes its controls to match what the current route can actually do.": "バインドの読み取りはどのアクセス経路でも可能ですが、変更には BundleLinks 内に書き込める経路が必要です（現時点で確認されているのは、アプリ本体がサンドボックスなしで動作するインストール方法のみです）。このページでは、現在の経路で実際にできることに合わせて操作の有効・無効が切り替わります。"
 }

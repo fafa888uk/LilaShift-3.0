@@ -3047,5 +3047,17 @@
   "the original binding saved before the first switch is put back, and the change only takes effect after a restart.": "將放回第一次切換前保存的原始綁定，變更在重新啟動後才生效。",
   "Slot plan:": "卡槽方案：",
   "Standalone 5G": "獨立 5G",
-  "Rebind each SIM slot to a carrier bundle already on the device (CMCC, CMHK, CTM, NonPublicNetwork) so the target bundle's own standalone 5G and VoNR switches appear after a restart. Original binding backed up permanently, every write read back and verified.": "把每張卡換綁到裝置已有的電信業者包（中國移動、CMHK、CTM、NonPublicNetwork），重新啟動後由目標包自身的設定顯示獨立 5G 與 VoNR 開關；原綁定永久備份，每次寫入回讀驗證。"
+  "Rebind each SIM slot to a carrier bundle already on the device (CMCC, CMHK, CTM, NonPublicNetwork) so the target bundle's own standalone 5G and VoNR switches appear after a restart. Original binding backed up permanently, every write read back and verified.": "把每張卡換綁到裝置已有的電信業者包（中國移動、CMHK、CTM、NonPublicNetwork），重新啟動後由目標包自身的設定顯示獨立 5G 與 VoNR 開關；原綁定永久備份，每次寫入回讀驗證。",
+  "Loading app icons…": "正在載入應用程式圖示…",
+  "Directory permission control (chmod probe)": "目錄權限控制（chmod 探針）",
+  "Rebinding write access": "重新綁定寫入能力",
+  "Unavailable on this access route": "目前通道不可用",
+  "Not probed (directory is locked)": "未探查（目錄已鎖定）",
+  "Probe failed": "探查失敗",
+  "This access route cannot change the links inside BundleLinks, so nothing was changed. The system said:": "目前存取通道無法修改 BundleLinks 內的連結，因此沒有變更任何內容。系統回覆：",
+  "This access route cannot see the system carrier bundle folder, so it cannot be confirmed whether the bound bundle still exists. That does not mean it was deleted, and the binding itself is not a problem.": "目前存取通道看不到系統電信業者套件目錄，無法確認所綁定的套件是否仍然存在。這不代表套件已被刪除，綁定本身也沒有問題。",
+  "The current access route can read the carrier bindings but cannot change them. Changing a binding needs a route that can write inside BundleLinks; so far only an install whose app itself runs without a sandbox is confirmed to work. The controls on this page open automatically when the route can write.": "目前存取通道可以讀取電信業者綁定，但無法修改。修改綁定需要能在 BundleLinks 內寫入的通道；目前只有應用程式本體脫離沙盒運行的安裝方式確認可行。目前通道具備寫入能力時，本頁的操作控件會自動啟用。",
+  "The current route cannot write, so this switch has no effect.": "目前通道無法寫入，這個開關不起作用。",
+  "This route cannot unlock the directory. Unlock it from the same install that locked it.": "目前通道無法解鎖此目錄。請用當初鎖定它的同一安裝方式解鎖。",
+  "Reading the bindings works on every access route; changing them needs a route that can write inside BundleLinks (so far only an install whose app itself runs without a sandbox is confirmed). This page opens or closes its controls to match what the current route can actually do.": "讀取綁定在任何存取通道下都可以；修改綁定需要能在 BundleLinks 內寫入的通道（目前只有應用程式本體脫離沙盒運行的安裝方式確認可行）。本頁會根據目前通道的實際能力啟用或停用操作控件。"
 }

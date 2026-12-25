@@ -40,6 +40,13 @@ final class Carrier5GModel: ObservableObject {
 
     var isLoaded: Bool { status != nil }
 
+    /// Whether the current access route can actually change
+    /// directory entries, per the entry-write probe (60000017).
+    /// Every write control on the page keys off this: on a
+    /// read-only route the buttons are disabled up front instead
+    /// of failing at the first rename with a bare errno.
+    var canWrite: Bool { status?.entryWrite == .available }
+
     func slotStatus(_ slot: CarrierSlot) -> CarrierSlotStatus? {
         status?.status(for: slot)
     }
@@ -271,7 +278,7 @@ struct Carrier5GView: View {
             Text(L("Rebinds each SIM slot to another carrier bundle already on this iPhone, so the system shows that bundle's own standalone 5G and VoNR switches. The current binding is backed up before anything changes, and the first backup of each slot is kept permanently."))
                 .font(.subheadline)
                 .foregroundStyle(LilaColors.muted)
-            Text(L("Changes take effect after a restart. Needs the token access channel; if this iOS version has patched it, this page explains why it is unavailable."))
+            Text(L("Reading the bindings works on every access route; changing them needs a route that can write inside BundleLinks (so far only an install whose app itself runs without a sandbox is confirmed). This page opens or closes its controls to match what the current route can actually do."))
                 .font(.footnote)
                 .foregroundStyle(LilaColors.muted)
         }
@@ -286,8 +293,10 @@ struct Carrier5GView: View {
                     labelledRow(L("BundleLinks directory"),
                                 String(format: "%04o", status.directoryMode)
                                     + (status.directoryLocked ? " · " + L("Locked") : ""))
-                    labelledRow(L("Lock supported on this route"),
-                                status.lockProbePassed ? L("Yes") : L("No"))
+                    labelledRow(L("Directory permission control (chmod probe)"),
+                                status.modeControlProbePassed ? L("Yes") : L("No"))
+                    labelledRow(L("Rebinding write access"),
+                                entryWriteText(status))
                     if let error = status.accessError, !error.isEmpty {
                         Text(error)
                             .font(.footnote)
@@ -319,10 +328,23 @@ struct Carrier5GView: View {
                     .foregroundStyle(LilaColors.muted)
                     .textSelection(.enabled)
             }
-            if !slotStatus.linkTargetExists, slotStatus.linkTarget != nil {
-                Text(L("The bound bundle no longer exists on this device. Restore the original binding below before relying on this slot."))
-                    .font(.footnote)
-                    .foregroundStyle(LilaColors.error)
+            if slotStatus.linkTarget != nil {
+                switch slotStatus.targetVisibility {
+                case .confirmed:
+                    break
+                case .missing:
+                    Text(L("The bound bundle no longer exists on this device. Restore the original binding below before relying on this slot."))
+                        .font(.footnote)
+                        .foregroundStyle(LilaColors.error)
+                case .unverifiable:
+                    // Neutral, no action advice (60000017):
+                    // the route simply cannot see /System; the
+                    // 60000016 build showed the red "deleted"
+                    // alarm here on a healthy binding.
+                    Text(L("This access route cannot see the system carrier bundle folder, so it cannot be confirmed whether the bound bundle still exists. That does not mean it was deleted, and the binding itself is not a problem."))
+                        .font(.footnote)
+                        .foregroundStyle(LilaColors.muted)
+                }
             }
             if let error = slotStatus.accessError {
                 Text(error)
@@ -349,9 +371,14 @@ struct Carrier5GView: View {
                             .foregroundStyle(LilaColors.muted)
                     }
                 }
+                if let status = model.status, status.entryWrite != .available {
+                    Text(L("The current access route can read the carrier bindings but cannot change them. Changing a binding needs a route that can write inside BundleLinks; so far only an install whose app itself runs without a sandbox is confirmed to work. The controls on this page open automatically when the route can write."))
+                        .font(.footnote)
+                        .foregroundStyle(LilaColors.muted)
+                }
                 Button(L("Apply the recommended setup")) { pending = .applyRecommended }
                     .buttonStyle(.borderedProminent)
-                    .disabled(model.busy || !model.hasRecommendation)
+                    .disabled(model.busy || !model.hasRecommendation || !model.canWrite)
                 Text(L("The recommendation is a starting point: every slot can also be set individually below."))
                     .font(.footnote)
                     .foregroundStyle(LilaColors.muted)
@@ -380,10 +407,11 @@ struct Carrier5GView: View {
                 HStack(spacing: LilaSpacing.medium) {
                     Button(L("Apply to this slot")) { pending = .apply(slot) }
                         .buttonStyle(.borderedProminent)
-                        .disabled(model.busy || (model.status?.directoryLocked ?? false))
+                        .disabled(model.busy || !model.canWrite
+                            || (model.status?.directoryLocked ?? false))
                     Button(L("Restore default")) { pending = .restoreOriginal(slot) }
                         .buttonStyle(.bordered)
-                        .disabled(model.busy
+                        .disabled(model.busy || !model.canWrite
                             || model.slotStatus(slot)?.originalBackup == nil)
                 }
                 if model.status?.directoryLocked == true {
@@ -421,7 +449,7 @@ struct Carrier5GView: View {
                         }
                         .buttonStyle(.bordered)
                         .controlSize(.small)
-                        .disabled(model.busy)
+                        .disabled(model.busy || !model.canWrite)
                         if !backup.isOriginal {
                             Button(L("Delete")) {
                                 model.deleteBackup(slot: slot, name: backup.name)
@@ -429,7 +457,7 @@ struct Carrier5GView: View {
                             .buttonStyle(.bordered)
                             .controlSize(.small)
                             .tint(LilaColors.error)
-                            .disabled(model.busy)
+                            .disabled(model.busy || !model.canWrite)
                         }
                     }
                     Text(backup.savedAt, format: .dateTime)
@@ -453,8 +481,13 @@ struct Carrier5GView: View {
                     if status.directoryLocked {
                         Button(L("Unlock BundleLinks")) { pending = .setLocked(false) }
                             .buttonStyle(.bordered)
-                            .disabled(model.busy)
-                    } else if status.lockProbePassed {
+                            .disabled(model.busy || !status.modeControlProbePassed)
+                        if !status.modeControlProbePassed {
+                            Text(L("This route cannot unlock the directory. Unlock it from the same install that locked it."))
+                                .font(.footnote)
+                                .foregroundStyle(LilaColors.muted)
+                        }
+                    } else if status.modeControlProbePassed {
                         Button(L("Lock BundleLinks (0555)")) { pending = .setLocked(true) }
                             .buttonStyle(.bordered)
                             .disabled(model.busy)
@@ -482,7 +515,7 @@ struct Carrier5GView: View {
                     pending = .restoreAll
                 }
                 .buttonStyle(.bordered)
-                .disabled(model.busy)
+                .disabled(model.busy || !model.canWrite)
             }
         }
     }
@@ -508,6 +541,12 @@ struct Carrier5GView: View {
                     .font(.subheadline)
                 Toggle(L("Allow targets that cannot be verified"), isOn: $model.allowUnverifiedTarget)
                     .font(.subheadline)
+                    .disabled(!model.canWrite)
+                if !model.canWrite {
+                    Text(L("The current route cannot write, so this switch has no effect."))
+                        .font(.footnote)
+                        .foregroundStyle(LilaColors.muted)
+                }
                 Text(L("On some access routes the system bundle folder cannot be read, so a target's existence cannot be confirmed before writing. Off by default: unverified targets are refused. Turning this on writes the binding on trust and relies on the read-back check and the backup."))
                     .font(.footnote)
                     .foregroundStyle(LilaColors.muted)
@@ -582,6 +621,17 @@ struct Carrier5GView: View {
             Text(title)
                 .font(.headline)
                 .foregroundStyle(LilaColors.ink)
+        }
+    }
+
+    /// The probe verdict as the status section shows it.
+    private func entryWriteText(_ status: Carrier5GStatus) -> String {
+        switch status.entryWrite {
+        case .available: return L("Available")
+        case .deniedBySandbox, .deniedByDAC, .dataWriteOnly:
+            return L("Unavailable on this access route")
+        case .notProbed: return L("Not probed (directory is locked)")
+        case .failed: return L("Probe failed")
         }
     }
 

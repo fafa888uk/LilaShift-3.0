@@ -3047,5 +3047,17 @@
   "the original binding saved before the first switch is put back, and the change only takes effect after a restart.": "첫 전환 전에 저장된 원래 바인딩으로 되돌리며, 변경 사항은 재시동 후에 적용됩니다.",
   "Slot plan:": "슬롯 계획:",
   "Standalone 5G": "독립형 5G",
-  "Rebind each SIM slot to a carrier bundle already on the device (CMCC, CMHK, CTM, NonPublicNetwork) so the target bundle's own standalone 5G and VoNR switches appear after a restart. Original binding backed up permanently, every write read back and verified.": "각 SIM 슬롯을 기기에 이미 있는 통신사 번들(CMCC, CMHK, CTM, NonPublicNetwork)로 다시 바인딩해, 재시동 후 대상 번들 자체의 독립형 5G 및 VoNR 스위치가 나타나게 합니다. 원래 바인딩은 영구 백업되며 모든 쓰기는 재읽기로 확인합니다."
+  "Rebind each SIM slot to a carrier bundle already on the device (CMCC, CMHK, CTM, NonPublicNetwork) so the target bundle's own standalone 5G and VoNR switches appear after a restart. Original binding backed up permanently, every write read back and verified.": "각 SIM 슬롯을 기기에 이미 있는 통신사 번들(CMCC, CMHK, CTM, NonPublicNetwork)로 다시 바인딩해, 재시동 후 대상 번들 자체의 독립형 5G 및 VoNR 스위치가 나타나게 합니다. 원래 바인딩은 영구 백업되며 모든 쓰기는 재읽기로 확인합니다.",
+  "Loading app icons…": "앱 아이콘을 불러오는 중…",
+  "Directory permission control (chmod probe)": "디렉터리 권한 제어(chmod 프로브)",
+  "Rebinding write access": "재바인딩 쓰기 가능 여부",
+  "Unavailable on this access route": "이 접근 경로에서는 사용할 수 없음",
+  "Not probed (directory is locked)": "확인 안 됨(디렉터리가 잠김)",
+  "Probe failed": "프로브 실패",
+  "This access route cannot change the links inside BundleLinks, so nothing was changed. The system said:": "이 접근 경로에서는 BundleLinks 안의 링크를 변경할 수 없어 아무것도 변경되지 않았습니다. 시스템 응답:",
+  "This access route cannot see the system carrier bundle folder, so it cannot be confirmed whether the bound bundle still exists. That does not mean it was deleted, and the binding itself is not a problem.": "이 접근 경로에서는 시스템 통신사 번들 폴더를 볼 수 없어 바인딩된 번들이 아직 존재하는지 확인할 수 없습니다. 삭제되었다는 뜻이 아니며, 바인딩 자체에는 문제가 없습니다.",
+  "The current access route can read the carrier bindings but cannot change them. Changing a binding needs a route that can write inside BundleLinks; so far only an install whose app itself runs without a sandbox is confirmed to work. The controls on this page open automatically when the route can write.": "현재 접근 경로에서는 통신사 바인딩을 읽을 수 있지만 변경할 수는 없습니다. 바인딩을 변경하려면 BundleLinks 안에 쓸 수 있는 경로가 필요합니다. 지금까지 확인된 방법은 앱 자체가 샌드박스 없이 실행되는 설치 방식뿐입니다. 이 경로에서 쓰기가 가능해지면 이 페이지의 컨트롤이 자동으로 활성화됩니다.",
+  "The current route cannot write, so this switch has no effect.": "현재 경로에서는 쓸 수 없어 이 스위치가 동작하지 않습니다.",
+  "This route cannot unlock the directory. Unlock it from the same install that locked it.": "이 경로에서는 디렉터리를 잠금 해제할 수 없습니다. 잠갔던 것과 같은 설치 방식으로 해제하세요.",
+  "Reading the bindings works on every access route; changing them needs a route that can write inside BundleLinks (so far only an install whose app itself runs without a sandbox is confirmed). This page opens or closes its controls to match what the current route can actually do.": "바인딩 읽기는 모든 접근 경로에서 가능하지만, 변경하려면 BundleLinks 안에 쓸 수 있는 경로가 필요합니다(지금까지 확인된 방법은 앱 자체가 샌드박스 없이 실행되는 설치 방식뿐입니다). 이 페이지는 현재 경로가 실제로 할 수 있는 것에 맞춰 컨트롤을 켜거나 끕니다."
 }

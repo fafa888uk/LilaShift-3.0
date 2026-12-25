@@ -48961,6 +48961,70 @@
         }
       }
     },
+    "Directory permission control (chmod probe)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Directory permission control (chmod probe)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目录权限控制（chmod 探针）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Control de permisos del directorio (sonda chmod)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کنترل مجوز پوشه (کاوش chmod)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディレクトリ権限の制御（chmod プローブ）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "디렉터리 권한 제어(chmod 프로브)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Управление правами каталога (проба chmod)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm soát quyền thư mục (thăm dò chmod)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目錄權限控制（chmod 探針）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目錄權限控制（chmod 探針）"
+          }
+        }
+      }
+    },
     "Directory state": {
       "localizations": {
         "en": {
@@ -75585,6 +75649,70 @@
         }
       }
     },
+    "Loading app icons…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading app icons…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在载入应用图标…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargando iconos de apps…"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در حال بارگذاری نمادهای برنامه…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリアイコンを読み込み中…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 아이콘을 불러오는 중…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загрузка значков приложений…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tải biểu tượng ứng dụng…"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在載入應用程式圖示…"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在載入應用程式圖示…"
+          }
+        }
+      }
+    },
     "Loading…": {
       "localizations": {
         "en": {
@@ -94593,6 +94721,70 @@
         }
       }
     },
+    "Not probed (directory is locked)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not probed (directory is locked)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未探查（目录已锁定）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin comprobar (el directorio está bloqueado)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بررسی نشده است (پوشه قفل است)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未確認（ディレクトリがロック中）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확인 안 됨(디렉터리가 잠김)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не проверено (каталог заблокирован)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa thăm dò (thư mục đã khóa)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未探查（目錄已鎖定）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未探查（目錄已鎖定）"
+          }
+        }
+      }
+    },
     "Not re-read": {
       "localizations": {
         "en": {
@@ -107457,6 +107649,70 @@
         }
       }
     },
+    "Probe failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probe failed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探查失败"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sonda falló"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کاوش ناموفق بود"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プローブに失敗しました"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로브 실패"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проба не удалась"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thăm dò thất bại"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探查失敗"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探查失敗"
+          }
+        }
+      }
+    },
     "Probing model caches…": {
       "localizations": {
         "en": {
@@ -112257,6 +112513,70 @@
         }
       }
     },
+    "Reading the bindings works on every access route; changing them needs a route that can write inside BundleLinks (so far only an install whose app itself runs without a sandbox is confirmed). This page opens or closes its controls to match what the current route can actually do.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading the bindings works on every access route; changing them needs a route that can write inside BundleLinks (so far only an install whose app itself runs without a sandbox is confirmed). This page opens or closes its controls to match what the current route can actually do."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读取绑定在任何访问通道下都可以；修改绑定需要能在 BundleLinks 内写入的通道（目前只有应用本体脱离沙盒运行的安装方式确认可行）。本页会根据当前通道的实际能力启用或禁用操作控件。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer las vinculaciones funciona en cualquier ruta de acceso; cambiarlas requiere una ruta que pueda escribir dentro de BundleLinks (hasta ahora solo se ha confirmado una instalación cuya app se ejecuta sin sandbox). Esta página activa o desactiva sus controles según lo que la ruta actual realmente puede hacer."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خواندن پیوندها در هر مسیر دسترسی ممکن است؛ تغییر آن‌ها به مسیری نیاز دارد که بتواند داخل BundleLinks بنویسد (تاکنون فقط نصبی که خود برنامه بدون سندباکس اجرا می‌شود تأیید شده است). این صفحه کنترل‌هایش را بر اساس توان واقعی مسیر فعلی فعال یا غیرفعال می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バインドの読み取りはどのアクセス経路でも可能ですが、変更には BundleLinks 内に書き込める経路が必要です（現時点で確認されているのは、アプリ本体がサンドボックスなしで動作するインストール方法のみです）。このページでは、現在の経路で実際にできることに合わせて操作の有効・無効が切り替わります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "바인딩 읽기는 모든 접근 경로에서 가능하지만, 변경하려면 BundleLinks 안에 쓸 수 있는 경로가 필요합니다(지금까지 확인된 방법은 앱 자체가 샌드박스 없이 실행되는 설치 방식뿐입니다). 이 페이지는 현재 경로가 실제로 할 수 있는 것에 맞춰 컨트롤을 켜거나 끕니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтение привязок работает при любом способе доступа; для их изменения нужен способ с записью внутри BundleLinks (пока подтверждена только установка, где само приложение работает без песочницы). Эта страница включает или отключает свои элементы управления в соответствии с реальными возможностями текущего способа."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đọc liên kết hoạt động trên mọi tuyến truy cập; thay đổi chúng cần một tuyến có thể ghi bên trong BundleLinks (đến nay chỉ có cách cài đặt mà bản thân ứng dụng chạy không có sandbox được xác nhận). Trang này bật hoặc tắt các điều khiển theo đúng khả năng thực tế của tuyến hiện tại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取綁定在任何存取通道下都可以；修改綁定需要能在 BundleLinks 內寫入的通道（目前只有應用程式本體脫離沙盒運行的安裝方式確認可行）。本頁會根據目前通道的實際能力啟用或停用操作控件。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取綁定在任何存取通道下都可以；修改綁定需要能在 BundleLinks 內寫入的通道（目前只有應用程式本體脫離沙盒運行的安裝方式確認可行）。本頁會根據目前通道的實際能力啟用或停用操作控件。"
+          }
+        }
+      }
+    },
     "Reading the current carrier bindings…": {
       "localizations": {
         "en": {
@@ -112765,6 +113085,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "把每張卡換綁到裝置已有的電信業者包（中國移動、CMHK、CTM、NonPublicNetwork），重新啟動後由目標包自身的設定顯示獨立 5G 與 VoNR 開關；原綁定永久備份，每次寫入回讀驗證。"
+          }
+        }
+      }
+    },
+    "Rebinding write access": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rebinding write access"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "换绑写入能力"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acceso de escritura para revincular"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دسترسی نوشتن برای پیوند مجدد"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再バインドの書き込み可否"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "재바인딩 쓰기 가능 여부"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доступ на запись для перепривязки"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quyền ghi để liên kết lại"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新綁定寫入能力"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新綁定寫入能力"
           }
         }
       }
@@ -148417,6 +148801,70 @@
         }
       }
     },
+    "The current access route can read the carrier bindings but cannot change them. Changing a binding needs a route that can write inside BundleLinks; so far only an install whose app itself runs without a sandbox is confirmed to work. The controls on this page open automatically when the route can write.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The current access route can read the carrier bindings but cannot change them. Changing a binding needs a route that can write inside BundleLinks; so far only an install whose app itself runs without a sandbox is confirmed to work. The controls on this page open automatically when the route can write."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前访问通道可以读取运营商绑定，但无法修改。修改绑定需要能在 BundleLinks 内写入的通道；目前只有应用本体脱离沙盒运行的安装方式确认可行。当前通道具备写入能力时，本页的操作控件会自动启用。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ruta de acceso actual puede leer las vinculaciones del operador pero no puede cambiarlas. Cambiar una vinculación requiere una ruta que pueda escribir dentro de BundleLinks; hasta ahora solo se ha confirmado que funciona una instalación cuya app se ejecuta sin sandbox. Los controles de esta página se activan automáticamente cuando la ruta puede escribir."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسیر دسترسی فعلی می‌تواند پیوندهای اپراتور را بخواند اما نمی‌تواند آن‌ها را تغییر دهد. تغییر پیوند به مسیری نیاز دارد که بتواند داخل BundleLinks بنویسد؛ تاکنون فقط نصبی که خود برنامه بدون سندباکس اجرا می‌شود تأیید شده است. وقتی مسیر بتواند بنویسد، کنترل‌های این صفحه به‌طور خودکار فعال می‌شوند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在のアクセス経路ではキャリアのバインドを読み取れますが、変更はできません。バインドの変更には BundleLinks 内に書き込める経路が必要です。現時点で確認されているのは、アプリ本体がサンドボックスなしで動作するインストール方法のみです。この経路で書き込みが可能になると、このページの操作は自動的に有効になります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재 접근 경로에서는 통신사 바인딩을 읽을 수 있지만 변경할 수는 없습니다. 바인딩을 변경하려면 BundleLinks 안에 쓸 수 있는 경로가 필요합니다. 지금까지 확인된 방법은 앱 자체가 샌드박스 없이 실행되는 설치 방식뿐입니다. 이 경로에서 쓰기가 가능해지면 이 페이지의 컨트롤이 자동으로 활성화됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текущий способ доступа может читать привязки оператора, но не может их изменять. Для изменения привязки нужен способ с записью внутри BundleLinks; пока подтверждена только установка, где само приложение работает без песочницы. Когда способ позволит запись, элементы управления на этой странице включатся автоматически."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuyến truy cập hiện tại có thể đọc các liên kết nhà mạng nhưng không thể thay đổi chúng. Thay đổi liên kết cần một tuyến có thể ghi bên trong BundleLinks; đến nay chỉ có cách cài đặt mà bản thân ứng dụng chạy không có sandbox được xác nhận là hoạt động. Khi tuyến có thể ghi, các điều khiển trên trang này sẽ tự động được bật."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前存取通道可以讀取電信業者綁定，但無法修改。修改綁定需要能在 BundleLinks 內寫入的通道；目前只有應用程式本體脫離沙盒運行的安裝方式確認可行。目前通道具備寫入能力時，本頁的操作控件會自動啟用。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前存取通道可以讀取電信業者綁定，但無法修改。修改綁定需要能在 BundleLinks 內寫入的通道；目前只有應用程式本體脫離沙盒運行的安裝方式確認可行。目前通道具備寫入能力時，本頁的操作控件會自動啟用。"
+          }
+        }
+      }
+    },
     "The current binding is backed up first, and the change only takes effect after a restart.": {
       "localizations": {
         "en": {
@@ -148797,6 +149245,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "目前節點已不在資料庫中，現有連接不受影響；切換前請先選擇新節點。"
+          }
+        }
+      }
+    },
+    "The current route cannot write, so this switch has no effect.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The current route cannot write, so this switch has no effect."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前通道无法写入，这个开关不起作用。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ruta actual no puede escribir, así que este interruptor no tiene efecto."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسیر فعلی نمی‌تواند بنویسد، بنابراین این کلید اثری ندارد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在の経路では書き込めないため、このスイッチは効果がありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재 경로에서는 쓸 수 없어 이 스위치가 동작하지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текущий способ не позволяет запись, поэтому этот переключатель не работает."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuyến hiện tại không thể ghi nên công tắc này không có tác dụng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前通道無法寫入，這個開關不起作用。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前通道無法寫入，這個開關不起作用。"
           }
         }
       }
@@ -158977,6 +159489,134 @@
         }
       }
     },
+    "This access route cannot change the links inside BundleLinks, so nothing was changed. The system said:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This access route cannot change the links inside BundleLinks, so nothing was changed. The system said:"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前访问通道无法修改 BundleLinks 内的链接，因此没有改动任何内容。系统返回："
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta ruta de acceso no puede cambiar los enlaces dentro de BundleLinks, así que no se cambió nada. El sistema dijo:"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این مسیر دسترسی نمی‌تواند پیوندهای داخل BundleLinks را تغییر دهد، بنابراین چیزی تغییر نکرد. پاسخ سیستم:"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアクセス経路では BundleLinks 内のリンクを変更できないため、何も変更されませんでした。システムの応答:"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 접근 경로에서는 BundleLinks 안의 링크를 변경할 수 없어 아무것도 변경되지 않았습니다. 시스템 응답:"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот способ доступа не может изменить ссылки внутри BundleLinks, поэтому ничего не было изменено. Ответ системы:"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuyến truy cập này không thể thay đổi các liên kết trong BundleLinks nên không có gì bị thay đổi. Hệ thống báo:"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前存取通道無法修改 BundleLinks 內的連結，因此沒有變更任何內容。系統回覆："
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前存取通道無法修改 BundleLinks 內的連結，因此沒有變更任何內容。系統回覆："
+          }
+        }
+      }
+    },
+    "This access route cannot see the system carrier bundle folder, so it cannot be confirmed whether the bound bundle still exists. That does not mean it was deleted, and the binding itself is not a problem.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This access route cannot see the system carrier bundle folder, so it cannot be confirmed whether the bound bundle still exists. That does not mean it was deleted, and the binding itself is not a problem."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前访问通道看不到系统运营商包目录，无法确认所绑定的包是否仍然存在。这不代表包已被删除，绑定本身也没有问题。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta ruta de acceso no puede ver la carpeta de paquetes del operador del sistema, por lo que no se puede confirmar si el paquete vinculado sigue existiendo. Eso no significa que se haya eliminado, y la vinculación en sí no es un problema."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این مسیر دسترسی نمی‌تواند پوشه بسته اپراتور سیستم را ببیند، بنابراین نمی‌توان تأیید کرد که بسته پیوندشده هنوز وجود دارد یا نه. این به معنای حذف شدن آن نیست و خود پیوند مشکلی ندارد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアクセス経路からはシステムのキャリアバンドルフォルダが見えないため、バインドされたバンドルがまだ存在するか確認できません。削除されたという意味ではなく、バインド自体に問題はありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 접근 경로에서는 시스템 통신사 번들 폴더를 볼 수 없어 바인딩된 번들이 아직 존재하는지 확인할 수 없습니다. 삭제되었다는 뜻이 아니며, 바인딩 자체에는 문제가 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот способ доступа не видит системную папку пакетов оператора, поэтому подтвердить, что привязанный пакет всё ещё существует, нельзя. Это не означает, что он удалён, и с самой привязкой всё в порядке."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuyến truy cập này không thấy thư mục gói nhà mạng của hệ thống nên không thể xác nhận gói đã liên kết còn tồn tại hay không. Điều đó không có nghĩa là gói đã bị xóa, và bản thân liên kết không có vấn đề gì."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前存取通道看不到系統電信業者套件目錄，無法確認所綁定的套件是否仍然存在。這不代表套件已被刪除，綁定本身也沒有問題。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前存取通道看不到系統電信業者套件目錄，無法確認所綁定的套件是否仍然存在。這不代表套件已被刪除，綁定本身也沒有問題。"
+          }
+        }
+      }
+    },
     "This adds new wallpapers without replacing your existing ones.": {
       "localizations": {
         "en": {
@@ -164545,6 +165185,70 @@
         }
       }
     },
+    "This route cannot unlock the directory. Unlock it from the same install that locked it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This route cannot unlock the directory. Unlock it from the same install that locked it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前通道无法解锁该目录。请用当初锁定它的同一安装方式解锁。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta ruta no puede desbloquear el directorio. Desbloquéalo desde la misma instalación que lo bloqueó."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این مسیر نمی‌تواند قفل پوشه را باز کند. آن را از همان نصبی که قفلش کرده است باز کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この経路ではディレクトリのロックを解除できません。ロックしたときと同じインストール方法で解除してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 경로에서는 디렉터리를 잠금 해제할 수 없습니다. 잠갔던 것과 같은 설치 방식으로 해제하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот способ не может разблокировать каталог. Разблокируйте его из той же установки, которая его заблокировала."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuyến này không thể mở khóa thư mục. Hãy mở khóa từ cùng bản cài đặt đã khóa nó."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前通道無法解鎖此目錄。請用當初鎖定它的同一安裝方式解鎖。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前通道無法解鎖此目錄。請用當初鎖定它的同一安裝方式解鎖。"
+          }
+        }
+      }
+    },
     "This score is a diagnostic summary only. It does not guarantee safety or that any feature will work.": {
       "localizations": {
         "en": {
@@ -166973,6 +167677,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法存取"
+          }
+        }
+      }
+    },
+    "Unavailable on this access route": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unavailable on this access route"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前通道不可用"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No disponible en esta ruta de acceso"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در این مسیر دسترسی در دسترس نیست"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアクセス経路では利用できません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 접근 경로에서는 사용할 수 없음"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Недоступно при этом способе доступа"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không khả dụng trên tuyến truy cập này"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前通道不可用"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前通道不可用"
           }
         }
       }

@@ -3051,6 +3051,18 @@ already on a profile with the standalone switches; keeping it.	已在带独立�
 the original binding saved before the first switch is put back, and the change only takes effect after a restart.	将放回第一次切换前保存的原始绑定，改动在重启后才生效。
 Standalone 5G	独立 5G
 Rebind each SIM slot to a carrier bundle already on the device (CMCC, CMHK, CTM, NonPublicNetwork) so the target bundle's own standalone 5G and VoNR switches appear after a restart. Original binding backed up permanently, every write read back and verified.	把每张卡换绑到设备已有的运营商包（移动、CMHK、CTM、NonPublicNetwork），重启后由目标包自身的配置显示独立 5G 与 VoNR 开关；原绑定永久备份，每次写入回读校验。
+Loading app icons…	正在载入应用图标…
+Directory permission control (chmod probe)	目录权限控制（chmod 探针）
+Rebinding write access	换绑写入能力
+Unavailable on this access route	当前通道不可用
+Not probed (directory is locked)	未探查（目录已锁定）
+Probe failed	探查失败
+This access route cannot change the links inside BundleLinks, so nothing was changed. The system said:	当前访问通道无法修改 BundleLinks 内的链接，因此没有改动任何内容。系统返回：
+This access route cannot see the system carrier bundle folder, so it cannot be confirmed whether the bound bundle still exists. That does not mean it was deleted, and the binding itself is not a problem.	当前访问通道看不到系统运营商包目录，无法确认所绑定的包是否仍然存在。这不代表包已被删除，绑定本身也没有问题。
+The current access route can read the carrier bindings but cannot change them. Changing a binding needs a route that can write inside BundleLinks; so far only an install whose app itself runs without a sandbox is confirmed to work. The controls on this page open automatically when the route can write.	当前访问通道可以读取运营商绑定，但无法修改。修改绑定需要能在 BundleLinks 内写入的通道；目前只有应用本体脱离沙盒运行的安装方式确认可行。当前通道具备写入能力时，本页的操作控件会自动启用。
+The current route cannot write, so this switch has no effect.	当前通道无法写入，这个开关不起作用。
+This route cannot unlock the directory. Unlock it from the same install that locked it.	当前通道无法解锁该目录。请用当初锁定它的同一安装方式解锁。
+Reading the bindings works on every access route; changing them needs a route that can write inside BundleLinks (so far only an install whose app itself runs without a sandbox is confirmed). This page opens or closes its controls to match what the current route can actually do.	读取绑定在任何访问通道下都可以；修改绑定需要能在 BundleLinks 内写入的通道（目前只有应用本体脱离沙盒运行的安装方式确认可行）。本页会根据当前通道的实际能力启用或禁用操作控件。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():
