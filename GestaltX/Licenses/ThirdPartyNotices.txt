@@ -816,6 +816,18 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   functions are carried over verbatim from those files, marked
   in ZBGlassCompat.m; the container/grant backend itself is
   LilaShift's, over Facet's Hotd0gShim).
+  **Xiaohongshu update (2026-12-26, same branch):**
+  GestaltX/Facet/AppGlass/Upstream/ZBXHSStore.m from the same
+  GlassForSlabs v2.2 is also ported (configCenter JSON + MMKV
+  v3 dual-write kept consistent, device-family prefix model
+  matching, global / phone profiles, legacy-lock cleanup; its
+  config profiles derive from RedGlassSwitch's published
+  activation-profile / phone-profile, GPL-3.0). AppGlassStore's
+  Xiaohongshu status / enable / restore route through it
+  whenever its inspection can read the config (the toggle maps
+  to its phone-profile mode 1, matching the profile
+  LilaShift's own writer already shipped), with the earlier
+  Swift writer kept as fallback.
   **QQ update (2026-12-26, same branch):**
   GestaltX/Facet/AppGlass/Upstream/ZBQQStore.m from the same
   GlassForSlabs v2.2 is also ported (preference key

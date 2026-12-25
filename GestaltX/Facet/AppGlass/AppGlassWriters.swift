@@ -650,7 +650,41 @@ extension AppGlassStore {
                         mmkv: mmkv, crc: mmkv + ".crc")
     }
 
+    // MARK: XHS upstream routing (ported GlassForSlabs writer)
+
+    /// The ported writer (Upstream/ZBXHSStore) evaluates the
+    /// real state across both stores (JSON main switch + model
+    /// match, MMKV main switch + model match) instead of the
+    /// legacy JSON-only read, and writes the family-prefix
+    /// model match the app actually honours. It is
+    /// authoritative whenever its inspection can read the
+    /// config; the legacy Swift writer remains for containers
+    /// it cannot reach, mirroring the QQ / Douyin routing.
+    /// The toggle maps to upstream mode 1 (phone-profile):
+    /// LilaShift's own profile already disabled the Duo-layout
+    /// keys, so mode 1 preserves the shipped behaviour.
+    private static func xhsUpstreamInspect() -> ZBResult {
+        let log = NSMutableString()
+        let r = ZBXHSStore.inspect(withLog: log)
+        FacetLog.shared.append("[xhs-upstream] inspect\n\(log)")
+        return r
+    }
+
     static func xhsStatus() throws -> AppGlassStatus {
+        let r = xhsUpstreamInspect()
+        if r.ok, let container = r.info["container"] as? String {
+            let on = (r.info["enabled"] as? NSNumber)?.boolValue ?? false
+            let canRestore = (r.info["canRestore"] as? NSNumber)?.boolValue ?? false
+            let legacyBackup = singleStatus(container: container, isOn: on, appID: "xhs")
+                .accounts.first?.hasBackup ?? false
+            return AppGlassStatus(accounts: [AppGlassAccountStatus(
+                id: tag(for: container), isOn: on, value: on ? "1" : "0",
+                locked: false, hasBackup: canRestore || legacyBackup)])
+        }
+        return try xhsStatusLegacy()
+    }
+
+    private static func xhsStatusLegacy() throws -> AppGlassStatus {
         let paths = try xhsPaths()
         guard let data = try Hotd0g.readOptional(paths.json),
               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
@@ -667,6 +701,22 @@ extension AppGlassStore {
                 "官方小红书液态玻璃要求 iOS 27.1 及以上，当前系统无法生效。",
                 "Official Xiaohongshu Liquid Glass requires iOS 27.1 or later."))
         }
+        if xhsUpstreamInspect().ok {
+            let log = NSMutableString()
+            let r = enabled ? ZBXHSStore.applyMode(1, log: log)
+                            : ZBXHSStore.disableLog(log)
+            FacetLog.shared.append("[xhs-upstream] setEnabled(\(enabled))\n\(log)")
+            guard r.ok else {
+                throw AppGlassError.writeStageFailed(
+                    app: L("Xiaohongshu"), stage: "upstream writer",
+                    detail: r.message)
+            }
+            return try xhsStatus()
+        }
+        return try setXHSEnabledLegacy(enabled)
+    }
+
+    private static func setXHSEnabledLegacy(_ enabled: Bool) throws -> AppGlassStatus {
         let paths = try xhsPaths()
         guard let originalJSON = try Hotd0g.readOptional(paths.json),
               let originalKV = try Hotd0g.readOptional(paths.mmkv),
@@ -729,11 +779,19 @@ extension AppGlassStore {
     }
 
     static func restoreXHS() throws -> AppGlassStatus {
+        let log = NSMutableString()
+        let r = ZBXHSStore.restoreLog(log)
+        FacetLog.shared.append("[xhs-upstream] restore\n\(log)")
+        if r.ok { return try xhsStatus() }
+        return try restoreXHSLegacy()
+    }
+
+    private static func restoreXHSLegacy() throws -> AppGlassStatus {
         let paths = try xhsPaths()
         if try restoreSnapshot(appID: "xhs", container: paths.container) {
             return try xhsStatus()
         }
-        return try setXHSEnabled(false)
+        return try setXHSEnabledLegacy(false)
     }
 }
 

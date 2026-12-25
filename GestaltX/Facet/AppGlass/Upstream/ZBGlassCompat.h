@@ -88,5 +88,7 @@ BOOL ZBIsDirectory(NSString *path);
 BOOL ZBSetFrozen(NSString *path, BOOL frozen);
 BOOL ZBIsFrozen(NSString *path);
 NSString *ZBNormalizePath(NSString *_Nullable path);
+/// 时间戳（yyyyMMdd-HHmmss），上游 ZBBackend.m 原样。
+NSString *ZBTimestamp(void);
 
 NS_ASSUME_NONNULL_END

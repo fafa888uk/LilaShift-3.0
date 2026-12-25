@@ -236,6 +236,13 @@ BOOL ZBSetFrozen(NSString *path, BOOL frozen) {
     }
 }
 
+NSString *ZBTimestamp(void) {
+    NSDateFormatter *df = [NSDateFormatter new];
+    df.dateFormat = @"yyyyMMdd-HHmmss";
+    df.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
+    return [df stringFromDate:[NSDate date]];
+}
+
 #pragma mark - ZBBackend（LilaShift 适配实现）
 
 @implementation ZBBackend {
