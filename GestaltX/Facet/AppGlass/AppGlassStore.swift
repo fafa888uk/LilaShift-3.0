@@ -1164,6 +1164,14 @@ enum AppGlassStore {
     /// settled that rocksdb is the AB data's live home and the
     /// sqlite file is a legacy copy — plus a best-effort read
     /// of Douyin's own version from its bundle container.
+    /// Probe v5 (60000018 douyin line) adds a per-point
+    /// census of the five landing points GlassForSlabs'
+    /// writer touches — the three sqlite rows, the ab_chunk
+    /// file store and the hybrid AB key — each with its own
+    /// present / absent / readable verdict, because on the
+    /// 27.0.1 device whose tab bar stayed non-glass only the
+    /// first point was occupied and the earlier probes could
+    /// not say which of the other four were even there.
     static func probeDouyin() throws -> String {
         let containers = try containers(for: AppGlassCatalog.douyin.bundleID)
         guard !containers.isEmpty else {
@@ -1315,6 +1323,9 @@ enum AppGlassStore {
         // container while we are here.
         let v4Hits = probeRocksDBV4(storage: storage, lines: &lines)
         probeDouyinAppVersion(container: container, lines: &lines)
+        let v5Hits = probeFivePointsV5(
+            container: container, storage: storage, dbData: dbData,
+            lines: &lines)
 
         // Live database first (60000017 item 2): a direct
         // read-only open of the real file, with sqlite's own
@@ -1344,7 +1355,7 @@ enum AppGlassStore {
             } ?? 0
         }
         hits += probeDouyinDatabase(data: dbData, lines: &lines)
-        return hits + v4Hits
+        return hits + v4Hits + v5Hits
     }
 
     /// Opens a throwaway read-only copy of the DB bytes for a
@@ -1725,6 +1736,417 @@ enum AppGlassStore {
                 lines: &lines, seenDicts: &seenDicts)
         }
         lines.append("  decompressed region(s) mined: \(totalRegions)")
+        return hits
+    }
+
+    // MARK: - Douyin probe v5: the five landing points
+
+    /// The hybrid AB storage key GlassForSlabs' writer
+    /// handles as its fifth landing point. No local evidence
+    /// pins which store the key lives in — probe v4 and the
+    /// rocksdb writer both treat it as a byte pattern that
+    /// may appear inside AB data — so v5 searches a bounded,
+    /// named set of candidate stores and reports its
+    /// coverage limits instead of guessing a home for it.
+    static let douyinHybridABKey = "__hybrid.swift.abtest.storage.key__"
+
+    /// Runs `body` against a read-only handle on the live
+    /// UnifyStorage.sqlite when it opens, on the throwaway
+    /// copy otherwise, and says which in the report (probe
+    /// v5 needs its own handle: it runs before the v2 live
+    /// section and queries rows by KEY across all domains,
+    /// which that section never does).
+    private static func withProbeDB<T>(
+        dbPath: String, dbData: Data, lines: inout [String],
+        _ body: (OpaquePointer) -> T
+    ) -> T? {
+        var handle: OpaquePointer?
+        let rc = sqlite3_open_v2(dbPath, &handle, SQLITE_OPEN_READONLY, nil)
+        if rc == SQLITE_OK, let db = handle {
+            lines.append("  sqlite source: live database (read-only open)")
+            sqlite3_busy_timeout(db, 3000)
+            sqlite3_exec(db, "PRAGMA query_only=ON;", nil, nil, nil)
+            let result = body(db)
+            sqlite3_close(db)
+            return result
+        }
+        if let handle { sqlite3_close(handle) }
+        lines.append("  sqlite source: temp copy (live open failed rc=\(rc); "
+            + "rows still only in the WAL may be missed)")
+        return withProbeCopy(data: dbData, body)
+    }
+
+    /// One sqlite landing point (probe v5): the row is
+    /// looked up by KEY across ALL domains — v2 only ever
+    /// asked the foundation domain, so a row living under
+    /// another domain would have read as missing — and a
+    /// present row reports its domain, size, head bytes,
+    /// decode result, top-level key count, glass-key census
+    /// and master value, through the writer's own decoder.
+    private static func probeFivePointRow(
+        _ db: OpaquePointer, point: String, key: String,
+        lines: inout [String]
+    ) -> Int {
+        let (rows, error) = probeQueryWithError(
+            db, "SELECT DOMAIN, DATA FROM UNIFYTABLE WHERE KEY=?1",
+            bindings: [key])
+        if let error {
+            lines.append("  point \(point) sqlite row \(key): "
+                + "QUERY FAILED (\(error))")
+            return 0
+        }
+        guard !rows.isEmpty else {
+            lines.append("  point \(point) sqlite row \(key): ABSENT "
+                + "(no row with this KEY under any domain)")
+            return 0
+        }
+        var hits = 0
+        for row in rows where row.count >= 2 {
+            let domain = row[0].text ?? "?"
+            let data = row[1].data
+            var line = "  point \(point) sqlite row \(key): PRESENT "
+                + "under domain \(domain), \(data.count) bytes, "
+                + "head8 hex: \(douyinHexPrefix(data, 8))"
+            if let dict = douyinDecodeBlock(data) {
+                let keys = (dict.allKeys as? [String] ?? []).sorted()
+                let present = douyinGlassKeys.filter { dict[$0] != nil }
+                line += "; decoded archived dict, \(keys.count) "
+                    + "top-level keys, glass keys "
+                    + "\(present.count)/\(douyinGlassKeys.count)"
+                if let master = dict[douyinMasterKey] {
+                    line += ", master: \(probeMasterDescription(master))"
+                }
+                hits += 1
+            } else {
+                line += "; decode FAILED (\(douyinDecodeStage(data)))"
+            }
+            lines.append(line)
+        }
+        return hits
+    }
+
+    /// The hybrid key inside the sqlite store (probe v5):
+    /// as a row KEY under any domain (with its value decoded
+    /// when possible), and as a byte string inside any row's
+    /// DATA. Both are reported either way — "searched, not
+    /// found" is a result, not a skip.
+    private static func probeFivePointHybridInDB(
+        _ db: OpaquePointer, lines: inout [String]
+    ) -> Int {
+        var hits = 0
+        let (keyRows, keyError) = probeQueryWithError(
+            db, "SELECT DOMAIN, DATA FROM UNIFYTABLE WHERE KEY=?1",
+            bindings: [douyinHybridABKey])
+        if let keyError {
+            lines.append("    UNIFYTABLE key lookup FAILED: \(keyError)")
+        } else if keyRows.isEmpty {
+            lines.append("    UNIFYTABLE: no row KEYed "
+                + "\(douyinHybridABKey)")
+        } else {
+            for row in keyRows where row.count >= 2 {
+                let data = row[1].data
+                var line = "    UNIFYTABLE: KEY row PRESENT under "
+                    + "domain \(row[0].text ?? "?"), \(data.count) bytes"
+                if let dict = douyinDecodeBlock(data) {
+                    let keys = (dict.allKeys as? [String] ?? []).sorted()
+                    let present = douyinGlassKeys.filter { dict[$0] != nil }
+                    line += "; decoded archived dict, \(keys.count) "
+                        + "top-level keys, glass keys "
+                        + "\(present.count)/\(douyinGlassKeys.count)"
+                } else {
+                    line += "; decode: \(douyinDecodeStage(data))"
+                }
+                lines.append(line)
+                hits += 1
+            }
+        }
+        let needle = Data(douyinHybridABKey.utf8)
+        let (allRows, allError) = probeQueryWithError(
+            db, "SELECT DOMAIN, KEY, DATA FROM UNIFYTABLE")
+        if let allError {
+            lines.append("    UNIFYTABLE byte search FAILED: \(allError)")
+        } else {
+            var byteHits = 0
+            for row in allRows.prefix(2000) where row.count >= 3 {
+                let data = row[2].data
+                guard data.count <= 16 * 1024 * 1024 else { continue }
+                let n = probeOccurrenceCount(data, needle)
+                if n > 0 {
+                    lines.append("    UNIFYTABLE data: "
+                        + "\(row[0].text ?? "?") / \(row[1].text ?? "?") "
+                        + "contains the hybrid key string ×\(n)")
+                    byteHits += 1
+                }
+            }
+            if byteHits == 0 {
+                lines.append("    UNIFYTABLE data: hybrid key string "
+                    + "not found in any row's DATA")
+            }
+            hits += byteHits
+        }
+        return hits
+    }
+
+    /// Byte-searches every readable file under one candidate
+    /// root for an exact string (probe v5 helper): reports
+    /// per-file occurrence counts and the searched/hit
+    /// tallies, so a miss states how much was actually
+    /// covered. An absent or unreadable root says so.
+    private static func probeByteSearchFiles(
+        root: String, label: String, needle: Data, needleName: String,
+        lines: inout [String]
+    ) -> Int {
+        let files = probeCollectFiles(root: root)
+        guard !files.isEmpty else {
+            lines.append("    \(label): not present / not readable")
+            return 0
+        }
+        var hits = 0
+        var searched = 0
+        for relative in files {
+            guard let data = ((try? Hotd0g.readOptional(
+                    root + "/" + relative)) ?? nil),
+                  data.count <= probeV4FileCap else { continue }
+            searched += 1
+            let n = probeOccurrenceCount(data, needle)
+            if n > 0 {
+                lines.append("    \(label)/\(relative): "
+                    + "\(needleName) ×\(n)")
+                hits += 1
+            }
+        }
+        lines.append("    \(label): \(searched) file(s) searched, "
+            + "\(hits) hit(s)")
+        return hits
+    }
+
+    /// Exact-key recursive search of one dictionary (probe
+    /// v5): the pattern scan in probeDouyinPreferences can
+    /// never surface the hybrid key — it contains none of
+    /// the probe patterns — so the five-point census looks
+    /// it up by equality at every nesting level.
+    private static func probeExactKeyHits(
+        _ dict: [String: Any], key: String, prefix: String,
+        depth: Int, into found: inout [String]
+    ) {
+        guard depth <= 4 else { return }
+        for name in dict.keys.sorted() {
+            let path = prefix.isEmpty ? name : prefix + "." + name
+            let value = dict[name] as Any
+            if name == key {
+                found.append("key=\(path) value="
+                    + probeValueSummary(foundationValue: value))
+            }
+            if let nested = value as? [String: Any] {
+                probeExactKeyHits(
+                    nested, key: key, prefix: path,
+                    depth: depth + 1, into: &found)
+            }
+        }
+    }
+
+    /// The ab_chunk landing point (probe v5): GlassForSlabs
+    /// writes `regular/<groupData row key>.chunk` plus a
+    /// `__metadata` file under Documents/infra-filestorage/
+    /// ab_chunk. v3 could only say "not present / not
+    /// readable" for the whole store; v5 walks the path
+    /// chain level by level — stat existence plus a listing
+    /// with its errno kept — so "the directory is not
+    /// there", "there but empty" and "there but the channel
+    /// cannot open it" stay three different facts, then
+    /// inventories and mines whatever files exist.
+    private static func probeFivePointABChunk(
+        container: String, lines: inout [String]
+    ) -> Int {
+        let infra = container + "/Documents/infra-filestorage"
+        let chunkDir = infra + "/ab_chunk"
+        let regularDir = chunkDir + "/regular"
+        lines.append("  point 4/5 ab_chunk store "
+            + "(Documents/infra-filestorage/ab_chunk):")
+        var chainBroken = false
+        for (label, path) in [
+            ("Documents/infra-filestorage", infra),
+            ("ab_chunk", chunkDir),
+            ("ab_chunk/regular", regularDir),
+        ] {
+            let exists = Hotd0g.fileExists(path)
+            let (names, error) = Hotd0g.listDirectoryDetailed(path)
+            if let error {
+                lines.append("    \(label): exists=\(exists), "
+                    + "listing FAILED: \(error)")
+                if !exists { chainBroken = true }
+            } else {
+                lines.append("    \(label): exists=\(exists), "
+                    + "\(names.count) entr(ies): "
+                    + (names.isEmpty ? "(empty)"
+                       : names.prefix(20).joined(separator: ", ")))
+            }
+        }
+        let files = probeCollectFiles(root: chunkDir)
+        guard !files.isEmpty else {
+            lines.append(chainBroken
+                ? "    verdict: ABSENT (a chain level does not exist)"
+                : "    verdict: no readable files under ab_chunk")
+            return 0
+        }
+        var hits = 1
+        var seenDicts: Set<String> = []
+        for relative in files {
+            let path = chunkDir + "/" + relative
+            guard let data = ((try? Hotd0g.readOptional(path)) ?? nil)
+            else {
+                lines.append("    \(relative): unreadable")
+                continue
+            }
+            var line = "    \(relative): \(data.count) bytes, "
+                + "head8 hex: \(douyinHexPrefix(data, 8)), "
+                + "ascii: \(douyinASCII(data.prefix(8)))"
+            if let date = Hotd0g.modificationDate(path) {
+                line += ", modified "
+                    + probeTimestampFormatter.string(from: date)
+            }
+            lines.append(line)
+            guard data.count <= probeV4FileCap else {
+                lines.append("      over the "
+                    + "\(probeV4FileCap)-byte scan cap, not mined")
+                continue
+            }
+            let markers = ["TTKLibraCommonManager.groupData",
+                           douyinHybridABKey]
+                .compactMap { marker -> String? in
+                    let n = probeOccurrenceCount(data, Data(marker.utf8))
+                    return n > 0 ? "\(marker)×\(n)" : nil
+                }
+            let glassFound = douyinGlassKeys.filter { key in
+                data.range(of: Data(key.utf8)) != nil
+            }
+            if !markers.isEmpty || !glassFound.isEmpty {
+                lines.append("      markers in bytes: "
+                    + (markers + glassFound).joined(separator: ", "))
+            }
+            hits += probeMineRegion(
+                data, origin: "ab_chunk/\(relative)",
+                lines: &lines, seenDicts: &seenDicts)
+        }
+        return hits
+    }
+
+    /// The hybrid landing point outside the sqlite store
+    /// (probe v5): exact-key lookup in every Preferences
+    /// plist, plus a byte search for the key string over
+    /// the candidate KV stores — the MMKV directories this
+    /// codebase's other App Glass targets use, the whole
+    /// AWEStorage tree (raw bytes; the decompressed rocksdb
+    /// regions are v4's section) and the infra-filestorage
+    /// tree. The closing lines state what was NOT searched,
+    /// so a not-found verdict carries its own limits.
+    private static func probeFivePointHybridFiles(
+        container: String, storage: String, lines: inout [String]
+    ) -> Int {
+        var hits = 0
+        lines.append("  point 5/5 hybrid AB storage key "
+            + "\(douyinHybridABKey):")
+        lines.append("    home store not pinned by any local "
+            + "evidence; searched:")
+        let needle = Data(douyinHybridABKey.utf8)
+        let prefDir = container + "/Library/Preferences"
+        var prefHits: [String] = []
+        for name in Hotd0g.listDirectory(prefDir)
+            .filter({ $0.lowercased().hasSuffix(".plist") }).sorted() {
+            guard let data = ((try? Hotd0g.readOptional(
+                    prefDir + "/" + name)) ?? nil),
+                  let plist = try? PropertyListSerialization.propertyList(
+                      from: data, options: [], format: nil),
+                  let dict = plist as? [String: Any] else { continue }
+            var found: [String] = []
+            probeExactKeyHits(
+                dict, key: douyinHybridABKey, prefix: "",
+                depth: 0, into: &found)
+            for line in found {
+                prefHits.append("plist=\(name) \(line)")
+            }
+        }
+        if prefHits.isEmpty {
+            lines.append("    Library/Preferences: exact key not "
+                + "found in any readable plist")
+        } else {
+            for line in prefHits {
+                lines.append("    Library/Preferences HIT: \(line)")
+            }
+            hits += prefHits.count
+        }
+        hits += probeByteSearchFiles(
+            root: container + "/Documents/mmkv",
+            label: "Documents/mmkv", needle: needle,
+            needleName: "hybrid key", lines: &lines)
+        hits += probeByteSearchFiles(
+            root: container + "/Documents/MMappedKV",
+            label: "Documents/MMappedKV", needle: needle,
+            needleName: "hybrid key", lines: &lines)
+        hits += probeByteSearchFiles(
+            root: container + "/Library/MMKV",
+            label: "Library/MMKV (candidate)", needle: needle,
+            needleName: "hybrid key", lines: &lines)
+        hits += probeByteSearchFiles(
+            root: storage, label: "Library/AWEStorage",
+            needle: needle, needleName: "hybrid key",
+            lines: &lines)
+        hits += probeByteSearchFiles(
+            root: container + "/Documents/infra-filestorage",
+            label: "Documents/infra-filestorage", needle: needle,
+            needleName: "hybrid key", lines: &lines)
+        lines.append("    not searched: the rest of Documents "
+            + "and Library, app-group containers, the keychain; "
+            + "a hybrid value whose key string is stored "
+            + "obfuscated or split would also be missed")
+        lines.append(hits == 0
+            ? "    verdict: NOT FOUND in the searched locations"
+            : "    verdict: found in \(hits) location(s) above")
+        return hits
+    }
+
+    /// Probe v5 core: the five landing points, one verdict
+    /// each. Points 1–3 (plus the launcing companion row)
+    /// are sqlite rows, point 4 is the ab_chunk file store,
+    /// point 5 is the hybrid AB key wherever it lives. The
+    /// sqlite points and the in-database hybrid search
+    /// share one read-only handle.
+    private static func probeFivePointsV5(
+        container: String, storage: String, dbData: Data,
+        lines: inout [String]
+    ) -> Int {
+        lines.append("[five landing points (v5)]")
+        lines.append("  GlassForSlabs 2.1.1 lands the AB config "
+            + "on five points; on the 27.0.1 device whose tab "
+            + "bar stayed non-glass only point 1 was occupied. "
+            + "Each point below gets its own verdict.")
+        var hits = 0
+        let dbHits = withProbeDB(
+            dbPath: storage + "/UnifyStorage.sqlite",
+            dbData: dbData, lines: &lines
+        ) { db in
+            var found = 0
+            found += probeFivePointRow(
+                db, point: "1/5", key: douyinStorageRows[0],
+                lines: &lines)
+            found += probeFivePointRow(
+                db, point: "2/5", key: douyinStorageRows[1],
+                lines: &lines)
+            found += probeFivePointRow(
+                db, point: "3/5", key: douyinStorageRows[2],
+                lines: &lines)
+            found += probeFivePointRow(
+                db, point: "3b (companion row)",
+                key: douyinStorageRows[3], lines: &lines)
+            lines.append("  point 5/5 hybrid key, inside "
+                + "UnifyStorage.sqlite:")
+            found += probeFivePointHybridInDB(db, lines: &lines)
+            return found
+        } ?? 0
+        hits += dbHits
+        hits += probeFivePointABChunk(container: container, lines: &lines)
+        hits += probeFivePointHybridFiles(
+            container: container, storage: storage, lines: &lines)
         return hits
     }
 
