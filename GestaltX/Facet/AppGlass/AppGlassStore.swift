@@ -30,6 +30,12 @@ enum AppGlassError: LocalizedError {
     case noAccountKey(String)
     case noBackup(String)
     case verificationFailed(String)
+    /// Douyin read-back verification failed (60000017). Unlike
+    /// `.verificationFailed` — whose writers roll back before
+    /// throwing — the Douyin writer performs NO restore on this
+    /// path, so it gets its own case whose copy does not claim
+    /// the original files were restored.
+    case douyinVerificationFailed(detail: String)
     case unknownFormat(String)
     case notWritable(String)
     /// Snapshot into this app's own Documents failed; the target
@@ -67,6 +73,10 @@ enum AppGlassError: LocalizedError {
             return L("No original-state backup exists for") + " " + app + "."
         case .verificationFailed(let detail):
             return L("Read-back verification failed; the original files were restored.") + " " + detail
+        case .douyinVerificationFailed(let detail):
+            return LilaCopy.localized(
+                "抖音写入后回读校验不一致，未执行自动恢复（原始文件备份仍保留，可在本页点「恢复」还原）。详情：\(detail)",
+                "Douyin read-back verification did not match after writing. No automatic restore was performed (the original-file backup is kept; use Restore on this page to put it back). Detail: \(detail)")
         case .unknownFormat(let app):
             return LilaCopy.localized(
                 "\(app) 配置格式未知，已停止写入以免破坏数据。请更新紫序或目标应用后重试。",
@@ -1117,13 +1127,17 @@ enum AppGlassStore {
     /// key names on a real device.
     ///
     /// Everything here only reads: container files come through
-    /// `Hotd0g.readOptional` / `listDirectory`, the SQLite copy
-    /// is opened `SQLITE_OPEN_READONLY` from this app's own
-    /// temporary directory, and nothing is written back to the
-    /// Douyin container. Values are reported as type / length /
-    /// hash prefix only; JSON/plist dictionaries additionally
-    /// list subkey names and boolean/numeric subvalues. Long
-    /// strings are never printed.
+    /// `Hotd0g.readOptional` / `listDirectory`, and nothing is
+    /// written back to the Douyin container. Probe v2
+    /// (60000017) opens the LIVE database read-only first —
+    /// with sqlite's own error text when that fails — and only
+    /// falls back to a temp copy for the sections the live open
+    /// could not serve; the header bytes, per-row decode census
+    /// and trigger list exist so a failed write can be
+    /// diagnosed from the report alone. Values are reported as
+    /// type / length / hash prefix only; JSON/plist dictionaries
+    /// additionally list subkey names and boolean/numeric
+    /// subvalues. Long strings are never printed.
     static func probeDouyin() throws -> String {
         let containers = try containers(for: AppGlassCatalog.douyin.bundleID)
         guard !containers.isEmpty else {
@@ -1180,6 +1194,31 @@ enum AppGlassStore {
                 + "below; rows still only in the WAL may be missed.")
         }
 
+        // Binary substring search (60000017 item 11): if a
+        // Douyin build keeps experiment values in a leveldb /
+        // rocksdb-style store instead of the sqlite file, the
+        // glass key NAMES still appear verbatim in its files.
+        // File name + matched key names only, never values.
+        lines.append("[AWEStorage binary key search]")
+        var binaryFiles = 0
+        for entry in entries
+        where !entry.relative.hasSuffix("/")
+            && !entry.relative.hasPrefix("UnifyStorage.sqlite") {
+            let path = storage + "/" + entry.relative
+            guard let data = ((try? Hotd0g.readOptional(path)) ?? nil),
+                  data.count <= 64 * 1024 * 1024 else { continue }
+            let found = douyinGlassKeys.filter { key in
+                data.range(of: Data(key.utf8)) != nil
+            }
+            if !found.isEmpty {
+                lines.append("  \(entry.relative): \(found.joined(separator: ", "))")
+                binaryFiles += 1
+            }
+        }
+        if binaryFiles == 0 {
+            lines.append("  no glass key names found in other AWEStorage files")
+        }
+
         let dbPath = storage + "/UnifyStorage.sqlite"
         let dbData: Data?
         do {
@@ -1192,8 +1231,240 @@ enum AppGlassStore {
             lines.append("[UnifyStorage.sqlite] not found")
             return 0
         }
-        lines.append("[UnifyStorage.sqlite] \(dbData.count) bytes, opened read-only from a temp copy")
-        return probeDouyinDatabase(data: dbData, lines: &lines)
+
+        // File header (60000017 item 1): the first 16 bytes in
+        // hex + ASCII, and bytes 18/19 — the SQLite file-format
+        // write/read versions (2 means WAL), which decide
+        // whether a bare copy can even see the latest rows.
+        lines.append("[UnifyStorage.sqlite header]")
+        let head = dbData.prefix(16)
+        lines.append("  first16 hex: \(douyinHexPrefix(head, 16))")
+        lines.append("  first16 ascii: \(douyinASCII(head))")
+        if dbData.count > 19 {
+            lines.append("  byte18 write-version: \(dbData[18]), "
+                + "byte19 read-version: \(dbData[19]) (2 = WAL)")
+        }
+        let liveSize = entries.first { $0.relative == "UnifyStorage.sqlite" }?.size
+        lines.append("  sizes: copy read \(dbData.count) bytes; "
+            + "live listing \(liveSize.map(String.init) ?? "?") bytes")
+
+        // Access route + grants (60000017 item 12): which
+        // channel the reads below actually travel, and whether
+        // granting the directory and the DB file themselves
+        // succeeds — the live open depends on it.
+        lines.append("[access]")
+        if Hotd0g.isUnsandboxed {
+            lines.append("  route: unsandboxed (direct file access)")
+        } else if !Hotd0g.activeTokenPaths.isEmpty {
+            lines.append("  route: sandbox token")
+        } else {
+            lines.append("  route: helper service / shim")
+        }
+        do {
+            try Hotd0g.grant(storage)
+            lines.append("  grant AWEStorage directory: ok")
+        } catch {
+            lines.append("  grant AWEStorage directory: \(error.localizedDescription)")
+        }
+        do {
+            try Hotd0g.grant(dbPath)
+            lines.append("  grant UnifyStorage.sqlite: ok")
+        } catch {
+            lines.append("  grant UnifyStorage.sqlite: \(error.localizedDescription)")
+        }
+
+        // Live database first (60000017 item 2): a direct
+        // read-only open of the real file, with sqlite's own
+        // error text when it fails. v1 only ever opened a shim
+        // copy, which cannot see WAL-resident rows.
+        lines.append("[live database]")
+        var hits = 0
+        var liveHandle: OpaquePointer?
+        let liveRC = sqlite3_open_v2(dbPath, &liveHandle, SQLITE_OPEN_READONLY, nil)
+        if liveRC == SQLITE_OK, let liveDB = liveHandle {
+            lines.append("  live open (SQLITE_OPEN_READONLY): ok")
+            for pragma in ["journal_mode", "page_count", "application_id"] {
+                let (rows, _) = probeQueryWithError(liveDB, "PRAGMA \(pragma)")
+                lines.append("  PRAGMA \(pragma): \(rows.first?.first?.text ?? "?")")
+            }
+            hits += probeDouyinDatabaseV2(liveDB, lines: &lines)
+            sqlite3_close(liveDB)
+        } else {
+            let message = liveHandle.map { String(cString: sqlite3_errmsg($0)) }
+                ?? "no handle"
+            if let liveHandle { sqlite3_close(liveHandle) }
+            lines.append("  live open (SQLITE_OPEN_READONLY): FAILED rc=\(liveRC) errmsg=\(message)")
+            lines.append("  v2 sections below run on the temp copy instead; "
+                + "rows still only in the WAL may be missed")
+            hits += withProbeCopy(data: dbData) { copyDB in
+                probeDouyinDatabaseV2(copyDB, lines: &lines)
+            } ?? 0
+        }
+        hits += probeDouyinDatabase(data: dbData, lines: &lines)
+        return hits
+    }
+
+    /// Opens a throwaway read-only copy of the DB bytes for a
+    /// probe section (the v1 pattern, factored out for v2's
+    /// fallback path).
+    private static func withProbeCopy<T>(data: Data, _ body: (OpaquePointer) -> T) -> T? {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("GX-DouyinProbe-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let copy = directory.appendingPathComponent("UnifyStorage.sqlite")
+        do {
+            try FileManager.default.createDirectory(
+                at: directory, withIntermediateDirectories: true)
+            try data.write(to: copy, options: .atomic)
+        } catch { return nil }
+        var handle: OpaquePointer?
+        guard sqlite3_open_v2(copy.path, &handle, SQLITE_OPEN_READONLY, nil) == SQLITE_OK,
+              let db = handle else {
+            if let handle { sqlite3_close(handle) }
+            return nil
+        }
+        defer { sqlite3_close(db) }
+        sqlite3_busy_timeout(db, 3000)
+        sqlite3_exec(db, "PRAGMA query_only=ON;", nil, nil, nil)
+        return body(db)
+    }
+
+    /// Probe v2 sections over one open handle (60000017):
+    /// domain census, the four experiment rows in full, a
+    /// whole-table glass-key census and the trigger list. Runs
+    /// against the live DB when it opens, the temp copy
+    /// otherwise — the caller prints which.
+    private static func probeDouyinDatabaseV2(
+        _ db: OpaquePointer, lines: inout [String]
+    ) -> Int {
+        var hits = 0
+        lines.append("[UNIFYTABLE domain census]")
+        let (domainRows, domainError) = probeQueryWithError(
+            db, "SELECT DOMAIN, COUNT(*) FROM UNIFYTABLE GROUP BY DOMAIN ORDER BY DOMAIN")
+        if let domainError {
+            lines.append("  domain census FAILED: \(domainError)")
+        }
+        for row in domainRows where row.count >= 2 {
+            lines.append("  domain \(row[0].text ?? "?"): \(row[1].integer ?? -1) row(s)")
+        }
+        let (keyRows, keyError) = probeQueryWithError(
+            db, "SELECT KEY FROM UNIFYTABLE WHERE DOMAIN=?1 ORDER BY KEY",
+            bindings: [douyinStorageDomain])
+        if let keyError {
+            lines.append("  key list FAILED: \(keyError)")
+        } else {
+            lines.append("  keys under \(douyinStorageDomain): "
+                + keyRows.compactMap { $0.first?.text }.joined(separator: ", "))
+        }
+
+        lines.append("[experiment rows]")
+        for rowKey in douyinStorageRows {
+            guard let data = douyinReadRow(db, rowKey) else {
+                lines.append("  row \(rowKey): MISSING")
+                continue
+            }
+            lines.append("  row \(rowKey): \(data.count) bytes, "
+                + "head8 hex: \(douyinHexPrefix(data, 8)), "
+                + "ascii: \(douyinASCII(data.prefix(8)))")
+            if data.starts(with: Data("ttzip".utf8)) {
+                switch douyinTTZipContentSize(data) {
+                case .size(let declared):
+                    lines.append("    ttzip content size: \(declared)")
+                case .unknown:
+                    lines.append("    ttzip content size: UNKNOWN (streaming frame, no content-size field)")
+                case .error:
+                    lines.append("    ttzip content size: ERROR (not a zstd frame)")
+                case nil:
+                    break
+                }
+            }
+            if let dict = douyinDecodeBlock(data) {
+                let keys = (dict.allKeys as? [String] ?? []).sorted()
+                lines.append("    decoded: \(keys.count) top-level keys; "
+                    + "sample: \(keys.prefix(40).joined(separator: ", "))")
+                let present = douyinGlassKeys.filter { dict[$0] != nil }
+                lines.append("    glass keys present (\(present.count)/\(douyinGlassKeys.count)): "
+                    + present.joined(separator: ", "))
+                if !present.isEmpty { hits += 1 }
+                if let master = dict[douyinMasterKey] {
+                    lines.append("    master \(douyinMasterKey): \(probeMasterDescription(master))")
+                } else {
+                    lines.append("    master \(douyinMasterKey): absent")
+                }
+            } else {
+                lines.append("    decode: FAILED (\(douyinDecodeStage(data)))")
+            }
+        }
+
+        // Whole-table census: which (DOMAIN, KEY) rows carry
+        // any of the 30 glass keys after decoding — not just
+        // the four rows the writer knows. Capped so a huge
+        // store cannot turn the probe into a hang (row count
+        // and per-row size), and decode failures are reported
+        // with their row and stage instead of skipped silently.
+        lines.append("[glass keys across all UNIFYTABLE rows]")
+        let (allRows, allError) = probeQueryWithError(
+            db, "SELECT DOMAIN, KEY, DATA FROM UNIFYTABLE")
+        if let allError {
+            lines.append("  census FAILED: \(allError)")
+        } else {
+            var scanned = 0
+            var failures: [String] = []
+            for row in allRows.prefix(2000) where row.count >= 3 {
+                let data = row[2].data
+                guard data.count <= 4 * 1024 * 1024 else { continue }
+                scanned += 1
+                guard let dict = douyinDecodeBlock(data) else {
+                    failures.append("\(row[0].text ?? "?")/\(row[1].text ?? "?"): "
+                        + douyinDecodeStage(data))
+                    continue
+                }
+                let present = douyinGlassKeys.filter { dict[$0] != nil }
+                if !present.isEmpty {
+                    hits += 1
+                    lines.append("  \(row[0].text ?? "?") / \(row[1].text ?? "?"): "
+                        + present.joined(separator: ", "))
+                }
+            }
+            lines.append("  scanned \(scanned) row(s) (caps: 2000 rows, 4MB per row)")
+            for failure in failures.prefix(20) {
+                lines.append("  undecodable: \(failure)")
+            }
+            if failures.count > 20 {
+                lines.append("  … and \(failures.count - 20) more undecodable row(s)")
+            }
+        }
+
+        lines.append("[triggers]")
+        let (triggers, triggerError) = probeQueryWithError(
+            db, "SELECT name, sql FROM sqlite_master WHERE type='trigger' ORDER BY name")
+        if let triggerError {
+            lines.append("  trigger list FAILED: \(triggerError)")
+        }
+        if triggers.isEmpty, triggerError == nil {
+            lines.append("  (none)")
+        }
+        for trigger in triggers where trigger.count >= 2 {
+            lines.append("  \(trigger[0].text ?? "?"): \(trigger[1].text ?? "")")
+        }
+        return hits
+    }
+
+    /// How the master key's value is represented in a decoded
+    /// block (60000017 item 8): the writer's bool reader accepts
+    /// NSNumber and string shapes; a dictionary or another
+    /// shape would read as off no matter what it contains.
+    private static func probeMasterDescription(_ value: Any) -> String {
+        if let number = value as? NSNumber {
+            return probeIsBoolean(number)
+                ? "bool \(number.boolValue)" : "number \(number.stringValue)"
+        }
+        if let string = value as? String { return "string \"\(string)\"" }
+        if let dict = value as? [String: Any] {
+            return "dict keys: \(dict.keys.sorted().joined(separator: ", "))"
+        }
+        if let array = value as? [Any] { return "array count=\(array.count)" }
+        return "other \(type(of: value))"
     }
 
     private static let probeEntryCap = 500
@@ -1252,9 +1523,12 @@ enum AppGlassStore {
         // Belt and braces on top of the read-only open flag.
         sqlite3_exec(db, "PRAGMA query_only=ON;", nil, nil, nil)
 
-        let objects = probeQuery(
+        let (objects, objectsError) = probeQueryWithError(
             db, "SELECT type, name FROM sqlite_master "
                 + "WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name")
+        if let objectsError {
+            lines.append("  sqlite_master query FAILED: \(objectsError)")
+        }
         var tables: [(type: String, name: String, columns: [String])] = []
         for row in objects {
             guard row.count >= 2, let type = row[0].text, let name = row[1].text else { continue }
@@ -1512,11 +1786,24 @@ enum AppGlassStore {
     private static func probeQuery(
         _ db: OpaquePointer, _ sql: String, bindings: [String] = []
     ) -> [[DouyinProbeCell]] {
+        probeQueryWithError(db, sql, bindings: bindings).rows
+    }
+
+    /// probeQuery plus the sqlite error text when the prepare
+    /// fails (60000017 probe v2): v1 swallowed prepare errors,
+    /// so "the copy has no UNIFYTABLE" could mean the table was
+    /// missing OR the query never ran — the two readings point
+    /// at opposite fixes, so the probe now prints which one it
+    /// was, with sqlite's own message.
+    private static func probeQueryWithError(
+        _ db: OpaquePointer, _ sql: String, bindings: [String] = []
+    ) -> (rows: [[DouyinProbeCell]], error: String?) {
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK,
               let stmt = statement else {
+            let message = String(cString: sqlite3_errmsg(db))
             if let statement { sqlite3_finalize(statement) }
-            return []
+            return ([], message)
         }
         defer { sqlite3_finalize(stmt) }
         for (index, binding) in bindings.enumerated() {
@@ -1531,7 +1818,7 @@ enum AppGlassStore {
             rows.append(row)
             if rows.count > 10_000 { break }
         }
-        return rows
+        return (rows, nil)
     }
 
     private static func probeCell(_ stmt: OpaquePointer, _ column: Int32) -> DouyinProbeCell {

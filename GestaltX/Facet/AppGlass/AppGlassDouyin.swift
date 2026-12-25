@@ -125,10 +125,75 @@ extension AppGlassStore {
         return out
     }
 
-    private static func douyinDecodeBlock(_ data: Data) -> NSDictionary? {
+    /// Internal (not private) so probe v2 can decode rows
+    /// through the exact code path the writer uses.
+    static func douyinDecodeBlock(_ data: Data) -> NSDictionary? {
         guard let plist = douyinToPlist(data) else { return nil }
         let object = try? NSKeyedUnarchiver.unarchiveTopLevelObjectWithData(plist)
         return object as? NSDictionary
+    }
+
+    /// What a ttzip frame declares as its content size
+    /// (60000017 probe v2): a fixed size, the streaming marker
+    /// (frame written without a content-size field —
+    /// ZSTD_CONTENTSIZE_UNKNOWN), or not-a-frame
+    /// (ZSTD_CONTENTSIZE_ERROR). The decompressor above rejects
+    /// the unknown case today because it sizes its output
+    /// buffer from this value; whether real Douyin rows arrive
+    /// in that shape is exactly what the probe must answer
+    /// before the write path is extended.
+    enum DouyinTTZipSize: Equatable {
+        case size(UInt64)
+        case unknown
+        case error
+    }
+
+    static func douyinTTZipContentSize(_ data: Data) -> DouyinTTZipSize? {
+        guard data.starts(with: Data("ttzip".utf8)), data.count > 8 else { return nil }
+        let frame = data.subdata(in: 6..<data.count)
+        let raw = frame.withUnsafeBytes { bytes -> UInt64 in
+            guard let base = bytes.baseAddress else { return UInt64.max - 1 }
+            return ZSTD_getFrameContentSize(base, bytes.count)
+        }
+        if raw == UInt64.max { return .unknown }        // ZSTD_CONTENTSIZE_UNKNOWN
+        if raw == UInt64.max - 1 { return .error }      // ZSTD_CONTENTSIZE_ERROR
+        return .size(raw)
+    }
+
+    /// Which stage of unwrapping a stored block fails at, for
+    /// the write trace and probe v2 (60000017). "ok" when the
+    /// block decodes to a dictionary.
+    static func douyinDecodeStage(_ data: Data) -> String {
+        if data.starts(with: Data("bplist00".utf8)) {
+            return douyinDecodeBlock(data) != nil ? "ok" : "unarchive failed"
+        }
+        if data.starts(with: Data("ttzip".utf8)) {
+            guard douyinDecompressTTZip(data) != nil else {
+                switch douyinTTZipContentSize(data) {
+                case .unknown:
+                    return "ttzip decompress failed (streaming frame, no content size)"
+                case .error:
+                    return "ttzip decompress failed (not a zstd frame)"
+                case .size(let declared):
+                    return "ttzip decompress failed (declared size \(declared))"
+                case nil:
+                    return "ttzip decompress failed"
+                }
+            }
+            return douyinDecodeBlock(data) != nil
+                ? "ok" : "unarchive failed after ttzip decompress"
+        }
+        return "unknown magic (first bytes: \(douyinHexPrefix(data, 8)))"
+    }
+
+    static func douyinHexPrefix(_ data: Data, _ count: Int) -> String {
+        data.prefix(count).map { String(format: "%02x", $0) }.joined(separator: " ")
+    }
+
+    static func douyinASCII(_ data: Data) -> String {
+        String(data.map { byte -> Character in
+            (byte >= 0x20 && byte < 0x7f) ? Character(UnicodeScalar(byte)) : "."
+        })
     }
 
     private static func douyinBool(_ value: Any?) -> Bool {
@@ -175,7 +240,9 @@ extension AppGlassStore {
         return db
     }
 
-    private static func douyinReadRow(_ db: OpaquePointer, _ key: String) -> Data? {
+    /// Internal (not private) so probe v2 reads rows through
+    /// the writer's own query.
+    static func douyinReadRow(_ db: OpaquePointer, _ key: String) -> Data? {
         var statement: OpaquePointer?
         defer { sqlite3_finalize(statement) }
         guard sqlite3_prepare_v2(
@@ -262,27 +329,25 @@ extension AppGlassStore {
 
     // MARK: - Status
 
-    /// Reads the master key from a throwaway copy of the DB, so a
-    /// status check never touches Douyin's live files (same
-    /// approach as the read-only probe).
+    /// Reads the master state straight from the live DB with a
+    /// read-only open (the caller granted the storage directory
+    /// first). 60000017: the old implementation copied the whole
+    /// file out through the shim and read only row 0 of the
+    /// copy — the copy could miss WAL-resident rows, and a row-0
+    /// decode failure read as "off" even when another row
+    /// carried the master key as on, which is how a successful
+    /// write verified as failed on a real device. The state is
+    /// per-row now: `on` is true when ANY experiment row decodes
+    /// with the master key true — the same rule the write path
+    /// verifies with.
     private static func douyinMasterState(container: String) -> (on: Bool, locked: Bool)? {
-        let dbPath = douyinDBPath(container)
-        guard let data = (try? Hotd0g.readOptional(dbPath)) ?? nil else { return nil }
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("GX-DouyinStatus-\(UUID().uuidString)", isDirectory: true)
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let copy = directory.appendingPathComponent("UnifyStorage.sqlite")
-        do {
-            try FileManager.default.createDirectory(
-                at: directory, withIntermediateDirectories: true)
-            try data.write(to: copy, options: .atomic)
-        } catch { return nil }
-        guard let db = douyinOpenDB(copy.path, readOnly: true) else { return nil }
+        guard let db = douyinOpenDB(douyinDBPath(container), readOnly: true) else { return nil }
         defer { sqlite3_close(db) }
         var on = false
-        if let row = douyinReadRow(db, douyinStorageRows[0]),
-           let dict = douyinDecodeBlock(row) {
-            on = douyinBool(dict[douyinMasterKey])
+        for row in douyinStorageRows {
+            guard let data = douyinReadRow(db, row),
+                  let dict = douyinDecodeBlock(data) else { continue }
+            if douyinBool(dict[douyinMasterKey]) { on = true }
         }
         return (on, douyinHasTriggers(db))
     }
@@ -344,15 +409,48 @@ extension AppGlassStore {
                         app: L("Douyin"), detail: error.localizedDescription)
                 }
             }
+            // Per-row trace (60000017): the old loop skipped a
+            // row silently at three different points, so a
+            // patched=0 or a failed verify carried no evidence
+            // about which row or which stage was responsible.
             var patched = 0
+            var trace: [String] = []
             for row in douyinStorageRows {
-                guard let data = douyinReadRow(db, row),
-                      let newData = douyinPatchBlock(data, enabled: enabled)
-                else { continue }
-                if douyinWriteRow(db, row, newData) { patched += 1 }
+                guard let data = douyinReadRow(db, row) else {
+                    trace.append("\(row): row missing")
+                    continue
+                }
+                guard let newData = douyinPatchBlock(data, enabled: enabled) else {
+                    trace.append("\(row): decode failed (\(douyinDecodeStage(data)))")
+                    continue
+                }
+                if douyinWriteRow(db, row, newData) {
+                    patched += 1
+                    trace.append("\(row): patched")
+                } else {
+                    trace.append("\(row): UPDATE matched no row or failed")
+                }
             }
             let triggersOK = douyinSetTriggers(db, create: enabled)
+            // Read back on the SAME connection before closing
+            // (60000017), with the per-row rule the status path
+            // uses: the old flow closed, re-read through a
+            // row-0-only copy, and compared — a good write could
+            // verify as failed.
+            var verified = false
+            if patched > 0 {
+                var anyOn = false
+                for row in douyinStorageRows {
+                    guard let data = douyinReadRow(db, row),
+                          let dict = douyinDecodeBlock(data) else { continue }
+                    if douyinBool(dict[douyinMasterKey]) { anyOn = true }
+                }
+                verified = anyOn == enabled
+            }
             sqlite3_close(db)
+            for line in trace {
+                FacetLog.shared.append("[douyin] \(line)")
+            }
             guard patched > 0 else {
                 throw AppGlassError.unknownFormat(L("Douyin"))
             }
@@ -361,15 +459,17 @@ extension AppGlassStore {
                     app: L("Douyin"), stage: "triggers",
                     detail: "sqlite trigger update failed")
             }
+            guard verified else {
+                // No restore runs on this path, so the error
+                // must not claim one (60000017): the shared
+                // verificationFailed copy says "the original
+                // files were restored", which is only true for
+                // the writers that roll back before throwing.
+                throw AppGlassError.douyinVerificationFailed(
+                    detail: trace.joined(separator: "; "))
+            }
         }
-        let status = try douyinStatus()
-        if status.anyOn != enabled {
-            throw AppGlassError.verificationFailed(
-                enabled
-                    ? "Douyin glass keys did not read back as enabled."
-                    : "Douyin glass keys did not read back as removed.")
-        }
-        return status
+        return try douyinStatus()
     }
 
     // MARK: - Restore
