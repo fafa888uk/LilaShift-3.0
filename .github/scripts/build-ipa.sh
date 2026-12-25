@@ -190,7 +190,7 @@ with zipfile.ZipFile(ipa) as archive:
         if info.get("CFBundleIdentifier") != expected_id:
             raise SystemExit(f"Unexpected Bundle ID: {path}")
         if main_id == "com.fafa.lilashift.aurora":
-            if info.get("CFBundleDisplayName") != "紫序 Aurora":
+            if info.get("CFBundleDisplayName") not in ("紫序 Aurora", "紫序测试版"):
                 raise SystemExit(f"Unexpected Aurora display name: {path}")
             if "/PlugIns/" not in path:
                 schemes = [scheme for row in info.get("CFBundleURLTypes", [])
