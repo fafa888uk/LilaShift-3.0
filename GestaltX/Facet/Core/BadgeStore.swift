@@ -472,7 +472,7 @@ final class BadgeModel: ObservableObject {
         busy = true
         busyTitle = L("Restoring…")
         let collector = LineCollector(tag: "badges")
-        let result: Result<Void, Error> = await Task.detached(priority: .userInitiated) {
+        let result: Result<Void, Error> = await WorkDeadline.runResult(stage: busyTitle, seconds: 60) {
             do {
                 try BadgeStore.shared.restoreBackup { collector.add($0) }
                 return .success(())
@@ -480,7 +480,7 @@ final class BadgeModel: ObservableObject {
                 collector.add("[Err] \(error.localizedDescription)")
                 return .failure(error)
             }
-        }.value
+        }
         busy = false
         log = collector.snapshot
         switch result {
@@ -500,7 +500,7 @@ final class BadgeModel: ObservableObject {
         busy = true
         busyTitle = L("Loading app badges…")
         let collector = LineCollector(tag: "badges")
-        let result: Result<[AppBadgeItem], Error> = await Task.detached(priority: .userInitiated) {
+        let result: Result<[AppBadgeItem], Error> = await WorkDeadline.runResult(stage: busyTitle, seconds: 30) {
             do {
                 let list = try BadgeStore.shared.loadBadges { collector.add($0) }
                 return .success(list)
@@ -508,7 +508,7 @@ final class BadgeModel: ObservableObject {
                 collector.add("[Err] \(error.localizedDescription)")
                 return .failure(error)
             }
-        }.value
+        }
         busy = false
         log = collector.snapshot
         switch result {
@@ -525,7 +525,7 @@ final class BadgeModel: ObservableObject {
         busy = true
         busyTitle = L("Updating badge…")
         let collector = LineCollector(tag: "badges")
-        let result: Result<Void, Error> = await Task.detached(priority: .userInitiated) {
+        let result: Result<Void, Error> = await WorkDeadline.runResult(stage: busyTitle, seconds: 60) {
             do {
                 try BadgeStore.shared.setBadge(value, for: bundleID) { collector.add($0) }
                 return .success(())
@@ -533,7 +533,7 @@ final class BadgeModel: ObservableObject {
                 collector.add("[Err] \(error.localizedDescription)")
                 return .failure(error)
             }
-        }.value
+        }
         busy = false
         log = collector.snapshot
         switch result {
@@ -555,7 +555,7 @@ final class BadgeModel: ObservableObject {
         busy = true
         busyTitle = L("Clearing all badges…")
         let collector = LineCollector(tag: "badges")
-        let result: Result<Void, Error> = await Task.detached(priority: .userInitiated) {
+        let result: Result<Void, Error> = await WorkDeadline.runResult(stage: busyTitle, seconds: 60) {
             do {
                 try BadgeStore.shared.clearAllBadges { collector.add($0) }
                 return .success(())
@@ -563,7 +563,7 @@ final class BadgeModel: ObservableObject {
                 collector.add("[Err] \(error.localizedDescription)")
                 return .failure(error)
             }
-        }.value
+        }
         busy = false
         log = collector.snapshot
         switch result {

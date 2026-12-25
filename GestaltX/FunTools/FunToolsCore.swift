@@ -656,6 +656,67 @@ enum FunContainers {
     }
 }
 
+/// Process-wide shared container inventory (60000017): the
+/// LaunchServices inventory maps bundle ID → container path
+/// authoritatively, with no per-container file access at all,
+/// so it is the ONE discovery pass every feature shares.
+/// Before this existed, AppGlass container resolution and the
+/// CarPlay wallpaper discovery each walked the whole container
+/// root granting and reading every container — hundreds of
+/// channel calls per page, multiplied again by batch checks
+/// and the one-click-restore scan, and any single stalled call
+/// hung the page. Callers now ask here first (an O(1) lookup
+/// once the snapshot exists) and only fall back to a bounded
+/// root walk when the inventory has no mapping.
+enum ContainerInventory {
+    struct Entry: Equatable, Sendable {
+        let bundleID: String
+        let path: String
+    }
+
+    /// Same TTL as the per-bundle container cache in
+    /// AppGlassStore: fresh enough for install/remove churn,
+    /// long enough that one page visit shares one snapshot.
+    static let ttl: TimeInterval = 60
+
+    private static let lock = NSLock()
+    private static var cached: (at: Date, entries: [Entry])?
+
+    static func snapshot(forceRefresh: Bool = false) -> [Entry] {
+        lock.lock()
+        if !forceRefresh, let cached,
+           Date().timeIntervalSince(cached.at) < ttl {
+            let entries = cached.entries
+            lock.unlock()
+            return entries
+        }
+        lock.unlock()
+        let inventory = GXCustomizationAccess.launchApplicationInventory(true)
+        let apps = inventory["applications"] as? [[String: Any]] ?? []
+        let tally = FunContainers.tallyInventory(
+            apps, ownBundleID: Bundle.main.bundleIdentifier)
+        let entries = tally.containers.map {
+            Entry(bundleID: $0.bundleID, path: $0.path)
+        }
+        lock.lock()
+        cached = (Date(), entries)
+        lock.unlock()
+        return entries
+    }
+
+    /// Container paths the inventory records for one bundle ID
+    /// (usually one; a few system apps have several).
+    static func containers(for bundleID: String) -> [String] {
+        snapshot().filter { $0.bundleID == bundleID }.map(\.path).sorted()
+    }
+
+    static func invalidate() {
+        lock.lock()
+        cached = nil
+        lock.unlock()
+    }
+}
+
 // MARK: - True cache cleaning
 
 struct FunCacheReport: Sendable {

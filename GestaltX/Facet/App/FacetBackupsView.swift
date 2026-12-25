@@ -223,17 +223,23 @@ struct FacetBackupsView: View {
     private func reloadAllInPlaceBackups() async {
         await model.rescan(showSpinner: false)
         await iconTheme.refreshApps()
-        snapshot = await Task.detached(priority: .userInitiated) {
-            var snap = Snapshot()
-            snap.loaded = true
-            snap.iconHasLayoutBackup = IconThemeStore.shared.hasLayoutBackup
-            snap.iconBackupDate = IconThemeStore.shared.backupDate
-            snap.iconRecordCount = IconThemeStore.shared.loadRecords().count
-            snap.badgeSnapshot = BadgeStore.shared.loadBackupSnapshot()
-            snap.statusBarHasBackup = StatusBarStore.shared.hasBackup
-            snap.statusBarBackupDate = StatusBarStore.shared.backupDate
-            return snap
-        }.value
+        // Deadline (60000017): the snapshot read joins the same
+        // discipline as the models it aggregates; on timeout the
+        // previous snapshot stays on screen.
+        if case .success(let snap) = await WorkDeadline.run(
+            stage: L("Personalization Backups"), seconds: 30, {
+                var snap = Snapshot()
+                snap.loaded = true
+                snap.iconHasLayoutBackup = IconThemeStore.shared.hasLayoutBackup
+                snap.iconBackupDate = IconThemeStore.shared.backupDate
+                snap.iconRecordCount = IconThemeStore.shared.loadRecords().count
+                snap.badgeSnapshot = BadgeStore.shared.loadBackupSnapshot()
+                snap.statusBarHasBackup = StatusBarStore.shared.hasBackup
+                snap.statusBarBackupDate = StatusBarStore.shared.backupDate
+                return snap
+            }) {
+            snapshot = snap
+        }
     }
 }
 

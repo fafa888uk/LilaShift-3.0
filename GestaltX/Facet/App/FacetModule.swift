@@ -78,9 +78,21 @@ final class FacetModuleModel: ObservableObject {
         guard toolProbeTasks[probePath] == nil else { return }
         toolAvailability[probePath] = .checking
         toolProbeTasks[probePath] = Task { [weak self] in
-            let result = await Task.detached(priority: .userInitiated) {
+            // Deadline (60000017): a probe that never returns
+            // used to leave the tool gate on "checking" forever.
+            let result = await WorkDeadline.run(
+                stage: L("Checking access…"), seconds: 20) {
                 FacetModuleModel.runProbe(probing: probePath)
-            }.value
+            }
+            guard case .success(let result) = result else {
+                guard let self else { return }
+                self.toolProbeTasks[probePath] = nil
+                if case .failure(let error) = result {
+                    self.toolAvailability[probePath] = .unavailable(
+                        error.localizedDescription)
+                }
+                return
+            }
             guard let self else { return }
             self.toolProbeTasks[probePath] = nil
             self.toolAvailability[probePath] = result
@@ -112,9 +124,18 @@ final class FacetModuleModel: ObservableObject {
         guard probeTask == nil else { return }
         availability = .checking
         probeTask = Task { [weak self] in
-            let result = await Task.detached(priority: .userInitiated) {
+            let result = await WorkDeadline.run(
+                stage: L("Checking access…"), seconds: 20) {
                 FacetModuleModel.runProbe()
-            }.value
+            }
+            guard case .success(let result) = result else {
+                guard let self else { return }
+                self.probeTask = nil
+                if case .failure(let error) = result {
+                    self.availability = .unavailable(error.localizedDescription)
+                }
+                return
+            }
             guard let self else { return }
             self.probeTask = nil
             self.availability = result
@@ -314,9 +335,13 @@ final class FacetWalletModel: ObservableObject {
         if showSpinner { busy = true; busyTitle = L("Scanning Wallet…") }
         defer { busy = false }
         let store = CardStore.shared
-        let result: Result<[WalletCard], Error> = await Task.detached(priority: .userInitiated) {
+        // Deadline discipline (60000017): the wallet page is the
+        // shape that first hung on a stalled channel call; every
+        // detached wait here now has an overall deadline.
+        let result: Result<[WalletCard], Error> = await WorkDeadline.runResult(
+            stage: L("Scanning Wallet…"), seconds: 30) {
             do { return .success(try store.scan()) } catch { return .failure(error) }
-        }.value
+        }
         switch result {
         case .success(let cards):
             // Decode every thumbnail once, off the main thread,
@@ -341,7 +366,10 @@ final class FacetWalletModel: ObservableObject {
             self.errorText = error.localizedDescription
             FacetLog.shared.append("[wallet] scan failed: \(error.localizedDescription)")
         }
-        backups = await Task.detached { store.backups() }.value
+        if case .success(let list) = await WorkDeadline.run(
+            stage: L("Scanning Wallet…"), seconds: 30, { store.backups() }) {
+            backups = list
+        }
     }
 
     func apply(pngData: Data, to card: WalletCard) async {
@@ -351,14 +379,15 @@ final class FacetWalletModel: ObservableObject {
         log = []
         let collector = LineCollector(tag: "wallet")
         let store = CardStore.shared
-        let result: Result<CardStore.ApplyResult, Error> = await Task.detached(priority: .userInitiated) {
+        let result: Result<CardStore.ApplyResult, Error> = await WorkDeadline.runResult(
+            stage: busyTitle, seconds: 60) {
             do {
                 return .success(try store.apply(pngData: pngData, to: card, log: { collector.add($0) }))
             } catch {
                 collector.add("[Err] \(error.localizedDescription)")
                 return .failure(error)
             }
-        }.value
+        }
         busy = false
         log = collector.snapshot
         switch result {
@@ -377,13 +406,14 @@ final class FacetWalletModel: ObservableObject {
         log = []
         let collector = LineCollector(tag: "backups")
         let store = CardStore.shared
-        let result: Result<Int, Error> = await Task.detached(priority: .userInitiated) {
+        let result: Result<Int, Error> = await WorkDeadline.runResult(
+            stage: busyTitle, seconds: 60) {
             do { return .success(try store.restore(backupID: entry.id, log: { collector.add($0) })) }
             catch {
                 collector.add("[Err] \(error.localizedDescription)")
                 return .failure(error)
             }
-        }.value
+        }
         busy = false
         log = collector.snapshot
         switch result {
@@ -404,10 +434,10 @@ final class FacetWalletModel: ObservableObject {
         guard !busy else { return }
         busy = true
         busyTitle = L("Running diagnostics…")
-        let text = await Task.detached(priority: .userInitiated) {
-            CardStore.shared.diagnostics()
-        }.value
-        diagnostics = text
+        if case .success(let text) = await WorkDeadline.run(
+            stage: busyTitle, seconds: 30, { CardStore.shared.diagnostics() }) {
+            diagnostics = text
+        }
         busy = false
     }
 }

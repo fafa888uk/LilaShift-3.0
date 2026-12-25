@@ -72,10 +72,12 @@ final class WeChatLabModel: ObservableObject {
         guard !busy else { return }
         busy = true
         Task {
-            let result: Result<T, Error> = await Task.detached(priority: .userInitiated) {
-                do { return .success(try work()) }
-                catch { return .failure(error) }
-            }.value
+            // Deadline (60000017): every WeChat Lab operation
+            // waits through here, so the page gets the same
+            // overall deadline as the other channel pages.
+            let result: Result<T, Error> = await WorkDeadline.run(
+                stage: LilaCopy.localized("微信实验室操作", "WeChat Lab operation"),
+                seconds: 60, work)
             busy = false
             switch result {
             case .success(let value): apply(value)

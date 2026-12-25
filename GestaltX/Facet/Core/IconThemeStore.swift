@@ -715,10 +715,14 @@ final class IconThemeModel: ObservableObject {
     }
 
     func refreshApps() async {
-        let apps: [HomeScreenApp] = await Task.detached(priority: .userInitiated) {
-            (try? IconThemeStore.shared.scanHomeScreenApps()) ?? []
-        }.value
-        homeApps = apps
+        // Deadline (60000017): a stalled scan must not leave the
+        // page waiting forever; on timeout the list stays as-is.
+        if case .success(let apps) = await WorkDeadline.run(
+            stage: L("Loading app icons…"), seconds: 30, {
+                (try? IconThemeStore.shared.scanHomeScreenApps()) ?? []
+            }) {
+            homeApps = apps
+        }
         records = IconThemeStore.shared.loadRecords()
     }
 
@@ -728,7 +732,7 @@ final class IconThemeModel: ObservableObject {
         busyTitle = L("Applying custom icon…")
         log = []
         let collector = LineCollector(tag: "icons")
-        let result: Result<ThemedIconRecord, Error> = await Task.detached(priority: .userInitiated) {
+        let result: Result<ThemedIconRecord, Error> = await WorkDeadline.runResult(stage: busyTitle, seconds: 60) {
             do {
                 let rec = try IconThemeStore.shared.apply(
                     bundleID: bundleID, title: title, iconPNG: iconPNG,
@@ -739,7 +743,7 @@ final class IconThemeModel: ObservableObject {
                 collector.add("[Err] \(error.localizedDescription)")
                 return .failure(error)
             }
-        }.value
+        }
         busy = false
         log = collector.snapshot
         records = IconThemeStore.shared.loadRecords()
@@ -759,7 +763,7 @@ final class IconThemeModel: ObservableObject {
         busyTitle = L("Restoring…")
         log = []
         let collector = LineCollector(tag: "icons")
-        let result: Result<Void, Error> = await Task.detached(priority: .userInitiated) {
+        let result: Result<Void, Error> = await WorkDeadline.runResult(stage: busyTitle, seconds: 60) {
             do {
                 try IconThemeStore.shared.restore(record, log: { collector.add($0) })
                 return .success(())
@@ -767,7 +771,7 @@ final class IconThemeModel: ObservableObject {
                 collector.add("[Err] \(error.localizedDescription)")
                 return .failure(error)
             }
-        }.value
+        }
         busy = false
         log = collector.snapshot
         records = IconThemeStore.shared.loadRecords()
@@ -787,7 +791,7 @@ final class IconThemeModel: ObservableObject {
         busyTitle = L("Restoring…")
         log = []
         let collector = LineCollector(tag: "icons")
-        let result: Result<Void, Error> = await Task.detached(priority: .userInitiated) {
+        let result: Result<Void, Error> = await WorkDeadline.runResult(stage: busyTitle, seconds: 60) {
             do {
                 try IconThemeStore.shared.restoreAll(log: { collector.add($0) })
                 return .success(())
@@ -795,7 +799,7 @@ final class IconThemeModel: ObservableObject {
                 collector.add("[Err] \(error.localizedDescription)")
                 return .failure(error)
             }
-        }.value
+        }
         busy = false
         log = collector.snapshot
         records = IconThemeStore.shared.loadRecords()

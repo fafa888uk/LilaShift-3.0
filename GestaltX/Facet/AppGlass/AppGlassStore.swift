@@ -143,12 +143,35 @@ enum AppGlassStore {
     private static var containerCache: [String: (at: Date, paths: [String])] = [:]
     private static var installedCache: (at: Date, ids: Set<String>)?
 
+    /// Cap on per-container identifications in the fallback
+    /// root walk (60000017), mirroring FunContainers'
+    /// `maxResidualIdentifications`: the shared inventory
+    /// normally maps every installed app, so a walk that has
+    /// identified this many containers without finding the
+    /// target is on a pathological device and stops instead of
+    /// granting its way through hundreds more.
+    private static let maxFallbackIdentifications = 512
+
     static func containers(for bundleID: String) throws -> [String] {
         if let hit = containerCache[bundleID],
            Date().timeIntervalSince(hit.at) < 60, !hit.paths.isEmpty {
             return hit.paths
         }
         Hotd0g.consumeSavedTokens()
+        // Manifest first (60000017): the shared LaunchServices
+        // inventory (ContainerInventory) maps bundle ID →
+        // container authoritatively, so the common case never
+        // walks the container root at all — one grant per found
+        // container, nothing else. The root walk below remains
+        // only for apps the inventory does not map.
+        let manifestPaths = ContainerInventory.containers(for: bundleID)
+        if !manifestPaths.isEmpty {
+            for container in manifestPaths {
+                try? Hotd0g.grant(container)
+            }
+            containerCache[bundleID] = (Date(), manifestPaths)
+            return manifestPaths
+        }
         do {
             try Hotd0g.grant(containersRoot)
         } catch {
@@ -171,7 +194,14 @@ enum AppGlassStore {
         var scored: [(path: String, score: Int)] = []
         var grantFailures = 0
         var lastGrantError: Error?
+        var identifications = 0
         for entry in entries {
+            // Cooperative stop (60000017): a caller with a page
+            // deadline can abandon the walk between containers
+            // instead of being parked by it.
+            if Task.isCancelled { throw CancellationError() }
+            guard identifications < maxFallbackIdentifications else { break }
+            identifications += 1
             let container = containersRoot + "/" + entry
             do {
                 try Hotd0g.grant(container)

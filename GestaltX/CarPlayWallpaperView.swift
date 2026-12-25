@@ -23,17 +23,43 @@ final class CarPlayWallpaperModel: ObservableObject {
     @Published var alertMessage: String?
     @Published var loaded = false
 
+    /// Handle for the in-flight page work (60000017): the busy
+    /// overlay's cancel button and page exit both go through
+    /// `cancelActiveWork()`. Before this existed the model
+    /// awaited a detached task with no handle, no deadline and
+    /// no cancellation, and one stalled channel call parked the
+    /// page on the spinner forever (60000016 device report).
+    private var activeTask: Task<Void, Never>?
+
+    func startRefresh() {
+        guard !busy else { return }
+        activeTask = Task { await refresh() }
+    }
+
+    func cancelActiveWork() {
+        activeTask?.cancel()
+    }
+
     func refresh() async {
         guard !busy else { return }
         busy = true
         busyTitle = LilaCopy.localized("正在读取 CarPlay 壁纸缓存…",
                                       "Reading the CarPlay wallpaper cache…")
         defer { busy = false }
+        // Overall deadline (60000017): 30 seconds for a refresh,
+        // on top of the per-call channel timeouts.
         let result: Result<CarPlayScanResult, Error> =
-            await Task.detached(priority: .userInitiated) {
-                do { return .success(try CarPlayWallpaperStore.scan()) }
-                catch { return .failure(error) }
-            }.value
+            await WorkDeadline.run(
+                stage: LilaCopy.localized("读取 CarPlay 壁纸缓存",
+                                          "Reading the CarPlay wallpaper cache"),
+                seconds: 30) {
+                try CarPlayWallpaperStore.scan()
+            }
+        // Cancelled while waiting: do not publish a stale
+        // result or the timeout error over it — but still mark
+        // the page loaded, or it would sit on the inert spinner
+        // row with no work running.
+        guard !Task.isCancelled else { loaded = true; return }
         loaded = true
         switch result {
         case .success(let scan):
@@ -55,17 +81,37 @@ final class CarPlayWallpaperModel: ObservableObject {
         guard !busy else { return }
         busy = true
         busyTitle = title
+        // Same deadline discipline as refresh (60000017), with a
+        // longer budget for writes. Cancellation reaches the
+        // worker because the starters below own the task this
+        // runs in and WorkDeadline forwards cancellation.
         let result: Result<String, Error> =
-            await Task.detached(priority: .userInitiated) {
-                do { return .success(try work()) }
-                catch { return .failure(error) }
-            }.value
+            await WorkDeadline.run(stage: title, seconds: 60, work)
         busy = false
+        guard !Task.isCancelled else { return }
         switch result {
         case .success(let message): alertMessage = message
         case .failure(let error): alertMessage = error.localizedDescription
         }
         await refresh()
+    }
+
+    // Starters: the model owns the task handle so the busy
+    // overlay's cancel button can reach the work (60000017).
+    func startReplace(_ targets: [CarPlayCacheEntry], photoData: Data) {
+        activeTask = Task { await replace(targets, photoData: photoData) }
+    }
+
+    func startRestore(_ entry: CarPlayCacheEntry) {
+        activeTask = Task { await restore(entry) }
+    }
+
+    func startRestoreAll() {
+        activeTask = Task { await restoreAll() }
+    }
+
+    func startClearCache() {
+        activeTask = Task { await clearCache() }
     }
 
     func replace(_ targets: [CarPlayCacheEntry], photoData: Data) async {
@@ -147,7 +193,7 @@ struct CarPlayWallpaperView: View {
                         .accessibilityIdentifier("carplay-import-token")
                     }
                     Button(LilaCopy.localized("重新读取", "Read again")) {
-                        Task { await model.refresh() }
+                        model.startRefresh()
                     }
                 }
             } else if model.loaded, model.entries.isEmpty {
@@ -170,7 +216,7 @@ struct CarPlayWallpaperView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
-                    Task { await model.refresh() }
+                    model.startRefresh()
                 } label: {
                     Image(systemName: "arrow.clockwise")
                 }
@@ -179,8 +225,9 @@ struct CarPlayWallpaperView: View {
             }
         }
         .task {
-            if !model.loaded { await model.refresh() }
+            if !model.loaded { model.startRefresh() }
         }
+        .onDisappear { model.cancelActiveWork() }
         .photosPicker(isPresented: $showPicker, selection: $pickerItem, matching: .images)
         .onChange(of: pickerItem) { _, item in
             guard let item else { return }
@@ -188,7 +235,7 @@ struct CarPlayWallpaperView: View {
             Task {
                 if let data = try? await item.loadTransferable(type: Data.self),
                    !targets.isEmpty {
-                    await model.replace(targets, photoData: data)
+                    model.startReplace(targets, photoData: data)
                 }
                 pickerItem = nil
                 pendingTargets = []
@@ -205,7 +252,7 @@ struct CarPlayWallpaperView: View {
             Button(LilaCopy.localized("恢复", "Restore"), role: .destructive) {
                 if let entry = pendingRestore {
                     pendingRestore = nil
-                    Task { await model.restore(entry) }
+                    model.startRestore(entry)
                 }
             }
             Button(LilaCopy.localized("取消", "Cancel"), role: .cancel) {
@@ -220,7 +267,7 @@ struct CarPlayWallpaperView: View {
             LilaCopy.localized("恢复全部原图？", "Restore all originals?"),
             isPresented: $confirmRestoreAll, titleVisibility: .visible) {
             Button(LilaCopy.localized("全部恢复", "Restore all"), role: .destructive) {
-                Task { await model.restoreAll() }
+                model.startRestoreAll()
             }
             Button(LilaCopy.localized("取消", "Cancel"), role: .cancel) {}
         } message: {
@@ -245,7 +292,7 @@ struct CarPlayWallpaperView: View {
         .alert(LilaCopy.localized("最后确认：真的清除？", "Final confirmation: really clear?"),
                isPresented: $confirmClearStep2) {
             Button(LilaCopy.localized("永久清除", "Delete permanently"), role: .destructive) {
-                Task { await model.clearCache() }
+                model.startClearCache()
             }
             Button(LilaCopy.localized("取消", "Cancel"), role: .cancel) {}
         } message: {
@@ -268,7 +315,7 @@ struct CarPlayWallpaperView: View {
             Text(model.alertMessage ?? "")
         }
         .overlay {
-            if model.busy { BusyOverlay(title: model.busyTitle, log: []) }
+            if model.busy { BusyOverlay(title: model.busyTitle, log: [], onCancel: { model.cancelActiveWork() }) }
         }
     }
 
@@ -285,7 +332,7 @@ struct CarPlayWallpaperView: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
             Button(LilaCopy.localized("我已切换过，重新读取", "I switched patterns; read again")) {
-                Task { await model.refresh() }
+                model.startRefresh()
             }
             .accessibilityIdentifier("carplay-guide-refresh")
         }

@@ -427,7 +427,12 @@ final class GlassCustomModel: ObservableObject {
         loaded = false
         loadError = nil
         do {
-            let snapshot = try await Task.detached {
+            // Deadline (60000017): the load reads two preference
+            // domains through the channel; a stall becomes a
+            // load error on the page instead of an endless wait.
+            let snapshot = try await WorkDeadline.run(
+                stage: LilaCopy.localized("读取液态玻璃设置", "Loading Liquid Glass settings"),
+                seconds: 30) {
                 () throws -> (GlassCustomState, GlassCustomOriginals, GlassCustomOriginals, Date?) in
                 let global = try Self.originals(store, .globalPreferences)
                 let spring: GlassCustomOriginals
@@ -442,7 +447,7 @@ final class GlassCustomModel: ObservableObject {
                 ]
                 let dict = store.dictionary(for: .globalPreferences)
                 return (GlassCustomState.reading(from: dict), global, spring, dates.compactMap { $0 }.max())
-            }.value
+            }.get()
             state = snapshot.0
             baseline = snapshot.0
             globalOriginals = snapshot.1
@@ -490,8 +495,8 @@ final class GlassCustomModel: ObservableObject {
         let collector = LineCollector(tag: "glasscustom")
         let store = PlistStore.shared
 
-        let result: Result<Void, Error> = await Task.detached(
-            priority: .userInitiated
+        let result: Result<Void, Error> = await WorkDeadline.runResult(
+            stage: busyTitle, seconds: 60
         ) {
             do {
                 func commit(_ changes: GlassCustomPlanner.ChangeSet, in domain: PlistDomain) throws {
@@ -523,7 +528,7 @@ final class GlassCustomModel: ObservableObject {
                 collector.add("[Err] \(error.localizedDescription)")
                 return .failure(error)
             }
-        }.value
+        }
 
         busy = false
         log = collector.snapshot

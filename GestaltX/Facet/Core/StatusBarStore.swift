@@ -412,7 +412,7 @@ final class StatusBarModel: ObservableObject {
         busyTitle = restoringIcons ? L("Restoring…") : L("Applying changes…")
         log = []
         let collector = LineCollector()
-        let result: Result<Void, Error> = await Task.detached(priority: .userInitiated) {
+        let result: Result<Void, Error> = await WorkDeadline.runResult(stage: busyTitle, seconds: 60) {
             do {
                 let store = StatusBarStore.shared
                 if restoringIcons {
@@ -425,7 +425,7 @@ final class StatusBarModel: ObservableObject {
                 collector.add("[Err] \(error.localizedDescription)")
                 return .failure(error)
             }
-        }.value
+        }
         busy = false
         log = collector.snapshot
         switch result {
@@ -453,10 +453,10 @@ final class StatusBarModel: ObservableObject {
         guard !busy else { return }
         busy = true; busyTitle = L("Restoring…"); log = []
         let collector = LineCollector()
-        let result: Result<Void, Error> = await Task.detached(priority: .userInitiated) {
+        let result: Result<Void, Error> = await WorkDeadline.runResult(stage: busyTitle, seconds: 60) {
             do { try StatusBarStore.shared.restore(log: { collector.add($0) }); return .success(()) }
             catch { collector.add("[Err] \(error.localizedDescription)"); return .failure(error) }
-        }.value
+        }
         busy = false
         log = collector.snapshot
         switch result {
@@ -480,7 +480,10 @@ final class StatusBarModel: ObservableObject {
     func runDiagnostics() async {
         guard !busy else { return }
         busy = true; busyTitle = L("Running diagnostics…")
-        diagnostics = await Task.detached { StatusBarStore.shared.diagnostics() }.value
+        if case .success(let text) = await WorkDeadline.run(
+            stage: busyTitle, seconds: 30, { StatusBarStore.shared.diagnostics() }) {
+            diagnostics = text
+        }
         busy = false
     }
 }

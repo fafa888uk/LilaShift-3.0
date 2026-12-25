@@ -70,6 +70,17 @@ enum OneClickRestoreEngine {
         Hotd0g.consumeSavedTokens()
         var pending: [Pending] = []
         var notes: [String] = []
+        // Segmented budget (60000017): the heavy sections below
+        // (AppGlass batch check, CarPlay) get a soft deadline.
+        // Past it, the section is left out with a note — the
+        // page's existing "could not be read, not included"
+        // wording — instead of dragging the whole inventory down
+        // with it. The view adds a hard overall deadline on top.
+        let scanStarted = Date()
+        let heavySectionBudget: TimeInterval = 30
+        func heavySectionExpired() -> Bool {
+            Date().timeIntervalSince(scanStarted) > heavySectionBudget
+        }
 
         let prefKeys = PlistStore.shared.totalRecordedOriginals()
         if prefKeys > 0 {
@@ -116,7 +127,18 @@ enum OneClickRestoreEngine {
                                    units: 1))
         }
 
-        let glassEntries = AppGlassBatch.checkAll()
+        // Cooperative cancellation between sections (60000017):
+        // return what has been inventoried so far rather than
+        // starting another heavy section for a dead caller.
+        if Task.isCancelled { return (pending, notes) }
+        let glassEntries: [AppGlassBatchEntry]
+        if heavySectionExpired() {
+            glassEntries = []
+            notes.append(LilaCopy.localized("应用液态玻璃状态读取超时，本次未纳入；可在应用液态玻璃页逐个还原。",
+                                            "App Liquid Glass status reading timed out and is not included; restore per app on its page."))
+        } else {
+            glassEntries = AppGlassBatch.checkAll()
+        }
         let glassReady = glassEntries.filter { entry in
             entry.status?.accounts.contains(where: { $0.hasBackup }) == true
         }
@@ -195,7 +217,20 @@ enum OneClickRestoreEngine {
                                    units: 1))
         }
 
-        if let scan = try? CarPlayWallpaperStore.scan() {
+        // Bounded CarPlay check (60000017): the inventory scan
+        // used to embed a FULL CarPlayWallpaperStore.scan() —
+        // i.e. a second complete container discovery at the end
+        // of an already heavy pass, and a prime reason the page
+        // never came back on device. The inventory path only
+        // consults the shared container inventory and reads the
+        // already-located cache directory; the restore itself
+        // re-locates through the store's own scan.
+        if Task.isCancelled { return (pending, notes) }
+        if heavySectionExpired() {
+            notes.append(LilaCopy.localized("CarPlay 壁纸状态读取超时，本次未纳入；可在 CarPlay 壁纸页单独还原。",
+                                            "CarPlay wallpaper status reading timed out and is not included; restore on the CarPlay Wallpaper page."))
+        } else {
+            let scan = CarPlayWallpaperStore.scanInventoryOnly()
             let replaced = scan.entries.filter { $0.hasBackup && $0.isReplaced }.count
             if replaced > 0 {
                 pending.append(Pending(id: "carPlay", title: title(for: "carPlay"),
@@ -415,6 +450,11 @@ struct OneClickRestoreView: View {
     @State private var running = false
     @State private var outcomes: [OneClickRestoreEngine.Outcome] = []
     @State private var finished = false
+    /// Task handles so the scan/run can be cancelled from the
+    /// page (60000017); before this the view awaited detached
+    /// work with no handle and no deadline.
+    @State private var scanTask: Task<Void, Never>?
+    @State private var runTask: Task<Void, Never>?
 
     private typealias Pending = OneClickRestoreEngine.Pending
     private typealias Outcome = OneClickRestoreEngine.Outcome
@@ -448,6 +488,8 @@ struct OneClickRestoreView: View {
                         ProgressView()
                         Text(LilaCopy.localized("正在盘点有原值备份的改动…", "Scanning for changes with recorded originals…"))
                             .font(.subheadline).foregroundStyle(LilaColors.muted)
+                        Button(LilaCopy.localized("取消", "Cancel")) { scanTask?.cancel() }
+                            .font(.subheadline)
                     }
                 } else if finished {
                     resultsSection
@@ -464,12 +506,13 @@ struct OneClickRestoreView: View {
         .lilaPageBackground()
         .navigationTitle(LilaCopy.localized("一键还原", "One-Click Restore"))
         .navigationBarTitleDisplayMode(.inline)
-        .task { await scan() }
+        .task { startScan() }
+        .onDisappear { scanTask?.cancel(); runTask?.cancel() }
         .confirmationDialog(
             LilaCopy.localized("确认一键还原？", "Restore everything listed?"),
             isPresented: $confirming, titleVisibility: .visible) {
             Button(LilaCopy.localized("还原全部 \(totalUnits) 项", "Restore all \(totalUnits) items"), role: .destructive) {
-                Task { await run() }
+                startRun()
             }
             Button(LilaCopy.localized("取消", "Cancel"), role: .cancel) {}
         } message: {
@@ -531,6 +574,8 @@ struct OneClickRestoreView: View {
                     ProgressView()
                     Text(LilaCopy.localized("正在逐项还原…", "Restoring item by item…"))
                         .font(.subheadline).foregroundStyle(LilaColors.muted)
+                    Button(LilaCopy.localized("取消", "Cancel")) { runTask?.cancel() }
+                        .font(.subheadline)
                 }
             }
         }
@@ -565,7 +610,7 @@ struct OneClickRestoreView: View {
             Button {
                 finished = false
                 outcomes = []
-                Task { await scan() }
+                startScan()
             } label: {
                 Label(LilaCopy.localized("重新盘点", "Scan Again"), systemImage: "arrow.clockwise")
                     .frame(maxWidth: .infinity, minHeight: 44)
@@ -598,11 +643,38 @@ struct OneClickRestoreView: View {
 
     // MARK: - Scan & run
 
+    private func startScan() {
+        scanTask?.cancel()
+        scanTask = Task { await scan() }
+    }
+
+    private func startRun() {
+        runTask?.cancel()
+        runTask = Task { await run() }
+    }
+
     private func scan() async {
         scanning = true
         await manager.refreshBackupIndex()
         mgRecord = manager.backups.filter { $0.isOriginalBackup }.min(by: { $0.date < $1.date })
-        let sync = await Task.detached(priority: .userInitiated) { OneClickRestoreEngine.scanSync() }.value
+        // Hard overall deadline (60000017): 45 seconds for the
+        // whole inventory, on top of scanSync's own segmented
+        // budget. A timeout lands as a note with empty results —
+        // the page always comes back.
+        let syncResult = await WorkDeadline.run(
+            stage: LilaCopy.localized("盘点有原值备份的改动",
+                                      "Scanning for changes with recorded originals"),
+            seconds: 45) {
+            OneClickRestoreEngine.scanSync()
+        }
+        guard !Task.isCancelled else { scanning = false; return }
+        let sync: (pending: [Pending], notes: [String])
+        switch syncResult {
+        case .success(let value):
+            sync = value
+        case .failure(let error):
+            sync = ([], [error.localizedDescription])
+        }
         var items = sync.pending
         if let record = mgRecord {
             let formatter = DateFormatter()
@@ -615,12 +687,36 @@ struct OneClickRestoreView: View {
                     "Restores the whole table to the device state first read on \(formatter.string(from: record.date)) (unlock, region, AI and every other device-parameter change)."),
                 units: 1), at: 0)
         }
-        if let artwork = await OneClickRestoreEngine.scanLaunchArtwork() {
+        if !Task.isCancelled,
+           let artwork = await OneClickRestoreEngine.scanLaunchArtwork() {
             items.append(artwork)
         }
         pending = items
         notes = sync.notes
         scanning = false
+    }
+
+    /// One restore item under the deadline discipline
+    /// (60000017): per-item deadline, timeouts and cancellation
+    /// become ordinary per-item outcomes instead of a page that
+    /// never comes back.
+    private func runItem(_ id: String) async -> Outcome {
+        let title = OneClickRestoreEngine.title(for: id)
+        if Task.isCancelled {
+            return Outcome(id: id, title: title, state: .skipped,
+                           detail: LilaCopy.localized("已取消，本项未执行。",
+                                                      "Cancelled; this item was not run."))
+        }
+        let result = await WorkDeadline.run(stage: title, seconds: 60) {
+            OneClickRestoreEngine.restoreSync(id)
+        }
+        switch result {
+        case .success(let outcome):
+            return outcome
+        case .failure(let error):
+            return Outcome(id: id, title: title, state: .failed,
+                           detail: error.localizedDescription)
+        }
     }
 
     private func run() async {
@@ -645,20 +741,26 @@ struct OneClickRestoreView: View {
 
         let syncIDs = pending.map(\.id).filter { $0 != "deviceParams" && $0 != "launchArtwork" }
         for id in syncIDs {
-            let outcome = await Task.detached(priority: .userInitiated) {
-                OneClickRestoreEngine.restoreSync(id)
-            }.value
-            outcomes.append(outcome)
+            outcomes.append(await runItem(id))
         }
         // Dialer keeps no registry: always probe it during a run.
-        let dialer = await Task.detached(priority: .userInitiated) {
-            OneClickRestoreEngine.restoreSync("dialer")
-        }.value
+        // Its execution no longer re-runs any discovery: the
+        // phone container lookup is a single bounded call.
+        let dialer = await runItem("dialer")
         if dialer.state != .skipped || pending.contains(where: { $0.id == "dialer" }) {
             outcomes.append(dialer)
         }
         if pending.contains(where: { $0.id == "launchArtwork" }) {
-            outcomes.append(await OneClickRestoreEngine.restoreLaunchArtwork())
+            if Task.isCancelled {
+                outcomes.append(Outcome(
+                    id: "launchArtwork",
+                    title: OneClickRestoreEngine.title(for: "launchArtwork"),
+                    state: .skipped,
+                    detail: LilaCopy.localized("已取消，本项未执行。",
+                                               "Cancelled; this item was not run.")))
+            } else {
+                outcomes.append(await OneClickRestoreEngine.restoreLaunchArtwork())
+            }
         }
 
         running = false

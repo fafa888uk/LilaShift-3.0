@@ -232,9 +232,19 @@ enum Hotd0g {
         tokenLock.unlock()
         if already { return current }
         var okRoots: Set<String> = []
-        for raw in saved {
+        // Each consume goes through the timed shim wrapper
+        // (60000017): one stalled consume must not park the
+        // caller forever, and a whole pass gets a total budget —
+        // tokens past the budget stay unconsumed and the pass
+        // reports partial success instead of hanging.
+        let passDeadline = Date().addingTimeInterval(20)
+        consumeLoop: for raw in saved {
             for tok in extractTokens(from: raw) {
-                if hd_consume_token(tok) >= 0, let p = extractPath(from: tok) {
+                if Date() > passDeadline { break consumeLoop }
+                let fd = timedShimCall("consume token", timeout: 8) {
+                    hd_consume_token(tok)
+                }
+                if let fd, fd >= 0, let p = extractPath(from: tok) {
                     okRoots.insert(normalizePath(p))
                 }
             }
@@ -268,7 +278,10 @@ enum Hotd0g {
         var addedPaths: [String] = []
 
         for tok in candidates {
-            if hd_consume_token(tok) >= 0 {
+            let fd = timedShimCall("consume token", timeout: 8) {
+                hd_consume_token(tok)
+            }
+            if let fd, fd >= 0 {
                 consumedCount += 1
                 if let p = extractPath(from: tok) {
                     let norm = normalizePath(p)
@@ -281,7 +294,10 @@ enum Hotd0g {
                     validTokens.append(tok)
                 }
             } else {
-                lastErrno = errno
+                // The consume now runs on the wrapper's thread, so
+                // this thread's errno is not the kernel's answer;
+                // EIO stands in as "the consume did not succeed".
+                lastErrno = EIO
             }
         }
         if consumedCount > 0 {
@@ -370,7 +386,10 @@ enum Hotd0g {
     @discardableResult
     static func connect() -> Bool {
         if !activeTokenPaths.isEmpty { return true }
-        return dict(hd_connect())["ok"] as? Bool == true
+        guard let result = timedShimCall("connect", timeout: 8, {
+            dict(hd_connect())
+        }) else { return false }
+        return result["ok"] as? Bool == true
     }
 
     /// True when the binary carries the TrollStore no-sandbox entitlement, so
@@ -411,34 +430,55 @@ enum Hotd0g {
         return false
     }
 
-    /// Runs the shim grant for `path` on a background thread and
-    /// waits at most `timeout` seconds for its result dictionary.
-    /// The C entry point cannot be cancelled: when the shim/XPC
-    /// channel stalls (seen on iOS 27.3.1, where the call simply
-    /// never returns), the caller used to block forever — for the
-    /// wallet that meant the scan never finished, `busy` never
-    /// reset, and the busy overlay swallowed every tap until the
-    /// app was killed. On timeout this throws a readable `.xpc`
-    /// error and the caller falls back / reports as usual; the
+    /// Runs one shim C entry point on a background thread and
+    /// waits at most `timeout` seconds for its value; nil means
+    /// the wait timed out. The C entry points cannot be
+    /// cancelled: when the shim/XPC channel stalls (seen on iOS
+    /// 27.3.1, where the call simply never returns), a caller on
+    /// the calling thread blocks forever — for the wallet that
+    /// meant the scan never finished, `busy` never reset, and the
+    /// busy overlay swallowed every tap until the app was killed.
+    /// On timeout the caller falls back / reports as usual; the
     /// parked thread is abandoned inside the C call and a later
-    /// grant retries on a fresh thread. The success path is
-    /// unchanged: the shim's result dictionary is returned as-is.
-    private static func timedShimGrantResult(_ path: String,
-                                        timeout: TimeInterval = 8) throws -> [String: Any] {
+    /// call retries on a fresh thread. The success path is
+    /// unchanged: the call's own value is returned as-is.
+    ///
+    /// 60000017: this used to exist only for the two grant entry
+    /// points; the CarPlay / one-click-restore device hangs
+    /// proved every other shim entry (read, write, token consume,
+    /// connect, file flags, signing info) stalls the same way, so
+    /// the wrapper is now generic and every shim call goes
+    /// through it.
+    private static func timedShimCall<T>(
+        _ label: String, timeout: TimeInterval,
+        _ call: @escaping @Sendable () -> T
+    ) -> T? {
         final class ResultBox: @unchecked Sendable {
-            var result: [String: Any] = [:]
+            var result: T?
         }
         let box = ResultBox()
         let done = DispatchSemaphore(value: 0)
         DispatchQueue.global(qos: .userInitiated).async {
-            box.result = dict(hd_grant_path(path))
+            box.result = call()
             done.signal()
         }
         if done.wait(timeout: .now() + timeout) == .timedOut {
+            FacetLog.shared.append(
+                "[hotd0g] \(label) timed out after \(Int(timeout))s; thread abandoned")
+            return nil
+        }
+        return box.result
+    }
+
+    private static func timedShimGrantResult(_ path: String,
+                                        timeout: TimeInterval = 8) throws -> [String: Any] {
+        guard let result = timedShimCall("grant", timeout: timeout, {
+            dict(hd_grant_path(path))
+        }) else {
             throw Hotd0gError.xpc(String(
                 format: "grant request timed out after %.0f seconds", timeout))
         }
-        return box.result
+        return result
     }
 
     static func grant(_ path: String) throws {
@@ -515,7 +555,16 @@ enum Hotd0g {
             }
             return out
         }
-        let result = dict(hd_read_file(path))
+        // Timed wrapper (60000017): hd_read_file is one of the
+        // shim entries that can stall forever on iOS 27.x; a
+        // timeout surfaces as a readable .xpc error instead of
+        // parking the caller. 15 seconds leaves room for the
+        // largest files read this way (the 18MB Douyin store).
+        guard let result = timedShimCall("read file", timeout: 15, {
+            dict(hd_read_file(path))
+        }) else {
+            throw Hotd0gError.xpc("read request timed out after 15 seconds")
+        }
         if result["ok"] as? Bool == true { return result["data"] as? Data ?? Data() }
         if (result["errnoValue"] as? NSNumber)?.int32Value == ENOENT { return nil }
         try check(result)
@@ -578,7 +627,12 @@ enum Hotd0g {
             }
             return
         }
-        try check(dict(hd_write_file(path, data)))
+        guard let result = timedShimCall("write file", timeout: 15, {
+            dict(hd_write_file(path, data))
+        }) else {
+            throw Hotd0gError.xpc("write request timed out after 15 seconds")
+        }
+        try check(result)
     }
 
     /// Writes, creating the file if needed: grant the parent directory, then
@@ -793,19 +847,9 @@ enum Hotd0g {
     /// unchanged: the shim's result dictionary is used as-is.
     private static func grantPathForcedResult(_ path: String,
                                               timeout: TimeInterval = 8) -> [String: Any]? {
-        final class ResultBox: @unchecked Sendable {
-            var result: [String: Any] = [:]
+        timedShimCall("forced grant", timeout: timeout) {
+            dict(hd_grant_path_forced(path))
         }
-        let box = ResultBox()
-        let done = DispatchSemaphore(value: 0)
-        DispatchQueue.global(qos: .userInitiated).async {
-            box.result = dict(hd_grant_path_forced(path))
-            done.signal()
-        }
-        if done.wait(timeout: .now() + timeout) == .timedOut {
-            return nil
-        }
-        return box.result
     }
 
     @discardableResult
@@ -1041,26 +1085,38 @@ enum Hotd0g {
     // MARK: - Immutable flag
 
     static func isLocked(_ path: String) -> Bool? {
-        let result = dict(hd_file_flags(path))
-        guard result["ok"] as? Bool == true else { return nil }
+        guard let result = timedShimCall("file flags", timeout: 8, {
+            dict(hd_file_flags(path))
+        }), result["ok"] as? Bool == true else { return nil }
         return (result["locked"] as? NSNumber)?.boolValue
     }
 
     static func setLocked(_ path: String, _ locked: Bool) throws {
-        try check(dict(hd_set_file_locked(path, locked)))
+        guard let result = timedShimCall("set file locked", timeout: 8, {
+            dict(hd_set_file_locked(path, locked))
+        }) else {
+            throw Hotd0gError.xpc("set-locked request timed out after 8 seconds")
+        }
+        try check(result)
     }
 
     // MARK: - Diagnostics / logging
 
     static func signingSummary() -> String {
-        dict(hd_signing_info())["summary"] as? String ?? "unknown"
+        guard let result = timedShimCall("signing info", timeout: 8, {
+            dict(hd_signing_info())
+        }) else { return "unknown" }
+        return result["summary"] as? String ?? "unknown"
     }
 
     /// True when the signature's application-identifier belongs to another app.
     /// siriactionsd refuses such clients with 4097 on the first message, which
     /// looks like a permission bug but is really a signing-profile mismatch.
     static func bundleMismatch() -> Bool {
-        (dict(hd_signing_info())["bundleMismatch"] as? NSNumber)?.boolValue ?? false
+        guard let result = timedShimCall("signing info", timeout: 8, {
+            dict(hd_signing_info())
+        }) else { return false }
+        return (result["bundleMismatch"] as? NSNumber)?.boolValue ?? false
     }
 
     private static var loggerInstalled = false
@@ -1070,6 +1126,84 @@ enum Hotd0g {
         hd_set_logger { _, message in
             guard let message else { return }
             FacetLog.shared.append("[hotd0g] " + String(cString: message))
+        }
+    }
+}
+
+// MARK: - Page-layer work deadline (60000017)
+
+/// The page-layer half of the timeout discipline: every model
+/// that waits on channel work runs it through here instead of a
+/// bare `Task.detached { … }.value`, so a page load has an
+/// OVERALL deadline, not just per-call ones. The detached worker
+/// cannot be force-stopped (a synchronous C call does not check
+/// cancellation), but the per-call shim timeouts in `Hotd0g`
+/// bound each call, the worker checks cancellation at its start,
+/// and — the part the user sees — the WAITING page always gets
+/// an answer: the real result, the real error, or a timeout
+/// error naming the stage that did not finish. `busy` flags are
+/// reset by the caller from this result, so no page can sit on a
+/// spinner forever again (CarPlay wallpaper / one-click restore
+/// device reports, 60000016).
+enum WorkDeadline {
+    struct TimeoutError: LocalizedError {
+        let stage: String
+        let seconds: Int
+        var errorDescription: String? {
+            LilaCopy.localized(
+                "操作超时：「\(stage)」超过 \(seconds) 秒仍未完成。访问通道可能已卡住，本次操作已停止，页面可以继续使用；请稍后重试，反复出现请把日志截图反馈。",
+                "Timed out: “\(stage)” did not finish within \(seconds) seconds. The access channel may be stuck; the operation was stopped and the page is usable again. Try again later, and screenshot the log if it keeps happening.")
+        }
+    }
+
+    /// Throwing-work variant.
+    static func run<T: Sendable>(
+        stage: String, seconds: TimeInterval,
+        _ work: @escaping @Sendable () throws -> T
+    ) async -> Result<T, Error> {
+        let worker = Task.detached(priority: .userInitiated) { () -> Result<T, Error> in
+            do {
+                try Task.checkCancellation()
+                return .success(try work())
+            } catch {
+                return .failure(error)
+            }
+        }
+        return await withTaskCancellationHandler {
+            await withTaskGroup(of: Result<T, Error>?.self) { group in
+                group.addTask { await worker.value }
+                group.addTask {
+                    do {
+                        try await Task.sleep(
+                            nanoseconds: UInt64(seconds * 1_000_000_000))
+                    } catch {
+                        return nil
+                    }
+                    return .failure(TimeoutError(
+                        stage: stage, seconds: Int(seconds.rounded())))
+                }
+                let first = await group.next() ?? nil
+                group.cancelAll()
+                worker.cancel()
+                return first ?? .failure(TimeoutError(
+                    stage: stage, seconds: Int(seconds.rounded())))
+            }
+        } onCancel: {
+            worker.cancel()
+        }
+    }
+
+    /// Result-returning variant for the Facet model pattern,
+    /// whose work closures already build their own `Result`.
+    static func runResult<T: Sendable>(
+        stage: String, seconds: TimeInterval,
+        _ work: @escaping @Sendable () -> Result<T, Error>
+    ) async -> Result<T, Error> {
+        await run(stage: stage, seconds: seconds) { () throws -> T in
+            switch work() {
+            case .success(let value): return value
+            case .failure(let error): throw error
+            }
         }
     }
 }

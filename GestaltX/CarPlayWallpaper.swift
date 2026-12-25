@@ -391,10 +391,23 @@ enum CarPlayWallpaperStore {
         return nil
     }
 
-    /// 定位 CarPlay 壁纸容器：元数据标识优先；元数据读不到时，
+    /// 定位 CarPlay 壁纸容器：共享清单优先（60000017）；
+    /// 清单没有时才走根目录遍历，元数据标识优先，元数据读不到时
     /// 以「缓存目录里有系统命名的壁纸文件」为标记且必须唯一命中。
     /// 返回 nil 表示没连过车机、容器尚未生成。
     private static func discoverCacheDirectory() throws -> String? {
+        // Manifest first (60000017): the shared LaunchServices
+        // inventory maps this bundle ID to its container with no
+        // per-container channel calls at all. The root walk that
+        // used to be the only path granted and read EVERY
+        // container on the device and could park the page for
+        // minutes (or forever, on a stalled call).
+        if let container = ContainerInventory.containers(for: bundleID).first {
+            try? Hotd0g.grant(container)
+            let cacheDir = container + "/" + cacheRelativePath
+            try? Hotd0g.grant(cacheDir)
+            return cacheDir
+        }
         try grantContainersRoot()
         let entries = Hotd0g.listDirectory(containersRoot)
         if entries.isEmpty, !Hotd0g.isUnsandboxed,
@@ -403,7 +416,14 @@ enum CarPlayWallpaperStore {
         }
         var metadataMatches: [String] = []
         var markerMatches: [String] = []
+        var identifications = 0
         for entry in entries {
+            // Bounded fallback walk (60000017): cancellation
+            // checkpoints between containers and the same
+            // identification cap as AppGlassStore.
+            if Task.isCancelled { throw CancellationError() }
+            guard identifications < 512 else { break }
+            identifications += 1
             let container = containersRoot + "/" + entry
             guard UUID(uuidString: entry) != nil else { continue }
             try? Hotd0g.grant(container)
@@ -458,6 +478,26 @@ enum CarPlayWallpaperStore {
         guard let cacheDir = try discoverCacheDirectory() else {
             return CarPlayScanResult(containerMissing: true)
         }
+        return try scanCacheDirectory(cacheDir)
+    }
+
+    /// Bounded presence check for aggregate pages (one-click
+    /// restore, 60000017): shared-inventory lookup plus reading
+    /// the already-located cache directory ONLY — never the
+    /// fallback root walk, so an aggregate scan cannot inherit
+    /// the full discovery cost. A container the inventory does
+    /// not map reports `containerMissing` here even though the
+    /// CarPlay page's own full scan might still find it.
+    static func scanInventoryOnly() -> CarPlayScanResult {
+        guard let container = ContainerInventory.containers(for: bundleID).first
+        else { return CarPlayScanResult(containerMissing: true) }
+        try? Hotd0g.grant(container)
+        let cacheDir = container + "/" + cacheRelativePath
+        return (try? scanCacheDirectory(cacheDir))
+            ?? CarPlayScanResult(containerMissing: true)
+    }
+
+    private static func scanCacheDirectory(_ cacheDir: String) throws -> CarPlayScanResult {
         try? Hotd0g.grant(cacheDir)
         let names = Hotd0g.listDirectory(cacheDir)
             .filter { CarPlayCacheName.parse($0) != nil }

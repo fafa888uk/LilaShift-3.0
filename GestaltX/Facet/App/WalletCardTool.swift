@@ -531,14 +531,26 @@ private struct CropGridOverlay: View {
 struct BusyOverlay: View {
     let title: String
     let log: [String]
+    /// Cancel action for the work behind the overlay (60000017).
+    /// Optional so existing call sites keep compiling; when set,
+    /// the card shows a Cancel button wired to the owning
+    /// model's task handle. The dim layer no longer swallows
+    /// touches itself — only the card is interactive — and the
+    /// overlay is applied to page content, never over the
+    /// navigation bar, so going back always stays possible.
+    var onCancel: (() -> Void)? = nil
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.35).ignoresSafeArea()
+            Color.black.opacity(0.35).ignoresSafeArea().allowsHitTesting(false)
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 10) {
                     ProgressView()
                     Text(title).font(.subheadline.weight(.medium))
+                }
+                if let onCancel {
+                    Button(L("Cancel"), role: .cancel) { onCancel() }
+                        .font(.subheadline)
                 }
                 if !log.isEmpty {
                     ScrollView {

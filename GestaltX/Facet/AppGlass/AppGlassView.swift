@@ -33,10 +33,22 @@ final class AppGlassModel: ObservableObject {
         guard busyID == nil, !batchBusy else { return }
         batchBusy = true
         Task {
-            let entries = await Task.detached(priority: .userInitiated) {
+            // Deadline (60000017): a batch pass over every app
+            // was nine full container walks before the shared
+            // inventory; it still gets an overall deadline so a
+            // stalled channel cannot park the page's buttons.
+            let entriesResult = await WorkDeadline.run(
+                stage: LilaCopy.localized("批量检查应用液态玻璃", "Batch-checking App Liquid Glass"),
+                seconds: 90) {
                 restore ? AppGlassBatch.restoreAll() : AppGlassBatch.checkAll()
-            }.value
+            }
             batchBusy = false
+            guard case .success(let entries) = entriesResult else {
+                if case .failure(let error) = entriesResult {
+                    batchReport = error.localizedDescription
+                }
+                return
+            }
             for entry in entries {
                 if let status = entry.status { statuses[entry.targetID] = status }
             }
@@ -148,10 +160,8 @@ final class AppGlassModel: ObservableObject {
         busyID = target.id
         Task {
             let result: Result<AppGlassStatus, Error> =
-                await Task.detached(priority: .userInitiated) {
-                    do { return .success(try work()) }
-                    catch { return .failure(error) }
-                }.value
+                await WorkDeadline.run(
+                    stage: L(target.name), seconds: 60, work)
             busyID = nil
             switch result {
             case .success(let status):
