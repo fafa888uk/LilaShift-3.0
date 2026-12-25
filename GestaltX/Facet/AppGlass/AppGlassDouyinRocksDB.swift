@@ -463,7 +463,35 @@ extension DouyinRocksPatcher {
                     output: block.output,
                     blockRange: offset..<(offset + block.consumed),
                     source: .embedded))
-                offset += block.consumed
+                // A false-positive hit inside uncompressed
+                // content (a bplist value, say) can straddle
+                // the start of a real block that follows it;
+                // jumping straight past the hit would skip
+                // that block entirely, and whether it was
+                // skipped would depend on the byte layout.
+                // Rescan the hit's interior one byte at a
+                // time so every offset in the file is tried
+                // as a block start exactly once: garbage
+                // decodes die at mining, real blocks are
+                // always found.
+                var inner = offset + 1
+                let hitEnd = offset + block.consumed
+                while inner < hitEnd, hits.count < 50 {
+                    if let declared = AppGlassSnappy.declaredLength(
+                        bytes, start: inner),
+                       declared >= 64, declared <= maxOutput,
+                       let innerBlock = AppGlassSnappy.decompressBlock(
+                           bytes, start: inner, maxOutput: maxOutput),
+                       innerBlock.consumed >= 10,
+                       regionPlausible(innerBlock.output) {
+                        hits.append(RegionHit(
+                            output: innerBlock.output,
+                            blockRange: inner..<(inner + innerBlock.consumed),
+                            source: .embedded))
+                    }
+                    inner += 1
+                }
+                offset = hitEnd
             } else {
                 offset += 1
             }
