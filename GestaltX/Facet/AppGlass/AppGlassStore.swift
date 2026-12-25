@@ -1932,6 +1932,16 @@ enum AppGlassStore {
                     for key in douyinGlassKeys {
                         lines.append("      \(key): \(probeGlassValueDescription(dict[key]))")
                     }
+                    // Probe v5 (C7, douyin-native-opensource-
+                    // 20261226.md): the nested group-key model
+                    // the corrected writer uses has only
+                    // TikTok-side proof so far — every earlier
+                    // probe checked the 30 flat keys and never
+                    // looked for the group. Check the group key
+                    // directly in this row's root dictionary so
+                    // the next report can promote or kill the
+                    // model on Douyin evidence.
+                    hits += probeDouyinGroupConfig(dict, lines: &lines)
                 }
             } else {
                 lines.append("    decode: FAILED (\(douyinDecodeStage(data)))")
@@ -1990,6 +2000,45 @@ enum AppGlassStore {
             lines.append("  \(trigger[0].text ?? "?"): \(trigger[1].text ?? "")")
         }
         return hits
+    }
+
+    /// Probe v5 (C7): does Douyin's persistDataKey root
+    /// dictionary carry the nested liquid-glass group, and in
+    /// what shape? Reports presence, every subkey with its
+    /// value type, the two expected boolean subkeys, and the
+    /// C8 candidate key (observe-only, never written). Returns
+    /// 1 when the group key is present at all — the evidence
+    /// this check exists to collect — else 0.
+    private static func probeDouyinGroupConfig(
+        _ dict: NSDictionary, lines: inout [String]
+    ) -> Int {
+        lines.append("    [group-key check (C7) in persistDataKey root]")
+        guard let raw = dict[douyinGroupKey] else {
+            lines.append("      group \(douyinGroupKey): ABSENT")
+            lines.append("      candidate \(douyinCandidateKey): not reached (no group) [observe-only, C8]")
+            return 0
+        }
+        guard let group = raw as? NSDictionary else {
+            lines.append("      group \(douyinGroupKey): present but NOT a dictionary: "
+                + probeGlassValueDescription(raw))
+            return 1
+        }
+        let subkeys = (group.allKeys as? [String] ?? []).sorted()
+        lines.append("      group \(douyinGroupKey): present, "
+            + "\(subkeys.count) subkey(s): \(subkeys.joined(separator: ", "))")
+        for key in subkeys {
+            lines.append("        \(key): \(probeGlassValueDescription(group[key]))")
+        }
+        for key in douyinGroupSubkeys where group[key] == nil {
+            lines.append("        \(key): absent (expected glass subkey)")
+        }
+        if let candidate = group[douyinCandidateKey] {
+            lines.append("      candidate \(douyinCandidateKey): present in group: "
+                + probeGlassValueDescription(candidate) + " [observe-only, C8]")
+        } else {
+            lines.append("      candidate \(douyinCandidateKey): absent in group [observe-only, C8]")
+        }
+        return 1
     }
 
     /// Probe v3 item 1: one glass key's current value + type.

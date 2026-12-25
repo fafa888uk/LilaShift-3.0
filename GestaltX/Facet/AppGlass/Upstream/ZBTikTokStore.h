@@ -17,8 +17,11 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface ZBTikTokStore : NSObject
 /// 只读检查抖音启动快照、Libra groupData 与辅助缓存状态（不写目标文件）。
+/// groupData 的空占位/整行缺失、settings 与 ab_chunk 的缺失都按存在性
+/// 单列报告（info 的 groupRowState 等字段），不算检查失败。
 + (ZBResult *)inspectWithLog:(NSMutableString *)log;
-/// 同步启用/关闭：同一个 SQLite 事务内更新 groupData、persistDataKey 与 chunk/元数据。
+/// 同步启用/关闭：同一个 SQLite 事务内按存在性同步 persistDataKey
+/// （必写）、groupData、settings 与 chunk/元数据（缺失的落点跳过）。
 + (ZBResult *)setEnabled:(BOOL)enabled log:(NSMutableString *)log;
 /// 按首次基线恢复两个玻璃开关；没有新基线时回退清理旧版遗留备份。
 + (ZBResult *)restoreLog:(NSMutableString *)log;

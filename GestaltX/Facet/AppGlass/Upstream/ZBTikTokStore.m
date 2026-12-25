@@ -24,6 +24,24 @@
 //       适配层提供（接紫序既有 hd_* shim 与 Hotd0g 通道）。
 //  其余代码（含错误域字符串 TikTokGlass）保持上游原样。
 //
+//  ── 抖音原生校正（2026-12-26）──────────────────────────────
+//  依据 GlassAssistant（ssdsl0126/GlassAssistant，GPL-3.0，本文件
+//  写入机制的源头项目）的真机迭代定案与紫序抖音原生调研
+//  （douyin-native-opensource-20261226.md 第四节），对上游的
+//  TikTok 口径作四项校正：
+//    C1 键模型不变：仍只改各归档嵌套组
+//       ttk_tabbar_liquid_glass_config 的 2 个布尔子键
+//       （TikTokCodec 实现，本次未动）；
+//    C2 落点按存在性同步：persistDataKey 必写必可解析（缺失
+//       才停手）；groupData / settings / ab_chunk 缺失不再
+//       整单拒绝，缺哪个跳哪个并在日志中注明；
+//    C3 ab_chunk / __metadata 的 FvS1 解码与 sizes 状态机
+//       沿用 TikTokCodec（与 GlassAssistant 源码一致），仅在
+//       两个文件都在位时才进入状态机；
+//    C4 groupData 补两个抖音特有状态：空占位（TYPE=0、
+//       DATA=NULL）保持原样不回填；整行缺失同样跳过该行、
+//       不造数据，并在日志与 inspect 结果中单列。
+//
 
 #import "ZBTikTokStore.h"
 #import "ZBGlassCompat.h"
@@ -50,7 +68,8 @@ static NSString *const kTTLibraMetaRel = @"Documents/infra-filestorage/ab_chunk/
 typedef NS_ENUM(NSInteger, TTCacheMode) {
     TTCacheModeIndexed = 0,
     TTCacheModeCleared,
-    TTCacheModeInconsistent
+    TTCacheModeInconsistent,
+    TTCacheModeAbsent
 };
 
 typedef NS_ENUM(NSInteger, TTOperation) {
@@ -66,6 +85,14 @@ static NSError *TTError(NSString *message) {
 static BOOL TTSetError(NSError **error, NSString *message) {
     if (error) *error = TTError(message);
     return NO;
+}
+
+/// nil 安全的数据相等判断（存在性同步后，多处比较要区分「两边都缺失」
+/// 与「一边缺失」：两者都缺失算相等，一边缺失算不相等）。
+static BOOL TTDataEqual(NSData *a, NSData *b) {
+    if (a == b) return YES;
+    if (!a || !b) return NO;
+    return [a isEqualToData:b];
 }
 
 #pragma mark - 记录
@@ -94,12 +121,23 @@ static BOOL TTSetError(NSError **error, NSString *message) {
 
 #pragma mark - SQLite
 
+/// UNIFYTABLE 行的三态（C4）：有数据 / 空占位（TYPE=0、DATA=NULL）/ 整行缺失。
+/// 后两态是抖音真机已见的正常形态，不是错误。
+typedef NS_ENUM(NSInteger, TTRowState) {
+    TTRowStateMissing = 0,
+    TTRowStatePlaceholder,
+    TTRowStateData
+};
+
 @interface TTDatabase : NSObject {
     sqlite3 *_handle;
 }
 - (nullable instancetype)initWithPath:(NSString *)path write:(BOOL)write error:(NSError **)error;
 - (BOOL)exec:(NSString *)sql error:(NSError **)error;
 - (nullable TTRecord *)recordForKey:(NSString *)key allowsPlaceholder:(BOOL)allowsPlaceholder error:(NSError **)error;
+/// 按存在性读取：整行缺失时返回 nil 且不设 error，状态经 state 返回；
+/// 空占位返回 data 为 nil 的记录；只有真正的数据库/类型异常才设 error。
+- (nullable TTRecord *)optionalRecordForKey:(NSString *)key state:(TTRowState *)state error:(NSError **)error;
 - (nullable NSData *)readStartupWithError:(NSError **)error;
 - (nullable NSData *)readSettingsWithError:(NSError **)error;
 - (BOOL)updateData:(NSData *)data key:(NSString *)key error:(NSError **)error;
@@ -203,6 +241,73 @@ static BOOL TTSetError(NSError **error, NSString *message) {
         if (error) *error = [self failure];
         return nil;
     }
+    return [TTRecord recordWithType:storageType data:data];
+}
+
+- (TTRecord *)optionalRecordForKey:(NSString *)key state:(TTRowState *)state error:(NSError **)error {
+    if (state) *state = TTRowStateMissing;
+    sqlite3_stmt *stmt = NULL;
+    NSString *sql = @"SELECT TYPE,DATA FROM UNIFYTABLE WHERE DOMAIN='com.aweme.AWEStorage.foundation' AND KEY=?";
+    if (sqlite3_prepare_v2(_handle, sql.UTF8String, -1, &stmt, NULL) != SQLITE_OK) {
+        if (error) *error = [self failure];
+        return nil;
+    }
+    if (sqlite3_bind_text(stmt, 1, key.UTF8String, -1, TT_SQLITE_TRANSIENT) != SQLITE_OK) {
+        sqlite3_finalize(stmt);
+        if (error) *error = [self failure];
+        return nil;
+    }
+    int status = sqlite3_step(stmt);
+    if (status == SQLITE_DONE) {
+        // 整行缺失（抖音真机已见）：不是错误，调用方按存在性跳过该行。
+        sqlite3_finalize(stmt);
+        return nil;
+    }
+    if (status != SQLITE_ROW) {
+        sqlite3_finalize(stmt);
+        if (error) *error = [self failure];
+        return nil;
+    }
+    if (sqlite3_column_type(stmt, 0) != SQLITE_INTEGER) {
+        sqlite3_finalize(stmt);
+        if (error) *error = TTError([NSString stringWithFormat:@"抖音 配置记录 TYPE 类型异常（%@），未修改。", key]);
+        return nil;
+    }
+    long long storageType = sqlite3_column_int64(stmt, 0);
+    int columnType = sqlite3_column_type(stmt, 1);
+    NSData *data = nil;
+    TTRowState rowState = TTRowStateData;
+    if (storageType == 0 && columnType == SQLITE_NULL) {
+        // 空占位（C4）：Libra 数据迁走后留下的 TYPE=0、DATA=NULL 记录，保持原样。
+        rowState = TTRowStatePlaceholder;
+    } else if (columnType != SQLITE_BLOB) {
+        sqlite3_finalize(stmt);
+        if (error) {
+            *error = TTError([NSString stringWithFormat:@"抖音 配置记录 DATA 类型异常（%@，TYPE=%lld，SQLite 类型=%d），未修改。",
+                              key, storageType, columnType]);
+        }
+        return nil;
+    } else {
+        int count = sqlite3_column_bytes(stmt, 1);
+        const void *bytes = sqlite3_column_blob(stmt, 1);
+        if (count <= 0 || count > 64 * 1024 * 1024 || !bytes) {
+            sqlite3_finalize(stmt);
+            if (error) *error = TTError([NSString stringWithFormat:@"抖音 配置记录为空或过大（%@），未修改。", key]);
+            return nil;
+        }
+        data = [NSData dataWithBytes:bytes length:(NSUInteger)count];
+    }
+    int next = sqlite3_step(stmt);
+    sqlite3_finalize(stmt);
+    if (next == SQLITE_ROW) {
+        if (error) *error = TTError([NSString stringWithFormat:@"抖音 配置记录不唯一（%@），已停止操作。", key]);
+        return nil;
+    }
+    if (next != SQLITE_DONE) {
+        if (error) *error = [self failure];
+        return nil;
+    }
+    if (state) *state = rowState;
     return [TTRecord recordWithType:storageType data:data];
 }
 
@@ -430,8 +535,7 @@ static BOOL TTSetError(NSError **error, NSString *message) {
         return nil;
     }
     NSDictionary *record = parsed;
-    if (![record[@"container"] isEqual:root] || ![record[@"bundle"] isEqual:kTTBundle] ||
-        ![record[@"chunk"] isKindOfClass:NSData.class]) {
+    if (![record[@"container"] isEqual:root] || ![record[@"bundle"] isEqual:kTTBundle]) {
         TTSetError(error, @"抖音 备份与当前安装不匹配。");
         return nil;
     }
@@ -448,9 +552,21 @@ static BOOL TTSetError(NSError **error, NSString *message) {
             return nil;
         }
     }
-    if (![TikTokCodec chunkObject:record[@"chunk"] error:error]) {
-        TTSetError(error, @"抖音 辅助缓存备份格式异常。");
-        return nil;
+    // 辅助缓存按存在性存入基线（C2）：基线里没有 chunk/metadata 是合法的
+    // （捕获基线时该机就没有 ab_chunk），只有存了的才校验格式。
+    if (record[@"chunk"]) {
+        if (![record[@"chunk"] isKindOfClass:NSData.class] ||
+            ![TikTokCodec chunkObject:record[@"chunk"] error:error]) {
+            TTSetError(error, @"抖音 辅助缓存备份格式异常。");
+            return nil;
+        }
+    }
+    if (record[@"metadata"]) {
+        if (![record[@"metadata"] isKindOfClass:NSData.class] ||
+            ![TikTokCodec chunkObject:record[@"metadata"] error:error]) {
+            TTSetError(error, @"抖音 辅助缓存元数据备份格式异常。");
+            return nil;
+        }
     }
     if (record[@"startupBlob"]) {
         if (![record[@"startupBlob"] isKindOfClass:NSData.class] ||
@@ -507,10 +623,15 @@ static BOOL TTSetError(NSError **error, NSString *message) {
 #pragma mark 访问包装
 
 + (BOOL)checkTikTokFilesUnderRoot:(NSString *)root error:(NSError **)error {
-    for (NSString *relative in @[kTTDBRel,
-                                 [kTTCacheRel stringByAppendingString:kTTChunkName],
+    // 数据库必在；ab_chunk 两个文件按存在性检查（C2）：缺失不拒绝，
+    // 存在则必须通过路径安全检查（防符号链接替换）。
+    if (![self safePathUnderRoot:root relative:kTTDBRel directory:NO allowMissing:NO error:error]) return NO;
+    for (NSString *relative in @[[kTTCacheRel stringByAppendingString:kTTChunkName],
                                  [kTTCacheRel stringByAppendingString:@"__metadata"]]) {
-        if (![self safePathUnderRoot:root relative:relative directory:NO allowMissing:NO error:error]) return NO;
+        NSString *full = [root stringByAppendingPathComponent:relative];
+        if (ZBFileExists(full)) {
+            if (![self safePathUnderRoot:root relative:relative directory:NO allowMissing:NO error:error]) return NO;
+        }
     }
     for (NSString *suffix in @[@"-wal", @"-shm", @"-journal"]) {
         NSString *relative = [kTTDBRel stringByAppendingString:suffix];
@@ -549,52 +670,75 @@ static BOOL TTSetError(NSError **error, NSString *message) {
         NSString *dbPath = [root stringByAppendingPathComponent:kTTDBRel];
         TTDatabase *db = [[TTDatabase alloc] initWithPath:dbPath write:NO error:err];
         if (!db) return nil;
-        TTRecord *groupRecord = [db recordForKey:kTTGroupKey allowsPlaceholder:YES error:err];
-        if (!groupRecord) return nil;
+        // C2：persistDataKey 必在且必须可解析（GlassAssistant 1.6.2 定案：
+        // 读端实际采用的就是启动快照）；缺失或解不开才停手。
         NSData *startupBlob = [db readStartupWithError:err];
         if (!startupBlob) return nil;
         NSDictionary *startup = [TikTokCodec blobState:startupBlob error:err];
         if (!startup) return nil;
-        NSData *settingsBlob = [db readSettingsWithError:err];
-        if (!settingsBlob) return nil;
-        NSDictionary *settings = [TikTokCodec blobState:settingsBlob error:err];
-        if (!settings) return nil;
+        // C4：groupData 三态单列——完整归档才参与状态判定，空占位与
+        // 整行缺失都以启动快照为准，不回填、不造数据。
+        TTRowState groupState = TTRowStateMissing;
+        TTRecord *groupRecord = [db optionalRecordForKey:kTTGroupKey state:&groupState error:err];
+        if (err && *err) return nil;
         NSDictionary *state = startup;
-        if (groupRecord.data) {
+        if (groupState == TTRowStateData) {
             state = [TikTokCodec blobState:groupRecord.data error:err];
             if (!state) return nil;
         }
+        // settings 按存在性读取：缺失/空占位不参与一致性判定。
+        TTRowState settingsState = TTRowStateMissing;
+        TTRecord *settingsRecord = [db optionalRecordForKey:kTTRowKeySettings state:&settingsState error:err];
+        if (err && *err) return nil;
+        NSDictionary *settings = nil;
+        if (settingsState == TTRowStateData) {
+            settings = [TikTokCodec blobState:settingsRecord.data error:err];
+            if (!settings) return nil;
+        }
         NSString *chunkPath = [root stringByAppendingPathComponent:[kTTCacheRel stringByAppendingString:kTTChunkName]];
         NSString *metaPath = [root stringByAppendingPathComponent:[kTTCacheRel stringByAppendingString:@"__metadata"]];
-        NSData *chunkData = [self readFile:chunkPath maxSize:64 * 1024 * 1024 error:err];
-        if (!chunkData) return nil;
-        NSDictionary *chunk = [TikTokCodec chunkObject:chunkData error:err];
-        if (!chunk) return nil;
-        NSData *metaData = [self readFile:metaPath maxSize:64 * 1024 * 1024 error:err];
-        if (!metaData) return nil;
-        NSDictionary *metadata = [TikTokCodec chunkObject:metaData error:err];
-        if (!metadata) return nil;
-        NSDictionary *auxiliary = [TikTokCodec configurationState:chunk error:err];
-        if (!auxiliary) return nil;
+        // ab_chunk 按存在性读取：两个文件都在才解码并跑 sizes 状态机（C3）。
+        BOOL auxPresent = ZBFileExists(chunkPath) && ZBFileExists(metaPath);
+        TTCacheMode mode = TTCacheModeAbsent;
+        NSDictionary *auxiliary = nil;
+        if (auxPresent) {
+            NSData *chunkData = [self readFile:chunkPath maxSize:64 * 1024 * 1024 error:err];
+            if (!chunkData) return nil;
+            NSDictionary *chunk = [TikTokCodec chunkObject:chunkData error:err];
+            if (!chunk) return nil;
+            NSData *metaData = [self readFile:metaPath maxSize:64 * 1024 * 1024 error:err];
+            if (!metaData) return nil;
+            NSDictionary *metadata = [TikTokCodec chunkObject:metaData error:err];
+            if (!metadata) return nil;
+            auxiliary = [TikTokCodec configurationState:chunk error:err];
+            if (!auxiliary) return nil;
+            if (![self cacheModeForMetadata:metadata chunkSize:chunkData.length
+                                    modeOut:&mode error:err]) return nil;
+        }
         BOOL mainOn = [startup[@"main"] isKindOfClass:NSNumber.class] && [startup[@"main"] boolValue];
         BOOL nonOn = [startup[@"nonFullscreen"] isKindOfClass:NSNumber.class] && [startup[@"nonFullscreen"] boolValue];
-        TTCacheMode mode = TTCacheModeInconsistent;
-        if (![self cacheModeForMetadata:metadata chunkSize:chunkData.length
-                                modeOut:&mode error:err]) return nil;
-        BOOL matches = [startup[@"main"] boolValue] == [settings[@"main"] boolValue] &&
-            [startup[@"nonFullscreen"] boolValue] == [settings[@"nonFullscreen"] boolValue] &&
-            [startup[@"main"] boolValue] == [state[@"main"] boolValue] &&
-            [startup[@"nonFullscreen"] boolValue] == [state[@"nonFullscreen"] boolValue] &&
-            (mode == TTCacheModeCleared ||
-             (mode == TTCacheModeIndexed &&
-              [auxiliary[@"main"] boolValue] == [state[@"main"] boolValue] &&
-              [auxiliary[@"nonFullscreen"] boolValue] == [state[@"nonFullscreen"] boolValue]));
+        BOOL matches = [startup[@"main"] boolValue] == [state[@"main"] boolValue] &&
+            [startup[@"nonFullscreen"] boolValue] == [state[@"nonFullscreen"] boolValue];
+        if (settings) {
+            matches = matches && [startup[@"main"] boolValue] == [settings[@"main"] boolValue] &&
+                [startup[@"nonFullscreen"] boolValue] == [settings[@"nonFullscreen"] boolValue];
+        }
+        if (mode == TTCacheModeIndexed) {
+            matches = matches && [auxiliary[@"main"] boolValue] == [state[@"main"] boolValue] &&
+                [auxiliary[@"nonFullscreen"] boolValue] == [state[@"nonFullscreen"] boolValue];
+        } else if (mode == TTCacheModeInconsistent) {
+            matches = NO;
+        }
         NSDictionary *saved = [self baselineForRoot:root error:err];
         if (err && *err) return nil;
         NSString *encoding = [startup[@"encoding"] isKindOfClass:NSString.class] ? startup[@"encoding"] : @"unknown";
-        NSString *modeName = mode == TTCacheModeIndexed ? @"indexed" : (mode == TTCacheModeCleared ? @"cleared" : @"inconsistent");
-        [log appendFormat:@"启动快照：encoding=%@ main=%d nonFullscreen=%d；设置缓存：main=%d nonFullscreen=%d；辅助缓存：%@；groupData：%@\n",
-         encoding, mainOn, nonOn, [settings[@"main"] boolValue], [settings[@"nonFullscreen"] boolValue], modeName, groupRecord.data ? @"完整归档" : @"空占位 TYPE=0/DATA=NULL"];
+        NSString *modeName = mode == TTCacheModeIndexed ? @"indexed" : (mode == TTCacheModeCleared ? @"cleared" : (mode == TTCacheModeAbsent ? @"absent" : @"inconsistent"));
+        NSString *groupName = groupState == TTRowStateData ? @"完整归档" : (groupState == TTRowStatePlaceholder ? @"空占位 TYPE=0/DATA=NULL" : @"整行缺失");
+        NSString *settingsText = settings
+            ? [NSString stringWithFormat:@"main=%d nonFullscreen=%d", [settings[@"main"] boolValue], [settings[@"nonFullscreen"] boolValue]]
+            : @"缺失（跳过）";
+        [log appendFormat:@"启动快照：encoding=%@ main=%d nonFullscreen=%d；设置缓存：%@；辅助缓存：%@；groupData：%@\n",
+         encoding, mainOn, nonOn, settingsText, modeName, groupName];
         return @{
             @"snapshot": @{
                 @"container": root, @"encoding": encoding,
@@ -602,7 +746,10 @@ static BOOL TTSetError(NSError **error, NSString *message) {
                 @"enabled": @(mainOn && nonOn),
                 @"cacheReady": @(matches), @"cacheMode": modeName,
                 @"canRestore": @(saved != nil),
-                @"usesStartupSnapshotOnly": @(groupRecord.data == nil)
+                @"usesStartupSnapshotOnly": @(groupState != TTRowStateData),
+                @"groupRowState": groupState == TTRowStateData ? @"data" : (groupState == TTRowStatePlaceholder ? @"placeholder" : @"missing"),
+                @"settingsPresent": @(settings != nil),
+                @"auxPresent": @(auxPresent)
             }
         };
     }];
@@ -624,7 +771,8 @@ static BOOL TTSetError(NSError **error, NSString *message) {
         @"encoding": snap[@"encoding"] ?: @"unknown",
         @"cacheReady": @(cacheReady),
         @"cacheMode": cacheMode,
-        @"canRestore": snap[@"canRestore"] ?: @NO
+        @"canRestore": snap[@"canRestore"] ?: @NO,
+        @"groupRowState": snap[@"groupRowState"] ?: @"unknown"
     });
 }
 
@@ -641,43 +789,60 @@ static BOOL TTSetError(NSError **error, NSString *message) {
         TTDatabase *db = [[TTDatabase alloc] initWithPath:[root stringByAppendingPathComponent:kTTDBRel]
                                                     write:YES error:err];
         if (!db) return nil;
-        NSArray<NSString *> *urls = @[
-            [root stringByAppendingPathComponent:[kTTCacheRel stringByAppendingString:kTTChunkName]],
-            [root stringByAppendingPathComponent:[kTTCacheRel stringByAppendingString:@"__metadata"]]
-        ];
+        NSString *chunkPath = [root stringByAppendingPathComponent:[kTTCacheRel stringByAppendingString:kTTChunkName]];
+        NSString *metaPath = [root stringByAppendingPathComponent:[kTTCacheRel stringByAppendingString:@"__metadata"]];
+        // C2：ab_chunk 按存在性同步——两个文件都在才读入并进入 sizes 状态机，
+        // 缺失整组跳过，不再像 TikTok 口径那样整单拒绝。
+        BOOL auxPresent = ZBFileExists(chunkPath) && ZBFileExists(metaPath);
+        NSArray<NSString *> *urls = auxPresent ? @[chunkPath, metaPath] : @[];
         NSMutableArray<NSData *> *originals = [NSMutableArray array];
         for (NSString *url in urls) {
             NSData *data = [self readFile:url maxSize:64 * 1024 * 1024 error:err];
             if (!data) return nil;
             [originals addObject:data];
         }
-        TTRecord *groupRecord = [db recordForKey:kTTGroupKey allowsPlaceholder:YES error:err];
-        if (!groupRecord) return nil;
-        NSData *blob = groupRecord.data;
+        // C2：persistDataKey 必在且必须可解析，缺失才停手（读端实际采用的记录）。
         NSData *startupBlob = [db readStartupWithError:err];
         if (!startupBlob) return nil;
-        NSData *settingsBlob = [db readSettingsWithError:err];
-        if (!settingsBlob) return nil;
-        NSDictionary *chunk = [TikTokCodec chunkObject:originals[0] error:err];
-        if (!chunk) return nil;
-        NSDictionary *metadata = [TikTokCodec chunkObject:originals[1] error:err];
-        if (!metadata) return nil;
-        TTCacheMode mode = TTCacheModeInconsistent;
-        if (![self cacheModeForMetadata:metadata chunkSize:originals[0].length
-                                modeOut:&mode error:err]) return nil;
-        if (mode == TTCacheModeInconsistent) {
-            id sizes = metadata[@"sizes"];
-            id registered = [sizes isKindOfClass:NSDictionary.class] ? sizes[kTTChunkName] : nil;
-            id status = metadata[@"status"];
-            id keys = metadata[@"keys"];
-            NSUInteger keyCount = [keys isKindOfClass:NSArray.class] ? [(NSArray *)keys count] : 0;
-            if (err) {
-                *err = TTError([NSString stringWithFormat:@"抖音 辅助缓存与元数据长度不匹配（登记 %@，实际 %lu，status=%@，keys=%lu），未修改。",
-                                registered ?: @"未知", (unsigned long)originals[0].length,
-                                status ?: @"无", (unsigned long)keyCount]);
+        // C4：groupData 三态——完整归档才改；空占位保持原样不回填；
+        // 整行缺失跳过该行、不造数据（不 INSERT 新行）。
+        TTRowState groupState = TTRowStateMissing;
+        TTRecord *groupRecord = [db optionalRecordForKey:kTTGroupKey state:&groupState error:err];
+        if (err && *err) return nil;
+        NSData *blob = groupState == TTRowStateData ? groupRecord.data : nil;
+        // settings 按存在性同步：缺失或空占位跳过。
+        TTRowState settingsState = TTRowStateMissing;
+        TTRecord *settingsRecord = [db optionalRecordForKey:kTTRowKeySettings state:&settingsState error:err];
+        if (err && *err) return nil;
+        NSData *settingsBlob = settingsState == TTRowStateData ? settingsRecord.data : nil;
+        NSDictionary *chunk = nil;
+        NSDictionary *metadata = nil;
+        TTCacheMode mode = TTCacheModeAbsent;
+        if (auxPresent) {
+            chunk = [TikTokCodec chunkObject:originals[0] error:err];
+            if (!chunk) return nil;
+            metadata = [TikTokCodec chunkObject:originals[1] error:err];
+            if (!metadata) return nil;
+            if (![self cacheModeForMetadata:metadata chunkSize:originals[0].length
+                                    modeOut:&mode error:err]) return nil;
+            if (mode == TTCacheModeInconsistent) {
+                id sizes = metadata[@"sizes"];
+                id registered = [sizes isKindOfClass:NSDictionary.class] ? sizes[kTTChunkName] : nil;
+                id status = metadata[@"status"];
+                id keys = metadata[@"keys"];
+                NSUInteger keyCount = [keys isKindOfClass:NSArray.class] ? [(NSArray *)keys count] : 0;
+                if (err) {
+                    *err = TTError([NSString stringWithFormat:@"抖音 辅助缓存与元数据长度不匹配（登记 %@，实际 %lu，status=%@，keys=%lu），未修改。",
+                                    registered ?: @"未知", (unsigned long)originals[0].length,
+                                    status ?: @"无", (unsigned long)keyCount]);
+                }
+                return nil;
             }
-            return nil;
         }
+        [log appendFormat:@"落点：persistDataKey 在位；groupData %@；settings %@；ab_chunk %@\n",
+         groupState == TTRowStateData ? @"完整归档" : (groupState == TTRowStatePlaceholder ? @"空占位（保持原样）" : @"整行缺失（跳过）"),
+         settingsBlob ? @"在位" : @"缺失（跳过）",
+         auxPresent ? (mode == TTCacheModeIndexed ? @"indexed（同步）" : @"cleared（只动数据库记录）") : @"缺失（跳过）"];
         NSDictionary *saved = [self baselineForRoot:root error:err];
         if (err && *err) return nil;
         BOOL restoring = operation == TTOperationRestore;
@@ -692,11 +857,11 @@ static BOOL TTSetError(NSError **error, NSString *message) {
             savedMut[@"startupBlob"] = startupBlob;
             supplementBaseline = YES;
         }
-        if (savedMut && !savedMut[@"settingsBlob"]) {
+        if (savedMut && !savedMut[@"settingsBlob"] && settingsBlob) {
             savedMut[@"settingsBlob"] = settingsBlob;
             supplementBaseline = YES;
         }
-        // 空占位之后若由 TikTok 重新生成归档，首次手动操作再补存该归档基线。
+        // 空占位之后若由 抖音 重新生成归档，首次手动操作再补存该归档基线。
         if (savedMut && !savedMut[@"blob"] && blob) {
             savedMut[@"blob"] = blob;
             supplementBaseline = YES;
@@ -712,11 +877,11 @@ static BOOL TTSetError(NSError **error, NSString *message) {
         NSData *oldBlob = restoring ? savedMut[@"blob"] : nil;
         NSData *oldStartup = restoring ? savedMut[@"startupBlob"] : nil;
         NSData *oldSettings = restoring ? savedMut[@"settingsBlob"] : nil;
-        NSData *newSettings = [TikTokCodec patchBlob:settingsBlob enabled:enabledValue
-                                             original:oldSettings error:err];
-        if (!newSettings) return nil;
+        NSData *newSettings = settingsBlob ? [TikTokCodec patchBlob:settingsBlob enabled:enabledValue
+                                                             original:oldSettings error:err] : nil;
+        if (settingsBlob && !newSettings) return nil;
         NSDictionary *oldChunk = nil;
-        if (restoring) {
+        if (restoring && savedMut[@"chunk"]) {
             oldChunk = [TikTokCodec chunkObject:savedMut[@"chunk"] error:err];
             if (!oldChunk) return nil;
         }
@@ -755,10 +920,13 @@ static BOOL TTSetError(NSError **error, NSString *message) {
         record[@"container"] = root;
         record[@"bundle"] = kTTBundle;
         record[@"groupPlaceholder"] = @(blob == nil);
+        record[@"groupRowMissing"] = @(groupState == TTRowStateMissing);
         record[@"startupBlob"] = startupBlob;
-        record[@"settingsBlob"] = settingsBlob;
-        record[@"chunk"] = originals[0];
-        record[@"metadata"] = originals[1];
+        if (settingsBlob) record[@"settingsBlob"] = settingsBlob;
+        if (auxPresent) {
+            record[@"chunk"] = originals[0];
+            record[@"metadata"] = originals[1];
+        }
         record[@"auxiliaryManaged"] = @(mode == TTCacheModeIndexed);
         if (blob) record[@"blob"] = blob;
         NSData *recordData = [NSPropertyListSerialization dataWithPropertyList:record
@@ -800,13 +968,19 @@ static BOOL TTSetError(NSError **error, NSString *message) {
         NSMutableArray<NSNumber *> *written = [NSMutableArray array];
         NSError *failure = nil;
         BOOL ok = YES;
-        // 写前核对：数据库三份记录与辅助文件均需与刚读取时一致。
-        TTRecord *recheckGroup = [db recordForKey:kTTGroupKey allowsPlaceholder:YES error:&failure];
-        NSData *recheckStartup = ok ? [db readStartupWithError:&failure] : nil;
-        NSData *recheckSettings = ok ? [db readSettingsWithError:&failure] : nil;
+        // 写前核对：数据库在位记录与辅助文件均需与刚读取时一致
+        // （缺失/占位状态也要一致，防止操作期间 抖音 侧重建了行）。
+        TTRowState recheckGroupState = TTRowStateMissing;
+        TTRecord *recheckGroup = [db optionalRecordForKey:kTTGroupKey state:&recheckGroupState error:&failure];
+        NSData *recheckStartup = [db readStartupWithError:&failure];
+        TTRowState recheckSettingsState = TTRowStateMissing;
+        TTRecord *recheckSettings = [db optionalRecordForKey:kTTRowKeySettings state:&recheckSettingsState error:&failure];
+        NSData *recheckGroupData = recheckGroupState == TTRowStateData ? recheckGroup.data : nil;
+        NSData *recheckSettingsData = recheckSettingsState == TTRowStateData ? recheckSettings.data : nil;
         NSMutableArray<NSData *> *recheckFiles = [NSMutableArray array];
-        if (!recheckGroup || !recheckStartup || !recheckSettings || ![recheckGroup isEqual:groupRecord] ||
-            ![recheckStartup isEqualToData:startupBlob] || ![recheckSettings isEqualToData:settingsBlob]) {
+        if (failure || !recheckStartup || ![recheckStartup isEqualToData:startupBlob] ||
+            recheckGroupState != groupState || !TTDataEqual(recheckGroupData, blob) ||
+            recheckSettingsState != settingsState || !TTDataEqual(recheckSettingsData, settingsBlob)) {
             ok = NO;
             if (!failure) failure = TTError(@"抖音 配置发生变化，请完全退出后重试。");
         }
@@ -839,17 +1013,23 @@ static BOOL TTSetError(NSError **error, NSString *message) {
         if (ok && ![newStartup isEqualToData:startupBlob]) {
             if (![db updateData:newStartup key:kTTStartupKey error:&failure]) ok = NO;
         }
-        if (ok && ![newSettings isEqualToData:settingsBlob]) {
+        if (ok && settingsBlob && newSettings && ![newSettings isEqualToData:settingsBlob]) {
             if (![db updateData:newSettings key:kTTRowKeySettings error:&failure]) ok = NO;
         }
         if (ok) {
-            TTRecord *expectedGroup = [TTRecord recordWithType:groupRecord.storageType data:newBlob];
-            TTRecord *actualGroup = [db recordForKey:kTTGroupKey allowsPlaceholder:YES error:&failure];
+            TTRowState verifyGroupState = TTRowStateMissing;
+            TTRecord *actualGroup = [db optionalRecordForKey:kTTGroupKey state:&verifyGroupState error:&failure];
             NSData *actualStartup = [db readStartupWithError:&failure];
-            NSData *actualSettings = [db readSettingsWithError:&failure];
-            if (!actualGroup || ![actualGroup isEqual:expectedGroup] ||
+            TTRowState verifySettingsState = TTRowStateMissing;
+            TTRecord *actualSettings = [db optionalRecordForKey:kTTRowKeySettings state:&verifySettingsState error:&failure];
+            NSData *actualGroupData = verifyGroupState == TTRowStateData ? actualGroup.data : nil;
+            NSData *actualSettingsData = verifySettingsState == TTRowStateData ? actualSettings.data : nil;
+            NSData *expectedGroupData = newBlob ?: blob;
+            NSData *expectedSettingsData = settingsBlob ? (newSettings ?: settingsBlob) : nil;
+            if (failure ||
+                verifyGroupState != groupState || !TTDataEqual(actualGroupData, expectedGroupData) ||
                 !actualStartup || ![actualStartup isEqualToData:newStartup] ||
-                !actualSettings || ![actualSettings isEqualToData:newSettings]) {
+                verifySettingsState != settingsState || !TTDataEqual(actualSettingsData, expectedSettingsData)) {
                 ok = NO;
                 if (!failure) failure = TTError(@"抖音 数据库回读失败。");
             }
@@ -861,11 +1041,16 @@ static BOOL TTSetError(NSError **error, NSString *message) {
             NSString *failureText = failure.localizedDescription ?: @"抖音 写入失败";
             BOOL rollbackOK = YES;
             if (![db exec:@"ROLLBACK" error:nil]) rollbackOK = NO;
-            TTRecord *g2 = [db recordForKey:kTTGroupKey allowsPlaceholder:YES error:nil];
+            TTRowState rbGroupState = TTRowStateMissing;
+            TTRecord *g2 = [db optionalRecordForKey:kTTGroupKey state:&rbGroupState error:nil];
             NSData *s2 = [db readStartupWithError:nil];
-            NSData *set2 = [db readSettingsWithError:nil];
-            if (![g2 isEqual:groupRecord] || !s2 || ![s2 isEqualToData:startupBlob] ||
-                !set2 || ![set2 isEqualToData:settingsBlob]) rollbackOK = NO;
+            TTRowState rbSettingsState = TTRowStateMissing;
+            TTRecord *set2 = [db optionalRecordForKey:kTTRowKeySettings state:&rbSettingsState error:nil];
+            NSData *g2Data = rbGroupState == TTRowStateData ? g2.data : nil;
+            NSData *set2Data = rbSettingsState == TTRowStateData ? set2.data : nil;
+            if (rbGroupState != groupState || !TTDataEqual(g2Data, blob) ||
+                !s2 || ![s2 isEqualToData:startupBlob] ||
+                rbSettingsState != settingsState || !TTDataEqual(set2Data, settingsBlob)) rollbackOK = NO;
             for (NSNumber *num in [written reverseObjectEnumerator]) {
                 NSUInteger index = num.unsignedIntegerValue;
                 NSError *rbError = nil;
@@ -889,7 +1074,7 @@ static BOOL TTSetError(NSError **error, NSString *message) {
         journal[@"pending"] = @NO;
         saveJournal(nil);
         if (restoring) resultMessage = @"已恢复 抖音 原始开关，请重新启动 抖音。";
-        else if (enabledValue) resultMessage = @"已同步三份数据库配置与有效辅助缓存，请重新启动 抖音。";
+        else if (enabledValue) resultMessage = @"已按在位落点同步液态玻璃配置，请重新启动 抖音。";
         else resultMessage = @"已关闭液态玻璃底栏，请重新启动 抖音。";
         return @YES;
     }];

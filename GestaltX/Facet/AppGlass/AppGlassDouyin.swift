@@ -7,20 +7,28 @@
 //  values live in `Library/AWEStorage/UnifyStorage.sqlite`, table
 //  UNIFYTABLE, domain `com.aweme.AWEStorage.foundation`, as
 //  NSKeyedArchiver dictionaries, optionally wrapped in a `ttzip`
-//  frame (5-byte magic + 1 version byte + a zstd frame). The
-//  liquid-glass experiment keys below are the Aweme family's own
-//  keys — the same set LiquidGlassHelper (zhosix, GPL-3.0) writes
-//  for TikTok, cross-checked 2026-12-25; Douyin's binary carries
-//  the same glass UI behind them (full-page glass is shipping on
-//  real devices). See THIRD_PARTY_NOTICES.md.
+//  frame (5-byte magic + 1 version byte + a zstd frame).
 //
-//  Writes happen in place through SQLite after the AWEStorage
-//  directory is granted, with a pristine whole-file backup taken
-//  before the first write (after a WAL checkpoint, so the backup
-//  is self-contained). Three `lg_lock_*` triggers keep Douyin's
-//  own sync from reverting the rows, mirroring the upstream
-//  writer; restore drops them, checkpoints, and lands the backup
-//  bytes back. No injection, no re-signing of the target app.
+//  Since the 2026-12-26 correction
+//  (douyin-native-opensource-20261226.md, C1/C2), the sqlite
+//  route writes exclusively through the ported
+//  GlassForSlabs/GlassAssistant writer (Upstream/ZBTikTokStore):
+//  it patches only the two boolean subkeys of the nested
+//  `ttk_tabbar_liquid_glass_config` group inside each archive —
+//  the shape the reader actually reads, per GlassAssistant's
+//  real-device findings — with persistDataKey mandatory and the
+//  remaining landing points synced by existence. The 30-key
+//  flat table below is LiquidGlassHelper's (zhosix, GPL-3.0)
+//  TikTok-inferred set with no Douyin-side evidence; it is
+//  retained for probe observation and the rocksdb census only
+//  and is no longer a write path or a success criterion on this
+//  route. The legacy whole-file backup restore below remains
+//  as the fallback for containers the ported writer has no
+//  baseline for. The `lg_lock_*` triggers were the pre-port
+//  writer's anti-revert lock; the write path no longer creates
+//  them, and they are dropped before the ported writer runs so
+//  they cannot eat its UPDATEs. No injection, no re-signing of
+//  the target app. See THIRD_PARTY_NOTICES.md.
 //
 
 import Foundation
@@ -40,10 +48,31 @@ extension AppGlassStore {
         "com.aweme.abtestManager.persistDataKey.launcing",
     ]
 
-    /// The master switch the status check reads.
+    /// Legacy flat master key from the LiquidGlassHelper
+    /// TikTok table. Read-only observation for the probe; the
+    /// sqlite route's state comes from the ported writer's
+    /// group-key inspection, not from this key.
     static let douyinMasterKey = "ttk_tabbar_liquid_glass_enabled"
 
-    /// The Aweme liquid-glass experiment keys (30).
+    /// The nested experiment group the Aweme reader reads its
+    /// tab-bar liquid-glass configuration from (GlassAssistant
+    /// real-device finding; correction C1). The ported writer
+    /// patches its two boolean subkeys in each archive.
+    static let douyinGroupKey = "ttk_tabbar_liquid_glass_config"
+    static let douyinGroupSubkeys = [
+        "ttk_tabbar_liquid_glass_enabled",
+        "ttk_tabbar_non_fullscreen_liquid_glass_enabled",
+    ]
+
+    /// Candidate group subkey attested on the TikTok side
+    /// (correction C8): observe only, never written.
+    static let douyinCandidateKey =
+        "ttk_tabbar_liquid_glass_full_bar_background_tabs"
+
+    /// LiquidGlassHelper's TikTok-inferred flat key table (30).
+    /// Observation only on the sqlite route (probe reports and
+    /// the rocksdb census); NOT written by this route — the
+    /// reader reads the nested group above, not top-level keys.
     static let douyinGlassKeys = [
         "ttk_tabbar_liquid_glass_enabled",
         "ttk_tabbar_non_fullscreen_liquid_glass_enabled",
@@ -205,27 +234,6 @@ extension AppGlassStore {
         return false
     }
 
-    /// Sets (enable) or removes (disable) the glass keys in one
-    /// experiment block. Re-archives as a plain bplist; the
-    /// AWEStorage reader accepts bplist in place of a ttzip frame
-    /// (the upstream TikTok writer relies on the same behaviour).
-    /// Internal (not private) so the unit tests can pin the
-    /// round-trip, like the probe helpers.
-    static func douyinPatchBlock(_ data: Data, enabled: Bool) -> Data? {
-        guard let dict = douyinDecodeBlock(data) else { return nil }
-        let mutable = NSMutableDictionary(dictionary: dict)
-        if enabled {
-            for key in douyinGlassKeys { mutable[key] = NSNumber(value: true) }
-        } else {
-            for key in douyinGlassKeys { mutable.removeObject(forKey: key) }
-        }
-        let out = try? NSKeyedArchiver.archivedData(
-            withRootObject: NSDictionary(dictionary: mutable),
-            requiringSecureCoding: false)
-        guard let out, out.count > 16 else { return nil }
-        return out
-    }
-
     // MARK: - SQLite row access
 
     private static func douyinOpenDB(_ path: String, readOnly: Bool) -> OpaquePointer? {
@@ -258,28 +266,13 @@ extension AppGlassStore {
         return Data(bytes: blob, count: count)
     }
 
-    private static func douyinWriteRow(
-        _ db: OpaquePointer, _ key: String, _ data: Data
-    ) -> Bool {
-        var statement: OpaquePointer?
-        defer { sqlite3_finalize(statement) }
-        guard sqlite3_prepare_v2(
-                db,
-                "UPDATE UNIFYTABLE SET DATA=?1 WHERE DOMAIN=?2 AND KEY=?3",
-                -1, &statement, nil) == SQLITE_OK,
-              let statement else { return false }
-        let rc = data.withUnsafeBytes { raw -> Int32 in
-            sqlite3_bind_blob(statement, 1, raw.baseAddress,
-                              Int32(data.count), douyinSQLiteTransient)
-            sqlite3_bind_text(statement, 2, douyinStorageDomain, -1, douyinSQLiteTransient)
-            sqlite3_bind_text(statement, 3, key, -1, douyinSQLiteTransient)
-            return sqlite3_step(statement)
-        }
-        return rc == SQLITE_DONE && sqlite3_changes(db) > 0
-    }
-
-    /// The anti-revert lock: triggers that make Douyin's own
-    /// writes to the four experiment rows no-ops while enabled.
+    /// The pre-port writer's anti-revert lock: triggers that
+    /// make Douyin's own writes to the four experiment rows
+    /// no-ops while enabled. The ported write path never
+    /// creates them (the upstream writer keeps no such lock);
+    /// this remains so existing installs can be detected
+    /// (`douyinHasTriggers`) and the triggers dropped before
+    /// the ported writer or a restore runs.
     @discardableResult
     private static func douyinSetTriggers(_ db: OpaquePointer, create: Bool) -> Bool {
         if create {
@@ -337,9 +330,12 @@ extension AppGlassStore {
     /// decode failure read as "off" even when another row
     /// carried the master key as on, which is how a successful
     /// write verified as failed on a real device. The state is
-    /// per-row now: `on` is true when ANY experiment row decodes
-    /// with the master key true — the same rule the write path
-    /// verifies with.
+    /// per-row: `on` is true when ANY experiment row decodes
+    /// with the flat master key true. Since the group-key
+    /// correction this is only the fallback observation (and
+    /// the source of the `locked` trigger signal): the status
+    /// path prefers the ported writer's group-key inspection
+    /// whenever the sqlite store is present.
     private static func douyinMasterState(container: String) -> (on: Bool, locked: Bool)? {
         guard let db = douyinOpenDB(douyinDBPath(container), readOnly: true) else { return nil }
         defer { sqlite3_close(db) }
@@ -352,18 +348,16 @@ extension AppGlassStore {
         return (on, douyinHasTriggers(db))
     }
 
-    /// The ported GlassForSlabs writer (Upstream/ZBTikTokStore,
-    /// GPL-3.0) governs containers whose Douyin install carries
-    /// the ab_chunk auxiliary store: it syncs the UnifyStorage
-    /// rows and the chunk / __metadata pair together in one
-    /// transaction, which the legacy sqlite-only writer below
-    /// never did (see upstream-port-inventory-20261226.md, D2).
-    static func douyinUpstreamStorePresent(_ container: String) -> Bool {
-        let dir = container + "/Documents/infra-filestorage/ab_chunk/regular"
-        try? Hotd0g.grant(dir)
-        let fm = FileManager.default
-        return fm.fileExists(atPath: dir + "/com.aweme.TTKLibraCommonManager.groupData.chunk")
-            && fm.fileExists(atPath: dir + "/__metadata")
+    /// The ported GlassForSlabs/GlassAssistant writer
+    /// (Upstream/ZBTikTokStore, GPL-3.0) governs every container
+    /// that carries the sqlite store at all. It originally gated
+    /// on the ab_chunk auxiliary pair being present; after the
+    /// existence correction (C2) it syncs whichever landing
+    /// points exist — persistDataKey mandatory, groupData /
+    /// settings / ab_chunk by existence — so the gate is now
+    /// just the database file itself.
+    static func douyinSQLiteStorePresent(_ container: String) -> Bool {
+        FileManager.default.fileExists(atPath: douyinDBPath(container))
     }
 
     /// Legacy lg_lock_* triggers (the pre-port writer's
@@ -399,10 +393,10 @@ extension AppGlassStore {
             var hasBackup = FileManager.default.fileExists(
                 atPath: douyinBackupFile(container).path)
                 || douyinRocksDBHasBackup(container: container)
-            // Ported-writer containers report through the
-            // writer's own cross-store consistency inspection
-            // instead of the legacy row-0 state (inventory D4).
-            if rocksCopies.isEmpty, douyinUpstreamStorePresent(container) {
+            // Containers carrying the sqlite store report
+            // through the ported writer's own group-key
+            // inspection instead of the legacy flat-key state.
+            if rocksCopies.isEmpty, douyinSQLiteStorePresent(container) {
                 let log = NSMutableString()
                 let r = ZBTikTokStore.inspect(withLog: log)
                 FacetLog.shared.append("[douyin-upstream] inspect\n\(log)")
@@ -442,116 +436,34 @@ extension AppGlassStore {
             // the app no longer reads. The rocksdb route
             // throws its honest refusals before any write;
             // only when rocksdb holds no copy at all does the
-            // legacy sqlite path below run (older installs).
+            // sqlite path below run.
             if try douyinRocksDBApply(container: container, enabled: enabled) {
                 continue
             }
-            // Ported GlassForSlabs writer: when the ab_chunk
-            // auxiliary store exists it is a live copy of the
-            // same experiment data, and only the five-point
-            // sync (rows + chunk + metadata, nested config
-            // group, original encapsulation) has real-device
-            // proof behind it. Legacy triggers come off first
-            // so they cannot eat the writer's UPDATEs.
-            if douyinUpstreamStorePresent(container) {
-                douyinDropLegacyTriggers(container)
-                let log = NSMutableString()
-                let r = ZBTikTokStore.setEnabled(enabled, log: log)
-                FacetLog.shared.append(
-                    "[douyin-upstream] setEnabled(\(enabled))\n\(log)")
-                guard r.ok else {
-                    throw AppGlassError.writeStageFailed(
-                        app: L("Douyin"), stage: "upstream writer",
-                        detail: r.message)
-                }
-                continue
-            }
-            let dbPath = douyinDBPath(container)
-            guard let db = douyinOpenDB(dbPath, readOnly: false) else {
-                throw AppGlassError.accessFailed(
-                    L("Could not open Douyin's experiment store. Fully quit Douyin and try again."))
-            }
-            // A pristine, self-contained backup before the first
-            // write: checkpoint first so no rows live only in the
-            // WAL, then copy the file bytes out.
-            let backupFile = douyinBackupFile(container)
-            if enabled,
-               !FileManager.default.fileExists(atPath: backupFile.path) {
-                douyinCheckpoint(db)
-                guard let original = (try? Hotd0g.readOptional(dbPath)) ?? nil
-                else {
-                    sqlite3_close(db)
-                    throw AppGlassError.cacheNotFound(L("Douyin"))
-                }
-                do {
-                    try FileManager.default.createDirectory(
-                        at: backupFile.deletingLastPathComponent(),
-                        withIntermediateDirectories: true)
-                    try original.write(to: backupFile, options: .atomic)
-                } catch {
-                    sqlite3_close(db)
-                    throw AppGlassError.backupFailed(
-                        app: L("Douyin"), detail: error.localizedDescription)
-                }
-            }
-            // Per-row trace (60000017): the old loop skipped a
-            // row silently at three different points, so a
-            // patched=0 or a failed verify carried no evidence
-            // about which row or which stage was responsible.
-            var patched = 0
-            var trace: [String] = []
-            for row in douyinStorageRows {
-                guard let data = douyinReadRow(db, row) else {
-                    trace.append("\(row): row missing")
-                    continue
-                }
-                guard let newData = douyinPatchBlock(data, enabled: enabled) else {
-                    trace.append("\(row): decode failed (\(douyinDecodeStage(data)))")
-                    continue
-                }
-                if douyinWriteRow(db, row, newData) {
-                    patched += 1
-                    trace.append("\(row): patched")
-                } else {
-                    trace.append("\(row): UPDATE matched no row or failed")
-                }
-            }
-            let triggersOK = douyinSetTriggers(db, create: enabled)
-            // Read back on the SAME connection before closing
-            // (60000017), with the per-row rule the status path
-            // uses: the old flow closed, re-read through a
-            // row-0-only copy, and compared — a good write could
-            // verify as failed.
-            var verified = false
-            if patched > 0 {
-                var anyOn = false
-                for row in douyinStorageRows {
-                    guard let data = douyinReadRow(db, row),
-                          let dict = douyinDecodeBlock(data) else { continue }
-                    if douyinBool(dict[douyinMasterKey]) { anyOn = true }
-                }
-                verified = anyOn == enabled
-            }
-            sqlite3_close(db)
-            for line in trace {
-                FacetLog.shared.append("[douyin] \(line)")
-            }
-            guard patched > 0 else {
-                throw AppGlassError.unknownFormat(L("Douyin"))
-            }
-            guard triggersOK else {
+            // Ported GlassForSlabs/GlassAssistant writer: the
+            // only sqlite write path since the 2026-12-26
+            // correction (C1/C2). It patches the nested group
+            // key's two boolean subkeys — persistDataKey
+            // mandatory, groupData / settings / ab_chunk synced
+            // by existence — and keeps the original
+            // encapsulation. The legacy writer that used to run
+            // here wrote the 30-key TikTok-inferred flat table
+            // at the archives' top level and verified against
+            // the flat master key; that table has no Douyin
+            // evidence and the reader never looks at those
+            // top-level keys, so the path is retired rather than
+            // kept as a fallback that would report success from
+            // the wrong store shape. Legacy triggers come off
+            // first so they cannot eat the writer's UPDATEs.
+            douyinDropLegacyTriggers(container)
+            let log = NSMutableString()
+            let r = ZBTikTokStore.setEnabled(enabled, log: log)
+            FacetLog.shared.append(
+                "[douyin-upstream] setEnabled(\(enabled))\n\(log)")
+            guard r.ok else {
                 throw AppGlassError.writeStageFailed(
-                    app: L("Douyin"), stage: "triggers",
-                    detail: "sqlite trigger update failed")
-            }
-            guard verified else {
-                // No restore runs on this path, so the error
-                // must not claim one (60000017): the shared
-                // verificationFailed copy says "the original
-                // files were restored", which is only true for
-                // the writers that roll back before throwing.
-                throw AppGlassError.douyinVerificationFailed(
-                    detail: trace.joined(separator: "; "))
+                    app: L("Douyin"), stage: "upstream writer",
+                    detail: r.message)
             }
         }
         return try douyinStatus()
@@ -574,10 +486,10 @@ extension AppGlassStore {
                 restored += 1
             }
             // Ported writer's baseline restore takes precedence
-            // over the legacy whole-file backup on containers it
-            // governs; with no upstream baseline, fall through
-            // to the legacy restore below.
-            if douyinUpstreamStorePresent(container) {
+            // over the legacy whole-file backup on containers
+            // carrying the sqlite store; with no upstream
+            // baseline, fall through to the legacy restore below.
+            if douyinSQLiteStorePresent(container) {
                 let log = NSMutableString()
                 let r = ZBTikTokStore.restoreLog(log)
                 FacetLog.shared.append("[douyin-upstream] restore\n\(log)")

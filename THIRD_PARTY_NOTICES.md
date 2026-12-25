@@ -845,6 +845,26 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   GestaltX/Facet/AppGlass/Vendor/ (removed; LilaZstd.h's
   decompression declarations are now satisfied by the full
   library).
+  **Douyin correction (2026-12-26, same branch):** the ported
+  TikTok writer was recalibrated against GlassAssistant
+  (ssdsl0126, GPL-3.0-or-later,
+  https://github.com/ssdsl0126/GlassAssistant) — the upstream
+  project the GlassForSlabs writer derives from — using its
+  real-device iteration notes (persistDataKey is the record
+  the reader actually adopts; the FvS1 chunk/__metadata
+  format and sizes state machine), following the Douyin-
+  native open-source survey of 2026-12-26. The writer now
+  syncs landing points by existence (persistDataKey
+  mandatory; groupData / settings / ab_chunk synced only
+  when present), keeps empty-placeholder and entirely
+  missing groupData rows untouched instead of refusing the
+  whole operation, and LilaShift's legacy 30-flat-key sqlite
+  writer is retired (its key table was LiquidGlassHelper's
+  TikTok inference, with no Douyin-side evidence).
+  GlassAssistant is registered here as the origin and
+  calibration source of the Douyin writer; no code beyond
+  the GlassForSlabs port's existing TikTokCodec lineage was
+  copied in this correction.
   Per-file check (2026-12-19): the three repositories' LICENSE files
   are GPL v3, their source headers are GPL-3.0-only or unmarked
   under the repository license, and no AGPL or unlicensed material

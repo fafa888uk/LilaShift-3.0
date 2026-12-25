@@ -290,28 +290,21 @@ final class AppGlassTests: XCTestCase {
         XCTAssertEqual(AppGlassCatalog.douyin.support, .writable)
     }
 
-    func testDouyinPatchBlockEnablesAndRemovesKeys() throws {
-        let original = try douyinArchivedBlock(["existing_key": NSNumber(value: 7)])
-        let enabled = try XCTUnwrap(AppGlassStore.douyinPatchBlock(original, enabled: true))
-        let enabledDict = try XCTUnwrap(
-            (try? NSKeyedUnarchiver.unarchiveTopLevelObjectWithData(enabled)) as? NSDictionary)
-        for key in AppGlassStore.douyinGlassKeys {
-            XCTAssertEqual((enabledDict[key] as? NSNumber)?.boolValue, true, key)
-        }
-        XCTAssertEqual((enabledDict["existing_key"] as? NSNumber)?.intValue, 7)
-
-        let disabled = try XCTUnwrap(AppGlassStore.douyinPatchBlock(enabled, enabled: false))
-        let disabledDict = try XCTUnwrap(
-            (try? NSKeyedUnarchiver.unarchiveTopLevelObjectWithData(disabled)) as? NSDictionary)
-        for key in AppGlassStore.douyinGlassKeys {
-            XCTAssertNil(disabledDict[key], key)
-        }
-        XCTAssertEqual((disabledDict["existing_key"] as? NSNumber)?.intValue, 7)
-    }
-
-    func testDouyinPatchBlockRejectsForeignData() {
-        XCTAssertNil(AppGlassStore.douyinPatchBlock(Data("not a block".utf8), enabled: true))
-        XCTAssertNil(AppGlassStore.douyinPatchBlock(Data(), enabled: true))
+    // The legacy flat-key patch block (douyinPatchBlock) was
+    // retired with the 2026-12-26 group-key correction (C1):
+    // the sqlite route writes only through the ported
+    // ZBTikTokStore, which patches the nested group's two
+    // boolean subkeys. The constants below pin that model so
+    // the flat table cannot quietly become a write path again.
+    func testDouyinGroupKeyModel() {
+        XCTAssertEqual(AppGlassStore.douyinGroupKey,
+                       "ttk_tabbar_liquid_glass_config")
+        XCTAssertEqual(AppGlassStore.douyinGroupSubkeys, [
+            "ttk_tabbar_liquid_glass_enabled",
+            "ttk_tabbar_non_fullscreen_liquid_glass_enabled",
+        ])
+        XCTAssertEqual(AppGlassStore.douyinCandidateKey,
+                       "ttk_tabbar_liquid_glass_full_bar_background_tabs")
     }
 
     // MARK: - Snappy decoder (Douyin probe v4)
