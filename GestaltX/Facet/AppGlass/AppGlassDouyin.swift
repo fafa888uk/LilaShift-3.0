@@ -361,13 +361,23 @@ extension AppGlassStore {
         for container in found {
             try Hotd0g.grant(douyinStorageDir(container))
             let state = douyinMasterState(container: container)
+            // When rocksdb holds copies of the experiment
+            // dictionary it is the live store, so its census
+            // — not the legacy sqlite file's — decides the
+            // switch state the page shows.
+            var isOn = state?.on ?? false
+            let rocksCopies = douyinRocksDBCopies(container: container)
+            if !rocksCopies.isEmpty {
+                isOn = rocksCopies.contains { $0.census.masterOn == true }
+            }
             accounts.append(AppGlassAccountStatus(
                 id: tag(for: container),
-                isOn: state?.on ?? false,
+                isOn: isOn,
                 value: nil,
                 locked: state?.locked ?? false,
                 hasBackup: FileManager.default.fileExists(
-                    atPath: douyinBackupFile(container).path)))
+                    atPath: douyinBackupFile(container).path)
+                    || douyinRocksDBHasBackup(container: container)))
         }
         return AppGlassStatus(accounts: accounts)
     }
@@ -381,6 +391,20 @@ extension AppGlassStore {
         }
         for container in found {
             try Hotd0g.grant(douyinStorageDir(container))
+            // rocksdb first: probe v3/v4 (2026-12-25, three
+            // devices) settled that Douyin's live AB store is
+            // AWEStorage/rocksdb and this sqlite file is a
+            // legacy copy on current installs. When a copy of
+            // the experiment dictionary lives in rocksdb, the
+            // rocksdb writer governs — patching the sqlite
+            // copy as well would report success from a store
+            // the app no longer reads. The rocksdb route
+            // throws its honest refusals before any write;
+            // only when rocksdb holds no copy at all does the
+            // legacy sqlite path below run (older installs).
+            if try douyinRocksDBApply(container: container, enabled: enabled) {
+                continue
+            }
             let dbPath = douyinDBPath(container)
             guard let db = douyinOpenDB(dbPath, readOnly: false) else {
                 throw AppGlassError.accessFailed(
@@ -481,6 +505,13 @@ extension AppGlassStore {
         }
         var restored = 0
         for container in found {
+            // The rocksdb route's backups restore alongside
+            // the sqlite one, so Restore returns every store
+            // the enable path may have patched.
+            try? Hotd0g.grant(douyinStorageDir(container))
+            if douyinRocksDBRestoreLatest(container: container) > 0 {
+                restored += 1
+            }
             let backupFile = douyinBackupFile(container)
             guard let original = try? Data(contentsOf: backupFile) else { continue }
             try Hotd0g.grant(douyinStorageDir(container))

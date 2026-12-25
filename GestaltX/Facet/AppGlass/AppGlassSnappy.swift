@@ -253,6 +253,237 @@ enum AppGlassSnappy {
         return chunks
     }
 
+    // MARK: - Encoder (equal-length recompression)
+
+    /// One element of a block being encoded: a literal run
+    /// (a range of the output bytes) or a copy from earlier
+    /// output. Only the rocksdb writer uses the encoder, and
+    /// only through `compressBlockEqualLength`.
+    private enum EncodeElement {
+        case literal(start: Int, length: Int)
+        case copy(offset: Int, length: Int)
+
+        /// A literal short enough that splitting it in two
+        /// keeps both pieces on one-byte headers, so the split
+        /// grows the encoded size by exactly one byte.
+        var isShortSplittableLiteral: Bool {
+            if case .literal(_, let length) = self {
+                return length >= 2 && length <= 60
+            }
+            return false
+        }
+    }
+
+    private static func varintBytes(_ value: Int) -> [UInt8] {
+        var out: [UInt8] = []
+        var rest = value
+        while true {
+            let byte = UInt8(rest & 0x7f)
+            rest >>= 7
+            if rest == 0 {
+                out.append(byte)
+                return out
+            }
+            out.append(byte | 0x80)
+        }
+    }
+
+    /// Header bytes for a literal of `length` (>= 1): the tag
+    /// byte plus the extra length bytes for the 60...63 forms.
+    private static func literalHeaderSize(_ length: Int) -> Int {
+        switch length {
+        case 1...60: return 1
+        case 61...256: return 2
+        case 257...65_536: return 3
+        case 65_537...16_777_216: return 4
+        default: return 5
+        }
+    }
+
+    /// Encoded size of one copy element, choosing the cheapest
+    /// form that fits; nil when no form fits (length > 64).
+    private static func copyElementSize(offset: Int, length: Int) -> Int? {
+        if length >= 4 && length <= 11 && offset <= 2047 { return 2 }
+        if length >= 1 && length <= 64 && offset <= 65_535 { return 3 }
+        if length >= 1 && length <= 64 { return 5 }
+        return nil
+    }
+
+    private static func elementsSize(_ elements: [EncodeElement]) -> Int {
+        var total = 0
+        for element in elements {
+            switch element {
+            case .literal(_, let length):
+                total += literalHeaderSize(length) + length
+            case .copy(let offset, let length):
+                total += copyElementSize(offset: offset, length: length) ?? 5
+            }
+        }
+        return total
+    }
+
+    private static func serializeElements(
+        _ elements: [EncodeElement], output: [UInt8]
+    ) -> [UInt8] {
+        var out: [UInt8] = []
+        for element in elements {
+            switch element {
+            case .literal(let start, let length):
+                let n = length - 1
+                if length <= 60 {
+                    out.append(UInt8(n << 2))
+                } else if length <= 256 {
+                    out.append(60 << 2)
+                    out.append(UInt8(n))
+                } else if length <= 65_536 {
+                    out.append(61 << 2)
+                    out.append(UInt8(n & 0xff))
+                    out.append(UInt8((n >> 8) & 0xff))
+                } else if length <= 16_777_216 {
+                    out.append(62 << 2)
+                    for i in 0..<3 { out.append(UInt8((n >> (8 * i)) & 0xff)) }
+                } else {
+                    out.append(63 << 2)
+                    for i in 0..<4 { out.append(UInt8((n >> (8 * i)) & 0xff)) }
+                }
+                out.append(contentsOf: output[start..<(start + length)])
+            case .copy(let offset, let length):
+                if length >= 4 && length <= 11 && offset <= 2047 {
+                    out.append(UInt8(1 | ((length - 4) << 2) | ((offset >> 8) << 5)))
+                    out.append(UInt8(offset & 0xff))
+                } else if offset <= 65_535 {
+                    out.append(UInt8(2 | ((length - 1) << 2)))
+                    out.append(UInt8(offset & 0xff))
+                    out.append(UInt8((offset >> 8) & 0xff))
+                } else {
+                    out.append(UInt8(3 | ((length - 1) << 2)))
+                    for i in 0..<4 { out.append(UInt8((offset >> (8 * i)) & 0xff)) }
+                }
+            }
+        }
+        return out
+    }
+
+    /// Greedy hash-table matcher. Ratio is secondary — the
+    /// caller falls back to literal-only encoding and pads —
+    /// so the matcher stays simple: one candidate per 4-byte
+    /// sequence, matches capped at 64 (one element's maximum).
+    private static func greedyElements(_ output: [UInt8]) -> [EncodeElement] {
+        let count = output.count
+        guard count > 0 else { return [] }
+        var elements: [EncodeElement] = []
+        var table: [Int: Int] = [:]
+        func key(at pos: Int) -> Int {
+            Int(output[pos]) | (Int(output[pos + 1]) << 8)
+                | (Int(output[pos + 2]) << 16) | (Int(output[pos + 3]) << 24)
+        }
+        var literalStart = 0
+        var pos = 0
+        while pos < count {
+            var matched = false
+            if pos + 4 <= count {
+                let k = key(at: pos)
+                if let candidate = table[k], candidate < pos {
+                    var length = 0
+                    while pos + length < count, length < 64,
+                          output[candidate + length] == output[pos + length] {
+                        length += 1
+                    }
+                    if length >= 4 {
+                        if pos > literalStart {
+                            elements.append(.literal(
+                                start: literalStart, length: pos - literalStart))
+                        }
+                        elements.append(.copy(
+                            offset: pos - candidate, length: length))
+                        pos += length
+                        literalStart = pos
+                        matched = true
+                    }
+                }
+                if !matched { table[k] = pos }
+            }
+            if !matched { pos += 1 }
+        }
+        if literalStart < count {
+            elements.append(.literal(start: literalStart, length: count - literalStart))
+        }
+        return elements
+    }
+
+    private static func literalElements(_ output: [UInt8]) -> [EncodeElement] {
+        output.isEmpty ? [] : [.literal(start: 0, length: output.count)]
+    }
+
+    /// Grows an element list's serialized size to exactly
+    /// `target` by splitting literals. Splitting a literal of
+    /// length 2...60 into 1 + rest grows the total by exactly
+    /// one byte; a longer literal is first cut into a 60-byte
+    /// head plus the rest, which never shrinks the total and
+    /// creates a short literal to split further. Returns false
+    /// when the exact target is unreachable.
+    private static func padElements(
+        _ elements: inout [EncodeElement], to target: Int
+    ) -> Bool {
+        var size = elementsSize(elements)
+        guard size <= target else { return false }
+        var steps = 0
+        while size < target {
+            steps += 1
+            guard steps <= 1_000_000 else { return false }
+            if let index = elements.firstIndex(where: { $0.isShortSplittableLiteral }),
+               case .literal(let start, let length) = elements[index] {
+                elements.replaceSubrange(index...index, with: [
+                    .literal(start: start, length: 1),
+                    .literal(start: start + 1, length: length - 1),
+                ])
+                size += 1
+                continue
+            }
+            guard let index = elements.firstIndex(where: {
+                if case .literal(_, let length) = $0 { return length > 60 }
+                return false
+            }), case .literal(let start, let length) = elements[index] else {
+                return false
+            }
+            elements.replaceSubrange(index...index, with: [
+                .literal(start: start, length: 60),
+                .literal(start: start + 60, length: length - 60),
+            ])
+            size = elementsSize(elements)
+            guard size <= target else { return false }
+        }
+        return size == target
+    }
+
+    /// Recompresses `output` so the block is EXACTLY
+    /// `targetLength` bytes — the only shape the rocksdb
+    /// writer may substitute for an existing block, because
+    /// the surrounding file's offsets and checksums are
+    /// computed over fixed ranges. Tries a greedy encoding,
+    /// then literal-only, padding either by literal splitting.
+    /// The result is verified through the decoder above
+    /// before it is returned; nil means no exact-length
+    /// encoding was found and the original bytes must be
+    /// left untouched.
+    static func compressBlockEqualLength(_ output: Data, targetLength: Int) -> Data? {
+        let bytes = [UInt8](output)
+        let preamble = varintBytes(bytes.count)
+        let budget = targetLength - preamble.count
+        guard budget >= 0 else { return nil }
+        if bytes.isEmpty { return budget == 0 ? Data(preamble) : nil }
+        for elements in [greedyElements(bytes), literalElements(bytes)] {
+            var candidate = elements
+            guard padElements(&candidate, to: budget) else { continue }
+            let block = preamble + serializeElements(candidate, output: bytes)
+            guard block.count == targetLength else { continue }
+            guard let back = decompressBlock(block, start: 0, maxOutput: bytes.count),
+                  back.consumed == block.count, back.output == output else { continue }
+            return Data(block)
+        }
+        return nil
+    }
+
     // MARK: - CRC32C (Castagnoli), for framed chunk checks
 
     private static let crcTable: [UInt32] = {

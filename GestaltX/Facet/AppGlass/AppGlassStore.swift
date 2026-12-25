@@ -36,6 +36,12 @@ enum AppGlassError: LocalizedError {
     /// path, so it gets its own case whose copy does not claim
     /// the original files were restored.
     case douyinVerificationFailed(detail: String)
+    /// The rocksdb copy of Douyin's experiment dictionary
+    /// exists but does not carry the full glass key set as
+    /// booleans, so the equal-length patch cannot run.
+    /// Nothing was written; the copy names the missing
+    /// count, in the wording the page shows verbatim.
+    case douyinRocksDBIncomplete(missing: Int)
     case unknownFormat(String)
     case notWritable(String)
     /// Snapshot into this app's own Documents failed; the target
@@ -77,6 +83,10 @@ enum AppGlassError: LocalizedError {
             return LilaCopy.localized(
                 "抖音写入后回读校验不一致，未执行自动恢复（原始文件备份仍保留，可在本页点「恢复」还原）。详情：\(detail)",
                 "Douyin read-back verification did not match after writing. No automatic restore was performed (the original-file backup is kept; use Restore on this page to put it back). Detail: \(detail)")
+        case .douyinRocksDBIncomplete(let missing):
+            return LilaCopy.localized(
+                "rocksdb 副本中玻璃键不完整（缺 \(missing) 个），暂不能写。已停止，未写入任何数据。",
+                "The rocksdb copy of the glass key set is incomplete (\(missing) missing); cannot write yet. Nothing was written.")
         case .unknownFormat(let app):
             return LilaCopy.localized(
                 "\(app) 配置格式未知，已停止写入以免破坏数据。请更新紫序或目标应用后重试。",
