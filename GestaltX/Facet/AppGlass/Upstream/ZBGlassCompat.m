@@ -274,6 +274,10 @@ BOOL ZBSetFrozen(NSString *path, BOOL frozen) {
     return 0;
 }
 
+- (void)releaseAccess:(int64_t)handle {
+    (void)handle; // shim 扩展在进程内持有，无逐次释放语义（见头文件注记）
+}
+
 - (nullable NSString *)fastContainerForBundle:(NSString *)bundleID log:(NSMutableString *)log {
     return [self containerForBundle:bundleID log:log];
 }

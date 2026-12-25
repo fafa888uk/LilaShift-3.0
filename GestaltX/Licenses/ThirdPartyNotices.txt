@@ -815,7 +815,17 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   ZBBackend/ZBStoreCommon helper surface (a handful of helper
   functions are carried over verbatim from those files, marked
   in ZBGlassCompat.m; the container/grant backend itself is
-  LilaShift's, over Facet's Hotd0gShim). The writer's vendored
+  LilaShift's, over Facet's Hotd0gShim).
+  **QQ update (2026-12-26, same branch):**
+  GestaltX/Facet/AppGlass/Upstream/ZBQQStore.m from the same
+  GlassForSlabs v2.2 is also ported (preference key
+  qq_liquid_glass_enabled_<uin> as the main switch plus the
+  UnitedConfig MMKV v5-7 dual-write with CRC-checked codec and
+  per-account baseline backups); AppGlassStore's QQ status /
+  enable / restore route through it whenever it can reach the
+  QQ container, with LilaShift's earlier Swift writer kept as
+  the fallback for containers its metadata scan cannot find.
+  The writer's vendored
   single-file Zstandard library (facebook/zstd 1.5.7, BSD,
   GestaltX/Facet/AppGlass/Upstream/Vendor/Zstd/, LICENSE
   included) is compiled in as well and replaces the decode-only

@@ -62,6 +62,10 @@ void ZBDebugLog(NSString *fmt, ...) NS_FORMAT_FUNCTION(1, 2);
 /// Hotd0g.grant 的回退判定一致。
 - (int64_t)grantAccess:(NSString *)path;
 
+/// 释放授权句柄。上游后端按句柄管理扩展；LilaShift 的 shim 扩展
+/// 在进程内持有、无逐次释放语义，此处为空操作（保留接口对齐）。
+- (void)releaseAccess:(int64_t)handle;
+
 /// 定位目标 App 的 Data 容器。LilaShift 适配：grant 容器根后逐个
 /// 读 .com.apple.mobile_container_manager.metadata.plist 按
 /// MCMMetadataIdentifier 匹配（与紫序 AppGlassStore 的元数据

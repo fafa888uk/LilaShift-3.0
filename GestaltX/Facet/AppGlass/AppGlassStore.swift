@@ -699,7 +699,55 @@ enum AppGlassStore {
         return result
     }
 
+    // MARK: - QQ (ported GlassForSlabs writer, Upstream/ZBQQStore)
+
+    /// One upstream inspection, shared by QQ status and the
+    /// write-path routing below. The ported writer (preference
+    /// key as the main switch + UnitedConfig MMKV dual-write
+    /// with CRC-checked codec, per-account baseline backups)
+    /// is authoritative whenever it can reach the QQ container;
+    /// the legacy Swift writer remains only for containers the
+    /// upstream metadata scan cannot find, mirroring the
+    /// Douyin routing in AppGlassDouyin.swift.
+    private static func qqUpstreamInspect() -> ZBResult {
+        let log = NSMutableString()
+        let r = ZBQQStore.inspect(withLog: log)
+        FacetLog.shared.append("[qq-upstream] inspect\n\(log)")
+        return r
+    }
+
+    private static func qqUpstreamBackupExists(uin: String) -> Bool {
+        let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Backups/QQ")
+            .appendingPathComponent(uin)
+            .appendingPathComponent("OriginalSettings.plist")
+        return FileManager.default.fileExists(atPath: url.path)
+    }
+
     static func qqStatus() throws -> AppGlassStatus {
+        let r = qqUpstreamInspect()
+        guard r.ok else { return try qqStatusLegacy() }
+        let upstreamAccounts = (r.info["accounts"] as? [NSDictionary]) ?? []
+        var accounts: [AppGlassAccountStatus] = []
+        for entry in upstreamAccounts {
+            guard let uin = entry["account"] as? String else { continue }
+            let on = (entry["enabled"] as? NSNumber)?.boolValue ?? false
+            accounts.append(AppGlassAccountStatus(
+                id: "qq-" + uin, isOn: on, value: on ? "1" : "0",
+                locked: false,
+                hasBackup: qqUpstreamBackupExists(uin: uin),
+                label: LilaCopy.localized("账号 ····\(uin.suffix(4))",
+                                          "Account ····\(uin.suffix(4))")))
+        }
+        if accounts.isEmpty {
+            accounts.append(AppGlassAccountStatus(
+                id: "qq", isOn: false, value: nil, locked: false,
+                hasBackup: false))
+        }
+        return AppGlassStatus(accounts: accounts)
+    }
+
+    private static func qqStatusLegacy() throws -> AppGlassStatus {
         var accounts: [AppGlassAccountStatus] = []
         for plist in try readQQ() {
             let backup = backupDirectory(appID: "qq", tag: tag(for: plist.container))
@@ -782,6 +830,20 @@ enum AppGlassStore {
     }
 
     static func setQQEnabled(_ enabled: Bool) throws -> AppGlassStatus {
+        if qqUpstreamInspect().ok {
+            let log = NSMutableString()
+            let r = ZBQQStore.setEnabled(enabled, log: log)
+            FacetLog.shared.append("[qq-upstream] setEnabled(\(enabled))\n\(log)")
+            guard r.ok else {
+                throw AppGlassError.writeStageFailed(
+                    app: "QQ", stage: "upstream writer", detail: r.message)
+            }
+            return try qqStatus()
+        }
+        return try setQQEnabledLegacy(enabled)
+    }
+
+    private static func setQQEnabledLegacy(_ enabled: Bool) throws -> AppGlassStatus {
         var changed = 0
         for var plist in try readQQ() {
             guard !plist.uins.isEmpty else { continue }
@@ -958,6 +1020,14 @@ enum AppGlassStore {
     }
 
     static func restoreQQ() throws -> AppGlassStatus {
+        let log = NSMutableString()
+        let r = ZBQQStore.restoreLog(log)
+        FacetLog.shared.append("[qq-upstream] restore\n\(log)")
+        if r.ok { return try qqStatus() }
+        return try restoreQQLegacy()
+    }
+
+    private static func restoreQQLegacy() throws -> AppGlassStatus {
         var restored = 0
         for var plist in try readQQ() {
             let stateURL = backupDirectory(appID: "qq", tag: tag(for: plist.container))

@@ -55,6 +55,7 @@
 // THIRD_PARTY_NOTICES.md.
 #import "Facet/AppGlass/Upstream/ZBGlassCompat.h"
 #import "Facet/AppGlass/Upstream/ZBTikTokStore.h"
+#import "Facet/AppGlass/Upstream/ZBQQStore.h"
 
 // CarPlay 壁纸：系统 CPBitmap 编解码（压缩缓存必须走系统读写器）。
 #import "GXCPBitmapCodec.h"
