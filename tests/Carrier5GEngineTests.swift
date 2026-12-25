@@ -239,6 +239,199 @@ final class Carrier5GEngineTests: XCTestCase {
         XCTAssertEqual(slot2.originalBackup?.target, bundleA)
     }
 
+    // MARK: Lab builder — plist injection
+
+    private func plistData(_ dict: [String: Any], binary: Bool) throws -> Data {
+        try PropertyListSerialization.data(
+            fromPropertyList: dict,
+            format: binary ? .binaryFormat_v1_0 : .xmlFormat_v1_0,
+            options: 0)
+    }
+
+    private func sampleProfile() -> [String: Any] {
+        [
+            "CarrierName": "Unit Test Carrier",
+            "Show5GStandaloneSwitchOnlyWhenEntitled": true,
+            "SomeUnrelatedKey": 42,
+        ]
+    }
+
+    func testLabInjectionBinaryPlist() throws {
+        let outcome = try CarrierLabBuilder.inject(
+            into: plistData(sampleProfile(), binary: true))
+        // Format is preserved: binary in, binary out.
+        XCTAssertTrue(outcome.data.starts(with: [UInt8]("bplist00".utf8)))
+        let parsed = try CarrierLabBuilder.parsePlist(outcome.data)
+        for key in CarrierLabBuilder.injectedKeys {
+            XCTAssertEqual(parsed[key] as? Bool, true, key)
+        }
+        XCTAssertTrue(CarrierLabBuilder.verifyProfile(parsed))
+        // The entitlement gate is gone, unrelated keys survive.
+        XCTAssertNil(parsed[CarrierLabBuilder.entitlementGateKey])
+        XCTAssertTrue(outcome.entitlementGateRemoved)
+        XCTAssertTrue(outcome.entitlementGateWasTrue)
+        XCTAssertEqual(parsed["CarrierName"] as? String, "Unit Test Carrier")
+        XCTAssertEqual(parsed["SomeUnrelatedKey"] as? Int, 42)
+        XCTAssertEqual(outcome.keyCountAfter,
+                       outcome.keyCountBefore - 1 + CarrierLabBuilder.injectedKeys.count)
+    }
+
+    func testLabInjectionXMLPlistKeepsFormat() throws {
+        let outcome = try CarrierLabBuilder.inject(
+            into: plistData(sampleProfile(), binary: false))
+        XCTAssertTrue(outcome.data.starts(with: [UInt8]("<?xml".utf8)))
+        XCTAssertTrue(CarrierLabBuilder.verify(plistData: outcome.data))
+    }
+
+    func testLabInjectionIsIdempotent() throws {
+        let once = try CarrierLabBuilder.inject(
+            into: plistData(sampleProfile(), binary: true))
+        let twice = try CarrierLabBuilder.inject(into: once.data)
+        XCTAssertTrue(twice.changedKeys.isEmpty)
+        XCTAssertFalse(twice.entitlementGateRemoved)
+        let first = try CarrierLabBuilder.parsePlist(once.data)
+        let second = try CarrierLabBuilder.parsePlist(twice.data)
+        XCTAssertEqual(Set(first.keys), Set(second.keys))
+        for key in CarrierLabBuilder.injectedKeys {
+            XCTAssertEqual(second[key] as? Bool, true, key)
+        }
+    }
+
+    func testLabInjectionRejectsNonDictionaryAndGarbage() throws {
+        let arrayPlist = try PropertyListSerialization.data(
+            fromPropertyList: ["a", "b"], format: .binaryFormat_v1_0, options: 0)
+        XCTAssertThrowsError(try CarrierLabBuilder.inject(into: arrayPlist))
+        XCTAssertThrowsError(try CarrierLabBuilder.inject(
+            into: Data("not a plist".utf8)))
+        // An integer 1 is not a boolean true: a profile whose
+        // switch is stored as a number must not verify.
+        var numeric = sampleProfile()
+        numeric.removeValue(forKey: CarrierLabBuilder.entitlementGateKey)
+        for key in CarrierLabBuilder.injectedKeys { numeric[key] = 1 }
+        XCTAssertFalse(CarrierLabBuilder.verifyProfile(numeric))
+    }
+
+    // MARK: Lab builder — bundle build
+
+    private func makeSourceBundle(_ name: String,
+                                  profile: [String: Any]) throws -> String {
+        let dir = root.appendingPathComponent(name)
+        try FileManager.default.createDirectory(
+            at: dir, withIntermediateDirectories: true)
+        try plistData(profile, binary: true).write(
+            to: dir.appendingPathComponent("carrier.plist"))
+        try Data("fake-info-plist".utf8).write(
+            to: dir.appendingPathComponent("Info.plist"))
+        try Data([0xDE, 0xAD, 0xBE, 0xEF]).write(
+            to: dir.appendingPathComponent("extra.bin"))
+        let sub = dir.appendingPathComponent("lproj")
+        try FileManager.default.createDirectory(
+            at: sub, withIntermediateDirectories: false)
+        try Data("local-strings".utf8).write(
+            to: sub.appendingPathComponent("Local.strings"))
+        return dir.path
+    }
+
+    func testLabBuildCopiesBundleVerbatim() throws {
+        let source = try makeSourceBundle("Source.bundle", profile: sampleProfile())
+        let labParent = root.appendingPathComponent("Carrier Bundles/iPhone").path
+        let result = CarrierLabBuilder.buildBundle(
+            sourceBundle: source, labParent: labParent, slot: .slot1)
+        XCTAssertTrue(result.ok, result.message)
+        let lab = labParent + "/CarrierLab1.bundle"
+        XCTAssertEqual(result.labBundlePath, lab)
+        // The preserved original is the source plist, byte for byte.
+        let sourcePlist = try Data(contentsOf: URL(fileURLWithPath: source + "/carrier.plist"))
+        let preserved = try Data(contentsOf: URL(fileURLWithPath: lab + "/carrier-original.plist"))
+        XCTAssertEqual(preserved, sourcePlist)
+        // The lab plist carries the injection and verifies.
+        let labPlist = try Data(contentsOf: URL(fileURLWithPath: lab + "/carrier.plist"))
+        XCTAssertTrue(CarrierLabBuilder.verify(plistData: labPlist))
+        // Everything else arrived byte-for-byte, subdirs included.
+        for relative in ["Info.plist", "extra.bin", "lproj/Local.strings"] {
+            XCTAssertEqual(
+                try Data(contentsOf: URL(fileURLWithPath: lab + "/" + relative)),
+                try Data(contentsOf: URL(fileURLWithPath: source + "/" + relative)),
+                relative)
+        }
+        XCTAssertEqual(result.copiedEntries, 3)
+    }
+
+    func testLabRebuildFromLabKeepsFirstOriginal() throws {
+        let source = try makeSourceBundle("Source.bundle", profile: sampleProfile())
+        let labParent = root.appendingPathComponent("Carrier Bundles/iPhone").path
+        XCTAssertTrue(CarrierLabBuilder.buildBundle(
+            sourceBundle: source, labParent: labParent, slot: .slot2).ok)
+        let lab = labParent + "/CarrierLab2.bundle"
+        let firstOriginal = try Data(contentsOf: URL(fileURLWithPath: lab + "/carrier-original.plist"))
+        // Rebuilding from the lab bundle itself re-bases on the
+        // preserved original instead of stacking injections.
+        let rebuilt = CarrierLabBuilder.buildBundle(
+            sourceBundle: lab, labParent: labParent, slot: .slot2)
+        XCTAssertTrue(rebuilt.ok, rebuilt.message)
+        XCTAssertTrue(rebuilt.rebuiltFromLab)
+        XCTAssertEqual(
+            try Data(contentsOf: URL(fileURLWithPath: lab + "/carrier-original.plist")),
+            firstOriginal)
+        XCTAssertTrue(CarrierLabBuilder.verify(plistData:
+            try Data(contentsOf: URL(fileURLWithPath: lab + "/carrier.plist"))))
+    }
+
+    func testLabBuildFailureLeavesPreviousLabUntouched() throws {
+        let source = try makeSourceBundle("Source.bundle", profile: sampleProfile())
+        let labParent = root.appendingPathComponent("Carrier Bundles/iPhone").path
+        XCTAssertTrue(CarrierLabBuilder.buildBundle(
+            sourceBundle: source, labParent: labParent, slot: .slot1).ok)
+        let lab = labParent + "/CarrierLab1.bundle"
+        let goodPlist = try Data(contentsOf: URL(fileURLWithPath: lab + "/carrier.plist"))
+        // A broken source (carrier.plist is not a plist at all)
+        // must fail the build and leave the installed lab alone.
+        let broken = root.appendingPathComponent("Broken.bundle")
+        try FileManager.default.createDirectory(
+            at: broken, withIntermediateDirectories: false)
+        try Data("garbage".utf8).write(to: broken.appendingPathComponent("carrier.plist"))
+        let failed = CarrierLabBuilder.buildBundle(
+            sourceBundle: broken.path, labParent: labParent, slot: .slot1)
+        XCTAssertFalse(failed.ok)
+        XCTAssertEqual(
+            try Data(contentsOf: URL(fileURLWithPath: lab + "/carrier.plist")),
+            goodPlist)
+        // No staging leftovers next to the installed bundle.
+        let siblings = try FileManager.default.contentsOfDirectory(atPath: labParent)
+        XCTAssertEqual(siblings, ["CarrierLab1.bundle"])
+    }
+
+    func testLabSwitchAndRestoreRoundTrip() throws {
+        let source = try makeSourceBundle("Source.bundle", profile: sampleProfile())
+        // Point slot 1 at the hand-made source bundle first.
+        let linkPath = linksDir + "/Carrier1Bundle.bundle"
+        try FileManager.default.removeItem(atPath: linkPath)
+        try FileManager.default.createSymbolicLink(
+            atPath: linkPath, withDestinationPath: source)
+        let labParent = root.appendingPathComponent("Carrier Bundles/iPhone").path
+        let build = CarrierLabBuilder.buildBundle(
+            sourceBundle: source, labParent: labParent, slot: .slot1)
+        XCTAssertTrue(build.ok, build.message)
+        // The stock switch path binds the slot to the lab
+        // bundle, with the usual original backup of the source.
+        let switched = CarrierBundleEngine.switchLink(
+            directory: linksDir, slot: .slot1, target: build.labBundlePath!,
+            lockDirectory: false, allowUnverifiedTarget: false)
+        XCTAssertTrue(switched.ok, switched.message)
+        XCTAssertEqual(inspect(.slot1).linkTarget, build.labBundlePath)
+        XCTAssertEqual(inspect(.slot1).originalBackup?.target, source)
+        XCTAssertEqual(
+            CarrierBundleEngine.displayName(forTarget: build.labBundlePath),
+            "Local lab profile")
+        // Restore default returns the slot to the source bundle.
+        let restored = CarrierBundleEngine.restoreBackup(
+            directory: linksDir, slot: .slot1,
+            backupName: CarrierBundleEngine.originalBackupName(for: .slot1),
+            restoreDirectoryMode: 0o755)
+        XCTAssertTrue(restored.ok, restored.message)
+        XCTAssertEqual(inspect(.slot1).linkTarget, source)
+    }
+
     // MARK: Display table
 
     func testDisplayNameAndCodes() {

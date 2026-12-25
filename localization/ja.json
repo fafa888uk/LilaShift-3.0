@@ -3009,7 +3009,6 @@
   "No usable carrier bundle was found for this target on this device.": "このデバイスには、このターゲットに使えるキャリアバンドルが見つかりませんでした。",
   "NonPublicNetwork": "NonPublicNetwork",
   "On some access routes the system bundle folder cannot be read, so a target's existence cannot be confirmed before writing. Off by default: unverified targets are refused. Turning this on writes the binding on trust and relies on the read-back check and the backup.": "一部のアクセス経路ではシステムバンドルのフォルダを読めないため、書き込み前にターゲットの存在を確認できません。既定ではオフで、未確認のターゲットは拒否されます。オンにすると信頼ベースで書き込み、読み戻し確認とバックアップに依存します。",
-  "Only the binding changes. Nothing inside any carrier bundle is edited, and this tool does not change roaming or dialing-prefix behaviour.": "変わるのはバインドだけです。キャリアバンドルの内部は一切編集されず、このツールはローミングや発信プレフィックスの動作も変更しません。",
   "Operations and warnings are recorded here.": "操作と警告はここに記録されます。",
   "Original · kept permanently": "オリジナル · 永久保存",
   "Puts both slots back on their original bindings and restores the directory permission recorded before the first lock.": "両スロットを元のバインドに戻し、初回ロック前に記録したディレクトリ権限を復元します。",
@@ -3059,5 +3058,14 @@
   "The current access route can read the carrier bindings but cannot change them. Changing a binding needs a route that can write inside BundleLinks; so far only an install whose app itself runs without a sandbox is confirmed to work. The controls on this page open automatically when the route can write.": "現在のアクセス経路ではキャリアのバインドを読み取れますが、変更はできません。バインドの変更には BundleLinks 内に書き込める経路が必要です。現時点で確認されているのは、アプリ本体がサンドボックスなしで動作するインストール方法のみです。この経路で書き込みが可能になると、このページの操作は自動的に有効になります。",
   "The current route cannot write, so this switch has no effect.": "現在の経路では書き込めないため、このスイッチは効果がありません。",
   "This route cannot unlock the directory. Unlock it from the same install that locked it.": "この経路ではディレクトリのロックを解除できません。ロックしたときと同じインストール方法で解除してください。",
-  "Reading the bindings works on every access route; changing them needs a route that can write inside BundleLinks (so far only an install whose app itself runs without a sandbox is confirmed). This page opens or closes its controls to match what the current route can actually do.": "バインドの読み取りはどのアクセス経路でも可能ですが、変更には BundleLinks 内に書き込める経路が必要です（現時点で確認されているのは、アプリ本体がサンドボックスなしで動作するインストール方法のみです）。このページでは、現在の経路で実際にできることに合わせて操作の有効・無効が切り替わります。"
+  "Reading the bindings works on every access route; changing them needs a route that can write inside BundleLinks (so far only an install whose app itself runs without a sandbox is confirmed). This page opens or closes its controls to match what the current route can actually do.": "バインドの読み取りはどのアクセス経路でも可能ですが、変更には BundleLinks 内に書き込める経路が必要です（現時点で確認されているのは、アプリ本体がサンドボックスなしで動作するインストール方法のみです）。このページでは、現在の経路で実際にできることに合わせて操作の有効・無効が切り替わります。",
+  "Local lab profile": "ローカルラボプロファイル",
+  "Builds a local carrier bundle from this slot's current profile, with the standalone 5G and VoNR switches switched on inside its carrier.plist, then binds the slot to that bundle. Restoring the default binding undoes it completely.": "このスロットの現在のキャリアプロファイルをもとにローカルキャリアバンドルを作成し、スタンドアロン 5G と VoNR のスイッチをその carrier.plist に書き込んでから、このスロットをそのバンドルに紐付けます。デフォルトの紐付けに戻せば完全に元に戻ります。",
+  "Build local profile and apply": "ローカルプロファイルを作成して適用",
+  "Already on the local lab profile.": "すでにローカルラボプロファイルを使用しています。",
+  "The current carrier profile could not be read, so no local profile was built and nothing was changed.": "現在のキャリアプロファイルを読み取れなかったため、ローカルプロファイルは作成されず、何も変更されていません。",
+  "The local profile could not be built or verified, so the binding was not changed.": "ローカルプロファイルを作成または検証できなかったため、紐付けは変更されていません。",
+  "Whether this iPhone accepts a locally built carrier bundle can only be confirmed on the device after a restart. If the slot loses service or the switches do not appear, restore the default binding and restart again.": "この iPhone がローカル作成のキャリアバンドルを受け入れるかどうかは、再起動後に実機でしか確認できません。スロットが圏外になったりスイッチが表示されなかったりした場合は、デフォルトの紐付けに戻して再起動してください。",
+  "A local carrier bundle is built from the current profile and this slot is bound to it. The current binding is backed up first, and the change only takes effect after a restart.": "現在のプロファイルからローカルキャリアバンドルを作成し、このスロットをそれに紐付けます。現在の紐付けは先にバックアップされ、変更は再起動後に有効になります。",
+  "Rebinding only changes which profile the system reads; the carrier bundles already on this iPhone are never edited. The local lab profile is the one exception: it is a copy built and owned by LilaShift, and the original profile file is kept inside it unchanged.": "紐付けの変更は、システムがどのプロファイルを読むかを変えるだけであり、この iPhone に元からあるキャリアバンドルが編集されることはありません。ローカルラボプロファイルは唯一の例外です。これは LilaShift が作成し管理するコピーで、元のプロファイルファイルはその中に無変更で保持されます。"
 }

@@ -10,10 +10,15 @@
 //
 //  Honest scope, mirrored in the copy below: rebinding only
 //  makes the system render the TARGET bundle's own
-//  configuration. The standalone 5G and VoNR switches appear
-//  because the CMHK / CTM / NonPublicNetwork bundles carry
-//  them; nothing inside any bundle is edited, and this tool
-//  does not change roaming or dialing-prefix behaviour.
+//  configuration — the standalone 5G and VoNR switches appear
+//  only when the target bundle carries them, which a stock
+//  profile may not. Lab mode is the deliberate exception: it
+//  builds a local bundle from the slot's own current profile
+//  with the switch keys injected into the COPY (the original
+//  file is preserved inside it), and binds the slot to that.
+//  Bundles already on the device are never edited either way,
+//  and this tool does not change roaming or dialing-prefix
+//  behaviour.
 //
 
 import Combine
@@ -46,6 +51,12 @@ final class Carrier5GModel: ObservableObject {
     /// read-only route the buttons are disabled up front instead
     /// of failing at the first rename with a bare errno.
     var canWrite: Bool { status?.entryWrite == .available }
+
+    /// Lab mode additionally needs entry writes in the lab
+    /// bundle's parent directory; both probes must pass.
+    var canBuildLab: Bool {
+        status?.entryWrite == .available && status?.labEntryWrite == .available
+    }
 
     func slotStatus(_ slot: CarrierSlot) -> CarrierSlotStatus? {
         status?.status(for: slot)
@@ -102,6 +113,18 @@ final class Carrier5GModel: ObservableObject {
             let result = Carrier5GStore.applyTarget(
                 slot: slot, target: target, lockAfter: lock,
                 allowUnverifiedTarget: unverified, log: log)
+            return ([result], Carrier5GStore.loadStatus(log: log))
+        } apply: { [weak self] outcome in
+            self?.status = outcome.1
+            self?.report(outcome.0)
+        }
+    }
+
+    func applyLab(slot: CarrierSlot) {
+        let lock = lockAfterSwitch
+        run { log in
+            let result = Carrier5GStore.applyLabProfile(
+                slot: slot, lockAfter: lock, log: log)
             return ([result], Carrier5GStore.loadStatus(log: log))
         } apply: { [weak self] outcome in
             self?.status = outcome.1
@@ -194,6 +217,7 @@ struct Carrier5GView: View {
 
     private enum PendingAction: Identifiable {
         case apply(CarrierSlot)
+        case applyLab(CarrierSlot)
         case applyRecommended
         case restoreOriginal(CarrierSlot)
         case restoreAll
@@ -202,6 +226,7 @@ struct Carrier5GView: View {
         var id: String {
             switch self {
             case .apply(let slot): return "apply-\(slot.rawValue)"
+            case .applyLab(let slot): return "apply-lab-\(slot.rawValue)"
             case .applyRecommended: return "apply-recommended"
             case .restoreOriginal(let slot): return "restore-\(slot.rawValue)"
             case .restoreAll: return "restore-all"
@@ -419,10 +444,40 @@ struct Carrier5GView: View {
                         .font(.footnote)
                         .foregroundStyle(LilaColors.muted)
                 }
+                labBlock(slot)
                 backupsList(slot)
             }
         }
         .accessibilityIdentifier("carrier5g.slot.\(slot.rawValue)")
+    }
+
+    @ViewBuilder
+    private func labBlock(_ slot: CarrierSlot) -> some View {
+        Divider()
+        Text(L("Local lab profile"))
+            .font(.subheadline.bold())
+            .foregroundStyle(LilaColors.ink)
+        Text(L("Builds a local carrier bundle from this slot's current profile, with the standalone 5G and VoNR switches switched on inside its carrier.plist, then binds the slot to that bundle. Restoring the default binding undoes it completely."))
+            .font(.footnote)
+            .foregroundStyle(LilaColors.muted)
+        if let slotStatus = model.slotStatus(slot),
+           Carrier5GStore.isLabBinding(slotStatus) {
+            Text(L("Already on the local lab profile."))
+                .font(.footnote)
+                .foregroundStyle(LilaColors.success)
+        }
+        Button(L("Build local profile and apply")) { pending = .applyLab(slot) }
+            .buttonStyle(.bordered)
+            .disabled(model.busy || !model.canBuildLab
+                || (model.status?.directoryLocked ?? false))
+        if !model.canBuildLab {
+            Text(L("The current access route can read the carrier bindings but cannot change them. Changing a binding needs a route that can write inside BundleLinks; so far only an install whose app itself runs without a sandbox is confirmed to work. The controls on this page open automatically when the route can write."))
+                .font(.footnote)
+                .foregroundStyle(LilaColors.muted)
+        }
+        Text(L("Whether this iPhone accepts a locally built carrier bundle can only be confirmed on the device after a restart. If the slot loses service or the switches do not appear, restore the default binding and restart again."))
+            .font(.footnote)
+            .foregroundStyle(LilaColors.muted)
     }
 
     @ViewBuilder
@@ -564,7 +619,7 @@ struct Carrier5GView: View {
                 Text(L("VoNR voice calls: the same profiles carry the VoNR switch, so calls can stay on 5G instead of dropping to 4G."))
                     .font(.footnote)
                     .foregroundStyle(LilaColors.muted)
-                Text(L("Only the binding changes. Nothing inside any carrier bundle is edited, and this tool does not change roaming or dialing-prefix behaviour."))
+                Text(L("Rebinding only changes which profile the system reads; the carrier bundles already on this iPhone are never edited. The local lab profile is the one exception: it is a copy built and owned by LilaShift, and the original profile file is kept inside it unchanged."))
                     .font(.footnote)
                     .foregroundStyle(LilaColors.muted)
                 Text(L("An iOS update can rebuild these bindings and quietly undo the change; the status above always shows the binding actually in place."))
@@ -679,6 +734,7 @@ struct Carrier5GView: View {
         case "CMHK": return L("CMHK")
         case "CTM": return L("CTM")
         case "NonPublicNetwork": return L("NonPublicNetwork")
+        case "Local lab profile": return L("Local lab profile")
         case "Unknown": return L("Unknown")
         default: return raw
         }
@@ -701,7 +757,7 @@ struct Carrier5GView: View {
 
     private var confirmTitle: String {
         switch pending {
-        case .apply, .applyRecommended: return L("Change the carrier binding?")
+        case .apply, .applyLab, .applyRecommended: return L("Change the carrier binding?")
         case .restoreOriginal, .restoreAll: return L("Restore the original binding?")
         case .setLocked(let locked): return locked ? L("Lock BundleLinks?") : L("Unlock BundleLinks?")
         case nil: return ""
@@ -710,7 +766,7 @@ struct Carrier5GView: View {
 
     private var confirmButtonTitle: String {
         switch pending {
-        case .apply, .applyRecommended: return L("Change binding")
+        case .apply, .applyLab, .applyRecommended: return L("Change binding")
         case .restoreOriginal, .restoreAll: return L("Restore")
         case .setLocked(let locked): return locked ? L("Lock") : L("Unlock")
         case nil: return ""
@@ -723,6 +779,8 @@ struct Carrier5GView: View {
             return L("Slot plan:") + " " + slotTitle(slot) + " → "
                 + localizedTargetName(model.selectedTarget[slot] ?? .cmhk)
                 + ". " + L("The current binding is backed up first, and the change only takes effect after a restart.")
+        case .applyLab:
+            return L("A local carrier bundle is built from the current profile and this slot is bound to it. The current binding is backed up first, and the change only takes effect after a restart.")
         case .applyRecommended:
             return L("Each planned slot is backed up first, and the changes only take effect after a restart.")
         case .restoreOriginal(let slot):
@@ -740,6 +798,7 @@ struct Carrier5GView: View {
     private func perform(_ action: PendingAction) {
         switch action {
         case .apply(let slot): model.apply(slot: slot)
+        case .applyLab(let slot): model.applyLab(slot: slot)
         case .applyRecommended: model.applyRecommended()
         case .restoreOriginal(let slot): model.restoreOriginal(slot: slot)
         case .restoreAll: model.restoreAllDefaults()

@@ -46,6 +46,12 @@ struct Carrier5GStatus: Sendable {
     var grantRoute = ""
     var accessChannel = ""
     var accessError: String?
+    /// Entry-write probe verdict for the lab bundle's parent
+    /// directory: building a lab bundle needs the same entry
+    /// writes there as rebinding needs in BundleLinks, so the
+    /// lab controls key off their own probe, not BundleLinks'.
+    var labEntryWrite: CarrierBundleEngine.EntryWriteVerdict = .notProbed("not run")
+    var labEntryWriteSteps: [String] = []
 
     func status(for slot: CarrierSlot) -> CarrierSlotStatus? { slots[slot] }
 }
@@ -58,6 +64,25 @@ enum Carrier5GStore {
         "/private/var/mobile/Library/Carrier Bundles"
     static let systemBundlesPath =
         "/System/Library/Carrier Bundles/iPhone"
+    /// Where lab bundles live: the same layout as the system
+    /// bundles, under the Facet grant root. See
+    /// CARRIER5G-LAB-DESIGN.md for why this parent was chosen
+    /// and what about it is still unverified.
+    static let labBundlesPath =
+        "/private/var/mobile/Library/Carrier Bundles/iPhone"
+
+    static func labBundlePath(for slot: CarrierSlot) -> String {
+        labBundlesPath + "/" + CarrierLabBuilder.labBundleName(for: slot)
+    }
+
+    /// Whether a slot status shows a lab binding (any bundle
+    /// whose folder carries the lab name, whichever parent).
+    static func isLabBinding(_ status: CarrierSlotStatus) -> Bool {
+        guard let target = status.linkTarget, !target.isEmpty else { return false }
+        let trimmed = target.hasSuffix("/") ? String(target.dropLast()) : target
+        return CarrierLabBuilder.isLabBundleName(
+            (trimmed as NSString).lastPathComponent)
+    }
 
     private static let preLockModeKey = "Carrier5G.preLockDirectoryMode.v1"
 
@@ -82,6 +107,11 @@ enum Carrier5GStore {
         } else {
             route = "helper service (grant cannot distinguish a shim extension from the read-only fallback)"
         }
+        // The lab bundle's parent sits next to BundleLinks;
+        // grant it too (best effort — the lab probe reports what
+        // the route can actually do there, and the BundleLinks
+        // grant below stays the one whose error is surfaced).
+        _ = try? Hotd0g.grant(carrierBundlesPath)
         do {
             try Hotd0g.grant(bundleLinksPath)
         } catch {
@@ -132,6 +162,15 @@ enum Carrier5GStore {
             let probe = CarrierBundleEngine.probeEntryWrite(directory: bundleLinksPath)
             status.entryWrite = probe.verdict
             status.entryWriteSteps = probe.steps
+            // Lab probe: the lab parent when it already exists,
+            // else the Carrier Bundles folder the builder would
+            // create it in — that is the write the build needs
+            // first either way.
+            let labProbeDirectory = FileManager.default.fileExists(atPath: labBundlesPath)
+                ? labBundlesPath : carrierBundlesPath
+            let labProbe = CarrierBundleEngine.probeEntryWrite(directory: labProbeDirectory)
+            status.labEntryWrite = labProbe.verdict
+            status.labEntryWriteSteps = labProbe.steps
         }
         log("[carrier5g] status: slot1=\(describe(status.slots[.slot1])) "
             + "slot2=\(describe(status.slots[.slot2])) "
@@ -139,6 +178,8 @@ enum Carrier5GStore {
             + "modeControlProbe=\(status.modeControlProbePassed) "
             + "entryWrite=\(status.entryWrite) "
             + "entryWriteSteps=\(status.entryWriteSteps.joined(separator: " | ")) "
+            + "labEntryWrite=\(status.labEntryWrite) "
+            + "labEntryWriteSteps=\(status.labEntryWriteSteps.joined(separator: " | ")) "
             + "grantRoute=\(status.grantRoute) "
             + "grantError=\(grantError ?? "none")")
         return status
@@ -172,6 +213,9 @@ enum Carrier5GStore {
     /// configuration exposes the standalone switches; a slot
     /// already on a feature profile is left alone.
     static func recommendedTarget(for status: CarrierSlotStatus) -> CarrierTargetID? {
+        // A lab binding already carries the switches by
+        // construction; never recommend rebinding away from it.
+        if isLabBinding(status) { return nil }
         switch currentTargetID(for: status) {
         case .cmhk, .ctm, .nonPublic: return nil
         default: return .cmhk
@@ -213,6 +257,75 @@ enum Carrier5GStore {
         log("[carrier5g] switch \(slot.linkName) -> \(resolved.path): "
             + "ok=\(result.ok) \(result.message) "
             + "warnings=\(result.warnings.joined(separator: " | "))")
+        return result
+    }
+
+    /// Lab mode: build this slot's lab bundle from its current
+    /// profile and bind the slot to it, through the same
+    /// backup → switch → read-back path as a stock rebind. The
+    /// build is staged and verified before the switch starts,
+    /// so a build failure changes nothing at all.
+    static func applyLabProfile(slot: CarrierSlot, lockAfter: Bool,
+                                log: (String) -> Void) -> CarrierOperationResult {
+        if let grantError = grantAccess().error {
+            log("[carrier5g] grant failed before lab build: \(grantError)")
+        }
+        let before = CarrierBundleEngine.inspect(
+            directory: bundleLinksPath, slot: slot)
+        guard before.linkKind == .symbolicLink, let current = before.linkTarget else {
+            let text = L("The current carrier profile could not be read, so no local profile was built and nothing was changed.")
+            log("[carrier5g] lab \(slot.linkName): no readable current binding")
+            return CarrierOperationResult(
+                ok: false, message: text, userMessage: text, status: before)
+        }
+        // Readability pre-check, so the refusal can say plainly
+        // that the source profile could not be read (the helper
+        // route cannot see /System at all) instead of surfacing
+        // a build error.
+        let readableSource = (try? FileManager.default.contentsOfDirectory(
+            atPath: current)) != nil
+            && FileManager.default.isReadableFile(
+                atPath: current + "/" + CarrierLabBuilder.labPlistName)
+        guard readableSource else {
+            let text = L("The current carrier profile could not be read, so no local profile was built and nothing was changed.")
+            log("[carrier5g] lab \(slot.linkName): source profile unreadable at \(current)")
+            return CarrierOperationResult(
+                ok: false, message: text, userMessage: text, status: before)
+        }
+        let build = CarrierLabBuilder.buildBundle(
+            sourceBundle: current, labParent: labBundlesPath, slot: slot)
+        log("[carrier5g] lab build \(slot.linkName): ok=\(build.ok) \(build.message) "
+            + "changed=\(build.changedKeys.joined(separator: ",")) "
+            + "gateRemoved=\(build.entitlementGateRemoved) "
+            + "warnings=\(build.warnings.joined(separator: " | "))")
+        guard build.ok, let labPath = build.labBundlePath else {
+            let text = L("The local profile could not be built or verified, so the binding was not changed.")
+            return CarrierOperationResult(
+                ok: false, message: build.message, userMessage: text, status: before)
+        }
+        if current == labPath {
+            // Already bound to this slot's lab bundle: the
+            // rebuild above refreshed it in place from its own
+            // preserved original, and the link already points
+            // at it — no switch is needed or possible.
+            let after = CarrierBundleEngine.inspect(
+                directory: bundleLinksPath, slot: slot)
+            var result = CarrierOperationResult(
+                ok: true,
+                message: "Rebuilt the local lab profile in place",
+                status: after)
+            result.resultingTarget = labPath
+            result.warnings = build.warnings
+            return result
+        }
+        if lockAfter {
+            recordPreLockModeIfNeeded()
+        }
+        let result = CarrierBundleEngine.switchLink(
+            directory: bundleLinksPath, slot: slot, target: labPath,
+            lockDirectory: lockAfter, allowUnverifiedTarget: false)
+        log("[carrier5g] lab switch \(slot.linkName) -> \(labPath): "
+            + "ok=\(result.ok) \(result.message)")
         return result
     }
 

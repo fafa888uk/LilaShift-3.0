@@ -5633,6 +5633,70 @@
         }
       }
     },
+    "A local carrier bundle is built from the current profile and this slot is bound to it. The current binding is backed up first, and the change only takes effect after a restart.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A local carrier bundle is built from the current profile and this slot is bound to it. The current binding is backed up first, and the change only takes effect after a restart."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将以当前配置生成本地运营商包，并把该卡槽绑定到它。会先备份当前绑定，更改在重启后生效。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se creará un paquete de operador local a partir del perfil actual y esta ranura quedará vinculada a él. Primero se hará una copia de seguridad de la vinculación actual y el cambio solo surtirá efecto tras un reinicio."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک باندل اپراتور محلی از پروفایل فعلی ساخته می‌شود و این شیار به آن پیوند می‌خورد. پیوند فعلی ابتدا پشتیبان‌گیری می‌شود و تغییر تنها پس از راه‌اندازی مجدد اثر می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在のプロファイルからローカルキャリアバンドルを作成し、このスロットをそれに紐付けます。現在の紐付けは先にバックアップされ、変更は再起動後に有効になります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재 프로필로 로컬 이동통신사 번들을 만들고 이 슬롯을 그 번들에 연결합니다. 현재 연결은 먼저 백업되며, 변경 사항은 재시작 후에 적용됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Будет создан локальный пакет оператора на основе текущего профиля, и этот слот будет к нему привязан. Текущая привязка сначала сохраняется в резервную копию, а изменения вступят в силу после перезагрузки."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một gói nhà mạng cục bộ sẽ được tạo từ hồ sơ hiện tại và khe này sẽ được liên kết với nó. Liên kết hiện tại được sao lưu trước, và thay đổi chỉ có hiệu lực sau khi khởi động lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將以目前設定生成本地電訊商包，並把該卡槽綁定到它。會先備份目前綁定，更改在重新啟動後生效。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將以目前設定生成本地電信商包，並把該卡槽綁定到它。會先備份目前綁定，更改在重新啟動後生效。"
+          }
+        }
+      }
+    },
     "A precise restore cannot be guaranteed without a trusted backup. Use read-only diagnostics or import a backup instead.": {
       "localizations": {
         "en": {
@@ -11453,6 +11517,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "已原生開啟，無需修改"
+          }
+        }
+      }
+    },
+    "Already on the local lab profile.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already on the local lab profile."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在使用本地自造包。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya está en el perfil local de laboratorio."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در حال حاضر از پروفایل آزمایشگاهی محلی استفاده می‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すでにローカルラボプロファイルを使用しています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이미 로컬 랩 프로필을 사용 중입니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Локальный лабораторный профиль уже используется."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã dùng hồ sơ lab cục bộ."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在使用本地自造包。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在使用本地自造包。"
           }
         }
       }
@@ -23361,6 +23489,70 @@
         }
       }
     },
+    "Build local profile and apply": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build local profile and apply"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生成本地包并应用"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crear perfil local y aplicar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ساخت پروفایل محلی و اعمال"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ローカルプロファイルを作成して適用"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로컬 프로필 생성 및 적용"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создать локальный профиль и применить"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tạo hồ sơ cục bộ và áp dụng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生成本地包並應用"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生成本地包並應用"
+          }
+        }
+      }
+    },
     "Build tool": {
       "localizations": {
         "en": {
@@ -23421,6 +23613,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "建置工具"
+          }
+        }
+      }
+    },
+    "Builds a local carrier bundle from this slot's current profile, with the standalone 5G and VoNR switches switched on inside its carrier.plist, then binds the slot to that bundle. Restoring the default binding undoes it completely.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Builds a local carrier bundle from this slot's current profile, with the standalone 5G and VoNR switches switched on inside its carrier.plist, then binds the slot to that bundle. Restoring the default binding undoes it completely."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以该卡槽当前的运营商配置为底，在本机生成一个本地运营商包，把独立 5G 与 VoNR 开关写进它的 carrier.plist，再把该卡槽绑定到这个包。恢复默认绑定即可完全撤销。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea un paquete de operador local a partir del perfil actual de esta ranura, con los interruptores de 5G independiente y VoNR activados dentro de su carrier.plist, y vincula la ranura a ese paquete. Restaurar la vinculación predeterminada lo deshace por completo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بر اساس پروفایل فعلی این شیار یک باندل اپراتور محلی می‌سازد، کلیدهای 5G مستقل و VoNR را داخل carrier.plist آن فعال می‌کند و سپس شیار را به آن باندل پیوند می‌دهد. بازگرداندن پیوند پیش‌فرض همه‌چیز را کاملاً لغو می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このスロットの現在のキャリアプロファイルをもとにローカルキャリアバンドルを作成し、スタンドアロン 5G と VoNR のスイッチをその carrier.plist に書き込んでから、このスロットをそのバンドルに紐付けます。デフォルトの紐付けに戻せば完全に元に戻ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 슬롯의 현재 이동통신사 프로필을 바탕으로 로컬 이동통신사 번들을 만들고, 독립형 5G 및 VoNR 스위치를 해당 carrier.plist에 기록한 뒤 이 슬롯을 그 번들에 연결합니다. 기본 연결로 복원하면 완전히 되돌릴 수 있습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создаёт локальный пакет оператора на основе текущего профиля этого слота, записывает переключатели автономного 5G и VoNR в его carrier.plist и привязывает слот к этому пакету. Возврат к привязке по умолчанию полностью отменяет изменения."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tạo một gói nhà mạng cục bộ từ hồ sơ hiện tại của khe này, với các công tắc 5G độc lập và VoNR được bật bên trong carrier.plist của nó, rồi liên kết khe với gói đó. Khôi phục liên kết mặc định sẽ hoàn tác hoàn toàn."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以該卡槽目前的電訊商設定為底，在本機生成一個本地電訊商包，把獨立 5G 與 VoNR 開關寫進它的 carrier.plist，再把該卡槽綁定到這個包。恢復預設綁定即可完全撤銷。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以該卡槽目前的電信商設定為底，在本機生成一個本地電信商包，把獨立 5G 與 VoNR 開關寫進它的 carrier.plist，再把該卡槽綁定到這個包。恢復預設綁定即可完全撤銷。"
           }
         }
       }
@@ -76161,6 +76417,70 @@
         }
       }
     },
+    "Local lab profile": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local lab profile"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地自造包"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perfil local de laboratorio"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پروفایل آزمایشگاهی محلی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ローカルラボプロファイル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로컬 랩 프로필"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Локальный лабораторный профиль"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hồ sơ lab cục bộ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地自造包"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地自造包"
+          }
+        }
+      }
+    },
     "Local network access denied. Allow local network access and try again.": {
       "localizations": {
         "en": {
@@ -98049,70 +98369,6 @@
         }
       }
     },
-    "Only the binding changes. Nothing inside any carrier bundle is edited, and this tool does not change roaming or dialing-prefix behaviour.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Only the binding changes. Nothing inside any carrier bundle is edited, and this tool does not change roaming or dialing-prefix behaviour."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只改绑定。任何运营商包内部都不做修改，本工具也不改变漫游与拨号前缀行为。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solo cambia el enlace. No se edita nada dentro de ningún paquete de operador, y esta herramienta no cambia el roaming ni el comportamiento de prefijos de marcación."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تنها پیوند تغییر می‌کند. هیچ‌چیز داخل باندل‌های اپراتور ویرایش نمی‌شود و این ابزار رفتار رومینگ یا پیش‌شماره‌گیری را تغییر نمی‌دهد."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "変わるのはバインドだけです。キャリアバンドルの内部は一切編集されず、このツールはローミングや発信プレフィックスの動作も変更しません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "바인딩만 바뀝니다. 어떤 통신사 번들 내부도 편집하지 않으며, 이 도구는 로밍이나 전화 접두사 동작을 변경하지 않습니다."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Меняется только привязка. Внутри пакетов оператора ничего не редактируется, и этот инструмент не меняет поведение роуминга или префиксов набора."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chỉ liên kết thay đổi. Không có gì bên trong gói nhà mạng bị chỉnh sửa, và công cụ này không thay đổi hành vi chuyển vùng hay tiền tố quay số."
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只改綁定。任何營運商包內部都不做修改，本工具也不改變漫遊與撥號前綴行為。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只改綁定。任何電信業者包內部都不做修改，本工具也不改變漫遊與撥號前綴行為。"
-          }
-        }
-      }
-    },
     "Only the readable system translation, voice-memo transcription and visual-analysis container caches are counted. The Apple Intelligence core model weights live in the MobileAsset read-only volume managed by protected daemons, so this probe does not and cannot report them.": {
       "localizations": {
         "en": {
@@ -113085,6 +113341,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "把每張卡換綁到裝置已有的電信業者包（中國移動、CMHK、CTM、NonPublicNetwork），重新啟動後由目標包自身的設定顯示獨立 5G 與 VoNR 開關；原綁定永久備份，每次寫入回讀驗證。"
+          }
+        }
+      }
+    },
+    "Rebinding only changes which profile the system reads; the carrier bundles already on this iPhone are never edited. The local lab profile is the one exception: it is a copy built and owned by LilaShift, and the original profile file is kept inside it unchanged.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rebinding only changes which profile the system reads; the carrier bundles already on this iPhone are never edited. The local lab profile is the one exception: it is a copy built and owned by LilaShift, and the original profile file is kept inside it unchanged."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "换绑只改变系统读取哪一份配置，iPhone 上原有的运营商包从不修改。本地自造包是唯一的例外：它由紫序生成并管理，原始配置文件在包内原样保留。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar la vinculación solo cambia qué perfil lee el sistema; los paquetes de operador que ya están en este iPhone nunca se editan. El perfil local de laboratorio es la única excepción: es una copia creada y gestionada por LilaShift, y el archivo de perfil original se conserva dentro sin cambios."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تغییر پیوند فقط مشخص می‌کند سیستم کدام پروفایل را بخواند؛ باندل‌های اپراتوری که از قبل روی این iPhone هستند هرگز ویرایش نمی‌شوند. پروفایل آزمایشگاهی محلی تنها استثناست: این یک کپی است که LilaShift می‌سازد و مالک آن است و فایل پروفایل اصلی بدون تغییر داخل آن نگهداری می‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紐付けの変更は、システムがどのプロファイルを読むかを変えるだけであり、この iPhone に元からあるキャリアバンドルが編集されることはありません。ローカルラボプロファイルは唯一の例外です。これは LilaShift が作成し管理するコピーで、元のプロファイルファイルはその中に無変更で保持されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결 변경은 시스템이 어떤 프로필을 읽는지만 바꿀 뿐, 이 iPhone에 이미 있는 이동통신사 번들은 절대 편집하지 않습니다. 로컬 랩 프로필은 유일한 예외입니다. 이것은 LilaShift가 만들고 소유하는 복사본이며, 원본 프로필 파일은 그 안에 변경 없이 보관됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Смена привязки меняет только то, какой профиль читает система; пакеты оператора, уже находящиеся на этом iPhone, никогда не редактируются. Локальный лабораторный профиль — единственное исключение: это копия, созданная и принадлежащая LilaShift, а исходный файл профиля хранится внутри неё без изменений."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đổi liên kết chỉ thay đổi hồ sơ mà hệ thống đọc; các gói nhà mạng đã có trên iPhone này không bao giờ bị chỉnh sửa. Hồ sơ lab cục bộ là ngoại lệ duy nhất: đó là bản sao do LilaShift tạo và sở hữu, và tệp hồ sơ gốc được giữ nguyên bên trong nó."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "換綁只改變系統讀取哪一份設定，iPhone 上原有的電訊商包從不修改。本地自造包是唯一的例外：它由紫序生成並管理，原始設定檔在包內原樣保留。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "換綁只改變系統讀取哪一份設定，iPhone 上原有的電信商包從不修改。本地自造包是唯一的例外：它由紫序生成並管理，原始設定檔在包內原樣保留。"
           }
         }
       }
@@ -148993,6 +149313,70 @@
         }
       }
     },
+    "The current carrier profile could not be read, so no local profile was built and nothing was changed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The current carrier profile could not be read, so no local profile was built and nothing was changed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取当前的运营商配置，未生成本地包，也未做任何更改。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo leer el perfil de operador actual, por lo que no se creó ningún perfil local y no se cambió nada."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پروفایل فعلی اپراتور خوانده نشد، بنابراین پروفایل محلی ساخته نشد و چیزی تغییر نکرد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在のキャリアプロファイルを読み取れなかったため、ローカルプロファイルは作成されず、何も変更されていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재 이동통신사 프로필을 읽을 수 없어 로컬 프로필이 생성되지 않았고 아무것도 변경되지 않았습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось прочитать текущий профиль оператора, поэтому локальный профиль не создан и ничего не изменено."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không đọc được hồ sơ nhà mạng hiện tại, nên không có hồ sơ cục bộ nào được tạo và không có gì thay đổi."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取目前的電訊商設定，未生成本地包，也未作任何更改。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取目前的電信商設定，未生成本地包，也未作任何更改。"
+          }
+        }
+      }
+    },
     "The current device file will be backed up before restoring. Restart the device afterward.": {
       "localizations": {
         "en": {
@@ -153341,6 +153725,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "即時值的讀取時間已超過五分鐘。"
+          }
+        }
+      }
+    },
+    "The local profile could not be built or verified, so the binding was not changed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The local profile could not be built or verified, so the binding was not changed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地包生成或校验失败，绑定未更改。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo crear ni verificar el perfil local, por lo que la vinculación no cambió."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پروفایل محلی ساخته یا بررسی نشد، بنابراین پیوند تغییر نکرد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ローカルプロファイルを作成または検証できなかったため、紐付けは変更されていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로컬 프로필을 만들거나 검증할 수 없어 연결이 변경되지 않았습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось создать или проверить локальный профиль, поэтому привязка не изменена."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tạo hoặc xác minh được hồ sơ cục bộ, nên liên kết không thay đổi."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地包生成或驗證失敗，綁定未更改。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地包生成或驗證失敗，綁定未更改。"
           }
         }
       }
@@ -174269,6 +174717,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "配對完成後，DVT 頁會顯示這台裝置的名稱與型號，並把配對記錄存入鑰匙串。如果已保存的配對記錄遺失，請重新配對這台 iPhone。"
+          }
+        }
+      }
+    },
+    "Whether this iPhone accepts a locally built carrier bundle can only be confirmed on the device after a restart. If the slot loses service or the switches do not appear, restore the default binding and restart again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whether this iPhone accepts a locally built carrier bundle can only be confirmed on the device after a restart. If the slot loses service or the switches do not appear, restore the default binding and restart again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机是否接受本地自造包，只能在重启后真机确认。若某卡槽无服务或开关未出现，恢复默认绑定并再次重启即可。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si este iPhone acepta un paquete de operador creado localmente solo se puede confirmar en el dispositivo tras un reinicio. Si la ranura se queda sin servicio o los interruptores no aparecen, restaura la vinculación predeterminada y reinicia de nuevo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پذیرفته شدن باندل اپراتور ساخته‌شده به‌صورت محلی توسط این iPhone فقط پس از راه‌اندازی مجدد روی خود دستگاه قابل تأیید است. اگر شیار سرویس خود را از دست داد یا کلیدها ظاهر نشدند، پیوند پیش‌فرض را بازگردانید و دوباره راه‌اندازی کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この iPhone がローカル作成のキャリアバンドルを受け入れるかどうかは、再起動後に実機でしか確認できません。スロットが圏外になったりスイッチが表示されなかったりした場合は、デフォルトの紐付けに戻して再起動してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 iPhone이 로컬로 만든 이동통신사 번들을 받아들이는지는 재시작 후 실제 기기에서만 확인할 수 있습니다. 슬롯에 신호가 없거나 스위치가 나타나지 않으면 기본 연결로 복원하고 다시 재시작하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Примет ли этот iPhone локально созданный пакет оператора, можно подтвердить только на устройстве после перезагрузки. Если слот потеряет сеть или переключатели не появятся, верните привязку по умолчанию и перезагрузите ещё раз."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone này có chấp nhận gói nhà mạng tạo cục bộ hay không chỉ có thể xác nhận trên thiết bị sau khi khởi động lại. Nếu khe mất dịch vụ hoặc các công tắc không xuất hiện, hãy khôi phục liên kết mặc định và khởi động lại lần nữa."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機是否接受本地自造包，只能在重新啟動後於真機確認。若某卡槽無服務或開關未出現，恢復預設綁定並再次重新啟動即可。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機是否接受本地自造包，只能在重新啟動後於真機確認。若某卡槽無服務或開關未出現，恢復預設綁定並再次重新啟動即可。"
           }
         }
       }

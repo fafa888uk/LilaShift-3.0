@@ -29,7 +29,7 @@ def module_sources():
 class Carrier5GWiringTests(unittest.TestCase):
     def test_module_files_exist(self):
         for name in ("CarrierBundleEngine.swift", "Carrier5GStore.swift",
-                     "Carrier5GView.swift"):
+                     "Carrier5GView.swift", "CarrierLabBuilder.swift"):
             self.assertIn(name, module_sources())
 
     def test_store_paths_and_slots(self):
@@ -99,20 +99,62 @@ class Carrier5GWiringTests(unittest.TestCase):
 
     def test_no_unbacked_feature_promises(self):
         # Calibration (feasibility note, 2026-12-25): no-roaming
-        # and no-+86 effects have no implementation basis in the
-        # rebinding route. They must not appear as features, and
-        # the engine must not write bundle-internal Overlay keys.
+        # and no-+86 effects have no established key mapping in
+        # either route. They must not appear as features anywhere
+        # in the module, in any language.
         joined = "\n".join(module_sources().values())
         self.assertNotIn("免漫游", joined)
         self.assertNotIn("免 +86", joined)
         self.assertNotIn("免+86", joined)
-        self.assertNotIn("Show5GStandaloneSwitch", joined)
-        self.assertNotIn("ShowVoNRSwitch", joined)
+        # The injection key set belongs to the lab builder ONLY:
+        # the rebinding engine stays bundle-file-agnostic, and
+        # neither the store nor the view may name plist keys.
+        # (Lab mode itself is evidence-backed — see
+        # CARRIER5G-LAB-DESIGN.md — but the keys stay in the one
+        # file whose job they are.)
+        builder = module_sources()["CarrierLabBuilder.swift"]
+        for name in ("CarrierBundleEngine.swift", "Carrier5GStore.swift",
+                     "Carrier5GView.swift"):
+            self.assertNotIn("Show5GStandaloneSwitch", module_sources()[name], name)
+            self.assertNotIn("ShowVoNRSwitch", module_sources()[name], name)
+        for key in ("Show5GStandaloneSwitch", "Enable5GStandaloneByDefault",
+                    "ShowVoNRSwitch", "EnableVoNRByDefault", "SupportsVoNR",
+                    "Show5GStandaloneSwitchOnlyWhenEntitled"):
+            self.assertIn(key, builder, key)
         self.assertNotIn("Overlay", module_sources()["CarrierBundleEngine.swift"])
+        self.assertNotIn("Overlay", builder)
         # Roaming may only be mentioned as an explicit non-claim.
         for line in joined.splitlines():
             if "roaming" in line.lower():
                 self.assertIn("does not change", line)
+
+    def test_lab_mode_wiring(self):
+        builder = module_sources()["CarrierLabBuilder.swift"]
+        # The build contract: original preserved inside the lab
+        # bundle, per-slot bundle names, staged install, and an
+        # on-disk verify before the bundle may take its name.
+        for needle in ("carrier.plist", "carrier-original.plist",
+                       "labBundleName", "buildBundle", "inject(into",
+                       "verify(plistData", "lilashift-staging"):
+            self.assertIn(needle, builder, needle)
+        store = module_sources()["Carrier5GStore.swift"]
+        # Lab bundles live in the var-area mirror of the system
+        # layout, the store probes that parent separately, and
+        # the build+switch path exists next to the stock rebind.
+        self.assertIn(
+            '"/private/var/mobile/Library/Carrier Bundles/iPhone"', store)
+        for needle in ("applyLabProfile", "labEntryWrite", "isLabBinding",
+                       "CarrierLabBuilder.buildBundle"):
+            self.assertIn(needle, store, needle)
+        # A lab binding must not be "recommended" away from.
+        self.assertIn("if isLabBinding(status) { return nil }", store)
+        view = module_sources()["Carrier5GView.swift"]
+        for needle in ("canBuildLab", ".applyLab", "applyLab(slot",
+                       "Build local profile and apply"):
+            self.assertIn(needle, view, needle)
+        engine = module_sources()["CarrierBundleEngine.swift"]
+        self.assertIn('"CarrierLab1.bundle"', engine)
+        self.assertIn('"Local lab profile"', engine)
 
     def test_home_and_route_wiring(self):
         self.assertIn("case carrier5G", read("GestaltX/AuroraDestination.swift"))
@@ -133,7 +175,12 @@ class Carrier5GWiringTests(unittest.TestCase):
         for needle in ("testOriginalBackupSurvivesSecondSwitch",
                        "testSlotIsolation",
                        "testDeleteBackupGuards",
-                       "testLockProbeAndRoundTrip"):
+                       "testLockProbeAndRoundTrip",
+                       "testLabInjectionIsIdempotent",
+                       "testLabBuildCopiesBundleVerbatim",
+                       "testLabRebuildFromLabKeepsFirstOriginal",
+                       "testLabBuildFailureLeavesPreviousLabUntouched",
+                       "testLabSwitchAndRestoreRoundTrip"):
             self.assertIn(needle, tests)
 
     def test_localization_covers_new_strings(self):

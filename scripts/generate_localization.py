@@ -3012,7 +3012,6 @@ No original backup exists for this slot yet. It is created automatically before 
 No usable carrier bundle was found for this target on this device.	这台设备上没有找到该目标可用的运营商包。
 NonPublicNetwork	NonPublicNetwork（非公用网络）
 On some access routes the system bundle folder cannot be read, so a target's existence cannot be confirmed before writing. Off by default: unverified targets are refused. Turning this on writes the binding on trust and relies on the read-back check and the backup.	在某些访问通道下系统运营商包目录不可读，写入前无法确认目标是否存在。默认关闭：无法验证的目标会被拒绝。开启后将凭信任写入绑定，靠回读校验与备份兜底。
-Only the binding changes. Nothing inside any carrier bundle is edited, and this tool does not change roaming or dialing-prefix behaviour.	只改绑定。任何运营商包内部都不做修改，本工具也不改变漫游与拨号前缀行为。
 Operations and warnings are recorded here.	操作与警告记录在这里。
 Original · kept permanently	原始备份 · 永久保留
 Puts both slots back on their original bindings and restores the directory permission recorded before the first lock.	把双卡放回各自的原始绑定，并还原第一次锁定前记录的目录权限。
@@ -3063,6 +3062,15 @@ The current access route can read the carrier bindings but cannot change them. C
 The current route cannot write, so this switch has no effect.	当前通道无法写入，这个开关不起作用。
 This route cannot unlock the directory. Unlock it from the same install that locked it.	当前通道无法解锁该目录。请用当初锁定它的同一安装方式解锁。
 Reading the bindings works on every access route; changing them needs a route that can write inside BundleLinks (so far only an install whose app itself runs without a sandbox is confirmed). This page opens or closes its controls to match what the current route can actually do.	读取绑定在任何访问通道下都可以；修改绑定需要能在 BundleLinks 内写入的通道（目前只有应用本体脱离沙盒运行的安装方式确认可行）。本页会根据当前通道的实际能力启用或禁用操作控件。
+Local lab profile	本地自造包
+Builds a local carrier bundle from this slot's current profile, with the standalone 5G and VoNR switches switched on inside its carrier.plist, then binds the slot to that bundle. Restoring the default binding undoes it completely.	以该卡槽当前的运营商配置为底，在本机生成一个本地运营商包，把独立 5G 与 VoNR 开关写进它的 carrier.plist，再把该卡槽绑定到这个包。恢复默认绑定即可完全撤销。
+Build local profile and apply	生成本地包并应用
+Already on the local lab profile.	已在使用本地自造包。
+The current carrier profile could not be read, so no local profile was built and nothing was changed.	无法读取当前的运营商配置，未生成本地包，也未做任何更改。
+The local profile could not be built or verified, so the binding was not changed.	本地包生成或校验失败，绑定未更改。
+Whether this iPhone accepts a locally built carrier bundle can only be confirmed on the device after a restart. If the slot loses service or the switches do not appear, restore the default binding and restart again.	本机是否接受本地自造包，只能在重启后真机确认。若某卡槽无服务或开关未出现，恢复默认绑定并再次重启即可。
+A local carrier bundle is built from the current profile and this slot is bound to it. The current binding is backed up first, and the change only takes effect after a restart.	将以当前配置生成本地运营商包，并把该卡槽绑定到它。会先备份当前绑定，更改在重启后生效。
+Rebinding only changes which profile the system reads; the carrier bundles already on this iPhone are never edited. The local lab profile is the one exception: it is a copy built and owned by LilaShift, and the original profile file is kept inside it unchanged.	换绑只改变系统读取哪一份配置，iPhone 上原有的运营商包从不修改。本地自造包是唯一的例外：它由紫序生成并管理，原始配置文件在包内原样保留。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

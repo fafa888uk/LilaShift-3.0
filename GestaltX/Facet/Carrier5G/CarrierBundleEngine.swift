@@ -1027,6 +1027,8 @@ enum CarrierBundleEngine {
         case "45412", "CMCC_hk.bundle": return "CMHK"
         case "45501", "CTM_mo.bundle": return "CTM"
         case "NonPublicNetwork.bundle": return "NonPublicNetwork"
+        case "CarrierLab.bundle", "CarrierLab1.bundle", "CarrierLab2.bundle":
+            return "Local lab profile"
         case let name: return name
         }
     }
