@@ -648,7 +648,7 @@ extension DouyinRocksPatcher {
         let start = valueRange.lowerBound
         guard start >= 5 else { return nil }
         var headerStart = start - 1
-        while headerStart >= max(4, start - 40) {
+        while headerStart >= max(4, start - 200) {
             if let (keyLength, p1) = readVarint(bytes, at: headerStart),
                p1 <= start,
                let (valueLength, p2) = readVarint(bytes, at: p1),
