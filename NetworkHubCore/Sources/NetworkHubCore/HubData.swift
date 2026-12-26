@@ -3,6 +3,10 @@ import Foundation
 
 public enum HubProbeFailure: String, Codable, Sendable {
     case timeout, dns, refused, unreachable, tls, other
+    /// The bundled tunnel core cannot run this node's protocol or
+    /// transport at all, so no probe was attempted. Recorded instead
+    /// of a misleading TCP result for nodes the converter rejects.
+    case unsupportedProtocol = "unsupported_protocol"
 }
 
 public struct HubProbeSample: Codable, Identifiable, Sendable {
@@ -151,9 +155,15 @@ public struct HubStability: Sendable {
     public let successRate: Double?
     public let median: Double?
     public let jitter: Double?
+    /// When the node was last probed, whatever the outcome was.
+    public let lastTestedAt: Date?
+    /// The most recent sample's failure, when it failed.
+    public let lastFailure: HubProbeFailure?
 
     public init(samples: [HubProbeSample]) {
         attempts = samples.count
+        lastTestedAt = samples.last?.date
+        lastFailure = samples.last?.failure
         let values = samples.compactMap(\.milliseconds)
         successRate = samples.isEmpty ? nil : Double(values.count) / Double(samples.count)
         let sorted = values.sorted()

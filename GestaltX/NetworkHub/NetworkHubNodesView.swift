@@ -31,6 +31,14 @@ enum HubNodePresentation {
 
 struct NetworkHubNodesView: View {
     let model: NetworkHubModel
+    var tunnel: NetworkHubTunnelController?
+    /// The same persisted rule/filter storage the tunnel page and
+    /// the hub quick card read, so switching to the recommended node
+    /// from here starts from identical inputs.
+    @AppStorage(NetworkHubLocalSettings.rules) private var storedRules = ""
+    @AppStorage(NetworkHubLocalSettings.dnsFilterEnabled) private var storedFilterEnabled = false
+    @AppStorage(NetworkHubLocalSettings.dnsFilterAllow) private var storedFilterAllow = ""
+    @AppStorage(NetworkHubLocalSettings.dnsFilterDeny) private var storedFilterDeny = ""
     @Environment(\.dynamicTypeSize) private var dynamicType
     @State private var query = ""
     @State private var favoritesOnly = false
@@ -100,6 +108,9 @@ struct NetworkHubNodesView: View {
             case .ready:
                 EmptyView()
             }
+            if case .ready = phase {
+                recommendationSection
+            }
             ForEach(nodes) { node in
                 NavigationLink {
                     NetworkHubNodeView(model: model, nodeID: node.id)
@@ -165,6 +176,75 @@ struct NetworkHubNodesView: View {
             }
         }
         .modifier(HubFeedback(model: model))
+    }
+
+    /// Smart pick over the whole library's measured history: the
+    /// recommendation itself plus, when this package can actually
+    /// connect, a one-tap switch that reuses the tunnel controller
+    /// with only the node changed (mode, DNS, rules and filter come
+    /// from the live or persisted settings, exactly like the tunnel
+    /// page's own switch action).
+    @ViewBuilder private var recommendationSection: some View {
+        if let recommendation = HubNodeRecommendation.recommend(nodes: model.nodes) {
+            Section(hubText("智能优选", "Recommended node")) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Label(recommendation.node.displayName, systemImage: "star.circle")
+                        .font(.headline)
+                        .privacySensitive()
+                    Text(hubText("TCP 建连中位数", "Median TCP connect") + " · " + hubMilliseconds(recommendation.medianMilliseconds)
+                         + " · " + hubText("成功率", "Success") + " "
+                         + recommendation.successRate.formatted(.percent.precision(.fractionLength(0))))
+                        .font(.subheadline).foregroundStyle(LilaColors.muted)
+                    if let date = recommendation.lastTestedAt {
+                        Text(hubText("最后测速", "Last measured") + " · "
+                             + date.formatted(date: .abbreviated, time: .shortened))
+                            .font(.footnote).foregroundStyle(LilaColors.muted)
+                    }
+                    if let tunnel {
+                        let active = tunnel.activeSettings
+                        let switchable = active?.allowsNodeSwitch == true
+                        let alreadyCurrent = switchable && active?.automatic == false
+                            && active?.nodeID == recommendation.node.id
+                        if alreadyCurrent {
+                            Text(hubText("推荐节点已是当前连接节点。", "The recommended node is already the connected node."))
+                                .font(.footnote).foregroundStyle(LilaColors.muted)
+                        } else {
+                            Button(switchable
+                                   ? hubText("切换到推荐节点并重新连接", "Switch to the recommended node and reconnect")
+                                   : hubText("用推荐节点连接", "Connect with the recommended node"),
+                                   systemImage: "arrow.triangle.2.circlepath") {
+                                switchToRecommended(recommendation, tunnel: tunnel)
+                            }
+                            .disabled(model.busy || tunnel.busy)
+                        }
+                        if let error = tunnel.error {
+                            Text(error).font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+        }
+    }
+
+    private func switchToRecommended(_ recommendation: HubNodeRecommendation, tunnel: NetworkHubTunnelController) {
+        // A live connection that allows switching keeps every other
+        // choice (the tunnel page's switch semantics); anything else
+        // starts from the persisted form. Global direct has no node,
+        // so it falls back to rules mode with the recommendation.
+        var base = tunnel.activeSettings?.allowsNodeSwitch == true
+            ? (tunnel.activeSettings ?? tunnel.settings) : tunnel.settings
+        if base.mode == .direct { base.mode = .rules }
+        let settings = base.replacingNode(recommendation.node.id)
+        let filter = HubDNSFilter(enabled: storedFilterEnabled,
+                                  allowedDomains: storedFilterAllow, blockedDomains: storedFilterDeny)
+        let effectiveRules = storedRules.isEmpty ? HubDefaultRules.rulesText : storedRules
+        let node = recommendation.node
+        Task {
+            await tunnel.start(settings: settings, node: node, automaticNodes: [],
+                               rules: effectiveRules, filter: filter,
+                               presetFreeSubscriptionNodeIDs: model.library.presetFreeSubscriptionNodeIDs)
+        }
     }
 
     private func nodeActions(
@@ -294,8 +374,9 @@ private struct NetworkHubNodeView: View {
                         }.frame(height: 120)
                     }
                     if let last = node.samples.last {
-                        LabeledContent(last.date.formatted(date: .abbreviated, time: .standard),
-                                       value: last.milliseconds.map(hubMilliseconds) ?? hubFailure(last.failure))
+                        LabeledContent(hubText("最后测速", "Last measured"),
+                                       value: last.date.formatted(date: .abbreviated, time: .standard)
+                                           + " · " + (last.milliseconds.map(hubMilliseconds) ?? hubFailure(last.failure)))
                     }
                 }
                 Section(hubText("导出到兼容客户端", "Export to compatible client")) {

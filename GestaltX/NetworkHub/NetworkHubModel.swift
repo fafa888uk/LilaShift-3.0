@@ -796,10 +796,30 @@ final class NetworkHubModel {
             let trace = CorePerformanceTrace.signposter
             let interval = trace.beginInterval("MeasureNodes", id: trace.makeSignpostID())
             defer { trace.endInterval("MeasureNodes", interval) }
-            let targets = await Task.detached(priority: .userInitiated) { HubProbeTarget.group(nodes) }.value
+            // Nodes the bundled core cannot convert at all (SSR,
+            // Hysteria v1, XHTTP, …) get a named unsupported-protocol
+            // sample instead of a TCP number: measuring their server
+            // would report a healthy latency for a node that can
+            // never connect.
+            let library = self.library
+            let unsupportedIDs = await Task.detached(priority: .userInitiated) {
+                nodes.filter {
+                    HubTunnelConfiguration.conversionIssue(for: $0, origin: library.origin(of: $0)) != nil
+                }.map(\.id)
+            }.value
             try Task.checkCancellation()
-            let totalNodes = targets.reduce(0) { $0 + $1.nodeIDs.count }
-            var measured = 0
+            let unsupportedSet = Set(unsupportedIDs)
+            let unsupported = Dictionary(uniqueKeysWithValues: unsupportedIDs.map {
+                ($0, HubProbeSample(milliseconds: nil, failure: .unsupportedProtocol))
+            })
+            let measurable = nodes.filter { !unsupportedSet.contains($0.id) }
+            if !unsupported.isEmpty {
+                try await self.saveProbes(unsupported, total: nil)
+            }
+            let targets = await Task.detached(priority: .userInitiated) { HubProbeTarget.group(measurable) }.value
+            try Task.checkCancellation()
+            let totalNodes = targets.reduce(0) { $0 + $1.nodeIDs.count } + unsupported.count
+            var measured = unsupported.count
             for start in stride(from: 0, to: targets.count, by: 128) {
                 try Task.checkCancellation()
                 let end = min(start + 128, targets.count)

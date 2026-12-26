@@ -537,6 +537,7 @@ func hubFailure(_ failure: HubProbeFailure?) -> String {
     case .refused: hubText("连接被拒绝", "Connection refused")
     case .unreachable: hubText("网络不可达", "Unreachable")
     case .tls: hubText("TLS 失败", "TLS failed")
+    case .unsupportedProtocol: hubText("协议不支持", "Protocol not supported")
     case .other: hubText("连接失败", "Connection failed")
     case nil: hubText("未测", "Untested")
     }

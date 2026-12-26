@@ -87,7 +87,7 @@ struct NetworkHubProtectedRoot: View {
                 Group {
                     switch page {
                     case .subscriptions: NetworkHubSubscriptionsView(model: model)
-                    case .nodes: NetworkHubNodesView(model: model)
+                    case .nodes: NetworkHubNodesView(model: model, tunnel: tunnel)
                     case .services: NetworkHubServicesView(model: model)
                     case .ip: NetworkHubIPView(model: model)
                     case .dns: NetworkHubDNSView()
