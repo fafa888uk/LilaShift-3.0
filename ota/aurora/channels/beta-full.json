@@ -1,27 +1,33 @@
 {
   "schemaVersion": 2,
-  "sequence": 6,
-  "version": "5.7.0",
-  "buildNumber": 57000011,
+  "sequence": 7,
+  "version": "6.1.0",
+  "buildNumber": 60000023,
   "channel": "beta",
-  "releaseDate": "2026-12-18T22:16:25Z",
+  "releaseDate": "2026-12-26T02:57:38Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.7.0-beta.57000011/LilaShift_Full_5.7.0_57000011_unsigned.ipa",
-  "fileSize": 29754767,
-  "sha256": "883e558c29ce193100a3342ea04e9ef29cc451b036658cabf8f5ec95c6911add",
-  "signature": "P3MrFHcJny/0pY4frXyirrkLHJ4qe7bF0YrS3HmDVTM22APHfa+/ecAp1gwGYGpNksE4EvImtbAdGxEPG3I4Dg==",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.1.0-60000023/LilaShift_Full_6.1.0_60000023_resign.ipa",
+  "fileSize": 36631887,
+  "sha256": "3f12b05e382ace608349aa83c96f06d28e0b85a0bd16cf86a3e8c6213f904dfc",
+  "signature": "BTOCegSFspq8ONftFw2wY2gs44mxiAX3iySctbocSsN6JBWlqIJI2wtssWGAIjHbp0Y+YDTyn3FSAciICI3lAw==",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
-      "5.7.0 测试版 RC（Full）：Apple ID 登录、VPN、主页新功能重排修复尝试",
-      "已知问题：界面繁体未修好，导入 IPA 签名安装可能报未知错误",
-      "Full 版需带 packet-tunnel 权限证书签名"
+      "6.1.0 测试版（Build 60000023）",
+      "液态玻璃全面扩容：新增 TikTok、B站国际版、大众点评、京东、Facebook、Instagram、Messenger、YouTube；130 个 App 逐个探查适配，键集支持热更新；QQ、微信、小红书、X 修复补强",
+      "新功能：多任务小窗（台前调度完整版）、动态壁纸（视频壁纸、壁纸包导入）、钱包卡面（56 款图库、批量更换、皮肤包）、独立 5G 补齐漫游功能、侧载更新追踪",
+      "新工具：AI 整理桌面、OTA 更新阻断、描述文件管理、AirDrop 常开、重复文件清理等",
+      "修复优化：一键还原提速并改为写回原值、缓存清理增强、拨号键盘清晰度修复",
+      "本版为测试版，新功能未经全面真机验证，尝鲜请先备份；正式版仍为 6.0.0"
     ],
     "en": [
-      "5.7.0 beta RC (Full): Apple ID sign-in, VPN and home layout fixes",
-      "Known issues: Traditional Chinese UI remains; IPA install may report an unknown error",
-      "Full requires a certificate with packet-tunnel entitlement"
+      "6.1.0 beta (Build 60000023)",
+      "Liquid glass expansion: TikTok, Bilibili International, Dianping, JD, Facebook, Instagram, Messenger and YouTube added; 130 apps probed one by one with hot-updatable key sets; QQ, WeChat, Xiaohongshu and X fixed and strengthened",
+      "New: multitasking windows (full Stage Manager set), dynamic wallpapers (video wallpapers, wallpaper pack import), wallet cards (56 designs, batch apply, skin packs), standalone 5G roaming keys, sideload update tracking",
+      "New tools: AI home-screen organizer, OTA update blocking, profile management, AirDrop always-on, duplicate file cleaner and more",
+      "Fixes: faster one-tap restore that writes back original values, stronger cache cleaning, dialer keypad clarity fix",
+      "Beta build: new features are not fully verified on real devices yet, back up before trying; stable remains 6.0.0"
     ]
   },
   "rolloutPercentage": 100,
