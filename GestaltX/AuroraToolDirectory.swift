@@ -36,7 +36,8 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
                     "dash.siriAIMode", "page.lilaIntelligence", "dash.presets",
                     "page.systemTweaks", "page.funSpringBoard", "page.facetRespring",
                     "page.brightnessWrite", "classic.fields",
-                    "page.profilesTool", "page.otaBlock", "page.screenTime", "page.airDrop"]
+                    "page.profilesTool", "page.otaBlock", "page.screenTime", "page.airDrop",
+                    "page.uiKitKeys", "page.systemApps", "page.xInAppGlass"]
         case .backup:
             return ["page.backups", "page.facetBackups", "page.oneClickRestore", "page.modifiedValues",
                     "page.restoreIntelligence", "dash.restore"]

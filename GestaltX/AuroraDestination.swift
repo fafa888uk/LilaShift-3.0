@@ -115,6 +115,9 @@ enum AuroraOfficialPage: String, Equatable {
     case otaBlock
     case screenTime
     case airDrop
+    case uiKitKeys
+    case systemApps
+    case xInAppGlass
 }
 
 enum AuroraCreativePage: String, Equatable {

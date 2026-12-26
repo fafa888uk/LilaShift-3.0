@@ -211,6 +211,9 @@ struct AuroraFeatureRouteView: View {
         case .otaBlock: FacetToolHost(title: LilaCopy.localized("OTA 更新阻断", "OTA Update Block")) { R2OTABlockView() }
         case .screenTime: FacetToolHost(title: LilaCopy.localized("屏幕使用时间", "Screen Time")) { R2ScreenTimeView() }
         case .airDrop: FacetToolHost(title: LilaCopy.localized("隔空投送常开", "AirDrop Always On")) { R2AirDropView() }
+        case .uiKitKeys: FacetToolHost(title: LilaCopy.localized("UIKit 私有键", "UIKit Private Keys")) { R2UIKitKeysView() }
+        case .systemApps: FacetToolHost(title: LilaCopy.localized("系统 App 入口", "System Apps")) { R2SystemAppsView() }
+        case .xInAppGlass: FacetToolHost(title: LilaCopy.localized("X 应用内玻璃", "X In-App Glass")) { R2XInAppGlassView() }
         }
     }
 
