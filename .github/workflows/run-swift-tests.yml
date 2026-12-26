@@ -38,7 +38,13 @@ jobs:
     uses: ./.github/workflows/aurora-signing-checks.yml
   test:
     runs-on: ${{ github.ref == 'refs/heads/feat/signing-production-final-20261226' && 'macos-26-intel' || 'macos-26' }}
-    timeout-minutes: 60
+    # 90, not 60: on the signing delivery branch the measured
+    # sequence (unit tests ~36 min + signing UI evidence ~20 min
+    # + full-app build) overran the 60-minute budget and the job
+    # was cancelled mid-build in run 51922921801 after both test
+    # steps had already reported, hiding their results behind a
+    # "cancelled" conclusion.
+    timeout-minutes: 90
     steps:
       - name: Checkout source
         uses: actions/checkout@v7
