@@ -25,6 +25,12 @@ enum CallToneError: LocalizedError {
 
 struct CallToneStatus: Sendable {
     var present: [String] = []
+    /// Names whose path exists but is a DIRECTORY, not a tone file
+    /// (iOS 27 repair, cross-checked against the 0.2.3 fix for this
+    /// exact failure): such a path must be treated as absent —
+    /// reading it throws EISDIR and used to fail the whole status /
+    /// silence / restore flow even though the other tones were fine.
+    var blockedByDirectory: [String] = []
     var silenced = false
     var locked = false
     var hasBackup = false
@@ -68,22 +74,60 @@ enum CallToneStore {
         }
     }
 
-    private static func existing() throws -> [(name: String, path: String, data: Data)] {
+    /// True when `error` is the EISDIR failure produced by reading
+    /// a path that is a directory (POSIX errno 21, or a message
+    /// spelling it out). Pure string/errno check, unit-testable.
+    static func isDirectoryError(_ error: Error) -> Bool {
+        let ns = error as NSError
+        if ns.domain == NSPOSIXErrorDomain && ns.code == Int(EISDIR) { return true }
+        let text = error.localizedDescription
+        return text.contains("Is a directory") || text.contains("errno 21")
+    }
+
+    /// Reads one tone file, mapping the directory-impostor case to
+    /// nil (absent) instead of throwing, so one bad path cannot
+    /// fail operations on the remaining tones.
+    private static func readTone(at path: String) throws -> Data? {
+        do {
+            return try Hotd0g.readOptional(path)
+        } catch {
+            if isDirectoryError(error) { return nil }
+            throw error
+        }
+    }
+
+    private static func scan() throws
+        -> (files: [(name: String, path: String, data: Data)], directories: [String]) {
         try grant()
         var found: [(String, String, Data)] = []
+        var directories: [String] = []
         for name in fileNames {
             let path = directory + "/" + name
-            if let data = try Hotd0g.readOptional(path), !data.isEmpty {
-                found.append((name, path, data))
+            do {
+                if let data = try Hotd0g.readOptional(path), !data.isEmpty {
+                    found.append((name, path, data))
+                }
+            } catch {
+                if isDirectoryError(error) {
+                    directories.append(name)
+                } else {
+                    throw error
+                }
             }
         }
-        return found
+        return (found, directories)
+    }
+
+    private static func existing() throws -> [(name: String, path: String, data: Data)] {
+        try scan().files
     }
 
     static func status() throws -> CallToneStatus {
-        let files = try existing()
+        let scanned = try scan()
+        let files = scanned.files
         var status = CallToneStatus()
         status.present = files.map(\.name)
+        status.blockedByDirectory = scanned.directories
         // Locked means EVERY present file is locked (60000009,
         // F-16): "any file locked" reported a partial lockAfter
         // failure as fully locked.
@@ -147,8 +191,14 @@ enum CallToneStore {
     }
 
     static func setSilenced(_ silenced: Bool, lockAfter: Bool = false) throws -> CallToneStatus {
-        let files = try existing()
+        let scanned = try scan()
+        let files = scanned.files
         guard !files.isEmpty else {
+            if !scanned.directories.isEmpty {
+                throw CallToneError.zh(
+                    "提示音路径被同名文件夹占用（\(scanned.directories.joined(separator: "、"))），无法当作文件处理；其余提示音也不存在，未写入。",
+                    "Tone path(s) replaced by a directory (\(scanned.directories.joined(separator: ", "))) cannot be treated as files, and no other tones exist; nothing written.")
+            }
             throw CallToneError.zh(
                 "没找到通话录音提示音文件。需要 令牌通道，且系统版本包含该文件。",
                 "No call-recording tone files found. This needs the token channel and an OS build that ships them.")
