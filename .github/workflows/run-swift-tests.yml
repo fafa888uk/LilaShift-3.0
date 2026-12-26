@@ -30,6 +30,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
+  engine:
+    if: github.ref == 'refs/heads/feat/signing-production-final-20261226' || github.ref == 'refs/heads/fix/signing-polish-20261226-r2'
+    uses: ./.github/workflows/aurora-signing-checks.yml
   test:
     runs-on: macos-26
     timeout-minutes: 60
@@ -107,16 +110,6 @@ jobs:
       - name: Resolve and verify committed package pins
         run: bash .github/scripts/resolve-packages.sh
 
-      - name: Run SigningEngine unit tests and iOS library build
-        run: |
-          set -euo pipefail
-          python3 SigningEngine/prepare.py
-          swift test --package-path SigningEngine --force-resolved-versions
-          xcodebuild -scheme SigningEngine \
-            -destination 'generic/platform=iOS' \
-            -disableAutomaticPackageResolution \
-            CODE_SIGNING_ALLOWED=NO build
-
       - name: Run unit tests
         id: unit
         # tee saves the xcodebuild log for the job-summary step below.
@@ -133,6 +126,21 @@ jobs:
             -resultBundlePath "$RUNNER_TEMP/GestaltXTests.xcresult" \
             -only-testing:GestaltXTests 2>&1 | tee "$RUNNER_TEMP/xcodebuild-test.log"
 
+      - name: Signing UI and runtime evidence
+        if: always() && github.ref == 'refs/heads/feat/signing-production-final-20261226' && steps.unit.outcome != 'skipped'
+        run: |
+          set -euo pipefail
+          xcodebuild test -project GestaltX.xcodeproj -scheme GestaltX \
+            -disableAutomaticPackageResolution -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -parallel-testing-enabled NO -only-testing:GestaltXUITests/AuroraNavigationUITests/testSigningPageReachableFromHome \
+            -resultBundlePath "$RUNNER_TEMP/SigningUI.xcresult"
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/SigningUI.xcresult" --output-path "$RUNNER_TEMP/signing-ui"
+      - uses: actions/upload-artifact@v7
+        if: always() && github.ref == 'refs/heads/feat/signing-production-final-20261226'
+        with:
+          name: signing-ui
+          path: ${{ runner.temp }}/signing-ui
+          if-no-files-found: error
       - name: Upload snapshot references
         # The ViewSnapshotTests record their references on the first
         # run (record: .missing) into tests/__Snapshots__/. Upload

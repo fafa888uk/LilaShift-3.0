@@ -11,7 +11,8 @@ jobs:
   signing:
     if: >-
       github.repository == 'fafa888uk/LilaShift-3.0' &&
-      (github.ref == 'refs/heads/fix/signing-polish-20261226-r2' ||
+      (github.ref == 'refs/heads/feat/signing-production-final-20261226' ||
+       github.ref == 'refs/heads/fix/signing-polish-20261226-r2' ||
        github.ref == 'refs/heads/codex/5.7.0-aurora' ||
        (github.ref == 'refs/heads/codex/5.7.0-quality-final' && !github.event.repository.private))
     runs-on: macos-26

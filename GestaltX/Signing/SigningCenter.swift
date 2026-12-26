@@ -164,6 +164,16 @@ func signingDescription(_ error: Error) -> String {
             return signCopy("操作已取消。", "Canceled.")
         }
         return signCopy("网络请求未完成，请检查连接。", "The network request did not complete. Check your connection.")
+    case let failure as IdentityImportError:
+        switch failure {
+        case .password: return signCopy("P12 密码不匹配或文件完整性校验失败。", "Incorrect PKCS#12 password or integrity check failed.")
+        case .key: return signCopy("缺少与证书匹配的私钥。", "A matching private key is required.")
+        case .start: return signCopy("证书尚未生效，请检查设备时间。", "Certificate not yet valid. Check the device clock.")
+        case .parse: return signCopy("P12 解析失败，请检查文件格式和加密类型。", "PKCS#12 decoding failed. Check format and encryption.")
+        }
+    case let issue as ComponentAuthorizationError:
+        return signCopy("组件 \(issue.component) 缺少相应授权：\(issue.key)。",
+                        "Missing or incompatible grant for \(issue.component): \(issue.key).")
     case let issue as SigningProfileError: return signingProfileDiagnosisDescription(issue)
     case let issue as SigningEnhancementError:
         return signingEnhancementDescription(issue)

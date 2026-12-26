@@ -34,11 +34,11 @@ final class PolicyTests: XCTestCase {
         for id in SigningPolicy.requiredIDs {
             var source = allowed(id)
             let rights = try SigningPolicy.entitlements(allowed: source, team: team, id: id)
-            XCTAssertEqual(rights[group] as? [String], ["group." + bundle, "group.other"])
+            XCTAssertEqual(rights[group] as? [String], ["group." + bundle])
             XCTAssertEqual(rights["keychain-access-groups"] as? [String], [team + "." + id])
-            XCTAssertEqual(rights["unused"] as? Bool, true)
+            XCTAssertNil(rights["unused"])
             XCTAssertEqual(rights[network] as? [String],
-                           id.hasSuffix(".ShareExtension") ? nil : ["packet-tunnel-provider", "dns-proxy"])
+                           id.hasSuffix(".ShareExtension") ? nil : ["packet-tunnel-provider"])
             source[group] = ["group.other"]
             XCTAssertThrowsError(try SigningPolicy.entitlements(allowed: source, team: team, id: id))
         }
@@ -46,14 +46,18 @@ final class PolicyTests: XCTestCase {
         values[network] = ["dns-proxy"]
         XCTAssertThrowsError(try SigningPolicy.entitlements(allowed: values, team: team, id: bundle))
     }
-    func testEveryGrantedEntitlementSurvivesNormalization() throws {
+    func testEveryRequestedAndGrantedEntitlementSurvivesNormalization() throws {
         var source = allowed("com.example.*")
         source["application-identifier"] = team + ".com.example.*"
         source["keychain-access-groups"] = [team + ".*", team + ".shared", team + ".*"]
         source["aps-environment"] = "development"
         source["com.apple.developer.associated-domains"] = ["applinks:example.com"]
         let rights = try SigningPolicy.entitlements(
-            allowed: source, team: team, id: "com.example.app")
+            allowed: source, team: team, id: "com.example.app",
+            requested: ["application-identifier": "OLD.com.example.app",
+                        "keychain-access-groups": ["OLD.com.example.app", team + ".shared", team + ".shared"],
+                        "aps-environment": "production",
+                        "com.apple.developer.associated-domains": ["applinks:example.com"]])
         XCTAssertEqual(rights["application-identifier"] as? String, team + ".com.example.app")
         XCTAssertEqual(rights["keychain-access-groups"] as? [String],
                        [team + ".com.example.app", team + ".shared"])
@@ -70,15 +74,54 @@ final class PolicyTests: XCTestCase {
         var source = allowed("example.app")
         source[group] = ["group.example.app", "group.example.app",
                          "systemgroup.com.apple.mobilegestaltcache"]
-        let rights = try SigningPolicy.entitlements(allowed: source, team: team, id: "example.app")
-        XCTAssertEqual(rights[group] as? [String],
-                       ["group.example.app", "systemgroup.com.apple.mobilegestaltcache"])
-        XCTAssertEqual(rights[network] as? [String], ["packet-tunnel-provider", "dns-proxy"])
-        XCTAssertEqual(rights["unused"] as? Bool, true)
+        let rights = try SigningPolicy.entitlements(allowed: source, team: team, id: "example.app",
+            requested: [group: ["group.example.app", "group.example.app"]])
+        XCTAssertEqual(rights[group] as? [String], ["group.example.app"])
+        XCTAssertNil(rights[network])
+        XCTAssertNil(rights["unused"])
+        XCTAssertThrowsError(try SigningPolicy.entitlements(allowed: source, team: team, id: "example.app",
+            requested: [group: ["systemgroup.com.apple.mobilegestaltcache"]]))
         source[group] = ["systemgroup.com.apple.mobilegestaltcache"]
         let stripped = try SigningPolicy.entitlements(allowed: source, team: team, id: "example.app")
         XCTAssertNil(stripped[group])
     }
+    func testLegacyPrefixAndComponentIsolation() throws {
+        var grants = allowed("*")
+        grants["application-identifier"] = "LEGACY.*"
+        grants["keychain-access-groups"] = ["LEGACY.*"]
+        grants["com.example.future"] = ["enabled": true, "unused": true]
+        let rights = try SigningPolicy.entitlements(allowed: grants, team: team, id: "example.app",
+            requested: [network: ["dns-proxy"], "com.example.future": ["enabled": true]], prefix: "LEGACY")
+        XCTAssertEqual(rights[network] as? [String], ["dns-proxy"])
+        XCTAssertEqual(rights["com.example.future"] as? [String: Bool], ["enabled": true])
+        XCTAssertEqual(rights["keychain-access-groups"] as? [String], ["LEGACY.example.app"])
+        XCTAssertEqual(rights["com.apple.developer.team-identifier"] as? String, team)
+        let ext = try SigningPolicy.entitlements(allowed: grants, team: team, id: "example.app.ext", prefix: "LEGACY")
+        XCTAssertNil(ext[network])
+        XCTAssertNil(ext[group])
+        XCTAssertNil(ext["com.example.future"])
+    }
+
+    func testUnauthorizedRequestNamesComponentAndGrant() {
+        let requests: [[String: Any]] = [[network: ["other"]], ["get-task-allow": true],
+            [group: [SigningPolicy.sharedGroup]], ["keychain-access-groups": ["BAD.shared"]],
+            ["unused": 1], ["com.apple.private.unknown": true]]
+        for request in requests {
+            XCTAssertThrowsError(try SigningPolicy.entitlements(allowed: allowed("*"), team: team,
+                id: "example.app.ext", requested: request)) {
+                XCTAssertEqual(($0 as? ComponentAuthorizationError)?.component, "example.app.ext")
+                XCTAssertEqual(($0 as? ComponentAuthorizationError)?.key, request.keys.first)
+            }
+        }
+    }
+
+    func testMalformedSliceRejected() {
+        let cases: [[UInt8]] = [[], [0xca, 0xfe, 0xba, 0xbe, 0, 0, 0, 1], [0xcf, 0xfa, 0xed, 0xfe]]
+        for bytes in cases {
+            XCTAssertThrowsError(try ComponentEntitlements.decode(Data(bytes)))
+        }
+    }
+
     func testReinstallingSameProfileIsNotRenewal() {
         let expiry = now.addingTimeInterval(60)
         XCTAssertThrowsError(try SigningPolicy.checkRenewal(current: expiry, proposed: expiry, now: now))
@@ -362,8 +405,10 @@ final class FreeFullVariantTests: XCTestCase {
         // rights must not invent either.
         var values = allowed("*", groups: [], tunnel: false)
         values["application-identifier"] = team + ".*"
+        XCTAssertThrowsError(try SigningPolicy.entitlements(
+            allowed: values, team: team, id: bundle, variant: .full))
         let rights = try SigningPolicy.entitlements(
-            allowed: values, team: team, id: bundle, variant: .full)
+            allowed: values, team: team, id: bundle, variant: .free)
         XCTAssertNil(rights[network])
         XCTAssertNil(rights[group])
     }

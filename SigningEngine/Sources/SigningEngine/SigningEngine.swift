@@ -49,6 +49,15 @@ public struct SigningRenameError: Error, Equatable, Sendable {
     }
 }
 
+public enum IdentityImportError: String, Error, Sendable {
+    case password, key, start, parse
+}
+
+public struct ComponentAuthorizationError: Error, Sendable {
+    public let component: String
+    public let key: String
+}
+
 public struct SigningIdentity: Sendable {
     public let certificate: Data
     public let validUntil: Date
@@ -56,8 +65,13 @@ public struct SigningIdentity: Sendable {
     fileprivate let password: String
 
     public init(archive: Data, password: String) throws {
-        guard !password.utf8.contains(0), let identity = LSCertificate(archive, password),
-              let der = identity["der"] as? Data, let end = identity["end"] as? Date else {
+        guard !password.utf8.contains(0), let identity = LSCertificate(archive, password) else {
+            throw SigningFailure.invalidIdentity
+        }
+        if let reason = identity["failure"] as? String {
+            throw IdentityImportError(rawValue: reason) ?? .parse
+        }
+        guard let der = identity["der"] as? Data, let end = identity["end"] as? Date else {
             throw SigningFailure.invalidIdentity
         }
         self.certificate = der
@@ -105,6 +119,8 @@ public struct SigningProfile: Sendable {
     public let expiration: Date
     public let uuid: String
     public let certificates: [Data]
+    public let appIDPrefix: String
+    public var grantedKeys: [String] { entitlementValues.keys.sorted() }
 
     /// Devices this profile may install on; empty only for
     /// all-device (enterprise) profiles.
@@ -118,14 +134,17 @@ public struct SigningProfile: Sendable {
               let team = (doc["TeamIdentifier"] as? [String])?.first, !team.isEmpty,
               let values = doc["Entitlements"] as? [String: Any],
               let application = values["application-identifier"] as? String,
-              application.hasPrefix(team + "."),
+              let prefix = (doc["ApplicationIdentifierPrefix"] as? [String])?.first(where: {
+                  !$0.isEmpty && !$0.contains(".") && application.hasPrefix($0 + ".")
+              }), values["com.apple.developer.team-identifier"] as? String == team,
               let uuid = doc["UUID"] as? String, UUID(uuidString: uuid) != nil,
               let end = doc["ExpirationDate"] as? Date,
               let certs = doc["DeveloperCertificates"] as? [Data], !certs.isEmpty,
               ((doc["ProvisionedDevices"] as? [String])?.isEmpty == false ||
                (doc["ProvisionsAllDevices"] as? Bool) == true) else { throw SigningFailure.untrustedProfile }
         self.data = data
-        self.identifier = String(application.dropFirst(team.count + 1))
+        self.appIDPrefix = prefix
+        self.identifier = String(application.dropFirst(prefix.count + 1))
         self.team = team
         self.uuid = uuid
         self.expiration = end
@@ -200,12 +219,14 @@ public struct SigningProfile: Sendable {
 
     func rights(bundleID: String, allowMissingTunnel: Bool = false,
                 variant: SigningPolicy.BuildVariant = .full,
-                enhancements: SigningEnhancements = .none) throws -> Data {
+                enhancements: SigningEnhancements = .none,
+                requested: [String: Any] = [:]) throws -> Data {
         let values = try PropertyListSerialization.propertyList(from: entitlementData, format: nil) as? [String: Any] ?? [:]
         let rights = try SigningPolicy.entitlements(allowed: values, team: team, id: bundleID,
                                                     allowMissingTunnel: allowMissingTunnel,
                                                     variant: variant,
-                                                    enhancements: enhancements)
+                                                    enhancements: enhancements, requested: requested,
+                                                    prefix: appIDPrefix)
         return try PropertyListSerialization.data(fromPropertyList: rights, format: .xml, options: 0)
     }
 }
@@ -544,79 +565,73 @@ public enum SigningPolicy {
     static func entitlements(allowed: [String: Any], team: String, id: String,
                              allowMissingTunnel: Bool = false,
                              variant: BuildVariant = .full,
-                             enhancements: SigningEnhancements = .none) throws -> [String: Any] {
-        let app = team + "." + id
-        guard validID(id),
-              let pattern = allowed["application-identifier"] as? String,
-              pattern.hasPrefix(team + "."),
-              matches(pattern: String(pattern.dropFirst(team.count + 1)), id: id),
-              allowed["com.apple.developer.team-identifier"] as? String == team else {
-            throw SigningFailure.profileMismatch
+                             enhancements: SigningEnhancements = .none,
+                             requested: [String: Any] = [:], prefix: String? = nil) throws -> [String: Any] {
+        let prefix = prefix ?? team
+        let app = prefix + "." + id
+        let appKey = "application-identifier"
+        let teamKey = "com.apple.developer.team-identifier"
+        guard validID(id), !prefix.isEmpty, !team.isEmpty,
+              let pattern = allowed[appKey] as? String, pattern.hasPrefix(prefix + "."),
+              matches(pattern: String(pattern.dropFirst(prefix.count + 1)), id: id),
+              allowed[teamKey] as? String == team else { throw SigningFailure.profileMismatch }
+
+        let keychain = "keychain-access-groups"
+        let group = "com.apple.security.application-groups"
+        let network = "com.apple.developer.networking.networkextension"
+        var rights: [String: Any] = [appKey: app, teamKey: team]
+        var needs = requested
+        needs.removeValue(forKey: appKey)
+        needs.removeValue(forKey: teamKey)
+        func denied(_ key: String) -> ComponentAuthorizationError {
+            ComponentAuthorizationError(component: id, key: key)
         }
-
-        // Treat Apple's signed profile as the authoritative entitlement
-        // allowlist. Preserve every granted key, normalizing identity-bound
-        // values and applying only the app-specific safety rules below.
-        var rights = allowed
-        rights["application-identifier"] = app
-        rights["com.apple.developer.team-identifier"] = team
-
-        let keychainKey = "keychain-access-groups"
-        if let groups = allowed[keychainKey] as? [String] {
-            var resolved: [String] = []
-            var seen: Set<String> = []
-            for group in groups {
-                let value: String?
-                if group == team + ".*" {
-                    value = app
-                } else if group.hasPrefix(team + ".") {
-                    let suffix = String(group.dropFirst(team.count + 1))
-                    value = suffix.contains("*")
-                        ? (matches(pattern: suffix, id: id) ? app : nil) : group
-                } else {
-                    value = nil
-                }
-                if let value, seen.insert(value).inserted { resolved.append(value) }
-            }
-            if resolved.isEmpty { rights.removeValue(forKey: keychainKey) }
-            else { rights[keychainKey] = resolved }
-        } else {
-            rights.removeValue(forKey: keychainKey)
-        }
-
         if requiredIDs.contains(id) {
-            guard variant.includesTunnel || id != tunnelID else {
-                throw SigningFailure.missingCapability
+            guard variant.includesTunnel || id != tunnelID else { throw denied(network) }
+            let groups = allowed[group] as? [String] ?? []
+            guard groups.contains(sharedGroup) || variant == .free else { throw denied(group) }
+            var selected = groups.contains(sharedGroup) ? [sharedGroup] : []
+            let optional = "systemgroup.com.apple.mobilegestaltcache"
+            if id == aurora, (requested[group] as? [String])?.contains(optional) == true,
+               groups.contains(optional) { selected.append(optional) }
+            needs[group] = selected.isEmpty ? nil : selected
+            needs.removeValue(forKey: network)
+            if variant.includesTunnel && id != shareID && !allowMissingTunnel {
+                needs[network] = ["packet-tunnel-provider"]
             }
-            let groupKey = "com.apple.security.application-groups"
-            let groups = allowed[groupKey] as? [String] ?? []
-            let wildcard = pattern.hasSuffix(".*") || pattern == team + ".*"
-            guard groups.contains(sharedGroup) || wildcard || variant == .free else {
-                throw SigningFailure.missingCapability
+        } else if let groups = needs[group] as? [String],
+                  groups.contains(where: { !$0.hasPrefix("group.") || $0 == sharedGroup }) {
+            throw denied(group)
+        }
+        // Default keychain identity follows the new application identifier.
+        // Shared access groups are never guessed or copied from a wildcard.
+        if let input = needs[keychain] {
+            guard let values = input as? [String] else { throw denied(keychain) }
+            let oldApp = requested[appKey] as? String
+            needs[keychain] = values.map { $0 == oldApp ? app : $0 }
+        } else if EntitlementMatch.permits(app, grant: allowed[keychain], key: keychain) {
+            needs[keychain] = [app]
+        }
+        for key in needs.keys.sorted() {
+            guard let value = needs[key] else { continue }
+            if key == "get-task-allow", EntitlementMatch.isFalse(value) { continue }
+            if key == "aps-environment", let source = value as? String,
+               let environment = allowed[key] as? String,
+               ["development", "production"].contains(source),
+               ["development", "production"].contains(environment) {
+                rights[key] = environment
+                continue
             }
-            var unique: [String] = []
-            var seen: Set<String> = []
-            for group in groups where seen.insert(group).inserted { unique.append(group) }
-            if unique.isEmpty { rights.removeValue(forKey: groupKey) }
-            else { rights[groupKey] = unique }
-
-            let networkKey = "com.apple.developer.networking.networkextension"
-            if id == shareID || !variant.includesTunnel {
-                rights.removeValue(forKey: networkKey)
+            guard EntitlementMatch.permits(value, grant: allowed[key], key: key) else {
+                throw denied(key)
+            }
+            if let strings = value as? [String] {
+                var seen = Set<String>()
+                rights[key] = strings.filter { seen.insert($0).inserted }
             } else {
-                let grants = allowed[networkKey] as? [String] ?? []
-                let tunnelGranted = grants.contains("packet-tunnel-provider")
-                guard tunnelGranted || wildcard || allowMissingTunnel else {
-                    throw SigningFailure.missingCapability
-                }
-                if tunnelGranted { rights[networkKey] = grants }
-                else { rights.removeValue(forKey: networkKey) }
+                rights[key] = value
             }
         }
-
-        // Memory enhancements remain explicitly opt-in.
-        rights.removeValue(forKey: SigningEnhancements.increasedMemoryKey)
-        rights.removeValue(forKey: SigningEnhancements.extendedVirtualAddressingKey)
         if enhancements.increasedMemory {
             guard allowed[SigningEnhancements.increasedMemoryKey] as? Bool == true else {
                 throw SigningEnhancementError.memoryLimitNotGranted
@@ -957,6 +972,7 @@ public struct SignedReceipt: Codable, Equatable, Sendable {
 public enum BundleSigner {
     private struct Component {
         let root: URL
+        let executableURL: URL
         let id: String
         let version: String
         let build: String
@@ -972,6 +988,7 @@ public enum BundleSigner {
                   let version = info["CFBundleShortVersionString"] as? String,
                   let build = info["CFBundleVersion"] as? String else { throw SigningFailure.invalidPackage }
             self.root = root
+            self.executableURL = root.appendingPathComponent(executable)
             self.id = id
             self.version = version
             self.build = build
@@ -1124,12 +1141,31 @@ public enum BundleSigner {
             plan = rename
         }
         let effectiveIDs = components.map { plan?.componentIDs[$0.id] ?? $0.id }
+        let variant = main.id == SigningPolicy.aurora
+            ? (SigningPolicy.variant(componentIDs: Set(components.map(\.id))) ?? .full) : .full
+        var authorizations: [Data] = []
         var selected: [SigningProfile] = []
         var missing: [SigningRenameError.Component] = []
         for (index, item) in components.enumerated() {
             let effectiveID = effectiveIDs[index]
-            if let profile = usableProfile(for: effectiveID) {
-                selected.append(profile)
+            try Task.checkCancellation()
+            let candidates = profiles.filter {
+                SigningPolicy.matches(pattern: $0.identifier, id: effectiveID)
+                    && $0.expiration > now && $0.certificates.contains(identity.certificate)
+            }.sorted { $0.expiration > $1.expiration }
+            if !candidates.isEmpty {
+                let requests = try ComponentEntitlements.read(item.executableURL)
+                var failure: Error = SigningFailure.profileMismatch
+                for profile in candidates {
+                    do {
+                        let rights = try profile.rights(bundleID: effectiveID, variant: variant,
+                            enhancements: index == 0 ? enhancements : .none, requested: requests)
+                        authorizations.append(rights)
+                        selected.append(profile)
+                        break
+                    } catch { failure = error }
+                }
+                guard selected.count == index + 1 else { throw failure }
             } else if plan != nil, index > 0 {
                 missing.append(SigningRenameError.Component(
                     originalID: item.id, renamedID: effectiveID))
@@ -1202,25 +1238,12 @@ public enum BundleSigner {
         #else
         try identity.archive.write(to: key, options: .atomic)
         #endif
-        // Entitlements follow the package shape being signed:
-        // a Free copy renews without any Network Extension
-        // grant, a Full copy still requires it (wildcard
-        // profiles sign without it and report no VPN).
-        let variant = components.first?.id == SigningPolicy.aurora
-            ? (SigningPolicy.variant(componentIDs: Set(components.map(\.id))) ?? .full)
-            : .full
         var paths: [String] = [], entitlements: [String] = []
         for (i, profile) in selected.enumerated() {
             let file = working.appendingPathComponent("\(i).mobileprovision")
             let rights = working.appendingPathComponent("\(i).plist")
             try profile.data.write(to: file)
-            // Entitlements are generated for the effective
-            // identifier, so a renamed package gets the
-            // profile-bound application-identifier and the
-            // App Groups that profile grants.
-            try profile.rights(bundleID: effectiveIDs[i], variant: variant,
-                               enhancements: i == 0 ? enhancements : .none)
-                .write(to: rights)
+            try authorizations[i].write(to: rights)
             paths.append(file.path)
             entitlements.append(rights.path)
         }
@@ -1229,7 +1252,11 @@ public enum BundleSigner {
         }
         for (index, item) in components.enumerated() {
             let profile = try Data(contentsOf: item.root.appendingPathComponent("embedded.mobileprovision"))
-            guard profile == selected[index].data,
+            let actual = try ComponentEntitlements.read(item.executableURL)
+            guard let expected = try PropertyListSerialization.propertyList(
+                    from: authorizations[index], format: nil) as? [String: Any],
+                  NSDictionary(dictionary: expected).isEqual(to: actual),
+                  profile == selected[index].data,
                   fm.fileExists(atPath: item.root.appendingPathComponent("_CodeSignature/CodeResources").path) else {
                 throw SigningFailure.readbackFailed
             }

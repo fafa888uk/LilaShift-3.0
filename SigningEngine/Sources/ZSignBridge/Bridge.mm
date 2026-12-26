@@ -60,13 +60,27 @@ NSDictionary<NSString *, id> *LSCertificate(NSData *archive, NSString *password)
     prepareCrypto();
     const unsigned char *cursor = (const unsigned char *)archive.bytes;
     PKCS12 *p12 = d2i_PKCS12(nullptr, &cursor, (long)archive.length);
-    if (!p12) return nil;
+    if (!p12 || cursor != (const unsigned char *)archive.bytes + archive.length) {
+        PKCS12_free(p12);
+        return nil;
+    }
+    if (PKCS12_mac_present(p12) &&
+        PKCS12_verify_mac(p12, password.UTF8String, -1) != 1 &&
+        !(password.length == 0 && PKCS12_verify_mac(p12, nullptr, 0) == 1)) {
+        PKCS12_free(p12);
+        ERR_clear_error();
+        return @{@"failure": @"password"};
+    }
     EVP_PKEY *key = nullptr;
     X509 *cert = nullptr;
     NSDictionary *result = nil;
-    if (PKCS12_parse(p12, password.UTF8String, &key, &cert, nullptr) && key && cert &&
-        X509_check_private_key(cert, key) == 1 && X509_cmp_current_time(X509_get0_notBefore(cert)) < 0 &&
-        X509_cmp_current_time(X509_get0_notAfter(cert)) > 0) {
+    if (!PKCS12_parse(p12, password.UTF8String, &key, &cert, nullptr)) {
+        result = @{@"failure": @"parse"};
+    } else if (!key || !cert || X509_check_private_key(cert, key) != 1) {
+        result = @{@"failure": @"key"};
+    } else if (X509_cmp_current_time(X509_get0_notBefore(cert)) >= 0) {
+        result = @{@"failure": @"start"};
+    } else {
         unsigned char *der = nullptr;
         int count = i2d_X509(cert, &der);
         struct tm end = {};
@@ -122,9 +136,18 @@ BOOL LSSignBundle(NSString *directory, NSString *identity, NSString *password,
     try {
         std::list<ZSignAsset> assets;
         for (NSUInteger i = 0; i < profiles.count; ++i) {
+            // The signed profile may have a wildcard or a legacy App ID prefix.
+            // Bind this asset to the concrete ID preflighted by SigningPolicy.
+            NSDictionary *values = [NSDictionary dictionaryWithContentsOfFile:rights[i]];
+            NSString *appID = values[@"application-identifier"];
+            if (![appID isKindOfClass:NSString.class]) return NO;
+            NSRange dot = [appID rangeOfString:@"."];
+            if (dot.location == NSNotFound || NSMaxRange(dot) >= appID.length) return NO;
+            NSString *bundleID = [appID substringFromIndex:NSMaxRange(dot)];
             assets.emplace_back();
             if (!assets.back().Init("", identity.fileSystemRepresentation, profiles[i].fileSystemRepresentation,
                                     rights[i].fileSystemRepresentation, password.UTF8String, false, false, false)) return NO;
+            assets.back().m_strApplicationId = assets.back().m_strTeamId + "." + bundleID.UTF8String;
         }
         ZBundle signer;
         return signer.SignFolder(&assets, directory.fileSystemRepresentation, "", "", "", {}, {}, true, false, false, false);
