@@ -114,6 +114,12 @@ enum GlassCustomCatalog {
             titleZH: "去玻璃底层黑影", titleEN: "Remove Clear Glass Drop Shadows",
             detailZH: "去掉透明玻璃元素底下的深色投影。",
             detailEN: "Removes the dark drop shadows behind clear glass elements."),
+        GlassCustomSwitch(
+            id: "searchShadowOff", key: "SBExcludeSearchShadow",
+            companionKeys: [], group: .rim,
+            titleZH: "去搜索栏阴影", titleEN: "Remove Search Field Shadow",
+            detailZH: "去掉主屏幕搜索入口底下的投影（Samae/Facet 并集补项，2026-12-26 对账）。",
+            detailEN: "Removes the shadow under the Home Screen search entry (union addition from the Samae/Facet reconciliation, 2026-12-26)."),
         // 系统玻璃表面
         GlassCustomSwitch(
             id: "dockGlassOff", key: "SBDisableGlassDock",
@@ -141,6 +147,40 @@ enum GlassCustomCatalog {
             titleEN: "Frosted Gray Fallback Material",
             detailZH: "液态玻璃表面换成半透明灰底回退材质，不再折射。iOS 27 上可能已被系统忽略，以真机为准。",
             detailEN: "Replaces refractive glass with a translucent gray fallback. May be ignored on iOS 27; judge on device."),
+        GlassCustomSwitch(
+            id: "glassTimeOff", key: "SBDisallowGlassTime",
+            companionKeys: [], group: .surface,
+            titleZH: "锁屏时钟关玻璃", titleEN: "Disable Glass on Lock Screen Clock",
+            detailZH: "锁屏大时钟不再用液态玻璃材质（并集补项）。",
+            detailEN: "The Lock Screen clock stops using Liquid Glass material (union addition)."),
+        GlassCustomSwitch(
+            id: "glassButtonsOff", key: "SBDisallowGlassButtons",
+            companionKeys: [], group: .surface,
+            titleZH: "系统按钮关玻璃", titleEN: "Disable Glass on System Buttons",
+            detailZH: "系统按钮回到非玻璃外观（并集补项）。",
+            detailEN: "System buttons revert to the non-glass look (union addition)."),
+        GlassCustomSwitch(
+            id: "solariumHDR", key: "SolariumAllowHDR",
+            companionKeys: [], group: .surface,
+            titleZH: "玻璃表面允许 HDR", titleEN: "Allow HDR on Glass Surfaces",
+            detailZH: "允许液态玻璃表面走 HDR 呈现（并集补项；老系统可能忽略）。",
+            detailEN: "Allows HDR presentation on Liquid Glass surfaces (union addition; may be ignored on older builds)."),
+        GlassCustomSwitch(
+            id: "aquaDuck", key: "SupportsAquaDuck",
+            companionKeys: [], group: .surface,
+            titleZH: "宣告支持 AquaDuck", titleEN: "Declare AquaDuck Support",
+            detailZH: "写入 SupportsAquaDuck 能力键（并集补项；能力键不等于硬件真实支持，以真机为准）。",
+            detailEN: "Writes the SupportsAquaDuck capability key (union addition; a capability key is not proof of hardware support — judge on device)."),
+        GlassCustomSwitch(
+            id: "disableSolarium", key: "DisableSolarium",
+            companionKeys: [], group: .surface,
+            titleZH: "全局关闭 Solarium 玻璃",
+            titleEN: "Disable Solarium Glass Globally",
+            detailZH: "写 DisableSolarium 总开关，范围比 SwiftUI 单项更广（并集补项）。",
+            detailEN: "Writes the master DisableSolarium switch, broader than the SwiftUI-only item (union addition).",
+            warningZH: "警告：全局关玻璃后部分界面可能排版异常；出问题回本页关掉并重启恢复，原值已备份。",
+            warningEN: "Warning: disabling glass globally can cause layout glitches; turn it off here and reboot to recover — originals are backed up.",
+            dangerous: true),
         GlassCustomSwitch(
             id: "disableSwiftUI", key: "com.apple.SwiftUI.DisableSolarium",
             companionKeys: [], group: .surface,
