@@ -20,6 +20,7 @@
 		B52000000000000000000002 = {isa = PBXBuildFile; fileRef = B52000000000000000000006; };
 		B52000000000000000000003 = {isa = PBXBuildFile; fileRef = B52000000000000000000007; };
 		A52000000000000000000004 /* NetworkHubPlatformTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52000000000000000000005 /* NetworkHubPlatformTests.swift */; };
+		A52000000000000000000008 /* NetworkHubDiagnosticsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52000000000000000000007 /* NetworkHubDiagnosticsTests.swift */; };
 		A52000000000000000000006 /* NetworkHubCore in Frameworks */ = {isa = PBXBuildFile; productRef = A52000000000000000000003 /* NetworkHubCore */; };
 		A52000000000000000000001 /* NetworkHubCore in Frameworks */ = {isa = PBXBuildFile; productRef = A52000000000000000000003 /* NetworkHubCore */; };
 		A11800000000000000000001 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = A11800000000000000000003 /* ZIPFoundation */; };
@@ -179,6 +180,7 @@
 		750D117586530A89A19C328E /* SiriHubGuardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBBD61E7BADC23D27D2A1C9B /* SiriHubGuardTests.swift */; };
 		EA6A79271C1B4903BD1DC513 /* SlotRestoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60AC8DCDF7514C3A80B2C54E /* SlotRestoreTests.swift */; };
 		5960EF71B34F29F537D2FBA1 /* VoiceMemoExportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7556512817589391802482C6 /* VoiceMemoExportTests.swift */; };
+		CF34A2FEFB03415B98F0AC8D /* NetworkEnvironmentCheckTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F71BA544D84B4DDFAAF8C296 /* NetworkEnvironmentCheckTests.swift */; };
 		6EC27EA9D6B9B559F8FADE96 /* W4AppleWikiKeyTableTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6F16064205BE1E172B832B1 /* W4AppleWikiKeyTableTests.swift */; };
 		424E9D51A52ED05AAC14DE71 /* W5NetworkProbeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1808E9EC5587C243C7092E34 /* W5NetworkProbeTests.swift */; };
 		B34B97871F7D7EC2D5D3461B /* W6FileBrowserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3123E00F77111BFA9541001 /* W6FileBrowserTests.swift */; };
@@ -255,6 +257,7 @@
 		B52000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketTunnelProvider.swift; sourceTree = "<group>"; };
 		B52000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = HubPacketFlow.xcframework; sourceTree = "<group>"; };
 		A52000000000000000000005 /* NetworkHubPlatformTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkHubPlatformTests.swift; sourceTree = "<group>"; };
+		A52000000000000000000007 /* NetworkHubDiagnosticsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkHubDiagnosticsTests.swift; sourceTree = "<group>"; };
 		1E4C01D754C14C8B9BB28F96 /* ItemProviderLoad.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ItemProviderLoad.swift; sourceTree = "<group>"; };
 		2EF2633193BB80FFC35C8F39 /* App-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "App-Info.plist"; sourceTree = "<group>"; };
 		3657C2D9303730E800908AE2 /* GestaltX.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GestaltX.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -414,6 +417,7 @@
 		FBBD61E7BADC23D27D2A1C9B /* SiriHubGuardTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SiriHubGuardTests.swift; sourceTree = "<group>"; };
 		60AC8DCDF7514C3A80B2C54E /* SlotRestoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SlotRestoreTests.swift; sourceTree = "<group>"; };
 		7556512817589391802482C6 /* VoiceMemoExportTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VoiceMemoExportTests.swift; sourceTree = "<group>"; };
+		F71BA544D84B4DDFAAF8C296 /* NetworkEnvironmentCheckTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NetworkEnvironmentCheckTests.swift; sourceTree = "<group>"; };
 		E6F16064205BE1E172B832B1 /* W4AppleWikiKeyTableTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W4AppleWikiKeyTableTests.swift; sourceTree = "<group>"; };
 		1808E9EC5587C243C7092E34 /* W5NetworkProbeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W5NetworkProbeTests.swift; sourceTree = "<group>"; };
 		D3123E00F77111BFA9541001 /* W6FileBrowserTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W6FileBrowserTests.swift; sourceTree = "<group>"; };
@@ -573,6 +577,7 @@
 			isa = PBXGroup;
 			children = (
 				A52000000000000000000005 /* NetworkHubPlatformTests.swift */,
+				A52000000000000000000007 /* NetworkHubDiagnosticsTests.swift */,
 				A58000000000000000000011 /* DVTTunnelAppTests.swift */,
 				A58000000000000000000013 /* EMPResponderTests.swift */,
 				A58000000000000000000015 /* HomeTokenCertStatusTests.swift */,
@@ -700,6 +705,7 @@
 				EB7D09058E77E25943A0E355 /* W12PairingGuideTests.swift */,
 				A455CA9700000000000000A1 /* NotificationSoundCaptureTests.swift */,
 				7556512817589391802482C6 /* VoiceMemoExportTests.swift */,
+				F71BA544D84B4DDFAAF8C296 /* NetworkEnvironmentCheckTests.swift */,
 				E6F16064205BE1E172B832B1 /* W4AppleWikiKeyTableTests.swift */,
 				1808E9EC5587C243C7092E34 /* W5NetworkProbeTests.swift */,
 				D3123E00F77111BFA9541001 /* W6FileBrowserTests.swift */,
@@ -939,6 +945,7 @@
 			files = (
 				AURORA000000000000000001 /* AuroraDesignSystemTests.swift in Sources */,
 				A52000000000000000000004 /* NetworkHubPlatformTests.swift in Sources */,
+				A52000000000000000000008 /* NetworkHubDiagnosticsTests.swift in Sources */,
 				A58000000000000000000012 /* DVTTunnelAppTests.swift in Sources */,
 				A58000000000000000000014 /* EMPResponderTests.swift in Sources */,
 				A58000000000000000000016 /* HomeTokenCertStatusTests.swift in Sources */,
@@ -1067,6 +1074,7 @@
 				A6DC950A486608B62A841519 /* W12PairingGuideTests.swift in Sources */,
 				A455CA9700000000000000A2 /* NotificationSoundCaptureTests.swift in Sources */,
 				5960EF71B34F29F537D2FBA1 /* VoiceMemoExportTests.swift in Sources */,
+				CF34A2FEFB03415B98F0AC8D /* NetworkEnvironmentCheckTests.swift in Sources */,
 				6EC27EA9D6B9B559F8FADE96 /* W4AppleWikiKeyTableTests.swift in Sources */,
 				424E9D51A52ED05AAC14DE71 /* W5NetworkProbeTests.swift in Sources */,
 				B34B97871F7D7EC2D5D3461B /* W6FileBrowserTests.swift in Sources */,
@@ -1226,8 +1234,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				CURRENT_PROJECT_VERSION = 60000025;
-				MARKETING_VERSION = 6.1.0;
+				CURRENT_PROJECT_VERSION = 60000026;
+				MARKETING_VERSION = 6.1.1;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
@@ -1292,8 +1300,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				CURRENT_PROJECT_VERSION = 60000025;
-				MARKETING_VERSION = 6.1.0;
+				CURRENT_PROJECT_VERSION = 60000026;
+				MARKETING_VERSION = 6.1.1;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;

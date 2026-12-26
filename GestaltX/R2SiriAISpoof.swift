@@ -140,6 +140,14 @@ enum R2SiriAISpoof {
         case wrongDeviceBackup
         case missingOriginalIdentityBackup
         case noDocument
+        case localDocument
+        case identityUnverifiable
+        case backupUnreadable
+        case backupAlreadyExists
+        case staleBackup
+        case inconsistentBackup
+        case identityMismatch
+        case stagingVerificationFailed
 
         var errorDescription: String? {
             switch self {
@@ -153,16 +161,79 @@ enum R2SiriAISpoof {
                     "The device identity is already spoofed but the original identity backup is missing; refused. Restore the original identity first.")
             case .noDocument:
                 return LilaCopy.localized("请先读取设备数据。", "Read the device data first.")
+            case .localDocument:
+                return LilaCopy.localized(
+                    "当前打开的是本地文件，不是实时设备文档。两阶段身份流程只对设备文档生效，已拒绝。",
+                    "A local file is open, not the live device document. The two-stage identity flow only applies to the device document; refused.")
+            case .identityUnverifiable:
+                return LilaCopy.localized(
+                    "无法证明记录的是设备原始身份（缺少只读机型检测键，或身份字段与检测结果不一致），已拒绝。",
+                    "The identity cannot be proven to be the device's original (the read-only detection key is missing, or the identity fields disagree with it); refused.")
+            case .backupUnreadable:
+                return LilaCopy.localized(
+                    "已有一份原始身份备份，但文件无法读取。它不会被覆盖或删除；请先处理这份备份文件。",
+                    "An original identity backup exists but cannot be read. It will not be overwritten or deleted; deal with that file first.")
+            case .backupAlreadyExists:
+                return LilaCopy.localized(
+                    "已有一份原始身份备份，已拒绝覆盖。",
+                    "An original identity backup already exists; overwriting refused.")
+            case .staleBackup:
+                return LilaCopy.localized(
+                    "已保存的身份备份与当前身份对不上（记录的是更早的状态），已拒绝继续。",
+                    "The saved identity backup does not match the current identity (it records an earlier state); refused.")
+            case .inconsistentBackup:
+                return LilaCopy.localized(
+                    "身份备份记录不完整：有身份键既没有记录值、也没有标记为缺失，已拒绝恢复。",
+                    "The identity backup record is incomplete: an identity key has neither a recorded value nor an absent mark; restore refused.")
+            case .identityMismatch:
+                return LilaCopy.localized(
+                    "当前文档的型号代码与身份备份记录对不上，已拒绝恢复。",
+                    "The document's model number disagrees with the identity backup; restore refused.")
+            case .stagingVerificationFailed:
+                return LilaCopy.localized(
+                    "暂存后回读核对不一致，已撤销本次暂存。",
+                    "Staged values failed read-back verification; the staging was rolled back.")
             }
         }
     }
 
     /// The device's real product type: the read-only detection
     /// key when present, otherwise the identity key itself.
+    /// Display-grade only: the fallback reads a WRITABLE key, so
+    /// nothing safety-relevant may anchor on it — see
+    /// `verifiedDetectedProductType(in:)`.
     static func detectedProductType(in extra: [String: Any]?) -> String? {
         guard let extra else { return nil }
         if let detected = extra[detectedProductTypeKey] as? String, !detected.isEmpty { return detected }
         return extra[productTypeKey] as? String
+    }
+
+    /// The product type proven by the read-only detection key —
+    /// the only value allowed to anchor an identity backup or a
+    /// restore. Unlike `detectedProductType(in:)` there is no
+    /// fallback to the writable identity key: a value the spoof
+    /// itself controls can never prove what the real identity is.
+    static func verifiedDetectedProductType(in extra: [String: Any]?) -> String? {
+        guard let extra,
+              let detected = extra[detectedProductTypeKey] as? String,
+              !detected.isEmpty else { return nil }
+        return detected
+    }
+
+    /// Whether a saved identity backup still describes the
+    /// identity currently in `extra`: every recorded value must
+    /// still be present with the same value, and every key
+    /// recorded as absent must still be absent. A backup that
+    /// disagrees is stale — it records an earlier state and must
+    /// not anchor a new spoof. (While the device is spoofed the
+    /// identity fields hold the target's values by design, so
+    /// this check is only meaningful on an unspoofed document.)
+    static func backup(_ backup: R2IdentityBackup, matchesCurrentIdentityIn extra: [String: Any]) -> Bool {
+        for (key, value) in backup.valuesJSON {
+            guard let current = extra[key] as? String, current == value else { return false }
+        }
+        for key in backup.absentKeys where extra[key] != nil { return false }
+        return true
     }
 
     /// Spoofed = the identity key names a spoof target while the
@@ -178,7 +249,7 @@ enum R2SiriAISpoof {
 
 // MARK: - Identity backup store
 
-struct R2IdentityBackup: Codable {
+struct R2IdentityBackup: Codable, Equatable {
     let purpose: String
     let savedAt: Date
     let detectedProductType: String
@@ -188,6 +259,17 @@ struct R2IdentityBackup: Codable {
     let absentKeys: [String]
 }
 
+/// The three states of the identity backup file. `load()`
+/// alone cannot tell "no backup" from "a backup exists but
+/// cannot be read" — and the two need opposite handling: a
+/// missing backup may be created, an unreadable one must be
+/// preserved, never silently replaced.
+enum R2IdentityBackupStatus: Equatable {
+    case missing
+    case loaded(R2IdentityBackup)
+    case unreadable
+}
+
 enum R2IdentityBackupStore {
     private static var fileURL: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -195,14 +277,49 @@ enum R2IdentityBackupStore {
             .appendingPathComponent("SiriAIIdentityBackup.json")
     }
 
-    static func load() -> R2IdentityBackup? {
-        guard let data = try? Data(contentsOf: fileURL) else { return nil }
-        return try? JSONDecoder().decode(R2IdentityBackup.self, from: data)
+    static func status() -> R2IdentityBackupStatus { status(at: fileURL) }
+
+    static func status(at url: URL) -> R2IdentityBackupStatus {
+        guard FileManager.default.fileExists(atPath: url.path) else { return .missing }
+        guard let data = try? Data(contentsOf: url),
+              let record = try? JSONDecoder().decode(R2IdentityBackup.self, from: data) else {
+            return .unreadable
+        }
+        return .loaded(record)
     }
 
-    static func save(from extra: [String: Any]) throws {
-        guard let detected = R2SiriAISpoof.detectedProductType(in: extra) else {
-            throw R2SiriAISpoof.Failure.noDocument
+    static func load() -> R2IdentityBackup? { load(at: fileURL) }
+
+    static func load(at url: URL) -> R2IdentityBackup? {
+        guard case .loaded(let record) = status(at: url) else { return nil }
+        return record
+    }
+
+    static func save(from extra: [String: Any], to url: URL) throws {
+        // The backup anchors every later restore, so it may only
+        // be created from a proven original identity, and only
+        // where no earlier backup stands: an existing backup —
+        // readable or not — is never overwritten. (The old code
+        // treated a corrupted backup file as "no backup" and
+        // replaced it, destroying the only record of the real
+        // identity.)
+        switch status(at: url) {
+        case .loaded:
+            throw R2SiriAISpoof.Failure.backupAlreadyExists
+        case .unreadable:
+            throw R2SiriAISpoof.Failure.backupUnreadable
+        case .missing:
+            break
+        }
+        // Only the read-only detection key proves the identity
+        // being recorded is the device's real one. Falling back
+        // to the writable identity key could record an already
+        // spoofed identity as the "original" — and so could
+        // recording identity fields that disagree with the
+        // detection key, so both shapes are refused.
+        guard let detected = R2SiriAISpoof.verifiedDetectedProductType(in: extra),
+              (extra[R2SiriAISpoof.productTypeKey] as? String) == detected else {
+            throw R2SiriAISpoof.Failure.identityUnverifiable
         }
         var values: [String: String] = [:]
         var absent: [String] = []
@@ -219,10 +336,14 @@ enum R2IdentityBackupStore {
         let record = R2IdentityBackup(
             purpose: R2SiriAISpoof.backupPurpose, savedAt: Date(),
             detectedProductType: detected, valuesJSON: values, absentKeys: absent)
-        let dir = fileURL.deletingLastPathComponent()
+        let dir = url.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let data = try JSONEncoder().encode(record)
-        try data.write(to: fileURL, options: [.atomic])
+        try data.write(to: url, options: [.atomic])
+    }
+
+    static func save(from extra: [String: Any]) throws {
+        try save(from: extra, to: fileURL)
     }
 
     static func clear() {
@@ -241,9 +362,69 @@ struct R2SiriAISpoofView: View {
 
     private var extra: [String: Any]? { gestalt.preview?.extra }
     private var detected: String? { R2SiriAISpoof.detectedProductType(in: extra) }
+    private var provenDetected: String? { R2SiriAISpoof.verifiedDetectedProductType(in: extra) }
     private var support: R2SupportedDevice? { detected.flatMap { R2DeviceSupportTable.entry(forProductType: $0) } }
     private var spoofed: Bool { R2SiriAISpoof.isSpoofed(in: extra) }
-    private var backup: R2IdentityBackup? { R2IdentityBackupStore.load() }
+    private var backupStatus: R2IdentityBackupStatus { R2IdentityBackupStore.status() }
+    private var backup: R2IdentityBackup? {
+        guard case .loaded(let record) = backupStatus else { return nil }
+        return record
+    }
+    /// A locally opened file is edited as a file: its contents
+    /// are not the device's live state, and the two-stage device
+    /// identity flow (including its backup store) must not run
+    /// against it.
+    private var isLocalDocument: Bool { gestalt.hasDocument && !gestalt.sourceIsDevice }
+
+    /// Why staging must not start, computed up front so a path
+    /// that would certainly fail at submit time is blocked in
+    /// the UI with its real reason instead.
+    private var stageBlocker: String? {
+        if isLocalDocument {
+            return LilaCopy.localized(
+                "当前打开的是本地文件，不是实时设备文档；本页流程只对设备文档生效。",
+                "A local file is open, not the live device document; this flow only applies to the device document.")
+        }
+        if case .unreadable = backupStatus {
+            return R2SiriAISpoof.Failure.backupUnreadable.errorDescription
+        }
+        if !spoofed, gestalt.hasDocument {
+            if let backup {
+                if !R2SiriAISpoof.backup(backup, matchesCurrentIdentityIn: extra ?? [:]) {
+                    return R2SiriAISpoof.Failure.staleBackup.errorDescription
+                }
+            } else if provenDetected == nil
+                        || (extra?[R2SiriAISpoof.productTypeKey] as? String) != provenDetected {
+                return R2SiriAISpoof.Failure.identityUnverifiable.errorDescription
+            }
+        }
+        return nil
+    }
+
+    /// Why restoring must not start, computed up front on the
+    /// same checks `restoreIdentity()` re-runs at submit time.
+    private var restoreBlocker: String? {
+        if isLocalDocument {
+            return LilaCopy.localized(
+                "当前打开的是本地文件，不是实时设备文档；本页流程只对设备文档生效。",
+                "A local file is open, not the live device document; this flow only applies to the device document.")
+        }
+        if case .unreadable = backupStatus {
+            return R2SiriAISpoof.Failure.backupUnreadable.errorDescription
+        }
+        guard let backup else { return nil }
+        guard let provenDetected else {
+            return R2SiriAISpoof.Failure.identityUnverifiable.errorDescription
+        }
+        if provenDetected != backup.detectedProductType {
+            return R2SiriAISpoof.Failure.wrongDeviceBackup.errorDescription
+        }
+        if let recordedModel = backup.valuesJSON[R2SiriAISpoof.modelNumberKey],
+           (extra?[R2SiriAISpoof.modelNumberKey] as? String) != recordedModel {
+            return R2SiriAISpoof.Failure.identityMismatch.errorDescription
+        }
+        return nil
+    }
 
     var body: some View {
         List {
@@ -264,8 +445,26 @@ struct R2SiriAISpoofView: View {
             }
 
             Section {
+                LabeledContent(LilaCopy.localized("文档来源", "Document source")) {
+                    if !gestalt.hasDocument {
+                        Text("—").font(.callout)
+                    } else if isLocalDocument {
+                        Text(LilaCopy.localized("本地文件（非设备实时状态）", "Local file (not live device state)"))
+                            .font(.callout).foregroundStyle(.orange)
+                    } else {
+                        Text(LilaCopy.localized("实时设备文档", "Live device document"))
+                            .font(.callout)
+                    }
+                }
                 LabeledContent(LilaCopy.localized("检测到的机型", "Detected model")) {
-                    Text(detected ?? "—").font(.callout.monospaced())
+                    if let detected {
+                        Text(provenDetected == nil
+                             ? detected + LilaCopy.localized("（来自可写字段，未经只读键证明）", " (from a writable field, not proven by the read-only key)")
+                             : detected)
+                            .font(.callout.monospaced())
+                    } else {
+                        Text("—").font(.callout.monospaced())
+                    }
                 }
                 LabeledContent(LilaCopy.localized("受支持表", "Support table")) {
                     if let support {
@@ -277,16 +476,24 @@ struct R2SiriAISpoofView: View {
                     }
                 }
                 LabeledContent(LilaCopy.localized("当前状态", "Current state")) {
-                    Text(spoofed
+                    Text((spoofed
                          ? LilaCopy.localized("已伪装", "Spoofed")
                          : LilaCopy.localized("原始身份", "Original identity"))
+                         + (gestalt.changeCount > 0
+                            ? LilaCopy.localized("（含未应用的暂存改动）", " (includes staged, unapplied changes)")
+                            : ""))
                         .font(.callout)
                 }
                 LabeledContent(LilaCopy.localized("原始身份备份", "Original identity backup")) {
-                    Text(backup == nil
-                         ? LilaCopy.localized("无", "None")
-                         : LilaCopy.localized("已保存", "Saved"))
-                        .font(.callout)
+                    switch backupStatus {
+                    case .missing:
+                        Text(LilaCopy.localized("无", "None")).font(.callout)
+                    case .loaded:
+                        Text(LilaCopy.localized("已保存", "Saved")).font(.callout)
+                    case .unreadable:
+                        Text(LilaCopy.localized("已保存，但无法读取", "Saved, but cannot be read"))
+                            .font(.callout).foregroundStyle(.orange)
+                    }
                 }
             } header: {
                 Text(LilaCopy.localized("设备状态", "Device State"))
@@ -307,11 +514,17 @@ struct R2SiriAISpoofView: View {
                 Button(LilaCopy.localized("暂存伪装（第一阶段）", "Stage Spoof (Stage One)")) {
                     confirmsSpoof = true
                 }
-                .disabled(busy || !gestalt.hasDocument || spoofed)
+                .disabled(busy || !gestalt.hasDocument || spoofed || stageBlocker != nil)
+                if let stageBlocker {
+                    Text(stageBlocker).font(.footnote).foregroundStyle(.secondary)
+                }
                 Button(LilaCopy.localized("恢复原始身份（第二阶段）", "Restore Original Identity (Stage Two)")) {
                     restoreIdentity()
                 }
-                .disabled(busy || !gestalt.hasDocument || backup == nil)
+                .disabled(busy || !gestalt.hasDocument || backup == nil || restoreBlocker != nil)
+                if backup != nil, let restoreBlocker {
+                    Text(restoreBlocker).font(.footnote).foregroundStyle(.secondary)
+                }
             } header: {
                 Text(LilaCopy.localized("两阶段身份", "Two-Stage Identity"))
             } footer: {
@@ -354,21 +567,60 @@ struct R2SiriAISpoofView: View {
         defer { busy = false }
         do {
             guard let extra else { throw R2SiriAISpoof.Failure.noDocument }
-            if spoofed && backup == nil {
+            // The two-stage flow — and the identity backup store
+            // behind it — belongs to the live device document. A
+            // locally opened file is edited as a file; running
+            // the flow against it would record the FILE's identity
+            // into the device flow's backup slot.
+            guard gestalt.sourceIsDevice else { throw R2SiriAISpoof.Failure.localDocument }
+            var existing: R2IdentityBackup?
+            switch R2IdentityBackupStore.status() {
+            case .unreadable:
+                throw R2SiriAISpoof.Failure.backupUnreadable
+            case .loaded(let record):
+                existing = record
+            case .missing:
+                existing = nil
+            }
+            if spoofed && existing == nil {
                 throw R2SiriAISpoof.Failure.missingOriginalIdentityBackup
             }
-            if backup == nil {
+            if let existing {
+                // A saved backup anchors the spoof only while it
+                // still describes the identity now in the
+                // document. While spoofed, the document holds the
+                // target's values by design, so the comparison
+                // only applies to an unspoofed document.
+                if !spoofed {
+                    guard R2SiriAISpoof.backup(existing, matchesCurrentIdentityIn: extra) else {
+                        throw R2SiriAISpoof.Failure.staleBackup
+                    }
+                }
+            } else {
                 try R2IdentityBackupStore.save(from: extra)
             }
             // The AI group flag is a Boolean in the main preset and
             // in every readback: stage a real Boolean `true`, never
             // the integer 1 this page used before (type discipline,
             // AI-KEYS-REPORT §2.2 — fixed 2026-12-26).
-            try stage(key: R2SiriAISpoof.groupFlagKey, kind: .boolean, text: "true", in: extra)
-            try stage(key: R2SiriAISpoof.productTypeKey, kind: .string, text: target.productType, in: extra)
-            try stage(key: R2SiriAISpoof.hardwareModelKey, kind: .string, text: target.hardwareModel, in: extra)
-            try stage(key: R2SiriAISpoof.cpuModelKey, kind: .string, text: target.cpuModel, in: extra)
-            try stage(key: R2SiriAISpoof.siriModeKey, kind: .integer, text: "2", in: extra)
+            try stageAtomically(fields: [
+                (key: R2SiriAISpoof.groupFlagKey, kind: .boolean, text: "true"),
+                (key: R2SiriAISpoof.productTypeKey, kind: .string, text: target.productType),
+                (key: R2SiriAISpoof.hardwareModelKey, kind: .string, text: target.hardwareModel),
+                (key: R2SiriAISpoof.cpuModelKey, kind: .string, text: target.cpuModel),
+                (key: R2SiriAISpoof.siriModeKey, kind: .integer, text: "2"),
+            ], removals: []) { staged in
+                // Read-back: the staged preview must actually
+                // carry the target values before the page may
+                // report the spoof as staged.
+                guard (staged[R2SiriAISpoof.productTypeKey] as? String) == target.productType,
+                      (staged[R2SiriAISpoof.hardwareModelKey] as? String) == target.hardwareModel,
+                      (staged[R2SiriAISpoof.cpuModelKey] as? String) == target.cpuModel,
+                      (staged[R2SiriAISpoof.groupFlagKey] as? NSNumber)?.boolValue == true,
+                      (staged[R2SiriAISpoof.siriModeKey] as? NSNumber)?.int64Value == 2 else {
+                    throw R2SiriAISpoof.Failure.stagingVerificationFailed
+                }
+            }
             status = LilaCopy.localized(
                 "伪装已暂存（原始身份已备份）。点「应用」写入并重启，等待模型下载完成后再回来恢复身份。",
                 "Spoof staged (original identity backed up). Apply, restart, let the models download, then come back and restore the identity.")
@@ -382,19 +634,60 @@ struct R2SiriAISpoofView: View {
         defer { busy = false }
         do {
             guard let extra else { throw R2SiriAISpoof.Failure.noDocument }
-            guard let backup else {
+            guard gestalt.sourceIsDevice else { throw R2SiriAISpoof.Failure.localDocument }
+            let backup: R2IdentityBackup
+            switch R2IdentityBackupStore.status() {
+            case .missing:
                 if spoofed { throw R2SiriAISpoof.Failure.missingOriginalIdentityBackup }
                 status = LilaCopy.localized("没有可恢复的身份备份。", "No identity backup to restore.")
                 return
+            case .unreadable:
+                throw R2SiriAISpoof.Failure.backupUnreadable
+            case .loaded(let record):
+                backup = record
             }
-            guard let detected, detected == backup.detectedProductType else {
+            // Same-device proof uses the read-only detection key
+            // only — never the writable identity key's fallback.
+            guard let detected = R2SiriAISpoof.verifiedDetectedProductType(in: extra) else {
+                throw R2SiriAISpoof.Failure.identityUnverifiable
+            }
+            guard detected == backup.detectedProductType else {
                 throw R2SiriAISpoof.Failure.wrongDeviceBackup
             }
+            // The model number is recorded in the backup and
+            // never written by this page, so it must still agree.
+            // A shared product type alone does not prove this is
+            // the device the backup came from — two devices of
+            // the same model share one.
+            if let recordedModel = backup.valuesJSON[R2SiriAISpoof.modelNumberKey],
+               (extra[R2SiriAISpoof.modelNumberKey] as? String) != recordedModel {
+                throw R2SiriAISpoof.Failure.identityMismatch
+            }
+            // Pre-validate the whole restore before staging any
+            // of it: every identity key must be accounted for —
+            // a key with neither a recorded value nor an absent
+            // mark would otherwise be silently skipped while the
+            // page reported the identity as restored.
+            var fields: [(key: String, kind: PlistValueKind, text: String)] = []
+            var removals: [String] = []
             for key in R2SiriAISpoof.identityKeys {
-                if backup.absentKeys.contains(key) {
-                    gestalt.removeField(key)
-                } else if let value = backup.valuesJSON[key] {
-                    try stage(key: key, kind: .string, text: value, in: extra)
+                if let value = backup.valuesJSON[key] {
+                    fields.append((key: key, kind: .string, text: value))
+                } else if backup.absentKeys.contains(key) {
+                    removals.append(key)
+                } else {
+                    throw R2SiriAISpoof.Failure.inconsistentBackup
+                }
+            }
+            try stageAtomically(fields: fields, removals: removals) { staged in
+                for key in R2SiriAISpoof.identityKeys {
+                    if let value = backup.valuesJSON[key] {
+                        guard (staged[key] as? String) == value else {
+                            throw R2SiriAISpoof.Failure.stagingVerificationFailed
+                        }
+                    } else if staged[key] != nil {
+                        throw R2SiriAISpoof.Failure.stagingVerificationFailed
+                    }
                 }
             }
             status = LilaCopy.localized(
@@ -405,10 +698,51 @@ struct R2SiriAISpoofView: View {
         }
     }
 
-    private func stage(key: String, kind: PlistValueKind, text: String, in extra: [String: Any]) throws {
-        let draft = FieldDraft(
-            originalKey: key, key: key, kind: kind, text: text,
-            originalValue: extra[key])
+    /// Stages a multi-field edit all-or-nothing: on any failure
+    /// — including the caller's read-back verification — every
+    /// touched key is put back to its pre-operation preview
+    /// value (or removed if it was absent), so a failed edit
+    /// never leaves a half-staged identity behind.
+    private func stageAtomically(fields: [(key: String, kind: PlistValueKind, text: String)],
+                                 removals: [String],
+                                 verify: ([String: Any]) throws -> Void) throws {
+        let before = gestalt.preview?.extra ?? [:]
+        var touched: [String] = []
+        do {
+            for field in fields {
+                try stage(key: field.key, kind: field.kind, text: field.text)
+                touched.append(field.key)
+            }
+            for key in removals {
+                gestalt.removeField(key)
+                touched.append(key)
+            }
+            try verify(gestalt.preview?.extra ?? [:])
+        } catch {
+            for key in touched.reversed() {
+                if let old = before[key] {
+                    let kind = PlistValueKind.detect(old)
+                    try? stage(key: key, kind: kind, text: kind.text(for: old))
+                } else {
+                    gestalt.removeField(key)
+                }
+            }
+            throw error
+        }
+    }
+
+    private func stage(key: String, kind: PlistValueKind, text: String) throws {
+        // No originalValue on purpose: FieldDraft's contract is
+        // "text starts as the original value's text, and an
+        // unchanged text returns the original object". Building
+        // the draft with the current value AND new text made
+        // parsedValue() hand back the CURRENT value for every
+        // existing key of the same kind — the three identity
+        // keys and the Siri mode staged as silent no-ops while
+        // the page reported the spoof as staged. These drafts
+        // always carry a new value, so they are built without
+        // an original value and the new text is parsed.
+        let draft = FieldDraft(originalKey: key, key: key, kind: kind, text: text)
         try gestalt.stage(draft)
     }
 }

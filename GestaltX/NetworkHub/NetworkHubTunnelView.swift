@@ -138,6 +138,16 @@ final class NetworkHubTunnelController {
     /// never keeps presenting the old configuration as connected.
     private(set) var activeSettings: HubTunnelSessionSettings?
     private var gate = HubOperationGate()
+    /// Monotonic lifecycle counter: every connect attempt and every
+    /// manual stop advances it. Deferred work (the auto-reconnect
+    /// save, the deferred half of stop) captures the epoch it belongs
+    /// to and abandons when a newer lifecycle has begun, so a stale
+    /// task can never stop, clear or re-arm a newer session.
+    @ObservationIgnored private var lifecycleEpoch = 0
+    /// Diagnostic session code of the live or in-flight connection,
+    /// handed to the extension in the start options so both sides of
+    /// the local diagnostic timeline share one session identity.
+    @ObservationIgnored private var activeDiagnosticsSession: String?
     private var lastSample: ContinuousClock.Instant?
     private var manager: NETunnelProviderManager?
     @ObservationIgnored private var ruleSourceSave: Task<Void, Never>?
@@ -372,11 +382,15 @@ final class NetworkHubTunnelController {
             return
         }
         let token = gate.begin()
+        lifecycleEpoch += 1
         busy = true
         error = nil
         saveWarning = nil
         lastAttemptFailed = false
         defer { busy = false }
+        let diagnosticsSession = HubTunnelDiagnostics.newSessionCode()
+        activeDiagnosticsSession = diagnosticsSession
+        HubTunnelDiagnostics.record(session: diagnosticsSession, event: "userStart")
         let configuration: Data
         do {
             var feeds = newSettings.mode == .rules ? try await NetworkHubRequests.ruleFeeds(newSettings.ruleSources) : []
@@ -560,9 +574,15 @@ final class NetworkHubTunnelController {
             // over the inline limit travel by manifest, never by
             // truncating the configuration to fit.
             if delivery == .inline {
-                try session.startTunnel(options: ["LilaShift.configuration": configuration as NSData])
+                try session.startTunnel(options: [
+                    "LilaShift.configuration": configuration as NSData,
+                    "LilaShift.diagnosticsSession": diagnosticsSession as NSString,
+                ])
             } else if let manifest = published?.manifest.encoded() {
-                try session.startTunnel(options: ["LilaShift.configurationManifest": manifest as NSData])
+                try session.startTunnel(options: [
+                    "LilaShift.configurationManifest": manifest as NSData,
+                    "LilaShift.diagnosticsSession": diagnosticsSession as NSString,
+                ])
             } else {
                 throw HubError.storageFailure
             }
@@ -599,21 +619,39 @@ final class NetworkHubTunnelController {
         autoReconnectAttemptedGeneration = generation
         manager.onDemandRules = [NEOnDemandRuleConnect()]
         manager.isOnDemandEnabled = true
+        let epoch = lifecycleEpoch
         Task { @MainActor in
             defer { enablingAutoReconnect = false }
+            // A manual stop (or a newer connect) since this save was
+            // queued owns the lifecycle now: persisting or reporting
+            // this attempt's outcome would re-arm on-demand over the
+            // user's final action, or commit a publication the stop
+            // already cleared.
+            guard self.lifecycleEpoch == epoch else { return }
             do {
                 try await manager.saveToPreferences()
                 try await manager.loadFromPreferences()
+                guard self.lifecycleEpoch == epoch else { return }
                 autoReconnectEnabled = manager.isOnDemandEnabled
                 if autoReconnectEnabled {
                     SharedTunnelConfiguration.commit(publication)
+                    HubTunnelDiagnostics.record(
+                        session: self.activeDiagnosticsSession, event: "onDemandSaved",
+                        fields: ["enabled": "true", "result": "ok"])
                 } else {
+                    HubTunnelDiagnostics.record(
+                        session: self.activeDiagnosticsSession, event: "onDemandSaved",
+                        fields: ["enabled": "true", "result": "readbackOff"])
                     saveWarning = hubText(
                         "已连接，但自动重连未能保存开启：系统杀掉扩展后不会自动恢复。",
                         "Connected, but auto-reconnect could not be saved on: the tunnel will not revive if the system kills the extension.")
                 }
             } catch {
+                guard self.lifecycleEpoch == epoch else { return }
                 autoReconnectEnabled = false
+                HubTunnelDiagnostics.record(
+                    session: self.activeDiagnosticsSession, event: "onDemandSaved",
+                    fields: ["enabled": "true", "result": "failed"])
                 saveWarning = hubText(
                     "已连接，但自动重连保存失败：系统杀掉扩展后不会自动恢复。请稍后重新连接重试。",
                     "Connected, but saving auto-reconnect failed: the tunnel will not revive if the system kills the extension. Reconnect later to retry.")
@@ -634,10 +672,14 @@ final class NetworkHubTunnelController {
             if current == .connecting || current == .reasserting { sawConnecting = true }
             if current == .connected {
                 enableAutoReconnectIfNeeded()
+                HubTunnelDiagnostics.record(session: activeDiagnosticsSession, event: "connected")
                 updateStatus()
                 return
             }
             if (current == .disconnected || current == .invalid), sawConnecting || tick >= 5 {
+                HubTunnelDiagnostics.record(
+                    session: activeDiagnosticsSession, event: "startFailed",
+                    fields: ["stage": "outcome"])
                 activeSettings = nil
                 lastAttemptFailed = true
                 SharedTunnelConfiguration.rollback(publication)
@@ -671,7 +713,10 @@ final class NetworkHubTunnelController {
         // the user's final action and must not be overridden by an
         // attempt that is still downloading rules or waiting to start.
         gate.invalidate()
+        lifecycleEpoch += 1
+        let epoch = lifecycleEpoch
         lastAttemptFailed = false
+        HubTunnelDiagnostics.record(session: activeDiagnosticsSession, event: "userStop")
         guard Self.providerIdentifier != nil else {
             state = .unsupported
             return
@@ -687,19 +732,35 @@ final class NetworkHubTunnelController {
         // keeps the last configuration for exactly that, and the
         // switch is the user's own action.
         manager.isOnDemandEnabled = false
+        // Invalidate the persisted-connection state synchronously, on
+        // the spot: a .connected notification already queued, or an
+        // auto-reconnect save still in flight, must find nothing left
+        // to re-arm. Deferring this into the task below left a window
+        // where a late callback re-enabled on-demand over the stop.
+        publication = nil
+        persistenceGeneration = nil
         Task { @MainActor in
+            // A newer connect (or stop) since this task was queued
+            // owns the manager now; running any of this would stop
+            // the new session's tunnel and clear its configuration.
+            guard self.lifecycleEpoch == epoch else { return }
             var warnings: [String] = []
             do {
                 try await manager.saveToPreferences()
                 autoReconnectEnabled = false
+                HubTunnelDiagnostics.record(
+                    session: self.activeDiagnosticsSession, event: "onDemandSaved",
+                    fields: ["enabled": "false", "result": "ok"])
             } catch {
+                HubTunnelDiagnostics.record(
+                    session: self.activeDiagnosticsSession, event: "onDemandSaved",
+                    fields: ["enabled": "false", "result": "failed"])
                 warnings.append(hubText(
                     "自动重连关闭保存失败，系统可能自动重连；已清除共享配置并断开，请在系统设置中确认该 VPN 的按需连接已关闭。",
                     "Saving auto-reconnect off failed and the system may reconnect; the shared configuration was cleared and the tunnel disconnected. Confirm on-demand is off for this VPN in system settings."))
             }
+            guard self.lifecycleEpoch == epoch else { return }
             manager.connection.stopVPNTunnel()
-            publication = nil
-            persistenceGeneration = nil
             if !SharedTunnelConfiguration.clear() {
                 warnings.append(hubText(
                     "共享容器中的 VPN 配置未能清除；如系统自动重连，请在系统设置中断开该 VPN。",
@@ -747,6 +808,9 @@ final class NetworkHubTunnelController {
         guard let data = await message(2, timeout: .seconds(25)),
               let result = try? JSONDecoder().decode(HubProxyMeasurement.self, from: data) else {
             if status == .connected, connectedAt == sessionStart {
+                HubTunnelDiagnostics.record(
+                    session: activeDiagnosticsSession, event: "probe",
+                    fields: ["category": "noResponse"])
                 hasMeasurementError = true
                 if measurement != nil { measurementIsStale = true }
                 measurementFailure = hubText(
@@ -755,17 +819,29 @@ final class NetworkHubTunnelController {
             }
             return
         }
+        // Whether the probe verified an egress is all the diagnostic
+        // timeline may know; the address itself never enters it.
+        let egressVerified = result.address != nil
         guard status == .connected, connectedAt == sessionStart else { return }
         if let failure = result.failureText {
+            HubTunnelDiagnostics.record(
+                session: activeDiagnosticsSession, event: "probe",
+                fields: ["category": result.error ?? "unclassified"])
             measurementFailure = result.detail.map { failure + "\n" + $0 } ?? failure
             hasMeasurementError = true
             if measurement != nil { measurementIsStale = true }
         } else if let milliseconds = result.milliseconds, milliseconds.isFinite, milliseconds >= 0,
-                  result.address != nil {
+                  egressVerified {
+            HubTunnelDiagnostics.record(
+                session: activeDiagnosticsSession, event: "probe",
+                fields: ["category": "ok", "ms": String(Int(milliseconds))])
             measurement = result
             measurementAt = Date()
             measurementIsStale = false
         } else {
+            HubTunnelDiagnostics.record(
+                session: activeDiagnosticsSession, event: "probe",
+                fields: ["category": "badResponse"])
             hasMeasurementError = true
             if measurement != nil { measurementIsStale = true }
         }
@@ -1553,6 +1629,104 @@ private struct HubTunnelNodePicker: View {
     }
 }
 
+
+/// Local-only diagnostic timeline for tunnel lifecycle events,
+/// written by the app; the packet tunnel extension carries a mirror
+/// implementation (TunnelDiagnosticLog in PacketTunnelProvider.swift)
+/// writing the same file, and the constants and field allow-list
+/// must stay in sync (pinned by
+/// tests/VPNBackgroundStabilityWiringTests.py).
+///
+/// The timeline exists so a background tunnel death can be
+/// attributed from evidence — user intent, on-demand save outcomes,
+/// start outcomes, probe categories — instead of guessed at. It is
+/// stored only on device in the shared container, never transmitted,
+/// and field keys are allow-listed so no address, domain,
+/// configuration content, credential or subscription data can enter
+/// it. When no container resolves the app side simply drops events;
+/// the extension still keeps its own copy.
+enum HubTunnelDiagnostics {
+    static let fileName = "lilashift-tunnel-diagnostics.jsonl"
+    static let maxEvents = 300
+    static let maxBytes = 131_072
+    static let maxAge: TimeInterval = 7 * 24 * 3600
+    static let allowedFieldKeys: Set<String> = [
+        "source", "stage", "reason", "status", "interfaces", "bytes",
+        "uptimeSec", "upBytes", "downBytes", "firstPacketSec",
+        "lastPacketSec", "level", "enabled", "result", "category", "ms",
+    ]
+
+    private static let queue = DispatchQueue(label: "LilaShift.NetworkHub.diagnostics")
+
+    static func newSessionCode() -> String {
+        String(UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(8)).lowercased()
+    }
+
+    static func record(session: String?, event: String, fields: [String: String] = [:]) {
+        let code = session ?? "-"
+        queue.async {
+            guard let directory = storeDirectory else { return }
+            let url = directory.appendingPathComponent(fileName)
+            let now = Date().timeIntervalSince1970
+            let line = encodedLine(
+                actor: "app", session: code, event: event, fields: fields,
+                now: now, uptime: ProcessInfo.processInfo.systemUptime)
+            let existing = (try? String(contentsOf: url, encoding: .utf8))?
+                .split(separator: "\n", omittingEmptySubsequences: true).map(String.init) ?? []
+            let trimmed = trimmedLines(existing: existing, appending: line, now: now)
+            try? (trimmed.joined(separator: "\n") + "\n").write(to: url, atomically: true, encoding: .utf8)
+        }
+    }
+
+    private static var storeDirectory: URL? {
+        let hostID = Bundle.main.bundleIdentifier ?? "com.fafa.lilashift.aurora"
+        for group in ["group.com.fafa.lilashift.aurora", "group." + hostID] {
+            if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) {
+                return container
+            }
+        }
+        return nil
+    }
+
+    /// Pure trimming shared with the tests: drop expired lines, then
+    /// the oldest lines until both caps hold.
+    static func trimmedLines(existing: [String], appending newLine: String, now: TimeInterval) -> [String] {
+        var lines = existing.filter { line in
+            guard let ts = timestamp(of: line) else { return false }
+            return now - TimeInterval(ts) <= maxAge
+        }
+        lines.append(newLine)
+        while lines.count > maxEvents { lines.removeFirst() }
+        while lines.count > 1,
+              lines.joined(separator: "\n").utf8.count + 1 > maxBytes {
+            lines.removeFirst()
+        }
+        return lines
+    }
+
+    static func timestamp(of line: String) -> Int? {
+        guard let range = line.range(of: "\"ts\":") else { return nil }
+        let rest = line[range.upperBound...]
+        let digits = rest.prefix(while: { $0.isNumber })
+        return Int(digits)
+    }
+
+    static func encodedLine(actor: String, session: String, event: String,
+                            fields: [String: String], now: TimeInterval,
+                            uptime: TimeInterval) -> String {
+        var line = "{\"v\":1,\"ts\":\(Int(now)),\"mono\":\(Int(uptime)),\"actor\":\"\(actor)\",\"session\":\"\(session)\",\"event\":\"\(event)\""
+        for key in fields.keys.sorted() where allowedFieldKeys.contains(key) {
+            line += ",\"\(key)\":\"\(escape(fields[key] ?? ""))\""
+        }
+        return line + "}"
+    }
+
+    private static func escape(_ value: String) -> String {
+        value.replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"")
+            .replacingOccurrences(of: "\n", with: " ")
+    }
+}
 
 /// Mirror of the extension's helper: configurations too large for
 /// start options, and the last user-started configuration for

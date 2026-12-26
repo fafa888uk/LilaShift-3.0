@@ -3329,6 +3329,70 @@
         }
       }
     },
+    "5. If the Standalone 5G switch does not appear, the system did not accept the binding: restore the default binding for that slot and restart again. Your carrier can confirm whether your plan includes standalone 5G and whether your area has standalone coverage.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5. If the Standalone 5G switch does not appear, the system did not accept the binding: restore the default binding for that slot and restart again. Your carrier can confirm whether your plan includes standalone 5G and whether your area has standalone coverage."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5. 如果独立 5G 开关没有出现，说明系统没有接受这次绑定：为这张卡恢复默认绑定后再次重启。你的套餐是否开通独立 5G、所在地区是否有独立 5G 覆盖，可向运营商核实。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5. Si el interruptor de 5G independiente no aparece, el sistema no aceptó la vinculación: restaura la vinculación predeterminada de esa ranura y reinicia de nuevo. Tu operador puede confirmar si tu plan incluye 5G independiente y si tu zona tiene cobertura independiente."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "۵. اگر کلید 5G مستقل ظاهر نشد، سیستم پیوند را نپذیرفته است: پیوند پیش‌فرض آن اسلات را بازگردانید و دوباره راه‌اندازی کنید. اپراتور شما می‌تواند تأیید کند که طرحتان شامل 5G مستقل می‌شود و منطقه شما پوشش مستقل دارد یا نه."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5. スタンドアロン5Gのスイッチが表示されない場合、システムは紐付けを受け入れていません。そのスロットのデフォルトの紐付けに戻して、もう一度再起動してください。プランにスタンドアロン5Gが含まれるか、お住まいの地域にスタンドアロンエリアがあるかは、通信事業者に確認できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5. 독립형 5G 스위치가 나타나지 않으면 시스템이 바인딩을 받아들이지 않은 것입니다. 해당 슬롯의 기본 바인딩을 복원하고 다시 재시동하세요. 요금제에 독립형 5G가 포함되는지, 거주 지역에 독립형 커버리지가 있는지는 이동통신사에 확인할 수 있습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5. Если переключатель автономного 5G не появился, система не приняла привязку: восстановите привязку по умолчанию для этого слота и перезагрузите устройство ещё раз. Ваш оператор может подтвердить, включён ли автономный 5G в ваш тариф и есть ли автономное покрытие в вашем районе."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5. Nếu công tắc 5G độc lập không xuất hiện, hệ thống đã không chấp nhận liên kết: khôi phục liên kết mặc định cho khe đó và khởi động lại lần nữa. Nhà mạng có thể xác nhận gói cước của bạn có gồm 5G độc lập và khu vực của bạn có phủ sóng độc lập hay không."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5. 如果獨立 5G 開關沒有出現，表示系統沒有接受這次綁定：為這張卡恢復預設綁定後再次重新啟動。你的計劃是否開通獨立 5G、所在地區是否有獨立 5G 覆蓋，可向營運商核實。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5. 如果獨立 5G 開關沒有出現，表示系統沒有接受這次綁定：為這張卡恢復預設綁定後再次重新啟動。你的方案是否開通獨立 5G、所在地區是否有獨立 5G 覆蓋，可向電信業者核實。"
+          }
+        }
+      }
+    },
     "8款粒子流光，熄屏自动休眠；渲染为静态PNG。": {
       "localizations": {
         "en": {
@@ -5885,6 +5949,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "預設名稱為 1–32 個字元。"
+          }
+        }
+      }
+    },
+    "A profile carrying the standalone switches is bound. Whether the system accepted it is unconfirmed until the switch appears in Settings after a restart.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A profile carrying the standalone switches is bound. Whether the system accepted it is unconfirmed until the switch appears in Settings after a restart."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已绑定带独立 5G 开关的配置。系统是否接受，要等重启后在设置中看到开关出现才能确认，目前未确认。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hay vinculado un perfil que incluye los interruptores de 5G independiente. Si el sistema lo aceptó no se confirmará hasta que el interruptor aparezca en Ajustes tras un reinicio."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پروفایلی که کلیدهای 5G مستقل را دارد پیوند خورده است. پذیرفته‌شدن آن از سوی سیستم تا زمانی که کلید پس از راه‌اندازی مجدد در تنظیمات ظاهر نشود، تأیید نشده است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スタンドアロン5Gのスイッチを含むプロファイルが紐付けられています。システムが受け入れたかどうかは、再起動後に設定でスイッチが表示されるまで確認できません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "독립형 5G 스위치를 포함하는 프로필이 바인딩되었습니다. 시스템이 이를 받아들였는지는 재시동 후 설정에 스위치가 나타나야 확인할 수 있으며, 현재는 미확인입니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Привязан профиль с переключателями автономного 5G. Приняла ли его система — не подтверждено, пока переключатель не появится в настройках после перезагрузки."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã liên kết hồ sơ có công tắc 5G độc lập. Hệ thống có chấp nhận hay không vẫn chưa xác nhận cho đến khi công tắc xuất hiện trong Cài đặt sau khi khởi động lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已綁定帶獨立 5G 開關的設定。系統是否接受，要等重新啟動後在設定中看到開關出現才能確認，目前未確認。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已綁定帶獨立 5G 開關的設定。系統是否接受，要等重新啟動後在設定中看到開關出現才能確認，目前未確認。"
           }
         }
       }
@@ -23297,6 +23425,134 @@
         }
       }
     },
+    "Bound carrier profile": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bound carrier profile"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前绑定的运营商配置"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perfil de operador vinculado"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پروفایل اپراتور پیوندخورده"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紐付け中の通信事業者プロファイル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "바인딩된 이동통신사 프로필"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Привязанный профиль оператора"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hồ sơ nhà mạng đang liên kết"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前綁定的營運商設定"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前綁定的電信業者設定"
+          }
+        }
+      }
+    },
+    "Bound to a carrier profile that cannot be positively identified, so no cross-carrier change is recommended for this slot.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bound to a carrier profile that cannot be positively identified, so no cross-carrier change is recommended for this slot."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这张卡绑定的是无法确切识别的运营商配置，因此不推荐为它跨运营商变更。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta ranura está vinculada a un perfil de operador que no se puede identificar con certeza, por lo que no se recomienda cambiarla a otro operador."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این اسلات به پروفایل اپراتوری پیوند خورده که نمی‌توان با قطعیت شناسایی کرد، بنابراین تغییر آن به اپراتور دیگر توصیه نمی‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このスロットは確実に識別できない通信事業者プロファイルに紐付けられているため、別の事業者への変更は推奨されません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 슬롯은 확실히 식별할 수 없는 이동통신사 프로필에 바인딩되어 있어, 다른 이동통신사로의 변경을 권장하지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот слот привязан к профилю оператора, который нельзя надёжно определить, поэтому смена оператора для него не рекомендуется."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khe này đang liên kết với hồ sơ nhà mạng không thể xác định chắc chắn, vì vậy không khuyến nghị đổi sang nhà mạng khác cho khe này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這張卡綁定的是無法確切識別的營運商設定，因此不建議為它跨營運商更改。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這張卡綁定的是無法確切識別的電信業者設定，因此不建議為它跨業者變更。"
+          }
+        }
+      }
+    },
     "Breadcrumb text": {
       "localizations": {
         "en": {
@@ -28673,6 +28929,70 @@
         }
       }
     },
+    "Carrier configuration version": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier configuration version"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "运营商配置版本"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versión de configuración del operador"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نسخه پیکربندی اپراتور"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャリア設定のバージョン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이동통신사 구성 버전"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Версия конфигурации оператора"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phiên bản cấu hình nhà mạng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "營運商設定版本"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電信業者設定版本"
+          }
+        }
+      }
+    },
     "Carrier name": {
       "localizations": {
         "en": {
@@ -31421,6 +31741,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "檢查 iOS 版本"
+          }
+        }
+      }
+    },
+    "Check on the device": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check on the device"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在设备上查看"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compruébalo en el dispositivo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در دستگاه بررسی کنید"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デバイスで確認してください"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기기에서 확인하세요"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверьте на устройстве"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm tra trên thiết bị"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在裝置上查看"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在裝置上查看"
           }
         }
       }
@@ -43201,6 +43585,70 @@
         }
       }
     },
+    "Current data line": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current data line"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前数据卡"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Línea de datos actual"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خط داده فعلی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在のデータ回線"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재 데이터 회선"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текущая линия данных"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đường dữ liệu hiện tại"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前數據卡"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前數據卡"
+          }
+        }
+      }
+    },
     "Current memory": {
       "localizations": {
         "en": {
@@ -43325,6 +43773,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "目前模式"
+          }
+        }
+      }
+    },
+    "Current network type": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current network type"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前网络制式"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tipo de red actual"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نوع شبکه فعلی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在のネットワーク方式"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재 네트워크 방식"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текущий тип сети"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loại mạng hiện tại"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前網絡制式"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前網絡制式"
           }
         }
       }
@@ -48769,6 +49281,70 @@
         }
       }
     },
+    "Device standalone 5G support": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Device standalone 5G support"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设备是否支持独立 5G"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compatibilidad del dispositivo con 5G independiente"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پشتیبانی دستگاه از 5G مستقل"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デバイスのスタンドアロン5G対応"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기기의 독립형 5G 지원 여부"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поддержка автономного 5G устройством"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thiết bị có hỗ trợ 5G độc lập"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "裝置是否支援獨立 5G"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "裝置是否支援獨立 5G"
+          }
+        }
+      }
+    },
     "Device state changed since the last fingerprint": {
       "localizations": {
         "en": {
@@ -50881,6 +51457,70 @@
         }
       }
     },
+    "Discard": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "丢弃"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descartar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کنار گذاشتن"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "破棄"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "폐기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сбросить"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hủy bỏ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "捨棄"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "捨棄"
+          }
+        }
+      }
+    },
     "Discard Changes": {
       "localizations": {
         "en": {
@@ -51709,6 +52349,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "完成"
+          }
+        }
+      }
+    },
+    "Done — not yet proof of effect. Restart the iPhone, then check Settings → Cellular → Voice & Data: the change counts as accepted only if the Standalone 5G switch appears there.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done — not yet proof of effect. Restart the iPhone, then check Settings → Cellular → Voice & Data: the change counts as accepted only if the Standalone 5G switch appears there."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成——但这还不是生效证明。重启 iPhone 后，打开设置 → 蜂窝网络 → 语音与数据：只有在那里看到独立 5G 开关出现，才算系统已接受这次变更。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listo, pero aún no es prueba de que haya surtido efecto. Reinicia el iPhone y comprueba Ajustes → Datos móviles → Voz y datos: el cambio solo cuenta como aceptado si allí aparece el interruptor de 5G independiente."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انجام شد — اما هنوز اثبات اثرگذاری نیست. آیفون را راه‌اندازی مجدد کنید و سپس تنظیمات → تلفن همراه → صدا و داده را بررسی کنید: تغییر تنها زمانی پذیرفته‌شده محسوب می‌شود که کلید 5G مستقل در آنجا ظاهر شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了しましたが、まだ有効になった証明ではありません。iPhoneを再起動し、「設定 → モバイル通信 → 音声通話とデータ」を確認してください：そこにスタンドアロン5Gのスイッチが表示されて初めて、システムが変更を受け入れたことになります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "완료되었습니다. 하지만 아직 적용되었다는 증거는 아닙니다. iPhone을 재시동한 뒤 설정 → 셀룰러 → 음성 및 데이터를 확인하세요: 거기에 독립형 5G 스위치가 나타나야 시스템이 변경을 받아들인 것입니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Готово — но это ещё не доказательство эффекта. Перезагрузите iPhone и проверьте «Настройки → Сотовая связь → Голос и данные»: изменение считается принятым, только если там появился переключатель автономного 5G."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã xong — nhưng chưa phải bằng chứng có hiệu lực. Khởi động lại iPhone, rồi kiểm tra Cài đặt → Di động → Thoại & dữ liệu: thay đổi chỉ được tính là đã được chấp nhận nếu công tắc 5G độc lập xuất hiện ở đó."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成——但這還不是生效證明。重新啟動 iPhone 後，開啟「設定 → 流動網絡 → 語音與數據」：只有在那裡看到獨立 5G 開關出現，才算系統已接受這次更改。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成——但這還不是生效證明。重新啟動 iPhone 後，開啟「設定 → 行動服務 → 語音與數據」：只有在那裡看到獨立 5G 開關出現，才算系統已接受這次變更。"
           }
         }
       }
@@ -58817,6 +59521,134 @@
         }
       }
     },
+    "Export cancelled.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export cancelled."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出已取消。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportación cancelada."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صادر کردن لغو شد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出しをキャンセルしました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내보내기가 취소되었습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспорт отменён."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã hủy xuất."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出已取消。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出已取消。"
+          }
+        }
+      }
+    },
+    "Export discarded.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export discarded."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出已丢弃。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportación descartada."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خروجی کنار گذاشته شد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出しを破棄しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내보내기가 폐기되었습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспорт сброшен."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã hủy bỏ bản xuất."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出已捨棄。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出已捨棄。"
+          }
+        }
+      }
+    },
     "Export this backup?": {
       "localizations": {
         "en": {
@@ -58941,6 +59773,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "匯出此 plist？"
+          }
+        }
+      }
+    },
+    "Exported": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exported"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导出"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportado"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صادر شد"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出し済み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내보냄"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспортировано"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã xuất"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已匯出"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已匯出"
           }
         }
       }
@@ -108353,6 +109249,70 @@
         }
       }
     },
+    "Plan includes standalone 5G": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan includes standalone 5G"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "套餐是否开通独立 5G"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El plan incluye 5G independiente"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "طرح شامل 5G مستقل است"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プランにスタンドアロン5Gが含まれるか"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "요금제에 독립형 5G 포함 여부"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включён ли автономный 5G в тариф"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gói cước có gồm 5G độc lập"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "計劃是否開通獨立 5G"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "方案是否開通獨立 5G"
+          }
+        }
+      }
+    },
     "Play Current Audio": {
       "localizations": {
         "en": {
@@ -109437,6 +110397,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "缺少寫入前備份。未對系統進行任何變更。"
+          }
+        }
+      }
+    },
+    "Preparing export…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing export…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在准备导出…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparando la exportación…"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در حال آماده‌سازی خروجی…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出しを準備中…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내보내기 준비 중…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подготовка экспорта…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang chuẩn bị xuất…"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在準備匯出…"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在準備匯出…"
           }
         }
       }
@@ -133825,6 +134849,70 @@
         }
       }
     },
+    "Share Anyway": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share Anyway"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仍然分享"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir de todos modos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اشتراک‌گذاری در هر صورت"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "それでも共有"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그래도 공유"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поделиться в любом случае"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vẫn chia sẻ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仍要分享"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仍要分享"
+          }
+        }
+      }
+    },
     "Share LilaShift": {
       "localizations": {
         "en": {
@@ -138433,6 +139521,70 @@
         }
       }
     },
+    "Some recordings could not be exported": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some recordings could not be exported"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分录音无法导出"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algunas grabaciones no se pudieron exportar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برخی ضبط‌ها قابل صادر کردن نبودند"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一部の録音を書き出せませんでした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일부 녹음을 내보낼 수 없습니다"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Некоторые записи не удалось экспортировать"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một số bản ghi không thể xuất"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分錄音無法匯出"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分錄音無法匯出"
+          }
+        }
+      }
+    },
     "Some settings could not be restored automatically. Read them again and use Revert.": {
       "localizations": {
         "en": {
@@ -138493,6 +139645,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "部分設定未能自動恢復，請重新讀取並使用「還原」。"
+          }
+        }
+      }
+    },
+    "Some temporary export files could not be removed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some temporary export files could not be removed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分临时导出文件无法删除"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algunos archivos temporales de exportación no se pudieron eliminar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برخی فایل‌های موقت خروجی حذف نشدند"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一部の一時書き出しファイルを削除できませんでした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일부 임시 내보내기 파일을 삭제할 수 없습니다"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Некоторые временные файлы экспорта не удалось удалить"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một số tệp xuất tạm thời không thể xóa"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分暫存匯出檔案無法移除"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分暫存匯出檔案無法移除"
           }
         }
       }
@@ -140481,6 +141697,198 @@
         }
       }
     },
+    "Standalone 5G evidence": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standalone 5G evidence"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "独立 5G 证据"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evidencia del 5G independiente"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شواهد 5G مستقل"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スタンドアロン5Gの根拠"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "독립형 5G 근거"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Данные по автономному 5G"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bằng chứng 5G độc lập"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "獨立 5G 證據"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "獨立 5G 證據"
+          }
+        }
+      }
+    },
+    "Standalone 5G state": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standalone 5G state"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "独立 5G 状态"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estado del 5G independiente"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وضعیت 5G مستقل"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スタンドアロン5Gの状態"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "독립형 5G 상태"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Состояние автономного 5G"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trạng thái 5G độc lập"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "獨立 5G 狀態"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "獨立 5G 狀態"
+          }
+        }
+      }
+    },
+    "Standalone 5G: the CMHK, CTM and NonPublicNetwork profiles carry the system's Standalone 5G switch. With one of them bound, the switch can appear under Settings → Cellular → Voice & Data after a restart; whether it does is decided by the system, and this page cannot confirm it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standalone 5G: the CMHK, CTM and NonPublicNetwork profiles carry the system's Standalone 5G switch. With one of them bound, the switch can appear under Settings → Cellular → Voice & Data after a restart; whether it does is decided by the system, and this page cannot confirm it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "独立 5G：CMHK、CTM 和 NonPublicNetwork 配置带有系统的独立 5G 开关。绑定其中之一后，重启后开关可能出现在设置 → 蜂窝网络 → 语音与数据中；是否出现由系统决定，本页无法确认。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5G independiente: los perfiles de CMHK, CTM y NonPublicNetwork incluyen el interruptor de 5G independiente del sistema. Con uno de ellos vinculado, el interruptor puede aparecer en Ajustes → Datos móviles → Voz y datos tras un reinicio; si aparece lo decide el sistema, y esta página no puede confirmarlo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5G مستقل: پروفایل‌های CMHK، CTM و NonPublicNetwork کلید 5G مستقل سیستم را دارند. با پیوند یکی از آن‌ها، کلید ممکن است پس از راه‌اندازی مجدد در تنظیمات → تلفن همراه → صدا و داده ظاهر شود؛ ظاهرشدن آن به سیستم بستگی دارد و این صفحه نمی‌تواند آن را تأیید کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スタンドアロン5G：CMHK、CTM、NonPublicNetworkのプロファイルにはシステムのスタンドアロン5Gスイッチが含まれています。いずれかを紐付けると、再起動後に「設定 → モバイル通信 → 音声通話とデータ」にスイッチが表示される場合があります。表示されるかどうかはシステムが決めるため、このページでは確認できません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "독립형 5G: CMHK, CTM, NonPublicNetwork 프로필에는 시스템의 독립형 5G 스위치가 포함되어 있습니다. 그중 하나를 바인딩하면 재시동 후 설정 → 셀룰러 → 음성 및 데이터에 스위치가 나타날 수 있습니다. 나타날지는 시스템이 결정하며, 이 페이지에서는 확인할 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Автономный 5G: профили CMHK, CTM и NonPublicNetwork содержат системный переключатель автономного 5G. При привязке одного из них переключатель может появиться в «Настройки → Сотовая связь → Голос и данные» после перезагрузки; появится ли он, решает система, и эта страница подтвердить это не может."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5G độc lập: các hồ sơ CMHK, CTM và NonPublicNetwork có công tắc 5G độc lập của hệ thống. Khi liên kết một trong số đó, công tắc có thể xuất hiện trong Cài đặt → Di động → Thoại & dữ liệu sau khi khởi động lại; có xuất hiện hay không do hệ thống quyết định, và trang này không thể xác nhận."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "獨立 5G：CMHK、CTM 和 NonPublicNetwork 設定帶有系統的獨立 5G 開關。綁定其中之一後，重新啟動後開關可能出現在「設定 → 流動網絡 → 語音與數據」中；是否出現由系統決定，本頁無法確認。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "獨立 5G：CMHK、CTM 和 NonPublicNetwork 設定帶有系統的獨立 5G 開關。綁定其中之一後，重新啟動後開關可能出現在「設定 → 行動服務 → 語音與數據」中；是否出現由系統決定，本頁無法確認。"
+          }
+        }
+      }
+    },
     "Standalone 5G: with the CMHK, CTM or NonPublicNetwork profile bound, the system's own Standalone 5G switch appears under Settings → Cellular → Voice & Data after a restart, because those profiles carry it.": {
       "localizations": {
         "en": {
@@ -140541,6 +141949,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "獨立 5G：綁定 CMHK、CTM 或 NonPublicNetwork 設定後，重新啟動後在「設定 → 行動服務 → 語音與數據」會出現系統自帶的「獨立 5G」開關，因為這些包本身帶有它。"
+          }
+        }
+      }
+    },
+    "Standalone switch shown in Settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standalone switch shown in Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置中是否显示独立 5G 开关"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interruptor de 5G independiente visible en Ajustes"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمایش کلید 5G مستقل در تنظیمات"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定にスタンドアロン5Gスイッチが表示されるか"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정에 독립형 5G 스위치 표시 여부"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отображается ли переключатель автономного 5G в настройках"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Công tắc 5G độc lập có hiện trong Cài đặt"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定中是否顯示獨立 5G 開關"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定中是否顯示獨立 5G 開關"
           }
         }
       }
@@ -144637,6 +146109,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "系統版本"
+          }
+        }
+      }
+    },
+    "System accepted the current binding": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System accepted the current binding"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统是否已接受当前绑定"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El sistema aceptó la vinculación actual"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سیستم پیوند فعلی را پذیرفته است"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システムが現在の紐付けを受け入れたか"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템이 현재 바인딩을 수락했는지 여부"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приняла ли система текущую привязку"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hệ thống đã chấp nhận liên kết hiện tại"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統是否已接受目前綁定"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統是否已接受目前綁定"
           }
         }
       }
@@ -151041,6 +152577,70 @@
         }
       }
     },
+    "The binding could not be read, so no standalone state can be given for this slot.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The binding could not be read, so no standalone state can be given for this slot."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前绑定读取失败，无法给出这张卡的独立 5G 状态。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo leer la vinculación actual, por lo que no se puede indicar el estado del 5G independiente de esta ranura."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیوند فعلی خوانده نشد، بنابراین نمی‌توان وضعیت 5G مستقل این اسلات را اعلام کرد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在の紐付けを読み取れなかったため、このスロットのスタンドアロン5Gの状態は示せません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재 바인딩을 읽지 못해 이 슬롯의 독립형 5G 상태를 표시할 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось прочитать текущую привязку, поэтому состояние автономного 5G для этого слота указать нельзя."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không đọc được liên kết hiện tại nên không thể cho biết trạng thái 5G độc lập của khe này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前綁定讀取失敗，無法給出這張卡的獨立 5G 狀態。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前綁定讀取失敗，無法給出這張卡的獨立 5G 狀態。"
+          }
+        }
+      }
+    },
     "The blind-token domain failed, so the request leaked to a direct connection. Route issuer.apple.com through a US node that supports UDP, then restart the device.": {
       "localizations": {
         "en": {
@@ -151165,6 +152765,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "目前綁定的包已不在這台裝置上。依賴此卡槽前，先在下方還原原始綁定。"
+          }
+        }
+      }
+    },
+    "The bound stock profile carries no standalone 5G switch of its own.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bound stock profile carries no standalone 5G switch of its own."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前绑定的原厂配置本身不带独立 5G 开关。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El perfil de fábrica vinculado no incluye su propio interruptor de 5G independiente."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پروفایل پیش‌فرض پیوندخورده، کلید 5G مستقل مخصوص به خود را ندارد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紐付けられている標準プロファイル自体にはスタンドアロン5Gのスイッチが含まれていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "바인딩된 기본 프로필 자체에는 독립형 5G 스위치가 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Привязанный заводской профиль сам по себе не содержит переключателя автономного 5G."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hồ sơ gốc đang liên kết tự nó không có công tắc 5G độc lập riêng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前綁定的原廠設定本身不帶獨立 5G 開關。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前綁定的原廠設定本身不帶獨立 5G 開關。"
           }
         }
       }
@@ -152705,6 +154369,70 @@
         }
       }
     },
+    "The current binding could not be read, so no recommendation can be made for this slot.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The current binding could not be read, so no recommendation can be made for this slot."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前绑定读取失败，无法为这张卡给出推荐。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo leer la vinculación actual, por lo que no se puede hacer una recomendación para esta ranura."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیوند فعلی خوانده نشد، بنابراین نمی‌توان برای این اسلات توصیه‌ای ارائه کرد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在の紐付けを読み取れなかったため、このスロットへの推奨は示せません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재 바인딩을 읽지 못해 이 슬롯에 대한 권장 사항을 제시할 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось прочитать текущую привязку, поэтому рекомендацию для этого слота дать нельзя."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không đọc được liên kết hiện tại nên không thể đưa ra khuyến nghị cho khe này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前綁定讀取失敗，無法為這張卡給出建議。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前綁定讀取失敗，無法為這張卡給出建議。"
+          }
+        }
+      }
+    },
     "The current binding is backed up first, and the change only takes effect after a restart.": {
       "localizations": {
         "en": {
@@ -153405,6 +155133,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "摳圖在裝置上用 Apple Neural Engine 完成，不上傳。"
+          }
+        }
+      }
+    },
+    "The de-identified export failed its safety check and was not shared.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The de-identified export failed its safety check and was not shared."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "脱敏导出未通过安全检查，未予分享。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La exportación desidentificada no superó la comprobación de seguridad y no se compartió."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خروجی ناشناس‌سازی‌شده در بررسی ایمنی رد شد و به اشتراک گذاشته نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匿名化した書き出し内容は安全チェックに合格しなかったため、共有されませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "비식별화된 내보내기가 안전 검사를 통과하지 못해 공유되지 않았습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обезличенный экспорт не прошёл проверку безопасности и не был отправлен."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản xuất đã ẩn danh không đạt kiểm tra an toàn và không được chia sẻ."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去識別化匯出未通過安全檢查，未予分享。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去識別化匯出未通過安全檢查，未予分享。"
+          }
+        }
+      }
+    },
+    "The de-identified export is too large to share.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The de-identified export is too large to share."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "脱敏后的导出内容过大，无法分享。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La exportación desidentificada es demasiado grande para compartirla."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خروجی ناشناس‌سازی‌شده برای اشتراک‌گذاری بیش از حد بزرگ است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匿名化した書き出し内容が大きすぎて、共有できません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "비식별화된 내보내기가 너무 커서 공유할 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обезличенный экспорт слишком велик для отправки."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản xuất đã ẩn danh quá lớn để chia sẻ."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去識別化後的匯出內容過大，無法分享。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去識別化後的匯出內容過大，無法分享。"
           }
         }
       }
@@ -154945,6 +156801,134 @@
         }
       }
     },
+    "The export has too many entries to de-identify safely.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The export has too many entries to de-identify safely."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出内容条目过多，无法安全脱敏。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La exportación tiene demasiadas entradas para desidentificarla de forma segura."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خروجی برای ناشناس‌سازی ایمن ورودی‌های بیش از حدی دارد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出した内容の項目が多すぎて、安全に匿名化できません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내보낸 내용의 항목이 너무 많아 안전하게 비식별화할 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В экспортированном файле слишком много записей для безопасного обезличивания."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nội dung xuất có quá nhiều mục để ẩn danh an toàn."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出內容項目過多，無法安全去識別化。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出內容項目過多，無法安全去識別化。"
+          }
+        }
+      }
+    },
+    "The export is nested too deeply to de-identify safely.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The export is nested too deeply to de-identify safely."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出内容嵌套层级过深，无法安全脱敏。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La exportación está anidada con demasiada profundidad para desidentificarla de forma segura."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خروجی برای ناشناس‌سازی ایمن بیش از حد عمیق تودرتو است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出した内容の入れ子が深すぎて、安全に匿名化できません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내보낸 내용이 너무 깊이 중첩되어 안전하게 비식별화할 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспортированный файл вложен слишком глубоко для безопасного обезличивания."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nội dung xuất lồng nhau quá sâu để ẩn danh an toàn."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出內容嵌套層級過深，無法安全去識別化。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出內容嵌套層級過深，無法安全去識別化。"
+          }
+        }
+      }
+    },
     "The export is not a dictionary plist.": {
       "localizations": {
         "en": {
@@ -155005,6 +156989,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "匯出內容不是字典類型的 plist。"
+          }
+        }
+      }
+    },
+    "The export is too large to de-identify safely.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The export is too large to de-identify safely."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出内容过大，无法安全脱敏。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La exportación es demasiado grande para desidentificarla de forma segura."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خروجی برای ناشناس‌سازی ایمن بیش از حد بزرگ است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出した内容が大きすぎて、安全に匿名化できません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내보낸 내용이 너무 커서 안전하게 비식별화할 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспортированный файл слишком велик для безопасного обезличивания."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nội dung xuất quá lớn để ẩn danh an toàn."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出內容過大，無法安全去識別化。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出內容過大，無法安全去識別化。"
           }
         }
       }
@@ -157441,6 +159489,70 @@
         }
       }
     },
+    "The local lab profile is bound. Whether the system accepts it is unconfirmed until the switch appears in Settings after a restart.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The local lab profile is bound. Whether the system accepts it is unconfirmed until the switch appears in Settings after a restart."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已绑定本地自造包。系统是否接受，要等重启后在设置中看到开关出现才能确认，目前未确认。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El perfil local de laboratorio está vinculado. Si el sistema lo acepta no se confirmará hasta que el interruptor aparezca en Ajustes tras un reinicio."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پروفایل آزمایشگاهی محلی پیوند خورده است. پذیرفته‌شدن آن از سوی سیستم تا زمانی که کلید پس از راه‌اندازی مجدد در تنظیمات ظاهر نشود، تأیید نشده است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ローカルラボプロファイルが紐付けられています。システムが受け入れるかどうかは、再起動後に設定でスイッチが表示されるまで確認できません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로컬 랩 프로필이 바인딩되었습니다. 시스템이 이를 받아들이는지는 재시동 후 설정에 스위치가 나타나야 확인할 수 있으며, 현재는 미확인입니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Привязан локальный лабораторный профиль. Примет ли его система — не подтверждено, пока переключатель не появится в настройках после перезагрузки."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã liên kết hồ sơ lab cục bộ. Hệ thống có chấp nhận hay không vẫn chưa xác nhận cho đến khi công tắc xuất hiện trong Cài đặt sau khi khởi động lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已綁定本地自造包。系統是否接受，要等重新啟動後在設定中看到開關出現才能確認，目前未確認。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已綁定本地自造包。系統是否接受，要等重新啟動後在設定中看到開關出現才能確認，目前未確認。"
+          }
+        }
+      }
+    },
     "The local profile could not be built or verified, so the binding was not changed.": {
       "localizations": {
         "en": {
@@ -158397,6 +160509,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "另一個卡槽已完成，重新啟動 iPhone 後生效。"
+          }
+        }
+      }
+    },
+    "The other slot's binding was updated; restart the iPhone and check its Standalone 5G switch in Settings.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The other slot's binding was updated; restart the iPhone and check its Standalone 5G switch in Settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另一张卡的绑定已更新；重启 iPhone 后，在设置中查看它的独立 5G 开关。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La vinculación de la otra ranura se actualizó; reinicia el iPhone y comprueba su interruptor de 5G independiente en Ajustes."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیوند اسلات دیگر به‌روزرسانی شد؛ آیفون را راه‌اندازی مجدد کنید و کلید 5G مستقل آن را در تنظیمات بررسی کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "もう一方のスロットの紐付けを更新しました。iPhoneを再起動し、設定でそのスタンドアロン5Gスイッチを確認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 슬롯의 바인딩이 업데이트되었습니다. iPhone을 재시동하고 설정에서 해당 슬롯의 독립형 5G 스위치를 확인하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Привязка другого слота обновлена; перезагрузите iPhone и проверьте его переключатель автономного 5G в настройках."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã cập nhật liên kết của khe còn lại; khởi động lại iPhone và kiểm tra công tắc 5G độc lập của nó trong Cài đặt."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另一張卡的綁定已更新；重新啟動 iPhone 後，在設定中查看它的獨立 5G 開關。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另一張卡的綁定已更新；重新啟動 iPhone 後，在設定中查看它的獨立 5G 開關。"
           }
         }
       }
@@ -161597,6 +163773,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "系統資料容器從不清理。"
+          }
+        }
+      }
+    },
+    "The system does not tell apps the device's standalone capability, which line is the current data line, or whether a plan includes standalone 5G, so those stay unknown here instead of being filled in with guesses.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system does not tell apps the device's standalone capability, which line is the current data line, or whether a plan includes standalone 5G, so those stay unknown here instead of being filled in with guesses."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统不会告诉应用设备是否支持独立 5G、哪张卡是当前数据卡、套餐是否开通独立 5G，所以这几项在这里保持未知，不会用猜测填充。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El sistema no indica a las apps si el dispositivo es compatible con 5G independiente, qué línea es la de datos actual ni si un plan incluye 5G independiente, así que esos datos permanecen desconocidos aquí en lugar de rellenarse con suposiciones."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سیستم به برنامه‌ها نمی‌گوید دستگاه از 5G مستقل پشتیبانی می‌کند، کدام خط خط داده فعلی است یا طرح شامل 5G مستقل می‌شود یا نه؛ بنابراین این موارد در اینجا ناشناخته می‌مانند و با حدس پر نمی‌شوند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システムは、デバイスのスタンドアロン5G対応、現在のデータ回線がどれか、プランにスタンドアロン5Gが含まれるかをアプリに伝えません。そのため、ここでは推測で埋めずに不明のままにしています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템은 기기의 독립형 5G 지원 여부, 현재 데이터 회선이 어느 것인지, 요금제에 독립형 5G가 포함되는지를 앱에 알려주지 않습니다. 그래서 이 항목들은 추측으로 채우지 않고 알 수 없음으로 유지됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Система не сообщает приложениям, поддерживает ли устройство автономный 5G, какая линия является текущей линией данных и включён ли автономный 5G в тариф, поэтому здесь эти сведения остаются неизвестными, а не заполняются догадками."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hệ thống không cho ứng dụng biết thiết bị có hỗ trợ 5G độc lập, đường nào là đường dữ liệu hiện tại, hay gói cước có gồm 5G độc lập hay không, nên các mục này ở đây giữ nguyên là chưa biết thay vì điền bằng suy đoán."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統不會告訴應用程式裝置是否支援獨立 5G、哪張卡是目前數據卡、計劃是否開通獨立 5G，所以這幾項在這裡保持未知，不會用猜測填補。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統不會告訴應用程式裝置是否支援獨立 5G、哪張卡是目前數據卡、方案是否開通獨立 5G，所以這幾項在這裡保持未知，不會用猜測填補。"
           }
         }
       }
@@ -172865,6 +175105,70 @@
         }
       }
     },
+    "Unconfirmed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unconfirmed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未确认"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin confirmar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تأیید نشده"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未確認"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "미확인"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не подтверждено"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa xác nhận"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未確認"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未確認"
+          }
+        }
+      }
+    },
     "Undo": {
       "localizations": {
         "en": {
@@ -179325,6 +181629,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "配對完成後，DVT 頁會顯示這台裝置的名稱與型號，並把配對記錄存入鑰匙串。如果已保存的配對記錄遺失，請重新配對這台 iPhone。"
+          }
+        }
+      }
+    },
+    "Whether the system accepted a binding, and whether the current network is NR, NSA or LTE, can only be confirmed on the device after a restart — in Settings, and with your carrier for plan questions.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whether the system accepted a binding, and whether the current network is NR, NSA or LTE, can only be confirmed on the device after a restart — in Settings, and with your carrier for plan questions."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统是否接受了绑定、当前网络是 NR、NSA 还是 LTE，只能在重启后在设备上确认——在设置中查看，套餐问题向运营商核实。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si el sistema aceptó una vinculación, y si la red actual es NR, NSA o LTE, solo se puede confirmar en el dispositivo tras un reinicio: en Ajustes, y con tu operador para las dudas sobre el plan."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پذیرفته‌شدن پیوند از سوی سیستم و اینکه شبکه فعلی NR، NSA یا LTE است، تنها پس از راه‌اندازی مجدد روی خود دستگاه قابل تأیید است — در تنظیمات، و برای پرسش‌های مربوط به طرح از اپراتور."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システムが紐付けを受け入れたか、現在のネットワークがNR、NSA、LTEのどれかは、再起動後にデバイス上でしか確認できません。設定で確認し、プランについては通信事業者に確認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템이 바인딩을 받아들였는지, 현재 네트워크가 NR인지 NSA인지 LTE인지는 재시동 후 기기에서만 확인할 수 있습니다 — 설정에서 확인하고, 요금제 관련은 이동통신사에 문의하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приняла ли система привязку и является ли текущая сеть NR, NSA или LTE, можно подтвердить только на устройстве после перезагрузки — в настройках, а по вопросам тарифа — у оператора."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hệ thống có chấp nhận liên kết hay không, và mạng hiện tại là NR, NSA hay LTE, chỉ có thể xác nhận trên thiết bị sau khi khởi động lại — trong Cài đặt, và với nhà mạng đối với các câu hỏi về gói cước."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統是否接受了綁定、目前網絡是 NR、NSA 還是 LTE，只能在重新啟動後在裝置上確認——在設定中查看，計劃問題向營運商核實。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統是否接受了綁定、目前網絡是 NR、NSA 還是 LTE，只能在重新啟動後在裝置上確認——在設定中查看，方案問題向電信業者核實。"
           }
         }
       }

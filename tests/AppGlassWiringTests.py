@@ -177,6 +177,33 @@ class AppGlassWiringTests(unittest.TestCase):
             self.assertTrue(any(k.startswith("zh-Hant") for k in loc), key)
             self.assertIn("en", loc, key)
 
+    def test_honesty_pass_state_unknown_and_wording(self):
+        # 60000026 honesty pass: a read failure is never
+        # rendered as "off", a read-back configuration value
+        # is never worded as a verified interface effect, and
+        # batch skips are counted separately from failures.
+        store = (APPGLASS / "AppGlassStore.swift").read_text(encoding="utf-8")
+        self.assertIn("stateKnown", store)
+        douyin = (APPGLASS / "AppGlassDouyin.swift").read_text(encoding="utf-8")
+        # The old master-key-only status misjudged mixed and
+        # unreadable stores as on/off; it must stay gone.
+        self.assertNotIn("census.masterOn == true", douyin)
+        self.assertIn("aggregatedState", douyin)
+        self.assertIn("douyinRocksDBScan", douyin)
+        rocks = (APPGLASS / "AppGlassDouyinRocksDB.swift").read_text(encoding="utf-8")
+        self.assertIn("static func aggregatedState", rocks)
+        self.assertIn("douyinRocksDBScan", rocks)
+        new_stores = (APPGLASS / "AppGlassNewStores.swift").read_text(encoding="utf-8")
+        self.assertIn("未判定为关闭", new_stores)
+        batch = (APPGLASS / "AppGlassBatch.swift").read_text(encoding="utf-8")
+        self.assertIn("skipped", batch)
+        self.assertIn("AppGlassStatusPresentation", batch)
+        view = (APPGLASS / "AppGlassView.swift").read_text(encoding="utf-8")
+        self.assertNotIn("Liquid Glass is on", view)
+        self.assertIn("AppGlassStatusPresentation.badgeText", view)
+        catalog = (APPGLASS / "AppGlassCatalog.swift").read_text(encoding="utf-8")
+        self.assertIn("rocksdb", catalog)
+
     def test_third_party_notices_credit_sources(self):
         for path in ("THIRD_PARTY_NOTICES.md",
                      "GestaltX/Licenses/ThirdPartyNotices.txt"):

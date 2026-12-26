@@ -424,14 +424,19 @@ struct LilaPreferencesBackupView: View {
                     return
                 case .restore:
                     guard let preview else { return }
-                    let wrote = try await store.restore(preview)
+                    let outcome = try await store.restore(preview)
                     try Task.checkCancellation()
                     self.preview = nil
-                    notice = wrote
-                        ? LilaCopy.localized("已恢复并读回校验。", "Preferences restored and verified.")
-                        : LilaCopy.localized("偏好已与备份相同，未写入任何内容。",
-                                             "Preferences already match the backup; nothing was written.")
-                    if wrote, preview.changes.contains(.quotaReminders), preview.after.enabled(.quotaReminders) {
+                    switch outcome {
+                    case .applied:
+                        notice = LilaCopy.localized("已恢复并读回校验。", "Preferences restored and verified.")
+                    case .alreadyMatching:
+                        notice = LilaCopy.localized("偏好已与备份相同，未写入任何内容。",
+                                                     "Preferences already match the backup; nothing was written.")
+                    case .alreadyMatchingJournalPending(let issue):
+                        notice = journalPendingNotice(issue)
+                    }
+                    if outcome == .applied, preview.changes.contains(.quotaReminders), preview.after.enabled(.quotaReminders) {
                         notice = (notice ?? "") + LilaCopy.localized("流量提醒将在下次刷新订阅时同步。",
                                                                     " Quota reminders sync on the next subscription refresh.")
                     }
@@ -495,6 +500,24 @@ struct LilaPreferencesBackupView: View {
                 copies = nil
                 listingFailed = true
             }
+        }
+    }
+
+    // Preferences already matched the backup, but the restore
+    // journal could not be closed out. Say exactly that — the
+    // retained record is what the section at the top of this page
+    // presents for review after the refresh that follows.
+    private func journalPendingNotice(_ issue: LilaPreferenceJournalIssue) -> String {
+        switch issue {
+        case .unreadable:
+            return LilaCopy.localized("偏好已与备份相同，未写入任何内容。未完成恢复的记录已损坏、无法读取，记录已原样保留，请先处理上方记录。",
+                                      "Preferences already match the backup; nothing was written. The unfinished-restore record is damaged and cannot be read; it was kept as-is. Handle the record above first.")
+        case .otherRestore:
+            return LilaCopy.localized("偏好已与备份相同，未写入任何内容。另有一份未完成的恢复记录属于其他备份，已原样保留，请先处理上方记录。",
+                                      "Preferences already match the backup; nothing was written. An unfinished-restore record from another backup was kept as-is. Handle the record above first.")
+        case .cleanupFailed:
+            return LilaCopy.localized("偏好已与备份相同，未写入任何内容。未完成恢复的记录未能清除，已保留并会在下次打开时提示核对。",
+                                      "Preferences already match the backup; nothing was written. The unfinished-restore record could not be cleared; it was kept and will ask for review next time.")
         }
     }
 

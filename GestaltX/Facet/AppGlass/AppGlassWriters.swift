@@ -259,10 +259,12 @@ extension AppGlassStore {
         }
     }
 
-    static func singleStatus(container: String, isOn: Bool, appID: String) -> AppGlassStatus {
+    static func singleStatus(container: String, isOn: Bool, appID: String,
+                             stateNote: String? = nil) -> AppGlassStatus {
         AppGlassStatus(accounts: [AppGlassAccountStatus(
             id: tag(for: container), isOn: isOn, value: isOn ? "1" : "0",
-            locked: false, hasBackup: hasSnapshot(appID: appID, container: container))])
+            locked: false, hasBackup: hasSnapshot(appID: appID, container: container),
+            stateNote: stateNote)])
     }
 
     static func firstContainer(bundleID: String, appName: String) throws -> String {
@@ -366,7 +368,16 @@ extension AppGlassStore {
             if content["DeprecatedSystemTabV2"] as? String == "false" { enabled = true }
         }
         guard valid > 0 else { throw AppGlassError.cacheNotFound(L("Taobao")) }
-        return singleStatus(container: container, isOn: enabled, appID: "taobao")
+        // Some pairs unreadable: the state comes from the
+        // readable subset only and must say so (60000026)
+        // instead of presenting a partial census as complete.
+        let note = valid < pairs.count
+            ? LilaCopy.localized(
+                "共 \(pairs.count) 份配置，只读到 \(valid) 份，状态可能不完整。",
+                "\(valid) of \(pairs.count) configs could be read; the state may be incomplete.")
+            : nil
+        return singleStatus(container: container, isOn: enabled,
+                            appID: "taobao", stateNote: note)
     }
 
     static func setTaobaoEnabled(_ enabled: Bool) throws -> AppGlassStatus {

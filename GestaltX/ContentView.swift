@@ -393,6 +393,8 @@ struct LegacyAIExperimentCard: View {
     @EnvironmentObject private var model: GestaltManager
     @State private var confirmsApply = false
     @State private var confirmsRollback = false
+    @State private var confirmsDiscardPrepared = false
+    @State private var confirmsDiscardUnresolved = false
 
     private var record: LegacyAIExperimentRecord? { model.legacyAIExperimentRecord }
     private var physicalName: String {
@@ -467,11 +469,95 @@ struct LegacyAIExperimentCard: View {
             } message: {
                 Text(LilaCopy.localized("只回滚本实验改过的内容：身份、地区与七个 AI 键回到开启前的值。你在本实验之外自己改过的设置不会被动。", "Only what this experiment changed is rolled back: identity, region and the seven AI keys return to their pre-experiment values. Anything you changed outside this experiment is untouched."))
             }
+            .confirmationDialog(
+                LilaCopy.localized("确认放弃这条准备记录？", "Discard this prepared record?"),
+                isPresented: $confirmsDiscardPrepared, titleVisibility: .visible
+            ) {
+                Button(LilaCopy.localized("放弃记录", "Discard Record"), role: .destructive) {
+                    model.discardLegacyAIExperimentRecord()
+                }
+                Button(LilaCopy.localized("取消", "Cancel"), role: .cancel) {}
+            } message: {
+                Text(LilaCopy.localized("只删除这条实验记录文件：不改动设备数据，也不删除备份库里的完整备份。核对结果显示上一轮写入没有生效；若你不确定，先不要放弃——重启后重新读取设备，再核对一次。", "This deletes only the experiment record file: it changes no device data and does not delete the full backups in the library. The check showed the previous write did not land; if you are unsure, do not discard — restart, re-read the device, and check again."))
+            }
+            .confirmationDialog(
+                LilaCopy.localized("确认删除这条实验记录？", "Delete this experiment record?"),
+                isPresented: $confirmsDiscardUnresolved, titleVisibility: .visible
+            ) {
+                Button(LilaCopy.localized("删除记录", "Delete Record"), role: .destructive) {
+                    model.discardLegacyAIExperimentRecord()
+                }
+                Button(LilaCopy.localized("取消", "Cancel"), role: .cancel) {}
+            } message: {
+                Text(LilaCopy.localized("这条记录当前无法读取，删除后将失去它包含的原始身份信息；备份库里的完整备份不受影响。删除记录不会恢复伪装中的身份——若设备仍在伪装，请先从备份恢复身份。确定要删除时才继续。", "This record cannot be read; deleting it loses the original-identity information it holds. The full backups in the library are unaffected. Deleting the record does not undo a spoofed identity — if the device is still spoofed, restore the identity from a backup first. Continue only if you are sure."))
+            }
         }
     }
 
     @ViewBuilder
     private var actions: some View {
+        if let issue = model.legacyAIExperimentRecordIssue {
+            recordIssueActions(issue)
+        } else if record?.phase == .prepared {
+            preparedActions
+        } else {
+            phaseActions
+        }
+    }
+
+    /// A record file is present but this build cannot consume it:
+    /// the read-only diagnosis is shown, a still-spoofed device
+    /// gets an explicit warning (deleting the record would NOT
+    /// restore the identity), and deletion is offered only as an
+    /// explicitly confirmed last resort.
+    @ViewBuilder
+    private func recordIssueActions(_ issue: String) -> some View {
+        Text(LilaCopy.localized("当前状态：实验记录异常，需要先处理。", "State: the experiment record needs attention first."))
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(.primary)
+        Text(issue)
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        if model.legacyAIDeviceReadsSpoofed {
+            Text(LilaCopy.localized("设备当前报告的机型仍是目标机型，身份可能仍处于伪装状态。删除记录不会恢复身份；请先从备份恢复原始身份。", "The device still reports the target model, so the identity may still be spoofed. Deleting the record will not restore it; restore the original identity from a backup first."))
+                .font(.footnote)
+                .foregroundStyle(.red)
+        }
+        Button(LilaCopy.localized("删除这条无法读取的记录", "Delete This Unreadable Record")) { confirmsDiscardUnresolved = true }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.red)
+            .frame(maxWidth: .infinity)
+            .disabled(model.isBusy)
+            .opacity(model.isBusy ? 0.5 : 1)
+    }
+
+    /// A leftover prepared record: its write outcome is unknown,
+    /// so the only way forward is checking it against the device.
+    /// The discard entry appears only after the check proves the
+    /// write did not land, and always behind a confirmation.
+    @ViewBuilder
+    private var preparedActions: some View {
+        Text(LilaCopy.localized("当前状态：上一次实验留下了一条准备记录，写入结果未知。它不能被直接覆盖，也不能在它之上开始新实验。", "State: the previous run left a prepared record whose write outcome is unknown. It must not be overwritten, and no new experiment may start on top of it."))
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        Button(LilaCopy.localized("核对上一轮写入是否生效", "Check Whether the Previous Write Landed")) {
+            model.checkPreparedLegacyAIExperimentRecord()
+        }
+        .buttonStyle(GlassPrimaryButtonStyle())
+        .disabled(model.isBusy)
+        .opacity(model.isBusy ? 0.5 : 1)
+        if model.legacyAIExperimentPreparedWriteDidNotLand {
+            Button(LilaCopy.localized("放弃这条准备记录", "Discard This Prepared Record")) { confirmsDiscardPrepared = true }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.red)
+                .frame(maxWidth: .infinity)
+                .disabled(model.isBusy)
+                .opacity(model.isBusy ? 0.5 : 1)
+        }
+    }
+
+    @ViewBuilder
+    private var phaseActions: some View {
         switch record?.phase {
         case .applied:
             Text(LilaCopy.localized("当前状态：实验已开启（伪装中）。重启后到系统设置查看入口与模型下载，并逐项实际使用验证。", "State: experiment applied (spoofed). After restarting, check Settings for the entry and the model download, and verify each feature by using it."))

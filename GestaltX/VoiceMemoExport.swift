@@ -241,54 +241,436 @@ enum VoiceMemoExport {
         #endif
     }
 
-    /// Copies the recordings into a staging directory and zips them.
-    /// Each copy runs under the lease for the recording's container
-    /// root (see `copyUnderLease`). Returns the `.zip` URL (in the
-    /// temporary directory); the caller shares it and removes it
-    /// afterwards. Throws when no recording could be read.
-    static func zipRecordings(_ recordings: [Recording]) throws -> URL {
-        let fm = FileManager.default
-        let staging = fm.temporaryDirectory.appendingPathComponent("VoiceMemosExport_\(UUID().uuidString)", isDirectory: true)
-        defer { try? fm.removeItem(at: staging) }
-        try fm.createDirectory(at: staging, withIntermediateDirectories: true)
-        var usedNames = Set<String>()
-        var copied = 0
-        for rec in recordings {
-            let ext = rec.fileURL.pathExtension.isEmpty ? "m4a" : rec.fileURL.pathExtension
-            let base = sanitizeFileName(rec.displayTitle)
-            var candidate = "\(base).\(ext)"
-            var suffix = 2
-            while usedNames.contains(candidate.lowercased()) {
-                candidate = "\(base)_\(suffix).\(ext)"
-                suffix += 1
-            }
-            usedNames.insert(candidate.lowercased())
-            if copyUnderLease(rec, to: staging.appendingPathComponent(candidate)) {
-                copied += 1
-            }
+    // MARK: - Structured batch export (LS-AUDIT-0002 / LS-AUDIT-0003)
+
+    /// Why one requested recording did not reach the delivered
+    /// archive. Every item that is not delivered appears in
+    /// `ExportResult.failedItems` with one of these reasons — a
+    /// partial export is never reported as plain success.
+    struct ItemFailure: Equatable {
+        enum Reason: String, Equatable {
+            case sourceMissing
+            case zeroByteFile
+            case duplicateSelection
+            case copyFailed
+            case archiveWriteFailed
+            case verificationFailed
+            case workspaceUnavailable
         }
-        guard copied > 0 else {
-            throw CustomizationFailure("Could not read any recording audio file.")
-        }
-        let stamp = DateFormatter()
-        stamp.dateFormat = "yyyyMMdd_HHmmss"
-        let zipURL = fm.temporaryDirectory.appendingPathComponent("LilaShift_VoiceMemos_\(stamp.string(from: Date())).zip")
-        try? fm.removeItem(at: zipURL)
-        try fm.zipItem(at: staging, to: zipURL, shouldKeepParent: false)
-        return zipURL
+        let recordingID: String
+        let title: String
+        let reason: Reason
     }
 
-    /// Zips the recordings and stages the zip as a shareable export.
-    /// The intermediate zip is removed after the export is staged,
-    /// and also on failure, so no temp file is left behind either way.
-    static func stagedExport(for recordings: [Recording]) throws -> TemporaryExport {
-        let zipURL = try zipRecordings(recordings)
+    enum CompletionState: String, Equatable {
+        case complete
+        case partial
+        case failed
+        case cancelled
+    }
+
+    /// The full outcome of one export task. Counting contract:
+    /// `requestedCount` is the raw input size; `selectedCount` is
+    /// the unique recordings in it; every selected recording ends
+    /// in exactly one terminal bucket, so
+    /// `selectedCount == verifiedCount + failedCount + skippedCount + cancelledCount`
+    /// always holds. `foundCount` and `copiedCount` are process
+    /// counters (sources seen / copies made) and are not part of
+    /// that partition: a cancelled task may have copied files that
+    /// were then discarded with the task. `archiveURL` is non-nil
+    /// only when a complete, read-back-verified archive exists.
+    struct ExportResult: Equatable {
+        let taskID: UUID
+        let requestedCount: Int
+        let selectedCount: Int
+        let foundCount: Int
+        let copiedCount: Int
+        let verifiedCount: Int
+        let failedCount: Int
+        let skippedCount: Int
+        let cancelledCount: Int
+        let failedItems: [ItemFailure]
+        let failureReasons: [String]
+        let archiveURL: URL?
+        let completionState: CompletionState
+        let cleanupError: String?
+    }
+
+    /// Root directory name holding one subdirectory per export task.
+    static let exportTasksRootName = "VoiceMemoExportTasks"
+    /// Archive member base names are truncated to this length so a
+    /// very long title can never make the copy fail and silently
+    /// drop the recording (VM-009).
+    static let maxArchiveBaseNameLength = 180
+
+    /// The isolated workspace of one export task: its own staging,
+    /// verification and archive paths, named by the task's UUID —
+    /// never by a wall-clock timestamp, so two exports in the same
+    /// second (or running concurrently) cannot collide (VM-010…012).
+    static func taskDirectory(for taskID: UUID, root: URL = FileManager.default.temporaryDirectory) -> URL {
+        root.appendingPathComponent(exportTasksRootName, isDirectory: true)
+            .appendingPathComponent(taskID.uuidString, isDirectory: true)
+    }
+
+    /// Removes one task's workspace. Idempotent: a task that is
+    /// already gone is not an error. Returns a traceable error
+    /// description when the removal itself fails, nil on success.
+    /// Only ever removes that task's own directory.
+    @discardableResult
+    static func cleanupTask(_ taskID: UUID, root: URL = FileManager.default.temporaryDirectory) -> String? {
+        let dir = taskDirectory(for: taskID, root: root)
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: dir.path) else { return nil }
         do {
-            let made = try TemporaryExport(copying: zipURL, name: zipURL.lastPathComponent)
-            try? FileManager.default.removeItem(at: zipURL)
+            try fm.removeItem(at: dir)
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    /// Exports the recordings as one verified ZIP, in a workspace
+    /// owned by `taskID`. Never throws: every failure is folded
+    /// into the returned `ExportResult`. When the result has no
+    /// archive (failed / cancelled) the task workspace is removed
+    /// before returning, so a failed export leaves nothing behind;
+    /// when it has an archive the caller owns the workspace and
+    /// must release it with `cleanupTask` after staging the share.
+    static func exportRecordings(_ recordings: [Recording],
+                                 taskID: UUID = UUID(),
+                                 taskRoot: URL = FileManager.default.temporaryDirectory,
+                                 isCancelled: @escaping () -> Bool = { Task.isCancelled }) -> ExportResult {
+        let fm = FileManager.default
+
+        // Deduplicate the selection: a recording asked for twice is
+        // archived once and the extra request is reported as
+        // skipped, never silently duplicated (VM-022).
+        var seenIDs = Set<String>()
+        var unique: [Recording] = []
+        var failures: [ItemFailure] = []
+        var skippedCount = 0
+        for rec in recordings {
+            if seenIDs.insert(rec.id).inserted {
+                unique.append(rec)
+            } else {
+                skippedCount += 1
+                failures.append(ItemFailure(recordingID: rec.id, title: rec.displayTitle, reason: .duplicateSelection))
+            }
+        }
+
+        let taskDir = taskDirectory(for: taskID, root: taskRoot)
+        let stagingDir = taskDir.appendingPathComponent("staging", isDirectory: true)
+        let verifyDir = taskDir.appendingPathComponent("verify", isDirectory: true)
+
+        // Builds the terminal result. Buckets must partition the
+        // selection; `verified` is only ever the count of members
+        // of the delivered, verified archive.
+        func makeResult(state: CompletionState, found: Int, copied: Int, verified: Int,
+                        failed: Int, cancelled: Int, archive: URL?, cleanupError: String?) -> ExportResult {
+            ExportResult(taskID: taskID,
+                         requestedCount: recordings.count,
+                         selectedCount: unique.count,
+                         foundCount: found,
+                         copiedCount: copied,
+                         verifiedCount: verified,
+                         failedCount: failed,
+                         skippedCount: skippedCount,
+                         cancelledCount: cancelled,
+                         failedItems: failures,
+                         failureReasons: failureSummaries(for: failures),
+                         archiveURL: archive,
+                         completionState: state,
+                         cleanupError: cleanupError)
+        }
+        // Terminal path with no deliverable archive: the workspace
+        // is removed here so failed and cancelled tasks never leak
+        // staging directories (VM-013 / VM-017).
+        func finishWithoutArchive(state: CompletionState, found: Int, copied: Int,
+                                  failed: Int, cancelled: Int) -> ExportResult {
+            let cleanupError = cleanupTask(taskID, root: taskRoot)
+            return makeResult(state: state, found: found, copied: copied, verified: 0,
+                              failed: failed, cancelled: cancelled, archive: nil,
+                              cleanupError: cleanupError)
+        }
+
+        do {
+            try fm.createDirectory(at: stagingDir, withIntermediateDirectories: true)
+            try fm.createDirectory(at: verifyDir, withIntermediateDirectories: true)
+        } catch {
+            for rec in unique {
+                failures.append(ItemFailure(recordingID: rec.id, title: rec.displayTitle, reason: .workspaceUnavailable))
+            }
+            return finishWithoutArchive(state: .failed, found: 0, copied: 0,
+                                        failed: unique.count, cancelled: 0)
+        }
+
+        var foundCount = 0
+        var copiedCount = 0
+        var failedCount = 0
+        var copiedItems: [(rec: Recording, memberName: String, stagedURL: URL)] = []
+        var usedNames = Set<String>()
+        var cancelled = false
+        for rec in unique {
+            if isCancelled() { cancelled = true; break }
+            var st = stat()
+            guard stat(rec.fileURL.path, &st) == 0 else {
+                failedCount += 1
+                failures.append(ItemFailure(recordingID: rec.id, title: rec.displayTitle, reason: .sourceMissing))
+                continue
+            }
+            foundCount += 1
+            // Zero-byte policy: an empty file is skipped with an
+            // explicit reason — it never enters the archive
+            // silently (VM-005).
+            guard st.st_size > 0 else {
+                skippedCount += 1
+                failures.append(ItemFailure(recordingID: rec.id, title: rec.displayTitle, reason: .zeroByteFile))
+                continue
+            }
+            let memberName = uniqueMemberName(for: rec, usedNames: &usedNames)
+            let stagedURL = stagingDir.appendingPathComponent(memberName)
+            guard copyUnderLease(rec, to: stagedURL) else {
+                failedCount += 1
+                failures.append(ItemFailure(recordingID: rec.id, title: rec.displayTitle, reason: .copyFailed))
+                continue
+            }
+            copiedCount += 1
+            copiedItems.append((rec: rec, memberName: memberName, stagedURL: stagedURL))
+        }
+
+        if cancelled || isCancelled() {
+            // Everything not already failed or skipped — including
+            // copies already made — is undelivered because of the
+            // cancellation, and counts as cancelled.
+            let cancelledCount = unique.count - failedCount - skippedCount
+            return finishWithoutArchive(state: .cancelled, found: foundCount, copied: copiedCount,
+                                        failed: failedCount, cancelled: cancelledCount)
+        }
+
+        guard copiedCount > 0 else {
+            return finishWithoutArchive(state: .failed, found: foundCount, copied: copiedCount,
+                                        failed: failedCount, cancelled: 0)
+        }
+
+        // Write the archive inside the task workspace. The name
+        // carries the task ID, so it is unique even within one
+        // second; the human-readable timestamp is decoration only.
+        let stamp = DateFormatter()
+        stamp.dateFormat = "yyyyMMdd_HHmmss"
+        let archiveName = "LilaShift_VoiceMemos_\(stamp.string(from: Date()))_\(taskID.uuidString.prefix(8)).zip"
+        let archiveURL = taskDir.appendingPathComponent(archiveName)
+        var writeFailed = false
+        do {
+            let archive = try Archive(url: archiveURL, accessMode: .create)
+            for item in copiedItems {
+                if isCancelled() { cancelled = true; break }
+                try archive.addEntry(with: item.memberName, fileURL: item.stagedURL, compressionMethod: .deflate)
+            }
+        } catch {
+            writeFailed = true
+        }
+        if cancelled || isCancelled() {
+            let cancelledCount = unique.count - failedCount - skippedCount
+            return finishWithoutArchive(state: .cancelled, found: foundCount, copied: copiedCount,
+                                        failed: failedCount, cancelled: cancelledCount)
+        }
+        if writeFailed {
+            for item in copiedItems {
+                failures.append(ItemFailure(recordingID: item.rec.id, title: item.rec.displayTitle, reason: .archiveWriteFailed))
+            }
+            return finishWithoutArchive(state: .failed, found: foundCount, copied: copiedCount,
+                                        failed: failedCount + copiedItems.count, cancelled: 0)
+        }
+
+        // Read the archive back and prove it: the member list must
+        // match the copied set exactly, and every member must
+        // extract (CRC checked by ZIPFoundation) byte-identical to
+        // its staged copy (VM-024 / VM-025). Any mismatch discards
+        // the whole archive — a package that cannot be proven is
+        // not delivered.
+        var verified = false
+        if !isCancelled() {
+            verified = (try? verifyArchive(at: archiveURL, expected: copiedItems, verifyDir: verifyDir)) ?? false
+        }
+        if isCancelled() {
+            let cancelledCount = unique.count - failedCount - skippedCount
+            return finishWithoutArchive(state: .cancelled, found: foundCount, copied: copiedCount,
+                                        failed: failedCount, cancelled: cancelledCount)
+        }
+        guard verified else {
+            for item in copiedItems {
+                failures.append(ItemFailure(recordingID: item.rec.id, title: item.rec.displayTitle, reason: .verificationFailed))
+            }
+            return finishWithoutArchive(state: .failed, found: foundCount, copied: copiedCount,
+                                        failed: failedCount + copiedItems.count, cancelled: 0)
+        }
+
+        let state: CompletionState = (failedCount == 0 && skippedCount == 0) ? .complete : .partial
+        return makeResult(state: state, found: foundCount, copied: copiedCount, verified: copiedCount,
+                          failed: failedCount, cancelled: 0, archive: archiveURL, cleanupError: nil)
+    }
+
+    /// The archive member name for one recording: sanitized title
+    /// (truncated so it always fits), original extension, and a
+    /// numeric suffix when the name is already taken in this
+    /// archive — duplicates are renamed, never overwritten.
+    private static func uniqueMemberName(for rec: Recording, usedNames: inout Set<String>) -> String {
+        let ext = rec.fileURL.pathExtension.isEmpty ? "m4a" : rec.fileURL.pathExtension
+        var base = sanitizeFileName(rec.displayTitle)
+        if base.count > maxArchiveBaseNameLength {
+            base = String(base.prefix(maxArchiveBaseNameLength))
+        }
+        var candidate = "\(base).\(ext)"
+        var suffix = 2
+        while usedNames.contains(candidate.lowercased()) {
+            candidate = "\(base)_\(suffix).\(ext)"
+            suffix += 1
+        }
+        usedNames.insert(candidate.lowercased())
+        return candidate
+    }
+
+    /// Internal verification failure. Never user-facing: the
+    /// export folds it into the structured `.verificationFailed`
+    /// item reason, so it carries no localized message.
+    private enum ExportVerificationError: Error {
+        case unexpectedMember
+        case stagingFailed
+        case corruptMember
+        case memberDiffers
+        case incompleteArchive
+    }
+
+    /// Read-back verification of a written archive against the
+    /// staged copies it was built from. Throws on any mismatch.
+    private static func verifyArchive(at archiveURL: URL,
+                                      expected: [(rec: Recording, memberName: String, stagedURL: URL)],
+                                      verifyDir: URL) throws {
+        let fm = FileManager.default
+        let check = try Archive(url: archiveURL, accessMode: .read)
+        let expectedByName = Dictionary(uniqueKeysWithValues: expected.map { ($0.memberName, $0.stagedURL) })
+        var seenNames = Set<String>()
+        var entryCount = 0
+        for entry in check {
+            entryCount += 1
+            guard entry.type == .file,
+                  let stagedURL = expectedByName[entry.path],
+                  seenNames.insert(entry.path).inserted else {
+                throw ExportVerificationError.unexpectedMember
+            }
+            let extractedURL = verifyDir.appendingPathComponent(entry.path)
+            guard fm.createFile(atPath: extractedURL.path, contents: nil) else {
+                throw ExportVerificationError.stagingFailed
+            }
+            let handle = try FileHandle(forWritingTo: extractedURL)
+            let crc = try check.extract(entry, bufferSize: 64 * 1024) { chunk in
+                try handle.write(contentsOf: chunk)
+            }
+            try handle.close()
+            guard crc == entry.checksum else {
+                throw ExportVerificationError.corruptMember
+            }
+            guard filesEqual(stagedURL, extractedURL) else {
+                throw ExportVerificationError.memberDiffers
+            }
+        }
+        guard entryCount == expected.count, seenNames == Set(expectedByName.keys) else {
+            throw ExportVerificationError.incompleteArchive
+        }
+    }
+
+    /// Chunked byte equality for two files (bounded memory).
+    private static func filesEqual(_ a: URL, _ b: URL) -> Bool {
+        let fm = FileManager.default
+        guard let sizeA = (try? fm.attributesOfItem(atPath: a.path))?[.size] as? NSNumber,
+              let sizeB = (try? fm.attributesOfItem(atPath: b.path))?[.size] as? NSNumber,
+              sizeA == sizeB,
+              let handleA = try? FileHandle(forReadingFrom: a),
+              let handleB = try? FileHandle(forReadingFrom: b) else {
+            return false
+        }
+        defer {
+            try? handleA.close()
+            try? handleB.close()
+        }
+        while true {
+            let chunkA = handleA.readData(ofLength: 64 * 1024)
+            let chunkB = handleB.readData(ofLength: 64 * 1024)
+            if chunkA != chunkB { return false }
+            if chunkA.isEmpty { return true }
+        }
+    }
+
+    /// One human-readable summary line per distinct failure reason,
+    /// in first-appearance order.
+    private static func failureSummaries(for failures: [ItemFailure]) -> [String] {
+        var order: [ItemFailure.Reason] = []
+        var counts: [ItemFailure.Reason: Int] = [:]
+        for failure in failures {
+            if counts[failure.reason] == nil { order.append(failure.reason) }
+            counts[failure.reason, default: 0] += 1
+        }
+        return order.map { reason in
+            let n = counts[reason] ?? 0
+            switch reason {
+            case .sourceMissing: return "\(n) recording(s) could not be found."
+            case .zeroByteFile: return "\(n) empty recording(s) were skipped."
+            case .duplicateSelection: return "\(n) duplicate selection(s) were skipped."
+            case .copyFailed: return "\(n) recording(s) could not be copied."
+            case .archiveWriteFailed: return "The ZIP archive could not be written."
+            case .verificationFailed: return "The ZIP archive failed verification."
+            case .workspaceUnavailable: return "The export workspace could not be created."
+            }
+        }
+    }
+
+    /// Copies a verified export archive into a shareable
+    /// `TemporaryExport`. The task workspace stays in place; the
+    /// caller releases it with `cleanupTask` once the share is
+    /// staged (the share sheet cleans up its own copy afterwards).
+    static func stageArchive(from result: ExportResult) throws -> TemporaryExport {
+        guard let archiveURL = result.archiveURL else {
+            throw CustomizationFailure("Could not export the file.")
+        }
+        return try TemporaryExport(copying: archiveURL, name: archiveURL.lastPathComponent)
+    }
+
+    /// Legacy throwing entry point, kept for existing callers: a
+    /// standalone zip in the temporary directory that the caller
+    /// owns and removes afterwards. Partial exports return the
+    /// verified archive of the items that could be read; throws
+    /// when no recording could be read at all.
+    static func zipRecordings(_ recordings: [Recording]) throws -> URL {
+        let result = exportRecordings(recordings)
+        guard let archiveURL = result.archiveURL else {
+            throw CustomizationFailure("Could not read any recording audio file.")
+        }
+        let standalone = FileManager.default.temporaryDirectory
+            .appendingPathComponent("LilaShift_VoiceMemos_\(UUID().uuidString).zip")
+        do {
+            try FileManager.default.copyItem(at: archiveURL, to: standalone)
+        } catch {
+            cleanupTask(result.taskID)
+            throw error
+        }
+        cleanupTask(result.taskID)
+        return standalone
+    }
+
+    /// Legacy throwing entry point, kept for existing callers:
+    /// zips the recordings and stages the zip as a shareable
+    /// export, leaving no temp file behind either way.
+    static func stagedExport(for recordings: [Recording]) throws -> TemporaryExport {
+        let result = exportRecordings(recordings)
+        guard result.archiveURL != nil else {
+            throw CustomizationFailure("Could not read any recording audio file.")
+        }
+        do {
+            let made = try stageArchive(from: result)
+            cleanupTask(result.taskID)
             return made
         } catch {
-            try? FileManager.default.removeItem(at: zipURL)
+            cleanupTask(result.taskID)
             throw error
         }
     }

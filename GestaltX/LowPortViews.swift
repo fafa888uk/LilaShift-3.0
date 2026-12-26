@@ -16,6 +16,11 @@ struct VoiceMemoExportView: View {
     @State private var recordings: [VoiceMemoExport.Recording] = []
     @State private var selected: Set<String> = []
     @State private var isScanning = false
+    @State private var scanGeneration = 0
+    @State private var isExporting = false
+    @State private var activeExportID: UUID?
+    @State private var exportTask: Task<Void, Never>?
+    @State private var pendingResult: VoiceMemoExport.ExportResult?
     @State private var export: TemporaryExport?
     @State private var message: String?
 
@@ -57,10 +62,24 @@ struct VoiceMemoExportView: View {
                     HStack {
                         Button(L("Export Selected")) { exportRecordings(selected) }
                             .buttonStyle(GlassPrimaryButtonStyle())
-                            .disabled(selected.isEmpty)
+                            .disabled(selected.isEmpty || isExporting)
                         Button(L("Export All")) { exportRecordings(Set(recordings.map(\.id))) }
                             .buttonStyle(GlassPrimaryButtonStyle())
+                            .disabled(isExporting)
                     }
+                }
+                if isExporting {
+                    HStack(spacing: 12) {
+                        ProgressView()
+                        Text(L("Preparing export…"))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Button(L("Cancel")) { cancelExport() }
+                    }
+                }
+                if let pendingResult {
+                    partialExportCard(pendingResult)
                 }
                 if let message {
                     Text(message).font(.footnote).foregroundStyle(.secondary)
@@ -76,14 +95,47 @@ struct VoiceMemoExportView: View {
         .navigationBarTitleDisplayMode(.large)
         .sheet(item: $export) { ShareSheet(export: $0) }
         .task { scan() }
+        .onDisappear {
+            exportTask?.cancel()
+            if let pendingResult {
+                VoiceMemoExport.cleanupTask(pendingResult.taskID)
+            }
+        }
+    }
+
+    /// A partial export is never shared silently: the user sees
+    /// exactly what is missing and decides (LS-AUDIT-0002).
+    @ViewBuilder
+    private func partialExportCard(_ result: VoiceMemoExport.ExportResult) -> some View {
+        GlassCard(cornerRadius: GlassTokens.cardRadius) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(L("Some recordings could not be exported")).font(.headline)
+                LabeledContent(L("Exported"), value: "\(result.verifiedCount) / \(result.selectedCount)")
+                ForEach(result.failureReasons, id: \.self) { reason in
+                    Text(reason).font(.footnote).foregroundStyle(.secondary)
+                }
+                HStack {
+                    Button(L("Share Anyway")) { sharePendingResult() }
+                        .buttonStyle(GlassPrimaryButtonStyle())
+                    Button(L("Discard")) { discardPendingResult() }
+                }
+            }
+        }
     }
 
     private func scan() {
+        scanGeneration += 1
+        let generation = scanGeneration
+        // A rescan clears the previous scan's message up front, so
+        // a successful rescan can never keep showing the old error
+        // (LS-AUDIT-0013).
+        message = nil
         isScanning = true
         Task.detached(priority: .userInitiated) {
             let roots = VoiceMemoExport.discoverRoots()
             let list = VoiceMemoExport.recordings(in: roots)
             await MainActor.run {
+                guard scanGeneration == generation else { return }
                 recordings = list
                 selected = Set(list.map(\.id))
                 isScanning = false
@@ -96,15 +148,87 @@ struct VoiceMemoExportView: View {
 
     private func exportRecordings(_ ids: Set<String>) {
         let chosen = recordings.filter { ids.contains($0.id) }
-        guard !chosen.isEmpty else { return }
-        Task.detached(priority: .userInitiated) {
-            do {
-                let made = try VoiceMemoExport.stagedExport(for: chosen)
-                await MainActor.run { export = made }
-            } catch {
-                await MainActor.run { message = error.localizedDescription }
+        guard !chosen.isEmpty, !isExporting else { return }
+        if let pendingResult {
+            VoiceMemoExport.cleanupTask(pendingResult.taskID)
+            self.pendingResult = nil
+        }
+        message = nil
+        let taskID = UUID()
+        activeExportID = taskID
+        isExporting = true
+        exportTask = Task.detached(priority: .userInitiated) {
+            let result = VoiceMemoExport.exportRecordings(chosen, taskID: taskID)
+            await MainActor.run {
+                // A late result from a superseded or cancelled
+                // export must never overwrite the current state
+                // (VM-021); its workspace is released instead.
+                guard activeExportID == taskID else {
+                    VoiceMemoExport.cleanupTask(result.taskID)
+                    return
+                }
+                activeExportID = nil
+                isExporting = false
+                applyExportResult(result)
             }
         }
+    }
+
+    private func cancelExport() {
+        exportTask?.cancel()
+        activeExportID = nil
+        isExporting = false
+        message = L("Export cancelled.")
+    }
+
+    private func applyExportResult(_ result: VoiceMemoExport.ExportResult) {
+        switch result.completionState {
+        case .complete:
+            shareResult(result)
+        case .partial:
+            pendingResult = result
+        case .failed:
+            // Nothing is offered for sharing when the export failed.
+            message = ([L("Could not export the file.")] + result.failureReasons).joined(separator: " ")
+            noteCleanupError(result)
+        case .cancelled:
+            message = L("Export cancelled.")
+            noteCleanupError(result)
+        }
+    }
+
+    private func shareResult(_ result: VoiceMemoExport.ExportResult) {
+        do {
+            export = try VoiceMemoExport.stageArchive(from: result)
+            if let cleanupError = VoiceMemoExport.cleanupTask(result.taskID) {
+                message = L("Some temporary export files could not be removed") + ": " + cleanupError
+            }
+        } catch {
+            VoiceMemoExport.cleanupTask(result.taskID)
+            message = error.localizedDescription
+        }
+    }
+
+    private func sharePendingResult() {
+        guard let result = pendingResult else { return }
+        pendingResult = nil
+        shareResult(result)
+    }
+
+    private func discardPendingResult() {
+        guard let result = pendingResult else { return }
+        pendingResult = nil
+        if let cleanupError = VoiceMemoExport.cleanupTask(result.taskID) {
+            message = L("Some temporary export files could not be removed") + ": " + cleanupError
+        } else {
+            message = L("Export discarded.")
+        }
+    }
+
+    private func noteCleanupError(_ result: VoiceMemoExport.ExportResult) {
+        guard let cleanupError = result.cleanupError else { return }
+        let note = L("Some temporary export files could not be removed") + ": " + cleanupError
+        message = message.map { $0 + " " + note } ?? note
     }
 }
 

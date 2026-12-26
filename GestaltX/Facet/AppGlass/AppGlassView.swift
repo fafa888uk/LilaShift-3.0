@@ -141,7 +141,9 @@ final class AppGlassModel: ObservableObject {
             return status
         } onSuccess: { [weak self] _ in
             self?.alertMessage = enabled
-                ? L("Written. Fully quit the app, then reopen it to see Liquid Glass.")
+                ? LilaCopy.localized(
+                    "已写入并回读确认。彻底退出该应用后重新打开查看界面效果；若界面没有变化，说明该应用当前版本未采用这组配置。",
+                    "Written and verified by read-back. Fully quit the app, then reopen it to check the interface; if nothing changes, this app version does not honour this configuration.")
                 : L("Turned off. Fully quit the app, then reopen it.")
         }
     }
@@ -411,7 +413,11 @@ struct AppGlassView: View {
                 .font(.caption.bold())
                 .foregroundStyle(LilaColors.muted)
         } else if let status = model.status(for: target) {
-            Text(status.anyOn ? L("On") : L("Off"))
+            // A read-back configuration value is not a
+            // verified interface effect (60000026): the badge
+            // says "written, unverified", and an indeterminate
+            // read says "unknown", never "off".
+            Text(AppGlassStatusPresentation.badgeText(for: status))
                 .font(.caption.bold())
                 .foregroundStyle(status.anyOn ? LilaColors.success : LilaColors.muted)
         } else {
@@ -425,22 +431,31 @@ struct AppGlassView: View {
     private func accountRows(for target: AppGlassTarget) -> some View {
         if let status = model.status(for: target) {
             ForEach(status.accounts) { account in
-                HStack(spacing: LilaSpacing.small) {
-                    Image(systemName: account.isOn
-                          ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(account.isOn
-                                         ? LilaColors.success : LilaColors.muted)
-                    Text(account.isOn ? L("Liquid Glass is on") : L("Liquid Glass is off"))
-                        .font(.subheadline)
-                        .foregroundStyle(LilaColors.ink)
-                    if account.locked {
-                        Text(L("Cache locked"))
-                            .font(.caption)
-                            .foregroundStyle(LilaColors.warning)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: LilaSpacing.small) {
+                        Image(systemName: !account.stateKnown
+                              ? "questionmark.circle"
+                              : (account.isOn
+                                 ? "checkmark.circle.fill" : "circle"))
+                            .foregroundStyle(account.isOn && account.stateKnown
+                                             ? LilaColors.success : LilaColors.muted)
+                        Text(AppGlassStatusPresentation.accountText(for: account))
+                            .font(.subheadline)
+                            .foregroundStyle(LilaColors.ink)
+                        if account.locked {
+                            Text(L("Cache locked"))
+                                .font(.caption)
+                                .foregroundStyle(LilaColors.warning)
+                        }
+                        Spacer()
+                        if let label = account.label {
+                            Text(label)
+                                .font(.caption)
+                                .foregroundStyle(LilaColors.muted)
+                        }
                     }
-                    Spacer()
-                    if let label = account.label {
-                        Text(label)
+                    if let note = account.stateNote {
+                        Text(note)
                             .font(.caption)
                             .foregroundStyle(LilaColors.muted)
                     }

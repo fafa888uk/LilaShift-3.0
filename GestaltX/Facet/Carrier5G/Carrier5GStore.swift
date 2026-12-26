@@ -56,6 +56,142 @@ struct Carrier5GStatus: Sendable {
     func status(for slot: CarrierSlot) -> CarrierSlotStatus? { slots[slot] }
 }
 
+/// The recommendation outcome for one slot, with the reason
+/// attached when there is none. A cross-carrier recommendation
+/// exists only in the `recommend` case, and that case is only
+/// reachable from a positively identified stock CMCC binding.
+enum CarrierRecommendationDecision: Equatable, Sendable {
+    /// Recommend rebinding this slot to the given target.
+    case recommend(CarrierTargetID)
+    /// Already bound to a profile that carries the standalone
+    /// switches; keep it.
+    case keepCurrent(CarrierTargetID)
+    /// Bound to this slot's local lab profile; keep it.
+    case labProfile
+    /// The binding names a bundle outside the positively
+    /// identified table (another carrier, another region, an
+    /// unknown name). No cross-carrier change is recommended:
+    /// switching a slot whose operator is not identified
+    /// risks rewriting it with the wrong carrier's profile.
+    case operatorUnidentified
+    /// The binding could not be read at all (inspect error,
+    /// no link, no target). Nothing is known, so nothing is
+    /// recommended — and the failure is a read/permission
+    /// fact, never an operator verdict.
+    case bindingUnreadable
+
+    /// Short de-identified tag for the [carrier5g] log line.
+    var logTag: String {
+        switch self {
+        case .recommend(let target): return "recommend(\(target.rawValue))"
+        case .keepCurrent(let target): return "keep(\(target.rawValue))"
+        case .labProfile: return "lab"
+        case .operatorUnidentified: return "unidentified"
+        case .bindingUnreadable: return "unreadable"
+        }
+    }
+}
+
+/// A slot's standalone-5G state, layered so the page never
+/// has to borrow one layer's wording for another: read
+/// failure ≠ configuration not applicable ≠ system not yet
+/// shown to accept. Deliberately has no "active" case: a
+/// generated file, a written binding, a visible switch or a
+/// status icon is not proof of standalone residency, and
+/// this type must not be able to say it is.
+enum CarrierStandaloneState: Equatable, Sendable {
+    /// 读取失败: the binding itself could not be read.
+    case bindingUnreadable
+    /// 配置不适用: the binding was read but names an operator
+    /// outside the positively identified table.
+    case operatorUnidentified
+    /// 配置不适用: the identified stock profile carries no
+    /// standalone switches of its own.
+    case profileHasNoStandaloneSwitches
+    /// 系统未采纳（未确认）: a switch-carrying profile is
+    /// bound; whether the system accepted it is unconfirmed
+    /// until the switch is seen in Settings after a restart.
+    case featureProfileBoundUnconfirmed
+    /// 系统未采纳（未确认）: the local lab profile is bound;
+    /// whether the system accepts a locally built bundle is
+    /// unconfirmed until the same on-device check.
+    case labProfileBoundUnconfirmed
+
+    /// Short de-identified tag for the [carrier5g] log line.
+    var logTag: String {
+        switch self {
+        case .bindingUnreadable: return "unreadable"
+        case .operatorUnidentified: return "unidentified"
+        case .profileHasNoStandaloneSwitches: return "stock-no-switches"
+        case .featureProfileBoundUnconfirmed: return "feature-bound-unconfirmed"
+        case .labProfileBoundUnconfirmed: return "lab-bound-unconfirmed"
+        }
+    }
+}
+
+/// One evidence field: either a value this build actually
+/// established, or `.unknown`. There is no third "assumed"
+/// state, and `.unknown` is the default everywhere below.
+enum CarrierEvidence<Value: Equatable & Sendable>: Equatable, Sendable {
+    case known(Value)
+    case unknown
+}
+
+/// What can be said about the network the device is on right
+/// now, from public system information only. Current iOS
+/// exposes no public API by which an app can distinguish NR
+/// standalone from NR non-standalone or LTE (the
+/// radio-access-technology surface was removed from
+/// CoreTelephony), so the only honest value this build can
+/// produce is `.unconfirmed`; the other cases exist so a
+/// future public source can be recorded without retyping.
+enum CarrierNetworkEvidence: Equatable, Sendable {
+    case nrStandalone
+    case nrNonStandalone
+    case lte
+    case unconfirmed
+}
+
+/// Per-slot evidence, recorded field by field (§5). The
+/// fields that stay `.unknown` are not gaps in the reading
+/// code: the system does not expose the device's standalone
+/// capability, which line is the current data line, whether
+/// the plan includes standalone 5G, the carrier
+/// configuration version, whether Settings shows the switch,
+/// or whether the system accepted a binding to an app in
+/// LilaShift's position. They are displayed as unknown
+/// rather than filled in, and each is confirmable only the
+/// way its field comment says.
+struct CarrierSlotEvidence: Equatable, Sendable {
+    /// Device standalone capability — not exposed to apps.
+    var deviceStandaloneSupport: CarrierEvidence<Bool> = .unknown
+    /// Whether this slot is the current data line — not
+    /// exposed to apps on dual-SIM devices.
+    var isCurrentDataLine: CarrierEvidence<Bool> = .unknown
+    /// Whether the SIM's plan includes standalone 5G — only
+    /// the carrier can say.
+    var planIncludesStandalone: CarrierEvidence<Bool> = .unknown
+    /// Display name of the bound profile, when the binding
+    /// was read. This is the one identity fact inspect does
+    /// establish.
+    var boundProfileName: CarrierEvidence<String> = .unknown
+    /// MCC+MNC of the bound profile, when it is in the known
+    /// table; unknown names stay unknown.
+    var boundOperatorCode: CarrierEvidence<String> = .unknown
+    /// Carrier configuration version — the bound bundle
+    /// carries no version this route can read back.
+    var carrierConfigVersion: CarrierEvidence<String> = .unknown
+    /// Whether Settings shows the standalone switch — only
+    /// visible to the user, in Settings, after a restart.
+    var settingsSwitchVisible: CarrierEvidence<Bool> = .unknown
+    /// Whether the system accepted the current binding —
+    /// observable only on the device after a restart.
+    var systemAccepted: CarrierEvidence<Bool> = .unknown
+    /// Current network evidence (NR / NSA / LTE) — see
+    /// CarrierNetworkEvidence; unconfirmed from inside the app.
+    var networkEvidence: CarrierNetworkEvidence = .unconfirmed
+}
+
 enum Carrier5GStore {
 
     static let bundleLinksPath =
@@ -172,8 +308,21 @@ enum Carrier5GStore {
             status.labEntryWrite = labProbe.verdict
             status.labEntryWriteSteps = labProbe.steps
         }
+        // Recommendation and layered state per slot, as bare
+        // case tags only: no numbers, no identifiers, nothing
+        // about either SIM beyond which decision it produced.
+        let decision1 = status.slots[.slot1].map {
+            recommendationDecision(for: $0).logTag } ?? "?"
+        let decision2 = status.slots[.slot2].map {
+            recommendationDecision(for: $0).logTag } ?? "?"
+        let state1 = status.slots[.slot1].map {
+            standaloneState(for: $0).logTag } ?? "?"
+        let state2 = status.slots[.slot2].map {
+            standaloneState(for: $0).logTag } ?? "?"
         log("[carrier5g] status: slot1=\(describe(status.slots[.slot1])) "
             + "slot2=\(describe(status.slots[.slot2])) "
+            + "rec1=\(decision1) rec2=\(decision2) "
+            + "state1=\(state1) state2=\(state2) "
             + "mode=\(String(status.directoryMode, radix: 8)) "
             + "modeControlProbe=\(status.modeControlProbePassed) "
             + "entryWrite=\(status.entryWrite) "
@@ -208,18 +357,91 @@ enum Carrier5GStore {
         }
     }
 
-    /// One-tap recommendation: a slot still on its stock
-    /// (mainland) profile gets CMHK, the profile whose own
-    /// configuration exposes the standalone switches; a slot
-    /// already on a feature profile is left alone.
+    /// One-tap recommendation: ONLY a slot positively
+    /// identified as bound to the stock CMCC profile gets a
+    /// cross-carrier recommendation (CMHK, the profile whose
+    /// own configuration exposes the standalone switches).
+    ///
+    /// 6.1.1 G-line fix: the previous body switched on
+    /// `currentTargetID` with `default: return .cmhk`, and
+    /// `currentTargetID` is nil for far more than stock CMCC —
+    /// it is nil for China Unicom, China Telecom, every foreign
+    /// carrier, every bundle name outside the known table and
+    /// every unreadable binding. All of those fell into the
+    /// default and were recommended a CMHK rebind: an
+    /// unidentified operator was silently treated as stock
+    /// CMCC, and the one-tap batch would then rewrite that
+    /// slot with another carrier's profile. Identification
+    /// must now be positive: unknown means no recommendation,
+    /// never a guess.
     static func recommendedTarget(for status: CarrierSlotStatus) -> CarrierTargetID? {
         // A lab binding already carries the switches by
         // construction; never recommend rebinding away from it.
         if isLabBinding(status) { return nil }
-        switch currentTargetID(for: status) {
-        case .cmhk, .ctm, .nonPublic: return nil
-        default: return .cmhk
+        guard currentTargetID(for: status) == .cmcc else { return nil }
+        return .cmhk
+    }
+
+    /// Why a slot did or did not get a recommendation, so the
+    /// page can say which case it is in instead of staying
+    /// silent. Each slot is decided from its own binding only;
+    /// one slot's identity never leaks into the other's plan.
+    static func recommendationDecision(
+        for status: CarrierSlotStatus) -> CarrierRecommendationDecision {
+        if let target = recommendedTarget(for: status) {
+            return .recommend(target)
         }
+        if isLabBinding(status) { return .labProfile }
+        if status.accessError != nil || status.linkKind != .symbolicLink
+            || (status.linkTarget ?? "").isEmpty {
+            return .bindingUnreadable
+        }
+        if let current = currentTargetID(for: status) {
+            return .keepCurrent(current)
+        }
+        return .operatorUnidentified
+    }
+
+    // MARK: Layered standalone state and evidence
+
+    /// A slot's standalone-5G situation, in layers that must
+    /// not be conflated (6.1.1 handover §5): a read failure is
+    /// not an operator verdict, an unidentified operator is not
+    /// a permission problem, and a written binding is not a
+    /// system acceptance. No case of this enum claims the
+    /// network is on standalone 5G: acceptance and residency
+    /// can only be confirmed on the device after a restart,
+    /// so the strongest statement available here is
+    /// "bound, unconfirmed".
+    static func standaloneState(
+        for status: CarrierSlotStatus) -> CarrierStandaloneState {
+        if status.accessError != nil || status.linkKind != .symbolicLink
+            || (status.linkTarget ?? "").isEmpty {
+            return .bindingUnreadable
+        }
+        if isLabBinding(status) { return .labProfileBoundUnconfirmed }
+        switch currentTargetID(for: status) {
+        case .cmcc: return .profileHasNoStandaloneSwitches
+        case .cmhk, .ctm, .nonPublic: return .featureProfileBoundUnconfirmed
+        case nil: return .operatorUnidentified
+        }
+    }
+
+    /// The per-slot evidence record (§5): every fact is kept
+    /// in its own field, and a fact the app cannot know stays
+    /// `.unknown` — it is never filled in with a default, a
+    /// guess, or the other slot's value.
+    static func evidence(for status: CarrierSlotStatus) -> CarrierSlotEvidence {
+        var evidence = CarrierSlotEvidence()
+        if status.accessError == nil, status.linkKind == .symbolicLink,
+           let target = status.linkTarget, !target.isEmpty {
+            evidence.boundProfileName = .known(
+                CarrierBundleEngine.displayName(forTarget: target))
+            if let code = CarrierBundleEngine.operatorCode(forTarget: target) {
+                evidence.boundOperatorCode = .known(code)
+            }
+        }
+        return evidence
     }
 
     // MARK: Operations

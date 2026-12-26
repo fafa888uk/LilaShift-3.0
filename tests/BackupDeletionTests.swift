@@ -73,3 +73,71 @@ final class BackupDeletionTests: XCTestCase {
         XCTAssert(try Data(contentsOf: device) == bytes, "Deleting backups never modifies the device file")
     }
 }
+
+/// Batch I: deletion protection for the backup an unfinished
+/// LegacyAI experiment still references. Every delete entry in
+/// BackupsViews (card button, swipe, and the action itself)
+/// consults `BackupDeletionProtection`; these tests pin the
+/// decision table, including the unreadable-record case where
+/// protection must be kept, not dropped.
+final class BackupDeletionProtectionTests: XCTestCase {
+    private func backupRecord(id: UUID, source: DocumentSource) -> BackupRecord {
+        BackupRecord(id: id, date: Date(timeIntervalSince1970: 1_700_000_000),
+                     reason: "Before applying", source: source, deviceID: "protection-fixture",
+                     byteCount: 1, sha256: nil, provenance: .unknown,
+                     appVersion: nil, appBuild: nil, systemVersion: nil)
+    }
+
+    private func experimentRecord(phase: LegacyAIExperimentRecord.Phase,
+                                  preWriteBackupID: String) -> LegacyAIExperimentRecord {
+        LegacyAIExperimentRecord(
+            phase: phase,
+            createdAt: Date(timeIntervalSinceReferenceDate: 700_000_000),
+            updatedAt: Date(timeIntervalSinceReferenceDate: 700_000_000),
+            physicalProductType: "iPhone15,4", physicalBoard: "D37AP",
+            targetProductType: "iPhone16,1", targetHardwareModel: "D83AP", targetCPU: "t8130",
+            identityBefore: [:], regionCodeBefore: nil, aiKeysBefore: [:],
+            preWriteBackupID: preWriteBackupID)
+    }
+
+    func testReferencedBackupIsProtectedInEveryUnfinishedPhase() {
+        let id = UUID()
+        let record = backupRecord(id: id, source: .device)
+        for phase in [LegacyAIExperimentRecord.Phase.prepared, .applied, .identityRestored] {
+            let experiment = experimentRecord(phase: phase, preWriteBackupID: id.uuidString)
+            XCTAssertNotNil(BackupDeletionProtection.blocker(for: record, experiment: .valid(experiment)),
+                            "\(phase) still owes a restore from this backup")
+        }
+    }
+
+    func testRolledBackExperimentReleasesItsBackup() {
+        let id = UUID()
+        let record = backupRecord(id: id, source: .device)
+        let experiment = experimentRecord(phase: .rolledBack, preWriteBackupID: id.uuidString)
+        XCTAssertNil(BackupDeletionProtection.blocker(for: record, experiment: .valid(experiment)))
+    }
+
+    func testUnreferencedBackupsAreNotProtected() {
+        let referenced = UUID()
+        let other = backupRecord(id: UUID(), source: .device)
+        let experiment = experimentRecord(phase: .applied, preWriteBackupID: referenced.uuidString)
+        XCTAssertNil(BackupDeletionProtection.blocker(for: other, experiment: .valid(experiment)))
+        XCTAssertNil(BackupDeletionProtection.blocker(for: other, experiment: .missing))
+    }
+
+    func testUnreadableRecordKeepsProtectionForDeviceBackupsOnly() {
+        let deviceRecord = backupRecord(id: UUID(), source: .device)
+        let localRecord = backupRecord(id: UUID(), source: .local)
+        let unreadableReads: [LegacyAIExperimentReadResult] = [
+            .corrupted(reason: "fixture"), .unreadable(reason: "fixture"),
+            .unsupportedVersion(found: 99, supported: [1]), .unsupportedPhase("fixture"),
+            .invalidStructure(reason: "fixture"),
+        ]
+        for read in unreadableReads {
+            XCTAssertNotNil(BackupDeletionProtection.blocker(for: deviceRecord, experiment: read),
+                            "An unreadable record must not drop protection for device backups")
+            XCTAssertNil(BackupDeletionProtection.blocker(for: localRecord, experiment: read),
+                         "The experiment's backup is always a device backup; local files stay deletable")
+        }
+    }
+}

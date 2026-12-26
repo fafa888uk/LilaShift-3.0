@@ -429,6 +429,376 @@ final class LegacyAIExperimentTests: XCTestCase {
     }
 }
 
+/// Store-layer tests for the typed record read and the guarded
+/// save (LS-AUDIT-0011/0012, Batch 3A). Before the fix, `load`
+/// folded every failure — bad JSON, a missing or unknown phase,
+/// a zero-byte or truncated file, a wrongly typed field, an
+/// out-of-range number, a non-finite number, and EVERY format
+/// version — into the same nil as "no record exists", and `save`
+/// overwrote whatever was on disk, including a corrupted record
+/// (AI-042). Each test below pins one of those cases to its
+/// distinct typed outcome.
+final class LegacyAIExperimentStoreReadTests: XCTestCase {
+    private var directory: URL!
+    private var fileURL: URL!
+
+    override func setUpWithError() throws {
+        directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("legacy-ai-store-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        fileURL = directory.appendingPathComponent("LegacyAIExperiment.json")
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    /// A structurally valid record built directly (the store
+    /// layer does not care how the record was produced).
+    private func sampleRecord(phase: LegacyAIExperimentRecord.Phase = .prepared,
+                              createdAt: Date = Date(timeIntervalSinceReferenceDate: 700_000_000),
+                              preWriteBackupID: String = "backup-id") -> LegacyAIExperimentRecord {
+        LegacyAIExperimentRecord(
+            phase: phase, createdAt: createdAt, updatedAt: createdAt,
+            physicalProductType: "iPhone15,4", physicalBoard: "D37AP",
+            targetProductType: "iPhone16,1", targetHardwareModel: "D83AP", targetCPU: "t8130",
+            identityBefore: [GestaltKeys.productType: .string("iPhone15,4")],
+            regionCodeBefore: .string("CH"),
+            aiKeysBefore: [:],
+            preWriteBackupID: preWriteBackupID)
+    }
+
+    /// A hand-written record JSON text, so version / phase /
+    /// timestamp tokens can be given shapes the encoder would
+    /// never emit (1.0 as a version, 1e999 as a timestamp, …).
+    /// `phaseToken` is the raw JSON token for the phase field;
+    /// nil omits the field entirely.
+    private func recordJSON(version: String = "1",
+                            phaseToken: String? = "\"prepared\"",
+                            createdAt: String = "700000000",
+                            updatedAt: String = "700000000",
+                            includeCreatedAt: Bool = true,
+                            extraField: String? = nil) -> String {
+        var fields = [
+            "\"version\":\(version)",
+            "\"createdAt\":\(createdAt)",
+            "\"updatedAt\":\(updatedAt)",
+            "\"physicalProductType\":\"iPhone15,4\"",
+            "\"physicalBoard\":\"D37AP\"",
+            "\"targetProductType\":\"iPhone16,1\"",
+            "\"targetHardwareModel\":\"D83AP\"",
+            "\"targetCPU\":\"t8130\"",
+            "\"identityBefore\":{}",
+            "\"aiKeysBefore\":{}",
+            "\"preWriteBackupID\":\"backup-id\"",
+        ]
+        if let phaseToken { fields.insert("\"phase\":\(phaseToken)", at: 1) }
+        if !includeCreatedAt { fields.removeAll { $0.hasPrefix("\"createdAt\"") } }
+        if let extraField { fields.append(extraField) }
+        return "{" + fields.joined(separator: ",") + "}"
+    }
+
+    private func write(_ text: String) throws {
+        try Data(text.utf8).write(to: fileURL)
+    }
+
+    private func assertExplicitFailure(_ result: LegacyAIExperimentReadResult,
+                                       file: StaticString = #filePath, line: UInt = #line) {
+        switch result {
+        case .missing, .valid:
+            XCTFail("Expected an explicit failure state, got \(result)", file: file, line: line)
+        case .corrupted, .unreadable, .unsupportedVersion, .unsupportedPhase, .invalidStructure:
+            XCTAssert(result.requiresReview, "A non-valid record state must require review",
+                      file: file, line: line)
+        }
+    }
+
+    // MARK: - Missing vs valid
+
+    func testReadOfMissingFileIsMissing() {
+        let result = LegacyAIExperimentStore.read(from: fileURL)
+        XCTAssert(result == .missing)
+        XCTAssert(!result.requiresReview)
+        XCTAssert(LegacyAIExperimentStore.load(from: fileURL) == nil)
+    }
+
+    func testReadOfValidRecordIsValidAndPure() throws {
+        let record = sampleRecord()
+        try LegacyAIExperimentStore.save(record, to: fileURL)
+        let bytesBefore = try Data(contentsOf: fileURL)
+        for _ in 0..<3 {
+            XCTAssert(LegacyAIExperimentStore.read(from: fileURL) == .valid(record),
+                      "Repeated reads are stable and never mutate the file")
+        }
+        XCTAssert(try Data(contentsOf: fileURL) == bytesBefore, "Reading never rewrites the file")
+        XCTAssert(LegacyAIExperimentStore.load(from: fileURL) == record)
+    }
+
+    // MARK: - AI-004 / AI-043 / AI-044: damaged files are not "no record"
+
+    func testBadJSONIsCorruptedNotMissing() throws {
+        try write("{ this is not json")
+        let result = LegacyAIExperimentStore.read(from: fileURL)
+        guard case .corrupted = result else {
+            XCTFail("Bad JSON must be .corrupted, got \(result)"); return
+        }
+        XCTAssert(result.requiresReview)
+        XCTAssert(LegacyAIExperimentStore.load(from: fileURL) == nil,
+                  "The compatibility load still answers nil — which is why safety paths must use read()")
+    }
+
+    func testEmptyFileIsCorruptedNotMissing() throws {
+        try Data().write(to: fileURL)
+        let result = LegacyAIExperimentStore.read(from: fileURL)
+        guard case .corrupted = result else {
+            XCTFail("A zero-byte record file must be .corrupted (AI-043), got \(result)"); return
+        }
+    }
+
+    func testTruncatedFileIsCorruptedNotMissing() throws {
+        try LegacyAIExperimentStore.save(sampleRecord(), to: fileURL)
+        let full = try Data(contentsOf: fileURL)
+        try full.prefix(full.count / 2).write(to: fileURL)
+        let result = LegacyAIExperimentStore.read(from: fileURL)
+        guard case .corrupted = result else {
+            XCTFail("A truncated record file must be .corrupted (AI-044), got \(result)"); return
+        }
+    }
+
+    func testDirectoryAtRecordPathIsUnreadable() throws {
+        try FileManager.default.createDirectory(at: fileURL, withIntermediateDirectories: false)
+        let result = LegacyAIExperimentStore.read(from: fileURL)
+        guard case .unreadable = result else {
+            XCTFail("A directory at the record path must be .unreadable, got \(result)"); return
+        }
+    }
+
+    // MARK: - AI-006 / AI-041 / AI-018 / AI-049: structure failures are explicit
+
+    func testMissingPhaseIsInvalidStructure() throws {
+        try write(recordJSON(phaseToken: nil))
+        let result = LegacyAIExperimentStore.read(from: fileURL)
+        guard case .invalidStructure = result else {
+            XCTFail("A record without a phase must be .invalidStructure (AI-006), got \(result)"); return
+        }
+    }
+
+    func testUnknownPhaseIsUnsupportedPhase() throws {
+        try write(recordJSON(phaseToken: "\"exploded\""))
+        let result = LegacyAIExperimentStore.read(from: fileURL)
+        guard case .unsupportedPhase(let phase) = result else {
+            XCTFail("An unknown phase must be .unsupportedPhase (AI-041), got \(result)"); return
+        }
+        XCTAssert(phase == "exploded")
+    }
+
+    func testPhaseWithWrongTypeIsInvalidStructure() throws {
+        try write(recordJSON(phaseToken: "42"))
+        let result = LegacyAIExperimentStore.read(from: fileURL)
+        guard case .invalidStructure = result else {
+            XCTFail("A numeric phase must be .invalidStructure (AI-018), got \(result)"); return
+        }
+    }
+
+    func testScalarFieldWithWrongTypeIsInvalidStructure() throws {
+        try write(recordJSON().replacingOccurrences(of: "\"physicalProductType\":\"iPhone15,4\"",
+                                                    with: "\"physicalProductType\":42"))
+        let result = LegacyAIExperimentStore.read(from: fileURL)
+        guard case .invalidStructure = result else {
+            XCTFail("A wrongly typed required field must be .invalidStructure (AI-018), got \(result)"); return
+        }
+    }
+
+    func testMissingTimestampIsInvalidStructure() throws {
+        try write(recordJSON(includeCreatedAt: false))
+        let result = LegacyAIExperimentStore.read(from: fileURL)
+        guard case .invalidStructure = result else {
+            XCTFail("A record without a timestamp must be .invalidStructure (AI-049), got \(result)"); return
+        }
+    }
+
+    // MARK: - AI-005: versions are checked, strictly
+
+    func testUnsupportedVersionsAreReportedAndPreserved() throws {
+        for (token, expected) in [("0", Int64(0)), ("2", Int64(2)), ("999", Int64(999)), ("-1", Int64(-1))] {
+            try write(recordJSON(version: token))
+            let bytesBefore = try Data(contentsOf: fileURL)
+            let result = LegacyAIExperimentStore.read(from: fileURL)
+            guard case .unsupportedVersion(let found, let supported) = result else {
+                XCTFail("Version \(token) must be .unsupportedVersion (AI-005), got \(result)"); continue
+            }
+            XCTAssert(found == expected)
+            XCTAssert(supported == [LegacyAIExperimentRecord.currentVersion])
+            XCTAssert(try Data(contentsOf: fileURL) == bytesBefore,
+                      "An unsupported-version record is preserved read-only")
+            // And it must not be overwritable either.
+            XCTAssertThrowsError(try LegacyAIExperimentStore.save(sampleRecord(), to: fileURL)) { error in
+                XCTAssert(error as? LegacyAIExperimentStoreError
+                            == .wouldOverwriteUnresolvedRecord("unsupported version \(expected)"))
+            }
+            XCTAssert(try Data(contentsOf: fileURL) == bytesBefore)
+        }
+    }
+
+    func testVersionMustBeAStrictInteger() throws {
+        // 1.0 is not 1, and true is not 1: the version field obeys
+        // the same strict type discipline as the typed values.
+        for token in ["1.0", "true", "\"1\""] {
+            try write(recordJSON(version: token))
+            let result = LegacyAIExperimentStore.read(from: fileURL)
+            guard case .invalidStructure = result else {
+                XCTFail("Version \(token) must be .invalidStructure, got \(result)"); continue
+            }
+        }
+    }
+
+    // MARK: - AI-065 / AI-066: unrepresentable and non-finite numbers
+
+    func testVersionBeyondInt64IsRejected() throws {
+        try write(recordJSON(version: "99999999999999999999999999"))
+        assertExplicitFailure(LegacyAIExperimentStore.read(from: fileURL))
+        XCTAssert(LegacyAIExperimentStore.load(from: fileURL) == nil)
+    }
+
+    func testTypedValueBeyondInt64IsRejected() throws {
+        var record = sampleRecord()
+        record.identityBefore = ["UniqueChipID": .integer(424242)]
+        try LegacyAIExperimentStore.save(record, to: fileURL)
+        let text = try String(contentsOf: fileURL, encoding: .utf8)
+        let mutated = text.replacingOccurrences(of: "\"_0\":424242",
+                                                 with: "\"_0\":99999999999999999999999999")
+        XCTAssert(mutated != text, "The fixture must contain the integer payload to mutate")
+        try write(mutated)
+        assertExplicitFailure(LegacyAIExperimentStore.read(from: fileURL))
+        XCTAssert(LegacyAIExperimentStore.load(from: fileURL) == nil)
+    }
+
+    func testNonFiniteTimestampIsRejected() throws {
+        try write(recordJSON(createdAt: "1e999"))
+        assertExplicitFailure(LegacyAIExperimentStore.read(from: fileURL))
+        XCTAssert(LegacyAIExperimentStore.load(from: fileURL) == nil)
+    }
+
+    func testInvertedTimestampsAreToleratedByTheStore() throws {
+        // Contract decision (Batch 3A): the AI-049 "inverted
+        // timestamps" sub-case is a consumer-level sanity concern,
+        // not a storage-layer rejection — the third-round audit
+        // itself classified it as contract-dependent. The store
+        // reads the record; flagging clock weirdness is a
+        // consumer's job. (A MISSING timestamp is different: that
+        // is invalid structure, pinned above.)
+        try write(recordJSON(createdAt: "700000100", updatedAt: "700000000"))
+        let result = LegacyAIExperimentStore.read(from: fileURL)
+        guard case .valid = result else {
+            XCTFail("Inverted timestamps must stay readable at the storage layer, got \(result)"); return
+        }
+    }
+
+    // MARK: - Forward compatibility contract
+
+    func testUnknownExtraFieldsAreTolerated() throws {
+        try write(recordJSON(extraField: "\"futureField\":{\"nested\":[1,2,3]}"))
+        let result = LegacyAIExperimentStore.read(from: fileURL)
+        guard case .valid(let record) = result else {
+            XCTFail("Unknown extra fields must be tolerated (forward compatibility), got \(result)"); return
+        }
+        XCTAssert(record.phase == .prepared)
+        XCTAssert(record.regionCodeBefore == nil, "An absent optional field decodes as absent")
+    }
+
+    // MARK: - AI-042 and the overwrite guard
+
+    func testSaveOverCorruptedRecordIsRefused() throws {
+        try write("garbage{{{")
+        let bytesBefore = try Data(contentsOf: fileURL)
+        XCTAssertThrowsError(try LegacyAIExperimentStore.save(sampleRecord(), to: fileURL)) { error in
+            guard let storeError = error as? LegacyAIExperimentStoreError,
+                  case .wouldOverwriteUnresolvedRecord = storeError else {
+                XCTFail("Expected wouldOverwriteUnresolvedRecord, got \(error)"); return
+            }
+        }
+        XCTAssert(try Data(contentsOf: fileURL) == bytesBefore,
+                  "A corrupted record is never treated as an empty slot (AI-042)")
+    }
+
+    func testSaveOverActiveExperimentOfAnotherRunIsRefused() throws {
+        let active = sampleRecord(phase: .applied)
+        try LegacyAIExperimentStore.save(active, to: fileURL)
+        let intruder = sampleRecord(phase: .prepared,
+                                    createdAt: Date(timeIntervalSinceReferenceDate: 800_000_000),
+                                    preWriteBackupID: "other-backup")
+        XCTAssertThrowsError(try LegacyAIExperimentStore.save(intruder, to: fileURL)) { error in
+            XCTAssert(error as? LegacyAIExperimentStoreError
+                        == .wouldOverwriteActiveExperiment(phase: .applied))
+        }
+        XCTAssert(LegacyAIExperimentStore.read(from: fileURL) == .valid(active),
+                  "The active experiment's record survives the refused save")
+    }
+
+    func testSaveOverPreparedRecordOfAnotherRunIsRefused() throws {
+        // A prepared record means the write may or may not have
+        // landed; a new run must not silently replace it.
+        let prepared = sampleRecord(phase: .prepared)
+        try LegacyAIExperimentStore.save(prepared, to: fileURL)
+        let intruder = sampleRecord(phase: .prepared,
+                                    createdAt: Date(timeIntervalSinceReferenceDate: 800_000_000),
+                                    preWriteBackupID: "other-backup")
+        XCTAssertThrowsError(try LegacyAIExperimentStore.save(intruder, to: fileURL)) { error in
+            XCTAssert(error as? LegacyAIExperimentStoreError
+                        == .wouldOverwriteActiveExperiment(phase: .prepared))
+        }
+        XCTAssert(LegacyAIExperimentStore.read(from: fileURL) == .valid(prepared))
+    }
+
+    func testSameExperimentPhaseTransitionSaveIsAllowed() throws {
+        let prepared = sampleRecord(phase: .prepared)
+        try LegacyAIExperimentStore.save(prepared, to: fileURL)
+        var applied = prepared
+        applied.phase = .applied
+        applied.updatedAt = Date(timeIntervalSinceReferenceDate: 700_000_100)
+        try LegacyAIExperimentStore.save(applied, to: fileURL)
+        XCTAssert(LegacyAIExperimentStore.read(from: fileURL) == .valid(applied))
+    }
+
+    func testSaveOverRolledBackRecordStartsANewRun() throws {
+        let finished = sampleRecord(phase: .rolledBack)
+        try LegacyAIExperimentStore.save(finished, to: fileURL)
+        let next = sampleRecord(phase: .prepared,
+                                createdAt: Date(timeIntervalSinceReferenceDate: 800_000_000),
+                                preWriteBackupID: "next-backup")
+        try LegacyAIExperimentStore.save(next, to: fileURL)
+        XCTAssert(LegacyAIExperimentStore.read(from: fileURL) == .valid(next),
+                  "A new run replaces a finished record, never an unfinished one")
+    }
+
+    // MARK: - Backup check and delete
+
+    func testBackupCheckDistinguishesMissingFromMismatch() throws {
+        let original = try LegacyAIExperimentTests.oldDeviceDocument()
+        let record = try XCTUnwrap(LegacyAIExperimentRecord.capture(
+            from: original, physicalProductType: LegacyAIExperimentTests.oldProduct,
+            physicalBoard: LegacyAIExperimentTests.oldBoard, preWriteBackupID: "backup-id"))
+        XCTAssert(record.backupCheck(against: nil) == .backupMissing)
+        XCTAssert(record.backupCheck(against: original) == .match)
+        var spoofed = original
+        LegacyAIExperiment.stageWriteSet(on: &spoofed)
+        guard case .backupMismatch = record.backupCheck(against: spoofed) else {
+            XCTFail("The spoofed document must be a backup mismatch"); return
+        }
+        XCTAssert(record.matchesPreFlowBackup(original))
+        XCTAssert(!record.matchesPreFlowBackup(spoofed))
+    }
+
+    func testDeleteRecordThrowsAndIsIdempotent() throws {
+        try LegacyAIExperimentStore.save(sampleRecord(), to: fileURL)
+        try LegacyAIExperimentStore.deleteRecord(from: fileURL)
+        XCTAssert(LegacyAIExperimentStore.read(from: fileURL) == .missing)
+        try LegacyAIExperimentStore.deleteRecord(from: fileURL)
+        XCTAssert(LegacyAIExperimentStore.read(from: fileURL) == .missing,
+                  "Deleting an absent record is a success, not an error")
+    }
+}
+
 /// Async throw-expectation helper (XCTest's `XCTAssertThrowsError`
 /// does not take async closures).
 private func XCTAssertThrowsGestaltFailure(_ expression: () async throws -> Void,

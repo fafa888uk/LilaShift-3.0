@@ -25,7 +25,15 @@ extension AppGlassStore {
                 r["message"] as? String ?? LilaCopy.localized(
                     "读取失败", "Read failed"))
         }
-        let isOn = (r["enabled"] as? NSNumber)?.boolValue ?? false
+        // A successful inspection that omits the switch value
+        // is an incomplete read, not evidence the switch is
+        // off (60000026): refuse to judge instead of defaulting
+        // to false.
+        guard let isOn = (r["enabled"] as? NSNumber)?.boolValue else {
+            throw AppGlassError.underlying(LilaCopy.localized(
+                "读取结果不完整（缺少开关状态），未判定为关闭。",
+                "The read result is incomplete (no switch state); not treated as off."))
+        }
         let hasBackup = (r["canRestore"] as? NSNumber)?.boolValue ?? false
         return AppGlassStatus(accounts: [AppGlassAccountStatus(
             id: Self.tag(for: container), isOn: isOn, value: isOn ? "1" : "0",

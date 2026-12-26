@@ -29,6 +29,12 @@ Verifies, with specific diagnostics:
      GestaltX/ carries the respring symbols or the isRespringing /
      needsRespring state; the About page and docs may still name the
      projects as suspended.
+ 11. The sing-box version and commit declared in the notices and the
+     Network Hub docs match the version locked in
+     NetworkHubTunnelCore/go.mod (authenticated by go.sum), and the
+     reviewed-revision pin in the tunnel build script matches the
+     declared commit. A dependency bump that leaves the declarations
+     behind fails here (LS-AUDIT-0004).
 
 This is a structural/content check, not a legal opinion: it verifies
 that the attribution, texts and links the project promises are actually
@@ -80,6 +86,8 @@ PROJECTS = (
     "AirCard",
     "Yams",
     "LibYAML",
+    "HermesEnabler",
+    "IPA Watch",
 )
 
 # Source URL each project must carry in THIRD_PARTY_NOTICES.md.
@@ -104,6 +112,8 @@ PROJECT_URLS = (
     "https://github.com/Mak5er/AirCard-iOS",
     "https://github.com/jpsim/Yams",
     "https://github.com/yaml/libyaml",
+    "https://github.com/pookjw/HermesEnabler",
+    "https://github.com/ahalotaibi/IPA-Watch",
 )
 
 # Files that must not contain the old patch-based distribution statement.
@@ -465,6 +475,101 @@ def check_known_issues():
         ok("Package.resolved pins ZIPFoundation")
 
 
+GO_MOD = ROOT / "NetworkHubTunnelCore" / "go.mod"
+GO_SUM = ROOT / "NetworkHubTunnelCore" / "go.sum"
+TUNNEL_BUILD_SCRIPT = ROOT / ".github" / "scripts" / "build-network-hub-tunnel.sh"
+
+# Files that declare which sing-box release the shipped Packet Tunnel
+# core is built from. Every version and commit named in them must agree
+# with the go.mod lock; LS-AUDIT-0004 was exactly this drift (the
+# declarations said 1.14.7 while go.mod and the shipped binary were
+# already at 1.14.11).
+SING_BOX_DECLARATION_FILES = (
+    NOTICES,
+    ROOT / "docs" / "CORRESPONDING-SOURCE.md",
+    ROOT / "docs" / "NETWORK_HUB_DEPENDENCIES.md",
+    ROOT / "docs" / "NETWORK_HUB_PACKET_FLOW.md",
+)
+
+SING_BOX_VERSION_PATTERNS = (
+    r"sing-box v(\d+\.\d+\.\d+)",
+    r"sing-box/(?:tree|blob)/v(\d+\.\d+\.\d+)",
+    r"\|\s*sing-box\s*\|\s*v(\d+\.\d+\.\d+)",
+    r"\[sing-box\]\([^)]*\)\s*\|\s*v(\d+\.\d+\.\d+)",
+)
+
+SING_BOX_COMMIT_PATTERNS = (
+    r"sing-box/tree/([0-9a-f]{40})",
+    r"sing-box/archive/([0-9a-f]{40})",
+)
+
+
+def check_sing_box_declaration():
+    if not GO_MOD.is_file():
+        fail("NetworkHubTunnelCore/go.mod is missing; cannot verify the "
+             "sing-box declaration against the locked dependency")
+        return
+    go_mod = GO_MOD.read_text(encoding="utf-8")
+    locked_match = re.search(
+        r"^\s*github\.com/sagernet/sing-box\s+v(\d+\.\d+\.\d+)\s*$",
+        go_mod, flags=re.MULTILINE)
+    if not locked_match:
+        fail("NetworkHubTunnelCore/go.mod does not pin "
+             "github.com/sagernet/sing-box")
+        return
+    locked = locked_match.group(1)
+    if GO_SUM.is_file():
+        go_sum = GO_SUM.read_text(encoding="utf-8")
+        if f"github.com/sagernet/sing-box v{locked} h1:" not in go_sum:
+            fail(f"go.sum does not authenticate sing-box v{locked} "
+                 f"pinned in go.mod")
+    commits = set()
+    declared = 0
+    for path in SING_BOX_DECLARATION_FILES:
+        if not path.is_file():
+            fail(f"{path.relative_to(ROOT)} is missing; it carries the "
+                 f"sing-box declaration")
+            continue
+        text = path.read_text(encoding="utf-8")
+        for pattern in SING_BOX_VERSION_PATTERNS:
+            for version in re.findall(pattern, text):
+                declared += 1
+                if version != locked:
+                    fail(f"{path.relative_to(ROOT)} declares sing-box "
+                         f"v{version} but NetworkHubTunnelCore/go.mod "
+                         f"locks v{locked}; sync the declaration with "
+                         f"the shipped dependency (LS-AUDIT-0004)")
+        for pattern in SING_BOX_COMMIT_PATTERNS:
+            commits.update(re.findall(pattern, text))
+        for line in text.splitlines():
+            # Backticked commits on a sing-box row of the dependency
+            # tables. sing-box-for-apple is a different component with
+            # its own pin; its rows must not leak into this set.
+            if "sing-box" in line and "sing-box-for-apple" not in line:
+                commits.update(re.findall(r"`([0-9a-f]{40})`", line))
+    if not declared:
+        fail("no sing-box version declaration found in the notices or "
+             "the Network Hub docs")
+        return
+    if len(commits) != 1:
+        fail(f"the sing-box declarations cite {len(commits)} different "
+             f"commits {sorted(commits)}; they must all name the one "
+             f"commit the locked release points at")
+        return
+    commit = next(iter(commits))
+    if TUNNEL_BUILD_SCRIPT.is_file():
+        pin = re.search(r'expected_commit="([0-9a-f]{40})"',
+                        TUNNEL_BUILD_SCRIPT.read_text(encoding="utf-8"))
+        if pin and pin.group(1) != commit:
+            fail(f".github/scripts/build-network-hub-tunnel.sh pins the "
+                 f"reviewed sing-box revision {pin.group(1)} but the "
+                 f"declarations cite {commit} for the locked "
+                 f"v{locked}; sync the build script pin")
+    ok(f"sing-box v{locked} (commit {commit[:12]}) is declared "
+       f"consistently in the notices, the Network Hub docs and the "
+       f"tunnel build script pin")
+
+
 def main():
     check_root_license()
     check_notices_in_sync()
@@ -478,6 +583,7 @@ def main():
     check_version_consistency()
     check_build_commit()
     check_known_issues()
+    check_sing_box_declaration()
 
     print()
     if FAILURES:

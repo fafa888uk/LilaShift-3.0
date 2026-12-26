@@ -39,12 +39,12 @@ Scheduled rule and node subscription updates, regional and throughput ranking, s
 
 | Dependency | Pin | License |
 | --- | --- | --- |
-| sing-box | v1.14.7, commit `36c518d82febfc36a2ce65ab5557ab14948e9afa` | GPL-3.0-or-later with the upstream name and association condition |
+| sing-box | v1.14.11, commit `dd41fd809165ededc39f55d8017713cc7a223b30` | GPL-3.0-or-later with the upstream name and association condition |
 | Go mobile binding tools | SagerNet gomobile v0.1.13 | BSD-3-Clause |
 | Go runtime | Go 1.26.11 | BSD-3-Clause |
 | sing-tun and gVisor | Exact releases in `NetworkHubTunnelCore/go.mod` and authenticated content in `go.sum` | GPL-3.0-or-later for sing-tun and Apache-2.0 for gVisor |
 
-`build-network-hub-tunnel.sh` verifies dependency checksums before generating the device and simulator slices. The inventory job writes a CycloneDX BOM and unmodified license or notice texts for all Go modules selected for iOS arm64, together with the Go toolchain notice. The distribution must include corresponding source and build instructions and preserve upstream notices. The inventory includes MPL-2.0 for yamux and Unlicense for aurora, as well as GPL, Apache, BSD and MIT constituents. It keeps the separate sing-box naming condition in the license text. This branch does not publish a full-mode binary. [Upstream notices](https://github.com/SagerNet/sing-box/blob/v1.14.7/LICENSE)
+`build-network-hub-tunnel.sh` verifies dependency checksums before generating the device and simulator slices. The inventory job writes a CycloneDX BOM and unmodified license or notice texts for all Go modules selected for iOS arm64, together with the Go toolchain notice. The distribution must include corresponding source and build instructions and preserve upstream notices. The inventory includes MPL-2.0 for yamux and Unlicense for aurora, as well as GPL, Apache, BSD and MIT constituents. It keeps the separate sing-box naming condition in the license text. This branch does not publish a full-mode binary. [Upstream notices](https://github.com/SagerNet/sing-box/blob/v1.14.11/LICENSE)
 
 The pinned core dependency scan found zero reachable advisories and zero advisories in packages it imports. Go reported one module-level OpenPGP advisory in an unused package. See [GO-2026-5932](https://pkg.go.dev/vuln/GO-2026-5932).
 

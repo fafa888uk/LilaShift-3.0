@@ -134,11 +134,22 @@ struct AppGlassAccountStatus: Identifiable, Equatable, Sendable {
     /// Masked display label (never the raw account identifier
     /// or the opaque hash tag).
     var label: String? = nil
+    /// False when the underlying store could not be read, or
+    /// the copies found disagree, so no on/off value could be
+    /// determined (60000026 honesty pass). A read failure is
+    /// not evidence the switch is off: the UI must render such
+    /// an account as "unknown", never as off, and `isOn` is
+    /// meaningless while this is false.
+    var stateKnown: Bool = true
+    /// Why the state is unknown, or a caveat on a partially
+    /// readable state (shown verbatim under the account row).
+    var stateNote: String? = nil
 }
 
 struct AppGlassStatus: Equatable, Sendable {
     var accounts: [AppGlassAccountStatus]
     var anyOn: Bool { accounts.contains { $0.isOn } }
+    var anyUnknown: Bool { accounts.contains { !$0.stateKnown } }
 }
 
 enum AppGlassStore {
@@ -899,7 +910,11 @@ enum AppGlassStore {
                 id: "qq", isOn: false, value: nil, locked: false,
                 hasBackup: false,
                 label: LilaCopy.localized("未识别到 QQ 账号",
-                                          "No QQ account recognised")))
+                                          "No QQ account recognised"),
+                stateKnown: false,
+                stateNote: LilaCopy.localized(
+                    "容器已找到，但账号列表读不到，无法判定开关状态（未判定为关闭）。",
+                    "The container was found but no account could be read; the switch state cannot be determined (not treated as off).")))
         }
         return AppGlassStatus(accounts: accounts)
     }
@@ -915,9 +930,18 @@ enum AppGlassStore {
             // with a misleading generic error.
             let locked = Hotd0g.isLocked(plist.path) ?? false
             if plist.uins.isEmpty {
+                // Same honesty rule as the upstream path: an
+                // unread account list is "unrecognised", not a
+                // plain off account (60000026).
                 accounts.append(AppGlassAccountStatus(
                     id: tag(for: plist.container), isOn: false, value: nil,
-                    locked: locked, hasBackup: hasBackup))
+                    locked: locked, hasBackup: hasBackup,
+                    label: LilaCopy.localized("未识别到 QQ 账号",
+                                              "No QQ account recognised"),
+                    stateKnown: false,
+                    stateNote: LilaCopy.localized(
+                        "账号列表读不到，无法判定开关状态（未判定为关闭）。",
+                        "No account could be read; the switch state cannot be determined (not treated as off).")))
             }
             for uin in plist.uins {
                 let key = qqKeyPrefix + uin

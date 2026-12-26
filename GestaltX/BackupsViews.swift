@@ -33,6 +33,52 @@ struct BackupLabels: Codable, Equatable {
     }
 }
 
+/// Deletion protection for the backup an unfinished LegacyAI
+/// experiment still depends on (Batch I, aligned with the
+/// LS-AUDIT-0011/0012 record hardening). The experiment's
+/// pre-write backup is the recovery basis for both the identity
+/// restore and the full rollback: deleting it mid-experiment
+/// would strand the spoofed identity. The check reads the
+/// experiment record through the typed store reader — never
+/// through the manager's `load()`-based property, which reports
+/// a corrupted record as "no record" and would silently drop
+/// the protection exactly when it matters.
+enum BackupDeletionProtection {
+    /// Why `record` must not be deleted right now, or nil when
+    /// deletion is allowed.
+    static func blocker(for record: BackupRecord,
+                        experiment: LegacyAIExperimentReadResult) -> String? {
+        switch experiment {
+        case .missing:
+            return nil
+        case .valid(let experimentRecord):
+            guard experimentRecord.phase != .rolledBack,
+                  experimentRecord.preWriteBackupID == record.id.uuidString else { return nil }
+            return LilaCopy.localized(
+                "这份备份是尚未结束的 AI 实验的原始备份，删除后将无法恢复原始身份。先完成身份恢复或全部回滚，再删除。",
+                "This backup is the original backup of an unfinished AI experiment. Deleting it would make the original identity unrestorable. Restore the identity or roll back fully before deleting.")
+        case .corrupted, .unreadable, .unsupportedVersion, .unsupportedPhase, .invalidStructure:
+            // The record exists but cannot be read, so which
+            // backup the experiment references is unknowable.
+            // The referenced backup is always a device backup
+            // (the restore path refuses anything else), so
+            // device backups stay protected until the record is
+            // dealt with — protection is kept, not dropped.
+            guard record.source == .device else { return nil }
+            return LilaCopy.localized(
+                "AI 实验记录无法读取，无法确认这份设备备份是否仍被实验引用，已暂时禁止删除。先处理实验记录，再删除。",
+                "The AI experiment record cannot be read, so it cannot be confirmed whether this device backup is still referenced by the experiment. Deletion is paused; deal with the experiment record first.")
+        }
+    }
+
+    /// The blocker for `record` against the record currently on
+    /// disk. Callers acting on a deletion must use this fresh
+    /// read, not a value captured when a card was rendered.
+    static func blocker(for record: BackupRecord) -> String? {
+        blocker(for: record, experiment: LegacyAIExperimentStore.read())
+    }
+}
+
 struct BackupsView: View {
     let share: (TemporaryExport) -> Void
     @EnvironmentObject private var model: GestaltManager
@@ -64,6 +110,9 @@ struct BackupsView: View {
     @State private var selecting = false
     @State private var selected = Set<UUID>()
     @State private var pendingExport: [BackupRecord] = []
+    /// The real reason a deletion was refused by
+    /// `BackupDeletionProtection`, shown instead of deleting.
+    @State private var deletionNotice: String?
 
     private var labels: BackupLabels {
         (try? JSONDecoder().decode(BackupLabels.self, from: labelData)) ?? BackupLabels()
@@ -96,7 +145,8 @@ struct BackupsView: View {
         return visible.sorted { priority($0) < priority($1) }
     }
 
-    private func controls(for record: BackupRecord, info: BackupLabels, duplicate: Bool) -> some View {
+    private func controls(for record: BackupRecord, info: BackupLabels, duplicate: Bool,
+                          deletionBlocker: String?) -> some View {
         let favorite = info.favorites.contains(record.id)
         return VStack(alignment: .leading, spacing: 8) {
             if selecting {
@@ -106,6 +156,10 @@ struct BackupsView: View {
             }
             if duplicate {
                 Label(AL("Same content as another verified backup"), systemImage: "doc.on.doc")
+                    .foregroundStyle(.secondary).font(.caption)
+            }
+            if let deletionBlocker {
+                Label(deletionBlocker, systemImage: "lock.fill")
                     .foregroundStyle(.secondary).font(.caption)
             }
             if let note = info.notes[record.id] { Text(note).font(.subheadline) }
@@ -128,7 +182,7 @@ struct BackupsView: View {
                     Image(systemName: "trash").frame(width: 44, height: 44)
                 }
                 .accessibilityLabel(L("Delete"))
-                .disabled(favorite)
+                .disabled(favorite || deletionBlocker != nil)
             }
             .buttonStyle(.borderless)
         }
@@ -264,7 +318,8 @@ struct BackupsView: View {
         }.font(.subheadline).buttonStyle(.borderless)
     }
 
-    private func backupSection(_ record: BackupRecord, info: BackupLabels, duplicate: Bool) -> some View {
+    private func backupSection(_ record: BackupRecord, info: BackupLabels, duplicate: Bool,
+                               deletionBlocker: String?) -> some View {
         Section {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
@@ -291,7 +346,7 @@ struct BackupsView: View {
                     Text(LilaCopy.localized("原紫序及系统版本：文件未记录", "Original app and OS versions: not recorded"))
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                controls(for: record, info: info, duplicate: duplicate)
+                controls(for: record, info: info, duplicate: duplicate, deletionBlocker: deletionBlocker)
                 Text(verificationLabel(record)).font(.caption).foregroundStyle(.secondary)
                 Text(record.provenanceLabel).font(.caption).foregroundStyle(.secondary)
                 let source = record.isImportedCard
@@ -302,7 +357,7 @@ struct BackupsView: View {
                 backupActions(record)
             }.padding(.vertical, 6)
         }.swipeActions(allowsFullSwipe: false) {
-            if !info.favorites.contains(record.id) {
+            if !info.favorites.contains(record.id) && deletionBlocker == nil {
                 Button(L("Delete")) { deletes = record }.tint(.red)
             }
         }
@@ -446,6 +501,9 @@ struct BackupsView: View {
         let info = labels
         let duplicates = BackupLabels.duplicates(diagnostics?.backupVerifications ?? [])
         let records = matches(info, duplicates: duplicates)
+        // One typed read per render feeds every card's deletion
+        // protection; the delete action re-reads before acting.
+        let experimentRead = LegacyAIExperimentStore.read()
         return List {
             // Backup coverage (stage 7, §8.9): a backup covers
             // only the MobileGestalt document being edited. The
@@ -489,7 +547,8 @@ struct BackupsView: View {
                 }
             }
             ForEach(records) { record in
-                backupSection(record, info: info, duplicate: duplicates.contains(record.id))
+                backupSection(record, info: info, duplicate: duplicates.contains(record.id),
+                              deletionBlocker: BackupDeletionProtection.blocker(for: record, experiment: experimentRead))
             }
         }
         .scrollContentBackground(.hidden)
@@ -670,6 +729,11 @@ struct BackupsView: View {
 
     var body: some View {
         selectionDialogs
+        .alert(LilaCopy.localized("这份备份受保护，暂时不能删除", "This backup is protected and cannot be deleted yet"),
+               isPresented: Binding(get: { deletionNotice != nil },
+                                    set: { if !$0 { deletionNotice = nil } })) {
+            Button(L("OK"), role: .cancel) { deletionNotice = nil }
+        } message: { Text(deletionNotice ?? "") }
         .alert(LilaCopy.localized("再次确认删除首次原始备份？", "Delete the initial backup permanently?"),
                isPresented: Binding(get: { confirmOriginalDeletion != nil },
                                     set: { if !$0 { confirmOriginalDeletion = nil } }),
@@ -711,6 +775,14 @@ struct BackupsView: View {
     }
     private func delete(_ record: BackupRecord) {
         guard !labels.favorites.contains(record.id) else { return }
+        // Re-check at action time with a fresh read: the
+        // protection holds even if the card was rendered from
+        // earlier state, and a refusal surfaces its real reason
+        // instead of deleting anyway or failing silently.
+        if let blocker = BackupDeletionProtection.blocker(for: record) {
+            deletionNotice = blocker
+            return
+        }
         Task {
             await model.deleteBackup(record)
             if !model.backups.contains(where: { $0.id == record.id }) {

@@ -63,6 +63,95 @@ struct NetEnvLeakRow: Identifiable, Sendable {
     let status: NetEnvLeakStatus
 }
 
+/// Raw result of one getnameinfo attempt, before the deadline
+/// and cancellation are taken into account.
+enum NetEnvReverseDNSLookup: Sendable, Equatable {
+    case name(String)
+    case noRecord
+    case temporaryFailure
+    case failed
+}
+
+/// What the reverse-DNS probe actually established. Only
+/// `.resolved` and `.noRecord` are measurements; every other
+/// case means "could not check" and must not move the score in
+/// either direction (LS-AUDIT-0005: a timeout used to be scored
+/// as "no record").
+enum NetEnvReverseDNSOutcome: Sendable, Equatable {
+    case resolved(String)
+    case noRecord
+    case timedOut
+    case networkError
+    case serviceUnavailable
+    case cancelled
+    case unknown
+
+    /// The resolved host name, when the probe produced one.
+    var name: String? {
+        if case .resolved(let name) = self { return name }
+        return nil
+    }
+
+    /// True only when the probe produced a definite answer
+    /// (a name, or a definite "no PTR record").
+    var isConclusive: Bool {
+        switch self {
+        case .resolved, .noRecord: return true
+        case .timedOut, .networkError, .serviceUnavailable,
+             .cancelled, .unknown: return false
+        }
+    }
+}
+
+/// One blocklist zone's own result. Each source is tracked
+/// separately so a partial answer can never be presented as a
+/// full "not listed" verdict (LS-AUDIT-0006).
+enum NetEnvBlocklistSourceState: Sendable, Equatable {
+    case listed
+    case notListed
+    case noAnswer
+    case timedOut
+    case cancelled
+
+    var answered: Bool { self == .listed || self == .notListed }
+}
+
+struct NetEnvBlocklistSourceResult: Sendable, Equatable {
+    let zone: String
+    let state: NetEnvBlocklistSourceState
+    let duration: TimeInterval
+}
+
+enum NetEnvBlocklistCompleteness: Sendable, Equatable {
+    case complete
+    case partial(answered: Int, total: Int)
+    case unavailable
+    case cancelled
+}
+
+struct NetEnvBlocklistSummary: Sendable, Equatable {
+    let sources: [NetEnvBlocklistSourceResult]
+
+    var listedZones: [String] {
+        sources.filter { $0.state == .listed }.map { $0.zone }
+    }
+
+    var answeredCount: Int {
+        sources.filter { $0.state.answered }.count
+    }
+
+    var completeness: NetEnvBlocklistCompleteness {
+        let total = sources.count
+        let answered = answeredCount
+        if total > 0, answered == total { return .complete }
+        if answered > 0 { return .partial(answered: answered, total: total) }
+        if total > 0, sources.allSatisfy({ $0.state == .cancelled }) {
+            return .cancelled
+        }
+        return .unavailable
+    }
+}
+
 struct NetEnvReport: Sendable {
     let ip: String
     let country: String?
@@ -74,6 +163,7 @@ struct NetEnvReport: Sendable {
     let asn: UInt32?
     let asnHolder: String?
     let reverseDNS: String?
+    let reverseDNSOutcome: NetEnvReverseDNSOutcome
     let ipType: NetEnvIPType
     /// true = registration country matches geolocation (native),
     /// false = mismatch (broadcast), nil = could not check.
@@ -81,7 +171,14 @@ struct NetEnvReport: Sendable {
     let riskScore: Int
     let factors: [NetEnvFactor]
     let leaks: [NetEnvLeakRow]
+    /// Scored checks that produced no definite answer this run.
+    /// Non-empty means the verdict is based on partial data and
+    /// the UI must say so; the unknown items contributed no
+    /// points either way.
+    let incompleteChecks: [String]
     let checkedAt: Date
+
+    var isComplete: Bool { incompleteChecks.isEmpty }
 
     var purityScore: Int { 100 - riskScore }
 
@@ -120,8 +217,10 @@ extension NetEnvReport {
             ip: ip, country: country, countryCode: countryCode,
             region: region, city: city, isp: isp, org: org,
             asn: asn, asnHolder: asnHolder, reverseDNS: reverseDNS,
+            reverseDNSOutcome: reverseDNSOutcome,
             ipType: ipType, isNative: isNative, riskScore: riskScore,
-            factors: factors, leaks: newLeaks, checkedAt: checkedAt)
+            factors: factors, leaks: newLeaks,
+            incompleteChecks: incompleteChecks, checkedAt: checkedAt)
     }
 }
 
@@ -239,14 +338,16 @@ enum NetworkEnvironmentCheck {
         let origin = egress.origins.first
 
         async let geoTask = withTimeout(8) { await fetchGeo(ip: ip) }
-        async let rdnsTask = withTimeout(5) { await reverseDNS(ip: ip) }
+        async let rdnsTask = reverseDNSOutcome { await reverseDNSLookup(ip: ip) }
         async let registrationTask = withTimeout(8) { await registrationCountry(ip: ip) }
-        async let dnsblTask = dnsblListings(ip: ip)
+        async let dnsblTask = dnsblSummary(ip: ip)
 
         let geo = await geoTask
-        let rdns = await rdnsTask
+        let rdnsOutcome = await rdnsTask
+        let rdns = rdnsOutcome.name
         let registration = await registrationTask
-        let listings = await dnsblTask
+        let blocklist = await dnsblTask
+        try Task.checkCancellation()
 
         let orgText = [geo?.org, geo?.isp, origin?.holder]
             .compactMap { $0 }.joined(separator: " ").lowercased()
@@ -292,34 +393,27 @@ enum NetworkEnvironmentCheck {
             }
         }
 
-        if let listings {
-            if listings.isEmpty {
-                factors.append(NetEnvFactor(
-                    label: LilaCopy.localized("未进公开滥用黑名单", "Not on public abuse blocklists"),
-                    points: 0))
-            } else {
-                let points = min(40, listings.count * 25)
-                risk += points
-                factors.append(NetEnvFactor(
-                    label: LilaCopy.localized("命中滥用黑名单：", "On abuse blocklists: ")
-                        + listings.joined(separator: ", "),
-                    points: points))
-            }
+        // Only checks with a definite answer may move the score.
+        // Anything inconclusive is listed in incompleteChecks and
+        // contributes no points either way.
+        var incompleteChecks: [String] = []
+
+        let blocklistScore = blocklistFactor(blocklist)
+        if let factor = blocklistScore.factor {
+            risk += blocklistScore.points
+            factors.append(factor)
+        }
+        if blocklistScore.incomplete {
+            incompleteChecks.append(LilaCopy.localized("滥用黑名单", "Abuse blocklists"))
         }
 
-        if let rdns {
-            let lower = rdns.lowercased()
-            if dynamicRDNSKeywords.contains(where: { lower.contains($0) }) {
-                risk -= 5
-                factors.append(NetEnvFactor(
-                    label: LilaCopy.localized("反向域名像家庭宽带动态地址", "Reverse DNS looks like a dynamic home line"),
-                    points: -5))
-            }
-        } else {
-            risk += 5
-            factors.append(NetEnvFactor(
-                label: LilaCopy.localized("没有反向域名记录", "No reverse DNS record"),
-                points: 5))
+        let rdnsScore = reverseDNSFactor(rdnsOutcome)
+        if let factor = rdnsScore.factor {
+            risk += rdnsScore.points
+            factors.append(factor)
+        }
+        if rdnsScore.incomplete {
+            incompleteChecks.append(LilaCopy.localized("反向域名", "Reverse DNS"))
         }
 
         let proxyOn = systemProxyEnabled()
@@ -368,11 +462,13 @@ enum NetworkEnvironmentCheck {
             asn: origin?.asn ?? geo?.asn,
             asnHolder: origin?.holder,
             reverseDNS: rdns,
+            reverseDNSOutcome: rdnsOutcome,
             ipType: type,
             isNative: isNative,
             riskScore: risk,
             factors: factors,
             leaks: leaks,
+            incompleteChecks: incompleteChecks,
             checkedAt: Date())
         return CoreResult(report: report, pending: pending)
     }
@@ -514,6 +610,106 @@ enum NetworkEnvironmentCheck {
         return .unknown
     }
 
+    // MARK: - Score decisions (pure, unit-tested)
+
+    /// Score contribution of the reverse-DNS probe. Only a
+    /// definite answer moves the score: a resolved dynamic name
+    /// earns −5, a definite "no record" costs +5. A timeout, a
+    /// resolver failure or a cancellation is not evidence and
+    /// contributes nothing (LS-AUDIT-0005).
+    static func reverseDNSFactor(
+        _ outcome: NetEnvReverseDNSOutcome
+    ) -> (points: Int, factor: NetEnvFactor?, incomplete: Bool) {
+        switch outcome {
+        case .resolved(let name):
+            let lower = name.lowercased()
+            if dynamicRDNSKeywords.contains(where: { lower.contains($0) }) {
+                return (-5, NetEnvFactor(
+                    label: LilaCopy.localized("反向域名像家庭宽带动态地址", "Reverse DNS looks like a dynamic home line"),
+                    points: -5), false)
+            }
+            return (0, nil, false)
+        case .noRecord:
+            return (5, NetEnvFactor(
+                label: LilaCopy.localized("没有反向域名记录", "No reverse DNS record"),
+                points: 5), false)
+        case .timedOut:
+            return (0, NetEnvFactor(
+                label: LilaCopy.localized("反向域名查询超时，未计入评分", "Reverse DNS timed out; not scored"),
+                points: 0), true)
+        case .networkError, .serviceUnavailable, .unknown:
+            return (0, NetEnvFactor(
+                label: LilaCopy.localized("反向域名无法检测，未计入评分", "Reverse DNS could not be checked; not scored"),
+                points: 0), true)
+        case .cancelled:
+            return (0, nil, true)
+        }
+    }
+
+    /// Score contribution of the blocklist probes. Points come
+    /// only from zones that actually answered "listed". The
+    /// all-clear label is used only when every zone answered;
+    /// a partial answer is labelled partial and flagged
+    /// incomplete, and a run with no answers at all earns no
+    /// factor (LS-AUDIT-0006).
+    static func blocklistFactor(
+        _ summary: NetEnvBlocklistSummary
+    ) -> (points: Int, factor: NetEnvFactor?, incomplete: Bool) {
+        let listed = summary.listedZones
+        switch summary.completeness {
+        case .complete:
+            if listed.isEmpty {
+                return (0, NetEnvFactor(
+                    label: LilaCopy.localized("未进公开滥用黑名单", "Not on public abuse blocklists"),
+                    points: 0), false)
+            }
+            let points = min(40, listed.count * 25)
+            return (points, NetEnvFactor(
+                label: LilaCopy.localized("命中滥用黑名单：", "On abuse blocklists: ")
+                    + listed.joined(separator: ", "),
+                points: points), false)
+        case .partial(let answered, let total):
+            if listed.isEmpty {
+                return (0, NetEnvFactor(
+                    label: LilaCopy.localized("滥用黑名单检测不完整：", "Blocklist check incomplete: ")
+                        + "\(answered)/\(total)"
+                        + LilaCopy.localized(" 个源有响应，未命中", " sources answered, no hits"),
+                    points: 0), true)
+            }
+            let points = min(40, listed.count * 25)
+            return (points, NetEnvFactor(
+                label: LilaCopy.localized("命中滥用黑名单：", "On abuse blocklists: ")
+                    + listed.joined(separator: ", ")
+                    + LilaCopy.localized("（仅 ", " (only ")
+                    + "\(answered)/\(total)"
+                    + LilaCopy.localized(" 个源有响应）", " sources answered)"),
+                points: points), true)
+        case .unavailable, .cancelled:
+            return (0, nil, true)
+        }
+    }
+
+    /// Runs one reverse-DNS lookup under a deadline and reports
+    /// exactly what happened: a name, a definite no-record, a
+    /// timeout, a failure, or a cancellation. The lookup is
+    /// injected so tests can drive every branch offline.
+    static func reverseDNSOutcome(
+        timeout: Double = 5,
+        lookup: @escaping @Sendable () async -> NetEnvReverseDNSLookup
+    ) async -> NetEnvReverseDNSOutcome {
+        if Task.isCancelled { return .cancelled }
+        guard let raw = await withTimeout(timeout, { await lookup() }) else {
+            return Task.isCancelled ? .cancelled : .timedOut
+        }
+        if Task.isCancelled { return .cancelled }
+        switch raw {
+        case .name(let name): return .resolved(name)
+        case .noRecord: return .noRecord
+        case .temporaryFailure: return .serviceUnavailable
+        case .failed: return .networkError
+        }
+    }
+
     // MARK: - Data sources
 
     private struct Geo: Sendable {
@@ -571,32 +767,41 @@ enum NetworkEnvironmentCheck {
         return payload.country
     }
 
-    private static func reverseDNS(ip: String) async -> String? {
+    /// One getnameinfo attempt, classified while the raw result
+    /// is still available: EAI_NONAME (and a name that comes back
+    /// as the bare address) is a definite "no PTR record",
+    /// EAI_AGAIN is a temporary resolver failure, anything else
+    /// is a lookup failure. The deadline and cancellation are
+    /// layered on by reverseDNSOutcome(timeout:lookup:).
+    private static func reverseDNSLookup(ip: String) async -> NetEnvReverseDNSLookup {
         await Task.detached(priority: .utility) {
-            guard let address = W5IPAddress(ip) else { return nil }
+            guard let address = W5IPAddress(ip) else { return .failed }
             var host = [CChar](repeating: 0, count: 1025)
             let result: Int32 = address.withSockaddr { pointer, length in
                 getnameinfo(pointer, length, &host, socklen_t(host.count),
                             nil, 0, NI_NAMEREQD)
             }
-            guard result == 0 else { return nil }
-            let name = String(cString: host)
-            return name == ip ? nil : name
+            if result == 0 {
+                let name = String(cString: host)
+                return name == ip ? .noRecord : .name(name)
+            }
+            if result == EAI_NONAME { return .noRecord }
+            if result == EAI_AGAIN { return .temporaryFailure }
+            return .failed
         }.value
     }
 
-    private struct ZoneOutcome: Sendable {
-        let answered: Bool
-        let listed: Bool
-    }
-
-    /// One DNSBL zone via DNS-over-HTTPS. answered == false means
-    /// the query itself failed, which is not evidence either way.
-    private static func dnsblZone(reversed: String, zone: String) async -> ZoneOutcome {
+    /// One DNSBL zone query via DNS-over-HTTPS, classified:
+    /// Status 0 with an A answer is "listed", Status 0 without
+    /// one and Status 3 (NXDOMAIN) are definite "not listed",
+    /// and anything else — transport failure, non-200, an
+    /// unparseable body, SERVFAIL — is no answer at all, which
+    /// is not evidence either way.
+    private static func dnsblZoneState(reversed: String, zone: String) async -> NetEnvBlocklistSourceState {
         let name = reversed + "." + zone
         guard let url = URL(string: "https://cloudflare-dns.com/dns-query?name="
                                 + name + "&type=A") else {
-            return ZoneOutcome(answered: false, listed: false)
+            return .noAnswer
         }
         var request = URLRequest(url: url)
         request.setValue("application/dns-json", forHTTPHeaderField: "accept")
@@ -604,46 +809,65 @@ enum NetworkEnvironmentCheck {
               (response as? HTTPURLResponse)?.statusCode == 200,
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let status = object["Status"] as? Int else {
-            return ZoneOutcome(answered: false, listed: false)
+            return .noAnswer
         }
-        var listed = false
-        if status == 0, let answers = object["Answer"] as? [[String: Any]] {
-            listed = answers.contains(where: { ($0["type"] as? Int) == 1 })
+        switch status {
+        case 0:
+            let answers = object["Answer"] as? [[String: Any]] ?? []
+            return answers.contains(where: { ($0["type"] as? Int) == 1 })
+                ? .listed : .notListed
+        case 3:
+            return .notListed
+        default:
+            return .noAnswer
         }
-        return ZoneOutcome(answered: true, listed: listed)
     }
 
-    /// DNSBL listings via DNS-over-HTTPS, all zones concurrently,
-    /// each time-boxed. Returns nil when the check could not run
-    /// (IPv6 egress or DoH failure) so the score takes no points
-    /// from an unrun check.
-    private static func dnsblListings(ip: String) async -> [String]? {
-        let parts = ip.split(separator: ".")
-        guard parts.count == 4 else { return nil }
-        let reversed = parts.reversed().joined(separator: ".")
+    /// One zone under its deadline, with its own duration and
+    /// timeout/cancellation state.
+    private static func dnsblZoneResult(reversed: String, zone: String) async -> NetEnvBlocklistSourceResult {
+        let start = Date()
+        let state: NetEnvBlocklistSourceState
+        if let raw = await withTimeout(5, { await dnsblZoneState(reversed: reversed, zone: zone) }) {
+            state = raw
+        } else {
+            state = Task.isCancelled ? .cancelled : .timedOut
+        }
+        return NetEnvBlocklistSourceResult(
+            zone: zone, state: state,
+            duration: Date().timeIntervalSince(start))
+    }
+
+    /// DNSBL probes via DNS-over-HTTPS, all zones concurrently,
+    /// each time-boxed and tracked separately: the summary keeps
+    /// every source's state, so a partial answer stays visibly
+    /// partial instead of collapsing into "not listed"
+    /// (LS-AUDIT-0006). An IPv6 egress cannot be probed this way
+    /// and yields three no-answer sources.
+    private static func dnsblSummary(ip: String) async -> NetEnvBlocklistSummary {
         let zones = ["zen.spamhaus.org", "bl.spamcop.net", "dnsbl.sorbs.net"]
-        let outcomes: [String: ZoneOutcome] = await withTaskGroup(
-            of: (String, ZoneOutcome?).self
+        let parts = ip.split(separator: ".")
+        guard parts.count == 4 else {
+            return NetEnvBlocklistSummary(sources: zones.map {
+                NetEnvBlocklistSourceResult(zone: $0, state: .noAnswer, duration: 0)
+            })
+        }
+        let reversed = parts.reversed().joined(separator: ".")
+        let results: [NetEnvBlocklistSourceResult] = await withTaskGroup(
+            of: NetEnvBlocklistSourceResult.self
         ) { group in
             for zone in zones {
-                group.addTask {
-                    (zone, await withTimeout(5) { await dnsblZone(reversed: reversed, zone: zone) })
-                }
+                group.addTask { await dnsblZoneResult(reversed: reversed, zone: zone) }
             }
-            var collected: [String: ZoneOutcome] = [:]
-            for await (zone, outcome) in group {
-                if let outcome { collected[zone] = outcome }
-            }
+            var collected: [NetEnvBlocklistSourceResult] = []
+            for await result in group { collected.append(result) }
             return collected
         }
-        var listed: [String] = []
-        var answered = 0
-        for zone in zones {
-            guard let outcome = outcomes[zone], outcome.answered else { continue }
-            answered += 1
-            if outcome.listed { listed.append(zone) }
-        }
-        return answered == 0 ? nil : listed
+        // Restore the declared zone order; task-group completion
+        // order is nondeterministic.
+        return NetEnvBlocklistSummary(sources: zones.compactMap { zone in
+            results.first(where: { $0.zone == zone })
+        })
     }
 
     private struct IPifyPayload: Decodable { let ip: String }
@@ -897,6 +1121,56 @@ enum NetworkEnvironmentCheck {
     }
 }
 
+// MARK: - Run lifecycle
+
+/// Generation guard for one screen's check lifecycle
+/// (LS-AUDIT-0007). Every run gets a generation number; only
+/// the latest generation may publish results or errors, a stale
+/// run finishing late can neither overwrite a newer report nor
+/// clear the newer run's state, and leaving the screen
+/// invalidates the in-flight run so a preserved view state can
+/// never come back with `running` stuck on.
+final class NetEnvRunGuard: @unchecked Sendable {
+    private let lock = NSLock()
+    private var latest = 0
+    private var coreInFlight: Int?
+
+    /// Starts a run and returns its generation, or nil when a
+    /// core run is already in flight (double-tap protection).
+    func begin() -> Int? {
+        lock.withLock {
+            guard coreInFlight == nil else { return nil }
+            latest += 1
+            coreInFlight = latest
+            return latest
+        }
+    }
+
+    /// True only for the most recently started (and not since
+    /// invalidated) generation.
+    func isLatest(_ generation: Int) -> Bool {
+        lock.withLock { generation == latest && generation > 0 }
+    }
+
+    /// Marks a run's core phase finished. Only the owning
+    /// generation can clear its own in-flight slot; a stale
+    /// generation calling this is a no-op.
+    func coreFinished(_ generation: Int) {
+        lock.withLock {
+            if coreInFlight == generation { coreInFlight = nil }
+        }
+    }
+
+    /// Drops any in-flight run (the view disappeared): its late
+    /// completion will find itself stale and publish nothing.
+    func invalidate() {
+        lock.withLock {
+            latest += 1
+            coreInFlight = nil
+        }
+    }
+}
+
 // MARK: - View
 
 /// ping0-style environment section, shown at the top of the
@@ -907,6 +1181,7 @@ struct NetworkEnvironmentSection: View {
     @State private var errorText: String?
     @State private var runTask: Task<Void, Never>?
     @State private var leaksTask: Task<Void, Never>?
+    @State private var runGuard = NetEnvRunGuard()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -925,6 +1200,14 @@ struct NetworkEnvironmentSection: View {
             }
             if let report {
                 scoreHeader(report)
+                if !report.isComplete {
+                    Text(LilaCopy.localized("检测不完整：", "Check incomplete: ")
+                        + report.incompleteChecks.joined(
+                            separator: LilaCopy.localized("、", ", "))
+                        + LilaCopy.localized("未完成，相关项未计入评分", " did not finish; those items are not scored"))
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
                 chips(report)
                 detailRows(report)
                 factorRows(report)
@@ -947,12 +1230,22 @@ struct NetworkEnvironmentSection: View {
         }
         .onAppear { if report == nil, !running { start() } }
         .onDisappear {
+            // Leaving the screen ends the run for good: cancel
+            // the tasks, invalidate their generation so a late
+            // completion publishes nothing, and reset `running`
+            // so a preserved view state never comes back stuck
+            // (LS-AUDIT-0007).
             runTask?.cancel()
             leaksTask?.cancel()
+            runGuard.invalidate()
+            running = false
         }
     }
 
     private func start() {
+        // One core run at a time; a second tap while a run is in
+        // flight is ignored instead of racing the first.
+        guard let generation = runGuard.begin() else { return }
         runTask?.cancel()
         leaksTask?.cancel()
         running = true
@@ -962,18 +1255,22 @@ struct NetworkEnvironmentSection: View {
                 // Phase one renders as soon as the core lands; the
                 // leak probes keep running and backfill their rows.
                 let core = try await NetworkEnvironmentCheck.runCore()
-                guard !Task.isCancelled else { return }
+                runGuard.coreFinished(generation)
+                // A stale run (superseded or the view left) must
+                // not publish its report or touch the new state.
+                guard runGuard.isLatest(generation) else { return }
                 report = core.report
                 running = false
                 leaksTask = Task {
                     let leaks = await NetworkEnvironmentCheck.runLeaks(core.pending)
-                    guard !Task.isCancelled else { return }
+                    guard runGuard.isLatest(generation) else { return }
                     if let current = report, current.checkedAt == core.report.checkedAt {
                         report = current.withLeaks(leaks)
                     }
                 }
             } catch {
-                guard !Task.isCancelled else { return }
+                runGuard.coreFinished(generation)
+                guard runGuard.isLatest(generation) else { return }
                 running = false
                 errorText = LilaCopy.localized("检测失败：", "Check failed: ")
                     + error.localizedDescription
@@ -1068,7 +1365,23 @@ struct NetworkEnvironmentSection: View {
             }
             if let rdns = report.reverseDNS {
                 row(LilaCopy.localized("反向域名", "Reverse DNS"), rdns, mono: true)
+            } else {
+                row(LilaCopy.localized("反向域名", "Reverse DNS"),
+                    reverseDNSStatusText(report.reverseDNSOutcome))
             }
+        }
+    }
+
+    private func reverseDNSStatusText(_ outcome: NetEnvReverseDNSOutcome) -> String {
+        switch outcome {
+        case .resolved:
+            return LilaCopy.localized("已解析", "Resolved")
+        case .noRecord:
+            return LilaCopy.localized("无 PTR 记录", "No PTR record")
+        case .timedOut:
+            return LilaCopy.localized("查询超时", "Timed out")
+        case .networkError, .serviceUnavailable, .cancelled, .unknown:
+            return LilaCopy.localized("无法检测", "Could not check")
         }
     }
 

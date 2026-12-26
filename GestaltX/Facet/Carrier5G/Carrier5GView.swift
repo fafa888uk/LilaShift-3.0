@@ -93,6 +93,16 @@ final class Carrier5GModel: ObservableObject {
         return Carrier5GStore.recommendedTarget(for: slotStatus)
     }
 
+    /// The recommendation decision for one slot, reason
+    /// included, so the recommendation section can say why a
+    /// slot got no plan (unidentified operator, unreadable
+    /// binding) instead of silently showing nothing for it.
+    func recommendationDecision(for slot: CarrierSlot) -> CarrierRecommendationDecision? {
+        guard recommendationSlots.contains(slot),
+              let slotStatus = slotStatus(slot) else { return nil }
+        return Carrier5GStore.recommendationDecision(for: slotStatus)
+    }
+
     var hasRecommendation: Bool {
         CarrierSlot.allCases.contains { recommendation(for: $0) != nil }
     }
@@ -176,7 +186,7 @@ final class Carrier5GModel: ObservableObject {
         }
         let failures = pairs.filter { !$0.1.ok }
         guard !failures.isEmpty else {
-            alertMessage = L("Done. Restart the iPhone for the change to take effect, then check Settings → Cellular → Voice & Data.")
+            alertMessage = L("Done — not yet proof of effect. Restart the iPhone, then check Settings → Cellular → Voice & Data: the change counts as accepted only if the Standalone 5G switch appears there.")
             return
         }
         var lines = failures.map { pair in
@@ -184,7 +194,7 @@ final class Carrier5GModel: ObservableObject {
                 ?? L("The operation did not complete. See the log below for details."))
         }
         if pairs.contains(where: { $0.1.ok }) {
-            lines.append(L("The other slot is done; restart the iPhone for the change to take effect."))
+            lines.append(L("The other slot's binding was updated; restart the iPhone and check its Standalone 5G switch in Settings."))
         }
         alertMessage = lines.joined(separator: "\n")
     }
@@ -255,7 +265,7 @@ final class Carrier5GModel: ObservableObject {
             alertMessage = first.userMessage
                 ?? L("The operation did not complete. See the log below for details.")
         } else if !results.isEmpty {
-            alertMessage = L("Done. Restart the iPhone for the change to take effect, then check Settings → Cellular → Voice & Data.")
+            alertMessage = L("Done — not yet proof of effect. Restart the iPhone, then check Settings → Cellular → Voice & Data: the change counts as accepted only if the Standalone 5G switch appears there.")
         }
     }
 
@@ -308,6 +318,7 @@ struct Carrier5GView: View {
                 if model.isLoaded {
                     unlockSection
                     statusSection
+                    evidenceSection
                     advancedGroup
                     logSection
                 } else if model.busy {
@@ -461,6 +472,11 @@ struct Carrier5GView: View {
             if let code = CarrierBundleEngine.operatorCode(forTarget: slotStatus.linkTarget) {
                 labelledRow(L("Carrier code"), code)
             }
+            // The layered standalone state, in its own words:
+            // never borrowed from the write result, and no
+            // wording here can say standalone 5G is in effect.
+            labelledRow(L("Standalone 5G state"),
+                        standaloneStateText(slotStatus))
             if let target = slotStatus.linkTarget {
                 Text(target)
                     .font(.caption.monospaced())
@@ -493,21 +509,90 @@ struct Carrier5GView: View {
         }
     }
 
+    /// The §5 evidence card: the facts behind the standalone
+    /// question, one row each, with unknown shown as unknown.
+    /// Nothing here is filled in from the other slot, from a
+    /// default, or from the fact that a write succeeded.
+    private var evidenceSection: some View {
+        LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                sectionTitle(L("Standalone 5G evidence"), symbol: "doc.text.magnifyingglass")
+                Text(L("The system does not tell apps the device's standalone capability, which line is the current data line, or whether a plan includes standalone 5G, so those stay unknown here instead of being filled in with guesses."))
+                    .font(.footnote)
+                    .foregroundStyle(LilaColors.muted)
+                ForEach(CarrierSlot.allCases, id: \.rawValue) { slot in
+                    Divider()
+                    evidenceRows(slot)
+                }
+                Text(L("Whether the system accepted a binding, and whether the current network is NR, NSA or LTE, can only be confirmed on the device after a restart — in Settings, and with your carrier for plan questions."))
+                    .font(.footnote)
+                    .foregroundStyle(LilaColors.muted)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func evidenceRows(_ slot: CarrierSlot) -> some View {
+        if let slotStatus = model.slotStatus(slot) {
+            let evidence = Carrier5GStore.evidence(for: slotStatus)
+            Text(slotTitle(slot))
+                .font(.subheadline.bold())
+                .foregroundStyle(LilaColors.ink)
+            labelledRow(L("Device standalone 5G support"),
+                        boolEvidenceText(evidence.deviceStandaloneSupport))
+            labelledRow(L("Current data line"),
+                        boolEvidenceText(evidence.isCurrentDataLine))
+            labelledRow(L("Plan includes standalone 5G"),
+                        boolEvidenceText(evidence.planIncludesStandalone))
+            labelledRow(L("Bound carrier profile"),
+                        stringEvidenceText(evidence.boundProfileName))
+            if case .known(let code) = evidence.boundOperatorCode {
+                labelledRow(L("Carrier code"), code)
+            }
+            labelledRow(L("Carrier configuration version"),
+                        stringEvidenceText(evidence.carrierConfigVersion))
+            labelledRow(L("Standalone switch shown in Settings"),
+                        L("Check on the device"))
+            labelledRow(L("System accepted the current binding"),
+                        L("Unconfirmed"))
+            labelledRow(L("Current network type"),
+                        L("Unconfirmed"))
+        }
+    }
+
     private var recommendationSection: some View {
         LilaGlassCard {
             VStack(alignment: .leading, spacing: LilaSpacing.medium) {
                 sectionTitle(L("Recommended setup"), symbol: "wand.and.stars")
                 ForEach(model.recommendationSlots, id: \.rawValue) { slot in
-                    if let target = model.recommendation(for: slot) {
-                        Text(L("Slot plan:") + " " + slotTitle(slot) + " → "
-                            + localizedTargetName(target))
-                            .font(.subheadline)
-                            .foregroundStyle(LilaColors.ink)
-                    } else if let slotStatus = model.slotStatus(slot),
-                              Carrier5GStore.currentTargetID(for: slotStatus) != nil {
-                        Text(slotTitle(slot) + ": " + L("already on a profile with the standalone switches; keeping it."))
-                            .font(.subheadline)
-                            .foregroundStyle(LilaColors.muted)
+                    if let decision = model.recommendationDecision(for: slot) {
+                        switch decision {
+                        case .recommend(let target):
+                            Text(L("Slot plan:") + " " + slotTitle(slot) + " → "
+                                + localizedTargetName(target))
+                                .font(.subheadline)
+                                .foregroundStyle(LilaColors.ink)
+                        case .keepCurrent:
+                            Text(slotTitle(slot) + ": " + L("already on a profile with the standalone switches; keeping it."))
+                                .font(.subheadline)
+                                .foregroundStyle(LilaColors.muted)
+                        case .labProfile:
+                            Text(slotTitle(slot) + ": " + L("Already on the local lab profile."))
+                                .font(.subheadline)
+                                .foregroundStyle(LilaColors.muted)
+                        case .operatorUnidentified:
+                            // Not a missing plan: a deliberate
+                            // refusal to guess. An unidentified
+                            // operator is never recommended
+                            // another carrier's profile.
+                            Text(slotTitle(slot) + ": " + L("Bound to a carrier profile that cannot be positively identified, so no cross-carrier change is recommended for this slot."))
+                                .font(.subheadline)
+                                .foregroundStyle(LilaColors.muted)
+                        case .bindingUnreadable:
+                            Text(slotTitle(slot) + ": " + L("The current binding could not be read, so no recommendation can be made for this slot."))
+                                .font(.subheadline)
+                                .foregroundStyle(LilaColors.muted)
+                        }
                     }
                 }
                 if let status = model.status, status.entryWrite != .available {
@@ -716,7 +801,7 @@ struct Carrier5GView: View {
         LilaGlassCard {
             VStack(alignment: .leading, spacing: LilaSpacing.medium) {
                 sectionTitle(L("What changes"), symbol: "info.circle")
-                Text(L("Standalone 5G: with the CMHK, CTM or NonPublicNetwork profile bound, the system's own Standalone 5G switch appears under Settings → Cellular → Voice & Data after a restart, because those profiles carry it."))
+                Text(L("Standalone 5G: the CMHK, CTM and NonPublicNetwork profiles carry the system's Standalone 5G switch. With one of them bound, the switch can appear under Settings → Cellular → Voice & Data after a restart; whether it does is decided by the system, and this page cannot confirm it."))
                     .font(.footnote)
                     .foregroundStyle(LilaColors.muted)
                 Text(L("VoNR voice calls: the same profiles carry the VoNR switch, so calls can stay on 5G instead of dropping to 4G."))
@@ -743,6 +828,8 @@ struct Carrier5GView: View {
                 Text(L("3. Make a call and confirm it stays on 5G if you enabled VoNR."))
                     .font(.footnote).foregroundStyle(LilaColors.muted)
                 Text(L("4. If a slot has no service, come back here and use Restore default for that slot, then restart again."))
+                    .font(.footnote).foregroundStyle(LilaColors.muted)
+                Text(L("5. If the Standalone 5G switch does not appear, the system did not accept the binding: restore the default binding for that slot and restart again. Your carrier can confirm whether your plan includes standalone 5G and whether your area has standalone coverage."))
                     .font(.footnote).foregroundStyle(LilaColors.muted)
             }
         }
@@ -779,6 +866,40 @@ struct Carrier5GView: View {
             Text(title)
                 .font(.headline)
                 .foregroundStyle(LilaColors.ink)
+        }
+    }
+
+    /// The layered standalone state in words. Each case gets
+    /// its own sentence: a read failure is not blamed on the
+    /// carrier, an unidentified operator is not dressed up as
+    /// a permission problem, and a bound profile is stated as
+    /// bound-and-unconfirmed, never as in effect.
+    private func standaloneStateText(_ slotStatus: CarrierSlotStatus) -> String {
+        switch Carrier5GStore.standaloneState(for: slotStatus) {
+        case .bindingUnreadable:
+            return L("The binding could not be read, so no standalone state can be given for this slot.")
+        case .operatorUnidentified:
+            return L("Bound to a carrier profile that cannot be positively identified, so no cross-carrier change is recommended for this slot.")
+        case .profileHasNoStandaloneSwitches:
+            return L("The bound stock profile carries no standalone 5G switch of its own.")
+        case .featureProfileBoundUnconfirmed:
+            return L("A profile carrying the standalone switches is bound. Whether the system accepted it is unconfirmed until the switch appears in Settings after a restart.")
+        case .labProfileBoundUnconfirmed:
+            return L("The local lab profile is bound. Whether the system accepts it is unconfirmed until the switch appears in Settings after a restart.")
+        }
+    }
+
+    private func boolEvidenceText(_ evidence: CarrierEvidence<Bool>) -> String {
+        switch evidence {
+        case .known(let value): return value ? L("Yes") : L("No")
+        case .unknown: return L("Unknown")
+        }
+    }
+
+    private func stringEvidenceText(_ evidence: CarrierEvidence<String>) -> String {
+        switch evidence {
+        case .known(let value): return value
+        case .unknown: return L("Unknown")
         }
     }
 

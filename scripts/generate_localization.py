@@ -1524,6 +1524,19 @@ App Archive & Cache	应用存档与缓存
 Wallpaper Library	壁纸库
 Your own images: crop, convert, save to Photos.	处理自己的图片：裁剪、转换并保存到相册。
 The export is not a dictionary plist.	导出内容不是字典类型的 plist。
+The export is too large to de-identify safely.	导出内容过大，无法安全脱敏。
+The export is nested too deeply to de-identify safely.	导出内容嵌套层级过深，无法安全脱敏。
+The export has too many entries to de-identify safely.	导出内容条目过多，无法安全脱敏。
+The de-identified export is too large to share.	脱敏后的导出内容过大，无法分享。
+The de-identified export failed its safety check and was not shared.	脱敏导出未通过安全检查，未予分享。
+Export cancelled.	导出已取消。
+Export discarded.	导出已丢弃。
+Discard	丢弃
+Share Anyway	仍然分享
+Some recordings could not be exported	部分录音无法导出
+Preparing export…	正在准备导出…
+Exported	已导出
+Some temporary export files could not be removed	部分临时导出文件无法删除
 Legacy backup on file — integrity not verified (no digest recorded).	已保存旧版备份——完整性未经验证（未记录摘要）。
 Own Documents	本应用文稿
 Own Cache	本应用缓存
@@ -3146,6 +3159,30 @@ Top-level keys cannot be renamed or deleted.	顶层键不可重命名或删除�
 CacheExtra is edited through its own fields, not as a top-level value.	CacheExtra 通过它自己的字段编辑，不作为顶层值编辑。
 Top-level keys cannot be renamed. Edit the existing key instead.	顶层键不可重命名，请改为编辑已有键。
 That top-level key no longer exists. Read the document again.	该顶层键已不存在，请重新读取文档。
+Done — not yet proof of effect. Restart the iPhone, then check Settings → Cellular → Voice & Data: the change counts as accepted only if the Standalone 5G switch appears there.	已完成——但这还不是生效证明。重启 iPhone 后，打开设置 → 蜂窝网络 → 语音与数据：只有在那里看到独立 5G 开关出现，才算系统已接受这次变更。
+The other slot's binding was updated; restart the iPhone and check its Standalone 5G switch in Settings.	另一张卡的绑定已更新；重启 iPhone 后，在设置中查看它的独立 5G 开关。
+Standalone 5G state	独立 5G 状态
+The binding could not be read, so no standalone state can be given for this slot.	当前绑定读取失败，无法给出这张卡的独立 5G 状态。
+Bound to a carrier profile that cannot be positively identified, so no cross-carrier change is recommended for this slot.	这张卡绑定的是无法确切识别的运营商配置，因此不推荐为它跨运营商变更。
+The bound stock profile carries no standalone 5G switch of its own.	当前绑定的原厂配置本身不带独立 5G 开关。
+A profile carrying the standalone switches is bound. Whether the system accepted it is unconfirmed until the switch appears in Settings after a restart.	已绑定带独立 5G 开关的配置。系统是否接受，要等重启后在设置中看到开关出现才能确认，目前未确认。
+The local lab profile is bound. Whether the system accepts it is unconfirmed until the switch appears in Settings after a restart.	已绑定本地自造包。系统是否接受，要等重启后在设置中看到开关出现才能确认，目前未确认。
+The current binding could not be read, so no recommendation can be made for this slot.	当前绑定读取失败，无法为这张卡给出推荐。
+Standalone 5G evidence	独立 5G 证据
+Device standalone 5G support	设备是否支持独立 5G
+Current data line	当前数据卡
+Plan includes standalone 5G	套餐是否开通独立 5G
+Bound carrier profile	当前绑定的运营商配置
+Carrier configuration version	运营商配置版本
+Standalone switch shown in Settings	设置中是否显示独立 5G 开关
+System accepted the current binding	系统是否已接受当前绑定
+Current network type	当前网络制式
+Check on the device	请在设备上查看
+Unconfirmed	未确认
+The system does not tell apps the device's standalone capability, which line is the current data line, or whether a plan includes standalone 5G, so those stay unknown here instead of being filled in with guesses.	系统不会告诉应用设备是否支持独立 5G、哪张卡是当前数据卡、套餐是否开通独立 5G，所以这几项在这里保持未知，不会用猜测填充。
+Whether the system accepted a binding, and whether the current network is NR, NSA or LTE, can only be confirmed on the device after a restart — in Settings, and with your carrier for plan questions.	系统是否接受了绑定、当前网络是 NR、NSA 还是 LTE，只能在重启后在设备上确认——在设置中查看，套餐问题向运营商核实。
+Standalone 5G: the CMHK, CTM and NonPublicNetwork profiles carry the system's Standalone 5G switch. With one of them bound, the switch can appear under Settings → Cellular → Voice & Data after a restart; whether it does is decided by the system, and this page cannot confirm it.	独立 5G：CMHK、CTM 和 NonPublicNetwork 配置带有系统的独立 5G 开关。绑定其中之一后，重启后开关可能出现在设置 → 蜂窝网络 → 语音与数据中；是否出现由系统决定，本页无法确认。
+5. If the Standalone 5G switch does not appear, the system did not accept the binding: restore the default binding for that slot and restart again. Your carrier can confirm whether your plan includes standalone 5G and whether your area has standalone coverage.	5. 如果独立 5G 开关没有出现，说明系统没有接受这次绑定：为这张卡恢复默认绑定后再次重启。你的套餐是否开通独立 5G、所在地区是否有独立 5G 覆盖，可向运营商核实。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

@@ -9,6 +9,14 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private let lifecycle = DispatchQueue(label: "LilaShift.PacketFlow.lifecycle")
     private var session: PacketSession?
     private var startID: UUID?
+    private var diagnostics: TunnelDiagnosticLog?
+    private var sessionCode = "-"
+    private let loopbackLock = NSLock()
+    private var loopbackFlag = false
+    private var loopbackActive: Bool {
+        get { loopbackLock.withLock { loopbackFlag } }
+        set { loopbackLock.withLock { loopbackFlag = newValue } }
+    }
 
     override func startTunnel(options: [String: NSObject]?, completionHandler: @escaping (Error?) -> Void) {
         // Delivery, end to end: small configurations arrive inline in
@@ -25,12 +33,23 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         // the system switch; the container is an accelerator for
         // large configurations, never the only path.
         let profile = (protocolConfiguration as? NETunnelProviderProtocol)?.providerConfiguration
-        guard let data = SharedTunnelConfiguration.resolve(options: options, profile: profile),
-              (1...SharedTunnelConfiguration.generatedByteLimit).contains(data.count),
-              let config = String(data: data, encoding: .utf8) else {
+        // Adopt the app's diagnostic session code when it is well
+        // formed so the app and extension timelines join up; system
+        // starts carry no options and mint their own code.
+        let code = TunnelDiagnosticLog.validatedSessionCode(
+            options?["LilaShift.diagnosticsSession"] as? String) ?? TunnelDiagnosticLog.newSessionCode()
+        sessionCode = code
+        let log = TunnelDiagnosticLog(sessionCode: code)
+        diagnostics = log
+        guard let resolved = SharedTunnelConfiguration.resolve(options: options, profile: profile),
+              (1...SharedTunnelConfiguration.generatedByteLimit).contains(resolved.data.count),
+              let config = String(data: resolved.data, encoding: .utf8) else {
+            log.record("startFailed", ["stage": "resolve"])
             completionHandler(TunnelError.invalidConfiguration)
             return
         }
+        let data = resolved.data
+        log.record("start", ["source": resolved.source, "bytes": String(data.count)])
         lifecycle.async {
             guard self.session == nil, self.startID == nil else {
                 // Duplicate start (on-demand revive racing a manual
@@ -48,7 +67,13 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                     self.lifecycle.async {
                         guard self.startID == id else { completionHandler(CancellationError()); return }
                         self.startID = nil
-                        if error != nil { completionHandler(TunnelError.networkSettings); return }
+                        if error != nil {
+                            log.record("startFailed", ["stage": "settings"])
+                            completionHandler(TunnelError.networkSettings)
+                            return
+                        }
+                        self.loopbackActive = true
+                        log.record("started", ["source": "loopback"])
                         self.reflectLoopback()
                         completionHandler(nil)
                     }
@@ -59,13 +84,26 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                 self.lifecycle.async {
                     guard self.startID == id else { completionHandler(CancellationError()); return }
                     self.startID = nil
-                    if error != nil { completionHandler(TunnelError.networkSettings); return }
-                    guard let core = HubcoreNewCore() else { completionHandler(TunnelError.coreStartup); return }
+                    if error != nil {
+                        log.record("startFailed", ["stage": "settings"])
+                        completionHandler(TunnelError.networkSettings)
+                        return
+                    }
+                    guard let core = HubcoreNewCore() else {
+                        log.record("startFailed", ["stage": "core"])
+                        completionHandler(TunnelError.coreStartup)
+                        return
+                    }
                     do { try core.start(config) }
-                    catch { completionHandler(TunnelError.coreStartup); return }
-                    let session = PacketSession(core: core, flow: self.packetFlow)
+                    catch {
+                        log.record("startFailed", ["stage": "core"])
+                        completionHandler(TunnelError.coreStartup)
+                        return
+                    }
+                    let session = PacketSession(core: core, flow: self.packetFlow, diagnostics: log)
                     self.session = session
                     session.start()
+                    log.record("started", ["source": resolved.source])
                     completionHandler(nil)
                 }
             }
@@ -73,8 +111,17 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     }
 
     override func stopTunnel(with reason: NEProviderStopReason, completionHandler: @escaping () -> Void) {
+        // The stop reason is the single most valuable clue when a
+        // tunnel dies in the background (user stop, reachability
+        // change, provider failure, sleep, resource termination all
+        // arrive here with distinct values); record it before any
+        // teardown. An extension the system kills outright never runs
+        // this callback, so a timeline that ends without a
+        // stopReceived event is itself evidence of a hard kill.
+        diagnostics?.record("stopReceived", ["reason": String(reason.rawValue)])
         lifecycle.async {
             self.startID = nil
+            self.loopbackActive = false
             self.session?.stop()
             self.session = nil
             completionHandler()
@@ -132,7 +179,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     /// are recomputed too when present.
     private func reflectLoopback() {
         packetFlow.readPackets { [weak self] packets, protocols in
-            guard let self else { return }
+            guard let self, self.loopbackActive else { return }
             var reflected: [Data] = []
             var reflectedProtocols: [NSNumber] = []
             for (packet, proto) in zip(packets, protocols) {
@@ -209,6 +256,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
 private final class PacketSession: @unchecked Sendable {
     private let core: HubcoreCore
     private let flow: NEPacketTunnelFlow
+    private let diagnostics: TunnelDiagnosticLog?
     private let lock = NSLock()
     private let writer = DispatchQueue(label: "LilaShift.PacketFlow.write", qos: .utility)
     private let reader = DispatchQueue(label: "LilaShift.PacketFlow.read", qos: .userInitiated)
@@ -221,37 +269,86 @@ private final class PacketSession: @unchecked Sendable {
     private var lastPathSignature: String?
     private var pendingReset: DispatchWorkItem?
     private var memoryPressure: DispatchSourceMemoryPressure?
+    private var pathSatisfied = false
+    private let startedUptime = ProcessInfo.processInfo.systemUptime
+    private var firstPacketUptime: TimeInterval?
+    private var lastPacketUptime: TimeInterval?
 
-    init(core: HubcoreCore, flow: NEPacketTunnelFlow) {
+    init(core: HubcoreCore, flow: NEPacketTunnelFlow, diagnostics: TunnelDiagnosticLog? = nil) {
         self.core = core
         self.flow = flow
+        self.diagnostics = diagnostics
     }
 
     private var isActive: Bool { lock.withLock { active } }
+    private var isPathSatisfied: Bool { lock.withLock { pathSatisfied } }
+
+    /// Identity of the underlying uplink for change detection. The
+    /// interface *names* are part of the signature, not only the
+    /// types in order: moving between two Wi-Fi networks, or the
+    /// same radio reappearing under a different interface, changes
+    /// the name while the type list stays identical, and the old
+    /// signature called that "no change" — so the core never reset
+    /// and kept NAT/session state for a network that was gone,
+    /// presenting as connected with no traffic.
+    private static func pathSignature(for path: NWPath) -> String {
+        "\(path.status)|" + path.availableInterfaces.map { "\($0.type):\($0.name)" }.joined(separator: ",")
+    }
+
+    private func notePacketActivity() {
+        let now = ProcessInfo.processInfo.systemUptime
+        lock.withLock {
+            if firstPacketUptime == nil { firstPacketUptime = now }
+            lastPacketUptime = now
+        }
+    }
 
     func start() {
         monitor.pathUpdateHandler = { [weak self] path in
             guard let self, self.isActive else { return }
-            // Only a real uplink change warrants ResetNetwork: compare
-            // status + interface types, and debounce bursts (the tunnel
-            // itself perturbs the path when it comes up). Resetting on
-            // every path object change tore down live connections.
-            let signature = "\(path.status)|" + path.availableInterfaces.map { "\($0.type)" }.joined(separator: ",")
-            guard signature != self.lastPathSignature else { return }
+            let signature = Self.pathSignature(for: path)
+            let changed = signature != self.lastPathSignature
             let first = self.lastPathSignature == nil
             self.lastPathSignature = signature
-            guard !first, path.status == .satisfied else { return }
+            self.lock.withLock { self.pathSatisfied = path.status == .satisfied }
+            self.diagnostics?.record("pathChanged", [
+                "status": path.status == .satisfied ? "satisfied" : "unsatisfied",
+                "interfaces": path.availableInterfaces.map { "\($0.type)" }.joined(separator: ","),
+            ])
+            if path.status != .satisfied {
+                // The network is gone: a reset debounced against the
+                // previous path must not fire into the outage. The
+                // return to a satisfied path produces a fresh
+                // signature transition and schedules a fresh reset.
+                self.pendingReset?.cancel()
+                self.pendingReset = nil
+                return
+            }
+            // Only a real uplink change warrants ResetNetwork, and
+            // bursts are debounced (the tunnel itself perturbs the
+            // path when it comes up). Resetting on every path object
+            // change tore down live connections.
+            guard changed, !first else { return }
             self.pendingReset?.cancel()
             let work = DispatchWorkItem { [weak self] in
-                guard let self, self.isActive else { return }
+                // Re-verify before firing: the path may have dropped
+                // again inside the debounce window.
+                guard let self, self.isActive, self.isPathSatisfied else { return }
                 self.core.networkChanged()
+                self.diagnostics?.record("networkReset", [:])
             }
             self.pendingReset = work
             DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 1.5, execute: work)
         }
         monitor.start(queue: DispatchQueue(label: "LilaShift.PacketFlow.path"))
         let pressure = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .global(qos: .utility))
-        pressure.setEventHandler { [weak self] in self?.core.trimMemory() }
+        pressure.setEventHandler { [weak self] in
+            guard let self else { return }
+            self.diagnostics?.record("memoryPressure", [
+                "level": pressure.data.contains(.critical) ? "critical" : "warning",
+            ])
+            self.core.trimMemory()
+        }
         pressure.resume()
         memoryPressure = pressure
         readOutbound()
@@ -264,6 +361,18 @@ private final class PacketSession: @unchecked Sendable {
         memoryPressure?.cancel()
         monitor.cancel()
         core.stop()
+        // Session summary: how long the tunnel lived and whether the
+        // data plane ever moved a packet. A session with a start and
+        // no packets is a different failure from one that flowed and
+        // then stalled, and the two must not be conflated.
+        let summary = lock.withLock { (upload, download, firstPacketUptime, lastPacketUptime) }
+        diagnostics?.record("sessionSummary", [
+            "uptimeSec": String(Int(ProcessInfo.processInfo.systemUptime - startedUptime)),
+            "upBytes": String(summary.0),
+            "downBytes": String(summary.1),
+            "firstPacketSec": summary.2.map { String(Int($0 - startedUptime)) } ?? "none",
+            "lastPacketSec": summary.3.map { String(Int($0 - startedUptime)) } ?? "none",
+        ])
     }
 
     func traffic() -> Data? {
@@ -330,6 +439,7 @@ private final class PacketSession: @unchecked Sendable {
                 for packet in packets where self.core.injectPacket(packet) {
                     bytes += UInt64(packet.count)
                 }
+                if bytes > 0 { self.notePacketActivity() }
                 self.lock.withLock { self.upload += bytes }
                 self.readOutbound()
             }
@@ -349,6 +459,7 @@ private final class PacketSession: @unchecked Sendable {
             }
             guard !valid.isEmpty, isActive else { continue }
             if flow.writePackets(valid.map(\.0), withProtocols: valid.map(\.1)) {
+                notePacketActivity()
                 lock.withLock { download += valid.reduce(0) { $0 + UInt64($1.0.count) } }
             }
         }
@@ -418,29 +529,31 @@ enum SharedTunnelConfiguration {
     /// App Group container (oversized configurations whose manifest
     /// the profile carries, and installs upgraded from versions that
     /// only published to the container).
-    static func resolve(options: [String: NSObject]?, profile: [String: Any]?) -> Data? {
+    /// The configuration plus which delivery source supplied it
+    /// (a coarse token for the diagnostic timeline, never content).
+    static func resolve(options: [String: NSObject]?, profile: [String: Any]?) -> (data: Data, source: String)? {
         if let inline = options?["LilaShift.configuration"] as? Data {
-            return (1...inlineByteLimit).contains(inline.count) ? inline : nil
+            return (1...inlineByteLimit).contains(inline.count) ? (inline, "optionsInline") : nil
         }
         if let manifestData = options?["LilaShift.configurationManifest"] as? Data {
-            return load(manifestData: manifestData)
+            return load(manifestData: manifestData).map { ($0, "optionsManifest") }
         }
         if let inline = profile?["LilaShift.configuration"] as? Data {
-            return (1...inlineByteLimit).contains(inline.count) ? inline : nil
+            return (1...inlineByteLimit).contains(inline.count) ? (inline, "profileInline") : nil
         }
         if let manifestData = profile?["LilaShift.configurationManifest"] as? Data {
-            return load(manifestData: manifestData)
+            return load(manifestData: manifestData).map { ($0, "profileManifest") }
         }
         // Container fallback: the published manifest, then the
         // pre-manifest single file for upgrades.
         for containerURL in candidateContainers {
             if let pointer = try? Data(contentsOf: containerURL.appendingPathComponent(pointerFileName)),
                let data = load(manifestData: pointer) {
-                return data
+                return (data, "containerManifest")
             }
             if let legacy = try? Data(contentsOf: containerURL.appendingPathComponent(legacyFileName)),
                (1...generatedByteLimit).contains(legacy.count) {
-                return legacy
+                return (legacy, "containerLegacy")
             }
         }
         return nil
@@ -457,5 +570,126 @@ enum SharedTunnelConfiguration {
             }
         }
         return nil
+    }
+}
+
+/// Local-only diagnostic timeline for tunnel lifecycle events.
+///
+/// A tunnel that dies in the background leaves almost no trace: the
+/// app was suspended, the extension may have been killed without a
+/// stop callback, and the system status only says "disconnected".
+/// This log keeps a bounded ring of coarse lifecycle facts — session
+/// code, monotonic and wall-clock time, user intent, system status,
+/// stop reason, start outcome, path transitions, first/last packet
+/// activity — so the next failure can be attributed instead of
+/// guessed at. It is stored only on device, never transmitted, and
+/// field keys are allow-listed so no address, domain, configuration
+/// content, credential or subscription data can enter it.
+///
+/// The app carries a mirror implementation (HubTunnelDiagnostics in
+/// NetworkHubTunnelView.swift) writing the same file in the shared
+/// container; the constants and field allow-list must stay in sync
+/// (pinned by tests/VPNBackgroundStabilityWiringTests.py). When no
+/// App Group container resolves (a re-signed install), the extension
+/// falls back to its own Library directory: still on-device, still
+/// bounded, retrievable from a device backup/sysdiagnose rather than
+/// from the app.
+final class TunnelDiagnosticLog: @unchecked Sendable {
+    static let fileName = "lilashift-tunnel-diagnostics.jsonl"
+    static let maxEvents = 300
+    static let maxBytes = 131_072
+    static let maxAge: TimeInterval = 7 * 24 * 3600
+    static let allowedFieldKeys: Set<String> = [
+        "source", "stage", "reason", "status", "interfaces", "bytes",
+        "uptimeSec", "upBytes", "downBytes", "firstPacketSec",
+        "lastPacketSec", "level", "enabled", "result", "category", "ms",
+    ]
+
+    private let sessionCode: String
+    private let queue = DispatchQueue(label: "LilaShift.PacketFlow.diagnostics")
+
+    init(sessionCode: String) {
+        self.sessionCode = sessionCode
+    }
+
+    static func newSessionCode() -> String {
+        String(UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(8)).lowercased()
+    }
+
+    /// Accept an externally supplied session code only when it is a
+    /// short hex token; anything else is dropped, never logged raw.
+    static func validatedSessionCode(_ raw: String?) -> String? {
+        guard let raw, (8...16).contains(raw.count),
+              raw.allSatisfy({ $0.isHexDigit }) else { return nil }
+        return raw.lowercased()
+    }
+
+    func record(_ event: String, _ fields: [String: String]) {
+        queue.async { [weak self] in self?.append(event: event, fields: fields) }
+    }
+
+    private static var storeDirectory: URL? {
+        let host = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
+        let hostID = Bundle(url: host)?.bundleIdentifier ?? "com.fafa.lilashift.aurora"
+        for group in ["group.com.fafa.lilashift.aurora", "group." + hostID] {
+            if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) {
+                return container
+            }
+        }
+        return FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first
+    }
+
+    /// Pure trimming used by both the writer and the tests: drop
+    /// expired lines, then the oldest lines until both caps hold.
+    static func trimmedLines(existing: [String], appending newLine: String, now: TimeInterval) -> [String] {
+        var lines = existing.filter { line in
+            guard let ts = timestamp(of: line) else { return false }
+            return now - TimeInterval(ts) <= maxAge
+        }
+        lines.append(newLine)
+        while lines.count > maxEvents { lines.removeFirst() }
+        while lines.count > 1,
+              lines.joined(separator: "\n").utf8.count + 1 > maxBytes {
+            lines.removeFirst()
+        }
+        return lines
+    }
+
+    static func timestamp(of line: String) -> Int? {
+        guard let range = line.range(of: "\"ts\":") else { return nil }
+        let rest = line[range.upperBound...]
+        let digits = rest.prefix(while: { $0.isNumber })
+        return Int(digits)
+    }
+
+    static func encodedLine(actor: String, session: String, event: String,
+                            fields: [String: String], now: TimeInterval,
+                            uptime: TimeInterval) -> String {
+        var line = "{\"v\":1,\"ts\":\(Int(now)),\"mono\":\(Int(uptime)),\"actor\":\"\(actor)\",\"session\":\"\(session)\",\"event\":\"\(event)\""
+        for key in fields.keys.sorted() where allowedFieldKeys.contains(key) {
+            line += ",\"\(key)\":\"\(escape(fields[key] ?? ""))\""
+        }
+        return line + "}"
+    }
+
+    private static func escape(_ value: String) -> String {
+        value.replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"")
+            .replacingOccurrences(of: "\n", with: " ")
+    }
+
+    private func append(event: String, fields: [String: String]) {
+        guard let directory = Self.storeDirectory else { return }
+        let url = directory.appendingPathComponent(Self.fileName)
+        let now = Date().timeIntervalSince1970
+        let line = Self.encodedLine(
+            actor: "ext", session: sessionCode, event: event, fields: fields,
+            now: now, uptime: ProcessInfo.processInfo.systemUptime)
+        let existing = (try? String(contentsOf: url, encoding: .utf8))?
+            .split(separator: "\n", omittingEmptySubsequences: true).map(String.init) ?? []
+        let trimmed = Self.trimmedLines(existing: existing, appending: line, now: now)
+        // Diagnostics must never break the tunnel: every failure is
+        // dropped silently by design.
+        try? (trimmed.joined(separator: "\n") + "\n").write(to: url, atomically: true, encoding: .utf8)
     }
 }

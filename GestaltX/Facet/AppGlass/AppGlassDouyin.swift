@@ -17,7 +17,15 @@
 //  `ttk_tabbar_liquid_glass_config` group inside each archive —
 //  the shape the reader actually reads, per GlassAssistant's
 //  real-device findings — with persistDataKey mandatory and the
-//  remaining landing points synced by existence. The 30-key
+//  remaining landing points synced by existence. Evidence
+//  boundary (60000026): GlassAssistant's real-device findings
+//  were made with the upstream implementation writing through
+//  its own route; they are a lead for WHERE the reader reads,
+//  not proof that a LilaShift write changes the stock app's
+//  rendered UI. LilaShift's read-back verifies configuration
+//  values only — the rendered interface, cold-start retention
+//  and post-restore interface remain device-unverified, and
+//  the UI copy says so. The 30-key
 //  flat table below is LiquidGlassHelper's (zhosix, GPL-3.0)
 //  TikTok-inferred set with no Douyin-side evidence; it is
 //  retained for probe observation and the rocksdb census only
@@ -380,39 +388,90 @@ extension AppGlassStore {
         for container in found {
             try Hotd0g.grant(douyinStorageDir(container))
             let state = douyinMasterState(container: container)
-            // When rocksdb holds copies of the experiment
-            // dictionary it is the live store, so its census
-            // — not the legacy sqlite file's — decides the
-            // switch state the page shows.
-            var isOn = state?.on ?? false
-            let rocksCopies = douyinRocksDBCopies(container: container)
-            if !rocksCopies.isEmpty {
-                isOn = rocksCopies.contains { $0.census.masterOn == true }
-            }
             var locked = state?.locked ?? false
             var hasBackup = FileManager.default.fileExists(
                 atPath: douyinBackupFile(container).path)
                 || douyinRocksDBHasBackup(container: container)
-            // Containers carrying the sqlite store report
-            // through the ported writer's own group-key
-            // inspection instead of the legacy flat-key state.
-            if rocksCopies.isEmpty, douyinSQLiteStorePresent(container) {
+            // Honest state determination (60000026): every
+            // branch must produce either a state read from the
+            // store that actually governs, or an explicit
+            // unknown. The previous code defaulted to "off"
+            // whenever the database could not be opened, the
+            // rocksdb census lacked the master key, or the
+            // upstream inspection failed — a read failure is
+            // not evidence the switch is off.
+            var isOn = false
+            var stateKnown = true
+            var stateNote: String? = nil
+            let scan = douyinRocksDBScan(container: container)
+            if !scan.copies.isEmpty {
+                // When rocksdb holds copies of the experiment
+                // dictionary it is the live store, so its
+                // census — judged by the same predicate the
+                // writer verifies against — decides the state.
+                if let aggregated = DouyinRocksPatcher.aggregatedState(scan.copies) {
+                    isOn = aggregated
+                } else {
+                    stateKnown = false
+                    stateNote = LilaCopy.localized(
+                        "rocksdb 副本状态不一致或玻璃键不完整，无法判定开关状态（未判定为关闭）。",
+                        "The rocksdb copies disagree or the glass key set is incomplete; the switch state cannot be determined (not treated as off).")
+                }
+                if !scan.unreadable.isEmpty {
+                    let caveat = LilaCopy.localized(
+                        "另有 \(scan.unreadable.count) 个 rocksdb 文件读取失败，普查可能不完整。",
+                        "\(scan.unreadable.count) rocksdb file(s) could not be read; the census may be incomplete.")
+                    stateNote = stateNote.map { $0 + " " + caveat } ?? caveat
+                }
+            } else if !scan.unreadable.isEmpty {
+                // The rocksdb directory has files but none
+                // could be read: falling back to the sqlite
+                // state here could name the wrong store as
+                // governing, so the state is unknown.
+                stateKnown = false
+                stateNote = LilaCopy.localized(
+                    "rocksdb 文件读取失败（\(scan.unreadable.count) 个），无法判定开关状态（未判定为关闭）。",
+                    "rocksdb files could not be read (\(scan.unreadable.count)); the switch state cannot be determined (not treated as off).")
+            } else if douyinSQLiteStorePresent(container) {
+                // Containers carrying the sqlite store report
+                // through the ported writer's own group-key
+                // inspection instead of the legacy flat-key
+                // state. A failed inspection is unknown, not
+                // the stale flat-key fallback.
                 let log = NSMutableString()
                 let r = ZBTikTokStore.inspect(withLog: log)
                 FacetLog.shared.append("[douyin-upstream] inspect\n\(log)")
                 if r.ok {
-                    isOn = (r.info["enabled"] as? NSNumber)?.boolValue ?? isOn
+                    isOn = (r.info["enabled"] as? NSNumber)?.boolValue ?? false
                     locked = false
                     hasBackup = hasBackup
                         || ((r.info["canRestore"] as? NSNumber)?.boolValue ?? false)
+                } else {
+                    stateKnown = false
+                    stateNote = LilaCopy.localized(
+                        "实验存储普查失败，无法判定开关状态（未判定为关闭）：\(r.message)",
+                        "The experiment store inspection failed; the switch state cannot be determined (not treated as off): \(r.message)")
                 }
+            } else if let state {
+                // Legacy observation only: a readable sqlite
+                // file without the store the ported writer
+                // governs (no rocksdb copies, no sqlite store
+                // marker) — report its flat-key state.
+                isOn = state.on
+            } else {
+                stateKnown = false
+                stateNote = LilaCopy.localized(
+                    "未找到可读的抖音实验存储（sqlite 与 rocksdb 均不可读），无法判定开关状态（未判定为关闭）。",
+                    "No readable Douyin experiment store (sqlite and rocksdb both unreadable); the switch state cannot be determined (not treated as off).")
             }
             accounts.append(AppGlassAccountStatus(
                 id: tag(for: container),
                 isOn: isOn,
                 value: nil,
                 locked: locked,
-                hasBackup: hasBackup))
+                hasBackup: hasBackup,
+                stateKnown: stateKnown,
+                stateNote: stateNote))
         }
         return AppGlassStatus(accounts: accounts)
     }
@@ -424,7 +483,34 @@ extension AppGlassStore {
         guard !found.isEmpty else {
             throw AppGlassError.containerNotFound(L("Douyin"))
         }
+        // Per-container accounting (60000026): with several
+        // containers, one container's failure must not erase
+        // the fact that another was already written, and a
+        // partial write must never be reported as a clean
+        // success or a clean failure. Failures are collected
+        // and every container is attempted.
+        var written = 0
+        var failures: [Error] = []
         for container in found {
+            do {
+                try setDouyinEnabled(container: container, enabled: enabled)
+                written += 1
+            } catch {
+                failures.append(error)
+            }
+        }
+        if !failures.isEmpty {
+            if written == 0 { throw failures[0] }
+            let details = failures.map(\.localizedDescription)
+                .joined(separator: "；")
+            throw AppGlassError.underlying(LilaCopy.localized(
+                "抖音部分完成：\(written) 个容器已写入，\(failures.count) 个失败：\(details)。已写入的部分可用本页「恢复」还原。",
+                "Douyin partially done: \(written) container(s) written, \(failures.count) failed: \(details). Use Restore on this page to undo the written part."))
+        }
+        return try douyinStatus()
+    }
+
+    private static func setDouyinEnabled(container: String, enabled: Bool) throws {
             try Hotd0g.grant(douyinStorageDir(container))
             // rocksdb first: probe v3/v4 (2026-12-25, three
             // devices) settled that Douyin's live AB store is
@@ -438,7 +524,7 @@ extension AppGlassStore {
             // only when rocksdb holds no copy at all does the
             // sqlite path below run.
             if try douyinRocksDBApply(container: container, enabled: enabled) {
-                continue
+                return
             }
             // Ported GlassForSlabs/GlassAssistant writer: the
             // only sqlite write path since the 2026-12-26
@@ -465,8 +551,6 @@ extension AppGlassStore {
                     app: L("Douyin"), stage: "upstream writer",
                     detail: r.message)
             }
-        }
-        return try douyinStatus()
     }
 
     // MARK: - Restore
@@ -477,13 +561,25 @@ extension AppGlassStore {
             throw AppGlassError.containerNotFound(L("Douyin"))
         }
         var restored = 0
+        var problems: [String] = []
         for container in found {
             // The rocksdb route's backups restore alongside
             // the sqlite one, so Restore returns every store
             // the enable path may have patched.
             try? Hotd0g.grant(douyinStorageDir(container))
-            if douyinRocksDBRestoreLatest(container: container) > 0 {
-                restored += 1
+            // A rocksdb backup set that only partially
+            // restores is a problem to report, not a restore
+            // to count (60000026): the old code counted any
+            // restored > 0 as this container restored.
+            let rocks = douyinRocksDBRestoreLatest(container: container)
+            if rocks.expected > 0 {
+                if rocks.restored == rocks.expected {
+                    restored += 1
+                } else {
+                    problems.append(LilaCopy.localized(
+                        "rocksdb 备份只还原了 \(rocks.restored)/\(rocks.expected) 个文件，备份已保留，可重试恢复。",
+                        "The rocksdb backup restored only \(rocks.restored)/\(rocks.expected) files; the backup was kept, retry Restore."))
+                }
             }
             // Ported writer's baseline restore takes precedence
             // over the legacy whole-file backup on containers
@@ -516,6 +612,11 @@ extension AppGlassStore {
             try? Hotd0g.remove(dbPath + "-shm")
             try? FileManager.default.removeItem(at: backupFile)
             restored += 1
+        }
+        if !problems.isEmpty {
+            throw AppGlassError.underlying(LilaCopy.localized(
+                "抖音恢复未全部完成：\(problems.joined(separator: "；"))",
+                "Douyin restore did not fully complete: \(problems.joined(separator: "; "))"))
         }
         guard restored > 0 else { throw AppGlassError.noBackup(L("Douyin")) }
         return try douyinStatus()

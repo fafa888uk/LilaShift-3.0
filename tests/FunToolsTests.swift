@@ -247,3 +247,231 @@ final class FunToolsTests: XCTestCase {
             inventoryEmpty: false, skippedNoContainer: 0))
     }
 }
+
+// MARK: - LS-AUDIT-0008: duplicate scan honesty (synthetic trees)
+//
+// The pre-fix scan stopped silently at the 20,000-entry budget
+// and the page announced "no duplicates" for a partial walk.
+// These tests pin the structured report: counts, failures,
+// the limit flag, cancellation, staged hashing, the app-own
+// backup exclusion and delete-time re-verification. All trees
+// are synthetic; nothing here touches real user files.
+final class FunDuplicateScanTests: XCTestCase {
+
+    private func tempDirectory() throws -> URL {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("FunDuplicateScanTests-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        return url
+    }
+
+    private func write(_ data: Data, _ name: String, in root: URL) throws -> URL {
+        let url = root.appendingPathComponent(name)
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: url)
+        return url
+    }
+
+    func testZeroByteFilesAreSkippedNotGrouped() throws {
+        let root = try tempDirectory()
+        _ = try write(Data(), "empty-a.bin", in: root)
+        _ = try write(Data(), "empty-b.bin", in: root)
+        let report = try FunDuplicates.scanDetailed(root: root)
+        XCTAssertTrue(report.groups.isEmpty)
+        XCTAssertEqual(report.scannedFileCount, 0)
+        XCTAssertEqual(report.skippedFileCount, 2)
+        XCTAssertEqual(report.status, .completeNoDuplicates)
+        XCTAssertEqual(report.trust, .confirmed)
+    }
+
+    func testSameNameDifferentContentVsDifferentNameSameContent() throws {
+        let root = try tempDirectory()
+        let payload = Data(repeating: 0x11, count: 4096)
+        _ = try write(payload, "one/report.bin", in: root)
+        _ = try write(payload, "two/copy.bin", in: root)
+        // Same name and size, different content: not a duplicate.
+        _ = try write(Data(repeating: 0x22, count: 4096), "one/other.bin", in: root)
+        _ = try write(Data(repeating: 0x33, count: 4096), "two/other.bin", in: root)
+        let report = try FunDuplicates.scanDetailed(root: root)
+        XCTAssertEqual(report.groups.count, 1)
+        XCTAssertEqual(report.groups.first?.paths.count, 2)
+        XCTAssertEqual(report.scannedFileCount, 4)
+        XCTAssertEqual(report.scannedByteCount, 4 * 4096)
+        XCTAssertEqual(report.status, .completeWithDuplicates)
+    }
+
+    func testPartialDigestCollisionFallsBackToFullHash() throws {
+        let root = try tempDirectory()
+        // Same size, identical head and tail windows, different
+        // middle: partial digests collide, full hashes must not.
+        let head = Data(repeating: 0x41, count: 256 * 1024)
+        let tail = Data(repeating: 0x42, count: 256 * 1024)
+        let middleA = Data(repeating: 0x01, count: 64 * 1024)
+        let middleB = Data(repeating: 0x02, count: 64 * 1024)
+        let fileA = head + middleA + tail
+        let fileB = head + middleB + tail
+        XCTAssertEqual(fileA.count, fileB.count)
+        let urlA = try write(fileA, "a.bin", in: root)
+        let urlB = try write(fileB, "b.bin", in: root)
+        let partialA = try FunDuplicates.partialDigest(ofFileAt: urlA.path, size: Int64(fileA.count))
+        let partialB = try FunDuplicates.partialDigest(ofFileAt: urlB.path, size: Int64(fileB.count))
+        XCTAssertEqual(partialA, partialB)
+        XCTAssertNotEqual(try FunDuplicates.sha256(ofFileAt: urlA.path),
+                          try FunDuplicates.sha256(ofFileAt: urlB.path))
+        let report = try FunDuplicates.scanDetailed(root: root)
+        XCTAssertTrue(report.groups.isEmpty)
+        XCTAssertEqual(report.status, .completeNoDuplicates)
+    }
+
+    func testLargeDuplicateFileGroupedByFullHash() throws {
+        let root = try tempDirectory()
+        let payload = Data(repeating: 0x5A, count: 1_500_000)
+        let urlA = try write(payload, "big-a.bin", in: root)
+        _ = try write(payload, "big-b.bin", in: root)
+        let report = try FunDuplicates.scanDetailed(root: root)
+        XCTAssertEqual(report.groups.count, 1)
+        XCTAssertEqual(report.groups.first?.sha256,
+                       try FunDuplicates.sha256(ofFileAt: urlA.path))
+        XCTAssertEqual(report.groups.first?.size, Int64(payload.count))
+    }
+
+    func testSymlinksAreSkipped() throws {
+        let root = try tempDirectory()
+        let payload = Data(repeating: 0x77, count: 1024)
+        let target = try write(payload, "real.bin", in: root)
+        _ = try write(payload, "copy.bin", in: root)
+        let link = root.appendingPathComponent("link.bin")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: target)
+        let report = try FunDuplicates.scanDetailed(root: root)
+        XCTAssertEqual(report.groups.count, 1)
+        XCTAssertEqual(report.groups.first?.paths.count, 2)
+        XCTAssertFalse(report.groups.first?.paths.contains(link.path) ?? true)
+        XCTAssertGreaterThanOrEqual(report.skippedFileCount, 1)
+    }
+
+    func testUnreadableDirectoryCountsAsFailure() throws {
+        let root = try tempDirectory()
+        let sealed = root.appendingPathComponent("sealed")
+        try FileManager.default.createDirectory(at: sealed, withIntermediateDirectories: true)
+        _ = try write(Data(repeating: 0x09, count: 512), "hidden.bin", in: sealed)
+        try FileManager.default.setAttributes(
+            [.posixPermissions: 0o000], ofItemAtPath: sealed.path)
+        defer {
+            try? FileManager.default.setAttributes(
+                [.posixPermissions: 0o755], ofItemAtPath: sealed.path)
+        }
+        let report = try FunDuplicates.scanDetailed(root: root)
+        guard report.failedFileCount > 0 else {
+            throw XCTSkip("runner can read chmod-000 directories (privileged context)")
+        }
+        XCTAssertFalse(report.isComplete)
+        XCTAssertEqual(report.status, .partialIncomplete)
+        XCTAssertEqual(report.trust, .provisional)
+    }
+
+    func testFileLimitReportsIncompleteInsteadOfSilentStop() throws {
+        let root = try tempDirectory()
+        // One more candidate than the budget: the scan must say
+        // it stopped at the limit, not present a partial walk as
+        // a complete one.
+        for index in 0...FunDuplicates.maxFiles {
+            _ = try write(Data([UInt8(index % 251), UInt8((index / 251) % 251)]),
+                          "f\(index).bin", in: root)
+        }
+        let report = try FunDuplicates.scanDetailed(root: root)
+        XCTAssertTrue(report.hitFileLimit)
+        XCTAssertEqual(report.scannedFileCount, FunDuplicates.maxFiles)
+        XCTAssertFalse(report.isComplete)
+        XCTAssertEqual(report.status, .limitReached)
+    }
+
+    func testCancelledScanReportsCancelled() throws {
+        let root = try tempDirectory()
+        for index in 0..<2_000 {
+            _ = try write(Data(repeating: 0x21, count: 64), "c\(index).bin", in: root)
+        }
+        let control = FunDuplicateScanControl()
+        control.cancel()
+        let report = try FunDuplicates.scanDetailed(root: root, control: control)
+        XCTAssertTrue(report.cancelled)
+        XCTAssertEqual(report.status, .cancelled)
+        XCTAssertFalse(report.isComplete)
+    }
+
+    func testRepeatedScansAreStable() throws {
+        let root = try tempDirectory()
+        let payload = Data(repeating: 0x64, count: 2048)
+        _ = try write(payload, "a.bin", in: root)
+        _ = try write(payload, "b.bin", in: root)
+        _ = try write(Data(repeating: 0x65, count: 2048), "c.bin", in: root)
+        let first = try FunDuplicates.scanDetailed(root: root)
+        let second = try FunDuplicates.scanDetailed(root: root)
+        XCTAssertEqual(first.groups.map(\.sha256), second.groups.map(\.sha256))
+        XCTAssertEqual(first.scannedFileCount, second.scannedFileCount)
+        XCTAssertEqual(first.failedFileCount, second.failedFileCount)
+    }
+
+    func testChangedSourceMarksStaleAndBlocksDeletion() throws {
+        let root = try tempDirectory()
+        let payload = Data(repeating: 0x30, count: 2048)
+        let urlA = try write(payload, "a.bin", in: root)
+        let urlB = try write(payload, "b.bin", in: root)
+        let report = try FunDuplicates.scanDetailed(root: root)
+        XCTAssertEqual(report.groups.count, 1)
+        XCTAssertFalse(report.hasStaleEntries())
+        // Same size, different content after the scan.
+        try Data(repeating: 0x31, count: 2048).write(to: urlB)
+        XCTAssertTrue(report.hasStaleEntries())
+        let group = report.groups[0]
+        XCTAssertTrue(FunDuplicates.verifyForDeletion(path: urlA.path, group: group))
+        XCTAssertFalse(FunDuplicates.verifyForDeletion(path: urlB.path, group: group))
+        // Deletion refuses the changed file and keeps it.
+        let deleteReport = FunDuplicates.delete(
+            paths: [urlB.path], groups: report.groups, root: root)
+        XCTAssertEqual(deleteReport.deleted, 0)
+        XCTAssertEqual(deleteReport.failed, [urlB.path])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: urlB.path))
+        // A vanished file is stale and unverifiable too.
+        try FileManager.default.removeItem(at: urlA)
+        XCTAssertTrue(report.hasStaleEntries())
+        XCTAssertFalse(FunDuplicates.verifyForDeletion(path: urlA.path, group: group))
+    }
+
+    func testOwnBackupsDirectoryIsExcludedFromDocumentsScan() throws {
+        // The exclusion is scoped: only the app's own Documents
+        // root prunes the app's own backup directory.
+        let documents = FunToolsPaths.documents
+        XCTAssertEqual(FunDuplicates.excludedDirectoryPaths(forScannedRoot: documents),
+                       [FunToolsPaths.backups.standardizedFileURL.path])
+        let other = try tempDirectory()
+        XCTAssertTrue(FunDuplicates.excludedDirectoryPaths(forScannedRoot: other).isEmpty)
+
+        // Integration: identical files inside FunToolsBackups
+        // never show up as duplicates of files in Documents.
+        let backups = FunToolsPaths.backups
+        try FunToolsPaths.ensure(backups)
+        let marker = "FunDuplicateScanTests-" + UUID().uuidString
+        let payload = Data(repeating: 0x4B, count: 1024)
+        let backupCopy = backups.appendingPathComponent(marker + "-backup.bin")
+        let docOriginal = documents.appendingPathComponent(marker + "-original.bin")
+        let docCopy = documents.appendingPathComponent(marker + "-copy.bin")
+        try payload.write(to: backupCopy)
+        try payload.write(to: docOriginal)
+        try payload.write(to: docCopy)
+        defer {
+            try? FileManager.default.removeItem(at: backupCopy)
+            try? FileManager.default.removeItem(at: docOriginal)
+            try? FileManager.default.removeItem(at: docCopy)
+        }
+        let report = try FunDuplicates.scanDetailed(root: documents)
+        XCTAssertEqual(report.excludedDirectoryCount, 1)
+        let markerGroups = report.groups.filter {
+            $0.paths.contains { $0.contains(marker) }
+        }
+        XCTAssertEqual(markerGroups.count, 1)
+        XCTAssertEqual(Set(markerGroups.first?.paths ?? []),
+                       Set([docOriginal.path, docCopy.path]))
+    }
+}

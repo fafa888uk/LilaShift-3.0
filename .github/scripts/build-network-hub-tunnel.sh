@@ -7,7 +7,7 @@ export GOTOOLCHAIN=local
 [[ "$(go env GOVERSION)" == "go1.26.11" ]]
 go mod download
 go mod verify
-expected_commit="36c518d82febfc36a2ce65ab5557ab14948e9afa"
+expected_commit="dd41fd809165ededc39f55d8017713cc7a223b30"
 actual_commit="$(go mod download -json github.com/sagernet/sing-box | python3 -c 'import json,sys; print((json.load(sys.stdin).get("Origin") or {}).get("Hash",""))')"
 if [[ -n "$actual_commit" && "$actual_commit" != "$expected_commit" ]]; then
   echo 'sing-box revision differs from the reviewed release' >&2

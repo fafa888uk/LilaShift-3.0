@@ -1285,6 +1285,27 @@ extension DouyinRocksPatcher {
         return .success(Data(working))
     }
 
+    /// The switch state the status page may claim from a set
+    /// of rocksdb copies, using the SAME predicate the apply
+    /// path verifies against after a write (60000026 honesty
+    /// pass): enabled only when every copy is complete and
+    /// all-true, disabled only when every copy reads
+    /// all-present-false. Anything else — a copy short of the
+    /// full key set, copies disagreeing, the master key absent
+    /// or non-boolean — is nil (unknown), never "off": the
+    /// previous status code read only the flat master key and
+    /// reported a mixed or unreadable store as disabled.
+    static func aggregatedState(_ copies: [DouyinRocksCopy]) -> Bool? {
+        guard !copies.isEmpty else { return nil }
+        if copies.allSatisfy({ $0.census.complete && $0.census.allTrue }) {
+            return true
+        }
+        if copies.allSatisfy({ $0.census.allPresentFalse }) {
+            return false
+        }
+        return nil
+    }
+
     /// The all-or-nothing gate, evaluated before any backup
     /// or write: an unwritable form, a non-boolean glass
     /// value, or — for enabling — any copy short of the full
@@ -1351,15 +1372,29 @@ extension AppGlassStore {
     /// that cannot be read are skipped here (the apply path
     /// does its own strict reads and refuses on any gap).
     static func douyinRocksDBCopies(container: String) -> [DouyinRocksCopy] {
+        douyinRocksDBScan(container: container).copies
+    }
+
+    /// Copy scan that also reports which files could not be
+    /// read (60000026): the status path must not silently fall
+    /// back to the legacy sqlite state when the rocksdb census
+    /// is incomplete — a store whose files are unreadable is
+    /// "unknown", not "the other store governs".
+    static func douyinRocksDBScan(
+        container: String
+    ) -> (copies: [DouyinRocksCopy], unreadable: [String]) {
         let dir = douyinRocksDBDirectory(container)
         var inputs: [(relative: String, bytes: Data)] = []
+        var unreadable: [String] = []
         for relative in douyinRocksDBFiles(dir: dir) {
             if let data = douyinReadFile(dir + "/" + relative),
                data.count <= 64 * 1024 * 1024 {
                 inputs.append((relative, data))
+            } else {
+                unreadable.append(relative)
             }
         }
-        return DouyinRocksPatcher.locateAll(files: inputs)
+        return (DouyinRocksPatcher.locateAll(files: inputs), unreadable)
     }
 
     /// Backup directory name for a run: the timestamp, or
@@ -1423,16 +1458,20 @@ extension AppGlassStore {
     }
 
     /// Puts one backup set's bytes back over the live
-    /// rocksdb files. Returns how many files were restored.
+    /// rocksdb files. Returns how many files were restored
+    /// out of how many the manifest lists, so a partial
+    /// restore is never mistaken for a complete one
+    /// (60000026: the old code counted any restored > 0 as
+    /// "restored" and consumed the backup).
     private static func douyinRocksDBRestore(
         container: String, backupDir: URL
-    ) -> Int {
+    ) -> (restored: Int, expected: Int) {
         guard let manifestData = try? Data(
                 contentsOf: backupDir.appendingPathComponent("manifest.json")),
               let manifest = (try? JSONSerialization.jsonObject(
                   with: manifestData)) as? [String: Any],
               let relatives = manifest["files"] as? [String]
-        else { return 0 }
+        else { return (0, 0) }
         let dir = douyinRocksDBDirectory(container)
         var restored = 0
         for relative in relatives {
@@ -1446,25 +1485,30 @@ extension AppGlassStore {
                 continue
             }
         }
-        return restored
+        return (restored, relatives.count)
     }
 
-    /// Restores the newest rocksdb backup set, if any, and
-    /// removes it (the sqlite restore consumes its backup
-    /// the same way).
-    static func douyinRocksDBRestoreLatest(container: String) -> Int {
+    /// Restores the newest rocksdb backup set, if any. The
+    /// backup set is consumed (removed) only when every file
+    /// in it was restored; a partial restore keeps the set so
+    /// the user can retry, and reports both counts.
+    static func douyinRocksDBRestoreLatest(
+        container: String
+    ) -> (restored: Int, expected: Int) {
         let base = backupDirectory(
             appID: "douyin-rocksdb", tag: tag(for: container))
         guard let entries = try? FileManager.default.contentsOfDirectory(
-            at: base, includingPropertiesForKeys: nil) else { return 0 }
+            at: base, includingPropertiesForKeys: nil) else { return (0, 0) }
         for dir in entries.sorted(by: { $0.lastPathComponent > $1.lastPathComponent }) {
-            let restored = douyinRocksDBRestore(container: container, backupDir: dir)
-            if restored > 0 {
-                try? FileManager.default.removeItem(at: dir)
-                return restored
+            let result = douyinRocksDBRestore(container: container, backupDir: dir)
+            if result.expected > 0 {
+                if result.restored == result.expected {
+                    try? FileManager.default.removeItem(at: dir)
+                }
+                return result
             }
         }
-        return 0
+        return (0, 0)
     }
 
     static func douyinRocksDBHasBackup(container: String) -> Bool {

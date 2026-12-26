@@ -158,23 +158,57 @@ struct R2OTABlockView: View {
     private func setGestalt(_ blocked: Bool) {
         gestaltBusy = true
         defer { gestaltBusy = false }
+        let before = gestalt.preview?.extra ?? [:]
         do {
             if blocked {
                 for key in R2OTAStore.gestaltKeys {
-                    let current = gestalt.preview?.extra[key]
+                    // No originalValue on purpose: FieldDraft's
+                    // contract is "text starts as the original
+                    // value's text, and an unchanged text returns
+                    // the original object". Building the draft with
+                    // the current value AND the new text "1" made
+                    // parsedValue() hand back the CURRENT value for
+                    // every flag that already existed as an integer
+                    // (e.g. 0) — the flags staged as silent no-ops
+                    // while the page reported them as staged.
                     let draft = FieldDraft(
-                        originalKey: key, key: key, kind: .integer, text: "1",
-                        originalValue: current)
+                        originalKey: key, key: key, kind: .integer, text: "1")
                     try gestalt.stage(draft)
                 }
             } else {
                 for key in R2OTAStore.gestaltKeys { gestalt.removeField(key) }
             }
+            // Read the staged preview back before claiming success:
+            // the status below is only shown when the staged flags
+            // actually read back as the target state.
+            guard R2OTAStore.gestaltBlocked(in: gestalt.preview?.extra) == blocked else {
+                rollbackGestaltKeys(before: before)
+                model.status = LilaCopy.localized(
+                    "设备标志层暂存后回读不一致，已回滚，状态未改变。",
+                    "Device flags read back inconsistently after staging; rolled back, state unchanged.")
+                return
+            }
             model.status = LilaCopy.localized(
                 "设备标志层已暂存，点「应用」写入并重启后生效。",
                 "Device flags staged. Apply, then restart for them to take effect.")
         } catch {
+            rollbackGestaltKeys(before: before)
             model.status = error.localizedDescription
+        }
+    }
+
+    /// Puts every Gestalt flag back to its pre-staging preview value
+    /// (or removes it if it was absent), so a failed staging never
+    /// leaves a half-staged flag set behind.
+    private func rollbackGestaltKeys(before: [String: Any]) {
+        for key in R2OTAStore.gestaltKeys.reversed() {
+            if let old = before[key] {
+                let kind = PlistValueKind.detect(old)
+                try? gestalt.stage(FieldDraft(
+                    originalKey: key, key: key, kind: kind, text: kind.text(for: old)))
+            } else {
+                gestalt.removeField(key)
+            }
         }
     }
 }

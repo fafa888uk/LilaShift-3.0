@@ -179,7 +179,11 @@ class Carrier5GWiringTests(unittest.TestCase):
         for needle in ("One-tap unlock standalone 5G", "unlockAll",
                        "Advanced options", "DisclosureGroup",
                        "Restore both slots to default",
-                       "The other slot is done"):
+                       # Partial success must still name the other
+                       # slot's outcome; the 6.1.1 G-line copy says
+                       # its binding was updated rather than
+                       # "done", which implied proven effect.
+                       "The other slot's binding was updated"):
             self.assertIn(needle, view, needle)
 
     def test_lab_failure_copy_distinguishes_the_two_gates(self):
@@ -254,6 +258,82 @@ class Carrier5GWiringTests(unittest.TestCase):
             self.assertIn("zh-Hans", loc, key)
             self.assertTrue(any(k.startswith("zh-Hant") for k in loc), key)
             self.assertIn("en", loc, key)
+
+    def test_recommendation_requires_positive_cmcc_identification(self):
+        store = module_sources()["Carrier5GStore.swift"]
+        # The 6.1.1 G-line fix: the one-tap recommendation may
+        # only fire from a positively identified stock CMCC
+        # binding. The old body switched on currentTargetID with
+        # `default: return .cmhk`, so every unidentified binding
+        # (China Unicom, China Telecom, any foreign carrier, an
+        # unreadable link) was recommended a cross-carrier rebind
+        # to CMHK. That default must never come back.
+        body = store[store.index("static func recommendedTarget"):]
+        body = body[:body.index("static func", 10)]
+        self.assertNotIn("default: return .cmhk", body)
+        self.assertIn("currentTargetID(for: status) == .cmcc", body)
+        self.assertIn("return .cmhk", body)
+        # The decision is exposed separately so the page can say
+        # WHY a slot got no recommendation instead of staying
+        # silent (or, worse, planning a switch anyway).
+        for needle in ("recommendationDecision",
+                       "case operatorUnidentified",
+                       "case bindingUnreadable",
+                       "case labProfile",
+                       "case keepCurrent"):
+            self.assertIn(needle, store, needle)
+
+    def test_state_layering_and_evidence_unknowns(self):
+        store = module_sources()["Carrier5GStore.swift"]
+        # The layered standalone state: read failure, unknown
+        # operator, a stock profile without the switches, and
+        # bound-but-system-unconfirmed are different states with
+        # different copy; none of them may read as "in effect".
+        for needle in ("enum CarrierStandaloneState",
+                       "case bindingUnreadable",
+                       "case operatorUnidentified",
+                       "case profileHasNoStandaloneSwitches",
+                       "case featureProfileBoundUnconfirmed",
+                       "case labProfileBoundUnconfirmed",
+                       "static func standaloneState"):
+            self.assertIn(needle, store, needle)
+        # The evidence record keeps every fact the app cannot
+        # know as .unknown instead of filling it with a default:
+        # device capability, current data line, plan inclusion,
+        # carrier config version, Settings switch visibility and
+        # system acceptance are not exposed to the app.
+        for needle in ("struct CarrierSlotEvidence",
+                       "deviceStandaloneSupport",
+                       "isCurrentDataLine",
+                       "planIncludesStandalone",
+                       "carrierConfigVersion",
+                       "settingsSwitchVisible",
+                       "systemAccepted",
+                       "enum CarrierNetworkEvidence",
+                       "case unconfirmed"):
+            self.assertIn(needle, store, needle)
+        view = module_sources()["Carrier5GView.swift"]
+        for needle in ("Standalone 5G evidence",
+                       "Standalone 5G state",
+                       "recommendationDecision",
+                       "not yet proof of effect"):
+            self.assertIn(needle, view, needle)
+
+    def test_no_success_copy_claims_sa_effect(self):
+        # A generated file, a written binding, a visible switch
+        # or a status icon must never be presented as standalone
+        # 5G being in effect; only an on-device check after a
+        # restart can confirm acceptance, and the copy says so.
+        joined = "\n".join(module_sources().values())
+        for banned in ("独立 5G 已生效", "Standalone 5G is active",
+                       "Standalone 5G is now in effect",
+                       "5G SA is active", "已驻留"):
+            self.assertNotIn(banned, joined, banned)
+        view = module_sources()["Carrier5GView.swift"]
+        self.assertIn("not yet proof of effect", view)
+        # The plain "Done." completion alert implied the job was
+        # finished at write time; it must not come back.
+        self.assertNotIn('L("Done. Restart the iPhone', view)
 
     def test_third_party_notices_credit_carrierswitch(self):
         texts = []

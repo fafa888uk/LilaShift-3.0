@@ -12,8 +12,8 @@ framework used by the Packet Tunnel extension) is built from:
 - this repository's own source under `NetworkHubTunnelCore/`, together
   with the Packet Flow bridge and the iOS-side components in
   `NetworkHubPacketTunnel/` and `NetworkHubCore/`; and
-- the upstream **sing-box v1.14.7** source, pinned at commit
-  `36c518d82febfc36a2ce65ab5557ab14948e9afa`, as recorded in
+- the upstream **sing-box v1.14.11** source, pinned at commit
+  `dd41fd809165ededc39f55d8017713cc7a223b30`, as recorded in
   `NetworkHubTunnelCore/go.mod` and authenticated by
   `NetworkHubTunnelCore/go.sum`.
 
@@ -26,11 +26,11 @@ condition; its license text as distributed by upstream is preserved in
 The exact sing-box source corresponding to the shipped core is
 available from the upstream repository at the pinned commit:
 
-- <https://github.com/SagerNet/sing-box/tree/36c518d82febfc36a2ce65ab5557ab14948e9afa>
+- <https://github.com/SagerNet/sing-box/tree/dd41fd809165ededc39f55d8017713cc7a223b30>
 - Archive of the same commit:
-  <https://github.com/SagerNet/sing-box/archive/36c518d82febfc36a2ce65ab5557ab14948e9afa.tar.gz>
+  <https://github.com/SagerNet/sing-box/archive/dd41fd809165ededc39f55d8017713cc7a223b30.tar.gz>
 
-The `v1.14.7` tag of that repository points at this same commit.
+The `v1.14.11` tag of that repository points at this same commit.
 
 ## This project's own source
 

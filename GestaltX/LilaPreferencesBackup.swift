@@ -205,11 +205,33 @@ actor LilaPreferenceFiles {
     /// never confirmed finished — the app was killed or crashed
     /// mid-restore. Surfaced on next launch instead of silently
     /// leaving preferences half-restored.
-    struct PendingRestore: Sendable {
+    struct PendingRestore: Sendable, Equatable {
         let before: LilaPreferenceSnapshot
         let beforeData: Data
         let targetDigest: String
         let created: Date
+    }
+
+    /// What closing out the restore journal for one specific
+    /// restore actually did. Unlike finishRestore, this never
+    /// throws the reason away: a journal that is damaged or
+    /// belongs to a different restore is a distinct outcome, and
+    /// in both cases the journal file is left byte-for-byte
+    /// untouched for review.
+    enum JournalCloseOutcome: Sendable, Equatable {
+        /// No journal was outstanding.
+        case noJournal
+        /// The journal was this restore's and is verified gone.
+        case closed
+        /// A journal exists but cannot be read or decoded. It was
+        /// retained as-is; it stays pending review.
+        case unreadableJournal
+        /// The journal records a different restore. It was
+        /// retained as-is and was not consumed by this restore.
+        case belongsToOtherRestore(PendingRestore)
+        /// The journal was this restore's, but removing it failed
+        /// or it is still present afterwards. It was retained.
+        case cleanupFailed
     }
 
     private struct RestoreJournal: Codable {
@@ -428,6 +450,25 @@ actor LilaPreferenceFiles {
         }
     }
 
+    /// Close out the journal for `targetDigest`, reporting exactly
+    /// what happened instead of throwing. Only this restore's own
+    /// journal is ever removed, and its removal is verified; a
+    /// damaged journal and another restore's journal are reported
+    /// and retained untouched, so the caller can surface them as
+    /// a pending-review state instead of a silent no-op.
+    func closeJournal(matching targetDigest: String) -> JournalCloseOutcome {
+        let pending: PendingRestore?
+        do { pending = try pendingRestore() }
+        catch { return .unreadableJournal }
+        guard let pending else { return .noJournal }
+        guard pending.targetDigest == targetDigest else {
+            return .belongsToOtherRestore(pending)
+        }
+        do { try FileManager.default.removeItem(at: journalURL) }
+        catch { return .cleanupFailed }
+        return FileManager.default.fileExists(atPath: journalURL.path) ? .cleanupFailed : .closed
+    }
+
     /// The user confirmed the current preferences are intended;
     /// drop the interrupted-restore record without changing them.
     func dismissPendingRestore() throws {
@@ -495,6 +536,37 @@ actor LilaPreferenceFiles {
         else { throw LilaPreferenceError.unreadable }
         return bytes
     }
+}
+
+/// Why a no-change restore still has restore-journal business
+/// outstanding. Preferences themselves already match the backup
+/// in every case; the journal was retained untouched and must be
+/// reviewed (the pending section on next launch shows it), so
+/// this is reported as its own outcome — never folded into a
+/// plain "already matching" no-op.
+enum LilaPreferenceJournalIssue: Sendable, Equatable {
+    /// The journal exists but cannot be read or decoded.
+    case unreadable
+    /// The journal records a different restore than this one.
+    case otherRestore(targetDigest: String, created: Date)
+    /// The journal was this restore's, but it could not be
+    /// removed, or was still present after removal.
+    case cleanupFailed
+}
+
+/// The verified result of a restore. `.alreadyMatching` is only
+/// reported when nothing is outstanding: preferences match the
+/// backup *and* no restore journal remains pending review.
+enum LilaPreferenceRestoreOutcome: Sendable, Equatable {
+    /// Preferences were written and read back verified.
+    case applied
+    /// Preferences already matched the backup; nothing was
+    /// written and no journal is outstanding.
+    case alreadyMatching
+    /// Preferences already matched the backup and nothing was
+    /// written, but the restore journal could not be closed
+    /// out. It was retained untouched for review.
+    case alreadyMatchingJournalPending(LilaPreferenceJournalIssue)
 }
 
 // Serialize changes with the @AppStorage writers on the main actor.
@@ -578,11 +650,17 @@ final class LilaPreferenceStore {
         }
     }
 
-    /// Returns true when preferences were actually written and
-    /// verified; false for a truthful no-op (already matching the
-    /// backup, including a duplicate restore of the same preview).
+    /// Reports exactly what the restore did. `.applied` means
+    /// preferences were written and read back verified.
+    /// `.alreadyMatching` is a truthful no-op: preferences already
+    /// match the backup (including a duplicate restore of the same
+    /// preview) *and* no restore journal is outstanding. When the
+    /// journal cannot be closed out — damaged, another restore's,
+    /// or not removable — the outcome is
+    /// `.alreadyMatchingJournalPending` instead: the journal stays
+    /// on disk for review and the caller must say so.
     @discardableResult
-    func restore(_ preview: LilaPreferencePreview) async throws -> Bool {
+    func restore(_ preview: LilaPreferencePreview) async throws -> LilaPreferenceRestoreOutcome {
         guard !restoring else { throw LilaPreferenceError.busy }
         restoring = true
         defer { restoring = false }
@@ -593,11 +671,23 @@ final class LilaPreferenceStore {
         if currentSnapshot == target {
             // Also closes the journal of an interrupted restore that
             // had in fact finished writing before the interruption.
-            try? await files.finishRestore(targetDigest: preview.archive.sha256)
-            return false
+            // The close-out result is part of the outcome: a damaged
+            // journal or one belonging to another restore is retained
+            // and reported, never folded into a plain no-op.
+            switch await files.closeJournal(matching: preview.archive.sha256) {
+            case .noJournal, .closed:
+                return .alreadyMatching
+            case .unreadableJournal:
+                return .alreadyMatchingJournalPending(.unreadable)
+            case let .belongsToOtherRestore(pending):
+                return .alreadyMatchingJournalPending(
+                    .otherRestore(targetDigest: pending.targetDigest, created: pending.created))
+            case .cleanupFailed:
+                return .alreadyMatchingJournalPending(.cleanupFailed)
+            }
         }
         guard currentSnapshot == before else { throw LilaPreferenceError.stale }
-        guard !changes.isEmpty else { return false }
+        guard !changes.isEmpty else { return .alreadyMatching }
         let remindersChanged = before.enabled(.quotaReminders) != target.enabled(.quotaReminders)
         let live = defaults === UserDefaults.standard
         if live, remindersChanged, target.enabled(.quotaReminders) {
@@ -671,7 +761,7 @@ final class LilaPreferenceStore {
         // only the interrupted-restore record could not be cleared.
         do { try await files.finishRestore(targetDigest: preview.archive.sha256) }
         catch { throw LilaPreferenceError.journalCleanup }
-        return true
+        return .applied
     }
 
     func pendingRestore() async throws -> LilaPreferenceFiles.PendingRestore? {

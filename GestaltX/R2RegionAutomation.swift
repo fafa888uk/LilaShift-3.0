@@ -34,12 +34,27 @@ enum R2RegionAutomation {
         guard manager.hasDocument, let before = manager.preview?.extra else {
             return "GESTALT_REGION_FAILURE:device-data-unavailable"
         }
+        let targets: [(key: String, text: String)] = [
+            (regionCodeKey, "LL"),
+            (salesRegionKey, "LL/A"),
+            (modelNumberKey, model),
+        ]
         do {
-            try stage(manager, key: regionCodeKey, text: "LL", kind: .string, in: before)
-            try stage(manager, key: salesRegionKey, text: "LL/A", kind: .string, in: before)
-            try stage(manager, key: modelNumberKey, text: model, kind: .string, in: before)
+            for target in targets {
+                try stage(manager, key: target.key, text: target.text, kind: .string)
+            }
         } catch {
+            rollback(manager, keys: targets.map { $0.key }, before: before)
             return "GESTALT_REGION_FAILURE:stage-failed"
+        }
+        // Read the staged preview back before applying: a stage that
+        // silently kept the current value must fail here instead of
+        // reporting success (or a misleading verify failure) after a
+        // pointless apply.
+        guard let staged = manager.preview?.extra,
+              targets.allSatisfy({ (staged[$0.key] as? String) == $0.text }) else {
+            rollback(manager, keys: targets.map { $0.key }, before: before)
+            return "GESTALT_REGION_FAILURE:stage-verify-mismatch"
         }
         await manager.apply()
         // Re-read from the device: staged state proves nothing.
@@ -57,9 +72,32 @@ enum R2RegionAutomation {
 
     @MainActor
     private static func stage(_ manager: GestaltManager, key: String, text: String,
-                              kind: PlistValueKind, in extra: [String: Any]) throws {
+                              kind: PlistValueKind) throws {
+        // No originalValue on purpose: FieldDraft's contract is
+        // "text starts as the original value's text, and an unchanged
+        // text returns the original object". Building the draft with
+        // the current value AND the new text made parsedValue() hand
+        // back the CURRENT value for every key that already existed
+        // as a String — the region keys staged as silent no-ops.
+        // These drafts always carry a new value, so they are built
+        // without an original value and the new text is parsed.
         try manager.stage(FieldDraft(
-            originalKey: key, key: key, kind: kind, text: text,
-            originalValue: extra[key]))
+            originalKey: key, key: key, kind: kind, text: text))
+    }
+
+    /// Puts every touched key back to its pre-staging preview value
+    /// (or removes it if it was absent), so a failed staging never
+    /// leaves a half-staged region behind.
+    @MainActor
+    private static func rollback(_ manager: GestaltManager, keys: [String],
+                                 before: [String: Any]) {
+        for key in keys.reversed() {
+            if let old = before[key] {
+                let kind = PlistValueKind.detect(old)
+                try? stage(manager, key: key, text: kind.text(for: old), kind: kind)
+            } else {
+                manager.removeField(key)
+            }
+        }
     }
 }

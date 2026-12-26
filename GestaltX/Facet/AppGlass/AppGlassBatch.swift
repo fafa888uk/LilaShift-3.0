@@ -15,8 +15,49 @@ struct AppGlassBatchEntry: Identifiable, Equatable, Sendable {
     let targetID: String
     var status: AppGlassStatus?
     var errorMessage: String?
+    /// Skipped (e.g. restore with no backup): neither a
+    /// success nor a failure, and counted separately in the
+    /// summary (60000026). Previously a skip carried an
+    /// error message, so it was counted as a failure.
+    var skipped: Bool = false
     var id: String { targetID }
-    var succeeded: Bool { errorMessage == nil }
+    var succeeded: Bool { errorMessage == nil && !skipped }
+    var failed: Bool { errorMessage != nil && !skipped }
+}
+
+/// Display wording for a switch state, shared by the batch
+/// summary and the per-app cards (60000026 honesty pass).
+/// A configuration value read back from the target app's
+/// store is NOT a verified interface effect: the rendered
+/// UI, cold-start retention and post-restore UI have no
+/// device evidence in this build, so "on" is worded as
+/// written-but-unverified, and an indeterminate read is
+/// "unknown", never "off".
+enum AppGlassStatusPresentation {
+    static func accountText(for account: AppGlassAccountStatus) -> String {
+        guard account.stateKnown else {
+            return LilaCopy.localized("状态未知（读取失败，未判定为关闭）",
+                                      "State unknown (read failed; not treated as off)")
+        }
+        return account.isOn
+            ? LilaCopy.localized("开关已开启（配置已写入，界面效果待验证）",
+                                 "Switch on (configuration written; interface effect unverified)")
+            : LilaCopy.localized("开关未开启",
+                                 "Switch off")
+    }
+
+    static func badgeText(for status: AppGlassStatus?) -> String {
+        guard let status else {
+            return LilaCopy.localized("未检查", "Not checked")
+        }
+        if status.anyOn {
+            return LilaCopy.localized("已写入 · 待验证", "Written · unverified")
+        }
+        if status.anyUnknown {
+            return LilaCopy.localized("状态未知", "Unknown")
+        }
+        return LilaCopy.localized("未开启", "Off")
+    }
 }
 
 enum AppGlassBatch {
@@ -100,8 +141,7 @@ enum AppGlassBatch {
                 guard before.accounts.contains(where: { $0.hasBackup }) else {
                     return AppGlassBatchEntry(
                         targetID: target.id, status: before,
-                        errorMessage: LilaCopy.localized(
-                            "没有备份，已跳过。", "No backup; skipped."))
+                        errorMessage: nil, skipped: true)
                 }
                 return AppGlassBatchEntry(targetID: target.id,
                                           status: try restore(for: target),
@@ -113,17 +153,44 @@ enum AppGlassBatch {
         }
     }
 
-    /// One-line-per-app summary for display; pure for tests.
+    /// One-line-per-app summary plus an explicit totals
+    /// line (success / skipped / failed counted separately,
+    /// so a partial batch can never read as all-success);
+    /// pure for tests.
     static func summaryLines(_ entries: [AppGlassBatchEntry],
                              name: (String) -> String) -> [String] {
-        entries.map { entry in
-            if let error = entry.errorMessage {
-                return "\(name(entry.targetID)): \(error)"
+        var lines = entries.map { entry in
+            if entry.skipped {
+                return "\(name(entry.targetID)): "
+                    + LilaCopy.localized("没有备份，已跳过。", "No backup; skipped.")
             }
-            let on = entry.status?.anyOn == true
-            return "\(name(entry.targetID)): " + (on
-                ? LilaCopy.localized("已开启", "On")
-                : LilaCopy.localized("未开启", "Off"))
+            if let error = entry.errorMessage {
+                return "\(name(entry.targetID)): "
+                    + LilaCopy.localized("失败：", "Failed: ") + error
+            }
+            guard let status = entry.status else {
+                return "\(name(entry.targetID)): "
+                    + LilaCopy.localized("状态未知", "Unknown")
+            }
+            if status.anyOn {
+                return "\(name(entry.targetID)): "
+                    + LilaCopy.localized("开关已开启（界面效果待验证）",
+                                         "Switch on (interface effect unverified)")
+            }
+            if status.anyUnknown {
+                return "\(name(entry.targetID)): "
+                    + LilaCopy.localized("状态未知（读取失败，未判定为关闭）",
+                                         "State unknown (read failed; not treated as off)")
+            }
+            return "\(name(entry.targetID)): "
+                + LilaCopy.localized("开关未开启", "Switch off")
         }
+        let ok = entries.filter(\.succeeded).count
+        let skipped = entries.filter(\.skipped).count
+        let failed = entries.filter(\.failed).count
+        lines.append(LilaCopy.localized(
+            "汇总：共 \(entries.count) 个 · 成功 \(ok) · 跳过 \(skipped) · 失败 \(failed)",
+            "Total: \(entries.count) · ok \(ok) · skipped \(skipped) · failed \(failed)"))
+        return lines
     }
 }

@@ -463,3 +463,8 @@ Pokémon GO、钉钉增强检测）会拒绝，属预期行为、无解；DVT �
 ## Network Hub
 
 Yams 6.2.2 and its LibYAML code implement bounded subscription parsing (MIT). The exact revision and full notices are recorded in [Third-party notices](../THIRD_PARTY_NOTICES.md).
+
+## LilaShift 6.1.0 — 新增来源（2026-12-26）
+
+- **HermesEnabler**（复用数据，MIT）：https://github.com/pookjw/HermesEnabler —— 作者 Jinwoo Kim（pookjw）。watchOS Gestalt 键与构建布局事实据其研究改编，无代码复制；完整声明见 `THIRD_PARTY_NOTICES.md` 与 `GestaltX/Licenses/HermesEnabler-MIT.txt`。
+- **IPA Watch**（设计参考，MIT）：https://github.com/ahalotaibi/IPA-Watch —— 侧载应用更新跟踪的设计参考（对照上游 v1.3.8，2026-12-26 核对）；渠道过滤、版本比较、徽标与通知状态机均以原创 Swift 重新实现，无上游代码打包；完整声明（含上游 MIT 全文）见 `THIRD_PARTY_NOTICES.md`。

@@ -785,4 +785,156 @@ final class AppGlassTests: XCTestCase {
                 stamp: "20261225-120000"),
             "20261225-120000-3")
     }
+
+    // MARK: - Honesty pass (60000026): state aggregation,
+    // batch counting and display wording. Before this pass
+    // the status page read only the flat master key (a mixed
+    // or incomplete store showed as on/off), a batch skip
+    // counted as a failure, and the cards worded a read-back
+    // configuration value as a verified interface effect.
+
+    private func censusFromDict(_ pairs: [(String, Any)]) -> DouyinRocksCensus {
+        let dict = NSMutableDictionary()
+        for (key, value) in pairs { dict[key] = value }
+        return DouyinRocksPatcher.census(from: dict as NSDictionary)
+    }
+
+    private func copyWithCensus(_ census: DouyinRocksCensus) -> DouyinRocksCopy {
+        DouyinRocksCopy(fileRelative: "fixture", form: .unwritable(reason: "test"),
+                        census: census, blockSHA: "test", keyAnchored: false)
+    }
+
+    private func fullCensus(value: Bool) -> DouyinRocksCensus {
+        censusFromDict(AppGlassStore.douyinGlassKeys.map {
+            ($0, NSNumber(value: value))
+        })
+    }
+
+    func testAggregatedStateFullTrueAndFullFalse() {
+        XCTAssertEqual(
+            DouyinRocksPatcher.aggregatedState([copyWithCensus(fullCensus(value: true))]),
+            true)
+        XCTAssertEqual(
+            DouyinRocksPatcher.aggregatedState([copyWithCensus(fullCensus(value: false))]),
+            false)
+        XCTAssertNil(DouyinRocksPatcher.aggregatedState([]))
+    }
+
+    func testAggregatedStateIncompleteSetIsUnknownNotOn() {
+        // 29 of 30 keys present and true, master key among
+        // them: the old status code reported this as ON from
+        // the master key alone.
+        var pairs = AppGlassStore.douyinGlassKeys.dropLast().map {
+            ($0, NSNumber(value: true)) as (String, Any)
+        }
+        pairs.append(("unrelated_key", NSNumber(value: true)))
+        let census = censusFromDict(pairs)
+        XCTAssertEqual(census.masterOn, true)
+        XCTAssertFalse(census.complete)
+        XCTAssertNil(DouyinRocksPatcher.aggregatedState([copyWithCensus(census)]))
+    }
+
+    func testAggregatedStateMasterAbsentMixedIsUnknownNotOff() {
+        // Master key absent, one other key true, the rest
+        // false: the old status code reported OFF because no
+        // copy had masterOn == true.
+        var pairs: [(String, Any)] = AppGlassStore.douyinGlassKeys
+            .filter { $0 != AppGlassStore.douyinMasterKey }
+            .map { ($0, NSNumber(value: false)) }
+        pairs[0] = (pairs[0].0, NSNumber(value: true))
+        let census = censusFromDict(pairs)
+        XCTAssertNil(census.masterOn)
+        XCTAssertNil(DouyinRocksPatcher.aggregatedState([copyWithCensus(census)]))
+    }
+
+    func testAggregatedStateNonBoolMasterIsUnknown() {
+        var pairs: [(String, Any)] = AppGlassStore.douyinGlassKeys.map {
+            ($0, NSNumber(value: false))
+        }
+        pairs[0] = (AppGlassStore.douyinMasterKey, "yes" as NSString)
+        let census = censusFromDict(pairs)
+        XCTAssertNil(DouyinRocksPatcher.aggregatedState([copyWithCensus(census)]))
+    }
+
+    func testAggregatedStateDisagreeingCopiesAreUnknown() {
+        // Two stores (or two copies) disagreeing is an
+        // evidence conflict: unknown, never a blind pick.
+        let on = copyWithCensus(fullCensus(value: true))
+        let off = copyWithCensus(fullCensus(value: false))
+        XCTAssertNil(DouyinRocksPatcher.aggregatedState([on, off]))
+        XCTAssertEqual(DouyinRocksPatcher.aggregatedState([on, on]), true)
+        XCTAssertEqual(DouyinRocksPatcher.aggregatedState([off, off]), false)
+    }
+
+    func testAggregatedStateMatchesWriterVerificationOnRealFixture() throws {
+        // The shared fixture block mixes true/false values:
+        // a mixed store is neither on nor off, and the old
+        // master-key-only status misjudged exactly this shape.
+        let file = walFixture(entries: [
+            (key: persistKey, value: try douyinFixtureBlock())])
+        let copies = DouyinRocksPatcher.locate(
+            fileRelative: "000046.log", bytes: file)
+        XCTAssertEqual(copies.count, 1)
+        XCTAssertNil(DouyinRocksPatcher.aggregatedState(copies))
+        let patched = try DouyinRocksPatcher.patchFile(
+            bytes: file, copies: copies, enabled: true).get()
+        let after = DouyinRocksPatcher.locate(
+            fileRelative: "000046.log", bytes: patched)
+        XCTAssertEqual(DouyinRocksPatcher.aggregatedState(after), true)
+        let disabled = try DouyinRocksPatcher.patchFile(
+            bytes: patched, copies: after, enabled: false).get()
+        let off = DouyinRocksPatcher.locate(
+            fileRelative: "000046.log", bytes: disabled)
+        XCTAssertEqual(DouyinRocksPatcher.aggregatedState(off), false)
+    }
+
+    func testBatchSummaryCountsSuccessSkipFailureSeparately() {
+        let onAccount = AppGlassAccountStatus(
+            id: "a", isOn: true, value: "1", locked: false, hasBackup: true)
+        let entries = [
+            AppGlassBatchEntry(targetID: "a",
+                               status: AppGlassStatus(accounts: [onAccount]),
+                               errorMessage: nil),
+            AppGlassBatchEntry(targetID: "b", status: nil,
+                               errorMessage: nil, skipped: true),
+            AppGlassBatchEntry(targetID: "c", status: nil,
+                               errorMessage: "boom"),
+        ]
+        let lines = AppGlassBatch.summaryLines(entries) { $0 }
+        XCTAssertEqual(lines.count, entries.count + 1)
+        XCTAssertTrue(lines[0].contains("待验证") || lines[0].contains("unverified"),
+                      lines[0])
+        XCTAssertTrue(lines[1].contains("跳过")
+                      || lines[1].lowercased().contains("skipped"),
+                      lines[1])
+        XCTAssertTrue(lines[2].contains("失败") || lines[2].contains("Failed"),
+                      lines[2])
+        let totals = lines[3]
+        XCTAssertTrue(totals.contains("成功 1") || totals.contains("ok 1"), totals)
+        XCTAssertTrue(totals.contains("跳过 1") || totals.contains("skipped 1"), totals)
+        XCTAssertTrue(totals.contains("失败 1") || totals.contains("failed 1"), totals)
+        XCTAssertTrue(entries[0].succeeded && entries[1].skipped
+                      && !entries[1].succeeded && entries[2].failed)
+    }
+
+    func testPresentationUnknownNeverReadsAsOff() {
+        let unknown = AppGlassAccountStatus(
+            id: "x", isOn: false, value: nil, locked: false,
+            hasBackup: false, stateKnown: false)
+        let unknownText = AppGlassStatusPresentation.accountText(for: unknown)
+        XCTAssertTrue(unknownText.contains("未知")
+                      || unknownText.lowercased().contains("unknown"), unknownText)
+        let badge = AppGlassStatusPresentation.badgeText(
+            for: AppGlassStatus(accounts: [unknown]))
+        XCTAssertTrue(badge.contains("未知") || badge.contains("Unknown"), badge)
+        let on = AppGlassAccountStatus(
+            id: "y", isOn: true, value: "1", locked: false, hasBackup: false)
+        let onBadge = AppGlassStatusPresentation.badgeText(
+            for: AppGlassStatus(accounts: [on]))
+        XCTAssertTrue(onBadge.contains("待验证") || onBadge.contains("unverified"),
+                      onBadge)
+        let onText = AppGlassStatusPresentation.accountText(for: on)
+        XCTAssertTrue(onText.contains("待验证") || onText.contains("unverified"),
+                      onText)
+    }
 }

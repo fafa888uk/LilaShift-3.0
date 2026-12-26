@@ -451,3 +451,162 @@ final class Carrier5GEngineTests: XCTestCase {
             CarrierBundleEngine.displayName(forTarget: nil), "Unknown")
     }
 }
+
+/// Recommendation, state-layering and evidence tests for the
+/// 6.1.1 G-line fix. These exercise the store's pure decision
+/// functions on hand-built slot statuses: an unidentified
+/// operator must never be recommended a cross-carrier rebind,
+/// the two slots are decided independently, the layered
+/// standalone state never claims an effect, and evidence the
+/// app cannot have stays unknown.
+final class Carrier5GRecommendationTests: XCTestCase {
+
+    private func status(linkTarget: String?,
+                        kind: CarrierLinkKind = .symbolicLink,
+                        error: String? = nil) -> CarrierSlotStatus {
+        var status = CarrierSlotStatus()
+        status.directoryExists = true
+        status.linkKind = kind
+        status.linkTarget = linkTarget
+        status.accessError = error
+        return status
+    }
+
+    private func bound(_ name: String) -> CarrierSlotStatus {
+        status(linkTarget: "/System/Library/Carrier Bundles/iPhone/" + name)
+    }
+
+    // MARK: Recommendation
+
+    func testRecommendationFromStockCMCCBothLayouts() {
+        for name in ["46000", "CMCC_cn.bundle"] {
+            let slot = bound(name)
+            XCTAssertEqual(Carrier5GStore.recommendedTarget(for: slot), .cmhk, name)
+            XCTAssertEqual(Carrier5GStore.recommendationDecision(for: slot),
+                           .recommend(.cmhk), name)
+        }
+    }
+
+    /// The pre-fix bug, pinned: every name outside the known
+    /// table — other mainland carriers included — fell into
+    /// `default: return .cmhk`. None of them may be recommended
+    /// another carrier's profile.
+    func testNoRecommendationForUnidentifiedOperators() {
+        for name in ["46001", "ChinaUnicom_cn.bundle",
+                     "46011", "ChinaTelecom_cn.bundle",
+                     "46015", "26201", "SomeCarrier.bundle"] {
+            let slot = bound(name)
+            XCTAssertNil(Carrier5GStore.recommendedTarget(for: slot), name)
+            XCTAssertEqual(Carrier5GStore.recommendationDecision(for: slot),
+                           .operatorUnidentified, name)
+        }
+    }
+
+    func testNoRecommendationWhenBindingUnreadable() {
+        let missing = status(linkTarget: nil, kind: .missing)
+        XCTAssertNil(Carrier5GStore.recommendedTarget(for: missing))
+        XCTAssertEqual(Carrier5GStore.recommendationDecision(for: missing),
+                       .bindingUnreadable)
+        // An inspect error is a read/permission fact even when
+        // a target string survived; it is not an operator
+        // verdict and must not become a recommendation.
+        let errored = status(
+            linkTarget: "/System/Library/Carrier Bundles/iPhone/46000",
+            error: "cannot list BundleLinks: permission denied")
+        XCTAssertNil(Carrier5GStore.recommendedTarget(for: errored))
+        XCTAssertEqual(Carrier5GStore.recommendationDecision(for: errored),
+                       .bindingUnreadable)
+        let notALink = status(
+            linkTarget: "/System/Library/Carrier Bundles/iPhone/46000",
+            kind: .directory)
+        XCTAssertEqual(Carrier5GStore.recommendationDecision(for: notALink),
+                       .bindingUnreadable)
+    }
+
+    func testNoRecommendationForFeatureProfiles() {
+        for (name, id) in [("45412", CarrierTargetID.cmhk),
+                           ("CMCC_hk.bundle", .cmhk),
+                           ("45501", .ctm), ("CTM_mo.bundle", .ctm),
+                           ("NonPublicNetwork.bundle", .nonPublic)] {
+            let slot = bound(name)
+            XCTAssertNil(Carrier5GStore.recommendedTarget(for: slot), name)
+            XCTAssertEqual(Carrier5GStore.recommendationDecision(for: slot),
+                           .keepCurrent(id), name)
+        }
+    }
+
+    func testNoRecommendationForLabBinding() {
+        let lab = status(linkTarget: Carrier5GStore.labBundlesPath + "/"
+            + CarrierLabBuilder.labBundleName(for: .slot1))
+        XCTAssertNil(Carrier5GStore.recommendedTarget(for: lab))
+        XCTAssertEqual(Carrier5GStore.recommendationDecision(for: lab),
+                       .labProfile)
+    }
+
+    /// Dual-SIM isolation: each slot's decision comes from its
+    /// own binding only. A stock CMCC slot 1 must not pull an
+    /// unidentified slot 2 into the batch plan, and the reverse
+    /// arrangement must plan slot 2 only.
+    func testDualSlotDecisionsAreIndependent() {
+        let cmcc = bound("46000")
+        let unicom = bound("46001")
+        XCTAssertEqual(Carrier5GStore.recommendationDecision(for: cmcc),
+                       .recommend(.cmhk))
+        XCTAssertEqual(Carrier5GStore.recommendationDecision(for: unicom),
+                       .operatorUnidentified)
+        // Same two bindings, slots swapped: the decisions swap
+        // with the bindings, not with the slot positions.
+        XCTAssertEqual(Carrier5GStore.recommendedTarget(for: unicom), nil)
+        XCTAssertEqual(Carrier5GStore.recommendedTarget(for: cmcc), .cmhk)
+    }
+
+    // MARK: Layered state
+
+    func testStandaloneStateLayering() {
+        XCTAssertEqual(
+            Carrier5GStore.standaloneState(for: status(linkTarget: nil, kind: .missing)),
+            .bindingUnreadable)
+        XCTAssertEqual(
+            Carrier5GStore.standaloneState(for: bound("46001")),
+            .operatorUnidentified)
+        XCTAssertEqual(
+            Carrier5GStore.standaloneState(for: bound("46000")),
+            .profileHasNoStandaloneSwitches)
+        XCTAssertEqual(
+            Carrier5GStore.standaloneState(for: bound("45412")),
+            .featureProfileBoundUnconfirmed)
+        let lab = status(linkTarget: Carrier5GStore.labBundlesPath + "/"
+            + CarrierLabBuilder.labBundleName(for: .slot2))
+        XCTAssertEqual(Carrier5GStore.standaloneState(for: lab),
+                       .labProfileBoundUnconfirmed)
+    }
+
+    // MARK: Evidence
+
+    /// The facts the app cannot establish stay `.unknown` for
+    /// every binding — identified or not — and the network
+    /// evidence stays unconfirmed; only the bound profile's
+    /// own identity is recorded, from that slot's binding.
+    func testEvidenceKeepsUnknownsUnknown() {
+        let evidence = Carrier5GStore.evidence(for: bound("46000"))
+        XCTAssertEqual(evidence.deviceStandaloneSupport, .unknown)
+        XCTAssertEqual(evidence.isCurrentDataLine, .unknown)
+        XCTAssertEqual(evidence.planIncludesStandalone, .unknown)
+        XCTAssertEqual(evidence.carrierConfigVersion, .unknown)
+        XCTAssertEqual(evidence.settingsSwitchVisible, .unknown)
+        XCTAssertEqual(evidence.systemAccepted, .unknown)
+        XCTAssertEqual(evidence.networkEvidence, .unconfirmed)
+        XCTAssertEqual(evidence.boundProfileName, .known("China Mobile (CMCC)"))
+        XCTAssertEqual(evidence.boundOperatorCode, .known("46000"))
+
+        let foreign = Carrier5GStore.evidence(for: bound("26201"))
+        XCTAssertEqual(foreign.boundProfileName, .known("26201"))
+        XCTAssertEqual(foreign.boundOperatorCode, .unknown)
+        XCTAssertEqual(foreign.networkEvidence, .unconfirmed)
+
+        let unreadable = Carrier5GStore.evidence(
+            for: status(linkTarget: nil, kind: .missing))
+        XCTAssertEqual(unreadable.boundProfileName, .unknown)
+        XCTAssertEqual(unreadable.boundOperatorCode, .unknown)
+    }
+}

@@ -27,9 +27,9 @@ final class WeChatLabModel: ObservableObject {
             apply: { status in
                 self.statuses[feature.id] = status
                 self.alertMessage = enabled
-                    ? LilaCopy.localized("已写入。彻底退出微信后重新打开生效。",
+                    ? LilaCopy.localized("已写入。彻底退出微信后重新打开查看效果。",
                                          "Written. Fully quit WeChat, then reopen it.")
-                    : LilaCopy.localized("已关闭并还原。彻底退出微信后重新打开生效。",
+                    : LilaCopy.localized("已关闭并还原。彻底退出微信后重新打开查看效果。",
                                          "Turned off and restored. Fully quit WeChat, then reopen it.")
             }
     }
@@ -37,7 +37,7 @@ final class WeChatLabModel: ObservableObject {
     func restoreAll() {
         run { try WeChatLabStore.restoreAll() } apply: { count in
             self.alertMessage = LilaCopy.localized(
-                "已还原 \(count) 份实验开关备份。彻底退出微信后重新打开生效。",
+                "已还原 \(count) 份实验开关备份。彻底退出微信后重新打开查看效果。",
                 "Restored \(count) experiment backup(s). Fully quit WeChat, then reopen it.")
             self.refresh()
         }
@@ -58,7 +58,7 @@ final class WeChatLabModel: ObservableObject {
             return try WeChatLabStore.applyConfig(config)
         } apply: { unknown in
             self.alertMessage = unknown.isEmpty
-                ? LilaCopy.localized("配置已导入并写入。彻底退出微信后重新打开生效。",
+                ? LilaCopy.localized("配置已导入并写入。彻底退出微信后重新打开查看效果。",
                                      "Config imported and written. Fully quit WeChat, then reopen it.")
                 : LilaCopy.localized(
                     "配置已导入；以下未知开关未写入：\(unknown.joined(separator: ", "))",

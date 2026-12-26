@@ -1260,13 +1260,158 @@ struct FunDuplicateGroup: Identifiable, Sendable {
     var reclaimable: Int64 { size * Int64(max(0, paths.count - 1)) }
 }
 
+/// Completeness verdict for a duplicate scan (LS-AUDIT-0008).
+/// The old scan stopped silently at the entry budget and the
+/// page announced "no duplicates" for what was only a partial
+/// walk; the status now separates a finished walk from every
+/// way a walk can end early, and the absolute "no duplicates"
+/// wording is only reachable from `.completeNoDuplicates`.
+enum FunDuplicateScanStatus: String, Sendable {
+    case completeNoDuplicates
+    case completeWithDuplicates
+    case partialIncomplete
+    case limitReached
+    case cancelled
+    case failed
+}
+
+/// Whether a scan's group list may be presented as the whole
+/// truth about the scanned tree, or only as what was seen.
+enum FunDuplicateScanTrust: String, Sendable {
+    case confirmed
+    case provisional
+}
+
+/// Cooperative cancellation for a duplicate scan. The view owns
+/// one token per scan; cancelling makes the walk and the hashing
+/// stages stop at the next checkpoint instead of running to
+/// completion after the user has left the page.
+final class FunDuplicateScanControl: @unchecked Sendable {
+    private let lock = NSLock()
+    private var cancelledFlag = false
+
+    func cancel() {
+        lock.lock()
+        cancelledFlag = true
+        lock.unlock()
+    }
+
+    var isCancelled: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return cancelledFlag
+    }
+}
+
+/// One scanned file's identity at scan time, kept for the
+/// files that ended up in a duplicate group so the page can
+/// notice when the source changed underneath a result.
+struct FunDuplicateFileSnapshot: Sendable, Equatable {
+    let path: String
+    let size: Int64
+    /// Seconds since 1970; 0 when the file system reported none.
+    let modificationTime: TimeInterval
+}
+
+/// Structured outcome of a duplicate scan (LS-AUDIT-0008):
+/// counts, bytes, skips, failures, limit/cancel state and a
+/// completeness verdict travel with the groups, so no caller
+/// has to guess whether an empty list means "none exist" or
+/// "the walk never finished".
+struct FunDuplicateScanReport: Sendable {
+    var groups: [FunDuplicateGroup] = []
+    /// Candidate files that entered the size/hash pipeline.
+    var scannedFileCount = 0
+    /// Total bytes of those candidate files.
+    var scannedByteCount: Int64 = 0
+    /// Entries deliberately excluded by policy: symlinks,
+    /// non-regular entries, zero-byte files and (container
+    /// scan) files over the per-file size cap.
+    var skippedFileCount = 0
+    /// Entries or directories that could not be read, and
+    /// files whose digest could not be computed. Any failure
+    /// makes the scan incomplete.
+    var failedFileCount = 0
+    /// App-owned directories pruned from the walk (see
+    /// `FunDuplicates.excludedDirectoryPaths`).
+    var excludedDirectoryCount = 0
+    /// Container scan only: roots that could / could not be
+    /// enumerated at all.
+    var containersScanned = 0
+    var containersSkipped = 0
+    var hitFileLimit = false
+    var cancelled = false
+    /// The scan itself failed (container scan where no root
+    /// could be read). Folder scans throw instead.
+    var failed = false
+    var completedAt = Date()
+    /// Identity snapshots of the files inside `groups`, for
+    /// staleness checks after the source changes.
+    var memberSnapshots: [FunDuplicateFileSnapshot] = []
+
+    var isComplete: Bool {
+        !hitFileLimit && !cancelled && !failed && failedFileCount == 0
+    }
+
+    var trust: FunDuplicateScanTrust { isComplete ? .confirmed : .provisional }
+
+    var status: FunDuplicateScanStatus {
+        if failed { return .failed }
+        if cancelled { return .cancelled }
+        if hitFileLimit { return .limitReached }
+        if !isComplete { return .partialIncomplete }
+        return groups.isEmpty ? .completeNoDuplicates : .completeWithDuplicates
+    }
+
+    /// True when a file that appears in a reported group has
+    /// since changed size or modification time, or vanished:
+    /// the result no longer describes the source and must not
+    /// be acted on without a fresh scan. (Deletion re-verifies
+    /// content hashes regardless; this is the page-level
+    /// staleness signal.)
+    func hasStaleEntries() -> Bool {
+        for snapshot in memberSnapshots {
+            let url = URL(fileURLWithPath: snapshot.path)
+            guard let values = try? url.resourceValues(
+                    forKeys: [.fileSizeKey, .contentModificationDateKey]),
+                  let size = values.fileSize else { return true }
+            if Int64(size) != snapshot.size { return true }
+            if snapshot.modificationTime > 0,
+               let modified = values.contentModificationDate,
+               abs(modified.timeIntervalSince1970 - snapshot.modificationTime) > 1 {
+                return true
+            }
+        }
+        return false
+    }
+}
+
 enum FunDuplicates {
     static let maxFiles = 20_000
 
+    /// Directories the app itself owns inside a scanned root,
+    /// pruned from the walk: `FunToolsBackups` holds byte-for-
+    /// byte backup copies this module made, and offering them
+    /// as "duplicates" of the user's originals invites deleting
+    /// either the backup or the file it protects. Only applied
+    /// when the scanned root is the app's own Documents (folder
+    /// scan) or the app's own container (container scan); a
+    /// folder the user picked elsewhere is walked as-is.
+    static func excludedDirectoryPaths(forScannedRoot root: URL) -> Set<String> {
+        let documents = FunToolsPaths.documents.standardizedFileURL.path
+        guard root.standardizedFileURL.path == documents else { return [] }
+        return [FunToolsPaths.backups.standardizedFileURL.path]
+    }
+
+    // MARK: Folder scan
+
     /// Scans a user-picked folder (security-scoped) or this
-    /// app's Documents. Groups by size first, then SHA-256, so
-    /// only same-size files are ever hashed.
-    static func scan(root: URL) throws -> [FunDuplicateGroup] {
+    /// app's Documents and returns the full structured report.
+    /// Throws only for a root that cannot be entered at all;
+    /// everything the walk meets afterwards is counted in the
+    /// report instead of being silently dropped.
+    static func scanDetailed(root: URL,
+                             control: FunDuplicateScanControl? = nil) throws -> FunDuplicateScanReport {
         let scoped = root.startAccessingSecurityScopedResource()
         defer { if scoped { root.stopAccessingSecurityScopedResource() } }
         var isDirectory: ObjCBool = false
@@ -1281,36 +1426,174 @@ enum FunDuplicates {
                 "没有读取所选文件夹的权限，临时授权可能已失效，请重新选择该文件夹授权。",
                 "No permission to read the picked folder; the temporary grant may have expired. Pick it again to re-grant access.")
         }
-        var bySize: [Int64: [String]] = [:]
-        var count = 0
-        let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey, .isSymbolicLinkKey]
         guard let enumerator = FileManager.default.enumerator(
-            at: root, includingPropertiesForKeys: keys,
+            at: root, includingPropertiesForKeys: resourceKeys,
             options: [.skipsHiddenFiles]) else {
             throw FunToolsError.zh("无法读取所选文件夹。", "Could not read the selected folder.")
         }
-        for case let fileURL as URL in enumerator {
-            count += 1
-            if count > maxFiles { break }
-            guard let values = try? fileURL.resourceValues(forKeys: Set(keys)),
-                  values.isRegularFile == true, values.isSymbolicLink != true,
-                  let size = values.fileSize, size > 0 else { continue }
-            bySize[Int64(size), default: []].append(fileURL.path)
+        var report = FunDuplicateScanReport()
+        var meta: [String: FunDuplicateFileSnapshot] = [:]
+        let bySize = collectCandidates(
+            enumerator: enumerator,
+            excludedDirectoryPaths: excludedDirectoryPaths(forScannedRoot: root),
+            maxFileBytes: nil, control: control,
+            report: &report, meta: &meta)
+        finishScan(bySize: bySize, meta: meta, control: control, report: &report)
+        return report
+    }
+
+    /// Backwards-compatible list-only entry point.
+    static func scan(root: URL) throws -> [FunDuplicateGroup] {
+        try scanDetailed(root: root).groups
+    }
+
+    // MARK: Shared walk + staged hashing
+
+    private static let resourceKeys: [URLResourceKey] = [
+        .isRegularFileKey, .fileSizeKey, .isSymbolicLinkKey,
+        .isDirectoryKey, .contentModificationDateKey,
+    ]
+
+    /// Walks one enumerator, grouping candidate files by size.
+    /// Every entry the walk meets is accounted for in the
+    /// report: candidates counted with their bytes, policy
+    /// exclusions counted as skipped, unreadable entries and
+    /// directories counted as failed, and reaching the file
+    /// budget sets `hitFileLimit` instead of silently ending
+    /// the walk the way the pre-fix scan did.
+    /// Reference box for enumeration failures: the enumerator's
+    /// error handler is an escaping closure and cannot capture
+    /// the inout report, so failures land here first and are
+    /// folded into the report when the walk ends.
+    private final class FailureBox: @unchecked Sendable {
+        var count = 0
+    }
+
+    private static func collectCandidates(
+        enumerator: FileManager.DirectoryEnumerator,
+        excludedDirectoryPaths: Set<String>,
+        maxFileBytes: Int64?,
+        control: FunDuplicateScanControl?,
+        report: inout FunDuplicateScanReport,
+        meta: inout [String: FunDuplicateFileSnapshot]
+    ) -> [Int64: [String]] {
+        var bySize: [Int64: [String]] = [:]
+        let failures = FailureBox()
+        enumerator.errorHandler = { _, _ in
+            failures.count += 1
+            return true
         }
+        defer { report.failedFileCount += failures.count }
+        var seen = 0
+        while let item = enumerator.nextObject() as? URL {
+            seen += 1
+            if seen % 256 == 0, control?.isCancelled == true {
+                report.cancelled = true
+                return bySize
+            }
+            if report.hitFileLimit || report.cancelled { return bySize }
+            let values: URLResourceValues
+            do {
+                values = try item.resourceValues(forKeys: Set(resourceKeys))
+            } catch {
+                report.failedFileCount += 1
+                continue
+            }
+            if values.isDirectory == true {
+                if excludedDirectoryPaths.contains(item.standardizedFileURL.path) {
+                    enumerator.skipDescendants()
+                    report.excludedDirectoryCount += 1
+                }
+                continue
+            }
+            guard values.isRegularFile == true, values.isSymbolicLink != true else {
+                report.skippedFileCount += 1
+                continue
+            }
+            guard let size = values.fileSize else {
+                report.failedFileCount += 1
+                continue
+            }
+            guard size > 0 else {
+                report.skippedFileCount += 1
+                continue
+            }
+            if let maxFileBytes, Int64(size) > maxFileBytes {
+                report.skippedFileCount += 1
+                continue
+            }
+            guard report.scannedFileCount < maxFiles else {
+                report.hitFileLimit = true
+                return bySize
+            }
+            report.scannedFileCount += 1
+            report.scannedByteCount += Int64(size)
+            bySize[Int64(size), default: []].append(item.path)
+            meta[item.path] = FunDuplicateFileSnapshot(
+                path: item.path, size: Int64(size),
+                modificationTime: values.contentModificationDate?.timeIntervalSince1970 ?? 0)
+        }
+        return bySize
+    }
+
+    /// Turns size buckets into duplicate groups with staged
+    /// hashing: a cheap partial digest (size + head + tail)
+    /// first, and the full streaming SHA-256 only for files
+    /// whose partial digests collide. Nothing ever loads a
+    /// whole file into memory.
+    private static func finishScan(
+        bySize: [Int64: [String]],
+        meta: [String: FunDuplicateFileSnapshot],
+        control: FunDuplicateScanControl?,
+        report: inout FunDuplicateScanReport
+    ) {
         var groups: [FunDuplicateGroup] = []
         for (size, paths) in bySize where paths.count > 1 {
-            var byHash: [String: [String]] = [:]
+            if control?.isCancelled == true {
+                report.cancelled = true
+                break
+            }
+            var byPartial: [String: [String]] = [:]
             for path in paths {
-                if let hash = try? sha256(ofFileAt: path) {
-                    byHash[hash, default: []].append(path)
+                if control?.isCancelled == true {
+                    report.cancelled = true
+                    break
+                }
+                do {
+                    let partial = try partialDigest(ofFileAt: path, size: size)
+                    byPartial[partial, default: []].append(path)
+                } catch {
+                    report.failedFileCount += 1
                 }
             }
-            for (hash, dupes) in byHash where dupes.count > 1 {
-                groups.append(FunDuplicateGroup(
-                    sha256: hash, size: size, paths: dupes.sorted()))
+            if report.cancelled { break }
+            for (_, samePartial) in byPartial where samePartial.count > 1 {
+                var byHash: [String: [String]] = [:]
+                for path in samePartial {
+                    if control?.isCancelled == true {
+                        report.cancelled = true
+                        break
+                    }
+                    do {
+                        let hash = try sha256(ofFileAt: path)
+                        byHash[hash, default: []].append(path)
+                    } catch {
+                        report.failedFileCount += 1
+                    }
+                }
+                if report.cancelled { break }
+                for (hash, dupes) in byHash where dupes.count > 1 {
+                    groups.append(FunDuplicateGroup(
+                        sha256: hash, size: size, paths: dupes.sorted()))
+                }
             }
+            if report.cancelled { break }
         }
-        return groups.sorted { $0.reclaimable > $1.reclaimable }
+        report.groups = groups.sorted { $0.reclaimable > $1.reclaimable }
+        report.memberSnapshots = report.groups
+            .flatMap(\.paths)
+            .compactMap { meta[$0] }
+        report.completedAt = Date()
     }
 
     static func sha256(ofFileAt path: String) throws -> String {
@@ -1319,6 +1602,39 @@ enum FunDuplicates {
         return try BackupEngine.sha256Hex {
             try handle.read(upToCount: 1 << 20) ?? Data()
         }
+    }
+
+    /// Streaming partial digest over the file size plus its
+    /// first and last 256 KB. Identical files always produce
+    /// identical partial digests, so a partial mismatch proves
+    /// difference; a partial match only earns the full hash.
+    static func partialDigest(ofFileAt path: String, size: Int64) throws -> String {
+        let handle = try FileHandle(forReadingFrom: URL(fileURLWithPath: path))
+        defer { try? handle.close() }
+        var hasher = SHA256()
+        var sizeLE = UInt64(bitPattern: size).littleEndian
+        hasher.update(data: Data(bytes: &sizeLE, count: MemoryLayout<UInt64>.size))
+        let window = 256 * 1024
+        let head = min(size, Int64(window))
+        if head > 0 {
+            hasher.update(data: try readExactly(handle, count: Int(head)))
+        }
+        if size > Int64(window) {
+            try handle.seek(toOffset: UInt64(size - Int64(window)))
+            hasher.update(data: try readExactly(handle, count: window))
+        }
+        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+
+    private static func readExactly(_ handle: FileHandle, count: Int) throws -> Data {
+        var data = Data()
+        data.reserveCapacity(count)
+        while data.count < count {
+            guard let chunk = try handle.read(upToCount: count - data.count),
+                  !chunk.isEmpty else { break }
+            data.append(chunk)
+        }
+        return data
     }
 
     // MARK: - Checklist 177: reachable-container duplicate scan
@@ -1334,41 +1650,73 @@ enum FunDuplicates {
     /// check is not worth the battery on device.
     static let containerScanMaxFileBytes: Int64 = 256 * 1024 * 1024
 
-    static func scanContainers() -> (groups: [FunDuplicateGroup], scanned: Int, skipped: Int) {
+    static func scanContainersDetailed(
+        control: FunDuplicateScanControl? = nil
+    ) -> FunDuplicateScanReport {
         let entries = ContainerInventory.snapshot()
+        let ownBundleID = Bundle.main.bundleIdentifier
+        var report = FunDuplicateScanReport()
         var bySize: [Int64: [String]] = [:]
-        var scanned = 0, skipped = 0, count = 0
-        let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey, .isSymbolicLinkKey]
+        var meta: [String: FunDuplicateFileSnapshot] = [:]
         for entry in entries {
+            if control?.isCancelled == true {
+                report.cancelled = true
+                break
+            }
+            if report.hitFileLimit { break }
             let root = URL(fileURLWithPath: entry.path)
             guard let enumerator = FileManager.default.enumerator(
-                at: root, includingPropertiesForKeys: keys,
-                options: [.skipsHiddenFiles]) else { skipped += 1; continue }
-            scanned += 1
-            for case let fileURL as URL in enumerator {
-                count += 1
-                if count > maxFiles { break }
-                guard let values = try? fileURL.resourceValues(forKeys: Set(keys)),
-                      values.isRegularFile == true, values.isSymbolicLink != true,
-                      let size = values.fileSize, size > 0,
-                      Int64(size) <= containerScanMaxFileBytes else { continue }
-                bySize[Int64(size), default: []].append(fileURL.path)
+                at: root, includingPropertiesForKeys: resourceKeys,
+                options: [.skipsHiddenFiles]) else {
+                report.containersSkipped += 1
+                continue
             }
-            if count > maxFiles { break }
-        }
-        var groups: [FunDuplicateGroup] = []
-        for (size, paths) in bySize where paths.count > 1 {
-            var byHash: [String: [String]] = [:]
-            for path in paths {
-                if let hash = try? sha256(ofFileAt: path) {
-                    byHash[hash, default: []].append(path)
-                }
-            }
-            for (hash, dupes) in byHash where dupes.count > 1 {
-                groups.append(FunDuplicateGroup(sha256: hash, size: size, paths: dupes.sorted()))
+            report.containersScanned += 1
+            // The app's own backup copies live inside its own
+            // Documents; never offer them as duplicates.
+            let excluded: Set<String> = entry.bundleID == ownBundleID
+                ? [FunToolsPaths.backups.standardizedFileURL.path]
+                : []
+            let found = collectCandidates(
+                enumerator: enumerator,
+                excludedDirectoryPaths: excluded,
+                maxFileBytes: containerScanMaxFileBytes,
+                control: control, report: &report, meta: &meta)
+            for (size, paths) in found {
+                bySize[size, default: []].append(contentsOf: paths)
             }
         }
-        return (groups.sorted { $0.reclaimable > $1.reclaimable }, scanned, skipped)
+        // Nothing could be read at all is a failed scan, not an
+        // empty one.
+        if report.containersScanned == 0, report.containersSkipped > 0 {
+            report.failed = true
+        }
+        // Groups are still computed from whatever was collected;
+        // the report's status (limitReached / cancelled) governs
+        // how the page may present them.
+        finishScan(bySize: bySize, meta: meta, control: control, report: &report)
+        return report
+    }
+
+    /// Backwards-compatible tuple entry point.
+    static func scanContainers() -> (groups: [FunDuplicateGroup], scanned: Int, skipped: Int) {
+        let report = scanContainersDetailed()
+        return (report.groups, report.containersScanned, report.containersSkipped)
+    }
+
+    /// Re-verifies a file immediately before deletion: it must
+    /// still exist as a regular non-symlink file with the
+    /// group's recorded size and full SHA-256. A file that
+    /// changed since the scan is never removed on stale
+    /// evidence; the caller records it as failed instead.
+    static func verifyForDeletion(path: String, group: FunDuplicateGroup) -> Bool {
+        let url = URL(fileURLWithPath: path)
+        guard let values = try? url.resourceValues(
+                forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey]),
+              values.isRegularFile == true, values.isSymbolicLink != true,
+              let size = values.fileSize, Int64(size) == group.size,
+              let hash = try? sha256(ofFileAt: path) else { return false }
+        return hash == group.sha256
     }
 
     /// Deletes ticked copies from a container scan. Same rule as
@@ -1390,6 +1738,10 @@ enum FunDuplicates {
                     report.failed.append(path)
                     continue
                 }
+                guard verifyForDeletion(path: path, group: group) else {
+                    report.failed.append(path)
+                    continue
+                }
                 do {
                     try Hotd0g.remove(path)
                     guard !Hotd0g.fileExists(path) else { report.failed.append(path); continue }
@@ -1405,6 +1757,9 @@ enum FunDuplicates {
 
     /// Deletes the chosen extras. Refuses to delete every copy
     /// of a group: at least one path per group must survive.
+    /// Every file is re-verified (size + SHA-256) immediately
+    /// before removal, so a result whose source changed after
+    /// the scan deletes nothing it cannot still prove identical.
     static func delete(paths: [String], groups: [FunDuplicateGroup],
                        root: URL) -> FunDeleteReport {
         var report = FunDeleteReport()
@@ -1418,6 +1773,10 @@ enum FunDuplicates {
             for path in group.paths where chosen.contains(path) {
                 // Only inside the scanned root, never a symlink target.
                 guard path.hasPrefix(root.standardizedFileURL.path + "/") else {
+                    report.failed.append(path)
+                    continue
+                }
+                guard verifyForDeletion(path: path, group: group) else {
                     report.failed.append(path)
                     continue
                 }

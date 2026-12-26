@@ -936,7 +936,7 @@ extension BackupRestorePipelineTests {
             XCTAssertEqual(copies.count, 1, "Journal leaked into the backup list")
             // Completing the restore verifies and clears the journal.
             let wrote = try await store.restore(plan)
-            XCTAssertTrue(wrote, "Restore reported a no-op after writing")
+            XCTAssertEqual(wrote, .applied, "Restore reported a no-op after writing")
             XCTAssertEqual(try store.snapshot(), target)
             let clearedPending = try await store.pendingRestore()
             XCTAssertNil(clearedPending,
@@ -945,7 +945,7 @@ extension BackupRestorePipelineTests {
             // no-op: no writes, no extra pre-restore copy.
             let copiesBefore = try await store.files.list().count
             let again = try await store.restore(plan)
-            XCTAssertFalse(again, "Duplicate restore claimed to write")
+            XCTAssertEqual(again, .alreadyMatching, "Duplicate restore claimed to write")
             XCTAssertEqual(try store.snapshot(), target)
             let copiesAfter = try await store.files.list().count
             XCTAssertEqual(copiesAfter, copiesBefore,
@@ -994,7 +994,7 @@ extension BackupRestorePipelineTests {
             let plan = try await store.preview(LilaPreferenceBackup.data(for: store.snapshot()))
             XCTAssertTrue(plan.changes.isEmpty)
             let wrote = try await store.restore(plan)
-            XCTAssertFalse(wrote, "No-change restore claimed to write")
+            XCTAssertEqual(wrote, .alreadyMatching, "No-change restore claimed to write")
             let noChangeCopies = try await store.files.list()
             XCTAssertTrue(noChangeCopies.isEmpty,
                           "No-change restore saved a pre-restore copy")
@@ -1034,7 +1034,7 @@ extension BackupRestorePipelineTests {
             defaults.set(false, forKey: LilaUsageStore.professionalModeKey)
             let backPlan = try await store.preview(LilaPreferenceBackup.data(for: before))
             let wrote = try await store.restore(backPlan)
-            XCTAssertTrue(wrote)
+            XCTAssertEqual(wrote, .applied)
             XCTAssertEqual(try store.snapshot(), before)
             let returnedPending = try await store.pendingRestore()
             XCTAssertNil(returnedPending,
@@ -1052,6 +1052,103 @@ extension BackupRestorePipelineTests {
             }
             XCTAssertEqual(try Data(contentsOf: journal), Data("not json".utf8),
                            "Corrupt journal bytes were replaced")
+        }
+    }
+
+    // LS-AUDIT-0009 / PF-corrupt: preferences already match the
+    // backup, but the on-disk restore journal is damaged. The
+    // restore must not report a plain no-op: the damaged journal
+    // is a distinct outcome, its bytes stay untouched, a repeat
+    // attempt reports the same state, and the next launch still
+    // surfaces the journal as unreadable.
+    @MainActor
+    func testPreferenceNoChangeRestoreReportsDamagedJournalInsteadOfPlainNoOp() async throws {
+        try await withPreferenceStore { defaults, store, root in
+            defaults.set(true, forKey: LilaUsageStore.professionalModeKey)
+            let target = try store.snapshot()
+            let plan = try await store.preview(LilaPreferenceBackup.data(for: target))
+            XCTAssertTrue(plan.changes.isEmpty)
+            let journal = root.appendingPathComponent("Copies/RestoreJournal.json")
+            try FileManager.default.createDirectory(at: journal.deletingLastPathComponent(),
+                                                    withIntermediateDirectories: true)
+            try Data("not json".utf8).write(to: journal)
+            let outcome = try await store.restore(plan)
+            XCTAssertEqual(outcome, .alreadyMatchingJournalPending(.unreadable),
+                           "No-change restore folded a damaged journal into a plain no-op")
+            XCTAssertEqual(try Data(contentsOf: journal), Data("not json".utf8),
+                           "Damaged journal bytes were modified or deleted")
+            let repeated = try await store.restore(plan)
+            XCTAssertEqual(repeated, outcome,
+                           "Repeat no-change restore did not report the same pending state")
+            XCTAssertEqual(try store.snapshot(), target,
+                           "No-change restore wrote preferences")
+            do {
+                _ = try await store.pendingRestore()
+                XCTFail("Damaged journal was silently dropped")
+            } catch {
+                XCTAssertEqual(error as? LilaPreferenceError, .unreadable)
+            }
+        }
+    }
+
+    // LS-AUDIT-0009 / PF-other-journal: preferences already match
+    // this backup, but the on-disk journal belongs to a different,
+    // interrupted restore. This restore must neither consume that
+    // journal nor report a plain no-op.
+    @MainActor
+    func testPreferenceNoChangeRestoreLeavesOtherRestoreJournalAndReportsIt() async throws {
+        try await withPreferenceStore { defaults, store, root in
+            defaults.set(true, forKey: LilaUsageStore.professionalModeKey)
+            let before = try store.snapshot()
+            var otherTarget = before
+            otherTarget[.professional] = .toggle(false)
+            let otherPlan = try await store.preview(LilaPreferenceBackup.data(for: otherTarget))
+            // An interrupted restore of the other backup leaves its
+            // journal (and its pre-restore copy) behind.
+            try await store.files.prepareRestore(otherPlan)
+            let journal = root.appendingPathComponent("Copies/RestoreJournal.json")
+            let journalBytes = try Data(contentsOf: journal)
+            // Preferences now already match this backup exactly.
+            let plan = try await store.preview(LilaPreferenceBackup.data(for: before))
+            XCTAssertTrue(plan.changes.isEmpty)
+            let outcome = try await store.restore(plan)
+            guard case let .alreadyMatchingJournalPending(.otherRestore(digest, _)) = outcome else {
+                XCTFail("No-change restore hid another restore's journal: \(outcome)")
+                return
+            }
+            XCTAssertEqual(digest, otherPlan.archive.sha256)
+            XCTAssertEqual(try Data(contentsOf: journal), journalBytes,
+                           "Another restore's journal was consumed or rewritten")
+            let pending = try await store.pendingRestore()
+            XCTAssertEqual(pending?.targetDigest, otherPlan.archive.sha256,
+                           "Pending record no longer describes the interrupted restore")
+            XCTAssertEqual(try store.snapshot(), before,
+                           "No-change restore wrote preferences")
+        }
+    }
+
+    // The one close-out a no-change restore performs without a
+    // pending report: the journal is this same restore's, left by
+    // an interruption after its writes had already landed. It is
+    // closed, verified gone, and the outcome is a plain no-op.
+    @MainActor
+    func testPreferenceNoChangeRestoreClosesOwnInterruptedJournal() async throws {
+        try await withPreferenceStore { defaults, store, _ in
+            defaults.set(true, forKey: LilaUsageStore.professionalModeKey)
+            let before = try store.snapshot()
+            var target = before
+            target[.professional] = .toggle(false)
+            let plan = try await store.preview(LilaPreferenceBackup.data(for: target))
+            try await store.files.prepareRestore(plan)
+            // The interrupted restore had in fact finished writing
+            // before the interruption.
+            defaults.set(false, forKey: LilaUsageStore.professionalModeKey)
+            XCTAssertEqual(try store.snapshot(), target)
+            let outcome = try await store.restore(plan)
+            XCTAssertEqual(outcome, .alreadyMatching,
+                           "Own interrupted journal was not closed by the no-change restore")
+            let pending = try await store.pendingRestore()
+            XCTAssertNil(pending, "Own journal survived its verified close-out")
         }
     }
 }

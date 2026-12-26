@@ -681,11 +681,16 @@ struct FunMigrationView: View {
 struct FunDuplicatesView: View {
     @StateObject private var runner = FunRunner()
     @State private var groups: [FunDuplicateGroup] = []
+    @State private var report: FunDuplicateScanReport?
     @State private var root: URL?
     @State private var pickingFolder = false
     @State private var chosen: Set<String> = []
     @State private var confirmsDelete = false
     @State private var containerMode = false
+    @State private var scanning = false
+    @State private var scanControl: FunDuplicateScanControl?
+    @State private var scanGeneration = 0
+    @State private var resultsStale = false
 
     var body: some View {
         FunPage(title: ft("重复文件查找", "Duplicate File Finder")) {
@@ -706,8 +711,22 @@ struct FunDuplicatesView: View {
                         "The container scan is a LilaShift original: group by size first, then confirm with SHA-256. Photo-library pictures are outside its reach because of system access limits."))
                     .font(.caption2).foregroundStyle(.secondary)
                 if runner.busy { ProgressView() }
+                if scanning {
+                    Button(role: .destructive) { scanControl?.cancel() } label: {
+                        Label(ft("取消扫描", "Cancel scan"), systemImage: "xmark.circle")
+                    }
+                }
                 if let root {
                     Text(root.path).font(.caption).foregroundStyle(.secondary)
+                }
+                if let report {
+                    Text(scanStats(report))
+                        .font(.caption2).foregroundStyle(.secondary)
+                }
+                if resultsStale {
+                    Text(ft("扫描后文件已有变化，这份结果可能已过期，删除前请重新扫描。",
+                            "Files changed after this scan; the result may be stale. Rescan before deleting."))
+                        .font(.caption2).foregroundStyle(.orange)
                 }
             }
             if !groups.isEmpty {
@@ -732,7 +751,7 @@ struct FunDuplicatesView: View {
                                 .font(.caption2).foregroundStyle(.secondary)
                         }
                     }
-                    Button(role: .destructive) { confirmsDelete = true } label: {
+                    Button(role: .destructive) { prepareDelete() } label: {
                         Label(ft("删除勾选的 \(chosen.count) 个副本", "Delete \(chosen.count) ticked copies"),
                               systemImage: "trash")
                     }
@@ -740,6 +759,14 @@ struct FunDuplicatesView: View {
                 }
             }
             FunStatusText(text: runner.status)
+        }
+        .onDisappear {
+            // Leaving the page ends the scan cooperatively and
+            // invalidates its result: a late completion must not
+            // land on a page the user has already left.
+            scanControl?.cancel()
+            scanGeneration += 1
+            scanning = false
         }
         .fileImporter(isPresented: $pickingFolder,
                       allowedContentTypes: [.folder]) { result in
@@ -780,36 +807,130 @@ struct FunDuplicatesView: View {
             }
             Button(ft("取消", "Cancel"), role: .cancel) {}
         } message: {
-            Text(ft("删除不可恢复。每组若勾选了全部副本，该组会被拒绝删除。",
-                    "Deletion is permanent. A group with every copy ticked is refused."))
+            Text(ft("删除不可恢复。删除前会再次核对每个文件的大小与 SHA-256，内容已变化的文件不会被删除。每组若勾选了全部副本，该组会被拒绝删除。",
+                    "Deletion is permanent. Each file's size and SHA-256 are re-verified right before removal; a file whose content changed is not deleted. A group with every copy ticked is refused."))
+        }
+    }
+
+    /// Deletion is only offered after a staleness check: when
+    /// the source changed since the scan, the user is told to
+    /// rescan instead of confirming against an old result.
+    /// (The delete engine re-verifies hashes either way.)
+    private func prepareDelete() {
+        guard let report else { confirmsDelete = true; return }
+        runner.run({ report.hasStaleEntries() }) { stale in
+            if stale {
+                resultsStale = true
+                runner.status = ft("扫描后已有文件发生变化，结果可能已过期。请重新扫描后再删除。",
+                                   "Files changed after the scan; the result may be stale. Rescan before deleting.")
+            } else {
+                confirmsDelete = true
+            }
         }
     }
 
     private func scanContainers() {
-        runner.run({ FunDuplicates.scanContainers() }) { result in
+        let control = FunDuplicateScanControl()
+        scanControl = control
+        scanGeneration += 1
+        let generation = scanGeneration
+        scanning = true
+        runner.run({ FunDuplicates.scanContainersDetailed(control: control) },
+                   done: { result in
+            scanning = false
+            guard generation == scanGeneration else { return }
+            if result.cancelled {
+                runner.status = ft("扫描已取消。", "Scan cancelled.")
+                return
+            }
             root = nil
             containerMode = true
             chosen = []
             groups = result.groups
-            runner.status = result.groups.isEmpty
-                ? ft("已扫描 \(result.scanned) 个容器，没有找到完全相同的重复文件。", "Scanned \(result.scanned) containers; no identical duplicate files found.")
-                : ft("已扫描 \(result.scanned) 个容器，找到 \(result.groups.count) 组重复文件。", "Scanned \(result.scanned) containers; found \(result.groups.count) duplicate groups.")
-        }
+            report = result
+            resultsStale = false
+            runner.status = scanSummary(result, containerMode: true)
+        }, onFailure: { _ in
+            scanning = false
+        })
     }
 
     private func scan(_ url: URL) {
         // Keep the previous scan on screen until the new one
         // succeeds; a failed scan must not look like "no
         // duplicates" by clearing the list first.
-        runner.run({ try FunDuplicates.scan(root: url) }) { found in
+        let control = FunDuplicateScanControl()
+        scanControl = control
+        scanGeneration += 1
+        let generation = scanGeneration
+        scanning = true
+        runner.run({ try FunDuplicates.scanDetailed(root: url, control: control) },
+                   done: { result in
+            scanning = false
+            guard generation == scanGeneration else { return }
+            if result.cancelled {
+                runner.status = ft("扫描已取消。", "Scan cancelled.")
+                return
+            }
             root = url
             containerMode = false
             chosen = []
-            groups = found
-            runner.status = found.isEmpty
-                ? ft("没有找到完全相同的重复文件。", "No identical duplicate files found.")
-                : ft("找到 \(found.count) 组重复文件。", "Found \(found.count) duplicate groups.")
+            groups = result.groups
+            report = result
+            resultsStale = false
+            runner.status = scanSummary(result, containerMode: false)
+        }, onFailure: { _ in
+            scanning = false
+        })
+    }
+
+    /// The status line is driven by the scan's completeness
+    /// status, never by whether the group list happens to be
+    /// empty: the absolute "no duplicates" sentence exists only
+    /// in the `.completeNoDuplicates` branch (LS-AUDIT-0008).
+    private func scanSummary(_ report: FunDuplicateScanReport, containerMode: Bool) -> String {
+        switch report.status {
+        case .completeNoDuplicates:
+            return containerMode
+                ? ft("已完整扫描 \(report.containersScanned) 个容器（\(report.scannedFileCount) 个文件），没有找到完全相同的重复文件。",
+                     "Scanned \(report.containersScanned) containers (\(report.scannedFileCount) files) completely; no identical duplicate files found.")
+                : ft("已完整扫描 \(report.scannedFileCount) 个文件，没有找到完全相同的重复文件。",
+                     "Scanned all \(report.scannedFileCount) files; no identical duplicate files found.")
+        case .completeWithDuplicates:
+            return ft("扫描完成，找到 \(report.groups.count) 组重复文件（共扫描 \(report.scannedFileCount) 个文件）。",
+                      "Scan complete: \(report.groups.count) duplicate groups found across \(report.scannedFileCount) files.")
+        case .partialIncomplete:
+            return ft("扫描未完整完成：\(report.failedFileCount) 个文件或目录读取失败。已找到 \(report.groups.count) 组重复；未能读取的部分不能断定没有重复文件。",
+                      "Scan incomplete: \(report.failedFileCount) files or folders could not be read. \(report.groups.count) groups found so far; the unread remainder may still contain duplicates.")
+        case .limitReached:
+            return ft("扫描达到 \(FunDuplicates.maxFiles) 个文件上限后停止，结果不完整：已找到 \(report.groups.count) 组重复，其余文件未检查，不能断定没有更多重复文件。",
+                      "Scan stopped at the \(FunDuplicates.maxFiles)-file limit and is incomplete: \(report.groups.count) groups found; the remaining files were not checked and may contain more duplicates.")
+        case .cancelled:
+            return ft("扫描已取消。", "Scan cancelled.")
+        case .failed:
+            return ft("扫描失败：没有任何应用容器可读，未能检查重复文件。",
+                      "Scan failed: no app container could be read, so duplicate files could not be checked.")
         }
+    }
+
+    private func scanStats(_ report: FunDuplicateScanReport) -> String {
+        var parts = [
+            ft("已扫描 \(report.scannedFileCount) 个文件 · \(FunToolsPaths.bytes(report.scannedByteCount))",
+               "Scanned \(report.scannedFileCount) files · \(FunToolsPaths.bytes(report.scannedByteCount))"),
+        ]
+        if report.skippedFileCount > 0 {
+            parts.append(ft("跳过 \(report.skippedFileCount) 个（链接/空文件/超限）",
+                            "skipped \(report.skippedFileCount) (links/empty/oversized)"))
+        }
+        if report.failedFileCount > 0 {
+            parts.append(ft("读取失败 \(report.failedFileCount) 个",
+                            "\(report.failedFileCount) unreadable"))
+        }
+        if report.excludedDirectoryCount > 0 {
+            parts.append(ft("已排除紫序自有备份目录 \(report.excludedDirectoryCount) 个",
+                            "excluded \(report.excludedDirectoryCount) LilaShift backup folder(s)"))
+        }
+        return parts.joined(separator: " · ")
     }
 }
 

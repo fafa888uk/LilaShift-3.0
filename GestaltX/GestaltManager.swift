@@ -874,6 +874,19 @@ final class GestaltManager: ObservableObject {
     /// The legacy-device AI experiment's state record, loaded at
     /// launch and refreshed by the experiment's own operations.
     @Published private(set) var legacyAIExperimentRecord: LegacyAIExperimentRecord?
+    /// The typed outcome of the last record read. The record
+    /// property alone cannot distinguish "no record exists" from
+    /// "a record file is present but damaged or in a format this
+    /// build cannot read" (LS-AUDIT-0011), and that distinction
+    /// decides whether a new run may start: a present-but-unusable
+    /// record may be the only recovery basis for the original
+    /// identity and must be dealt with, never silently treated as
+    /// absent. Refreshed wherever the record is refreshed.
+    @Published private(set) var legacyAIExperimentRecordState: LegacyAIExperimentReadResult = .missing
+    /// True only after a leftover `.prepared` record was checked
+    /// against the live device and its write demonstrably did NOT
+    /// land. Only then may the card offer to discard that record.
+    @Published private(set) var legacyAIExperimentPreparedWriteDidNotLand = false
     /// The user explicitly confirmed an unverified (warned) AI staging
     /// combination after reading its reason on the checkup card, by
     /// tapping Fix. In-memory only, never persisted: a fresh launch
@@ -952,7 +965,9 @@ final class GestaltManager: ObservableObject {
         let defaults = UserDefaults.standard
         chinaUnlockRegionMode = ChinaUnlockRegionMode.stored
         chinaUnlockIncludesUSModel = ChinaUnlockUSModelSetting.stored
-        legacyAIExperimentRecord = LegacyAIExperimentStore.load()
+        let legacyAIRead = LegacyAIExperimentStore.read()
+        legacyAIExperimentRecordState = legacyAIRead
+        legacyAIExperimentRecord = legacyAIRead.record
         let deviceID = installation ?? defaults.string(forKey: "GestaltX.installationID") ?? UUID().uuidString
         if installation == nil { defaults.set(deviceID, forKey: "GestaltX.installationID") }
         self.restoreBuild = restoreBuild
@@ -3520,6 +3535,71 @@ final class GestaltManager: ObservableObject {
         return !DeviceAIEligibility.isNativeAppleIntelligence(productType: physical.product)
     }
 
+    /// Re-reads the record file with the typed read and republishes
+    /// both the record and its read state. Every refresh path goes
+    /// through here so a damaged or unsupported file can never be
+    /// silently republished as "no record" (LS-AUDIT-0011).
+    private func refreshLegacyAIExperimentRecord() {
+        let result = LegacyAIExperimentStore.read()
+        legacyAIExperimentRecordState = result
+        legacyAIExperimentRecord = result.record
+        if result.record?.phase != .prepared {
+            legacyAIExperimentPreparedWriteDidNotLand = false
+        }
+    }
+
+    /// Plain-language diagnosis of why the on-disk record needs the
+    /// user's attention before any new run, or nil when the record
+    /// is usable or absent. This is the card's read-only diagnosis
+    /// for a record this build cannot consume; it never proposes
+    /// deleting the record as a first resort.
+    var legacyAIExperimentRecordIssue: String? {
+        switch legacyAIExperimentRecordState {
+        case .missing, .valid:
+            return nil
+        case .corrupted:
+            return LilaCopy.localized("实验记录文件已损坏，无法读取。它可能是原始身份唯一的恢复依据，不能被当作“没有记录”覆盖掉；处理这条记录之前不能开始新实验。", "The experiment record file is damaged and cannot be read. It may be the only recovery basis for the original identity, so it must not be overwritten as if it were absent; no new experiment may start until it is dealt with.")
+        case .unreadable:
+            return LilaCopy.localized("实验记录文件存在，但当前无法读取。处理这条记录之前不能开始新实验。", "An experiment record file exists but cannot be read right now. No new experiment may start until it is dealt with.")
+        case .unsupportedVersion(let found, _):
+            return LilaCopy.localized("实验记录由更新的格式写入（版本 \(found)），当前版本读不懂。记录已原样保留、没有被改动；请先用能读懂它的版本处理，不要直接删除。", "The experiment record uses a newer format (version \(found)) that this build cannot read. The record is preserved untouched; deal with it from a build that can read it instead of deleting it.")
+        case .unsupportedPhase(let phase):
+            return LilaCopy.localized("实验记录包含当前版本不认识的状态（\(phase)），无法判断它是否已经结束。记录已原样保留，处理之前不能开始新实验。", "The experiment record names a state this build does not know (\(phase)), so it cannot be judged finished. The record is preserved untouched, and no new experiment may start until it is dealt with.")
+        case .invalidStructure:
+            return LilaCopy.localized("实验记录结构不完整，无法作为恢复依据。处理这条记录之前不能开始新实验。", "The experiment record is structurally incomplete and cannot serve as a recovery basis. No new experiment may start until it is dealt with.")
+        }
+    }
+
+    /// User-facing text for a record-store refusal. A refusal means
+    /// the on-disk record was deliberately left byte-for-byte
+    /// untouched; the copy says so instead of surfacing the store's
+    /// raw diagnostic, and nothing is retried over the old record.
+    private func legacyAIExperimentStoreRefusalMessage(_ error: LegacyAIExperimentStoreError) -> String {
+        switch error {
+        case .wouldOverwriteUnresolvedRecord:
+            return LilaCopy.localized("已有的实验记录无法读取，本次没有写入任何内容，原记录保持原样。请先在本卡处理这条记录。", "The existing experiment record could not be read, so nothing was written and the record was left untouched. Deal with that record on this card first.")
+        case .wouldOverwriteActiveExperiment(let phase):
+            if phase == .prepared {
+                return LilaCopy.localized("上一次实验留下了尚未结束的准备记录，本次没有写入任何内容。请先在本卡核对并处理上一轮记录。", "The previous experiment left an unfinished prepared record, so nothing was written. Check and resolve that record on this card first.")
+            }
+            return LilaCopy.localized("已有一次实验尚未结束，本次没有写入任何内容。先恢复身份或全部回滚再重新开始。", "An experiment run is still open, so nothing was written. Restore the identity or roll back before starting again.")
+        case .readBackVerificationFailed:
+            return LilaCopy.localized("实验记录写入后回读对不上，已恢复为写入前的内容，本次没有继续。请重试；若反复出现，先导出诊断信息再处理。", "The experiment record failed read-back verification and was restored to its previous contents; nothing further was done. Retry, and if it keeps happening, export diagnostics before going on.")
+        }
+    }
+
+    /// Presents an experiment-flow failure, translating a
+    /// record-store refusal into the card's own copy when that is
+    /// what failed.
+    private func legacyAIFailed(_ error: Error) {
+        if let storeError = error as? LegacyAIExperimentStoreError {
+            message = legacyAIExperimentStoreRefusalMessage(storeError)
+            log(message ?? "")
+        } else {
+            failed(error)
+        }
+    }
+
     /// True while an experiment record is open (applied, or the
     /// identity already restored with the AI part still in place):
     /// a new run may not stack on top of it.
@@ -3546,8 +3626,14 @@ final class GestaltManager: ObservableObject {
         if DeviceAIEligibility.isNativeAppleIntelligence(productType: physical.product) {
             return LilaCopy.localized("本机原生支持 Apple Intelligence，不需要这个实验。", "This device supports Apple Intelligence natively; the experiment is not needed.")
         }
+        if legacyAIExperimentRecordState.requiresReview {
+            return LilaCopy.localized("实验记录无法读取（损坏或格式不支持），请先在本卡处理这条记录，再开始新实验。", "The experiment record cannot be read (damaged or unsupported format). Deal with that record on this card before starting a new experiment.")
+        }
         if legacyAIExperimentIsOpen {
             return LilaCopy.localized("已有一次实验开启尚未结束，先恢复身份或全部回滚再重新开始。", "An experiment run is still open. Restore the identity or roll back before starting again.")
+        }
+        if let record = legacyAIExperimentRecord, record.phase == .prepared {
+            return LilaCopy.localized("上一次实验留下了一条尚未结束的准备记录。请先在本卡核对它：写入已生效就转入恢复流程，没有生效才可以放弃。", "The previous experiment left an unfinished prepared record. Check it on this card first: if its write landed, continue into the restore flow; only if it did not may the record be discarded.")
         }
         let cacheProduct = snapshot.document.extra[GestaltKeys.productType] as? String
         if cacheProduct != physical.product {
@@ -3571,6 +3657,17 @@ final class GestaltManager: ObservableObject {
     func applyLegacyAIExperiment() async {
         guard !isBusy, let snapshot, snapshot.source == .device else { return }
         if let reason = legacyAIExperimentBlockReason { message = reason; return }
+        // Re-read the record at the entry, before anything is
+        // captured: a record that turned unreadable, or a leftover
+        // prepared record from an earlier run, must stop the run
+        // here and route the user to the card's disposition flow —
+        // never be discovered by a failed overwrite halfway in.
+        refreshLegacyAIExperimentRecord()
+        if legacyAIExperimentRecordState.requiresReview || legacyAIExperimentRecord?.phase == .prepared {
+            message = legacyAIExperimentBlockReason
+                ?? LilaCopy.localized("上一轮实验记录尚未处理完，已拒绝开始，没有写入任何内容。", "The previous experiment record has not been resolved, so the experiment was refused and nothing was written.")
+            return
+        }
         guard let physical = legacyAIPhysicalIdentity,
               var record = LegacyAIExperimentRecord.capture(from: snapshot.document,
                                                             physicalProductType: physical.product,
@@ -3598,13 +3695,19 @@ final class GestaltManager: ObservableObject {
                 return committed
             }
             legacyAIExperimentRecord = record
+            legacyAIExperimentRecordState = .valid(record)
             accept(result); needsRestart = true
             message = LilaCopy.localized("实验开启已写入并回读核对。请重启设备，再到系统设置查看 Apple Intelligence 入口与模型下载；入口出现不等于功能可用，请逐项实际使用验证。", "The experiment write is in and read back. Restart, then check Settings for the Apple Intelligence entry and the model download; an entry appearing does not mean the features work — verify each one by using it.")
             log(message ?? "")
             await reloadBackups()
         } catch {
-            legacyAIExperimentRecord = LegacyAIExperimentStore.load()
-            failed(error); await reloadBackups()
+            // Refresh through the typed read: a record damaged by
+            // the failed run must surface as an issue to resolve,
+            // never as "no record" (LS-AUDIT-0011). A store refusal
+            // is presented in the card's own copy and is never
+            // retried over the old record.
+            refreshLegacyAIExperimentRecord()
+            legacyAIFailed(error); await reloadBackups()
         }
     }
 
@@ -3631,6 +3734,14 @@ final class GestaltManager: ObservableObject {
                 return nil
             }
             let backupDocument = try GestaltDocument(data: await files.backupData(backup))
+            // The typed check names the first disagreeing field;
+            // log it for diagnosis. The gate below (the record's
+            // own match check, which the typed check backs) keeps
+            // the user copy generic on purpose.
+            let flowBackupCheck = record.backupCheck(against: backupDocument)
+            if case .backupMismatch(let reason) = flowBackupCheck {
+                log("[legacy-ai] pre-flow backup check: \(reason)")
+            }
             guard record.matchesPreFlowBackup(backupDocument) else {
                 message = LilaCopy.localized("实验记录与开启前的完整备份对不上，已拒绝恢复。", "The experiment record does not match the pre-experiment backup; restore refused.")
                 return nil
@@ -3668,10 +3779,11 @@ final class GestaltManager: ObservableObject {
             updated.updatedAt = Date()
             try LegacyAIExperimentStore.save(updated)
             legacyAIExperimentRecord = updated
+            legacyAIExperimentRecordState = .valid(updated)
             message = LilaCopy.localized("原始身份已恢复并回读核对，地区与 AI 键保持不变。请重启设备，复验面容 ID、听写与 iMessage，并逐项复测 AI 功能是否保留。", "Original identity restored and read back; region and AI keys are unchanged. Restart, re-test Face ID, dictation and iMessage, and re-check each AI feature.")
             log(message ?? "")
             await reloadBackups()
-        } catch { failed(error); await reloadBackups() }
+        } catch { legacyAIFailed(error); await reloadBackups() }
     }
 
     /// Rolls back everything this flow changed — and only that:
@@ -3720,10 +3832,67 @@ final class GestaltManager: ObservableObject {
             updated.updatedAt = Date()
             try LegacyAIExperimentStore.save(updated)
             legacyAIExperimentRecord = updated
+            legacyAIExperimentRecordState = .valid(updated)
             message = LilaCopy.localized("实验已全部回滚到开启前状态并回读核对。请重启设备，复验面容 ID、听写与 iMessage。", "The experiment is fully rolled back to its pre-experiment state and read back. Restart and re-test Face ID, dictation and iMessage.")
             log(message ?? "")
             await reloadBackups()
-        } catch { failed(error); await reloadBackups() }
+        } catch { legacyAIFailed(error); await reloadBackups() }
+    }
+
+    /// Disposition step for a leftover `.prepared` record. The
+    /// store guard refuses to overwrite such a record, so the user
+    /// needs a deliberate way forward that is not "start anyway".
+    /// The device itself is the only evidence of whether the
+    /// prepared run's write landed: when the live document reads
+    /// as the applied spoof, the record is promoted to `.applied`
+    /// — a same-run save the store allows — and the card's normal
+    /// restore-identity / roll-back entries take over from there.
+    /// When it does not read as applied, that run wrote nothing,
+    /// and only then is the record marked discardable. This check
+    /// never writes identity data and never deletes anything.
+    func checkPreparedLegacyAIExperimentRecord() {
+        guard let record = legacyAIExperimentRecord, record.phase == .prepared else { return }
+        guard snapshot != nil else {
+            message = LilaCopy.localized("请先读取设备数据，再核对上一轮记录。", "Read the device data first, then check the previous record.")
+            return
+        }
+        if legacyAIDeviceReadsSpoofed {
+            var promoted = record
+            promoted.phase = .applied
+            promoted.updatedAt = Date()
+            do {
+                try LegacyAIExperimentStore.save(promoted)
+                legacyAIExperimentRecord = promoted
+                legacyAIExperimentRecordState = .valid(promoted)
+                legacyAIExperimentPreparedWriteDidNotLand = false
+                message = LilaCopy.localized("核对结果：上一轮的身份写入已经生效，记录已转入“已开启”状态。现在可以仅恢复身份，或全部回滚。", "Check result: the previous run's identity write did land, so its record is now marked as applied. You can now restore the identity only, or roll back everything.")
+            } catch { legacyAIFailed(error) }
+        } else {
+            legacyAIExperimentPreparedWriteDidNotLand = true
+            message = LilaCopy.localized("核对结果：设备当前没有读到上一轮写入的身份，上一轮没有生效。这条准备记录可以放弃，放弃后才能重新开始；放弃不会改动设备上的任何数据。", "Check result: the device does not currently read as the previous run's written identity, so that run did not take effect. Its prepared record may be discarded, and only then can a new experiment start; discarding changes nothing on the device.")
+        }
+        log(message ?? "")
+    }
+
+    /// Deletes the on-disk experiment record, reachable only from
+    /// the card's explicit confirmation dialogs and only for a
+    /// record that needs review (damaged, unreadable, or an
+    /// unsupported format) or a prepared record whose write
+    /// demonstrably did not land. Never automatic. It deletes only
+    /// the record file: the standard backups in the library are
+    /// untouched and no device data is written. If the device is
+    /// still spoofed, deleting the record does NOT restore the
+    /// identity — the card says so before the user confirms.
+    func discardLegacyAIExperimentRecord() {
+        let preparedDidNotLand = legacyAIExperimentRecord?.phase == .prepared
+            && legacyAIExperimentPreparedWriteDidNotLand
+        guard legacyAIExperimentRecordState.requiresReview || preparedDidNotLand else { return }
+        do {
+            try LegacyAIExperimentStore.deleteRecord()
+            refreshLegacyAIExperimentRecord()
+            message = LilaCopy.localized("实验记录已删除，备份库里的完整备份没有被动。如果设备当前仍是伪装身份，请先从备份恢复身份，再开始新实验。", "The experiment record was deleted. The full backups in the library were not touched. If the device is still spoofed, restore the identity from a backup before starting a new experiment.")
+        } catch { failed(error) }
+        log(message ?? "")
     }
 
     /// Clears and rebuilds the MobileGestalt cache to a clean factory

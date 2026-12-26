@@ -41,7 +41,7 @@ func packetCoreContext(ctx context.Context) context.Context {
 	// them here the core would reject converted configurations as
 	// unknown types. Their module requirements (sing-anytls,
 	// wireguard-go, wintun) are pinned in go.mod/go.sum at the
-	// versions sing-box v1.14.7 itself requires.
+	// versions sing-box v1.14.11 itself requires.
 	anytls.RegisterOutbound(output)
 	http.RegisterOutbound(output)
 	hysteria2.RegisterOutbound(output)
