@@ -1134,3 +1134,70 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   GestaltManager.stageIPadOSMode. GestaltEdit marks this preset
   risky upstream; the port keeps the experimental label and risk
   warnings in the UI.
+
+## R2 tools & system line (2026-12-26)
+
+A second integration round (checklist items 177, 179–192,
+229–236, 237–259). Everything below is reused data or research
+reference only: the implementations are LilaShift's own code
+over its existing channels, and no upstream code or assets are
+copied.
+
+- **Samae** (research reference and reused data, GPL-3.0) — by
+  Mikasa-san. Source: https://github.com/Mikasa-san/Samae.
+  License: GNU GPL v3 (full text as above). Facts reused this
+  round: the configuration-profiles container paths and plist
+  shapes for the profile switches and the Lock Screen footnote;
+  the two-layer OTA block (the SUQueryCustomerBuilds preference
+  in both software-update domains, restored with an explicit
+  YES rather than a key deletion, and the three internal device
+  flags); the 34-key UIKit private-key table with its scopes;
+  the Screen Time agent disable mechanism (preference files
+  moved aside with backups); the 43-entry hidden system-app
+  catalog; the SplashBoard launch-snapshot route; the app
+  sound directory set and format list; and the X app
+  feature-switch archive format (override archive, persisted
+  gate key). GestaltX/R2*.swift files are LilaShift's own
+  implementations of these facts.
+
+- **Facet** (research reference and reused data, GPL-3.0) — by
+  huami (huamidev). Source:
+  https://github.com/huamiGit/Facet. Facts reused this round:
+  the Home Screen organizer's layout model (IconState pages,
+  folder dictionaries with their own page lists, Dock kept
+  untouched, layout snapshots, and the app/widget conservation
+  check including apps inside folders) and the AirDrop
+  everyone-always-on preference keys in the sharingd domain.
+  The organizer and the AirDrop page are LilaShift's own
+  implementations; the on-disk snapshot directory is
+  LilaShift-named.
+
+- **GestaltEdit** (research reference and reused data,
+  GPL-3.0) — see also the GestaltEdit transplant section above.
+  Facts reused this round: the supported-device table for the
+  Siri AI route (16 iPhone and 36 iPad product types with their
+  US regulatory models), the two device-identity spoof targets
+  and the two-stage identity-restore semantics (purpose-tagged
+  backup, device-match check, only the three identity keys
+  restored); the Apple Watch key catalog (items 237–259:
+  groupings, key strings, the boolean typing of the Watch
+  Siri AI keys, the 28-code unsupported-region set and its
+  three region-key write rules, the seven region codes and six
+  resolution tiers of item 259); and the face-patch guard
+  semantics of item 258. The per-build Watch offset table
+  itself is NOT imported: the integration ships the guard
+  framework with an empty table and the UI states that the
+  table is not loaded.
+
+- **HermesEnabler** (reused data, MIT) — by Jinwoo Kim,
+  copyright (c) 2026 Jinwoo Kim. License: MIT License; full
+  text: HermesEnabler-MIT.txt. The watchOS Gestalt keys and
+  build-layout facts behind the Watch catalog above were
+  adapted from this project's research, as recorded in the
+  upstream file headers. No HermesEnabler code is copied.
+
+- **Gester** (design reference, MIT) — see entry 7 above
+  (copyright (c) 2026 KAMUI contributors; full text:
+  Gester-MIT.txt). The Watch interface-restart step of the
+  Watch write protocol follows the same project's respring
+  design reference; no Gester code is copied.

@@ -318,6 +318,7 @@ struct OpenSourceLegalView: View {
                 licenseRow("GNU GPL v3", file: "Erosion-GPL-3.0")
                 licenseRow("GNU GPL v3", file: "GeoPort-GPL-3.0")
                 licenseRow("MIT 许可证", file: "Gester-MIT")
+                licenseRow("MIT 许可证", file: "HermesEnabler-MIT")
                 licenseRow("MIT 许可证", file: "idevice-MIT")
                 licenseRow("MIT 许可证", file: "ip-tools-MIT")
                 licenseRow("MIT 许可证", file: "LibYAML-MIT")
