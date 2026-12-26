@@ -2,6 +2,19 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [6.1.1] - Build 60000026 · Stability repair pass: VPN background drops, staging fixes, privacy export, honest states
+
+- VPN: the tunnel's network-change detection now includes interface names, so a real network change actually triggers core recovery instead of leaving a connected-but-dead session; pending resets are cancelled when the network drops and re-checked before they run; session-generation guards stop a late stop task from killing a freshly reconnected tunnel, and a manual stop can no longer be overridden by a late "connected" callback. A new on-device diagnostic timeline (local only, capped, no IPs, domains, configs or secrets) records why a tunnel stopped.
+- Identity and AI: fixed no-op staging on the Siri AI identity, region automation and OTA block pages — drafts silently returned the original values while the pages claimed success. AI experiment records now use typed reads with guarded save/delete and a disposition flow for unfinished records; identity backups are three-state and an unreadable backup can no longer be overwritten; backups referenced by an unfinished AI experiment are protected from deletion.
+- Privacy: the de-identified diagnostics export is whitelist-based (unknown and sensitive keys are dropped) with an independent re-check before sharing; the private backup path is unchanged.
+- Voice memos: export runs as a structured task with a verified ZIP (member set, CRC and byte comparison read back before sharing) and honest partial-success reporting instead of all-or-nothing failure.
+- Carrier 5G: recommendations are made only on positive carrier identification — previously every non-CMCC binding, including read failures, was steered to the CMHK bundle. A per-slot evidence card separates device support, plan, binding and acceptance; no state claims the feature is effective.
+- App glass: state aggregation now matches the write-verification standard (unreadable means "unknown", never "closed"), multi-container writes and partial restores report real counts, and labels say "written, pending verification" instead of claiming the interface took effect.
+- Network check: reverse-DNS outcomes are classified (timeout/failure/cancelled score 0 and mark the report incomplete instead of counting as "no record"); blocklist results keep per-source accounting; a run-generation guard fixes the stuck page.
+- Preferences restore distinguishes applied / already matching / journal pending verification (a damaged or foreign journal is never consumed). Duplicate-file scan reports scanned, skipped, failed and limit states honestly and re-verifies each file before deletion.
+- Licenses: the sing-box declaration is synced to the locked v1.14.11 and an automated consistency check now covers version declarations across the notices, docs and build pin.
+- Verification status: not device-verified. Automated suites are green in CI; VPN long-session behaviour, Face ID after identity change, iMessage/FaceTime, standalone-5G residency and per-app glass effects still require on-device confirmation.
+
 ## [6.1.0] - Build 60000025 · Fix batch: network probes, Stage Manager page simplified, old-model AI experiment, 5G honesty, VPN cards
 
 - Network probes fixed from device reports: the network-environment check is time-boxed step by step and returns partial results instead of spinning forever, and shared-egress queries retry once when the network context changes instead of failing with a pool error.
