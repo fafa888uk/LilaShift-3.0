@@ -377,6 +377,26 @@ struct RefreshSideloadedAppsIntent: AppIntent {
     }
 }
 
+/// Checklist 233: internal automation entry for
+/// `--set-us-region <regulatory model>`. Deliberately not listed
+/// in the AppShortcutsProvider phrases; it returns the
+/// machine-readable GESTALT_REGION_SUCCESS/FAILURE line.
+struct SetUSRegionIntent: AppIntent {
+    static let title: LocalizedStringResource = "Set US Region"
+    static let description = IntentDescription(
+        "Internal automation: set the device region to US (LL / LL/A) with the given regulatory model, verified by read-back.")
+    static let openAppWhenRun = false
+
+    @Parameter(title: "Regulatory Model")
+    var regulatoryModel: String
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        let text = await R2RegionAutomation.setUSRegion(regulatoryModel)
+        return .result(value: text, dialog: IntentDialog(stringLiteral: text))
+    }
+}
+
 struct SideloadExpiryIntent: AppIntent {
     static let title: LocalizedStringResource = "Sideload Expiry Check"
     static let description = IntentDescription(
