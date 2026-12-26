@@ -34,17 +34,60 @@ extension HubSubscriptionParser {
         func add(_ key: String, _ value: String?) {
             if let value, !value.isEmpty { query.append((key, value)) }
         }
+        // Scalar helpers for fields Xray writes as numbers/booleans
+        // as often as strings (alterId, allowInsecure).
+        func scalarText(_ value: Any?) -> String? {
+            if let text = value as? String { return text }
+            if let number = value as? NSNumber,
+               String(cString: number.objCType) != "c" { return number.stringValue }
+            return nil
+        }
+        func truthy(_ value: Any?) -> Bool {
+            if let flag = value as? Bool { return flag }
+            if let number = value as? NSNumber { return number.doubleValue != 0 }
+            if let text = value as? String { return ["true", "1", "yes"].contains(text.lowercased()) }
+            return false
+        }
+        func alpnText(_ value: Any?) -> String? {
+            if let list = value as? [Any] {
+                let entries = list.compactMap { scalarText($0) }.filter { !$0.isEmpty }
+                return entries.isEmpty ? nil : entries.joined(separator: ",")
+            }
+            return scalarText(value)
+        }
         let network = (stream["network"] as? String)?.lowercased()
         let security = (stream["security"] as? String)?.lowercased()
+        // Chained proxy, Xray spellings: streamSettings.sockopt
+        // .dialerProxy and the outbound-level proxySettings tag.
+        // Carried into the node URI so tunnel conversion refuses it
+        // by name (chainedProxy), exactly like the Clash dialer-proxy
+        // and sing-box detour paths — never silently dropped into a
+        // direct connection.
+        let sockopt = stream["sockopt"] as? [String: Any]
+        let proxySettings = record["proxySettings"] as? [String: Any]
+        let chainedVia = [scalarText(sockopt?["dialerProxy"]),
+                          scalarText(record["dialerProxy"]),
+                          scalarText(proxySettings?["tag"])]
+            .compactMap { $0 }.first { !$0.isEmpty }
+        if let chainedVia { add("dialerProxy", chainedVia) }
         if let tls = stream["tlsSettings"] as? [String: Any] {
             add("sni", tls["serverName"] as? String)
             add("fp", tls["fingerprint"] as? String)
+            // allowInsecure=true rides into the URI so conversion
+            // refuses it by name (unsafeTLS), matching the URI and
+            // VMess JSON paths, instead of silently converting as a
+            // certificate-verifying node. alpn maps straight onto
+            // the sing-box tls.alpn the URI converter already fills.
+            if truthy(tls["allowInsecure"]) { add("allowInsecure", "1") }
+            add("alpn", alpnText(tls["alpn"]))
         }
         if let reality = stream["realitySettings"] as? [String: Any] {
             add("sni", reality["serverName"] as? String)
             add("fp", reality["fingerprint"] as? String)
             add("pbk", reality["publicKey"] as? String)
             add("sid", reality["shortId"] as? String)
+            if truthy(reality["allowInsecure"]) { add("allowInsecure", "1") }
+            add("alpn", alpnText(reality["alpn"]))
         }
         if let ws = stream["wsSettings"] as? [String: Any] {
             add("path", ws["path"] as? String)
@@ -83,6 +126,14 @@ extension HubSubscriptionParser {
             add("security", security ?? "none")
             add("flow", user["flow"] as? String)
             add("encryption", (user["encryption"] as? String) ?? (kind == "vmess" ? "auto" : "none"))
+            if kind == "vmess" {
+                // VMess alterId (Xray spelling; "aid" is the share
+                // spelling): mapped into the URI so conversion fills
+                // alter_id, like the URI, VMess JSON and Clash paths
+                // already do. Dropping it silently made every
+                // alterId>0 node fail authentication with no warning.
+                add("alterId", scalarText(user["alterId"]) ?? scalarText(user["aid"]))
+            }
             return try parseURI(uri(scheme: kind, user: uuid,
                                     host: server["address"] as? String, portValue: server["port"]))
         case "trojan", "shadowsocks", "socks", "http":

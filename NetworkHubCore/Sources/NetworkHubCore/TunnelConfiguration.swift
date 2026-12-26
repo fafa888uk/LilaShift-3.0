@@ -487,6 +487,17 @@ public enum HubTunnelConfiguration {
         guard let url = URLComponents(string: node.configuration) else { throw HubTunnelConfigurationError.unsupportedNode }
         var options: [String: String] = [:]
         for option in url.queryItems ?? [] { options[option.name.lowercased()] = option.value ?? "" }
+        // A chained-proxy marker in the link (Xray's
+        // streamSettings.sockopt.dialerProxy / proxySettings, carried
+        // into the URI by the Xray importer) gets the same named
+        // refusal the Clash dialer-proxy and sing-box detour paths
+        // give; without this check the marker was an unconsumed
+        // parameter and the node silently connected directly.
+        for chainedKey in ["dialerproxy", "dialer-proxy"] {
+            if let value = options.removeValue(forKey: chainedKey), !value.isEmpty {
+                throw HubTunnelConfigurationError.chainedProxy
+            }
+        }
         // Set when the scoped preset allowance below consumed an
         // insecure flag for a Hysteria2 node; the hy2 branch then
         // writes it into the TLS block as sing-box's `insecure`.
