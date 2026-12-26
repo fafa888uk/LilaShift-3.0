@@ -1134,3 +1134,25 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   GestaltManager.stageIPadOSMode. GestaltEdit marks this preset
   risky upstream; the port keeps the experimental label and risk
   warnings in the UI.
+
+## Sideload update tracking (2026-12-26)
+
+- **Sideload update tracking** (design reference, MIT) —
+  Copyright (c) 2026 IPA Watch contributors
+  License: MIT. Permission is hereby granted, free of charge, to
+  any person obtaining a copy of this software and associated
+  documentation files (the "Software"), to deal in the Software
+  without restriction, including without limitation the rights to
+  use, copy, modify, merge, publish, distribute, sublicense,
+  and/or sell copies of the Software, and to permit persons to
+  whom the Software is furnished to do so, subject to the
+  following conditions: The above copyright notice and this
+  permission notice shall be included in all copies or
+  substantial portions of the Software. THE SOFTWARE IS PROVIDED
+  "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
+  LilaShift bundles no upstream code: the release-channel
+  filtering, version comparison, badge and notification state
+  machine and installer-handover rules were reimplemented in
+  original Swift in GestaltX/SideloadUpdateCore.swift and
+  GestaltX/SideloadUpdateView.swift (checked against upstream
+  v1.3.8, 2026-12-26).

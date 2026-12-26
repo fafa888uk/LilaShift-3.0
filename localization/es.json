@@ -3100,5 +3100,7 @@
   "Extension & group containers": "Contenedores de extensiones y grupos",
   "App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.": "Contenedores de extensiones de apps (PluginKitPlugin) y de grupos compartidos (AppGroup), medidos con la misma regla de Caches + tmp que las apps.",
   "Clean this container's cache?": "¿Limpiar la caché de este contenedor?",
-  "The system log directory could not be opened.": "No se pudo abrir el directorio de registros del sistema."
+  "The system log directory could not be opened.": "No se pudo abrir el directorio de registros del sistema.",
+  "Sideload Updates": "Actualizaciones sideload",
+  "Track GitHub releases for apps you sideloaded, compare them against the installed version you recorded, and get a badge and a local notification when a real update lands. Installed versions come only from you, an imported IPA or a manifest — never a guess.": "Sigue las versiones de GitHub de las apps que instalaste por sideload, compáralas con la versión instalada que registraste y recibe un distintivo y una notificación local cuando llegue una actualización real. Las versiones instaladas solo vienen de ti, de un IPA importado o de un manifiesto: nunca de una suposición."
 }

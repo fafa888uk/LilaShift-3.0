@@ -3100,5 +3100,7 @@
   "Extension & group containers": "Vùng chứa tiện ích mở rộng và nhóm",
   "App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.": "Vùng chứa tiện ích mở rộng ứng dụng (PluginKitPlugin) và nhóm chia sẻ (AppGroup), được đo bằng cùng quy tắc Caches + tmp như ứng dụng.",
   "Clean this container's cache?": "Dọn bộ nhớ đệm của vùng chứa này?",
-  "The system log directory could not be opened.": "Không mở được thư mục nhật ký hệ thống."
+  "The system log directory could not be opened.": "Không mở được thư mục nhật ký hệ thống.",
+  "Sideload Updates": "Cập nhật sideload",
+  "Track GitHub releases for apps you sideloaded, compare them against the installed version you recorded, and get a badge and a local notification when a real update lands. Installed versions come only from you, an imported IPA or a manifest — never a guess.": "Theo dõi các bản phát hành GitHub của ứng dụng bạn đã sideload, so sánh với phiên bản đã cài mà bạn ghi lại và nhận huy hiệu cùng thông báo cục bộ khi có bản cập nhật thật. Phiên bản đã cài chỉ đến từ bạn, tệp IPA đã nhập hoặc bản kê khai — không bao giờ đoán."
 }

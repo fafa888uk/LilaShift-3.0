@@ -207,6 +207,7 @@ struct AuroraFeatureRouteView: View {
         case .appSourceStore: AppSourceView()
         case .shortcutsActions: ShortcutsActionsView()
         case .carPlayWallpaper: FacetToolHost(title: LilaCopy.localized("CarPlay 壁纸", "CarPlay Wallpaper")) { CarPlayWallpaperView() }
+        case .sideloadUpdates: FacetToolHost(title: LilaCopy.localized("侧载更新追踪", "Sideload Updates")) { SideloadUpdateView() }
         }
     }
 
