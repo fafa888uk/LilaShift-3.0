@@ -60,6 +60,17 @@ enum WeChatLabCatalog {
                          titleZH: "液态玻璃界面", titleEN: "Liquid Glass Interface",
                          descZH: "在非 iPhone Duo 机型上启用微信 8.0.81 液态玻璃界面设计。", descEN: "Turns on WeChat 8.0.81's Liquid Glass design on iPhones other than iPhone Duo.",
                          keys: [WeChatLabKey(key: "clicfg_ios26_redesign_enabled", value: "1")]),
+        // Duo search style (checklist item 1b reconciliation,
+        // 2026-12-26): upstream WeChat tooling treats this as a
+        // second, separately numbered switch next to the Liquid
+        // Glass redesign key — its own feature id, its own
+        // backup/restore, never bundled into the glass feature.
+        // It was missing from both this catalog and the glass
+        // page's key set; added here only, no duplicate.
+        WeChatLabFeature(id: "clicfg_ios_websearch_duo_new_style", categoryID: "visual",
+                         titleZH: "Duo 搜索新样式", titleEN: "Duo Search Style",
+                         descZH: "微信搜索换用 Duo 新样式界面。与液态玻璃界面是两个独立开关，分别开关、分别还原。", descEN: "WeChat Search uses the new Duo-style interface. This is a separate switch from Liquid Glass Interface, with its own on/off and restore.",
+                         keys: [WeChatLabKey(key: "clicfg_ios_websearch_duo_new_style", value: "1")]),
         WeChatLabFeature(id: "clicfg_video_msg_new_interaction", categoryID: "visual",
                          titleZH: "全屏视频新交互", titleEN: "New Full-Screen Video Controls",
                          descZH: "全屏看视频换用新的底部控制条和进度条，可保存视频帧；开了液态玻璃界面要一起打开。", descEN: "Full-screen video gets the new bottom controls and progress bar, and you can save video frames. Turn this on together with Liquid Glass Interface.",
