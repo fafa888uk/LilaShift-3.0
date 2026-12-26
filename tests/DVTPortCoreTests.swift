@@ -1943,6 +1943,26 @@ final class DVTInstallPipelineTests: XCTestCase {
         XCTAssertEqual(fake.calls.last, "remove")
     }
 
+    func testPipelineRequiresExactInstalledIdentity() async throws {
+        let url = try makeIPA()
+        defer { try? FileManager.default.removeItem(at: url) }
+        for entry in [
+            DVTInstalledAppInfo(bundleID: "com.example.other", version: "1.2.3", build: "100"),
+            DVTInstalledAppInfo(bundleID: "com.example.testapp", version: nil, build: "100"),
+            DVTInstalledAppInfo(bundleID: "com.example.testapp", version: "1.2.3", build: nil)
+        ] {
+            let fake = DVTInstallTransportFake()
+            fake.afterInstallEntry = entry
+            do {
+                _ = try await DVTInstallPipeline(transport: fake).install(packageAt: url)
+                XCTFail("Incomplete device lookup must not commit an install")
+            } catch let error as DVTInstallError {
+                guard case .lookupMismatch = error else { return XCTFail("unexpected error: \(error)") }
+            }
+            XCTAssertEqual(fake.calls.last, "remove")
+        }
+    }
+
     func testPipelineCancellationDuringUploadCleansUp() async throws {
         let url = try makeIPA()
         defer { try? FileManager.default.removeItem(at: url) }

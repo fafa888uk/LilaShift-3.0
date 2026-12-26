@@ -89,9 +89,9 @@ struct SigningView: View {
     @State private var copiedDeviceID = false
     /// Rename-to-bound-identifier confirmation for a manual
     /// import the saved certificate cannot sign as-is.
-    /// Default on; the confirm dialog still names the
+    /// Explicit opt-in; the confirm dialog names the
     /// original and new identifiers before anything runs.
-    @State private var renameEnabled = true
+    @State private var renameEnabled = false
     @State private var renameTargetSelection = ""
     /// Sign-time enhancements for the pending import
     /// (120 Hz, memory, rename, icon, Info.plist edits).
@@ -105,8 +105,27 @@ struct SigningView: View {
         selectedPluginIDs.map(\.uuidString)
     }
 
+    @State private var taskCertificateID: String?
+    private var taskCertificate: StoredCertificate? {
+        center.overview.certificates.first { $0.id == (taskCertificateID ?? center.overview.selectedID) }
+    }
+    private var candidatesForTask: [String] {
+        guard taskCertificateID != nil, let pending = center.overview.pendingImport else {
+            return center.overview.pendingRenameCandidates
+        }
+        return SigningPolicy.renameCandidates(mainID: pending.bundleID,
+            profiles: taskCertificate?.matchFacts ?? [], now: Date())
+    }
+    private var diagnosisForTask: SigningPolicy.ProfileMatchDiagnosis? {
+        guard taskCertificateID != nil, let pending = center.overview.pendingImport else {
+            return center.overview.pendingDiagnosis
+        }
+        let result = SigningPolicy.diagnoseProfile(componentID: pending.bundleID,
+            profiles: taskCertificate?.matchFacts ?? [], now: Date())
+        return result == .ok ? nil : result
+    }
     private var renameTarget: String? {
-        let candidates = center.overview.pendingRenameCandidates
+        let candidates = candidatesForTask
         return candidates.contains(renameTargetSelection)
             ? renameTargetSelection : candidates.first
     }
@@ -154,7 +173,7 @@ struct SigningView: View {
         if renameEnabled {
             return renameExplanation(original: bundleID, target: target)
         }
-        let diagnosis = center.overview.pendingDiagnosis
+        let diagnosis = diagnosisForTask
             ?? .identifierMismatch(available: [target])
         return signingProfileDiagnosisDescription(
             SigningProfileError(componentID: bundleID, diagnosis: diagnosis))
@@ -304,13 +323,15 @@ struct SigningView: View {
             .accessibilityIdentifier("signing-ipa")
             if let app = center.overview.extraApp {
                 Text(app).font(.footnote.monospaced()).textSelection(.enabled)
-                Picker(signCopy("签名证书（默认）", "Signing certificate (default)"), selection: Binding(
-                    get: { center.overview.selectedID ?? "" },
-                    set: { id in Task { await center.editCertificate(id, action: .select) } })) {
-                    if center.overview.selectedID == nil { Text("—").tag("") }
+                Picker(signCopy("本次签名证书", "Certificate for this task"), selection: $taskCertificateID) {
+                    Text(signCopy("使用默认", "Use default")).tag(nil as String?)
                     ForEach(center.overview.certificates.filter { $0.error == nil }) { cert in
-                        Text(cert.label).tag(cert.id)
+                        Text(cert.label).tag(Optional(cert.id))
                     }
+                }
+                .onChange(of: taskCertificateID) { _, _ in
+                    renameTargetSelection = ""
+                    renameEnabled = false
                 }
                 if let target = renameTarget,
                    let pending = center.overview.pendingImport {
@@ -318,12 +339,12 @@ struct SigningView: View {
                                    "Rename bundle ID when signing (profile bound to a different identifier)"),
                            isOn: $renameEnabled)
                         .accessibilityIdentifier("signing-rename-toggle")
-                    if center.overview.pendingRenameCandidates.count > 1 {
+                    if candidatesForTask.count > 1 {
                         Picker(hubText("改成包名", "Rename to"),
                                selection: Binding(
                                    get: { target },
                                    set: { renameTargetSelection = $0 })) {
-                            ForEach(center.overview.pendingRenameCandidates,
+                            ForEach(candidatesForTask,
                                     id: \.self) { candidate in
                                 Text(verbatim: candidate).tag(candidate)
                             }
@@ -335,7 +356,7 @@ struct SigningView: View {
                         .foregroundStyle(renameEnabled ? Color.secondary : Color.orange)
                         .textSelection(.enabled)
                         .accessibilityIdentifier("signing-rename-note")
-                } else if let diagnosis = center.overview.pendingDiagnosis,
+                } else if let diagnosis = diagnosisForTask,
                    let pending = center.overview.pendingImport {
                     Text(signingProfileDiagnosisDescription(
                         SigningProfileError(componentID: pending.bundleID,
@@ -348,7 +369,7 @@ struct SigningView: View {
                 PluginSelectionSection(selectedIDs: $selectedPluginIDs,
                                        weakDowngrade: $pluginWeakDowngrade)
                 Button(signCopy("签名并安装", "Sign and install")) { confirmInstall = true }
-                    .disabled((center.overview.certificateExpiry ?? .distantPast) <= Date()
+                    .disabled((taskCertificate?.expiry ?? .distantPast) <= Date()
                         || center.overviewStale || center.busy)
                     .accessibilityIdentifier("signing-install")
             }
@@ -527,10 +548,11 @@ struct SigningView: View {
         .navigationTitle(signCopy("应用签名", "App Signing"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await center.readOverview(); refillDeviceIfNeeded() }
-        .onChange(of: center.overview.pendingImport?.bundleID) { _, _ in
+        .onChange(of: center.overview.pendingImport) { _, _ in
+            taskCertificateID = nil
             // Each newly imported package starts from the
-            // default: rename on, first candidate selected.
-            renameEnabled = true
+            // default: no rename until explicitly enabled.
+            renameEnabled = false
             renameTargetSelection = ""
             enhanceDraft = SigningEnhanceDraft()
         }
@@ -665,7 +687,7 @@ struct SigningView: View {
                               target)) {
                     Task {
                         await center.installPending(
-                            pending, certificateID: center.overview.selectedID, renameTarget: target,
+                            pending, certificateID: taskCertificate?.id, renameTarget: target,
                             enhancements: enhanceDraft.enhancements,
                             pluginIDs: selectedPluginIDStrings,
                             pluginWeakDowngrade: pluginWeakDowngrade)
@@ -681,7 +703,7 @@ struct SigningView: View {
                         // package than the one just confirmed.
                         if let pending = center.overview.pendingImport {
                             await center.installPending(
-                                pending, certificateID: center.overview.selectedID,
+                                pending, certificateID: taskCertificate?.id,
                                 enhancements: enhanceDraft.enhancements,
                                 pluginIDs: selectedPluginIDStrings,
                                 pluginWeakDowngrade: pluginWeakDowngrade)
@@ -698,7 +720,7 @@ struct SigningView: View {
                let pending = center.overview.pendingImport {
                 Text(renameExplanation(original: pending.bundleID,
                                        target: target))
-            } else if let diagnosis = center.overview.pendingDiagnosis,
+            } else if let diagnosis = diagnosisForTask,
                let pending = center.overview.pendingImport {
                 Text(signingProfileDiagnosisDescription(
                     SigningProfileError(componentID: pending.bundleID,

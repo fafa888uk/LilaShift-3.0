@@ -7,6 +7,7 @@ struct StoredCertificate: Sendable, Identifiable {
     let note: String?
     let expiry: Date?
     let profiles: [SigningProfile]
+    let matchFacts: [SigningPolicy.ProfileMatchFacts]
     let error: String?
     var label: String {
         if let note, !note.isEmpty { return note }
@@ -660,7 +661,11 @@ actor SigningWorker {
                 guard identity.fingerprint == id else { throw SigningLocalError.damagedMaterial }
                 let profiles = value.profiles.compactMap { try? SigningProfile(data: $0) }
                 result.certificates.append(StoredCertificate(id: id, note: value.note,
-                    expiry: identity.validUntil, profiles: profiles, error: nil))
+                    expiry: identity.validUntil, profiles: profiles,
+                    matchFacts: profiles.map {
+                        .init(identifier: $0.identifier, expiration: $0.expiration,
+                              containsCertificate: $0.certificates.contains(identity.certificate))
+                    }, error: nil))
                 if id == library.selected {
                     material = value
                     result.hasUsableProfile = profiles.contains {
@@ -670,7 +675,7 @@ actor SigningWorker {
                 }
             } catch {
                 result.certificates.append(StoredCertificate(id: id, note: nil, expiry: nil,
-                    profiles: [], error: signingDescription(error)))
+                    profiles: [], matchFacts: [], error: signingDescription(error)))
             }
         }
         result.materialSaved = library.selected != nil
@@ -838,7 +843,8 @@ actor SigningWorker {
     /// saved, the saved team, or the saved Apple ID account.
     private func effectiveUDID(_ supplied: String?, team: DeveloperTeam?,
                                existing: SigningMaterial?) -> String? {
-        [supplied, team?.deviceUDID, existing?.deviceUDID,
+        let paired = (try? DVTPairingStore().loadPeerDevice())?.udid
+        return [paired, supplied, team?.deviceUDID, existing?.deviceUDID,
          existing?.team?.deviceUDID,
          SigningStorage.loadAccount()?.deviceUDID]
             .compactMap { $0 }
@@ -1615,14 +1621,17 @@ actor SigningWorker {
             // that cannot extend validity.
             let extensionFloor = installKind.requiresExtension
                 ? (recordedApp?.expiry ?? .distantPast) : .distantPast
-            let usable = saved.contains {
-                SigningPolicy.matches(pattern: $0.identifier, id: id)
-                    && $0.certificates.contains(identity.certificate)
-                    && $0.expiration > max(Date(), extensionFloor)
+            let targets = Self.componentIDs(in: app, fallback: id)
+            let usable = targets.allSatisfy { target in
+                saved.contains {
+                    SigningPolicy.matches(pattern: $0.identifier, id: target)
+                        && $0.certificates.contains(identity.certificate)
+                        && $0.expiration > max(Date(), extensionFloor)
+                }
             }
             if !usable {
                 report("Apple ID")
-                try await refreshAppleIDProfiles(bundleIDs: Self.componentIDs(in: app, fallback: id),
+                try await refreshAppleIDProfiles(bundleIDs: targets,
                                                  appGroup: nil,
                                                  twoFactor: twoFactor, report: report)
                 material = try SigningStorage.load()

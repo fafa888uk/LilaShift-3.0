@@ -17,7 +17,7 @@ jobs:
       - name: Parse signing code and run platform-independent signing tests
         run: |
           set -euo pipefail
-          swiftc -frontend -parse GestaltX/Signing/*.swift GestaltX/AppStore/*.swift SigningEngine/Sources/SigningEngine/*.swift SigningEngine/Tests/SigningEngineTests/*.swift tests/SigningArchiveTests.swift UITests/AuroraNavigationUITests.swift
+          swiftc -frontend -parse GestaltX/DVTPort/Core/DVTInstallPipeline.swift GestaltX/Signing/*.swift GestaltX/AppStore/*.swift SigningEngine/Sources/SigningEngine/*.swift SigningEngine/Tests/SigningEngineTests/*.swift tests/SigningArchiveTests.swift UITests/AuroraNavigationUITests.swift
           work="$RUNNER_TEMP/components"
           mkdir -p "$work/Sources/SigningEngine" "$work/Tests/SigningEngineTests"
           cp SigningEngine/Sources/SigningEngine/{ComponentEntitlements,SigningEngine,SigningEnhancements}.swift "$work/Sources/SigningEngine/"
