@@ -1321,6 +1321,88 @@ enum FunDuplicates {
         }
     }
 
+    // MARK: - Checklist 177: reachable-container duplicate scan
+    //
+    // A LilaShift-original extension of this finder (no upstream):
+    // the same size-then-SHA-256 judgement, applied to the app
+    // containers the inventory can reach. Photo-library duplicates
+    // are NOT covered — the system photo library is not a plain
+    // directory this scan can walk, and the page says so.
+
+    /// Files larger than this are skipped during the container
+    /// scan: hashing multi-hundred-megabyte media for a duplicate
+    /// check is not worth the battery on device.
+    static let containerScanMaxFileBytes: Int64 = 256 * 1024 * 1024
+
+    static func scanContainers() -> (groups: [FunDuplicateGroup], scanned: Int, skipped: Int) {
+        let entries = ContainerInventory.snapshot()
+        var bySize: [Int64: [String]] = [:]
+        var scanned = 0, skipped = 0, count = 0
+        let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey, .isSymbolicLinkKey]
+        for entry in entries {
+            let root = URL(fileURLWithPath: entry.path)
+            guard let enumerator = FileManager.default.enumerator(
+                at: root, includingPropertiesForKeys: keys,
+                options: [.skipsHiddenFiles]) else { skipped += 1; continue }
+            scanned += 1
+            for case let fileURL as URL in enumerator {
+                count += 1
+                if count > maxFiles { break }
+                guard let values = try? fileURL.resourceValues(forKeys: Set(keys)),
+                      values.isRegularFile == true, values.isSymbolicLink != true,
+                      let size = values.fileSize, size > 0,
+                      Int64(size) <= containerScanMaxFileBytes else { continue }
+                bySize[Int64(size), default: []].append(fileURL.path)
+            }
+            if count > maxFiles { break }
+        }
+        var groups: [FunDuplicateGroup] = []
+        for (size, paths) in bySize where paths.count > 1 {
+            var byHash: [String: [String]] = [:]
+            for path in paths {
+                if let hash = try? sha256(ofFileAt: path) {
+                    byHash[hash, default: []].append(path)
+                }
+            }
+            for (hash, dupes) in byHash where dupes.count > 1 {
+                groups.append(FunDuplicateGroup(sha256: hash, size: size, paths: dupes.sorted()))
+            }
+        }
+        return (groups.sorted { $0.reclaimable > $1.reclaimable }, scanned, skipped)
+    }
+
+    /// Deletes ticked copies from a container scan. Same rule as
+    /// the folder path: at least one copy per group survives, and
+    /// every path must sit inside a container the inventory
+    /// reported. Removal goes through the device channel.
+    static func deleteContainerCopies(paths: [String], groups: [FunDuplicateGroup]) -> FunDeleteReport {
+        var report = FunDeleteReport()
+        let roots = ContainerInventory.snapshot().map { $0.path }
+        let chosen = Set(paths)
+        for group in groups {
+            let survivors = group.paths.filter { !chosen.contains($0) }
+            guard !survivors.isEmpty else {
+                report.failed.append(contentsOf: group.paths.filter { chosen.contains($0) })
+                continue
+            }
+            for path in group.paths where chosen.contains(path) {
+                guard roots.contains(where: { path.hasPrefix($0 + "/") }) else {
+                    report.failed.append(path)
+                    continue
+                }
+                do {
+                    try Hotd0g.remove(path)
+                    guard !Hotd0g.fileExists(path) else { report.failed.append(path); continue }
+                    report.deleted += 1
+                    report.freedBytes += group.size
+                } catch {
+                    report.failed.append(path)
+                }
+            }
+        }
+        return report
+    }
+
     /// Deletes the chosen extras. Refuses to delete every copy
     /// of a group: at least one path per group must survive.
     static func delete(paths: [String], groups: [FunDuplicateGroup],
