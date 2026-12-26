@@ -209,6 +209,12 @@ struct MedusaMarkerOriginal: Codable, Equatable, Sendable {
     /// admit, so a Bool is the whole state.
     let wasIPad: Bool
 
+    init(layoutUUID: String, byteOffset: Int, wasIPad: Bool) {
+        self.layoutUUID = layoutUUID
+        self.byteOffset = byteOffset
+        self.wasIPad = wasIPad
+    }
+
     init(document: GestaltDocument) throws {
         guard let data = document.cacheData else {
             throw GestaltFailure("MobileGestalt is missing CacheData, so iPadOS mode cannot be enabled.")

@@ -128,8 +128,8 @@ final class MedusaIPadOSTests: XCTestCase {
             XCTAssertTrue(SecurityEngine.writeAllowlist.contains(key),
                           "Write allowlist covers \(key)")
         }
-        XCTAssertEqual(capability.values?[MedusaIPadOS.stageManagerKey] as? NSNumber, NSNumber(value: 1))
-        XCTAssertEqual(capability.values?[MedusaIPadOS.deviceIsIPadKey] as? NSNumber, NSNumber(value: 1))
-        XCTAssertEqual(capability.values?[MedusaIPadOS.iPadAppsKey] as? [Int], [1, 2])
+        XCTAssertEqual(capability.values[MedusaIPadOS.stageManagerKey] as? NSNumber, NSNumber(value: 1))
+        XCTAssertEqual(capability.values[MedusaIPadOS.deviceIsIPadKey] as? NSNumber, NSNumber(value: 1))
+        XCTAssertEqual(capability.values[MedusaIPadOS.iPadAppsKey] as? [Int], [1, 2])
     }
 }
