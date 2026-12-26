@@ -16980,6 +16980,1056 @@
           }
         }
       }
+    },
+    "Export QR code": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出二维码"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "導出二維碼"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export QR code"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "導出二維碼"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "導出二維碼"
+          }
+        }
+      }
+    },
+    "Share link as text": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享链接文本"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享連結文字"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share link as text"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享連結文字"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享連結文字"
+          }
+        }
+      }
+    },
+    "This node cannot be expressed as a standard link, so there is no QR code to export; use the file export above.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个节点无法生成标准链接，因此没有可导出的二维码；可用上方的文件导出。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個節點無法生成標準連結，因此沒有可導出的二維碼；可用上方的檔案導出。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This node cannot be expressed as a standard link, so there is no QR code to export; use the file export above."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個節點無法生成標準連結，因此沒有可導出的二維碼；可用上方的檔案導出。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個節點無法生成標準連結，因此沒有可導出的二維碼；可用上方的檔案導出。"
+          }
+        }
+      }
+    },
+    "QR code containing credentials": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "含凭据的二维码"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "含憑據的二維碼"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR code containing credentials"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "含憑據的二維碼"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "含憑據的二維碼"
+          }
+        }
+      }
+    },
+    "Scan or paste it back on LilaShift's Import page; the code carries the link text itself.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用紫序「导入」页的扫码或粘贴即可导回，二维码内容就是链接原文。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用紫序「導入」頁的掃碼或貼上即可導回，二維碼內容就是連結原文。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan or paste it back on LilaShift's Import page; the code carries the link text itself."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用紫序「導入」頁的掃碼或貼上即可導回，二維碼內容就是連結原文。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用紫序「導入」頁的掃碼或貼上即可導回，二維碼內容就是連結原文。"
+          }
+        }
+      }
+    },
+    "The QR code carries the saved subscription address itself; scanning it imports the subscription back into LilaShift.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二维码内容是已保存的订阅地址原文，扫码即可导回紫序。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二維碼內容是已儲存的訂閱地址原文，掃碼即可導回紫序。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The QR code carries the saved subscription address itself; scanning it imports the subscription back into LilaShift."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二維碼內容是已儲存的訂閱地址原文，掃碼即可導回紫序。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二維碼內容是已儲存的訂閱地址原文，掃碼即可導回紫序。"
+          }
+        }
+      }
+    },
+    "Share subscription address as text": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享订阅地址文本"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享訂閱地址文字"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share subscription address as text"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享訂閱地址文字"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享訂閱地址文字"
+          }
+        }
+      }
+    },
+    "This subscription has no remote address to export.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此订阅没有可导出的远程地址。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此訂閱沒有可導出的遠端地址。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This subscription has no remote address to export."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此訂閱沒有可導出的遠端地址。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此訂閱沒有可導出的遠端地址。"
+          }
+        }
+      }
+    },
+    "Show subscription QR code": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示订阅二维码"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示訂閱二維碼"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show subscription QR code"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示訂閱二維碼"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示訂閱二維碼"
+          }
+        }
+      }
+    },
+    "Subscription QR code": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "订阅二维码"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱二維碼"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscription QR code"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱二維碼"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱二維碼"
+          }
+        }
+      }
+    },
+    "This QR code contains the subscription address (which may include an access token).": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此二维码包含订阅地址（可能含访问令牌）。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此二維碼包含訂閱地址（可能含存取令牌）。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This QR code contains the subscription address (which may include an access token)."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此二維碼包含訂閱地址（可能含存取令牌）。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此二維碼包含訂閱地址（可能含存取令牌）。"
+          }
+        }
+      }
+    },
+    "The query above tests an independent request path; for the actual in-tunnel DNS path use the DNS leak self-check at the top of this page.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上方查询测试的是独立请求路径；隧道内的实际 DNS 走向请用本页顶部「DNS 防泄漏自检」核对。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上方查詢測試的是獨立請求路徑；隧道內的實際 DNS 走向請用本頁頂部「DNS 防洩漏自檢」核對。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The query above tests an independent request path; for the actual in-tunnel DNS path use the DNS leak self-check at the top of this page."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上方查詢測試的是獨立請求路徑；隧道內的實際 DNS 走向請用本頁頂部「DNS 防洩漏自檢」核對。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上方查詢測試的是獨立請求路徑；隧道內的實際 DNS 走向請用本頁頂部「DNS 防洩漏自檢」核對。"
+          }
+        }
+      }
+    },
+    "Measuring the public egress and checking the DNS configuration…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在测量公网出口并核对 DNS 配置…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在測量公網出口並核對 DNS 配置…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measuring the public egress and checking the DNS configuration…"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在測量公網出口並核對 DNS 配置…"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在測量公網出口並核對 DNS 配置…"
+          }
+        }
+      }
+    },
+    "Run self-check": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始自检"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始自檢"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run self-check"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始自檢"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始自檢"
+          }
+        }
+      }
+    },
+    "Evidence: the live tunnel state, this connection's DNS configuration (the generated tunnel configuration hijacks port-53 DNS; in proxy modes the final resolver detours through the node), and one real public-egress measurement. No packet capture, nothing uploaded.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自检依据：隧道实时状态、本次连接的 DNS 配置（生成的隧道配置会劫持 53 端口 DNS，代理模式下最终解析器经节点转发）与一次真实公网出口测量。不抓包、不上传数据。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自檢依據：隧道即時狀態、本次連線的 DNS 配置（生成的隧道配置會劫持 53 連接埠 DNS，代理模式下最終解析器經節點轉發）與一次真實公網出口測量。不抓包、不上傳資料。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evidence: the live tunnel state, this connection's DNS configuration (the generated tunnel configuration hijacks port-53 DNS; in proxy modes the final resolver detours through the node), and one real public-egress measurement. No packet capture, nothing uploaded."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自檢依據：隧道即時狀態、本次連線的 DNS 配置（生成的隧道配置會劫持 53 連接埠 DNS，代理模式下最終解析器經節點轉發）與一次真實公網出口測量。不抓包、不上傳資料。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自檢依據：隧道即時狀態、本次連線的 DNS 配置（生成的隧道配置會劫持 53 連接埠 DNS，代理模式下最終解析器經節點轉發）與一次真實公網出口測量。不抓包、不上傳資料。"
+          }
+        }
+      }
+    },
+    "DNS leak self-check": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 防泄漏自检"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 防洩漏自檢"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS leak self-check"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 防洩漏自檢"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 防洩漏自檢"
+          }
+        }
+      }
+    },
+    "DNS goes through the tunnel": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 经隧道"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 經隧道"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS goes through the tunnel"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 經隧道"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 經隧道"
+          }
+        }
+      }
+    },
+    "Possible leak": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "疑似泄漏"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "疑似洩漏"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Possible leak"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "疑似洩漏"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "疑似洩漏"
+          }
+        }
+      }
+    },
+    "Not connected — cannot check": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未连接，无法检测"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未連線，無法檢測"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not connected — cannot check"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未連線，無法檢測"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未連線，無法檢測"
+          }
+        }
+      }
+    },
+    "Global-direct mode: the final resolver uses direct encrypted DNS by design and never enters the tunnel.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前为全局直连模式：最终解析器按设计走直连加密 DNS，不经过隧道节点。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前為全域直連模式：最終解析器按設計走直連加密 DNS，不經過隧道節點。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Global-direct mode: the final resolver uses direct encrypted DNS by design and never enters the tunnel."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前為全域直連模式：最終解析器按設計走直連加密 DNS，不經過隧道節點。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前為全域直連模式：最終解析器按設計走直連加密 DNS，不經過隧道節點。"
+          }
+        }
+      }
+    },
+    "The DNS configuration comes from the connection that is actually up.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 配置来自本次正在运行的连接。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 配置來自本次正在運行的連線。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The DNS configuration comes from the connection that is actually up."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 配置來自本次正在運行的連線。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 配置來自本次正在運行的連線。"
+          }
+        }
+      }
+    },
+    "The DNS configuration comes from the saved connection settings (read back after a relaunch, not re-verified against this connection).": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 配置来自已保存的连接设置（应用重启后读回，未逐项核对本次连接）。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 配置來自已儲存的連線設定（應用重啟後讀回，未逐項核對本次連線）。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The DNS configuration comes from the saved connection settings (read back after a relaunch, not re-verified against this connection)."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 配置來自已儲存的連線設定（應用重啟後讀回，未逐項核對本次連線）。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 配置來自已儲存的連線設定（應用重啟後讀回，未逐項核對本次連線）。"
+          }
+        }
+      }
+    },
+    "The egress measurement returned nothing, so the traffic path cannot be confirmed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公网出口测量未取得结果，无法确认流量走向。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公網出口測量未取得結果，無法確認流量走向。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The egress measurement returned nothing, so the traffic path cannot be confirmed."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公網出口測量未取得結果，無法確認流量走向。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公網出口測量未取得結果，無法確認流量走向。"
+          }
+        }
+      }
+    },
+    "The egress address matches the selected node's address.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出口地址与所选节点地址一致。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出口地址與所選節點地址一致。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The egress address matches the selected node's address."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出口地址與所選節點地址一致。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出口地址與所選節點地址一致。"
+          }
+        }
+      }
+    },
+    "The egress address differs from the selected node's address: traffic may be bypassing the tunnel.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出口地址与所选节点地址不一致：流量可能绕过了隧道。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出口地址與所選節點地址不一致：流量可能繞過了隧道。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The egress address differs from the selected node's address: traffic may be bypassing the tunnel."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出口地址與所選節點地址不一致：流量可能繞過了隧道。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出口地址與所選節點地址不一致：流量可能繞過了隧道。"
+          }
+        }
+      }
+    },
+    "Measuring each public resolver's DoH latency…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在逐个实测各公共 DNS 的 DoH 延迟…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在逐個實測各公共 DNS 的 DoH 延遲…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measuring each public resolver's DoH latency…"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在逐個實測各公共 DNS 的 DoH 延遲…"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在逐個實測各公共 DNS 的 DoH 延遲…"
+          }
+        }
+      }
+    },
+    "Benchmark all public resolvers": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "测速全部公共 DNS"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測速全部公共 DNS"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benchmark all public resolvers"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測速全部公共 DNS"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測速全部公共 DNS"
+          }
+        }
+      }
+    },
+    "Apply": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "應用"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "應用"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "應用"
+          }
+        }
+      }
+    },
+    "Resolver benchmark": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 优选"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 優選"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resolver benchmark"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 優選"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 優選"
+          }
+        }
+      }
+    },
+    "Results and one-tap apply only — your configuration is never changed automatically.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只展示实测结果与一键应用，不自动更改你的配置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只展示實測結果與一鍵應用，不自動更改你的配置。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Results and one-tap apply only — your configuration is never changed automatically."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只展示實測結果與一鍵應用，不自動更改你的配置。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只展示實測結果與一鍵應用，不自動更改你的配置。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

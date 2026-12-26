@@ -90,7 +90,7 @@ struct NetworkHubProtectedRoot: View {
                     case .nodes: NetworkHubNodesView(model: model)
                     case .services: NetworkHubServicesView(model: model)
                     case .ip: NetworkHubIPView(model: model)
-                    case .dns: NetworkHubDNSView()
+                    case .dns: NetworkHubDNSView(model: model, tunnel: tunnel)
                     case .events: NetworkHubEventView(model: model)
                     case .backup: NetworkHubBackupView(model: model, stopTunnel: tunnel.stop)
                     case .tunnel: NetworkHubTunnelView(model: model, tunnel: tunnel)
