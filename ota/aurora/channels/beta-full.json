@@ -1,23 +1,23 @@
 {
   "schemaVersion": 2,
-  "sequence": 8,
+  "sequence": 9,
   "version": "6.1.0",
-  "buildNumber": 60000024,
+  "buildNumber": 60000025,
   "channel": "beta",
-  "releaseDate": "2026-12-26T03:47:38Z",
+  "releaseDate": "2026-12-26T05:02:31Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.1.0-60000024/LilaShift_Full_6.1.0_60000024_resign.ipa",
-  "fileSize": 36660041,
-  "sha256": "fc75f0962ac9bde8b3159ddd8cbdb75f0a207fbe6c409176ce153982d23680fc",
-  "signature": "Qu8bmcIOif8y1i/92gM0iAWkueaCQp8Ds3z92B2gtRJxRb55FfJ/d0jEEv+HoZF/ONFo2VaD52ejVov+Fb2uBQ==",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.1.0-60000025/LilaShift_Full_6.1.0_60000025_resign.ipa",
+  "fileSize": 36768984,
+  "sha256": "8e1717baa14428cdc90704fb9dc41bddfa23281396c1f1dbd6ddeeea267f07e6",
+  "signature": "aV72E47bNLk9FKsA5ozqNgSvc4H2YRgVvi9dhxAltiFrlC848DtIIYMeXHqhD/KAPqWDLUiCerhwuUEJttGmBg==",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
-      "6.1.0 测试版 60000024 小更新：多任务小窗（原台前调度）已放进首页「常用」区，点进去直接开关；主预设页与预设实验室里的名字同步统一为「多任务小窗」。其余内容与 60000023 相同。仍为测试版，未经真机验证不转正式版。"
+      "6.1.0 测试版 60000025：网络环境检测与端点检查修复（不再无限转圈、上下文变化自动重试）；多任务小窗页改为一键开启/还原的简洁页；主屏幕整理可从工具搜索「桌面」找到；新增「老机型 AI 实验开启」（老机型伪装 iPhone 15 Pro 强开苹果智能，实验功能）；强开苹果智能相关修复（完整美版型号改为独立开关默认关、设备身份页补 iMessage/FaceTime 风险提示、恢复改为按备份还原）；独立 5G 在读不到运营商配置时提前说明并置灰；虚拟定位页 VPN 卡片重排（状态置顶、提供方一屏选择）。仍为测试版，未经真机验证不转正式版。"
     ],
     "en": [
-      "6.1.0 beta 60000024 small update: Multitasking Window (formerly Stage Manager) is now in the Common section on the home page, tap to open and toggle directly; its name is unified as Multitasking Window in the main presets page and preset lab. Everything else is the same as 60000023. Still a beta, not promoted to stable without real-device verification."
+      "6.1.0 beta 60000025: fixed network environment detection and endpoint checks (no more endless spinning, auto-retry on context change); Multitasking Window page simplified to one-tap enable/restore; Home Screen organizer now findable by searching 'desktop' in Tools; new Experimental AI Enable for older models (spoof iPhone 15 Pro to force-enable Apple Intelligence, experimental); related fixes (full US model as a separate switch default off, iMessage/FaceTime risk notice on Device Identity page, restore now from backup); Standalone 5G explains early and is greyed out when carrier config is unreadable; Virtual Location VPN card reordered (status on top, provider selection on one screen). Still a beta, not promoted to stable without real-device verification."
     ]
   },
   "rolloutPercentage": 100,
