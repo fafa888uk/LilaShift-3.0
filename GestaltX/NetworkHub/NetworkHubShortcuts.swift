@@ -16,7 +16,8 @@ struct OpenLilaShiftNetworkHub: AppIntent {
 
 /// The app's single AppShortcutsProvider (iOS allows one):
 /// the Network Hub entry plus the four 快捷指令动作集 actions
-/// from GestaltX/Shortcuts/LilaShiftShortcuts.swift.
+/// from GestaltX/Shortcuts/LilaShiftShortcuts.swift and the three
+/// VPN actions from NetworkHubVPNIntents.swift.
 struct LilaShiftNetworkShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -61,5 +62,27 @@ struct LilaShiftNetworkShortcuts: AppShortcutsProvider {
             shortTitle: "Sideload Expiry Check",
             systemImageName: "calendar.badge.clock"
         )
+        AppShortcut(
+            intent: ConnectVPNIntent(),
+            phrases: [
+                "用\(.applicationName)连接 VPN",
+                "Connect VPN with \(.applicationName)",
+            ],
+            shortTitle: "Connect VPN",
+            systemImageName: "lock.shield"
+        )
+        AppShortcut(
+            intent: DisconnectVPNIntent(),
+            phrases: [
+                "用\(.applicationName)断开 VPN",
+                "Disconnect VPN with \(.applicationName)",
+            ],
+            shortTitle: "Disconnect VPN",
+            systemImageName: "lock.slash"
+        )
+        // SwitchVPNNodeIntent is deliberately not an AppShortcut:
+        // its node parameter has no default value, which
+        // AppShortcutsProvider entries require. The action still
+        // appears in the Shortcuts app's action list on its own.
     }
 }

@@ -249,6 +249,8 @@ private struct NetworkHubSubscriptionEditor: View {
     @State private var interval: Int
     @State private var submitted: UUID?
     @State private var confirmsRemoval = false
+    @State private var confirmsQR = false
+    @State private var showsQR = false
 
     private var intervals: [Int] {
         var choices = [1, 6, 12, 24, 48, 168]
@@ -285,6 +287,31 @@ private struct NetworkHubSubscriptionEditor: View {
                     .disabled(source.isEmpty)
                 }
                 if subscription.source != nil {
+                    // QR export of the saved subscription source: the
+                    // payload is the original https address the import
+                    // pipeline accepts back. Over-capacity links are
+                    // named and offered as text, never truncated.
+                    Section(hubText("导出", "Export")) {
+                        switch HubQRExport.payload(for: subscription) {
+                        case .link:
+                            Button(hubText("导出二维码", "Export QR code"), systemImage: "qrcode") {
+                                confirmsQR = true
+                            }
+                            Text(hubText("二维码内容是已保存的订阅地址原文，扫码即可导回紫序。",
+                                         "The QR code carries the saved subscription address itself; scanning it imports the subscription back into LilaShift."))
+                                .font(.footnote).foregroundStyle(LilaColors.muted)
+                        case let .tooLong(link, bytes):
+                            Text(hubText("订阅地址共 \(bytes) 字节，超过二维码容量上限 \(HubQRExport.byteCapacity) 字节，无法生成完整二维码（不会截断）。请改用文本分享。",
+                                         "The subscription address is \(bytes) bytes, over the \(HubQRExport.byteCapacity)-byte QR capacity, so no complete QR code can be generated (nothing is truncated). Use text sharing instead."))
+                                .font(.footnote).foregroundStyle(LilaColors.muted)
+                            ShareLink(item: link) {
+                                Label(hubText("分享订阅地址文本", "Share subscription address as text"), systemImage: "square.and.arrow.up")
+                            }
+                        case .notExpressible:
+                            Text(hubText("此订阅没有可导出的远程地址。", "This subscription has no remote address to export."))
+                                .font(.footnote).foregroundStyle(LilaColors.muted)
+                        }
+                    }
                     Section(hubText("服务端流量数据", "Provider usage")) {
                         LabeledContent(hubText("上传", "Upload"), value: quotaText(subscription.quota.upload))
                         LabeledContent(hubText("下载", "Download"), value: quotaText(subscription.quota.download))
@@ -323,6 +350,21 @@ private struct NetworkHubSubscriptionEditor: View {
             }
             .onChange(of: model.lastSuccessfulOperationID) { _, id in
                 if let submitted, id == submitted { dismiss() }
+            }
+            .confirmationDialog(
+                LilaCopy.localized("订阅地址可能包含访问令牌", "The subscription address may contain an access token"),
+                isPresented: $confirmsQR, titleVisibility: .visible
+            ) {
+                Button(hubText("显示订阅二维码", "Show subscription QR code")) { showsQR = true }
+            } message: {
+                Text(LilaCopy.localized("请确保周围的人无法拍摄或扫描此码。", "Anyone who can scan the code can read the configuration."))
+            }
+            .sheet(isPresented: $showsQR) {
+                if case let .link(link) = HubQRExport.payload(for: subscription) {
+                    NetworkHubQRCodeSheet(payload: link,
+                                          title: hubText("订阅二维码", "Subscription QR code"),
+                                          warning: hubText("此二维码包含订阅地址（可能含访问令牌）。", "This QR code contains the subscription address (which may include an access token)."))
+                }
             }
             .modifier(HubFeedback(model: model))
         }
