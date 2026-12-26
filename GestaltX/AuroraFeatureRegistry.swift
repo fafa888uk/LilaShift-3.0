@@ -243,6 +243,7 @@ enum LilaFeatureRegistry {
         case "page.funCallTone": return ["通话录音", "录音提示音", "提示音静音", "call tone", "lyts"]
         case "page.funSpringBoard": return ["SpringBoard", "主屏幕调整", "系统开关", "springboard", "zpm"]
         case "page.funHomeLayout": return ["桌面布局", "布局备份", "图标布局", "layout backup", "zmbj"]
+        case "page.homeOrganizer": return ["桌面", "整理", "AI整理", "主屏幕", "图标整理", "home organizer", "zmzl"]
         case "page.funFontInstaller": return ["字体", "字体安装", "font", "zt"]
         case "page.duoAdaptation": return ["Duo", "全屏适配", "抖音全屏", "内屏", "黑边", "duo", "qpsp"]
         case "dash.aiOnly": return ["Apple Intelligence", "智能"]

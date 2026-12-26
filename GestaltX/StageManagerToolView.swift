@@ -13,8 +13,11 @@ import SwiftUI
 /// device-class marker patch can fail its guards and that failure
 /// must land before the choice is recorded — and applying is
 /// exactly `GestaltManager.apply()`, the existing SafePatch flow
-/// (review + backup + readback). The copy is the preset catalog's
-/// own stageManager entry, shown in full.
+/// (review + backup + readback). Restore is the existing
+/// `GestaltManager.restoreCapability` entry. Only the presentation
+/// differs from the preset rows: one short line of explanation, the
+/// status, two big buttons （开启 / 还原） and the three risk lines
+/// that actually matter — no catalog long copy on this page.
 struct StageManagerToolView: View {
     @EnvironmentObject private var model: GestaltManager
     @State private var isApplying = false
@@ -23,12 +26,20 @@ struct StageManagerToolView: View {
         Capability.all.first { $0.id == "stageManager" }
     }
 
-    private var entry: PresetEntry? {
-        PresetCatalog.all.first { $0.featureID == "stageManager" }
-    }
-
     private var choice: PresetChoice {
         model.choices["stageManager"] ?? .keep
+    }
+
+    /// Already on: staged as Enable, or live-enabled with nothing staged.
+    private var isOn: Bool {
+        if choice == .enable { return true }
+        guard choice == .keep, let capability else { return false }
+        return capability.isEnabled(in: model.preview)
+    }
+
+    private var canRestore: Bool {
+        guard let capability else { return false }
+        return model.canRestore(capability)
     }
 
     var body: some View {
@@ -37,25 +48,15 @@ struct StageManagerToolView: View {
                 if !model.hasDocument {
                     readDeviceCard
                 }
-                if let entry {
-                    Text(entry.chineseDescription)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    riskNotes(entry)
-                }
+                Text(LilaCopy.localized("让应用以浮动小窗多任务运行，像 iPad 一样并排开窗口。",
+                                        "Run apps in floating windows, side by side, like iPad multitasking."))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
                 if let capability {
                     statusRow(capability)
-                    Picker(L("Choice"), selection: Binding(
-                        get: { choice },
-                        set: { model.stageIPadOSMode($0) }
-                    )) {
-                        ForEach(capability.availableChoices, id: \.self) { choice in
-                            Text(choice.title).tag(choice)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .disabled(!model.hasDocument || model.isBusy)
                 }
+                actionButtons
+                riskNotes
                 if model.changeCount > 0 {
                     HStack {
                         Text("\(L("Staged changes")): \(model.changeCount)")
@@ -65,13 +66,6 @@ struct StageManagerToolView: View {
                             .buttonStyle(GlassPrimaryButtonStyle())
                             .disabled(model.isBusy || isApplying)
                     }
-                }
-                if let capability, model.canRestore(capability) {
-                    Button(L("Revert")) {
-                        Task { await model.restoreCapability(capability) }
-                    }
-                    .font(.subheadline.weight(.semibold))
-                    .disabled(model.isBusy)
                 }
                 if model.needsRestart {
                     Text(L("Requires a device restart to take effect."))
@@ -91,6 +85,43 @@ struct StageManagerToolView: View {
         .navigationTitle(LilaCopy.localized("多任务小窗", "Multi-Window"))
     }
 
+    private var actionButtons: some View {
+        VStack(spacing: 12) {
+            Button {
+                enableAndApply()
+            } label: {
+                Text(LilaCopy.localized("开启多任务小窗", "Turn On Multi-Window"))
+            }
+            .buttonStyle(GlassPrimaryButtonStyle())
+            .disabled(!model.hasDocument || model.isBusy || isApplying || isOn)
+            Button {
+                guard let capability else { return }
+                Task { await model.restoreCapability(capability) }
+            } label: {
+                Text(LilaCopy.localized("还原", "Restore"))
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(GlassSecondaryButtonStyle())
+            .disabled(!model.hasDocument || model.isBusy || isApplying || !canRestore)
+        }
+    }
+
+    private var riskNotes: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(LilaCopy.localized("风险提示", "Risk Notes"), systemImage: "exclamationmark.triangle")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.orange)
+            Text(LilaCopy.localized("实验性功能，可能造成系统不稳定或启动循环。",
+                                    "Experimental: may cause instability or a boot loop."))
+            Text(LilaCopy.localized("勿与字母数字密码同用；开启后勿关系统台前调度中的「显示程序坞」。",
+                                    "Do not combine with an alphanumeric passcode; after enabling, do not turn off Show Dock in the system's Stage Manager settings."))
+            Text(LilaCopy.localized("系统升级前必须先还原。",
+                                    "Restore before any system update."))
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+    }
+
     private var readDeviceCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(L("No Document Open"))
@@ -104,22 +135,6 @@ struct StageManagerToolView: View {
             }
             .buttonStyle(.bordered)
             .disabled(model.isBusy)
-        }
-    }
-
-    private func riskNotes(_ entry: PresetEntry) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label(LilaCopy.localized("风险提示", "Risk Notes"), systemImage: "exclamationmark.triangle")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.orange)
-            Text(entry.scopeNote)
-                .font(.footnote)
-            Text(entry.riskReason)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            Text(entry.restoreMethod)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
         }
     }
 
@@ -142,6 +157,17 @@ struct StageManagerToolView: View {
                     .foregroundStyle(.secondary)
             }
         }
+    }
+
+    /// One tap: stage Enable through the existing interception, then
+    /// run the existing apply flow. If staging was refused (the
+    /// marker patch failed its guards), the choice is never recorded
+    /// as Enable, so nothing is applied from here — the failure
+    /// message from staging stays on screen instead.
+    private func enableAndApply() {
+        model.stageIPadOSMode(.enable)
+        guard choice == .enable else { return }
+        apply()
     }
 
     private func apply() {
