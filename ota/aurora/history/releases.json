@@ -1,6 +1,24 @@
 {
   "releases": [
     {
+      "version": "6.1.0",
+      "buildNumber": 60000025,
+      "channel": "stable",
+      "variant": "full",
+      "releaseDate": "2026-12-26T05:25:52Z",
+      "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.1.0-60000025/LilaShift_Full_6.1.0_60000025_resign.ipa",
+      "fileSize": 36768846,
+      "sha256": "b7ef52b3823ebec99bffff216e13a5761735d63b750f3df18a4fc54b73a1e981",
+      "changelog": {
+        "zh": [
+          "紫序 LilaShift 6.1.0 正式版 · 60000025\n\n本版内容：网络环境检测与端点检查修复（不再无限转圈、上下文变化自动重试）；多任务小窗改为一键开启/还原的简洁页；主屏幕整理可从工具搜索「桌面」找到；新增「老机型 AI 实验开启」（老机型伪装 iPhone 15 Pro 强开苹果智能，实验功能）；强开苹果智能相关修复（完整美版型号改为独立开关默认关、设备身份页补 iMessage/FaceTime 风险提示、恢复改为按备份还原）；独立 5G 在读不到运营商配置时提前说明并置灰；虚拟定位页 VPN 卡片重排（状态置顶、提供方一屏选择）。\n\n说明：本版未经真机验证即按要求转正式版，老机型 AI 等新功能属实验性质，请按页面提示谨慎使用。如遇问题，可回退上一正式版 6.0.0 / 60000014。"
+        ],
+        "en": [
+          "[6.1.0 stable 60000025] Fixed network environment detection and endpoint checks (no more endless spinning, auto-retry on context change); Multitasking Window simplified to one-tap enable/restore; Home Screen organizer findable by searching 'desktop' in Tools; new Experimental AI Enable for older models (spoof iPhone 15 Pro to force-enable Apple Intelligence, experimental); related fixes (full US model as separate switch default off, iMessage/FaceTime risk notice, restore from backup); Standalone 5G explains early and is greyed out when carrier config is unreadable; Virtual Location VPN card reordered. Note: this build was promoted to stable on request without real-device verification; new features such as Experimental AI for older models are experimental, use with caution. Rollback to 6.0.0 / 60000014 is available."
+        ]
+      }
+    },
+    {
       "version": "6.0.0",
       "buildNumber": 60000014,
       "channel": "stable",
