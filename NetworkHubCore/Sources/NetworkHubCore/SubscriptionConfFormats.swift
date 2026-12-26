@@ -52,8 +52,10 @@ extension HubSubscriptionParser {
             let value = line.lowercased()
             return value.contains("= ss,") || value.contains("=ss,") || value.contains("= vmess,")
                 || value.contains("= vless,") || value.contains("= trojan,")
+                || value.contains("= anytls,") || value.contains("=anytls,")
                 || value.hasPrefix("shadowsocks=") || value.hasPrefix("vmess=")
                 || value.hasPrefix("trojan=") || value.hasPrefix("socks5=")
+                || value.hasPrefix("anytls=")
         }
     }
 
