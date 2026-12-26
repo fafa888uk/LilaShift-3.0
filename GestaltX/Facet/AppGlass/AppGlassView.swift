@@ -79,6 +79,7 @@ final class AppGlassModel: ObservableObject {
             case AppGlassCatalog.taobao.id: return try AppGlassStore.taobaoStatus()
             case AppGlassCatalog.xhs.id: return try AppGlassStore.xhsStatus()
             case AppGlassCatalog.bilibili.id: return try AppGlassStore.bilibiliStatus()
+            case AppGlassCatalog.bilibiliIntl.id: return try AppGlassStore.bilibiliIntlStatus()
             case AppGlassCatalog.weibo.id: return try AppGlassStore.weiboStatus()
             case AppGlassCatalog.x.id: return try AppGlassStore.xStatus()
             case AppGlassCatalog.wecom.id: return try AppGlassStore.weComStatus()
@@ -104,6 +105,8 @@ final class AppGlassModel: ObservableObject {
                 status = try AppGlassStore.setXHSEnabled(enabled)
             case AppGlassCatalog.bilibili.id:
                 status = try AppGlassStore.setBilibiliEnabled(enabled)
+            case AppGlassCatalog.bilibiliIntl.id:
+                status = try AppGlassStore.setBilibiliIntlEnabled(enabled)
             case AppGlassCatalog.weibo.id:
                 status = try AppGlassStore.setWeiboEnabled(enabled)
             case AppGlassCatalog.x.id:
@@ -160,6 +163,7 @@ final class AppGlassModel: ObservableObject {
             case AppGlassCatalog.taobao.id: return try AppGlassStore.restoreTaobao()
             case AppGlassCatalog.xhs.id: return try AppGlassStore.restoreXHS()
             case AppGlassCatalog.bilibili.id: return try AppGlassStore.restoreBilibili()
+            case AppGlassCatalog.bilibiliIntl.id: return try AppGlassStore.restoreBilibiliIntl()
             case AppGlassCatalog.weibo.id: return try AppGlassStore.restoreWeibo()
             case AppGlassCatalog.x.id: return try AppGlassStore.restoreX()
             case AppGlassCatalog.wecom.id: return try AppGlassStore.restoreWeCom()

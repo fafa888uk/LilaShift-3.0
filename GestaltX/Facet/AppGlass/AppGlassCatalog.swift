@@ -82,6 +82,12 @@ enum AppGlassCatalog {
         keySummary: "dd.adaptive_layout.enabled / adaptive_layout.ios_models",
         pathSummary: "Library/Preferences/dd_core_data.plist")
 
+    static let bilibiliIntl = AppGlassTarget(
+        id: "bilibiliIntl", name: "Bilibili International", bundleID: "com.bilibili.inter",
+        symbol: "play.tv", support: .writable,
+        keySummary: "dd.adaptive_layout.enabled / adaptive_layout.ios_models",
+        pathSummary: "Library/Preferences/dd_core_data.plist")
+
     static let weibo = AppGlassTarget(
         id: "weibo", name: "Weibo", bundleID: "com.sina.weibo",
         symbol: "text.bubble.fill", support: .writable,
@@ -102,7 +108,7 @@ enum AppGlassCatalog {
 
     /// Writable apps first (WeChat is the headline entry).
     static let all: [AppGlassTarget] = [
-        wechat, qq, taobao, xhs, bilibili, weibo, x, wecom, douyin, tiktok,
+        wechat, qq, taobao, xhs, bilibili, bilibiliIntl, weibo, x, wecom, douyin, tiktok,
     ]
 
     static func target(id: String) -> AppGlassTarget? {

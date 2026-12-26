@@ -3082,5 +3082,6 @@
   "The iPadOS marker required by Nugget was not found in CacheData.": "Nugget에 필요한 iPadOS 마커가 CacheData에 없습니다.",
   "Lock cache after enabling": "활성화 후 캐시 잠금",
   "On by default: without the lock, WeChat rewrites the switch on its next refresh. If WeChat ignores the switch while locked, turn this off and try again.": "기본값 켜짐: 잠그지 않으면 WeChat이 다음 새로고침 때 스위치를 되돌립니다. 잠긴 상태에서 WeChat이 스위치를 무시하면 이 항목을 끄고 다시 시도하세요.",
-  "TikTok": "TikTok"
+  "TikTok": "TikTok",
+  "Bilibili International": "Bilibili International"
 }

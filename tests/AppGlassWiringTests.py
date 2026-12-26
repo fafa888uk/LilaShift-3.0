@@ -73,7 +73,7 @@ class AppGlassWiringTests(unittest.TestCase):
                        "AppGlassMMKV"):
             self.assertIn(needle, writers)
         catalog = (APPGLASS / "AppGlassCatalog.swift").read_text(encoding="utf-8")
-        self.assertEqual(catalog.count("support: .writable"), 10)
+        self.assertEqual(catalog.count("support: .writable"), 11)
         store = (APPGLASS / "AppGlassStore.swift").read_text(encoding="utf-8")
         # QQ switch key is created for discovered UINs, not only
         # flipped when it already exists.

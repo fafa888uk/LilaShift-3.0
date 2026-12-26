@@ -227,6 +227,22 @@ extension AppGlassStore {
         return true
     }
 
+    /// Read one file's snapshot bytes WITHOUT consuming the
+    /// snapshot (restoreSnapshot deletes the manifest). Used by
+    /// writers that need a single recorded field — e.g. the
+    /// Bilibili prod_version un-pin on disable — while leaving
+    /// the full restore available afterwards.
+    static func snapshotPeek(appID: String, container: String, path: String) -> Data? {
+        let folder = backupDirectory(appID: appID, tag: tag(for: container))
+        let manifest = folder.appendingPathComponent("manifest.plist")
+        guard let data = try? Data(contentsOf: manifest),
+              let record = try? PropertyListSerialization.propertyList(
+                from: data, options: [], format: nil) as? [String: String],
+              let name = record.first(where: { $0.value == path })?.key
+        else { return nil }
+        return try? Data(contentsOf: folder.appendingPathComponent(name))
+    }
+
     /// Write all files, verify read-back, roll back on mismatch.
     static func writeVerified(_ files: [(String, Data)],
                               originals: [(String, Data)]) throws {
@@ -454,18 +470,23 @@ extension AppGlassStore {
         return (true, enabled, modelOk)
     }
 
-    private static func biliContext() throws -> (String, String, Data) {
-        let container = try firstContainer(
-            bundleID: AppGlassCatalog.bilibili.bundleID, appName: L("Bilibili"))
+    /// Parameterised by target (2026-12-26, checklist items 5/6):
+    /// the domestic and international editions share the
+    /// dd_core_data write path but are separate catalog entries
+    /// with separate containers, snapshots and acceptance.
+    private static func biliContext(bundleID: String, appName: String)
+        throws -> (String, String, Data) {
+        let container = try firstContainer(bundleID: bundleID, appName: appName)
         let path = container + "/Library/Preferences/dd_core_data.plist"
         guard let data = try Hotd0g.readOptional(path) else {
-            throw AppGlassError.cacheNotFound(L("Bilibili"))
+            throw AppGlassError.cacheNotFound(appName)
         }
         return (container, path, data)
     }
 
-    static func bilibiliStatus() throws -> AppGlassStatus {
-        let (container, _, data) = try biliContext()
+    private static func biliStatus(appID: String, bundleID: String,
+                                   appName: String) throws -> AppGlassStatus {
+        let (container, _, data) = try biliContext(bundleID: bundleID, appName: appName)
         guard let model = machineModel() else {
             throw AppGlassError.underlying(LilaCopy.localized(
                 "无法读取机型", "Could not read device model"))
@@ -475,22 +496,49 @@ extension AppGlassStore {
             throw AppGlassError.underlying(LilaCopy.localized(
                 "dd_core_data.plist 缺少 prod_data", "dd_core_data.plist missing prod_data"))
         }
-        return singleStatus(container: container, isOn: state.1 && state.2, appID: "bilibili")
+        return singleStatus(container: container, isOn: state.1 && state.2, appID: appID)
     }
 
-    static func setBilibiliEnabled(_ enabled: Bool) throws -> AppGlassStatus {
-        let (container, path, original) = try biliContext()
+    static func bilibiliStatus() throws -> AppGlassStatus {
+        try biliStatus(appID: "bilibili", bundleID: AppGlassCatalog.bilibili.bundleID,
+                       appName: L("Bilibili"))
+    }
+
+    static func bilibiliIntlStatus() throws -> AppGlassStatus {
+        try biliStatus(appID: "bilibiliIntl",
+                       bundleID: AppGlassCatalog.bilibiliIntl.bundleID,
+                       appName: L("Bilibili International"))
+    }
+
+    private static func setBiliEnabled(_ enabled: Bool, appID: String,
+                                       bundleID: String, appName: String)
+        throws -> AppGlassStatus {
+        let (container, path, original) = try biliContext(bundleID: bundleID, appName: appName)
         guard let model = machineModel() else {
             throw AppGlassError.underlying(LilaCopy.localized(
                 "无法读取机型", "Could not read device model"))
         }
         if enabled {
-            try snapshotFiles(appID: "bilibili", container: container,
+            try snapshotFiles(appID: appID, container: container,
                               files: [(path, original)])
         }
         guard let prod = biliReadProd(original) else {
             throw AppGlassError.underlying(LilaCopy.localized(
                 "dd_core_data.plist 结构不兼容", "dd_core_data.plist structure incompatible"))
+        }
+        // GA duplicate-entry rejection (checklist item 5): a
+        // prod list carrying the same managed key twice has no
+        // unambiguous write target — refuse instead of patching
+        // the first match and leaving a stale twin behind.
+        for key in [biliEnabledKey, biliModelsKey] {
+            let occurrences = prod.list.filter {
+                ($0 as? NSDictionary)?["n"] as? String == key
+            }.count
+            guard occurrences <= 1 else {
+                throw AppGlassError.underlying(LilaCopy.localized(
+                    "prod_data 存在重复条目（\(key)），已拒绝写入",
+                    "prod_data has duplicate entries (\(key)); write refused"))
+            }
         }
         func entryIndex(_ key: String) -> Int? {
             for (index, item) in prod.list.enumerated() {
@@ -530,6 +578,26 @@ extension AppGlassStore {
             prod.plist["prod_version"] = "\(biliPinVersion)"
         } else {
             setEntry(biliEnabledKey, "false")
+            // prod_version residue fix (checklist item 5):
+            // enabling pinned prod_version / json v to 999999 and
+            // disabling used to leave the pin behind forever.
+            // When a first-write snapshot exists, put the version
+            // fields back to the snapshot's values; without one
+            // the original version is unknowable and the pin is
+            // left (the snapshot-based Restore still covers it).
+            if let snapshot = snapshotPeek(appID: appID, container: container, path: path),
+               let originalProd = biliReadProd(snapshot) {
+                if let version = originalProd.plist["prod_version"] {
+                    prod.plist["prod_version"] = version
+                } else {
+                    prod.plist.removeObject(forKey: "prod_version")
+                }
+                if let v = originalProd.json["v"] {
+                    prod.json["v"] = v
+                } else {
+                    prod.json.removeObject(forKey: "v")
+                }
+            }
         }
         prod.json["list"] = prod.list
         let jsonData = try JSONSerialization.data(withJSONObject: prod.json)
@@ -542,15 +610,39 @@ extension AppGlassStore {
             try? Hotd0g.write(path, original)
             throw AppGlassError.verificationFailed("dd_core_data.plist")
         }
-        return try bilibiliStatus()
+        return try biliStatus(appID: appID, bundleID: bundleID, appName: appName)
+    }
+
+    static func setBilibiliEnabled(_ enabled: Bool) throws -> AppGlassStatus {
+        try setBiliEnabled(enabled, appID: "bilibili",
+                           bundleID: AppGlassCatalog.bilibili.bundleID,
+                           appName: L("Bilibili"))
+    }
+
+    static func setBilibiliIntlEnabled(_ enabled: Bool) throws -> AppGlassStatus {
+        try setBiliEnabled(enabled, appID: "bilibiliIntl",
+                           bundleID: AppGlassCatalog.bilibiliIntl.bundleID,
+                           appName: L("Bilibili International"))
+    }
+
+    private static func restoreBili(appID: String, bundleID: String,
+                                    appName: String) throws -> AppGlassStatus {
+        let (container, _, _) = try biliContext(bundleID: bundleID, appName: appName)
+        if try restoreSnapshot(appID: appID, container: container) {
+            return try biliStatus(appID: appID, bundleID: bundleID, appName: appName)
+        }
+        return try setBiliEnabled(false, appID: appID, bundleID: bundleID, appName: appName)
     }
 
     static func restoreBilibili() throws -> AppGlassStatus {
-        let (container, _, _) = try biliContext()
-        if try restoreSnapshot(appID: "bilibili", container: container) {
-            return try bilibiliStatus()
-        }
-        return try setBilibiliEnabled(false)
+        try restoreBili(appID: "bilibili", bundleID: AppGlassCatalog.bilibili.bundleID,
+                        appName: L("Bilibili"))
+    }
+
+    static func restoreBilibiliIntl() throws -> AppGlassStatus {
+        try restoreBili(appID: "bilibiliIntl",
+                        bundleID: AppGlassCatalog.bilibiliIntl.bundleID,
+                        appName: L("Bilibili International"))
     }
 }
 

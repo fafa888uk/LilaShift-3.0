@@ -344,12 +344,17 @@ enum AppGlassStore {
         case AppGlassCatalog.xhs.bundleID:
             return (has("Library/Preferences/com.xingin.discover.plist") ? 2 : 0)
                 + (has("Documents/XYStorageCoreRoot/Infra/storage.infra.configCenter") ? 1 : 0)
-        case AppGlassCatalog.bilibili.bundleID:
+        case AppGlassCatalog.bilibili.bundleID, AppGlassCatalog.bilibiliIntl.bundleID:
             // dd_core_data.plist alone is not unique enough; it
             // counts when it parses with prod_data, or alongside
-            // Bilibili's own preference plist (the old AND rule
-            // missed containers where only one file exists yet).
-            var score = has("Library/Preferences/tv.danmaku.bilianime.plist") ? 2 : 0
+            // the edition's own preference plist (the old AND
+            // rule missed containers where only one file exists
+            // yet). Both editions share the store file; their
+            // own prefs plist tells them apart.
+            let ownPrefs = bundleID == AppGlassCatalog.bilibili.bundleID
+                ? "Library/Preferences/tv.danmaku.bilianime.plist"
+                : "Library/Preferences/com.bilibili.inter.plist"
+            var score = has(ownPrefs) ? 2 : 0
             if let data = (try? Hotd0g.readOptional(
                     container + "/Library/Preferences/dd_core_data.plist")) ?? nil,
                let plist = try? PropertyListSerialization.propertyList(

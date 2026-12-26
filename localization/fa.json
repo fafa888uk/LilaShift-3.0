@@ -3082,5 +3082,6 @@
   "The iPadOS marker required by Nugget was not found in CacheData.": "نشانگر iPadOS مورد نیاز Nugget در CacheData یافت نشد.",
   "Lock cache after enabling": "قفل کردن حافظه پنهان پس از فعال‌سازی",
   "On by default: without the lock, WeChat rewrites the switch on its next refresh. If WeChat ignores the switch while locked, turn this off and try again.": "به‌طور پیش‌فرض روشن است: بدون قفل، وی‌چت در تازه‌سازی بعدی کلید را برمی‌گرداند. اگر وی‌چت هنگام قفل بودن کلید را نادیده گرفت، این گزینه را خاموش کنید و دوباره تلاش کنید.",
-  "TikTok": "TikTok"
+  "TikTok": "TikTok",
+  "Bilibili International": "Bilibili International"
 }
