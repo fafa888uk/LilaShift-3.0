@@ -70,7 +70,7 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
                     "page.camloInstalled", "page.camloXray", "page.posterBoard"]
         case .files:
             return ["page.fileBrowser", "page.funCacheClean", "page.funContainers",
-                    "page.funDuplicates", "page.funDataMigration", "page.funWiFiShare",
+                    "page.funDuplicates", "page.funJunkClean", "page.funDataMigration", "page.funWiFiShare",
                     "page.plistWorkspace"]
         case .diagnostics:
             return ["dash.diagnostics", "page.faultDiagnosis", "page.faultTranslator",

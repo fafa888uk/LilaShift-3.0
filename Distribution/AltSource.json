@@ -41,6 +41,7 @@
           "NSLocationAlwaysAndWhenInUseUsageDescription": "虚拟定位需要在后台持续运行才能保持模拟位置：切换到其他 App 或锁屏后仍需按设定坐标发送位置，否则定位会回落到真实位置。",
           "NSLocationWhenInUseUsageDescription": "虚拟定位需要使用定位权限来读取真实位置、校准模拟位置并在后台保活；不开启则无法启动虚拟定位。",
           "NSPhotoLibraryAddUsageDescription": "Save launch images to your photo library.",
+          "NSPhotoLibraryUsageDescription": "照片垃圾清理需要读取相册，才能扫描重复照片、截图与大视频；只删除你勾选并确认的项目。",
           "NSHealthShareUsageDescription": "紫序健康中心只在本机读取步数、心率、睡眠、锻炼等健康数据并展示趋势，不上传服务器、不写入健康数据。 LilaShift Health Center reads steps, heart rate, sleep and workouts on this device only; nothing is uploaded or written."
         }
       }

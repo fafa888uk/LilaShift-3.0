@@ -186,6 +186,7 @@ struct AuroraFeatureRouteView: View {
         case .funClockFreeze: FacetToolHost(title: L("Freeze Clock Second Hand")) { FunClockFreezeView() }
         case .funDataMigration: FacetToolHost(title: L("App Data Migration")) { FunMigrationView() }
         case .funDuplicates: FunDuplicatesView()
+        case .funJunkClean: FacetToolHost(title: L("Photo Junk Cleaner")) { JunkCleanView() }
         case .funWiFiShare: FunWiFiShareView()
         case .funCallTone: FacetToolHost(title: L("Call Recording Tone")) { FunCallToneView() }
         case .funSpringBoard: FacetToolHost(title: L("SpringBoard Tweaks")) { FunSpringBoardView() }

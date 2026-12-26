@@ -239,6 +239,7 @@ enum LilaFeatureRegistry {
         case "page.funClockFreeze": return ["时钟", "秒针", "秒针冻结", "clock"]
         case "page.funDataMigration": return ["迁移", "数据迁移", "备份迁移", "migration"]
         case "page.funDuplicates": return ["重复文件", "去重", "duplicate"]
+        case "page.funJunkClean": return ["照片清理", "垃圾清理", "重复照片", "截图清理", "大视频", "相册清理", "junk", "photo clean"]
         case "page.funWiFiShare": return ["Wi-Fi分享", "文件分享", "局域网", "wifi"]
         case "page.funCallTone": return ["通话录音", "录音提示音", "提示音静音", "call tone", "lyts"]
         case "page.funSpringBoard": return ["SpringBoard", "主屏幕调整", "系统开关", "springboard", "zpm"]
@@ -356,7 +357,7 @@ enum LilaFeatureRegistry {
              "page.facetWalletCard", "page.facetRespring", "page.appGlass", "page.liquidGlassCustom", "page.wechatLab", "page.batteryPower", "page.wallpaperCatalog",
              "page.funRingtone", "page.funContainers", "page.funCacheClean",
              "page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze",
-             "page.funDataMigration", "page.funDuplicates", "page.funWiFiShare", "page.funCallTone",
+             "page.funDataMigration", "page.funDuplicates", "page.funJunkClean", "page.funWiFiShare", "page.funCallTone",
              "page.funSpringBoard", "page.funHomeLayout", "page.funFontInstaller", "page.funPhotoPrivacy", "page.funDeviceInspection", "page.funLivePhotoMaker",
              "page.passcodeTheme", "page.dialerTheme", "page.homePreset", "page.iconThemeRepo",
              "page.duoAdaptation", "page.globalRefresh", "page.systemTweaks", "page.systemAdjust", "page.carPlayWallpaper", "page.signingHealth", "page.appSourceStore", "page.autoRestore", "page.shortcutsActions", "page.healthCenter", "page.pluginInject":
