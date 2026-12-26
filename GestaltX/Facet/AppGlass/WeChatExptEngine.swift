@@ -34,6 +34,9 @@ enum WeChatExptError: Error, Equatable {
     case malformedContainer(String)
     case malformedItem(String)
     case tooLarge
+    /// Insert path only: the key is already in the key cache, so
+    /// there is nothing to insert — the regular write path owns it.
+    case alreadyPresent(String)
 }
 
 struct WeChatExptState: Equatable {
@@ -399,6 +402,139 @@ enum WeChatExptEngine {
         return WeChatExptWriteOutcome(
             keyData: encodeContainer(keys), itemData: encodeContainer(items),
             strategy: "created dedicated item")
+    }
+
+    // MARK: - Insert path (accounts the experiment never reached)
+    //
+    // Format basis (cross-checked 2026-12-26 against the PBCoder
+    // container description in the GPL-3.0 single-app WeChat glass
+    // tooling, reading text only): both caches are a varint
+    // body-length header followed by bare length-prefixed
+    // key/value pairs; the decoder reads one varint first and
+    // ignores its value (ignoreSize), and appends land at the tail
+    // without touching existing pairs. MMExptItem is plain
+    // protobuf; field 1 is the numeric exptId, fields 4/5 are the
+    // validity window (0/0 = ready and never expires), field 6 is
+    // exptArgs as a bare pair sequence. A key only counts when
+    // both maps agree: key -> exptId (string) and exptId -> item
+    // whose exptArgs holds the key.
+    //
+    // This path is deliberately separate from `write`: it only
+    // ever appends one new pair to each container, refuses when
+    // the key already exists, and refuses when either container
+    // fails to parse exactly — an unparseable archive is never
+    // rebuilt from guesses.
+
+    /// Fixed first-choice exptId for inserted entries, far above
+    /// server-issued IDs; collisions scan upward from here.
+    static let insertExptId: UInt32 = 0x7FFF_FFF0
+
+    static func insert(key: String, value: String,
+                       keyData: Data, itemData: Data) throws -> WeChatExptWriteOutcome {
+        var keys = try parseContainer(keyData)
+        var items = try parseContainer(itemData)
+        let keyBytes = Data(key.utf8)
+        guard !keys.pairs.contains(where: { $0.0 == keyBytes }) else {
+            throw WeChatExptError.alreadyPresent(key)
+        }
+        var used = Set<UInt32>()
+        for pair in items.pairs {
+            if let id = UInt32(String(data: pair.0, encoding: .utf8) ?? "") { used.insert(id) }
+        }
+        for pair in keys.pairs {
+            if let id = UInt32(String(data: pair.1, encoding: .utf8) ?? "") { used.insert(id) }
+        }
+        var candidate = insertExptId
+        while used.contains(candidate) {
+            guard candidate < 0x7FFF_FFFE else {
+                throw WeChatExptError.malformedItem("no free exptId for insert; nothing written")
+            }
+            candidate += 1
+        }
+        let idBytes = Data(String(candidate).utf8)
+        keys.pairs.append((keyBytes, idBytes))
+        items.pairs.append((idBytes, encodeItem(exptId: candidate, key: key, value: value)))
+        return WeChatExptWriteOutcome(
+            keyData: encodeContainer(keys), itemData: encodeContainer(items),
+            strategy: "inserted new item")
+    }
+
+    /// Field-level facts of one MMExptItem, for verification.
+    struct ItemInspection: Equatable {
+        var exptId: UInt64?
+        var startTimeSec: UInt64?
+        var endTimeSec: UInt64?
+        var args: [String: String]
+    }
+
+    static func inspectItem(_ item: Data) -> ItemInspection? {
+        guard let fields = parseItemFields(item) else { return nil }
+        var inspection = ItemInspection(exptId: nil, startTimeSec: nil,
+                                        endTimeSec: nil, args: argsDictionary(ofItem: item))
+        for field in fields where field.wire == 0 {
+            switch field.number {
+            case 1: inspection.exptId = field.varintValue
+            case 4: inspection.startTimeSec = field.varintValue
+            case 5: inspection.endTimeSec = field.varintValue
+            default: break
+            }
+        }
+        return inspection
+    }
+
+    /// Post-insert verification, field by field: both maps agree,
+    /// the item's own exptId matches the map, the validity window
+    /// is open (start 0, end 0), exptArgs holds the inserted
+    /// value, and every pre-existing pair in both containers is
+    /// still present with its original value. Returns the list of
+    /// problems; empty means the insert is exactly as intended.
+    static func verifyInsertion(key: String, value: String,
+                                beforeKeyData: Data, beforeItemData: Data,
+                                afterKeyData: Data, afterItemData: Data) -> [String] {
+        var problems: [String] = []
+        guard let beforeKeys = try? parseContainer(beforeKeyData),
+              let beforeItems = try? parseContainer(beforeItemData),
+              let afterKeys = try? parseContainer(afterKeyData),
+              let afterItems = try? parseContainer(afterItemData) else {
+            return ["a container no longer parses after the insert"]
+        }
+        if afterKeys.pairs.count != beforeKeys.pairs.count + 1 {
+            problems.append("key cache pair count changed by more than the inserted pair")
+        }
+        if afterItems.pairs.count != beforeItems.pairs.count + 1 {
+            problems.append("item cache pair count changed by more than the inserted pair")
+        }
+        for pair in beforeKeys.pairs
+        where !afterKeys.pairs.contains(where: { $0.0 == pair.0 && $0.1 == pair.1 }) {
+            problems.append("a pre-existing key mapping changed or vanished")
+        }
+        for pair in beforeItems.pairs
+        where !afterItems.pairs.contains(where: { $0.0 == pair.0 && $0.1 == pair.1 }) {
+            problems.append("a pre-existing experiment item changed or vanished")
+        }
+        let keyBytes = Data(key.utf8)
+        guard let mapping = afterKeys.pairs.first(where: { $0.0 == keyBytes }) else {
+            return problems + ["inserted key is missing from the key cache"]
+        }
+        guard let exptId = String(data: mapping.1, encoding: .utf8), !exptId.isEmpty else {
+            return problems + ["inserted key maps to an empty exptId"]
+        }
+        guard let item = afterItems.pairs.first(where: { $0.0 == mapping.1 })?.1 else {
+            return problems + ["inserted exptId has no item in the item cache"]
+        }
+        guard let inspection = inspectItem(item) else {
+            return problems + ["inserted item does not parse as protobuf"]
+        }
+        if inspection.exptId != UInt64(exptId) {
+            problems.append("item exptId field does not match the key mapping")
+        }
+        if inspection.startTimeSec != 0 || inspection.endTimeSec != 0 {
+            problems.append("inserted item validity window is not open (start/end must be 0)")
+        }
+        if inspection.args[key] != value {
+            problems.append("inserted item exptArgs does not hold the inserted value")
+        }
+        return problems
     }
 
     private static func nextSyntheticId(items: Container) -> UInt32 {

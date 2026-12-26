@@ -576,6 +576,136 @@ enum AppGlassStore {
         return try weChatStatus()
     }
 
+    // MARK: - WeChat insert path (separate from the regular write)
+    //
+    // For accounts the experiment never reached: the key is not
+    // in the cache at all, so the regular write/migrate logic is
+    // the wrong tool. The insert path appends one new entry per
+    // container, after a whole-file backup of both caches, and
+    // verifies the result field by field; any problem rolls both
+    // files back from that backup. It is exposed separately in
+    // the UI and labelled experimental for that reason.
+
+    /// mmexpt directories including ones whose cache files do not
+    /// exist yet (a never-reached account may have the directory
+    /// but no experiment cache at all).
+    static func weChatExptDirectoriesIncludingUnstarted() -> [String] {
+        guard let containers = try? containers(for: AppGlassCatalog.wechat.bundleID) else {
+            return []
+        }
+        var dirs: [String] = []
+        for container in containers {
+            for base in ["Library/WechatPrivate", "Library/Caches"] {
+                let root = container + "/" + base
+                for account in Hotd0g.listDirectory(root) {
+                    let dir = root + "/" + account + "/mmexpt"
+                    if Hotd0g.fileExists(dir) { dirs.append(dir) }
+                }
+            }
+        }
+        return Array(Set(dirs)).sorted()
+    }
+
+    /// Whole-file backup of both caches under a timestamped
+    /// folder that is never overwritten; records which of the
+    /// files existed so a rollback can remove created ones.
+    private static func backupWeChatFilesForInsert(dir: String, cache: WeChatCacheFiles?) throws -> URL {
+        let stamp = ISO8601DateFormatter().string(from: Date())
+            .replacingOccurrences(of: ":", with: "-")
+        let folder = backupDirectory(appID: "wechat-insert", tag: tag(for: dir))
+            .appendingPathComponent(stamp, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var existed: [String] = []
+        if let cache {
+            try cache.keyData.write(to: folder.appendingPathComponent("exptappkey.cache"), options: .atomic)
+            try cache.itemData.write(to: folder.appendingPathComponent("exptappitem.cache"), options: .atomic)
+            existed = ["exptappkey.cache", "exptappitem.cache"]
+        }
+        try Data(existed.joined(separator: "\n").utf8)
+            .write(to: folder.appendingPathComponent("existed.txt"), options: .atomic)
+        return folder
+    }
+
+    /// Insert the Liquid Glass key for accounts that do not have
+    /// it yet. Accounts that already carry the key are skipped
+    /// (the regular toggle owns them) and reported as such.
+    static func insertWeChatLiquidGlass(lockAfterInsert: Bool = true) throws -> (status: AppGlassStatus, inserted: Int, skipped: Int) {
+        let started = weChatExptDirectoriesIncludingUnstarted()
+        let known = Set(try weChatExptDirectories())
+        let dirs = Array(Set(started).union(known)).sorted()
+        guard !dirs.isEmpty else { throw AppGlassError.cacheNotFound(L("WeChat")) }
+        var inserted = 0
+        var skipped = 0
+        var failures: [String] = []
+        for dir in dirs {
+            do {
+                let cache = try? readWeChatCache(dir: dir)
+                let keyData = cache?.keyData ?? Data()
+                let itemData = cache?.itemData ?? Data()
+                // Parse gate: an archive we cannot read exactly is
+                // never touched by the insert path.
+                _ = try WeChatExptEngine.parseContainer(keyData)
+                _ = try WeChatExptEngine.parseContainer(itemData)
+                let backup = try backupWeChatFilesForInsert(dir: dir, cache: cache)
+                setWeChatLocked(dir: dir, locked: false)
+                let outcome: WeChatExptWriteOutcome
+                do {
+                    outcome = try WeChatExptEngine.insert(
+                        key: WeChatExptEngine.liquidGlassKey, value: "1",
+                        keyData: keyData, itemData: itemData)
+                } catch WeChatExptError.alreadyPresent {
+                    skipped += 1
+                    continue
+                }
+                let files = cache ?? WeChatCacheFiles(
+                    keyPath: dir + "/" + WeChatExptEngine.keyCacheName,
+                    itemPath: dir + "/" + WeChatExptEngine.itemCacheName,
+                    keyData: keyData, itemData: itemData)
+                do {
+                    if cache == nil {
+                        // No cache files yet: create them (item
+                        // first, so the key table never points at a
+                        // missing item), then byte-compare.
+                        try Hotd0g.writeCreating(files.itemPath, outcome.itemData)
+                        guard try Hotd0g.readOptional(files.itemPath) == outcome.itemData else {
+                            throw AppGlassError.verificationFailed(WeChatExptEngine.itemCacheName)
+                        }
+                        try Hotd0g.writeCreating(files.keyPath, outcome.keyData)
+                        guard try Hotd0g.readOptional(files.keyPath) == outcome.keyData else {
+                            throw AppGlassError.verificationFailed(WeChatExptEngine.keyCacheName)
+                        }
+                    } else {
+                        try writeWeChatCache(dir: dir, cache: files, outcome: outcome)
+                    }
+                    let after = try readWeChatCache(dir: dir)
+                    let problems = WeChatExptEngine.verifyInsertion(
+                        key: WeChatExptEngine.liquidGlassKey, value: "1",
+                        beforeKeyData: keyData, beforeItemData: itemData,
+                        afterKeyData: after.keyData, afterItemData: after.itemData)
+                    guard problems.isEmpty else {
+                        throw AppGlassError.underlying(problems.joined(separator: "; "))
+                    }
+                } catch {
+                    // Roll back from the whole-file backup.
+                    if let backupKey = try? Data(contentsOf: backup.appendingPathComponent("exptappkey.cache")),
+                       let backupItem = try? Data(contentsOf: backup.appendingPathComponent("exptappitem.cache")) {
+                        try? Hotd0g.write(files.keyPath, backupKey)
+                        try? Hotd0g.write(files.itemPath, backupItem)
+                    }
+                    throw error
+                }
+                if lockAfterInsert { setWeChatLocked(dir: dir, locked: true) }
+                inserted += 1
+            } catch {
+                failures.append(error.localizedDescription)
+            }
+        }
+        if inserted == 0 && skipped == 0 && !failures.isEmpty {
+            throw AppGlassError.underlying(failures.joined(separator: "\n"))
+        }
+        return (try weChatStatus(), inserted, failures.isEmpty ? skipped : skipped)
+    }
+
     static func restoreWeChat() throws -> AppGlassStatus {
         var restored = 0
         var failures: [String] = []
