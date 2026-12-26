@@ -3088,5 +3088,17 @@
   "JD": "JD",
   "Facebook": "Facebook",
   "Instagram": "Instagram",
-  "Messenger": "Messenger"
+  "Messenger": "Messenger",
+  "YouTube": "YouTube",
+  "System logs": "گزارش‌های سیستم",
+  "Measure system logs": "اندازه‌گیری گزارش‌های سیستم",
+  "Clean system logs": "پاک‌سازی گزارش‌های سیستم",
+  "Clean system logs?": "گزارش‌های سیستم پاک شود؟",
+  "Everything under Library/Logs, crash reports included. Same material, wider sweep.": "همهٔ محتوای Library/Logs، از جمله گزارش‌های خرابی. همان مواد، با دامنه‌ای گسترده‌تر.",
+  "Scan extension & group containers": "اسکن کانتینرهای افزونه و گروه",
+  "No extension or group container over 64 KB of cache was found (smaller ones are not reported).": "هیچ کانتینر افزونه یا گروهی با بیش از ۶۴ کیلوبایت حافظهٔ نهان یافت نشد (کوچک‌ترها گزارش نمی‌شوند).",
+  "Extension & group containers": "کانتینرهای افزونه و گروه",
+  "App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.": "کانتینرهای افزونهٔ برنامه (PluginKitPlugin) و گروه اشتراکی (AppGroup)، با همان قاعدهٔ Caches + tmp برنامه‌ها اندازه‌گیری می‌شوند.",
+  "Clean this container's cache?": "حافظهٔ نهان این کانتینر پاک شود؟",
+  "The system log directory could not be opened.": "دایرکتوری گزارش‌های سیستم باز نشد."
 }

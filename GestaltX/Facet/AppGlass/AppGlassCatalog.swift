@@ -136,9 +136,15 @@ enum AppGlassCatalog {
         keySummary: "WWKLegacyUIKitAppearanceForceEnabled",
         pathSummary: "Documents/MMappedKV/mmkv.default")
 
+    static let youtube = AppGlassTarget(
+        id: "youtube", name: "YouTube", bundleID: "com.google.ios.youtube",
+        symbol: "play.rectangle.fill", support: .writable,
+        keySummary: "enableLiquidGlassEffect (player components only)",
+        pathSummary: "Library/Application Support/com.youtube.AppScoped.BlobStore/[coldConfigGroup]data")
+
     /// Writable apps first (WeChat is the headline entry).
     static let all: [AppGlassTarget] = [
-        wechat, qq, taobao, xhs, bilibili, bilibiliIntl, weibo, x, wecom, douyin, tiktok, dianping, jd, facebook, instagram, messenger,
+        wechat, qq, taobao, xhs, bilibili, bilibiliIntl, weibo, x, wecom, douyin, tiktok, dianping, jd, facebook, instagram, messenger, youtube,
     ]
 
     static func target(id: String) -> AppGlassTarget? {

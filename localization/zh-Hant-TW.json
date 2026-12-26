@@ -3088,5 +3088,17 @@
   "JD": "京東",
   "Facebook": "Facebook",
   "Instagram": "Instagram",
-  "Messenger": "Messenger"
+  "Messenger": "Messenger",
+  "YouTube": "YouTube",
+  "System logs": "系統日誌",
+  "Measure system logs": "測量系統日誌",
+  "Clean system logs": "清理系統日誌",
+  "Clean system logs?": "清理系統日誌？",
+  "Everything under Library/Logs, crash reports included. Same material, wider sweep.": "Library/Logs 下的全部內容，含當機報告。同樣的材料，範圍更廣。",
+  "Scan extension & group containers": "掃描擴展與共享組容器",
+  "No extension or group container over 64 KB of cache was found (smaller ones are not reported).": "沒有發現快取超過 64 KB 的擴展或共享組容器（更小的不回報）。",
+  "Extension & group containers": "擴展與共享組容器",
+  "App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.": "應用擴展（PluginKitPlugin）與共享組（AppGroup）容器，按與應用相同的 Caches + tmp 口徑測量。",
+  "Clean this container's cache?": "清理這個容器的快取？",
+  "The system log directory could not be opened.": "系統日誌目錄無法開啟。"
 }

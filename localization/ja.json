@@ -3088,5 +3088,17 @@
   "JD": "JD",
   "Facebook": "Facebook",
   "Instagram": "Instagram",
-  "Messenger": "Messenger"
+  "Messenger": "Messenger",
+  "YouTube": "YouTube",
+  "System logs": "システムログ",
+  "Measure system logs": "システムログを測定",
+  "Clean system logs": "システムログをクリーン",
+  "Clean system logs?": "システムログをクリーンしますか？",
+  "Everything under Library/Logs, crash reports included. Same material, wider sweep.": "Library/Logs 内のすべて（クラッシュレポートを含む）。同じ素材をより広く掃除します。",
+  "Scan extension & group containers": "拡張機能とグループのコンテナをスキャン",
+  "No extension or group container over 64 KB of cache was found (smaller ones are not reported).": "キャッシュが 64 KB を超える拡張機能またはグループのコンテナは見つかりませんでした（小さいものは表示されません）。",
+  "Extension & group containers": "拡張機能とグループのコンテナ",
+  "App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.": "App 拡張機能（PluginKitPlugin）と共有グループ（AppGroup）のコンテナを、アプリと同じ Caches + tmp の基準で測定します。",
+  "Clean this container's cache?": "このコンテナのキャッシュをクリーンしますか？",
+  "The system log directory could not be opened.": "システムログのディレクトリを開けませんでした。"
 }

@@ -906,6 +906,19 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   Facebook's upstream evidence is Frida-side only (no
   full-package device record); the catalog does not claim
   device verification for it.
+  **YouTube update (2026-12-26, same branch):**
+  GestaltX/Facet/AppGlass/Upstream/ZBYTStore.{h,m} is ported
+  from blzs Glass Assistant's YouTubeGlassStore (itself a port
+  of GlassForSlabs' ZBYouTubeStore, GPL-3.0-or-later), file
+  header retained in adapted form. It patches only the two
+  experiment flags (enableLiquidGlassEffect /
+  liquidGlassEffectStyle) inside YouTube's cold-config
+  BlobStore archive — player components only; the home tab
+  bar does not read these flags and the catalog copy says so.
+  The GP* helper surface is mapped onto ZBGlassCompat as with
+  the Dianping/JD stores, and the Swift glue resolves the
+  container through AppGlassStore's metadata-verified
+  discovery first.
 - **Drift / Pocket Poster** (research reference for video wallpaper
   generation, checked 2026-12-20) — Drift by soci-art (AGPL-3.0,
   https://github.com/soci-art/Drift) and Pocket Poster by

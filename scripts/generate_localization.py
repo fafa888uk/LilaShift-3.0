@@ -3092,6 +3092,18 @@ JD	京东
 Facebook	Facebook
 Instagram	Instagram
 Messenger	Messenger
+YouTube	YouTube
+System logs	系统日志
+Measure system logs	测量系统日志
+Clean system logs	清理系统日志
+Clean system logs?	清理系统日志？
+Everything under Library/Logs, crash reports included. Same material, wider sweep.	Library/Logs 下的全部内容，含崩溃报告。同样的材料，范围更广。
+Scan extension & group containers	扫描扩展与共享组容器
+No extension or group container over 64 KB of cache was found (smaller ones are not reported).	没有发现缓存超过 64 KB 的扩展或共享组容器（更小的不上报）。
+Extension & group containers	扩展与共享组容器
+App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.	应用扩展（PluginKitPlugin）与共享组（AppGroup）容器，按与应用相同的 Caches + tmp 口径测量。
+Clean this container's cache?	清理这个容器的缓存？
+The system log directory could not be opened.	系统日志目录无法打开。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

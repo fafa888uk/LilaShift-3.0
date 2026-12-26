@@ -3088,5 +3088,17 @@
   "JD": "JD",
   "Facebook": "Facebook",
   "Instagram": "Instagram",
-  "Messenger": "Messenger"
+  "Messenger": "Messenger",
+  "YouTube": "YouTube",
+  "System logs": "Nhật ký hệ thống",
+  "Measure system logs": "Đo nhật ký hệ thống",
+  "Clean system logs": "Dọn nhật ký hệ thống",
+  "Clean system logs?": "Dọn nhật ký hệ thống?",
+  "Everything under Library/Logs, crash reports included. Same material, wider sweep.": "Mọi thứ trong Library/Logs, kể cả báo cáo sự cố. Cùng loại dữ liệu, quét rộng hơn.",
+  "Scan extension & group containers": "Quét vùng chứa tiện ích mở rộng và nhóm",
+  "No extension or group container over 64 KB of cache was found (smaller ones are not reported).": "Không tìm thấy vùng chứa tiện ích mở rộng hoặc nhóm nào có bộ nhớ đệm trên 64 KB (nhỏ hơn sẽ không được báo cáo).",
+  "Extension & group containers": "Vùng chứa tiện ích mở rộng và nhóm",
+  "App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.": "Vùng chứa tiện ích mở rộng ứng dụng (PluginKitPlugin) và nhóm chia sẻ (AppGroup), được đo bằng cùng quy tắc Caches + tmp như ứng dụng.",
+  "Clean this container's cache?": "Dọn bộ nhớ đệm của vùng chứa này?",
+  "The system log directory could not be opened.": "Không mở được thư mục nhật ký hệ thống."
 }

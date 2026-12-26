@@ -88,4 +88,27 @@ extension AppGlassStore {
         try dictStoreRun(ZBJDRestoreOriginal(container), tag: "jd")
         return try jdStatus()
     }
+
+    // MARK: - YouTube (cold-config BlobStore flags, player only)
+
+    static func youtubeStatus() throws -> AppGlassStatus {
+        let container = try firstContainer(
+            bundleID: AppGlassCatalog.youtube.bundleID, appName: L("YouTube"))
+        return try dictStoreStatus(ZBYTInspect(container), container: container,
+                                   appID: "youtube", tag: "youtube")
+    }
+
+    static func setYouTubeEnabled(_ enabled: Bool) throws -> AppGlassStatus {
+        let container = try firstContainer(
+            bundleID: AppGlassCatalog.youtube.bundleID, appName: L("YouTube"))
+        try dictStoreRun(ZBYTSetEnabled(container, enabled), tag: "youtube")
+        return try youtubeStatus()
+    }
+
+    static func restoreYouTube() throws -> AppGlassStatus {
+        let container = try firstContainer(
+            bundleID: AppGlassCatalog.youtube.bundleID, appName: L("YouTube"))
+        try dictStoreRun(ZBYTRestoreOriginal(container), tag: "youtube")
+        return try youtubeStatus()
+    }
 }

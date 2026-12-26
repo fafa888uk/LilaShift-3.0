@@ -3088,5 +3088,17 @@
   "JD": "JD",
   "Facebook": "Facebook",
   "Instagram": "Instagram",
-  "Messenger": "Messenger"
+  "Messenger": "Messenger",
+  "YouTube": "YouTube",
+  "System logs": "Системные журналы",
+  "Measure system logs": "Измерить системные журналы",
+  "Clean system logs": "Очистить системные журналы",
+  "Clean system logs?": "Очистить системные журналы?",
+  "Everything under Library/Logs, crash reports included. Same material, wider sweep.": "Всё в Library/Logs, включая отчёты о сбоях. Тот же материал, но охват шире.",
+  "Scan extension & group containers": "Сканировать контейнеры расширений и групп",
+  "No extension or group container over 64 KB of cache was found (smaller ones are not reported).": "Не найдено контейнеров расширений или групп с кэшем более 64 КБ (меньшие не показываются).",
+  "Extension & group containers": "Контейнеры расширений и групп",
+  "App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.": "Контейнеры расширений приложений (PluginKitPlugin) и общих групп (AppGroup), измеряемые по тому же правилу Caches + tmp, что и приложения.",
+  "Clean this container's cache?": "Очистить кэш этого контейнера?",
+  "The system log directory could not be opened.": "Не удалось открыть каталог системных журналов."
 }

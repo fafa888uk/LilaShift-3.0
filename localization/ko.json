@@ -3088,5 +3088,17 @@
   "JD": "JD",
   "Facebook": "Facebook",
   "Instagram": "Instagram",
-  "Messenger": "Messenger"
+  "Messenger": "Messenger",
+  "YouTube": "YouTube",
+  "System logs": "시스템 로그",
+  "Measure system logs": "시스템 로그 측정",
+  "Clean system logs": "시스템 로그 정리",
+  "Clean system logs?": "시스템 로그를 정리할까요?",
+  "Everything under Library/Logs, crash reports included. Same material, wider sweep.": "Library/Logs 아래의 모든 항목(충돌 보고서 포함). 같은 자료를 더 넓게 정리합니다.",
+  "Scan extension & group containers": "확장 및 그룹 컨테이너 스캔",
+  "No extension or group container over 64 KB of cache was found (smaller ones are not reported).": "캐시가 64KB를 초과하는 확장 또는 그룹 컨테이너가 없습니다(더 작은 항목은 표시되지 않음).",
+  "Extension & group containers": "확장 및 그룹 컨테이너",
+  "App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.": "앱 확장(PluginKitPlugin) 및 공유 그룹(AppGroup) 컨테이너를 앱과 동일한 Caches + tmp 기준으로 측정합니다.",
+  "Clean this container's cache?": "이 컨테이너의 캐시를 정리할까요?",
+  "The system log directory could not be opened.": "시스템 로그 디렉터리를 열 수 없습니다."
 }

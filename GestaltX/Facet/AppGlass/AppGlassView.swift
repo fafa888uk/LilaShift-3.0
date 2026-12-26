@@ -90,6 +90,7 @@ final class AppGlassModel: ObservableObject {
             case AppGlassCatalog.facebook.id: return try AppGlassStore.facebookStatus()
             case AppGlassCatalog.instagram.id: return try AppGlassStore.instagramStatus()
             case AppGlassCatalog.messenger.id: return try AppGlassStore.messengerStatus()
+            case AppGlassCatalog.youtube.id: return try AppGlassStore.youtubeStatus()
             default: return AppGlassStatus(accounts: [])
             }
         }
@@ -132,6 +133,8 @@ final class AppGlassModel: ObservableObject {
                 status = try AppGlassStore.setInstagramEnabled(enabled)
             case AppGlassCatalog.messenger.id:
                 status = try AppGlassStore.setMessengerEnabled(enabled)
+            case AppGlassCatalog.youtube.id:
+                status = try AppGlassStore.setYouTubeEnabled(enabled)
             default:
                 status = AppGlassStatus(accounts: [])
             }
@@ -189,6 +192,7 @@ final class AppGlassModel: ObservableObject {
             case AppGlassCatalog.facebook.id: return try AppGlassStore.restoreFacebook()
             case AppGlassCatalog.instagram.id: return try AppGlassStore.restoreInstagram()
             case AppGlassCatalog.messenger.id: return try AppGlassStore.restoreMessenger()
+            case AppGlassCatalog.youtube.id: return try AppGlassStore.restoreYouTube()
             default: return AppGlassStatus(accounts: [])
             }
         } onSuccess: { [weak self] _ in

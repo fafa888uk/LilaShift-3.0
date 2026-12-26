@@ -3088,5 +3088,17 @@
   "JD": "JD",
   "Facebook": "Facebook",
   "Instagram": "Instagram",
-  "Messenger": "Messenger"
+  "Messenger": "Messenger",
+  "YouTube": "YouTube",
+  "System logs": "Registros del sistema",
+  "Measure system logs": "Medir registros del sistema",
+  "Clean system logs": "Limpiar registros del sistema",
+  "Clean system logs?": "¿Limpiar registros del sistema?",
+  "Everything under Library/Logs, crash reports included. Same material, wider sweep.": "Todo lo que hay en Library/Logs, informes de fallos incluidos. El mismo material, con un barrido más amplio.",
+  "Scan extension & group containers": "Escanear contenedores de extensiones y grupos",
+  "No extension or group container over 64 KB of cache was found (smaller ones are not reported).": "No se encontró ningún contenedor de extensión o grupo con más de 64 KB de caché (los más pequeños no se muestran).",
+  "Extension & group containers": "Contenedores de extensiones y grupos",
+  "App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.": "Contenedores de extensiones de apps (PluginKitPlugin) y de grupos compartidos (AppGroup), medidos con la misma regla de Caches + tmp que las apps.",
+  "Clean this container's cache?": "¿Limpiar la caché de este contenedor?",
+  "The system log directory could not be opened.": "No se pudo abrir el directorio de registros del sistema."
 }

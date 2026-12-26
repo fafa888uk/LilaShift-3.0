@@ -382,6 +382,9 @@ enum AppGlassStore {
         case AppGlassCatalog.jd.bundleID:
             return (has("Library/Preferences/com.360buy.jdmobile.plist") ? 2 : 0)
                 + (has("Library/Caches/JDMobileConfig") ? 1 : 0)
+        case AppGlassCatalog.youtube.bundleID:
+            return (has("Library/Preferences/com.google.ios.youtube.plist") ? 2 : 0)
+                + (has("Library/Application Support/com.youtube.AppScoped.BlobStore") ? 1 : 0)
         default:
             return 0
         }
