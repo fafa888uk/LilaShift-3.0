@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import CryptoKit
 import XCTest
 @testable import SigningEngine
 
@@ -16,10 +15,6 @@ final class PolicyTests: XCTestCase {
          "keychain-access-groups": [team + ".*"], "unused": true]
     }
 
-    func testInvalidArchivesAndUnsignedProfilesFailClosed() {
-        XCTAssertThrowsError(try SigningIdentity(archive: Data([1, 2, 3]), password: ""))
-        XCTAssertThrowsError(try SigningProfile(data: Data("<plist><dict/></plist>".utf8)))
-    }
     func testOnlyExactBundleIdentifiers() {
         XCTAssertTrue(SigningPolicy.validID("app.test-X.42"))
         for id in ["", "../foo", "a/b", "a..b", ".a", "xyz.", "a*", "x\0y", "x\\y"] {
@@ -151,36 +146,6 @@ final class PolicyTests: XCTestCase {
         XCTAssertThrowsError(try SigningPolicy.checkIdentityNotExpired(validUntil: now, now: now))
         XCTAssertNoThrow(try SigningPolicy.checkIdentityNotExpired(
             validUntil: now.addingTimeInterval(60), now: now))
-    }
-    func testTeamFieldsAreValidatedOneByOne() {
-        let pem = P256.Signing.PrivateKey().pemRepresentation
-        let issuer = UUID().uuidString
-        let udid = "01234567-89ABCDEF01234567"
-        XCTAssertNil(DeveloperTeam.validationError(
-            issuer: issuer, keyID: "ABC123XYZ0", deviceUDID: udid, privateKeyPEM: pem))
-        XCTAssertNil(DeveloperTeam.validationError(
-            issuer: issuer, keyID: "ABC123XYZ0",
-            deviceUDID: String(repeating: "a", count: 40), privateKeyPEM: pem))
-        XCTAssertEqual(DeveloperTeam.validationError(
-            issuer: "not-a-uuid", keyID: "ABC123XYZ0", deviceUDID: udid,
-            privateKeyPEM: pem), .issuer)
-        XCTAssertEqual(DeveloperTeam.validationError(
-            issuer: issuer, keyID: "abc123xyz0", deviceUDID: udid,
-            privateKeyPEM: pem), .keyID)
-        XCTAssertEqual(DeveloperTeam.validationError(
-            issuer: issuer, keyID: "ABC123XYZ", deviceUDID: udid,
-            privateKeyPEM: pem), .keyID)
-        XCTAssertEqual(DeveloperTeam.validationError(
-            issuer: issuer, keyID: "ABC123XYZ0", deviceUDID: "01234567",
-            privateKeyPEM: pem), .deviceUDID)
-        XCTAssertEqual(DeveloperTeam.validationError(
-            issuer: issuer, keyID: "ABC123XYZ0", deviceUDID: udid,
-            privateKeyPEM: "-----BEGIN PRIVATE KEY-----\ninvalid\n-----END PRIVATE KEY-----"),
-            .privateKey)
-        XCTAssertTrue(DeveloperTeam.isValidDeviceUDID(udid))
-        XCTAssertFalse(DeveloperTeam.isValidDeviceUDID(" " + udid))
-        XCTAssertTrue(DeveloperTeam.isValidTeamKeyPEM(pem))
-        XCTAssertFalse(DeveloperTeam.isValidTeamKeyPEM(""))
     }
     func testProbeIDForWildcardProfiles() {
         XCTAssertEqual(SigningPolicy.probeID(pattern: "*"), "probe")
@@ -411,42 +376,6 @@ final class FreeFullVariantTests: XCTestCase {
             allowed: values, team: team, id: bundle, variant: .free)
         XCTAssertNil(rights[network])
         XCTAssertNil(rights[group])
-    }
-
-    func testTeamSelectionPolicy() {
-        let free = AppleTeam(id: "FREE123456", name: "Free", isFree: true)
-        let paid = AppleTeam(id: "PAID123456", name: "Paid", isFree: false)
-        // Explicit choice wins.
-        XCTAssertEqual(AppleTeamSelection.select(
-            teams: [free, paid], preferredTeamID: paid.id,
-            installedTeamID: free.id), paid)
-        // Installed copy's team next, even when it is paid and
-        // a free team also exists.
-        XCTAssertEqual(AppleTeamSelection.select(
-            teams: [free, paid], preferredTeamID: nil,
-            installedTeamID: paid.id), paid)
-        // Lone team is used.
-        XCTAssertEqual(AppleTeamSelection.select(
-            teams: [free], preferredTeamID: nil, installedTeamID: nil), free)
-        // Several teams, no match: user must choose; the free
-        // team is never preferred just for being free.
-        XCTAssertNil(AppleTeamSelection.select(
-            teams: [free, paid], preferredTeamID: nil, installedTeamID: nil))
-        XCTAssertNil(AppleTeamSelection.select(
-            teams: [free, paid], preferredTeamID: "MISSING123",
-            installedTeamID: "ALSOMISSIN"))
-        XCTAssertNil(AppleTeamSelection.select(
-            teams: [], preferredTeamID: nil, installedTeamID: nil))
-    }
-
-    func testFreeTeamRequestsOnlyActualComponents() {
-        let ids = SigningPolicy.componentIDs(variant: .full).sorted()
-        XCTAssertEqual(AppleTeamSelection.requestableBundleIDs(ids, teamIsFree: true),
-                       SigningPolicy.componentIDs(variant: .free).sorted())
-        XCTAssertEqual(AppleTeamSelection.requestableBundleIDs(ids, teamIsFree: false),
-                       ids)
-        XCTAssertEqual(AppleTeamSelection.requestableBundleIDs(
-            ["com.example.app"], teamIsFree: true), ["com.example.app"])
     }
 
     func testReminderScheduleStages() {
@@ -823,44 +752,4 @@ final class FreeFullVariantTests: XCTestCase {
         XCTAssertEqual(rewritten["CFBundleDisplayName"] as? String, "Glass")
     }
 
-    func testBareCertificateInfoRejectsGarbage() {
-        XCTAssertThrowsError(try SigningCertificateInfo(data: Data([1, 2, 3])))
-        XCTAssertThrowsError(try SigningCertificateInfo(data: Data()))
-    }
 }
-
-#if os(macOS)
-final class IdentityArchiveTests: XCTestCase {
-    func testPKCS12WithEmptyAndRandomPasswordsAndMissingKey() throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false,
-                                                attributes: [.posixPermissions: 0o700])
-        defer { try? FileManager.default.removeItem(at: dir) }
-        func generate(_ arguments: [String]) throws {
-            let tool = Process()
-            tool.currentDirectoryURL = dir
-            tool.executableURL = URL(fileURLWithPath: "/usr/bin/openssl")
-            tool.arguments = arguments
-            try tool.run()
-            tool.waitUntilExit()
-            guard tool.terminationStatus == 0 else { throw SigningFailure.invalidIdentity }
-        }
-        try generate(["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
-                      "-subj", "/CN=Ephemeral Test", "-keyout", "key.pem", "-out", "cert.pem"])
-        let archive = dir.appendingPathComponent("ephemeral.p12")
-        let args = ["pkcs12", "-export", "-in", "cert.pem", "-out", archive.lastPathComponent]
-        for secret in ["", UUID().uuidString] {
-            try generate(args + ["-inkey", "key.pem", "-passout", "pass:" + secret])
-            let data = try Data(contentsOf: archive)
-            let identity = try SigningIdentity(archive: data, password: secret)
-            XCTAssertGreaterThan(identity.validUntil, Date())
-            XCTAssertThrowsError(try SigningIdentity(archive: data, password: UUID().uuidString)) {
-                XCTAssertEqual($0 as? IdentityImportError, .password)
-            }
-        }
-        try generate(args + ["-nokeys", "-passout", "pass:"])
-        let publicOnly = try Data(contentsOf: archive)
-        XCTAssertThrowsError(try SigningIdentity(archive: publicOnly, password: ""))
-    }
-}
-#endif

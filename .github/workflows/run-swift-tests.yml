@@ -32,29 +32,7 @@ concurrency:
 jobs:
   component-checks:
     if: github.ref == 'refs/heads/feat/signing-production-final-20261226'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Parse signing code and run platform-independent Mach-O tests
-        run: |
-          set -euo pipefail
-          swiftc -frontend -parse GestaltX/Signing/*.swift GestaltX/AppStore/*.swift SigningEngine/Sources/SigningEngine/*.swift SigningEngine/Tests/SigningEngineTests/*.swift tests/SigningArchiveTests.swift UITests/AuroraNavigationUITests.swift
-          work="$RUNNER_TEMP/components"
-          mkdir -p "$work/Sources/SigningEngine" "$work/Tests/SigningEngineTests"
-          cp SigningEngine/Sources/SigningEngine/ComponentEntitlements.swift "$work/Sources/SigningEngine/"
-          cp SigningEngine/Tests/SigningEngineTests/ComponentEntitlementTests.swift "$work/Tests/SigningEngineTests/"
-          cat > "$work/Package.swift" <<'SWIFT'
-          // swift-tools-version: 5.9
-          import PackageDescription
-          let package = Package(name: "ComponentChecks", targets: [
-              .target(name: "SigningEngine"),
-              .testTarget(name: "SigningEngineTests", dependencies: ["SigningEngine"])
-          ])
-          SWIFT
-          swift test --package-path "$work"
+    uses: ./.github/workflows/signing-components.yml
   engine:
     if: github.ref == 'refs/heads/feat/signing-production-final-20261226' || github.ref == 'refs/heads/fix/signing-polish-20261226-r2'
     uses: ./.github/workflows/aurora-signing-checks.yml
