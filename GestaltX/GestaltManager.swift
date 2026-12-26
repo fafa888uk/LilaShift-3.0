@@ -1044,7 +1044,12 @@ final class GestaltManager: ObservableObject {
     /// from `changeKeys`, which stays CacheExtra-only for the
     /// existing diff consumers.
     private static func topLevelChangeKeys(before: GestaltDocument, after: GestaltDocument) -> [String] {
+        // "CacheData" is a top-level key, but its changes are
+        // already counted per flag by DeviceCacheOptions.changes
+        // in changeCount; counting the whole blob again here
+        // would double-count every staged CacheData flag.
         let keys = Set(before.topLevelKeys).union(after.topLevelKeys)
+            .subtracting(["CacheData"])
         return keys.filter { key in
             switch (before.topLevelValue(for: key), after.topLevelValue(for: key)) {
             case (nil, nil): return false

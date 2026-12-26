@@ -375,6 +375,18 @@ enum Carrier5GStore {
     /// must now be positive: unknown means no recommendation,
     /// never a guess.
     static func recommendedTarget(for status: CarrierSlotStatus) -> CarrierTargetID? {
+        // A binding that could not actually be read — an inspect
+        // error, a non-link entry, or no target at all — is a
+        // read/permission fact, not an operator verdict: the
+        // surviving target string must not become a
+        // recommendation (the decision layer already treats
+        // these as .bindingUnreadable; the recommendation must
+        // agree, or the page would recommend and report
+        // "unreadable" at the same time).
+        if status.accessError != nil || status.linkKind != .symbolicLink
+            || (status.linkTarget ?? "").isEmpty {
+            return nil
+        }
         // A lab binding already carries the switches by
         // construction; never recommend rebinding away from it.
         if isLabBinding(status) { return nil }

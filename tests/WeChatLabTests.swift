@@ -84,8 +84,10 @@ final class AppGlassBatchTests: XCTestCase {
     func testBatchTargetsIncludeDouyin() {
         let ids = AppGlassBatch.targets.map(\.id)
         XCTAssertTrue(ids.contains(AppGlassCatalog.douyin.id))
-        XCTAssertEqual(ids, ["wechat", "qq", "taobao", "xhs",
-                             "bilibili", "weibo", "x", "wecom", "douyin"])
+        XCTAssertEqual(ids, ["wechat", "douyin", "tiktok", "qq", "taobao",
+                             "jd", "xhs", "bilibili", "bilibiliIntl", "weibo",
+                             "x", "wecom", "dianping", "facebook", "instagram",
+                             "messenger", "youtube"])
     }
 
     func testSummaryLinesReportPerApp() {
@@ -98,12 +100,17 @@ final class AppGlassBatchTests: XCTestCase {
                 ]),
                 errorMessage: nil),
             AppGlassBatchEntry(targetID: "qq", status: nil,
-                               errorMessage: "No backup; skipped."),
+                               errorMessage: nil, skipped: true),
         ]
         let lines = AppGlassBatch.summaryLines(entries) { $0 }
-        XCTAssertEqual(lines.count, 2)
+        // One line per app plus the totals line (60000026):
+        // a skip is reported as a skip, never dressed as an
+        // error, and the totals keep a partial batch from
+        // reading as all-success.
+        XCTAssertEqual(lines.count, 3)
         XCTAssertTrue(lines[0].hasPrefix("wechat: "))
         XCTAssertEqual(lines[1], "qq: No backup; skipped.")
+        XCTAssertEqual(lines[2], "Total: 2 · ok 1 · skipped 1 · failed 0")
     }
 }
 

@@ -273,7 +273,8 @@ final class Carrier5GEngineTests: XCTestCase {
         XCTAssertEqual(parsed["CarrierName"] as? String, "Unit Test Carrier")
         XCTAssertEqual(parsed["SomeUnrelatedKey"] as? Int, 42)
         XCTAssertEqual(outcome.keyCountAfter,
-                       outcome.keyCountBefore - 1 + CarrierLabBuilder.injectedKeys.count)
+                       outcome.keyCountBefore - 1 + CarrierLabBuilder.injectedKeys.count
+                           + CarrierLabBuilder.roamingKeys.count)
     }
 
     func testLabInjectionXMLPlistKeepsFormat() throws {
