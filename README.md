@@ -1,32 +1,40 @@
-<p align="center"><a href="https://fafa888.uk/"><img src="docs/images/lilashift.webp" width="80" alt="LilaShift"></a></p>
+<p align="center"><a href="https://fafa888.uk/"><img src="docs/images/lilashift.webp" width="80" alt="紫序 LilaShift 官网"></a></p>
 
 <h1 align="center">紫序 LilaShift</h1>
 
-<p align="center"><strong>iPhone 和 iPad 上的开源工具箱</strong></p>
+紫序是 iPhone 和 iPad 上的开源工具箱。你可以把照片做成壁纸或 App 启动图，安装前查看 IPA 的签名和扩展，也可以在网络不通时检查 DNS 解析与连接耗时。
+
+**当前正式版：6.0.0（Build 60000014）**
+
+**[下载 IPA](https://fafa888.uk/downloads/)** · [最新正式版发布记录](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v6.0.0-60000014) · [全部版本](https://github.com/fafa888uk/LilaShift-3.0/releases)
+
+[安装指南](https://fafa888.uk/help/) · [设备与系统兼容性](https://fafa888.uk/compatibility/) · [中文入门](README_ZH-CN.md) / [English](README_EN.md) / [日本語](README_JA.md)
+
+## 界面预览
 
 <p align="center">
-  <a href="https://fafa888.uk/downloads/"><strong>下载 IPA</strong></a> · <a href="https://fafa888.uk/help/">安装指南</a> · <a href="https://fafa888.uk/compatibility/">兼容性</a> · <a href="https://github.com/fafa888uk/LilaShift-3.0/releases/latest">发布记录</a>
+  <img src="docs/images/home.webp" width="26%" alt="5.8 实拍：首页的设备、存储与连接状态">
+  <img src="docs/images/network.webp" width="26%" alt="5.8 实拍：网络中心的网络与连接状态">
+  <img src="docs/images/backup.webp" width="26%" alt="5.8 实拍：配置备份与恢复界面">
 </p>
 
-<p align="center"><a href="README_ZH-CN.md">中文入门</a> / <a href="README_EN.md">English</a> / <a href="README_JA.md">日本語</a></p>
-
-一张照片可以做成壁纸，也可以用作 App 启动图。安装 IPA 前，先看看它带了哪些扩展、用了什么签名。连上 Wi-Fi 却打不开网页时，网络中心会列出域名解析和建立连接各花了多久。
-
-<p align="center">
-  <img src="docs/images/home.webp" width="26%" alt="首页：设备、存储与连接状态">　<img src="docs/images/network.webp" width="26%" alt="网络中心：当前网络与连接">　<img src="docs/images/backup.webp" width="26%" alt="我的：配置备份与恢复">
-</p>
-<p align="center"><sub>iPhone Air · 5.8.0 (58000047) · <a href="docs/SCREENSHOTS_ZH-CN.md">查看截图</a> · <a href="https://fafa888.uk/experience/">真机录屏</a></sub></p>
+<p align="center"><sub>5.8 实拍 · iPhone Air · 5.8.0（Build 58000047），不是 6.0.0 的截图。<a href="docs/SCREENSHOTS_ZH-CN.md">截图说明</a> · <a href="https://fafa888.uk/experience/">观看真机录屏</a></sub></p>
 
 ## 第一次安装
 
-紫序以**未签名 IPA** 发布。在 [下载页](https://fafa888.uk/downloads/) 选择适合自己签名条件的包。Free 和 Full 的构建号可能不同。[安装与排错](README_ZH-CN.md)
+紫序发布的是未签名 IPA。下载后，先用对应发布页的 `SHA256SUMS` 核对原包，再自行签名安装。
 
-- **Free**：适合用个人 Apple 账户签名。保留分享扩展，不含内置 VPN 隧道。
-- **Full**：包含 VPN 隧道，签名需要支持 `packet-tunnel`。主应用和网络扩展的权限都要匹配。
+- **Full**：Build 60000014 已提供 Full 包。包含内置 VPN 隧道，签名需支持 `packet-tunnel`，并确保主应用与网络扩展的权限匹配。
+- **Free**：适合用个人 Apple 账户签名，保留分享扩展，不含内置 VPN 隧道。Free 不一定与 Full 同步发布，请以[下载页](https://fafa888.uk/downloads/)实际列出的构建为准。
 
-**5.8 系列**支持在 iOS 或 iPadOS 26.0 及以上版本安装。核心预设主要适用于 27.0–27.2.1；27.3 正式版不支持 MobileGestalt 核心配置的新写入。仅更换证书不会改变这一限制。
+<details>
+<summary>历史版本：5.8 系列兼容性</summary>
 
-下载后先用发布页的 `SHA256SUMS` 核对原包，再自行签名。各构建的真机测试进度见 [发布说明](https://github.com/fafa888uk/LilaShift-3.0/releases/latest)。
+支持 iOS / iPadOS 26.0–27.4 Beta，以实际测试为准。
+
+以上为 5.8 系列的系统范围，不代表每项功能均可用。6.0.0 请查阅[当前兼容性说明](https://fafa888.uk/compatibility/)。
+
+</details>
 
 ## 常用功能
 
