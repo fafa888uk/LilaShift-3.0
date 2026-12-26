@@ -207,6 +207,10 @@ struct AuroraFeatureRouteView: View {
         case .appSourceStore: AppSourceView()
         case .shortcutsActions: ShortcutsActionsView()
         case .carPlayWallpaper: FacetToolHost(title: LilaCopy.localized("CarPlay 壁纸", "CarPlay Wallpaper")) { CarPlayWallpaperView() }
+        case .profilesTool: FacetToolHost(title: LilaCopy.localized("描述文件开关", "Profile Switches")) { R2ProfilesView() }
+        case .otaBlock: FacetToolHost(title: LilaCopy.localized("OTA 更新阻断", "OTA Update Block")) { R2OTABlockView() }
+        case .screenTime: FacetToolHost(title: LilaCopy.localized("屏幕使用时间", "Screen Time")) { R2ScreenTimeView() }
+        case .airDrop: FacetToolHost(title: LilaCopy.localized("隔空投送常开", "AirDrop Always On")) { R2AirDropView() }
         }
     }
 

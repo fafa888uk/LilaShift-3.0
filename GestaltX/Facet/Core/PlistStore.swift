@@ -15,6 +15,13 @@ enum PlistDomain: String, CaseIterable {
     case pasteboard = "com.apple.Pasteboard"
     case accessibility = "com.apple.Accessibility"
     case safari = "com.apple.mobilesafari"
+    // R2 tools line (checklist 180/187): system OTA preference domains
+    // and the sharing daemon domain. All three live directly under
+    // /private/var/mobile/Library/Preferences/, so the shared write
+    // path (grant, cfprefsd flush, read-back verify) applies as-is.
+    case softwareUpdateServices = "com.apple.softwareupdateservicesd"
+    case mobileSoftwareUpdate = "com.apple.MobileSoftwareUpdate"
+    case sharingd = "com.apple.sharingd"
 
     var fileName: String { rawValue + ".plist" }
 }

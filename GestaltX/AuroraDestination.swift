@@ -110,6 +110,11 @@ enum AuroraOfficialPage: String, Equatable {
     // preferences, with backup, native-band guard and a
     // post-apply confirmation watchdog.
     case customResolution
+    // R2 tools line (checklist 179/180/184/187).
+    case profilesTool
+    case otaBlock
+    case screenTime
+    case airDrop
 }
 
 enum AuroraCreativePage: String, Equatable {
