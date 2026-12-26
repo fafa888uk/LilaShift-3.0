@@ -65,6 +65,25 @@ static NSString *const kTTLibraChunkRel = @"Documents/infra-filestorage/ab_chunk
 static NSString *const kTTLibraMetaRel = @"Documents/infra-filestorage/ab_chunk/regular/__metadata";
 #define TT_SQLITE_TRANSIENT ((sqlite3_destructor_type)-1)
 
+// ── 目标参数化（2026-12-26，TikTok 独立条目）──────────────────
+// 本写路源头就是 GlassAssistant 的 TikTok 实现，抖音是改靶版。
+// 同一套 Aweme 存储栈（UnifyStorage + Libra groupData）也适用
+// 于 TikTok 本体（com.zhiliaoapp.musically），差异只有目标
+// bundle、备份命名空间与文案里的应用名。三个公开入口在调用前
+// 设定当前目标，进程内串行使用（AppGlass 页面以 busy 状态串
+// 行化全部操作）；不设定时即上方常量定义的抖音目标。错误文
+// 案统一经 TTError/TTSetError 漏斗，按当前目标名替换「抖音」。
+static NSString *TTTargetBundle = nil;
+static NSString *TTTargetBackup = nil;
+static NSString *TTTargetName = nil;
+static NSString *TTBundle(void) { return TTTargetBundle ?: kTTBundle; }
+static NSString *TTBackup(void) { return TTTargetBackup ?: kTTBackupName; }
+static NSString *TTName(void) { return TTTargetName ?: @"抖音"; }
+static NSString *TTLocalize(NSString *message) {
+    if (!message || !TTTargetName) return message;
+    return [message stringByReplacingOccurrencesOfString:@"抖音" withString:TTTargetName];
+}
+
 typedef NS_ENUM(NSInteger, TTCacheMode) {
     TTCacheModeIndexed = 0,
     TTCacheModeCleared,
@@ -79,7 +98,7 @@ typedef NS_ENUM(NSInteger, TTOperation) {
 
 static NSError *TTError(NSString *message) {
     return [NSError errorWithDomain:@"TikTokGlass" code:1
-                           userInfo:@{NSLocalizedDescriptionKey: message ?: @"抖音 操作失败"}];
+                           userInfo:@{NSLocalizedDescriptionKey: TTLocalize(message) ?: @"抖音 操作失败"}];
 }
 
 static BOOL TTSetError(NSError **error, NSString *message) {
@@ -511,7 +530,7 @@ typedef NS_ENUM(NSInteger, TTRowState) {
 #pragma mark 容器 / 备份
 
 + (nullable NSString *)discoverContainerWithLog:(NSMutableString *)log error:(NSError **)error {
-    NSString *raw = [ZBBackend.shared containerForBundle:kTTBundle log:log];
+    NSString *raw = [ZBBackend.shared containerForBundle:TTBundle() log:log];
     if (!raw.length) {
         TTSetError(error, @"未找到 抖音，请先打开一次。");
         return nil;
@@ -520,7 +539,7 @@ typedef NS_ENUM(NSInteger, TTRowState) {
 }
 
 + (NSString *)backupDirectoryForRoot:(NSString *)root {
-    return [ZBBackupDir(kTTBackupName) stringByAppendingPathComponent:root.lastPathComponent];
+    return [ZBBackupDir(TTBackup()) stringByAppendingPathComponent:root.lastPathComponent];
 }
 
 + (nullable NSDictionary *)baselineForRoot:(NSString *)root error:(NSError **)error {
@@ -535,7 +554,7 @@ typedef NS_ENUM(NSInteger, TTRowState) {
         return nil;
     }
     NSDictionary *record = parsed;
-    if (![record[@"container"] isEqual:root] || ![record[@"bundle"] isEqual:kTTBundle]) {
+    if (![record[@"container"] isEqual:root] || ![record[@"bundle"] isEqual:TTBundle()]) {
         TTSetError(error, @"抖音 备份与当前安装不匹配。");
         return nil;
     }
@@ -658,8 +677,8 @@ typedef NS_ENUM(NSInteger, TTRowState) {
 
 #pragma mark 检查
 
-+ (ZBResult *)inspectWithLog:(NSMutableString *)log {
-    [log appendString:@"正在检查 抖音 配置（只读，不写入任何文件）…\n"];
++ (ZBResult *)ttInspectWithLog:(NSMutableString *)log {
+    [log appendFormat:@"正在检查 %@ 配置（只读，不写入任何文件）…\n", TTName()];
     NSError *error = nil;
     NSString *container = [self discoverContainerWithLog:log error:&error];
     if (!container) return ZBRes(NO, error.localizedDescription, log, nil);
@@ -753,7 +772,7 @@ typedef NS_ENUM(NSInteger, TTRowState) {
             }
         };
     }];
-    if (!result) return ZBRes(NO, opError.localizedDescription ?: @"抖音 检查失败", log, nil);
+    if (!result) return ZBRes(NO, opError.localizedDescription ?: TTLocalize(@"抖音 检查失败"), log, nil);
     NSDictionary *snap = result[@"snapshot"];
     BOOL enabled = [snap[@"enabled"] boolValue];
     BOOL cacheReady = [snap[@"cacheReady"] boolValue];
@@ -762,6 +781,7 @@ typedef NS_ENUM(NSInteger, TTRowState) {
         ? [NSString stringWithFormat:@"抖音 液态玻璃已开启（编码 %@，辅助缓存 %@）%@", snap[@"encoding"],
            cacheReady ? @"已同步" : @"待同步", cacheReady ? @"" : @"，可重新开启同步底栏配置"]
         : @"抖音 液态玻璃未开启";
+    message = TTLocalize(message);
     if (!cacheReady && enabled && [cacheMode isEqualToString:@"inconsistent"]) {
         message = [message stringByAppendingString:@"；启动快照与辅助缓存不一致"];
     }
@@ -918,7 +938,7 @@ typedef NS_ENUM(NSInteger, TTRowState) {
                        error:err]) return nil;
         NSMutableDictionary *record = [NSMutableDictionary dictionary];
         record[@"container"] = root;
-        record[@"bundle"] = kTTBundle;
+        record[@"bundle"] = TTBundle();
         record[@"groupPlaceholder"] = @(blob == nil);
         record[@"groupRowMissing"] = @(groupState == TTRowStateMissing);
         record[@"startupBlob"] = startupBlob;
@@ -942,7 +962,7 @@ typedef NS_ENUM(NSInteger, TTRowState) {
             if (![self savePlist:savedMut toURL:baselineURL error:err]) return nil;
         }
         NSMutableDictionary *journal = [NSMutableDictionary dictionaryWithDictionary:@{
-            @"pending": @YES, @"container": root, @"bundle": kTTBundle, @"date": NSDate.date
+            @"pending": @YES, @"container": root, @"bundle": TTBundle(), @"date": NSDate.date
         }];
         NSURL *journalURL = [NSURL fileURLWithPath:[transaction stringByAppendingPathComponent:@"Transaction.plist"]];
         BOOL (^saveJournal)(NSError **) = ^BOOL(NSError **journalError) {
@@ -1073,9 +1093,9 @@ typedef NS_ENUM(NSInteger, TTRowState) {
         }
         journal[@"pending"] = @NO;
         saveJournal(nil);
-        if (restoring) resultMessage = @"已恢复 抖音 原始开关，请重新启动 抖音。";
-        else if (enabledValue) resultMessage = @"已按在位落点同步液态玻璃配置，请重新启动 抖音。";
-        else resultMessage = @"已关闭液态玻璃底栏，请重新启动 抖音。";
+        if (restoring) resultMessage = TTLocalize(@"已恢复 抖音 原始开关，请重新启动 抖音。");
+        else if (enabledValue) resultMessage = TTLocalize(@"已按在位落点同步液态玻璃配置，请重新启动 抖音。");
+        else resultMessage = TTLocalize(@"已关闭液态玻璃底栏，请重新启动 抖音。");
         return @YES;
     }];
     if (!result) {
@@ -1086,8 +1106,8 @@ typedef NS_ENUM(NSInteger, TTRowState) {
     return resultMessage;
 }
 
-+ (ZBResult *)setEnabled:(BOOL)enabled log:(NSMutableString *)log {
-    [log appendString:enabled ? @"正在开启 抖音 液态玻璃…\n" : @"正在关闭 抖音 液态玻璃…\n"];
++ (ZBResult *)ttSetEnabled:(BOOL)enabled log:(NSMutableString *)log {
+    [log appendFormat:enabled ? @"正在开启 %@ 液态玻璃…\n" : @"正在关闭 %@ 液态玻璃…\n", TTName()];
     NSError *error = nil;
     NSString *container = [self discoverContainerWithLog:log error:&error];
     if (!container) return ZBRes(NO, error.localizedDescription, log, nil);
@@ -1095,7 +1115,7 @@ typedef NS_ENUM(NSInteger, TTRowState) {
     NSString *message = [self changeContainer:container operation:TTOperationSetEnabled
                                       enabled:enabled log:log error:&error];
     if (!message) return ZBRes(NO, error.localizedDescription, log, @{@"enabled": @NO});
-    ZBResult *check = [self inspectWithLog:log];
+    ZBResult *check = [self ttInspectWithLog:log];
     if (check.ok) {
         return ZBRes(YES, message, log, check.info);
     }
@@ -1103,8 +1123,8 @@ typedef NS_ENUM(NSInteger, TTRowState) {
                  log, @{@"enabled": @(enabled)});
 }
 
-+ (ZBResult *)restoreLog:(NSMutableString *)log {
-    [log appendString:@"正在恢复 抖音 原始配置…\n"];
++ (ZBResult *)ttRestoreLog:(NSMutableString *)log {
+    [log appendFormat:@"正在恢复 %@ 原始配置…\n", TTName()];
     NSError *error = nil;
     NSString *container = [self discoverContainerWithLog:log error:&error];
     if (container) {
@@ -1113,14 +1133,14 @@ typedef NS_ENUM(NSInteger, TTRowState) {
             NSString *message = [self changeContainer:container operation:TTOperationRestore
                                               enabled:NO log:log error:&error];
             if (!message) return ZBRes(NO, error.localizedDescription, log, @{@"enabled": @YES});
-            ZBResult *check = [self inspectWithLog:log];
+            ZBResult *check = [self ttInspectWithLog:log];
             if (check.ok) return ZBRes(YES, message, log, check.info);
             return ZBRes(YES, [message stringByAppendingFormat:@"\n配置已恢复，但重新检测失败：%@", check.message],
                          log, @{@"enabled": @NO});
         }
     }
     if ([self hasLegacyBackupFiles]) return [self legacyRestoreLog:log];
-    return ZBRes(NO, @"当前 抖音 安装还没有原始设置备份。", log, @{@"enabled": @NO});
+    return ZBRes(NO, TTLocalize(@"当前 抖音 安装还没有原始设置备份。"), log, @{@"enabled": @NO});
 }
 
 #pragma mark - 旧版备份清理（整行还原）
@@ -1129,15 +1149,15 @@ typedef NS_ENUM(NSInteger, TTRowState) {
     NSArray *names = @[@"ab_persistDataKey.orig", @"ab_settings.orig", @"libra_groupData_sqlite.orig",
                        @"libra_groupData.chunk.orig", @"libra_metadata.orig"];
     for (NSString *n in names) {
-        if (ZBFileExists([ZBBackupDir(kTTBackupName) stringByAppendingPathComponent:n])) return YES;
+        if (ZBFileExists([ZBBackupDir(TTBackup()) stringByAppendingPathComponent:n])) return YES;
     }
-    NSString *manifest = [ZBBackupDir(kTTBackupName) stringByAppendingPathComponent:@"manifest.plist"];
+    NSString *manifest = [ZBBackupDir(TTBackup()) stringByAppendingPathComponent:@"manifest.plist"];
     NSArray *items = [NSArray arrayWithContentsOfFile:manifest];
     return items.count > 0;
 }
 
 + (NSString *)manifestPath {
-    return [ZBBackupDir(kTTBackupName) stringByAppendingPathComponent:@"manifest.plist"];
+    return [ZBBackupDir(TTBackup()) stringByAppendingPathComponent:@"manifest.plist"];
 }
 
 + (BOOL)hasABMarkers {
@@ -1156,7 +1176,7 @@ typedef NS_ENUM(NSInteger, TTRowState) {
     [be grantAccess:[dbPath stringByAppendingString:@"-wal"]];
     [be grantAccess:[dbPath stringByAppendingString:@"-shm"]];
     if (!ZBFileExists(dbPath)) { if (errOut) *errOut = @"未找到 UnifyStorage.sqlite"; return NO; }
-    NSString *backupPath = [ZBBackupDir(kTTBackupName) stringByAppendingPathComponent:backupName];
+    NSString *backupPath = [ZBBackupDir(TTBackup()) stringByAppendingPathComponent:backupName];
     sqlite3 *db = NULL;
     int rc = sqlite3_open_v2(dbPath.fileSystemRepresentation, &db, SQLITE_OPEN_READWRITE, NULL);
     if (rc != SQLITE_OK || !db) {
@@ -1240,9 +1260,9 @@ typedef NS_ENUM(NSInteger, TTRowState) {
 
 + (ZBResult *)legacyRestoreLog:(NSMutableString *)log {
     ZBBackend *be = [ZBBackend shared];
-    NSString *container = [be containerForBundle:kTTBundle log:log];
+    NSString *container = [be containerForBundle:TTBundle() log:log];
     NSFileManager *fm = [NSFileManager defaultManager];
-    NSString *backupDir = ZBBackupDir(kTTBackupName);
+    NSString *backupDir = ZBBackupDir(TTBackup());
     NSArray *manifest = [NSArray arrayWithContentsOfFile:[self manifestPath]];
     if (!manifest.count) manifest = @[];
     BOOL hasAny = (manifest.count > 0);
@@ -1259,7 +1279,7 @@ typedef NS_ENUM(NSInteger, TTRowState) {
         hasAny = YES;
         NSData *orig = [NSData dataWithContentsOfFile:bk];
         if (!orig.length) { failCount++; [log appendFormat:@"%@: 备份为空\n", key]; continue; }
-        if (!container) { failCount++; [log appendFormat:@"%@: 未找到 抖音 容器\n", key]; continue; }
+        if (!container) { failCount++; [log appendFormat:@"%@: 未找到 %@ 容器\n", key, TTName()]; continue; }
         NSString *err = nil;
         if ([self writeBlob:orig rowKey:key backupName:bkName container:container log:log errorOut:&err]) {
             [fm removeItemAtPath:bk error:nil];
@@ -1315,10 +1335,51 @@ typedef NS_ENUM(NSInteger, TTRowState) {
             [log appendFormat:@"%@: 恢复失败\n", rel];
         }
     }
-    if (!hasAny) return ZBRes(NO, @"尚未保存 抖音 原始配置备份", log, @{@"enabled": @NO});
-    if (failCount) return ZBRes(NO, @"抖音 原始配置恢复未完全成功", log, @{@"enabled": @YES});
+    if (!hasAny) return ZBRes(NO, TTLocalize(@"尚未保存 抖音 原始配置备份"), log, @{@"enabled": @NO});
+    if (failCount) return ZBRes(NO, TTLocalize(@"抖音 原始配置恢复未完全成功"), log, @{@"enabled": @YES});
     [fm removeItemAtPath:[self manifestPath] error:nil];
-    return ZBRes(YES, @"已恢复 抖音 原始配置，请完全退出 抖音 后重新打开", log, @{@"enabled": @NO, @"restored": @(restoredCount)});
+    return ZBRes(YES, TTLocalize(@"已恢复 抖音 原始配置，请完全退出 抖音 后重新打开"), log, @{@"enabled": @NO, @"restored": @(restoredCount)});
+}
+
+#pragma mark 公开入口（目标设定）
+
++ (void)ttSetTargetBundle:(NSString *)bundle backupName:(NSString *)backup displayName:(NSString *)name {
+    TTTargetBundle = bundle;
+    TTTargetBackup = backup;
+    TTTargetName = name;
+}
+
++ (ZBResult *)inspectWithLog:(NSMutableString *)log {
+    [self ttSetTargetBundle:nil backupName:nil displayName:nil];
+    return [self ttInspectWithLog:log];
+}
+
++ (ZBResult *)setEnabled:(BOOL)enabled log:(NSMutableString *)log {
+    [self ttSetTargetBundle:nil backupName:nil displayName:nil];
+    return [self ttSetEnabled:enabled log:log];
+}
+
++ (ZBResult *)restoreLog:(NSMutableString *)log {
+    [self ttSetTargetBundle:nil backupName:nil displayName:nil];
+    return [self ttRestoreLog:log];
+}
+
++ (ZBResult *)inspectForBundle:(NSString *)bundle backupName:(NSString *)backup
+                   displayName:(NSString *)name log:(NSMutableString *)log {
+    [self ttSetTargetBundle:bundle backupName:backup displayName:name];
+    return [self ttInspectWithLog:log];
+}
+
++ (ZBResult *)setEnabled:(BOOL)enabled forBundle:(NSString *)bundle backupName:(NSString *)backup
+             displayName:(NSString *)name log:(NSMutableString *)log {
+    [self ttSetTargetBundle:bundle backupName:backup displayName:name];
+    return [self ttSetEnabled:enabled log:log];
+}
+
++ (ZBResult *)restoreForBundle:(NSString *)bundle backupName:(NSString *)backup
+                   displayName:(NSString *)name log:(NSMutableString *)log {
+    [self ttSetTargetBundle:bundle backupName:backup displayName:name];
+    return [self ttRestoreLog:log];
 }
 
 @end

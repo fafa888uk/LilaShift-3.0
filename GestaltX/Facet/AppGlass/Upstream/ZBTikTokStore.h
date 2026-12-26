@@ -25,6 +25,15 @@ NS_ASSUME_NONNULL_BEGIN
 + (ZBResult *)setEnabled:(BOOL)enabled log:(NSMutableString *)log;
 /// 按首次基线恢复两个玻璃开关；没有新基线时回退清理旧版遗留备份。
 + (ZBResult *)restoreLog:(NSMutableString *)log;
+/// 同一写路的其它 Aweme 存储栈目标（TikTok 独立条目，
+/// com.zhiliaoapp.musically）：只换目标 bundle、备份命名空间与
+/// 文案应用名，落点与事务语义与抖音入口完全一致。
++ (ZBResult *)inspectForBundle:(NSString *)bundle backupName:(NSString *)backup
+                   displayName:(NSString *)name log:(NSMutableString *)log;
++ (ZBResult *)setEnabled:(BOOL)enabled forBundle:(NSString *)bundle backupName:(NSString *)backup
+             displayName:(NSString *)name log:(NSMutableString *)log;
++ (ZBResult *)restoreForBundle:(NSString *)bundle backupName:(NSString *)backup
+                   displayName:(NSString *)name log:(NSMutableString *)log;
 @end
 
 NS_ASSUME_NONNULL_END

@@ -83,6 +83,7 @@ final class AppGlassModel: ObservableObject {
             case AppGlassCatalog.x.id: return try AppGlassStore.xStatus()
             case AppGlassCatalog.wecom.id: return try AppGlassStore.weComStatus()
             case AppGlassCatalog.douyin.id: return try AppGlassStore.douyinStatus()
+            case AppGlassCatalog.tiktok.id: return try AppGlassStore.tiktokStatus()
             default: return AppGlassStatus(accounts: [])
             }
         }
@@ -111,6 +112,8 @@ final class AppGlassModel: ObservableObject {
                 status = try AppGlassStore.setWeComEnabled(enabled)
             case AppGlassCatalog.douyin.id:
                 status = try AppGlassStore.setDouyinEnabled(enabled)
+            case AppGlassCatalog.tiktok.id:
+                status = try AppGlassStore.setTikTokEnabled(enabled)
             default:
                 status = AppGlassStatus(accounts: [])
             }
@@ -161,6 +164,7 @@ final class AppGlassModel: ObservableObject {
             case AppGlassCatalog.x.id: return try AppGlassStore.restoreX()
             case AppGlassCatalog.wecom.id: return try AppGlassStore.restoreWeCom()
             case AppGlassCatalog.douyin.id: return try AppGlassStore.restoreDouyin()
+            case AppGlassCatalog.tiktok.id: return try AppGlassStore.restoreTikTok()
             default: return AppGlassStatus(accounts: [])
             }
         } onSuccess: { [weak self] _ in

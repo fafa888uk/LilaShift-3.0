@@ -3079,5 +3079,8 @@
   "MobileGestalt is missing CacheData, so iPadOS mode cannot be enabled.": "A MobileGestalt le falta CacheData, por lo que el modo iPadOS no se puede activar.",
   "CacheData marker validation failed. No changes were made.": "La validación del marcador de CacheData falló. No se realizaron cambios.",
   "CacheData is too short to apply iPadOS mode safely.": "CacheData es demasiado corto para aplicar el modo iPadOS de forma segura.",
-  "The iPadOS marker required by Nugget was not found in CacheData.": "El marcador de iPadOS requerido por Nugget no se encontró en CacheData."
+  "The iPadOS marker required by Nugget was not found in CacheData.": "El marcador de iPadOS requerido por Nugget no se encontró en CacheData.",
+  "Lock cache after enabling": "Bloquear la caché después de activar",
+  "On by default: without the lock, WeChat rewrites the switch on its next refresh. If WeChat ignores the switch while locked, turn this off and try again.": "Activado por defecto: sin el bloqueo, WeChat revierte el interruptor en su próxima actualización. Si WeChat ignora el interruptor mientras está bloqueado, desactívalo e inténtalo de nuevo.",
+  "TikTok": "TikTok"
 }

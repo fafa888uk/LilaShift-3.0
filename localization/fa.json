@@ -3079,5 +3079,8 @@
   "MobileGestalt is missing CacheData, so iPadOS mode cannot be enabled.": "MobileGestalt فاقد CacheData است، بنابراین حالت iPadOS فعال نمی‌شود.",
   "CacheData marker validation failed. No changes were made.": "اعتبارسنجی نشانگر CacheData ناموفق بود. هیچ تغییری اعمال نشد.",
   "CacheData is too short to apply iPadOS mode safely.": "CacheData بیش از حد کوتاه است و حالت iPadOS را نمی‌توان با امنیت اعمال کرد.",
-  "The iPadOS marker required by Nugget was not found in CacheData.": "نشانگر iPadOS مورد نیاز Nugget در CacheData یافت نشد."
+  "The iPadOS marker required by Nugget was not found in CacheData.": "نشانگر iPadOS مورد نیاز Nugget در CacheData یافت نشد.",
+  "Lock cache after enabling": "قفل کردن حافظه پنهان پس از فعال‌سازی",
+  "On by default: without the lock, WeChat rewrites the switch on its next refresh. If WeChat ignores the switch while locked, turn this off and try again.": "به‌طور پیش‌فرض روشن است: بدون قفل، وی‌چت در تازه‌سازی بعدی کلید را برمی‌گرداند. اگر وی‌چت هنگام قفل بودن کلید را نادیده گرفت، این گزینه را خاموش کنید و دوباره تلاش کنید.",
+  "TikTok": "TikTok"
 }

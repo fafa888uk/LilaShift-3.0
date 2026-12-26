@@ -77903,6 +77903,42 @@
             "value": "开启后锁定缓存防回写"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquear la caché después de activar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل کردن حافظه پنهان پس از فعال‌سازی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有効化後にキャッシュをロック"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "활성화 후 캐시 잠금"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Блокировать кэш после включения"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khóa bộ nhớ đệm sau khi bật"
+          }
+        },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
@@ -97449,6 +97485,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "默认开启：不锁定微信会在下次刷新时把开关改回去。若锁定后微信不认开关，再关掉此项重试。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activado por defecto: sin el bloqueo, WeChat revierte el interruptor en su próxima actualización. Si WeChat ignora el interruptor mientras está bloqueado, desactívalo e inténtalo de nuevo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "به‌طور پیش‌فرض روشن است: بدون قفل، وی‌چت در تازه‌سازی بعدی کلید را برمی‌گرداند. اگر وی‌چت هنگام قفل بودن کلید را نادیده گرفت، این گزینه را خاموش کنید و دوباره تلاش کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デフォルトでオン：ロックしないと、WeChat は次回の更新時にスイッチを元に戻します。ロック中に WeChat がスイッチを無視する場合は、これをオフにして再試行してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기본값 켜짐: 잠그지 않으면 WeChat이 다음 새로고침 때 스위치를 되돌립니다. 잠긴 상태에서 WeChat이 스위치를 무시하면 이 항목을 끄고 다시 시도하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включено по умолчанию: без блокировки WeChat вернёт переключатель при следующем обновлении. Если WeChat игнорирует переключатель при блокировке, отключите этот пункт и попробуйте снова."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật theo mặc định: nếu không khóa, WeChat sẽ đặt lại công tắc ở lần làm mới tiếp theo. Nếu WeChat bỏ qua công tắc khi đã khóa, hãy tắt mục này và thử lại."
           }
         },
         "zh-Hant-HK": {
@@ -167093,6 +167165,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "這將向代理客戶端自有共用容器寫入一個檔案（LilaShift-AppleIntelligence-CN.sgmodule）。你仍需在代理 App 內啟用該模組；刪除檔案即可完全撤銷。"
+          }
+        }
+      }
+    },
+    "TikTok": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TikTok"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TikTok"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TikTok"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TikTok"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TikTok"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TikTok"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TikTok"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TikTok"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TikTok"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TikTok"
           }
         }
       }

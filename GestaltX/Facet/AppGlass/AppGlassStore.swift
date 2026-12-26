@@ -368,6 +368,9 @@ enum AppGlassStore {
                 + (has("Documents/MMappedKV/mmkv.default") ? 1 : 0)
         case AppGlassCatalog.douyin.bundleID:
             return (has("Library/Preferences/com.ss.iphone.ugc.Aweme.plist") ? 2 : 0)
+        case AppGlassCatalog.tiktok.bundleID:
+            return (has("Library/Preferences/com.zhiliaoapp.musically.plist") ? 2 : 0)
+                + (has("Library/AWEStorage") ? 1 : 0)
         default:
             return 0
         }

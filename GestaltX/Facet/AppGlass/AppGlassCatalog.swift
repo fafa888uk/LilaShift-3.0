@@ -58,6 +58,12 @@ enum AppGlassCatalog {
         keySummary: "ttk_tabbar_liquid_glass_enabled (+29 Aweme glass keys)",
         pathSummary: "Library/AWEStorage/UnifyStorage.sqlite · UNIFYTABLE (com.aweme.AWEStorage.foundation)")
 
+    static let tiktok = AppGlassTarget(
+        id: "tiktok", name: "TikTok", bundleID: "com.zhiliaoapp.musically",
+        symbol: "music.note.list", support: .writable,
+        keySummary: "ttk_tabbar_liquid_glass_config (2 subkeys)",
+        pathSummary: "Library/AWEStorage/UnifyStorage.sqlite · UNIFYTABLE (com.aweme.AWEStorage.foundation)")
+
     static let taobao = AppGlassTarget(
         id: "taobao", name: "Taobao", bundleID: "com.taobao.taobao4iphone",
         symbol: "bag.fill", support: .writable,
@@ -96,7 +102,7 @@ enum AppGlassCatalog {
 
     /// Writable apps first (WeChat is the headline entry).
     static let all: [AppGlassTarget] = [
-        wechat, qq, taobao, xhs, bilibili, weibo, x, wecom, douyin,
+        wechat, qq, taobao, xhs, bilibili, weibo, x, wecom, douyin, tiktok,
     ]
 
     static func target(id: String) -> AppGlassTarget? {
