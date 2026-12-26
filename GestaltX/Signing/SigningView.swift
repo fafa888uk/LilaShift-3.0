@@ -175,6 +175,54 @@ struct SigningView: View {
 
     var body: some View { signingPresentations }
 
+    private var signingHero: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("LILASHIFT SIGNING")
+                        .font(.caption2.weight(.bold)).tracking(1.3)
+                        .foregroundStyle(LilaColors.brand)
+                    Text(signCopy("签名中心", "Signing Center"))
+                        .font(.title2.weight(.bold))
+                    Text(signCopy("证书 · 应用 · 自动续签",
+                                  "Certificates · Apps · Auto-renewal"))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "signature")
+                    .font(.system(size: 30, weight: .semibold))
+                    .foregroundStyle(LilaColors.brand)
+                    .frame(width: 58, height: 58)
+                    .background(LilaColors.brand.opacity(0.12),
+                                in: RoundedRectangle(cornerRadius: 18))
+            }
+            HStack(spacing: 8) {
+                signingMetric(signCopy("描述文件", "Profiles"), String(center.overview.profileCount))
+                signingMetric(signCopy("已签应用", "Signed apps"), String(center.overview.signedApps.count))
+                signingMetric(signCopy("待处理", "Pending"), center.overview.pendingImport == nil ? "0" : "1")
+            }
+        }
+        .padding(16)
+        .background(LinearGradient(
+            colors: [LilaColors.brand.opacity(0.16), Color.secondary.opacity(0.06)],
+            startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 22))
+        .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(LilaColors.brand.opacity(0.16)))
+        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+        .listRowBackground(Color.clear)
+        .accessibilityIdentifier("signing-hero")
+    }
+
+    private func signingMetric(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(value).font(.title3.weight(.bold).monospacedDigit())
+            Text(title).font(.caption2).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .background(Color.secondary.opacity(0.07), in: RoundedRectangle(cornerRadius: 13))
+    }
+
     @ViewBuilder private var otherAppsSection: some View {
         Section {
             Button { pick(.app) } label: {
@@ -324,6 +372,7 @@ struct SigningView: View {
         // open.
         Group {
         Form {
+            signingHero
             renewalCentre
             if center.busy || !center.message.isEmpty || !center.deliveryWarning.isEmpty || !problem.isEmpty {
                 Section {
@@ -355,6 +404,7 @@ struct SigningView: View {
         }
         .disabled(center.busy)
         }
+        .scrollContentBackground(.hidden)
         .lilaPageBackground()
         .tint(LilaColors.brand)
         .navigationTitle(signCopy("应用签名", "App Signing"))

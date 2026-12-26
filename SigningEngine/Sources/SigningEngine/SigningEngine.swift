@@ -553,73 +553,70 @@ public enum SigningPolicy {
               allowed["com.apple.developer.team-identifier"] as? String == team else {
             throw SigningFailure.profileMismatch
         }
-        let wildcard = pattern.hasSuffix(".*") || pattern == team + ".*"
-        var rights: [String: Any] = ["application-identifier": app, "com.apple.developer.team-identifier": team]
-        if let allow = allowed["get-task-allow"] as? Bool { rights["get-task-allow"] = allow }
-        let keyGroups = allowed["keychain-access-groups"] as? [String] ?? []
-        if keyGroups.contains(app) || keyGroups.contains(team + ".*") { rights["keychain-access-groups"] = [app] }
+
+        // Treat Apple's signed profile as the authoritative entitlement
+        // allowlist. Preserve every granted key, normalizing identity-bound
+        // values and applying only the app-specific safety rules below.
+        var rights = allowed
+        rights["application-identifier"] = app
+        rights["com.apple.developer.team-identifier"] = team
+
+        let keychainKey = "keychain-access-groups"
+        if let groups = allowed[keychainKey] as? [String] {
+            var resolved: [String] = []
+            var seen: Set<String> = []
+            for group in groups {
+                let value: String?
+                if group == team + ".*" {
+                    value = app
+                } else if group.hasPrefix(team + ".") {
+                    let suffix = String(group.dropFirst(team.count + 1))
+                    value = suffix.contains("*")
+                        ? (matches(pattern: suffix, id: id) ? app : nil) : group
+                } else {
+                    value = nil
+                }
+                if let value, seen.insert(value).inserted { resolved.append(value) }
+            }
+            if resolved.isEmpty { rights.removeValue(forKey: keychainKey) }
+            else { rights[keychainKey] = resolved }
+        } else {
+            rights.removeValue(forKey: keychainKey)
+        }
+
         if requiredIDs.contains(id) {
-            // A tunnel component only exists in a Full package;
-            // signing one under Free rules would strip the very
-            // entitlement it needs, so refuse the combination.
             guard variant.includesTunnel || id != tunnelID else {
                 throw SigningFailure.missingCapability
             }
             let groupKey = "com.apple.security.application-groups"
             let groups = allowed[groupKey] as? [String] ?? []
-            // Wildcard enterprise profiles never carry app-group or
-            // tunnel entitlements. Refusing them makes Facet unusable
-            // (the helper rejects other-app identifiers); accepting
-            // them signs without those capabilities instead. A Free
-            // package likewise signs with the App Group only when
-            // the profile actually grants it: the share extension
-            // then degrades to the file picker instead of blocking
-            // login, signing and renewal. Full keeps the strict
-            // requirement.
+            let wildcard = pattern.hasSuffix(".*") || pattern == team + ".*"
             guard groups.contains(sharedGroup) || wildcard || variant == .free else {
                 throw SigningFailure.missingCapability
             }
-            var selected = groups.contains(sharedGroup) ? [sharedGroup] : []
-            if id != shareID {
-                if variant.includesTunnel {
-                    let tunnelKey = "com.apple.developer.networking.networkextension"
-                    let hasTunnel = (allowed[tunnelKey] as? [String])?.contains("packet-tunnel-provider") == true
-                    guard hasTunnel || wildcard || allowMissingTunnel else { throw SigningFailure.missingCapability }
-                    if hasTunnel { rights[tunnelKey] = ["packet-tunnel-provider"] }
-                }
-                // Free never requests the Network Extension, even
-                // when a paid profile happens to grant it: the
-                // package has no tunnel to authorize.
-                let optional = "systemgroup.com.apple.mobilegestaltcache"
-                if groups.contains(optional) { selected.append(optional) }
-            }
-            if !selected.isEmpty { rights[groupKey] = selected }
-        } else {
-            // Other apps keep the App Groups their profile
-            // actually grants, so an app and its extensions
-            // signed with matching profiles still share a
-            // container after a bundle-ID rename. Groups the
-            // profile does not grant are never invented (the
-            // original group name cannot be kept unless the
-            // profile grants it), and system groups stay out:
-            // they are LilaShift material grants, not rights
-            // to hand to a third-party package.
-            let groupKey = "com.apple.security.application-groups"
-            let granted = (allowed[groupKey] as? [String] ?? [])
-                .filter { $0.hasPrefix("group.") }
+            var unique: [String] = []
             var seen: Set<String> = []
-            let groups = granted.filter { seen.insert($0).inserted }
-            if !groups.isEmpty { rights[groupKey] = groups }
+            for group in groups where seen.insert(group).inserted { unique.append(group) }
+            if unique.isEmpty { rights.removeValue(forKey: groupKey) }
+            else { rights[groupKey] = unique }
+
+            let networkKey = "com.apple.developer.networking.networkextension"
+            if id == shareID || !variant.includesTunnel {
+                rights.removeValue(forKey: networkKey)
+            } else {
+                let grants = allowed[networkKey] as? [String] ?? []
+                let tunnelGranted = grants.contains("packet-tunnel-provider")
+                guard tunnelGranted || wildcard || allowMissingTunnel else {
+                    throw SigningFailure.missingCapability
+                }
+                if tunnelGranted { rights[networkKey] = grants }
+                else { rights.removeValue(forKey: networkKey) }
+            }
         }
-        // Sign-time increased memory: injected only when the
-        // profile actually grants it. Requesting it without
-        // the grant is an explicit failure, never a silent
-        // skip and never an ungranted entitlement installd
-        // would reject after signing. Extended virtual
-        // addressing rides along only when granted; it is a
-        // companion, not a requirement. The caller passes
-        // enhancements for the main component only, so
-        // extensions never receive the memory rights.
+
+        // Memory enhancements remain explicitly opt-in.
+        rights.removeValue(forKey: SigningEnhancements.increasedMemoryKey)
+        rights.removeValue(forKey: SigningEnhancements.extendedVirtualAddressingKey)
         if enhancements.increasedMemory {
             guard allowed[SigningEnhancements.increasedMemoryKey] as? Bool == true else {
                 throw SigningEnhancementError.memoryLimitNotGranted

@@ -34,10 +34,11 @@ final class PolicyTests: XCTestCase {
         for id in SigningPolicy.requiredIDs {
             var source = allowed(id)
             let rights = try SigningPolicy.entitlements(allowed: source, team: team, id: id)
-            XCTAssertEqual(rights[group] as? [String], ["group." + bundle])
+            XCTAssertEqual(rights[group] as? [String], ["group." + bundle, "group.other"])
             XCTAssertEqual(rights["keychain-access-groups"] as? [String], [team + "." + id])
-            XCTAssertNil(rights["unused"])
-            XCTAssertEqual(rights[network] as? [String], id.hasSuffix(".ShareExtension") ? nil : ["packet-tunnel-provider"])
+            XCTAssertEqual(rights["unused"] as? Bool, true)
+            XCTAssertEqual(rights[network] as? [String],
+                           id.hasSuffix(".ShareExtension") ? nil : ["packet-tunnel-provider", "dns-proxy"])
             source[group] = ["group.other"]
             XCTAssertThrowsError(try SigningPolicy.entitlements(allowed: source, team: team, id: id))
         }
@@ -45,6 +46,22 @@ final class PolicyTests: XCTestCase {
         values[network] = ["dns-proxy"]
         XCTAssertThrowsError(try SigningPolicy.entitlements(allowed: values, team: team, id: bundle))
     }
+    func testEveryGrantedEntitlementSurvivesNormalization() throws {
+        var source = allowed("com.example.*")
+        source["application-identifier"] = team + ".com.example.*"
+        source["keychain-access-groups"] = [team + ".*", team + ".shared", team + ".*"]
+        source["aps-environment"] = "development"
+        source["com.apple.developer.associated-domains"] = ["applinks:example.com"]
+        let rights = try SigningPolicy.entitlements(
+            allowed: source, team: team, id: "com.example.app")
+        XCTAssertEqual(rights["application-identifier"] as? String, team + ".com.example.app")
+        XCTAssertEqual(rights["keychain-access-groups"] as? [String],
+                       [team + ".com.example.app", team + ".shared"])
+        XCTAssertEqual(rights["aps-environment"] as? String, "development")
+        XCTAssertEqual(rights["com.apple.developer.associated-domains"] as? [String],
+                       ["applinks:example.com"])
+    }
+
     func testNoUnrequestedRightsOnOtherApps() throws {
         // Other apps keep only the App Groups the profile
         // actually grants (so a renamed app and its
@@ -54,9 +71,10 @@ final class PolicyTests: XCTestCase {
         source[group] = ["group.example.app", "group.example.app",
                          "systemgroup.com.apple.mobilegestaltcache"]
         let rights = try SigningPolicy.entitlements(allowed: source, team: team, id: "example.app")
-        XCTAssertEqual(rights[group] as? [String], ["group.example.app"])
-        XCTAssertNil(rights[network])
-        XCTAssertNil(rights["unused"])
+        XCTAssertEqual(rights[group] as? [String],
+                       ["group.example.app", "systemgroup.com.apple.mobilegestaltcache"])
+        XCTAssertEqual(rights[network] as? [String], ["packet-tunnel-provider", "dns-proxy"])
+        XCTAssertEqual(rights["unused"] as? Bool, true)
         source[group] = ["systemgroup.com.apple.mobilegestaltcache"]
         let stripped = try SigningPolicy.entitlements(allowed: source, team: team, id: "example.app")
         XCTAssertNil(stripped[group])
