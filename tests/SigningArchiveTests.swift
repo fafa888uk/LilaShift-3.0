@@ -656,7 +656,11 @@ final class SigningVaultTests: XCTestCase {
             DispatchQueue.concurrentPerform(iterations: 32) { n in
                 let i = n % values.count
                 let id = String(repeating: String(i + 1), count: 64)
-                XCTAssertNoThrow(try vault.save(values[i], id: id, makeDefault: true))
+                do {
+                    try vault.save(values[i], id: id, makeDefault: true)
+                } catch {
+                    XCTFail("Concurrent write \(n) failed: \(error)")
+                }
             }
             XCTAssertEqual(try vault.inventory().ids.count, values.count)
             for (i, value) in values.enumerated() {
