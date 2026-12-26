@@ -57,11 +57,8 @@ enum CarrierLabBuilder {
     // MARK: Injection key set
 
     /// The standalone 5G / VoNR switch keys, written as plist
-    /// booleans. This is the ONLY key set the first lab version
-    /// injects; further key groups are deliberately not guessed
-    /// at — their key-to-feature mapping is not established,
-    /// and the structure below (one table) is where a proven
-    /// group would be added.
+    /// booleans. This is the key set the first lab version
+    /// injected and the one device evidence supports.
     static let injectedValues: [(key: String, value: Bool)] = [
         ("Show5GStandaloneSwitch", true),
         ("Enable5GStandaloneByDefault", true),
@@ -69,6 +66,32 @@ enum CarrierLabBuilder {
         ("EnableVoNRByDefault", true),
         ("SupportsVoNR", true),
     ]
+
+    /// International-roaming key group (added 2026-12-26 under
+    /// the full-integration directive). The key names come from
+    /// the IPCCWatch static-analysis key pool
+    /// (projects/lilashift-550/IPCCWATCH-ANALYSIS.md): the
+    /// feature exists in that tool and is a plist injection,
+    /// but the key-to-feature mapping is NOT individually
+    /// established and the group is NOT device-verified, so
+    /// user-facing copy must not promise a roaming outcome.
+    /// The four switch-style keys are written as booleans;
+    /// `IntlDataRoamingExceptions` is an array key — an empty
+    /// array is written only when the source profile does not
+    /// already carry one, so a real exceptions list is never
+    /// overwritten.
+    static let roamingBoolValues: [(key: String, value: Bool)] = [
+        ("IntlDataRoamingAllowed", true),
+        ("ShowVoiceRoamingSwitch", true),
+        ("VVMIgnoresIntlDataRoaming", true),
+        ("RoamingLockCheck", true),
+    ]
+
+    static let roamingExceptionsKey = "IntlDataRoamingExceptions"
+
+    static var roamingKeys: [String] {
+        roamingBoolValues.map(\.key) + [roamingExceptionsKey]
+    }
 
     static var injectedKeys: [String] { injectedValues.map(\.key) }
 
@@ -136,6 +159,12 @@ enum CarrierLabBuilder {
                 return false
             }
         }
+        for (key, expected) in roamingBoolValues {
+            guard let value = dict[key], isTrueBool(value) == expected else {
+                return false
+            }
+        }
+        guard dict[roamingExceptionsKey] is [Any] else { return false }
         if let gate = dict[entitlementGateKey], isTrueBool(gate) {
             return false
         }
@@ -178,6 +207,17 @@ enum CarrierLabBuilder {
                 outcome.changedKeys.append(key)
             }
             dict[key] = value
+        }
+        for (key, value) in roamingBoolValues {
+            let existing = dict[key]
+            if existing == nil || isTrueBool(existing!) != value {
+                outcome.changedKeys.append(key)
+            }
+            dict[key] = value
+        }
+        if dict[roamingExceptionsKey] == nil {
+            dict[roamingExceptionsKey] = [String]()
+            outcome.changedKeys.append(roamingExceptionsKey)
         }
         if let gate = dict[entitlementGateKey] {
             outcome.entitlementGateRemoved = true
@@ -332,6 +372,8 @@ enum CarrierLabBuilder {
             result.warnings.append("previous lab bundle left at \(trashName)")
         }
         result.ok = true
+        result.warnings.append(
+            "roaming key group injected (key pool from static analysis, not device-verified)")
         result.message = "built \(labName) from \(sourceBundle)"
         result.labBundlePath = labPath
         return result

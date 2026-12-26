@@ -123,10 +123,18 @@ class Carrier5GWiringTests(unittest.TestCase):
             self.assertIn(key, builder, key)
         self.assertNotIn("Overlay", module_sources()["CarrierBundleEngine.swift"])
         self.assertNotIn("Overlay", builder)
-        # Roaming may only be mentioned as an explicit non-claim.
-        for line in joined.splitlines():
-            if "roaming" in line.lower():
-                self.assertIn("does not change", line)
+        # Roaming (2026-12-26 full-integration directive): the
+        # key group is now injected by the lab builder from the
+        # statically analysed key pool, but it is NOT
+        # device-verified — the builder must carry that
+        # disclaimer, and no user-facing line may promise a
+        # roaming outcome.
+        for key in ("IntlDataRoamingAllowed", "IntlDataRoamingExceptions",
+                    "ShowVoiceRoamingSwitch", "VVMIgnoresIntlDataRoaming",
+                    "RoamingLockCheck"):
+            self.assertIn(key, builder, key)
+        self.assertIn("not device-verified", builder)
+        self.assertIn("must not promise a roaming outcome", builder)
 
     def test_lab_mode_wiring(self):
         builder = module_sources()["CarrierLabBuilder.swift"]

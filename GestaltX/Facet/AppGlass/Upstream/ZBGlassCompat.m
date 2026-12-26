@@ -18,6 +18,11 @@
 //    adapter over Facet's Hotd0gShim (hd_grant_path) — upstream's
 //    hybrid hotd0g/worse_query backend is NOT ported; LilaShift
 //    already owns an equivalent access channel.
+//  - Container discovery (2026-12-26 alignment pass): tries the
+//    LSApplicationProxy route first (one of upstream ZBBackend's
+//    four routes), then falls back to the container-tree scan
+//    with upstream's 20-second budget. The container_query and
+//    inode-scan routes remain unported.
 //  - ZBDebugLog: upstream appends to Documents/zb_debug.log; here
 //    it is a no-op — the ported stores surface their diagnostics
 //    through the caller-provided log string instead.
@@ -289,12 +294,52 @@ NSString *ZBTimestamp(void) {
     return [self containerForBundle:bundleID log:log];
 }
 
+/// 上游 ZBBackend 的 LSApplicationProxy 路（四路之二）：经
+/// LSApplicationWorkspace 直接问系统要数据容器，命中时免去整树
+/// 扫描。私有类只经运行时查找，不链接私有框架；返回的路径仍
+/// 须过 MCMMetadataIdentifier 核对才采信（元数据缺失时不否决，
+/// 与上游「先授权容器根再读元数据」的口径一致：先授权再读）。
+- (nullable NSString *)lsContainerForBundle:(NSString *)bundleID {
+    @try {
+        Class wsClass = NSClassFromString(@"LSApplicationWorkspace");
+        if (!wsClass) return nil;
+        SEL wsSel = NSSelectorFromString(@"defaultWorkspace");
+        if (![wsClass respondsToSelector:wsSel]) return nil;
+        id ws = [wsClass performSelector:wsSel];
+        SEL proxySel = NSSelectorFromString(@"applicationProxyForIdentifier:");
+        if (!ws || ![ws respondsToSelector:proxySel]) return nil;
+        id proxy = [ws performSelector:proxySel withObject:bundleID];
+        SEL urlSel = NSSelectorFromString(@"dataContainerURL");
+        if (!proxy || ![proxy respondsToSelector:urlSel]) return nil;
+        NSURL *url = [proxy performSelector:urlSel];
+        NSString *path = url.path;
+        if (!path.length) return nil;
+        if ([self grantAccess:path] < 0) return nil;
+        NSString *metaPath = [path stringByAppendingPathComponent:
+                              @".com.apple.mobile_container_manager.metadata.plist"];
+        NSData *metaData = [NSData dataWithContentsOfFile:metaPath];
+        id meta = metaData ? [NSPropertyListSerialization propertyListWithData:metaData
+                                                                        options:NSPropertyListImmutable
+                                                                         format:NULL error:nil] : nil;
+        if ([meta isKindOfClass:NSDictionary.class] &&
+            ![meta[@"MCMMetadataIdentifier"] isEqual:bundleID]) return nil;
+        return path;
+    } @catch (NSException *e) {
+        return nil;
+    }
+}
+
 - (nullable NSString *)containerForBundle:(NSString *)bundleID log:(NSMutableString *)log {
     NSString *cached = _containerCache[bundleID];
     if (cached.length) {
         struct stat st;
         if (lstat(cached.fileSystemRepresentation, &st) == 0) return cached;
         [_containerCache removeObjectForKey:bundleID];
+    }
+    NSString *fast = [self lsContainerForBundle:bundleID];
+    if (fast.length) {
+        _containerCache[bundleID] = fast;
+        return fast;
     }
     NSString *root = @"/var/mobile/Containers/Data/Application";
     if ([self grantAccess:root] < 0) {
@@ -307,7 +352,14 @@ NSString *ZBTimestamp(void) {
         [log appendString:@"容器根目录不可读\n"];
         return nil;
     }
+    // 与上游 inode 扫描同一量级的时间预算，避免容器数量大时
+    // 单次定位长时间阻塞页面。
+    NSDate *scanDeadline = [NSDate dateWithTimeIntervalSinceNow:20];
     for (NSString *entry in entries) {
+        if ([scanDeadline timeIntervalSinceNow] < 0) {
+            [log appendString:@"容器扫描超过 20 秒预算，已停止\n"];
+            break;
+        }
         if (![NSUUID.alloc initWithUUIDString:entry]) continue;
         NSString *container = [root stringByAppendingPathComponent:entry];
         if ([self grantAccess:container] < 0) continue;

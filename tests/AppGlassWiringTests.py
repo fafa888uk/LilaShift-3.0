@@ -47,7 +47,7 @@ class AppGlassWiringTests(unittest.TestCase):
     def test_store_backs_up_locks_and_verifies(self):
         store = (APPGLASS / "AppGlassStore.swift").read_text(encoding="utf-8")
         self.assertIn("snapshotWeChatIfNeeded", store)
-        self.assertIn("lockAfterEnable: Bool = false", store)
+        self.assertIn("lockAfterEnable: Bool = true", store)
         self.assertIn("if lockAfterEnable", store)
         self.assertIn("verificationFailed", store)
         self.assertIn("Hotd0g.consumeSavedTokens()", store)

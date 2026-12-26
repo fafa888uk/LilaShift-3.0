@@ -77889,6 +77889,34 @@
         }
       }
     },
+    "Lock cache after enabling": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock cache after enabling"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启后锁定缓存防回写"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟後鎖定緩存防回寫"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟後鎖定緩存防回寫"
+          }
+        }
+      }
+    },
     "Lock cache after enabling (not recommended)": {
       "localizations": {
         "en": {
@@ -97405,6 +97433,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "本機模式"
+          }
+        }
+      }
+    },
+    "On by default: without the lock, WeChat rewrites the switch on its next refresh. If WeChat ignores the switch while locked, turn this off and try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On by default: without the lock, WeChat rewrites the switch on its next refresh. If WeChat ignores the switch while locked, turn this off and try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认开启：不锁定微信会在下次刷新时把开关改回去。若锁定后微信不认开关，再关掉此项重试。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默認開啟：不鎖定微信會在下次刷新時把開關改回去。若鎖定後微信不認開關，再關掉此項重試。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默認開啟：不鎖定微信會在下次刷新時把開關改回去。若鎖定後微信不認開關，再關掉此項重試。"
           }
         }
       }

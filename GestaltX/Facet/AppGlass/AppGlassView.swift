@@ -17,7 +17,13 @@ final class AppGlassModel: ObservableObject {
     @Published private(set) var statuses: [String: AppGlassStatus] = [:]
     @Published private(set) var busyID: String?
     @Published var alertMessage: String?
-    @Published var lockWeChatCache = false
+    /// Default ON since the 2026-12-26 write-set audit: upstream
+    /// locks the experiment cache unconditionally after a
+    /// successful enable, and the old opt-in default let WeChat
+    /// overwrite the value on its next refresh ("opened, then
+    /// silently gone"). The toggle stays as an escape hatch for
+    /// devices where a locked cache misbehaves.
+    @Published var lockWeChatCache = true
     @Published var probeReport: String?
     @Published private(set) var batchReport: String?
     @Published private(set) var batchBusy = false
@@ -293,10 +299,10 @@ struct AppGlassView: View {
                 if target.support == .writable {
                     accountRows(for: target)
                     if target.id == AppGlassCatalog.wechat.id {
-                        Toggle(L("Lock cache after enabling (not recommended)"),
+                        Toggle(L("Lock cache after enabling"),
                                isOn: $model.lockWeChatCache)
                             .font(.subheadline)
-                        Text(L("Off by default: a locked cache can make WeChat ignore the switch. Enable, fully quit WeChat, then reopen it."))
+                        Text(L("On by default: without the lock, WeChat rewrites the switch on its next refresh. If WeChat ignores the switch while locked, turn this off and try again."))
                             .font(.footnote)
                             .foregroundStyle(LilaColors.muted)
                     }

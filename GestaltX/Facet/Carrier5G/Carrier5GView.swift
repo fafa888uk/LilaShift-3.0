@@ -16,9 +16,11 @@
 //  builds a local bundle from the slot's own current profile
 //  with the switch keys injected into the COPY (the original
 //  file is preserved inside it), and binds the slot to that.
-//  Bundles already on the device are never edited either way,
-//  and this tool does not change roaming or dialing-prefix
-//  behaviour.
+//  Bundles already on the device are never edited either way.
+//  Lab mode also injects an international-roaming key group
+//  into the copy (key pool from static analysis); that group
+//  is not device-verified, so no copy here promises a roaming
+//  outcome, and dialing-prefix behaviour does not change.
 //
 
 import Combine

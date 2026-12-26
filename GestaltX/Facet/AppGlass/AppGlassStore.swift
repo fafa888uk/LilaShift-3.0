@@ -525,7 +525,7 @@ enum AppGlassStore {
         }
     }
 
-    static func setWeChatEnabled(_ enabled: Bool, lockAfterEnable: Bool = false) throws -> AppGlassStatus {
+    static func setWeChatEnabled(_ enabled: Bool, lockAfterEnable: Bool = true) throws -> AppGlassStatus {
         var failures: [String] = []
         for dir in try weChatExptDirectories() {
             do {
@@ -537,9 +537,12 @@ enum AppGlassStore {
                         key: WeChatExptEngine.liquidGlassKey, value: "1",
                         keyData: cache.keyData, itemData: cache.itemData)
                     try writeWeChatCache(dir: dir, cache: cache, outcome: outcome)
-                    // Locking is opt-in (default off): an immutable
-                    // cache can make WeChat fail to open it and
-                    // ignore the switch. Only lock when asked.
+                    // Lock after enabling, as upstream does
+                    // unconditionally (ZBWeChatStore): without it
+                    // WeChat's next experiment refresh rewrites
+                    // the cache and the switch silently reverts.
+                    // Callers can still opt out per call; the UI
+                    // toggle defaults on (audit 2026-12-26).
                     if lockAfterEnable {
                         setWeChatLocked(dir: dir, locked: true)
                     }
@@ -740,9 +743,16 @@ enum AppGlassStore {
                                           "Account ····\(uin.suffix(4))")))
         }
         if accounts.isEmpty {
+            // The container was found but no account could be
+            // read. Label it as unrecognised instead of letting
+            // it render as a plain "off" account, which reads as
+            // "installed and disabled" and hides access problems
+            // (audit 2026-12-26, QQ D7).
             accounts.append(AppGlassAccountStatus(
                 id: "qq", isOn: false, value: nil, locked: false,
-                hasBackup: false))
+                hasBackup: false,
+                label: LilaCopy.localized("未识别到 QQ 账号",
+                                          "No QQ account recognised")))
         }
         return AppGlassStatus(accounts: accounts)
     }
@@ -913,13 +923,18 @@ enum AppGlassStore {
         return try qqStatus()
     }
 
-    /// qq_liquid_glass_enabled_key_switch inside
-    /// Documents/mmkv/<uin>_mmkv.UnitedConfig.storage (+ .crc).
+    /// The two MMKV switch keys inside
+    /// Documents/mmkv/<uin>_mmkv.UnitedConfig.storage (+ .crc):
+    /// the gray key qq_liquid_glass_enabled_key_switch and the
+    /// system-style key quiswitch_use_liquid_glass_system_style_key_switch.
     /// QQ's UnitedConfig is MMKV v4-v7 (not the v3 layout the
-    /// Xiaohongshu codec handles): append the entry at the end of
+    /// Xiaohongshu codec handles): append entries at the end of
     /// the effective payload and update data[0] / meta CRC+size.
-    /// Only updated when the key already exists as one byte;
-    /// missing or unknown formats are skipped, never guessed.
+    /// Aligned with blzs (audit 2026-12-26 D1/D2): a missing key
+    /// is inserted, not skipped — an account that never entered
+    /// the gray rollout has neither key, and pref-only writes
+    /// were exactly the "no effect" reports. A present value
+    /// that is not one byte is still skipped, never guessed.
     private static func setQQGray(container: String, uin: String, enabled: Bool) throws {
         let storage = container
             + "/Documents/mmkv/\(uin)_mmkv.UnitedConfig.storage"
@@ -961,7 +976,8 @@ enum AppGlassStore {
             return nil
         }
         guard varint() != nil else { throw AppGlassError.unknownFormat("QQ") }
-        var existing: Data?
+        var existingGray: Data?
+        var existingStyle: Data?
         var count = 0
         while pos < end {
             count += 1
@@ -976,16 +992,17 @@ enum AppGlassStore {
                   Int(valueSize) <= end - pos else {
                 throw AppGlassError.unknownFormat("QQ")
             }
+            let value = valueSize > 0
+                ? Data(bytes[pos..<(pos + Int(valueSize))]) : nil
             if key == "qq_liquid_glass_enabled_key_switch" {
-                existing = valueSize > 0
-                    ? Data(bytes[pos..<(pos + Int(valueSize))]) : nil
+                existingGray = value
+            } else if key == "quiswitch_use_liquid_glass_system_style_key_switch" {
+                existingStyle = value
             }
             pos += Int(valueSize)
         }
         guard pos == end else { throw AppGlassError.unknownFormat("QQ") }
-        guard let existing, existing.count == 1 else { return }
         let target = Data([enabled ? 1 : 0])
-        if existing == target { return }
         var entry = Data()
         func appendVarint(_ value: UInt64) {
             var v = value
@@ -996,11 +1013,22 @@ enum AppGlassStore {
                 entry.append(byte)
             } while v != 0
         }
-        let keyData = Data("qq_liquid_glass_enabled_key_switch".utf8)
-        appendVarint(UInt64(keyData.count))
-        entry.append(keyData)
-        appendVarint(1)
-        entry.append(target)
+        // Append one record per key that is missing (insert) or
+        // holds a different one-byte value (override). A present
+        // value of any other shape is left untouched.
+        func appendEntry(forKey key: String, existing: Data?) {
+            if let existing {
+                guard existing.count == 1, existing != target else { return }
+            }
+            let keyData = Data(key.utf8)
+            appendVarint(UInt64(keyData.count))
+            entry.append(keyData)
+            appendVarint(1)
+            entry.append(target)
+        }
+        appendEntry(forKey: "qq_liquid_glass_enabled_key_switch", existing: existingGray)
+        appendEntry(forKey: "quiswitch_use_liquid_glass_system_style_key_switch", existing: existingStyle)
+        guard !entry.isEmpty else { return }
         let newEffective = effective + entry.count
         var newData = data
         if newData.count < newEffective + 4 {
