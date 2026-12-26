@@ -631,7 +631,7 @@ enum AppGlassStore {
     /// (the regular toggle owns them) and reported as such.
     static func insertWeChatLiquidGlass(lockAfterInsert: Bool = true) throws -> (status: AppGlassStatus, inserted: Int, skipped: Int) {
         let started = weChatExptDirectoriesIncludingUnstarted()
-        let known = Set(try weChatExptDirectories())
+        let known = Set((try? weChatExptDirectories()) ?? [])
         let dirs = Array(Set(started).union(known)).sorted()
         guard !dirs.isEmpty else { throw AppGlassError.cacheNotFound(L("WeChat")) }
         var inserted = 0
@@ -653,7 +653,7 @@ enum AppGlassStore {
                     outcome = try WeChatExptEngine.insert(
                         key: WeChatExptEngine.liquidGlassKey, value: "1",
                         keyData: keyData, itemData: itemData)
-                } catch WeChatExptError.alreadyPresent {
+                } catch WeChatExptError.alreadyPresent(_) {
                     skipped += 1
                     continue
                 }
@@ -703,7 +703,7 @@ enum AppGlassStore {
         if inserted == 0 && skipped == 0 && !failures.isEmpty {
             throw AppGlassError.underlying(failures.joined(separator: "\n"))
         }
-        return (try weChatStatus(), inserted, failures.isEmpty ? skipped : skipped)
+        return (try weChatStatus(), inserted, skipped)
     }
 
     static func restoreWeChat() throws -> AppGlassStatus {
