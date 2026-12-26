@@ -291,7 +291,7 @@ private final class PacketSession: @unchecked Sendable {
     /// signature called that "no change" — so the core never reset
     /// and kept NAT/session state for a network that was gone,
     /// presenting as connected with no traffic.
-    private static func pathSignature(for path: NWPath) -> String {
+    private static func pathSignature(for path: Network.NWPath) -> String {
         "\(path.status)|" + path.availableInterfaces.map { "\($0.type):\($0.name)" }.joined(separator: ",")
     }
 
