@@ -93,7 +93,10 @@ final class DialerSkinTests: XCTestCase {
         let dir = telephonyDir(in: container)
         let written = try Data(contentsOf: dir.appendingPathComponent("other-1---mask.png"))
         XCTAssertTrue(DialerSkin.isValidPNGData(written))
-        XCTAssertEqual(DialerSkin.pngPixelSize(written), DialerSkin.pngPixelSize(replacement))
+        // The render target is the existing file's native size with
+        // the resize clamp's 50 px floor: the 10x10 fixture renders
+        // at exactly 50x50.
+        XCTAssertEqual(DialerSkin.pngPixelSize(written), CGSize(width: 50, height: 50))
         XCTAssertTrue(FileManager.default.fileExists(atPath: dir.appendingPathComponent("other-1---mask.png.bak").path))
         let current = try DialerSkin.currentKeypads(container: container, dark: false)
         XCTAssertEqual(current[.one], written)

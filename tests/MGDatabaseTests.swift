@@ -119,13 +119,13 @@ final class MGDatabaseTests: XCTestCase {
         XCTAssertFalse(DeviceScope.iphoneOnly.contains(productType: "iPad13,4"))
         let pencil = MGDatabase.record(forKey: "yhHcB0iH0d1XzPO/CFd3ow")
         XCTAssertEqual(pencil?.deviceScope, .ipadOnly)
-        XCTAssertEqual(MGDatabase.records(in: .ipad).count, 3)
+        XCTAssertEqual(MGDatabase.records(in: .ipad).count, 8)
     }
 
     func testRecordsByCategory() {
         XCTAssertEqual(MGDatabase.records(in: .display).count, 23)
         XCTAssertEqual(MGDatabase.records(in: .device).count, 36)
-        XCTAssertEqual(MGDatabase.records(in: .ipad).count, 3)
+        XCTAssertEqual(MGDatabase.records(in: .ipad).count, 8)
         XCTAssertEqual(MGDatabase.records(in: .intelligence).count, 11)
         XCTAssertEqual(MGDatabase.records(in: .advanced).count, 4)
     }
