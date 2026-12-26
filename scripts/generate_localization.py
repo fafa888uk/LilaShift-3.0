@@ -3151,6 +3151,8 @@ Photo Privacy Cleaner	照片隐私清理
 Inspect a photo's embedded location before sharing and save a copy with the GPS data removed. The original is never modified.	分享前查看照片内嵌的定位信息，并生成一份去掉 GPS 定位的副本。原图永不修改。
 Device Inspection Report	验机报告
 Model, system, region, storage, battery and LilaShift's own recorded changes in one shareable report.	机型、系统、地区、存储、电池与紫序自己记录的改动，汇成一份可分享的报告。
+Video to Live Photo	视频转实况照片
+Build a real Live Photo pair from a short video and save it to Photos, verified by read-back.	把一段短视频做成真正的实况照片存入相册，保存后回读校验。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

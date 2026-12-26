@@ -24065,6 +24065,70 @@
         }
       }
     },
+    "Build a real Live Photo pair from a short video and save it to Photos, verified by read-back.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build a real Live Photo pair from a short video and save it to Photos, verified by read-back."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把一段短视频做成真正的实况照片存入相册，保存后回读校验。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea un par Live Photo real a partir de un vídeo corto y guárdalo en Fotos, verificado mediante relectura."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "از یک ویدیوی کوتاه یک جفت Live Photo واقعی بسازید و در عکس‌ها ذخیره کنید، با بررسی بازخوانی."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "短い動画から本物のLive Photoペアを作成して写真に保存し、読み戻して検証します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "짧은 동영상으로 실제 라이브 포토 쌍을 만들어 사진에 저장하고, 다시 읽어 검증합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создайте настоящую пару Live Photo из короткого видео и сохраните в Фото с проверкой чтением обратно."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tạo một cặp Live Photo thật từ video ngắn và lưu vào Ảnh, được xác minh bằng cách đọc lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把一段短影片做成真正的實況相片存入相簿，保存後回讀校驗。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把一段短影片做成真正的實況照片存入相簿，保存後回讀校驗。"
+          }
+        }
+      }
+    },
     "Build local profile and apply": {
       "localizations": {
         "en": {
@@ -177277,6 +177341,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "影片長度"
+          }
+        }
+      }
+    },
+    "Video to Live Photo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video to Live Photo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "视频转实况照片"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vídeo a Live Photo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تبدیل ویدیو به Live Photo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動画をLive Photoに"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "동영상을 라이브 포토로"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Видео в Live Photo"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video thành Live Photo"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "影片轉實況相片"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "影片轉實況照片"
           }
         }
       }

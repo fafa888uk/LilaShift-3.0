@@ -71,6 +71,33 @@ class Batch2SmallFeaturesWiringTests(unittest.TestCase):
         self.assertIn('"page.funDeviceInspection"]',
                       read("GestaltX/AuroraToolDirectory.swift"))
 
+    def test_live_photo_maker_builds_a_real_pair_and_verifies_subtype(self):
+        view = read("GestaltX/FunTools/LivePhotoMakerView.swift")
+        self.assertIn("enum LivePhotoMaker", view)
+        # Both halves carry the SAME content identifier.
+        self.assertIn("apple:ContentIdentifier", view)
+        self.assertIn("com.apple.quicktime.content.identifier", view)
+        self.assertIn("kCGImagePropertyXMPData", view)
+        self.assertIn("AVAssetImageGenerator", view)
+        self.assertIn("addResource(with: .pairedVideo", view)
+        # Success is only claimed after the saved asset reads
+        # back with the Live Photo subtype.
+        self.assertIn("saved.mediaSubtypes.contains(.photoLive)", view)
+        self.assertIn("case notLiveAfterSave", view)
+
+    def test_live_photo_maker_page_registered_like_other_fun_pages(self):
+        self.assertIn("case funLivePhotoMaker", read("GestaltX/AuroraDestination.swift"))
+        self.assertIn("case .funLivePhotoMaker: FunLivePhotoMakerView()",
+                      read("GestaltX/AuroraClassicPageHost.swift"))
+        catalog = read("GestaltX/FeatureCatalog.swift")
+        self.assertIn('page(id: "page.funLivePhotoMaker"', catalog)
+        self.assertIn('"Video to Live Photo"', catalog)
+        registry = read("GestaltX/AuroraFeatureRegistry.swift")
+        self.assertIn('"page.funLivePhotoMaker": return', registry)
+        self.assertIn('"page.funLivePhotoMaker",', registry)
+        self.assertIn('"page.funLivePhotoMaker", "page.homeOrganizer"',
+                      read("GestaltX/AuroraToolDirectory.swift"))
+
     def test_photo_privacy_page_registered_like_other_fun_pages(self):
         self.assertIn("case funPhotoPrivacy", read("GestaltX/AuroraDestination.swift"))
         self.assertIn("case .funPhotoPrivacy: FunPhotoPrivacyView()",
@@ -81,7 +108,7 @@ class Batch2SmallFeaturesWiringTests(unittest.TestCase):
         registry = read("GestaltX/AuroraFeatureRegistry.swift")
         self.assertIn('"page.funPhotoPrivacy": return', registry)
         self.assertIn('"page.funPhotoPrivacy",', registry)
-        self.assertIn('"page.funPhotoPrivacy", "page.homeOrganizer"',
+        self.assertIn('"page.funPhotoPrivacy", "page.funLivePhotoMaker"',
                       read("GestaltX/AuroraToolDirectory.swift"))
 
 

@@ -247,6 +247,7 @@ enum LilaFeatureRegistry {
         case "page.funFontInstaller": return ["字体", "字体安装", "font", "zt"]
         case "page.funPhotoPrivacy": return ["照片隐私", "照片定位", "EXIF", "去定位", "photo privacy", "exif", "zpys"]
         case "page.funDeviceInspection": return ["验机", "验机报告", "设备报告", "inspection", "device report", "yjbg"]
+        case "page.funLivePhotoMaker": return ["实况照片", "Live Photo", "视频转实况", "动态壁纸", "live photo", "spsk"]
         case "page.duoAdaptation": return ["Duo", "全屏适配", "抖音全屏", "内屏", "黑边", "duo", "qpsp"]
         case "dash.aiOnly": return ["Apple Intelligence", "智能"]
         case "dash.esimRegion": return ["eSIM", "国行", "地区", "region"]
@@ -356,7 +357,7 @@ enum LilaFeatureRegistry {
              "page.funRingtone", "page.funContainers", "page.funCacheClean",
              "page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze",
              "page.funDataMigration", "page.funDuplicates", "page.funWiFiShare", "page.funCallTone",
-             "page.funSpringBoard", "page.funHomeLayout", "page.funFontInstaller", "page.funPhotoPrivacy", "page.funDeviceInspection",
+             "page.funSpringBoard", "page.funHomeLayout", "page.funFontInstaller", "page.funPhotoPrivacy", "page.funDeviceInspection", "page.funLivePhotoMaker",
              "page.passcodeTheme", "page.dialerTheme", "page.homePreset", "page.iconThemeRepo",
              "page.duoAdaptation", "page.globalRefresh", "page.systemTweaks", "page.systemAdjust", "page.carPlayWallpaper", "page.signingHealth", "page.appSourceStore", "page.autoRestore", "page.shortcutsActions", "page.healthCenter", "page.pluginInject":
             // Primary tab ownership is independent of Tools directory membership.
