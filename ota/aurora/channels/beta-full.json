@@ -10,11 +10,11 @@
   "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.1.0-60000024/LilaShift_Full_6.1.0_60000024_resign.ipa",
   "fileSize": 36660041,
   "sha256": "fc75f0962ac9bde8b3159ddd8cbdb75f0a207fbe6c409176ce153982d23680fc",
-  "signature": "qdXPLX8Mtek8cURqsm4knTMotS/pC0d4l2jSoNilBbN/oVNEbGK6H9ODoCIV3E35Nc9V/pcRVR7XZph065AyCA==",
+  "signature": "Qu8bmcIOif8y1i/92gM0iAWkueaCQp8Ds3z92B2gtRJxRb55FfJ/d0jEEv+HoZF/ONFo2VaD52ejVov+Fb2uBQ==",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
-      "6.1.0 测试版 60000024 小更新：多任务小窗（原台前调度）已放进首页「常用」区，点进去直接开关；主预设页与预设实验室里的名字同步统一为「多任务小窗」。其余内容与 60000023 相同。仍为测试版，未经真机验收不转正式版。"
+      "6.1.0 测试版 60000024 小更新：多任务小窗（原台前调度）已放进首页「常用」区，点进去直接开关；主预设页与预设实验室里的名字同步统一为「多任务小窗」。其余内容与 60000023 相同。仍为测试版，未经真机验证不转正式版。"
     ],
     "en": [
       "6.1.0 beta 60000024 small update: Multitasking Window (formerly Stage Manager) is now in the Common section on the home page, tap to open and toggle directly; its name is unified as Multitasking Window in the main presets page and preset lab. Everything else is the same as 60000023. Still a beta, not promoted to stable without real-device verification."
