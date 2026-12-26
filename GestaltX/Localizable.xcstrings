@@ -10561,6 +10561,70 @@
         }
       }
     },
+    "AirDrop Everyone Always On": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirDrop Everyone Always On"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隔空投送所有人常开"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirDrop para todos siempre activado"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ایردراپ برای همه همیشه روشن"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirDrop「すべての人」を常時オン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirDrop 모두에게 항상 켜기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirDrop для всех всегда включён"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirDrop mọi người luôn bật"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隔空投送所有人常開"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隔空投送所有人常開"
+          }
+        }
+      }
+    },
     "All": {
       "localizations": {
         "en": {
@@ -13697,6 +13761,70 @@
         }
       }
     },
+    "App Sound Files": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Sound Files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用声音文件"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivos de sonido de apps"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فایل‌های صدای برنامه‌ها"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリサウンドファイル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 사운드 파일"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Звуковые файлы приложений"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp âm thanh của ứng dụng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "應用聲音檔案"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "應用聲音檔案"
+          }
+        }
+      }
+    },
     "App Source Store": {
       "localizations": {
         "en": {
@@ -15293,6 +15421,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apple Pencil"
+          }
+        }
+      }
+    },
+    "Apple Watch System Settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch System Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch 系统设置"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes del sistema de Apple Watch"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تنظیمات سیستم اپل واچ"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch システム設定"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch 시스템 설정"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Системные настройки Apple Watch"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cài đặt hệ thống Apple Watch"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch 系統設定"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch 系統設定"
           }
         }
       }
@@ -22657,6 +22849,70 @@
         }
       }
     },
+    "Block system OTA updates in two layers: the software-update preference switch and the internal device flags. Each layer shows its read-back state and can be toggled separately.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Block system OTA updates in two layers: the software-update preference switch and the internal device flags. Each layer shows its read-back state and can be toggled separately."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "双层阻断系统 OTA 更新：软件更新偏好开关与设备内部标志。两层分别显示回读状态、可分别开关。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquea las actualizaciones OTA del sistema en dos capas: el interruptor de preferencias de actualización de software y las marcas internas del dispositivo. Cada capa muestra su estado leído y puede activarse por separado."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "به‌روزرسانی‌های OTA سیستم را در دو لایه مسدود کنید: کلید ترجیحات به‌روزرسانی نرم‌افزار و پرچم‌های داخلی دستگاه. هر لایه وضعیت خوانده‌شده خود را نشان می‌دهد و جداگانه قابل تغییر است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ソフトウェアアップデートの環境設定スイッチとデバイス内部フラグの 2 層でシステム OTA アップデートをブロックします。各層は読み戻した状態を表示し、個別に切り替えできます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "소프트웨어 업데이트 환경설정 스위치와 기기 내부 플래그의 두 계층으로 시스템 OTA 업데이트를 차단합니다. 각 계층은 다시 읽은 상태를 표시하며 개별적으로 전환할 수 있습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Блокируйте системные обновления OTA на двух уровнях: переключатель предпочтений обновления ПО и внутренние флаги устройства. Каждый уровень показывает прочитанное состояние и переключается отдельно."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chặn cập nhật OTA của hệ thống ở hai lớp: công tắc tùy chọn cập nhật phần mềm và các cờ nội bộ của thiết bị. Mỗi lớp hiển thị trạng thái đọc lại và có thể bật tắt riêng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雙層阻擋系統 OTA 更新：軟件更新偏好開關與裝置內部標誌。兩層分別顯示回讀狀態、可分別開關。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雙層阻擋系統 OTA 更新：軟體更新偏好開關與裝置內部標誌。兩層分別顯示回讀狀態、可分別開關。"
+          }
+        }
+      }
+    },
     "Blocked": {
       "localizations": {
         "en": {
@@ -26045,6 +26301,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "CacheExtra audioIntelligence 已暫存為 1，而其 CacheData 插槽讀數為原生 0。僅 CacheExtra 鍵在原生 AI 硬體上是否安全尚未驗證——暫存前請明確確認。"
+          }
+        }
+      }
+    },
+    "CacheExtra is edited through its own fields, not as a top-level value.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CacheExtra is edited through its own fields, not as a top-level value."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CacheExtra 通过它自己的字段编辑，不作为顶层值编辑。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CacheExtra se edita mediante sus propios campos, no como un valor de nivel superior."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CacheExtra از طریق فیلدهای خودش ویرایش می‌شود، نه به‌عنوان یک مقدار سطح بالا."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CacheExtra は独自のフィールドで編集し、トップレベルの値としては編集しません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CacheExtra는 자체 필드로 편집하며 최상위 값으로 편집하지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CacheExtra редактируется через собственные поля, а не как значение верхнего уровня."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CacheExtra được chỉnh sửa qua các trường của chính nó, không phải dưới dạng giá trị cấp cao nhất."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CacheExtra 透過它自己的欄位編輯，不作為頂層值編輯。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CacheExtra 透過它自己的欄位編輯，不作為頂層值編輯。"
           }
         }
       }
@@ -44929,6 +45249,70 @@
         }
       }
     },
+    "Delete Launch Images": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Launch Images"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除启动图"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar imágenes de inicio"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف تصاویر راه‌اندازی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動イメージを削除"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시작 이미지 삭제"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить изображения запуска"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa hình khởi động"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除啟動圖"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除啟動圖"
+          }
+        }
+      }
+    },
     "Delete Selected": {
       "localizations": {
         "en": {
@@ -50113,6 +50497,70 @@
         }
       }
     },
+    "Disable Screen Time": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disable Screen Time"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停用屏幕使用时间"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivar Tiempo de uso"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "غیرفعال‌سازی زمان صفحه‌نمایش"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スクリーンタイムを無効化"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스크린 타임 비활성화"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отключение экранного времени"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tắt Thời gian sử dụng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停用螢幕使用時間"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停用螢幕使用時間"
+          }
+        }
+      }
+    },
     "Disable WAPI": {
       "localizations": {
         "en": {
@@ -52541,6 +52989,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "編輯匯入副本、查看差異並恢復舊版本，源檔案不變。"
+          }
+        }
+      }
+    },
+    "Edit configuration-profile restriction switches and the Lock Screen footnote in the profiles container, with originals backed up first and restorable. UserSettings changes need a restart.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit configuration-profile restriction switches and the Lock Screen footnote in the profiles container, with originals backed up first and restorable. UserSettings changes need a restart."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑描述文件容器里的限制开关与锁屏脚注，原文件先备份可恢复。UserSettings 改动需重启生效。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edita los interruptores de restricción de los perfiles de configuración y la nota al pie de la pantalla de bloqueo en el contenedor de perfiles, con copias de seguridad restaurables de los originales. Los cambios en UserSettings requieren reiniciar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کلیدهای محدودیت پروفایل‌های پیکربندی و پانوشت صفحه قفل را در محفظه پروفایل‌ها ویرایش کنید؛ نسخه اصلی ابتدا پشتیبان‌گیری می‌شود و قابل بازگردانی است. تغییرات UserSettings نیاز به راه‌اندازی مجدد دارد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロファイルコンテナ内の構成プロファイル制限スイッチとロック画面の脚注を編集します。元ファイルは先にバックアップされ、復元できます。UserSettings の変更は再起動が必要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로파일 컨테이너에서 구성 프로파일 제한 스위치와 잠금 화면 각주를 편집합니다. 원본은 먼저 백업되며 복원할 수 있습니다. UserSettings 변경 사항은 재시작이 필요합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменяйте переключатели ограничений профилей конфигурации и сноску экрана блокировки в контейнере профилей; оригиналы сначала копируются и могут быть восстановлены. Изменения UserSettings требуют перезагрузки."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉnh sửa các công tắc hạn chế của hồ sơ cấu hình và chú thích màn hình khóa trong vùng chứa hồ sơ, với bản gốc được sao lưu trước và có thể khôi phục. Thay đổi UserSettings cần khởi động lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編輯描述檔案容器裡的限制開關與鎖定畫面腳註，原檔案先備份可還原。UserSettings 改動需重新啟動生效。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編輯描述檔案容器裡的限制開關與鎖定畫面腳註，原檔案先備份可還原。UserSettings 改動需重新啟動生效。"
           }
         }
       }
@@ -61761,6 +62273,70 @@
         }
       }
     },
+    "Flip the Liquid Glass redesign switch inside the X app itself (feature-switch override archive and persisted gate). Separate from the X container glass in the glass catalog.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flip the Liquid Glass redesign switch inside the X app itself (feature-switch override archive and persisted gate). Separate from the X container glass in the glass catalog."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换 X 应用内部的功能开关归档与持久化门闩。与玻璃目录里的 X 容器玻璃是不同层，分开注册。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa el interruptor del rediseño Liquid Glass dentro de la propia app X (archivo de anulación de funciones y puerta persistente). Es independiente del cristal del contenedor de X en el catálogo de cristales."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کلید بازطراحی Liquid Glass را درون خود برنامه X تغییر دهید (بایگانی بازنویسی کلیدهای قابلیت و دروازه ماندگار). این مورد از شیشه محفظه X در فهرست شیشه‌ها جداست."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "X アプリ内部の Liquid Glass 再設計スイッチ（機能スイッチ上書きアーカイブと永続ゲート）を切り替えます。グラスカタログの X コンテナグラスとは別物です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "X 앱 내부의 Liquid Glass 재설계 스위치(기능 스위치 재정의 아카이브와 지속 게이트)를 전환합니다. 글래스 카탈로그의 X 컨테이너 글래스와는 별개입니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переключайте редизайн Liquid Glass внутри самого приложения X (архив переопределения функций и постоянный затвор). Это отдельно от стекла контейнера X в каталоге стекла."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật công tắc thiết kế lại Liquid Glass bên trong chính ứng dụng X (kho lưu ghi đè công tắc tính năng và cổng lưu bền). Tách biệt với kính vùng chứa X trong danh mục kính."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切換 X 應用內部的功能開關歸檔與持久化門閂。與玻璃目錄裡的 X 容器玻璃是不同層，分開註冊。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切換 X 應用內部的功能開關歸檔與持久化門閂。與玻璃目錄裡的 X 容器玻璃是不同層，分開註冊。"
+          }
+        }
+      }
+    },
     "Font Installer": {
       "localizations": {
         "en": {
@@ -66429,6 +67005,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "桌面佈局備份"
+          }
+        }
+      }
+    },
+    "Home Screen Organizer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Screen Organizer"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主屏幕整理"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organizador de la pantalla de inicio"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سازمان‌دهنده صفحه اصلی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホーム画面オーガナイザー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "홈 화면 정리 도구"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Организатор главного экрана"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trình sắp xếp màn hình chính"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主畫面整理"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主畫面整理"
           }
         }
       }
@@ -72257,6 +72897,70 @@
         }
       }
     },
+    "Keep AirDrop discoverable by everyone past the 10-minute fallback, including on China-model devices. Effective immediately, no restart needed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep AirDrop discoverable by everyone past the 10-minute fallback, including on China-model devices. Effective immediately, no restart needed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "让隔空投送保持所有人可发现、超过 10 分钟不回退，国行机型同样适用。即时生效，不需重启。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén AirDrop visible para todos más allá del límite de 10 minutos, también en dispositivos modelo China. Efecto inmediato, sin reiniciar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ایردراپ را فراتر از بازگشت ۱۰ دقیقه‌ای برای همه قابل کشف نگه دارید، از جمله در دستگاه‌های مدل چین. بلافاصله اعمال می‌شود و نیازی به راه‌اندازی مجدد نیست."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中国モデルを含むデバイスで、10 分の自動復帰を超えて AirDrop を「すべての人」に発見可能なまま保ちます。即時有効で再起動は不要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "중국 모델 기기를 포함해 10분 복귀를 넘어 AirDrop을 모두에게 검색 가능한 상태로 유지합니다. 즉시 적용되며 재시작이 필요 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраняйте AirDrop видимым для всех дольше 10-минутного отката, в том числе на устройствах китайской модели. Действует сразу, перезагрузка не нужна."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ AirDrop luôn hiển thị với mọi người quá thời hạn 10 phút, kể cả trên thiết bị mẫu Trung Quốc. Có hiệu lực ngay, không cần khởi động lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讓隔空投送保持所有人可發現、超過 10 分鐘不回退，國行機型同樣適用。即時生效，不需重新啟動。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讓隔空投送保持所有人可發現、超過 10 分鐘不回退，國行機型同樣適用。即時生效，不需重新啟動。"
+          }
+        }
+      }
+    },
     "Keep Current": {
       "localizations": {
         "en": {
@@ -74045,6 +74749,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "啟動畫面已儲存，請關閉並重新開啟該 App 查看。"
+          }
+        }
+      }
+    },
+    "Launch images deleted. The system regenerates them on the next launch.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launch images deleted. The system regenerates them on the next launch."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启动图已删除，系统会在下次打开时重新生成。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imágenes de inicio eliminadas. El sistema las regenera en el próximo inicio."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تصاویر راه‌اندازی حذف شدند. سیستم در راه‌اندازی بعدی آن‌ها را دوباره تولید می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動イメージを削除しました。次回起動時にシステムが再生成します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시작 이미지가 삭제되었습니다. 다음 실행 시 시스템이 다시 생성합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изображения запуска удалены. Система создаст их заново при следующем запуске."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã xóa hình khởi động. Hệ thống sẽ tạo lại ở lần mở tiếp theo."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟動圖已刪除，系統會在下次打開時重新生成。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟動圖已刪除，系統會在下次打開時重新生成。"
           }
         }
       }
@@ -85565,6 +86333,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "上移"
+          }
+        }
+      }
+    },
+    "Move the Screen Time agent preference files aside into a backup so the agent stays inactive, and restore them at any time. State is read back from disk.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move the Screen Time agent preference files aside into a backup so the agent stays inactive, and restore them at any time. State is read back from disk."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把屏幕使用时间代理的偏好文件移开备份使其保持停用，随时可恢复。状态以磁盘回读为准。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aparta los archivos de preferencias del agente de Tiempo de uso a una copia de seguridad para que el agente permanezca inactivo, y restáuralos cuando quieras. El estado se lee desde el disco."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فایل‌های ترجیحات عامل زمان صفحه‌نمایش را به یک نسخه پشتیبان منتقل کنید تا عامل غیرفعال بماند و هر زمان آن‌ها را بازگردانید. وضعیت از روی دیسک خوانده می‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スクリーンタイムエージェントの環境設定ファイルをバックアップへ退避してエージェントを停止状態に保ち、いつでも復元できます。状態はディスクから読み戻します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스크린 타임 에이전트의 환경설정 파일을 백업으로 옮겨 에이전트를 비활성 상태로 유지하고 언제든 복원할 수 있습니다. 상태는 디스크에서 다시 읽습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переместите файлы предпочтений агента экранного времени в резервную копию, чтобы агент оставался неактивным, и восстанавливайте их в любое время. Состояние читается с диска."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chuyển các tệp tùy chọn của tác nhân Thời gian sử dụng sang bản sao lưu để tác nhân luôn không hoạt động, và khôi phục bất cứ lúc nào. Trạng thái được đọc lại từ đĩa."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把螢幕使用時間代理的偏好檔案移開備份使其保持停用，隨時可還原。狀態以磁碟回讀為準。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把螢幕使用時間代理的偏好檔案移開備份使其保持停用，隨時可還原。狀態以磁碟回讀為準。"
           }
         }
       }
@@ -97793,6 +98625,70 @@
         }
       }
     },
+    "OTA Update Block": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OTA Update Block"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OTA 更新阻断"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloqueo de actualizaciones OTA"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسدودسازی به‌روزرسانی OTA"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OTA アップデートブロック"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OTA 업데이트 차단"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Блокировка обновлений OTA"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chặn cập nhật OTA"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OTA 更新阻擋"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OTA 更新阻擋"
+          }
+        }
+      }
+    },
     "Observed": {
       "localizations": {
         "en": {
@@ -100925,6 +101821,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "開啟背景圖片圖庫"
+          }
+        }
+      }
+    },
+    "Open built-in apps that are hidden from the Home Screen, or add a launcher icon for them. Launcher icons use the same WebClip mechanism as icon themes, recorded under their own source.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open built-in apps that are hidden from the Home Screen, or add a launcher icon for them. Launcher icons use the same WebClip mechanism as icon themes, recorded under their own source."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开被隐藏的内置系统 App，或为它添加主屏幕启动图标。启动图标与图标主题同机制、来源单独标记。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre aplicaciones integradas ocultas en la pantalla de inicio o añade un icono de acceso para ellas. Los iconos usan el mismo mecanismo WebClip que los temas de iconos, registrados con su propio origen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برنامه‌های داخلی پنهان از صفحه اصلی را باز کنید یا برای آن‌ها نماد راه‌انداز اضافه کنید. نمادهای راه‌انداز از همان سازوکار WebClip تم‌های نماد استفاده می‌کنند و با منبع اختصاصی خود ثبت می‌شوند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホーム画面に表示されない内蔵アプリを開くか、ランチャーアイコンを追加します。ランチャーアイコンはアイコンテーマと同じ WebClip 仕組みを使い、独自の出所で記録されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "홈 화면에서 숨겨진 내장 앱을 열거나 실행 아이콘을 추가합니다. 실행 아이콘은 아이콘 테마와 같은 WebClip 방식을 사용하며 자체 출처로 기록됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открывайте встроенные приложения, скрытые с главного экрана, или добавляйте для них значок запуска. Значки используют тот же механизм WebClip, что и темы значков, и записываются с собственным источником."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở các ứng dụng tích hợp bị ẩn khỏi Màn hình chính hoặc thêm biểu tượng khởi chạy cho chúng. Biểu tượng khởi chạy dùng cùng cơ chế WebClip như chủ đề biểu tượng, được ghi với nguồn riêng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開被隱藏的內置系統 App，或為它添加主畫面啟動圖標。啟動圖標與圖標主題同機制、來源單獨標記。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開被隱藏的內建系統 App，或為它添加主畫面啟動圖標。啟動圖標與圖標主題同機制、來源單獨標記。"
           }
         }
       }
@@ -109249,6 +110209,70 @@
         }
       }
     },
+    "Preview, replace and restore the sound files apps keep in their containers. Files are format-checked and backed up before any change.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview, replace and restore the sound files apps keep in their containers. Files are format-checked and backed up before any change."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "试听、替换与恢复应用容器内的声音文件。替换前校验格式并备份原文件。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previsualiza, reemplaza y restaura los archivos de sonido que las apps guardan en sus contenedores. Los archivos se comprueban por formato y se respaldan antes de cualquier cambio."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فایل‌های صدایی را که برنامه‌ها در محفظه‌هایشان نگه می‌دارند پیش‌نمایش دهید، جایگزین و بازگردانی کنید. قالب فایل‌ها پیش از هر تغییر بررسی و از آن‌ها پشتیبان گرفته می‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリがコンテナ内に保持するサウンドファイルをプレビュー、置換、復元します。ファイルは変更前に形式チェックとバックアップが行われます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱이 컨테이너에 보관하는 사운드 파일을 미리 듣고, 교체하고, 복원합니다. 파일은 변경 전에 형식 검사를 거치고 백업됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прослушивайте, заменяйте и восстанавливайте звуковые файлы, которые приложения хранят в своих контейнерах. Перед любым изменением файлы проверяются по формату и копируются."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nghe thử, thay thế và khôi phục các tệp âm thanh ứng dụng giữ trong vùng chứa của chúng. Tệp được kiểm tra định dạng và sao lưu trước mọi thay đổi."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "試聽、替換與還原應用容器內的聲音檔案。替換前校驗格式並備份原檔案。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "試聽、替換與還原應用容器內的聲音檔案。替換前校驗格式並備份原檔案。"
+          }
+        }
+      }
+    },
     "Privacy & Security → Developer Mode": {
       "localizations": {
         "en": {
@@ -109757,6 +110781,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "產品類型"
+          }
+        }
+      }
+    },
+    "Profile Switches & Lock Screen Footnote": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profile Switches & Lock Screen Footnote"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "描述文件开关与锁屏脚注"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interruptores de perfiles y nota al pie de la pantalla de bloqueo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کلیدهای پروفایل و پانوشت صفحه قفل"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロファイルスイッチとロック画面の脚注"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로파일 스위치 및 잠금 화면 각주"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переключатели профилей и сноска экрана блокировки"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Công tắc hồ sơ và chú thích màn hình khóa"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "描述檔案開關與鎖定畫面腳註"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "描述檔案開關與鎖定畫面腳註"
           }
         }
       }
@@ -134913,6 +136001,70 @@
         }
       }
     },
+    "Siri AI Device Identity": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri AI Device Identity"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri AI 设备身份"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identidad de dispositivo de Siri AI"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هویت دستگاه Siri AI"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri AI デバイス ID"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri AI 기기 신원"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Идентичность устройства Siri AI"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danh tính thiết bị Siri AI"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri AI 裝置身份"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri AI 裝置身份"
+          }
+        }
+      }
+    },
     "Siri AI Mode": {
       "localizations": {
         "en": {
@@ -137021,6 +138173,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "排序"
+          }
+        }
+      }
+    },
+    "Sort apps by name, dissolve folders, keep layout snapshots, or ask your own AI endpoint for a plan. Every change is previewed first and verified for app and widget conservation after writing.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sort apps by name, dissolve folders, keep layout snapshots, or ask your own AI endpoint for a plan. Every change is previewed first and verified for app and widget conservation after writing."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按名称排序、解散文件夹、保存布局快照，或用自备 AI 端点生成方案。所有改动先预览，写后复验 App 与小组件守恒。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordena apps por nombre, disuelve carpetas, guarda instantáneas de la disposición o pide un plan a tu propio endpoint de IA. Cada cambio se previsualiza primero y se verifica la conservación de apps y widgets tras escribir."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برنامه‌ها را بر اساس نام مرتب کنید، پوشه‌ها را منحل کنید، از چیدمان عکس فوری نگه دارید یا از نقطه پایانی هوش مصنوعی خودتان طرح بخواهید. هر تغییر ابتدا پیش‌نمایش داده می‌شود و پس از نوشتن، بقای برنامه‌ها و ویجت‌ها بررسی می‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリを名前順に並べ替え、フォルダを解散し、レイアウトのスナップショットを保持したり、自分の AI エンドポイントにプランを依頼したりできます。すべての変更は事前にプレビューされ、書き込み後にアプリとウィジェットの保存が検証されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱을 이름순으로 정렬하고, 폴더를 해체하고, 레이아웃 스냅샷을 보관하거나, 자신의 AI 엔드포인트에 계획을 요청할 수 있습니다. 모든 변경은 먼저 미리보기로 확인하고, 쓴 뒤에는 앱과 위젯 보존을 검증합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сортируйте приложения по имени, расформировывайте папки, храните снимки раскладки или запрашивайте план у собственного AI-эндпоинта. Каждое изменение сначала предпросматривается, а после записи проверяется сохранность приложений и виджетов."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sắp xếp ứng dụng theo tên, giải tán thư mục, giữ ảnh chụp bố cục hoặc nhờ điểm cuối AI của riêng bạn lập kế hoạch. Mọi thay đổi đều được xem trước và kiểm chứng bảo toàn ứng dụng và tiện ích sau khi ghi."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按名稱排序、解散文件夾、保存佈局快照，或用自備 AI 端點生成方案。所有改動先預覽，寫後複驗 App 與小工具守恆。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按名稱排序、解散資料夾、保存佈局快照，或用自備 AI 端點生成方案。所有改動先預覽，寫後複驗 App 與小工具守恆。"
           }
         }
       }
@@ -142401,6 +143617,70 @@
         }
       }
     },
+    "System Apps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System Apps"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统 App 入口"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplicaciones del sistema"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برنامه‌های سیستمی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システムアプリ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 앱"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Системные приложения"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ứng dụng hệ thống"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統 App 入口"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統 App 入口"
+          }
+        }
+      }
+    },
     "System BUID": {
       "localizations": {
         "en": {
@@ -145597,6 +146877,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "照片中有多個二維碼，無法確定要匯入哪一個。請裁剪至只剩一個二維碼後再試。"
+          }
+        }
+      }
+    },
+    "That top-level key no longer exists. Read the document again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That top-level key no longer exists. Read the document again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该顶层键已不存在，请重新读取文档。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa clave de nivel superior ya no existe. Vuelve a leer el documento."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آن کلید سطح بالا دیگر وجود ندارد. سند را دوباره بخوانید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "そのトップレベルのキーはもう存在しません。ドキュメントを再読み込みしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "해당 최상위 키가 더 이상 존재하지 않습니다. 문서를 다시 읽으세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этого ключа верхнего уровня больше нет. Прочитайте документ заново."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khóa cấp cao nhất đó không còn tồn tại. Hãy đọc lại tài liệu."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "該頂層鍵已不存在，請重新讀取文件。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "該頂層鍵已不存在，請重新讀取文件。"
           }
         }
       }
@@ -160257,6 +161601,70 @@
         }
       }
     },
+    "The watch-side Gestalt catalog: faces, display, controls, sensors, voice and Siri AI keys, plus region and resolution. Shown for reference until the watch-side helper is ready; nothing here is verified on hardware.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The watch-side Gestalt catalog: faces, display, controls, sensors, voice and Siri AI keys, plus region and resolution. Shown for reference until the watch-side helper is ready; nothing here is verified on hardware."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手表侧 Gestalt 目录：表盘、显示、控制、传感器、语音与 Siri AI 键，以及地区与分辨率。手表端组件就绪前仅作目录展示，全部未经真机验证。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El catálogo Gestalt del lado del reloj: esferas, pantalla, controles, sensores, voz y claves de Siri AI, además de región y resolución. Se muestra como referencia hasta que el ayudante del reloj esté listo; nada aquí está verificado en hardware."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فهرست Gestalt سمت ساعت: صفحه‌ها، نمایشگر، کنترل‌ها، حسگرها، صدا و کلیدهای Siri AI، به‌علاوه منطقه و وضوح. تا آماده شدن یاور سمت ساعت فقط برای مرجع نمایش داده می‌شود؛ هیچ‌چیز اینجا روی سخت‌افزار راستی‌آزمایی نشده است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ウォッチ側 Gestalt カタログ：文字盤、ディスプレイ、コントロール、センサー、音声、Siri AI キーに加え、地域と解像度。ウォッチ側ヘルパーの準備ができるまでは参照用に表示され、ここにあるものは実機で検証されていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "워치 측 Gestalt 카탈로그: 페이스, 디스플레이, 제어, 센서, 음성 및 Siri AI 키와 지역, 해상도. 워치 측 헬퍼가 준비될 때까지 참고용으로만 표시되며, 여기 있는 어떤 항목도 실기기에서 검증되지 않았습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каталог Gestalt на стороне часов: циферблаты, дисплей, управление, датчики, голос и ключи Siri AI, а также регион и разрешение. Показывается для справки, пока помощник на часах не готов; ничего здесь не проверено на реальном устройстве."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danh mục Gestalt phía đồng hồ: mặt đồng hồ, hiển thị, điều khiển, cảm biến, giọng nói và các khóa Siri AI, cùng khu vực và độ phân giải. Chỉ hiển thị để tham khảo cho đến khi trợ lý phía đồng hồ sẵn sàng; không có gì ở đây được kiểm chứng trên phần cứng thật."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手錶側 Gestalt 目錄：錶盤、顯示、控制、感應器、語音與 Siri AI 鍵，以及地區與解像度。手錶端組件就緒前僅作目錄展示，全部未經真機驗證。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手錶側 Gestalt 目錄：錶盤、顯示、控制、感應器、語音與 Siri AI 鍵，以及地區與解析度。手錶端組件就緒前僅作目錄展示，全部未經真機驗證。"
+          }
+        }
+      }
+    },
     "The whole device file is replaced by the backup.": {
       "localizations": {
         "en": {
@@ -168577,6 +169985,198 @@
         }
       }
     },
+    "Top Level": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top Level"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顶层"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nivel superior"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سطح بالا"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トップレベル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최상위"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Верхний уровень"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cấp cao nhất"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "頂層"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "頂層"
+          }
+        }
+      }
+    },
+    "Top-level keys cannot be renamed or deleted.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top-level keys cannot be renamed or deleted."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顶层键不可重命名或删除。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las claves de nivel superior no se pueden renombrar ni eliminar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کلیدهای سطح بالا را نمی‌توان تغییر نام داد یا حذف کرد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トップレベルのキーは名前変更も削除もできません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최상위 키는 이름을 바꾸거나 삭제할 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключи верхнего уровня нельзя переименовывать или удалять."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể đổi tên hoặc xóa các khóa cấp cao nhất."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "頂層鍵不可重新命名或刪除。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "頂層鍵不可重新命名或刪除。"
+          }
+        }
+      }
+    },
+    "Top-level keys cannot be renamed. Edit the existing key instead.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top-level keys cannot be renamed. Edit the existing key instead."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顶层键不可重命名，请改为编辑已有键。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las claves de nivel superior no se pueden renombrar. Edita la clave existente."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کلیدهای سطح بالا را نمی‌توان تغییر نام داد. به‌جای آن کلید موجود را ویرایش کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トップレベルのキーは名前変更できません。既存のキーを編集してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최상위 키는 이름을 바꿀 수 없습니다. 기존 키를 편집하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключи верхнего уровня нельзя переименовывать. Отредактируйте существующий ключ."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể đổi tên khóa cấp cao nhất. Hãy chỉnh sửa khóa hiện có."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "頂層鍵不可重新命名，請改為編輯已有鍵。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "頂層鍵不可重新命名，請改為編輯已有鍵。"
+          }
+        }
+      }
+    },
     "Total": {
       "localizations": {
         "en": {
@@ -169857,6 +171457,70 @@
         }
       }
     },
+    "Two-stage device identity for the Siri AI route: back up the original identity, stage a supported spoof target, then restore only the identity keys after the model download.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two-stage device identity for the Siri AI route: back up the original identity, stage a supported spoof target, then restore only the identity keys after the model download."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri AI 路线的两阶段设备身份：先备份原始身份，再暂存受支持的伪装目标，模型下载完成后只恢复身份键。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identidad de dispositivo en dos etapas para la ruta de Siri AI: respalda la identidad original, prepara un objetivo de suplantación compatible y, tras descargar el modelo, restaura solo las claves de identidad."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هویت دستگاه دومرحله‌ای برای مسیر Siri AI: از هویت اصلی پشتیبان بگیرید، یک هدف جعل پشتیبانی‌شده را آماده کنید و پس از دانلود مدل فقط کلیدهای هویت را بازگردانید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri AI ルート向けの 2 段階デバイス ID：元の ID をバックアップし、サポート対象の偽装先をステージし、モデルダウンロード後に ID キーだけを復元します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri AI 경로를 위한 2단계 기기 신원: 원래 신원을 백업하고, 지원되는 스푸핑 대상을 준비한 뒤, 모델 다운로드 후에는 신원 키만 복원합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Двухэтапная идентичность устройства для маршрута Siri AI: сохраните исходную идентичность, подготовьте поддерживаемую цель подмены, а после загрузки модели восстановите только ключи идентичности."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danh tính thiết bị hai giai đoạn cho tuyến Siri AI: sao lưu danh tính gốc, chuẩn bị mục tiêu giả mạo được hỗ trợ, rồi sau khi tải mô hình chỉ khôi phục các khóa danh tính."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri AI 路線的兩階段裝置身份：先備份原始身份，再暫存受支援的偽裝目標，模型下載完成後只還原身份鍵。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri AI 路線的兩階段裝置身份：先備份原始身份，再暫存受支援的偽裝目標，模型下載完成後只還原身份鍵。"
+          }
+        }
+      }
+    },
     "Type": {
       "localizations": {
         "en": {
@@ -169917,6 +171581,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "型別"
+          }
+        }
+      }
+    },
+    "UIKit Private Keys": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UIKit Private Keys"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UIKit 私有键"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claves privadas de UIKit"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کلیدهای خصوصی UIKit"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UIKit プライベートキー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UIKit 비공개 키"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приватные ключи UIKit"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khóa riêng UIKit"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UIKit 私有鍵"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UIKit 私有鍵"
           }
         }
       }
@@ -177601,6 +179329,70 @@
         }
       }
     },
+    "Write private UIKit preference keys for all apps, one system app, or one third-party app container, with per-key value editors and read-back verification.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write private UIKit preference keys for all apps, one system app, or one third-party app container, with per-key value editors and read-back verification."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按全局、系统 App 或第三方 App 容器三种作用域写 UIKit 私有偏好键，逐键编辑、回读校验。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe claves privadas de preferencias de UIKit para todas las apps, una app del sistema o un contenedor de terceros, con editores por clave y verificación por lectura."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کلیدهای خصوصی ترجیحات UIKit را برای همه برنامه‌ها، یک برنامه سیستمی یا یک محفظه شخص ثالث بنویسید، با ویرایشگر مقدار برای هر کلید و راستی‌آزمایی با خواندن مجدد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全アプリ、1 つのシステムアプリ、または 1 つのサードパーティ製アプリコンテナに対して UIKit のプライベート環境設定キーを書き込みます。キーごとの値エディタと読み戻し検証付きです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 앱, 시스템 앱 하나 또는 타사 앱 컨테이너 하나에 대해 UIKit 비공개 환경설정 키를 씁니다. 키별 값 편집기와 다시 읽기 검증을 제공합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Записывайте приватные ключи предпочтений UIKit для всех приложений, одного системного приложения или одного стороннего контейнера, с редакторами значений по ключам и проверкой чтением."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi các khóa tùy chọn riêng của UIKit cho mọi ứng dụng, một ứng dụng hệ thống hoặc một vùng chứa của bên thứ ba, với trình chỉnh sửa giá trị theo từng khóa và kiểm chứng bằng cách đọc lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按全域、系統 App 或第三方 App 容器三種作用域寫 UIKit 私有偏好鍵，逐鍵編輯、回讀校驗。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按全域、系統 App 或第三方 App 容器三種作用域寫 UIKit 私有偏好鍵，逐鍵編輯、回讀校驗。"
+          }
+        }
+      }
+    },
     "Write to this device": {
       "localizations": {
         "en": {
@@ -178301,6 +180093,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "X"
+          }
+        }
+      }
+    },
+    "X In-App Glass": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "X In-App Glass"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "X 应用内玻璃"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cristal dentro de la app X"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شیشه درون‌برنامه‌ای X"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "X アプリ内グラス"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "X 앱 내 글래스"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стекло внутри приложения X"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kính trong ứng dụng X"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "X 應用內玻璃"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "X 應用內玻璃"
           }
         }
       }
