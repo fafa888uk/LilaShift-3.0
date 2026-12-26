@@ -26,13 +26,25 @@ permissions:
   contents: read
 
 concurrency:
-  group: swift-tests-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.record_snapshots && 'record' || 'verify' }}
+  group: swift-tests-${{ github.ref == 'refs/heads/feat/signing-production-final-20261226' && format('{0}-', github.sha) || '' }}${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.record_snapshots && 'record' || 'verify' }}
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
+  component-checks:
+    if: github.ref == 'refs/heads/feat/signing-production-final-20261226'
+    uses: ./.github/workflows/signing-components.yml
+  engine:
+    if: github.ref == 'refs/heads/feat/signing-production-final-20261226' || github.ref == 'refs/heads/fix/signing-polish-20261226-r2'
+    uses: ./.github/workflows/aurora-signing-checks.yml
   test:
-    runs-on: macos-26
-    timeout-minutes: 60
+    runs-on: ${{ github.ref == 'refs/heads/feat/signing-production-final-20261226' && 'macos-26-intel' || 'macos-26' }}
+    # 90, not 60: on the signing delivery branch the measured
+    # sequence (unit tests ~36 min + signing UI evidence ~20 min
+    # + full-app build) overran the 60-minute budget and the job
+    # was cancelled mid-build in run 51922921801 after both test
+    # steps had already reported, hiding their results behind a
+    # "cancelled" conclusion.
+    timeout-minutes: 90
     steps:
       - name: Checkout source
         uses: actions/checkout@v7
@@ -58,7 +70,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: GestaltX/DVTPort/FFI/IDevice.xcframework
-          key: idevice-xcframework-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v4
+          # The shared v4 archive can predate the signing install APIs.
+          # Keep the verified rebuild private to the delivery branch.
+          key: idevice-xcframework-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v4${{ github.ref == 'refs/heads/feat/signing-production-final-20261226' && '-signing-install-v1' || '' }}
 
       - name: Build IDevice xcframework (if not cached)
         # First run after a cache miss pays the full build (Rust
@@ -104,7 +118,15 @@ jobs:
           path: NetworkHubPacketTunnel/HubPacketFlow.xcframework
           key: ${{ steps.packet-cache.outputs.cache-primary-key }}
 
+      - name: Use the reviewed toolchain-specific lock for signing validation
+        if: github.ref == 'refs/heads/feat/signing-production-final-20261226'
+        run: |
+          if xcodebuild -version | grep -Fx 'Xcode 27.2'; then
+            cp .github/locks/xcode-27.2-Package.resolved GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          fi
+
       - name: Resolve and verify committed package pins
+        id: pins
         run: bash .github/scripts/resolve-packages.sh
 
       - name: Run unit tests
@@ -123,6 +145,32 @@ jobs:
             -resultBundlePath "$RUNNER_TEMP/GestaltXTests.xcresult" \
             -only-testing:GestaltXTests 2>&1 | tee "$RUNNER_TEMP/xcodebuild-test.log"
 
+      - name: Signing UI and runtime evidence
+        if: always() && github.ref == 'refs/heads/feat/signing-production-final-20261226' && steps.unit.outcome != 'skipped'
+        run: |
+          set -euo pipefail
+          xcodebuild test -project GestaltX.xcodeproj -scheme GestaltX \
+            -disableAutomaticPackageResolution -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -parallel-testing-enabled NO -only-testing:GestaltXUITests/AuroraNavigationUITests/testSigningPageReachableFromHome \
+            -only-testing:GestaltXUITests/AuroraNavigationUITests/testSigningPageDarkLargeText \
+            -resultBundlePath "$RUNNER_TEMP/SigningUI.xcresult"
+      - name: Verify the full app for iPhoneOS without signing or exporting
+        if: always() && github.ref == 'refs/heads/feat/signing-production-final-20261226' && steps.pins.outcome == 'success'
+        run: |
+          set -euo pipefail
+          xcodebuild -project GestaltX.xcodeproj -scheme GestaltX -configuration Debug \
+            -disableAutomaticPackageResolution -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Collect signing attachments even on UI test failure
+        if: always() && github.ref == 'refs/heads/feat/signing-production-final-20261226' && steps.unit.outcome != 'skipped'
+        run: |
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/SigningUI.xcresult" --output-path "$RUNNER_TEMP/signing-ui"
+      - uses: actions/upload-artifact@v7
+        if: always() && github.ref == 'refs/heads/feat/signing-production-final-20261226'
+        with:
+          name: signing-ui
+          path: ${{ runner.temp }}/signing-ui
+          if-no-files-found: error
       - name: Upload snapshot references
         # The ViewSnapshotTests record their references on the first
         # run (record: .missing) into tests/__Snapshots__/. Upload

@@ -253,8 +253,12 @@ final class AuroraDesignSystemTests: XCTestCase {
         // Scenario regrouping (58000062, 923584e): sections are
         // grouped by user scenario — signing, device, network,
         // beautify and cleanup lead — and no longer mirror the
-        // tool-directory groups positionally. The first-screen
-        // 常用 8 (58000049) is unchanged at the head.
+        // tool-directory groups positionally. The full-integration
+        // pass (2026-12-26) promoted carrier 5G, cache clean,
+        // custom resolution and Stage Manager into the lead
+        // section and sideload updates into the signing section;
+        // the expectations below mirror the production sections
+        // in AuroraHomeView.swift exactly.
         XCTAssertEqual(AuroraHomeCore.sections.map(\.id),
                        ["common", "signing", "device", "network", "beauty", "files",
                         "system", "automation", "enhance", "experimental"])
@@ -262,9 +266,10 @@ final class AuroraDesignSystemTests: XCTestCase {
             ["dash.aiOnly", "dash.esimRegion",
              AuroraHomeCore.signingID, "page.backups",
              "page.networkProbe", "page.beautify",
-             "page.globalRefresh", "page.appGlass"],
+             "page.globalRefresh", "page.appGlass", "page.carrier5G",
+             "page.funCacheClean", "page.customResolution", "page.stageManager"],
             ["page.appSourceStore", "page.signingHealth",
-             "page.pluginInject", "page.ipaAudit"],
+             "page.pluginInject", "page.ipaAudit", "page.sideloadUpdates"],
             ["page.esimWizard", "page.dvtLocation",
              "page.healthCenter", "page.batteryPower"],
             ["extra.networkHub", "page.networkCheck", "page.egressProbe"],
@@ -275,7 +280,7 @@ final class AuroraDesignSystemTests: XCTestCase {
              "page.dialerTheme", "page.homePreset", "page.iconThemeRepo",
              "page.funHomeLayout", "page.funFontInstaller",
              "page.launchArtwork", "page.carPlayWallpaper"],
-            ["page.funCacheClean", "page.adLock", "page.fileBrowser",
+            ["page.adLock", "page.fileBrowser",
              "page.funContainers", "page.funDuplicates",
              "page.funDataMigration", "page.funWiFiShare"],
             ["page.systemAdjust", "page.duoAdaptation", "page.systemTweaks",
@@ -285,8 +290,8 @@ final class AuroraDesignSystemTests: XCTestCase {
             ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"],
         ])
         // The All Tools action is navigation, never a feature.
-        XCTAssertEqual(AuroraHomeCore.orderedIDs.count, 55)
-        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs).count, 55)
+        XCTAssertEqual(AuroraHomeCore.orderedIDs.count, 59)
+        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs).count, 59)
         XCTAssertEqual(Set(AuroraHomeCore.orderedIDs), AuroraHomeCore.featureIDs)
         for id in AuroraHomeCore.featureIDs {
             let feature = LilaFeatureRegistry.feature(id: id)
@@ -493,8 +498,8 @@ final class AuroraDesignSystemTests: XCTestCase {
     // MARK: Destinations and document session
 
     func testEveryRegistrationResolvesToExactlyOneVisibleDestination() {
-        XCTAssertEqual(LilaFeatureRegistry.all.count, 104)
-        XCTAssertEqual(LilaFeatureRegistry.visible.count, 100)
+        XCTAssertEqual(LilaFeatureRegistry.all.count, 119)
+        XCTAssertEqual(LilaFeatureRegistry.visible.count, 115)
         XCTAssertEqual(LilaFeatureRegistry.aliases.count, 4)
         let visible = LilaFeatureRegistry.visible.compactMap(\.auroraDestination).map(\.identifier)
         XCTAssertEqual(visible.count, LilaFeatureRegistry.visible.count)
@@ -644,7 +649,7 @@ final class AuroraDesignSystemTests: XCTestCase {
     func testPrimaryToolsKeepAllRoutesAndCompactShortcuts() {
         let tools = LilaFeatureRegistry.features(in: .tools)
         let main = tools.filter(LilaToolDirectory.usesCard)
-        XCTAssertEqual(main.count, 30) // home-owned entries no longer duplicated here
+        XCTAssertEqual(main.count, 42) // home-owned entries no longer duplicated here
         XCTAssertEqual(Set(tools.map(\.id)).subtracting(main.map(\.id)), LilaToolDirectory.shortLinks)
         XCTAssertEqual(Set(LilaToolDirectory.defaults.filter { $0.category == .profile }.map(\.id)),
                        Set(LilaFeatureRegistry.features(in: .profile).map(\.id)))

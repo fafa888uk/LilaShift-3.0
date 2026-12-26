@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // MGDatabase seed data (Stage 4, ADR-2-07).
 //
-// The 77 records below are the used-keys subset of MGKeys
+// The 82 records below are the used-keys subset of MGKeys
 // (PoomSmart, MIT, master db9cf77f, iOS 27.2 baseline): the
 // 56 Erosion-CN layout keys + 9 LilaShift identity keys + the
 // Capability keys, deduplicated by obfuscated key — exactly
-// `MGKeysTable.all`. (The Stage 0 audit said 76; the true
-// count is 77: 56 + 9 + 12 capability-only keys. See
+// `MGKeysTable.all`. (The Stage 0 audit said 76; the count is
+// now 82: 56 + 9 + 17 capability-only keys, the five Medusa
+// keys of the stageManager capability included. See
 // MGDatabaseTests.testSeedMatchesMGKeysTable.)
 //
 // Per-record provenance:
@@ -35,17 +36,17 @@
 //   two slot keys (Erosion-CN live probe, iPhone19,7 +
 //   iPhone16,2, iOS 27). Everything else is `unverified` —
 //   nothing is labelled verified without evidence.
-// - restorable: `true` for all 77 — Stage 5 records the two slot
+// - restorable: `true` for all 82 — Stage 5 records the two slot
 //   keys' originals in OriginalValues (ADR-2-02), so the slots are
 //   restorable like the 75 CacheExtra keys, whose originals the app
 //   records. A slot restores only when its original was actually
 //   recorded; an unrecorded slot is skipped, never guessed.
-// - readableViaMGCopyAnswer: `true` for all 77 — none of the
+// - readableViaMGCopyAnswer: `true` for all 82 — none of the
 //   used keys is a `// non-gestalt-key` (IODeviceTree) key.
 // - slot: only #178/#266. Green-tea / not-green-tea / WAPI
 //   slot numbers are resolved per layout at runtime, never
 //   recorded as constants, so their `slot` is `nil`.
-// - writable: `true` for all 77 (every seed key is a CacheExtra
+// - writable: `true` for all 82 (every seed key is a CacheExtra
 //   or CacheData key the app stages). Policy allowlisting is
 //   SecurityEngine's job (ADR-2-05), not this table's.
 import Foundation
@@ -589,6 +590,41 @@ enum MGDatabaseSeed {
             deviceScope: .all, iosScope: IOSVersionRange(introduced: "7.0", removed: nil, reintroduced: []),
             category: .device, riskLevel: .medium,
             upstreamSource: "LilaShift GestaltKeys (GPL-3.0-only)", license: "GPL-3.0-only",
+            writable: true, restorable: true, verificationStatus: .unverified,
+            readableViaMGCopyAnswer: true, slot: nil),
+        MGKeyRecord(keyID: "MedusaFloatingLiveAppCapability", readableName: "MedusaFloatingLiveAppCapability",
+            obfuscatedName: "mG0AnH/Vy1veoqoLRAIgTA", dataType: .bool, defaultValue: nil,
+            deviceScope: .ipadOnly, iosScope: IOSVersionRange(introduced: "16.0", removed: nil, reintroduced: []),
+            category: .ipad, riskLevel: .medium,
+            upstreamSource: "LilaShift capability 'stageManager' (GPL-3.0-or-later, GestaltEdit Medusa write set); key cross-checked against MGKeys mapping-gestalt.h (MIT)", license: "GPL-3.0-only",
+            writable: true, restorable: true, verificationStatus: .unverified,
+            readableViaMGCopyAnswer: true, slot: nil),
+        MGKeyRecord(keyID: "MedusaOverlayAppCapability", readableName: "MedusaOverlayAppCapability",
+            obfuscatedName: "UCG5MkVahJxG1YULbbd5Bg", dataType: .bool, defaultValue: nil,
+            deviceScope: .ipadOnly, iosScope: IOSVersionRange(introduced: "16.0", removed: nil, reintroduced: []),
+            category: .ipad, riskLevel: .medium,
+            upstreamSource: "LilaShift capability 'stageManager' (GPL-3.0-or-later, GestaltEdit Medusa write set); key cross-checked against MGKeys mapping-gestalt.h (MIT)", license: "GPL-3.0-only",
+            writable: true, restorable: true, verificationStatus: .unverified,
+            readableViaMGCopyAnswer: true, slot: nil),
+        MGKeyRecord(keyID: "MedusaPinnedAppCapability", readableName: "MedusaPinnedAppCapability",
+            obfuscatedName: "ZYqko/XM5zD3XBfN5RmaXA", dataType: .bool, defaultValue: nil,
+            deviceScope: .ipadOnly, iosScope: IOSVersionRange(introduced: "16.0", removed: nil, reintroduced: []),
+            category: .ipad, riskLevel: .medium,
+            upstreamSource: "LilaShift capability 'stageManager' (GPL-3.0-or-later, GestaltEdit Medusa write set); key cross-checked against MGKeys mapping-gestalt.h (MIT)", license: "GPL-3.0-only",
+            writable: true, restorable: true, verificationStatus: .unverified,
+            readableViaMGCopyAnswer: true, slot: nil),
+        MGKeyRecord(keyID: "MedusaPIPCapability", readableName: "MedusaPIPCapability",
+            obfuscatedName: "nVh/gwNpy7Jv1NOk00CMrw", dataType: .bool, defaultValue: nil,
+            deviceScope: .ipadOnly, iosScope: IOSVersionRange(introduced: "16.0", removed: nil, reintroduced: []),
+            category: .ipad, riskLevel: .medium,
+            upstreamSource: "LilaShift capability 'stageManager' (GPL-3.0-or-later, GestaltEdit Medusa write set); key cross-checked against MGKeys mapping-gestalt.h (MIT)", license: "GPL-3.0-only",
+            writable: true, restorable: true, verificationStatus: .unverified,
+            readableViaMGCopyAnswer: true, slot: nil),
+        MGKeyRecord(keyID: "ipad", readableName: "ipad",
+            obfuscatedName: "uKc7FPnEO++lVhHWHFlGbQ", dataType: .bool, defaultValue: nil,
+            deviceScope: .ipadOnly, iosScope: IOSVersionRange(introduced: "16.0", removed: nil, reintroduced: []),
+            category: .ipad, riskLevel: .medium,
+            upstreamSource: "LilaShift capability 'stageManager' (GPL-3.0-or-later, GestaltEdit Medusa write set); key cross-checked against MGKeys mapping-gestalt.h (MIT)", license: "GPL-3.0-only",
             writable: true, restorable: true, verificationStatus: .unverified,
             readableViaMGCopyAnswer: true, slot: nil),
     ]

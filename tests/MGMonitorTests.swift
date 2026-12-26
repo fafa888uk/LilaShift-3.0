@@ -95,7 +95,7 @@ final class MGMonitorTests: XCTestCase {
             input(record: record, original: nil, staged: nil, live: nil,
                   sentinel: .blocked(build: "24C5049d"))
         })
-        XCTAssertEqual(rows.count, 77, "A blocked build still lists every key")
+        XCTAssertEqual(rows.count, 82, "A blocked build still lists every key")
         XCTAssertTrue(rows.allSatisfy { $0.compatibility == .readFailed })
     }
 

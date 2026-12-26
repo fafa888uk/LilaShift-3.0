@@ -668,6 +668,22 @@ final class AppSourceCenter: ObservableObject {
         return active
     }
 
+    func checkVersion(_ record: SignedAppRecord) async -> String {
+        guard let link = links[record.bundleID] else {
+            return LilaCopy.localized("没有关联应用源。", "No linked source.")
+        }
+        do {
+            let catalog = try await reader.fetchCatalog(link.sourceURL)
+            guard links[record.bundleID] == link,
+                  let app = catalog.apps.first(where: { $0.bundleIdentifier == link.sourceBundleID }),
+                  let version = app.installableVersion, VersionCompare.isValidVersion(version.version),
+                  VersionCompare.isValidVersion(record.version) else { throw AppSourceIssue.noDownload }
+            return VersionCompare.isNewer(version.version, than: record.version)
+                ? LilaCopy.localized("应用源有新版：", "New source version: ") + version.version
+                : LilaCopy.localized("当前源没有更新版本。", "No newer version on this source.")
+        } catch { return AppSourceIssue.message(for: error) }
+    }
+
     func setLinkAutoUpdate(_ link: AppSourceInstalledLink, enabled: Bool) {
         guard var stored = links[link.installedBundleID] else { return }
         stored.autoUpdate = enabled
@@ -687,12 +703,15 @@ final class AppSourceCenter: ObservableObject {
     /// version exists, checkDue renews the cached package as
     /// the fallback. Background wake-ups remain SigningCenter's
     /// BGTask (renewal) plus the tracker's refresh task.
-    func autoUpdateDue(now: Date = Date()) async {
-        guard autoUpdateEnabled, !links.isEmpty, !autoUpdateRunning,
-              busyAppID == nil, !SigningCenter.shared.busy else { return }
+    @discardableResult
+    func autoUpdateDue(now: Date = Date()) async -> Bool {
+        guard autoUpdateEnabled, !links.isEmpty else { return true }
+        guard !autoUpdateRunning, busyAppID == nil, !SigningCenter.shared.busy else { return false }
         autoUpdateRunning = true
         defer { autoUpdateRunning = false }
-        guard await SigningCenter.shared.readOverview() == nil, autoUpdateEnabled else { return }
+        guard await SigningCenter.shared.readOverview() == nil, autoUpdateEnabled,
+              !SigningCenter.shared.overview.registryUnreadable else { return false }
+        var completed = true
         let records = Dictionary(
             uniqueKeysWithValues: SigningCenter.shared.overview.signedApps.map {
                 ($0.bundleID, $0)
@@ -705,7 +724,7 @@ final class AppSourceCenter: ObservableObject {
             persist()
         }
         for link in links.values.sorted(by: { $0.appName < $1.appName }) {
-            guard autoUpdateEnabled else { return }
+            guard autoUpdateEnabled, !Task.isCancelled else { return false }
             guard let record = records[link.installedBundleID],
                   links[link.installedBundleID] == link else { continue }
             let firstPass = AppSourceUpdatePlanner.action(
@@ -721,7 +740,11 @@ final class AppSourceCenter: ObservableObject {
                 app = catalog.apps.first { $0.bundleIdentifier == link.sourceBundleID }
                 available = app?.installableVersion
             } catch {
-                markLinkFailure(link, error: AppSourceIssue.message(for: error))
+                completed = false
+                guard !Task.isCancelled else { return false }
+                let reason = AppSourceIssue.message(for: error)
+                markLinkFailure(link, error: reason)
+                await SigningCenter.shared.updateFailed(id: record.bundleID, reason: reason)
                 continue
             }
             let action = AppSourceUpdatePlanner.action(
@@ -730,25 +753,55 @@ final class AppSourceCenter: ObservableObject {
                 available: available, sourceChecked: true, now: now)
             // The user may disable renewal, remove the link or pause this
             // app while the source lookup is suspended.
-            guard autoUpdateEnabled else { return }
+            guard autoUpdateEnabled, !Task.isCancelled else { return false }
             guard links[link.installedBundleID] == link,
                   case .update(let version) = action, let app else { continue }
-            let ok = await install(
-                app: app, version: version, from: link.sourceURL, automatic: true)
-            if !ok, var stored = links[link.installedBundleID] {
-                stored.lastAttemptAt = Date()
-                stored.lastError = message
-                links[link.installedBundleID] = stored
-                persist()
+            guard VersionCompare.isNewer(version.version, than: record.version) else { continue }
+            guard busyAppID == nil, !SigningCenter.shared.busy else { return false }
+            busyAppID = record.bundleID
+            defer { busyAppID = nil }
+            do {
+                guard record.certificateID != nil, record.renamedFrom == nil else {
+                    throw AppSourceIssue.renameNeeded
+                }
+                let file = try await reader.fetchIPA(app: app, version: version)
+                let eligible = !Task.isCancelled && autoUpdateEnabled && links[record.bundleID] == link
+                let ok: Bool
+                if eligible {
+                    ok = await SigningCenter.shared.updateFromSource(record, file: file, version: version.version)
+                } else { ok = false }
+                await reader.discard(file)
+                guard eligible, !Task.isCancelled, var stored = links[record.bundleID],
+                      stored == link else { return false }
+                if ok {
+                    stored.installedVersion = version.version
+                    stored.lastAttemptAt = Date()
+                    stored.lastUpdatedAt = Date()
+                    stored.lastError = nil
+                    links[record.bundleID] = stored
+                    persist()
+                } else {
+                    completed = false
+                    let reason = SigningCenter.shared.message
+                    markLinkFailure(link, error: reason)
+                    await SigningCenter.shared.updateFailed(id: record.bundleID, reason: reason)
+                }
+            } catch {
+                completed = false
+                guard !Task.isCancelled else { return false }
+                let reason = AppSourceIssue.message(for: error)
+                markLinkFailure(link, error: reason)
+                await SigningCenter.shared.updateFailed(id: record.bundleID, reason: reason)
             }
             // One install per pass: signing is serial, and the
             // next foreground/background check takes the next app.
             break
         }
+        return completed && !Task.isCancelled
     }
 
     private func markLinkFailure(_ link: AppSourceInstalledLink, error: String) {
-        guard var stored = links[link.installedBundleID] else { return }
+        guard var stored = links[link.installedBundleID], stored == link else { return }
         stored.lastAttemptAt = Date()
         stored.lastError = error
         links[link.installedBundleID] = stored

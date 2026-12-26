@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import CryptoKit
 import XCTest
 @testable import SigningEngine
 
@@ -16,10 +15,6 @@ final class PolicyTests: XCTestCase {
          "keychain-access-groups": [team + ".*"], "unused": true]
     }
 
-    func testInvalidArchivesAndUnsignedProfilesFailClosed() {
-        XCTAssertThrowsError(try SigningIdentity(archive: Data([1, 2, 3]), password: ""))
-        XCTAssertThrowsError(try SigningProfile(data: Data("<plist><dict/></plist>".utf8)))
-    }
     func testOnlyExactBundleIdentifiers() {
         XCTAssertTrue(SigningPolicy.validID("app.test-X.42"))
         for id in ["", "../foo", "a/b", "a..b", ".a", "xyz.", "a*", "x\0y", "x\\y"] {
@@ -37,7 +32,8 @@ final class PolicyTests: XCTestCase {
             XCTAssertEqual(rights[group] as? [String], ["group." + bundle])
             XCTAssertEqual(rights["keychain-access-groups"] as? [String], [team + "." + id])
             XCTAssertNil(rights["unused"])
-            XCTAssertEqual(rights[network] as? [String], id.hasSuffix(".ShareExtension") ? nil : ["packet-tunnel-provider"])
+            XCTAssertEqual(rights[network] as? [String],
+                           id.hasSuffix(".ShareExtension") ? nil : ["packet-tunnel-provider"])
             source[group] = ["group.other"]
             XCTAssertThrowsError(try SigningPolicy.entitlements(allowed: source, team: team, id: id))
         }
@@ -45,6 +41,26 @@ final class PolicyTests: XCTestCase {
         values[network] = ["dns-proxy"]
         XCTAssertThrowsError(try SigningPolicy.entitlements(allowed: values, team: team, id: bundle))
     }
+    func testEveryRequestedAndGrantedEntitlementSurvivesNormalization() throws {
+        var source = allowed("com.example.*")
+        source["application-identifier"] = team + ".com.example.*"
+        source["keychain-access-groups"] = [team + ".*", team + ".shared", team + ".*"]
+        source["aps-environment"] = "development"
+        source["com.apple.developer.associated-domains"] = ["applinks:example.com"]
+        let rights = try SigningPolicy.entitlements(
+            allowed: source, team: team, id: "com.example.app",
+            requested: ["application-identifier": "OLD.com.example.app",
+                        "keychain-access-groups": ["OLD.com.example.app", team + ".shared", team + ".shared"],
+                        "aps-environment": "production",
+                        "com.apple.developer.associated-domains": ["applinks:example.com"]])
+        XCTAssertEqual(rights["application-identifier"] as? String, team + ".com.example.app")
+        XCTAssertEqual(rights["keychain-access-groups"] as? [String],
+                       [team + ".com.example.app", team + ".shared"])
+        XCTAssertEqual(rights["aps-environment"] as? String, "development")
+        XCTAssertEqual(rights["com.apple.developer.associated-domains"] as? [String],
+                       ["applinks:example.com"])
+    }
+
     func testNoUnrequestedRightsOnOtherApps() throws {
         // Other apps keep only the App Groups the profile
         // actually grants (so a renamed app and its
@@ -53,14 +69,66 @@ final class PolicyTests: XCTestCase {
         var source = allowed("example.app")
         source[group] = ["group.example.app", "group.example.app",
                          "systemgroup.com.apple.mobilegestaltcache"]
-        let rights = try SigningPolicy.entitlements(allowed: source, team: team, id: "example.app")
+        let rights = try SigningPolicy.entitlements(allowed: source, team: team, id: "example.app",
+            requested: [group: ["group.example.app", "group.example.app"]])
         XCTAssertEqual(rights[group] as? [String], ["group.example.app"])
         XCTAssertNil(rights[network])
         XCTAssertNil(rights["unused"])
+        XCTAssertThrowsError(try SigningPolicy.entitlements(allowed: source, team: team, id: "example.app",
+            requested: [group: ["systemgroup.com.apple.mobilegestaltcache"]]))
         source[group] = ["systemgroup.com.apple.mobilegestaltcache"]
         let stripped = try SigningPolicy.entitlements(allowed: source, team: team, id: "example.app")
         XCTAssertNil(stripped[group])
     }
+    func testLegacyPrefixAndComponentIsolation() throws {
+        var grants = allowed("*")
+        grants["application-identifier"] = "LEGACY.*"
+        grants["keychain-access-groups"] = ["LEGACY.*"]
+        grants["com.example.future"] = ["enabled": true, "unused": true]
+        let rights = try SigningPolicy.entitlements(allowed: grants, team: team, id: "example.app",
+            requested: [network: ["dns-proxy"], "com.example.future": ["enabled": true]], prefix: "LEGACY")
+        XCTAssertEqual(rights[network] as? [String], ["dns-proxy"])
+        XCTAssertEqual(rights["com.example.future"] as? [String: Bool], ["enabled": true])
+        XCTAssertEqual(rights["keychain-access-groups"] as? [String], ["LEGACY.example.app"])
+        XCTAssertEqual(rights["com.apple.developer.team-identifier"] as? String, team)
+        let ext = try SigningPolicy.entitlements(allowed: grants, team: team, id: "example.app.ext", prefix: "LEGACY")
+        XCTAssertNil(ext[network])
+        XCTAssertNil(ext[group])
+        XCTAssertNil(ext["com.example.future"])
+    }
+
+    func testUnauthorizedRequestNamesComponentAndGrant() {
+        let requests: [[String: Any]] = [[network: ["other"]], ["get-task-allow": true],
+            [group: [SigningPolicy.sharedGroup]], ["keychain-access-groups": ["BAD.shared"]],
+            ["unused": 1], ["com.apple.private.unknown": true]]
+        for request in requests {
+            XCTAssertThrowsError(try SigningPolicy.entitlements(allowed: allowed("*"), team: team,
+                id: "example.app.ext", requested: request)) {
+                XCTAssertEqual(($0 as? ComponentAuthorizationError)?.component, "example.app.ext")
+                XCTAssertEqual(($0 as? ComponentAuthorizationError)?.key, request.keys.first)
+            }
+        }
+    }
+
+    func testMalformedSliceRejected() {
+        let cases: [[UInt8]] = [[], [0xca, 0xfe, 0xba, 0xbe, 0, 0, 0, 1], [0xcf, 0xfa, 0xed, 0xfe]]
+        for bytes in cases {
+            XCTAssertThrowsError(try ComponentEntitlements.decode(Data(bytes)))
+        }
+    }
+
+    func testRestrictedKeysAndWrongTeamAreNotWildcardGrants() {
+        var grants = allowed("*")
+        grants["com.apple.developer.team-identifier"] = "OTHER"
+        XCTAssertThrowsError(try SigningPolicy.entitlements(allowed: grants, team: team, id: "example.app"))
+        grants = allowed("*")
+        grants["com.apple.developer.icloud-container-identifiers"] = ["iCloud.example.*"]
+        XCTAssertThrowsError(try SigningPolicy.entitlements(allowed: grants, team: team, id: "example.app",
+            requested: ["com.apple.developer.icloud-container-identifiers": ["iCloud.other.app"]]))
+        XCTAssertThrowsError(try SigningPolicy.entitlements(allowed: grants, team: team, id: "example.app",
+            requested: ["keychain-access-groups": [team + "." + SigningPolicy.aurora]]))
+    }
+
     func testReinstallingSameProfileIsNotRenewal() {
         let expiry = now.addingTimeInterval(60)
         XCTAssertThrowsError(try SigningPolicy.checkRenewal(current: expiry, proposed: expiry, now: now))
@@ -90,36 +158,6 @@ final class PolicyTests: XCTestCase {
         XCTAssertThrowsError(try SigningPolicy.checkIdentityNotExpired(validUntil: now, now: now))
         XCTAssertNoThrow(try SigningPolicy.checkIdentityNotExpired(
             validUntil: now.addingTimeInterval(60), now: now))
-    }
-    func testTeamFieldsAreValidatedOneByOne() {
-        let pem = P256.Signing.PrivateKey().pemRepresentation
-        let issuer = UUID().uuidString
-        let udid = "01234567-89ABCDEF01234567"
-        XCTAssertNil(DeveloperTeam.validationError(
-            issuer: issuer, keyID: "ABC123XYZ0", deviceUDID: udid, privateKeyPEM: pem))
-        XCTAssertNil(DeveloperTeam.validationError(
-            issuer: issuer, keyID: "ABC123XYZ0",
-            deviceUDID: String(repeating: "a", count: 40), privateKeyPEM: pem))
-        XCTAssertEqual(DeveloperTeam.validationError(
-            issuer: "not-a-uuid", keyID: "ABC123XYZ0", deviceUDID: udid,
-            privateKeyPEM: pem), .issuer)
-        XCTAssertEqual(DeveloperTeam.validationError(
-            issuer: issuer, keyID: "abc123xyz0", deviceUDID: udid,
-            privateKeyPEM: pem), .keyID)
-        XCTAssertEqual(DeveloperTeam.validationError(
-            issuer: issuer, keyID: "ABC123XYZ", deviceUDID: udid,
-            privateKeyPEM: pem), .keyID)
-        XCTAssertEqual(DeveloperTeam.validationError(
-            issuer: issuer, keyID: "ABC123XYZ0", deviceUDID: "01234567",
-            privateKeyPEM: pem), .deviceUDID)
-        XCTAssertEqual(DeveloperTeam.validationError(
-            issuer: issuer, keyID: "ABC123XYZ0", deviceUDID: udid,
-            privateKeyPEM: "-----BEGIN PRIVATE KEY-----\ninvalid\n-----END PRIVATE KEY-----"),
-            .privateKey)
-        XCTAssertTrue(DeveloperTeam.isValidDeviceUDID(udid))
-        XCTAssertFalse(DeveloperTeam.isValidDeviceUDID(" " + udid))
-        XCTAssertTrue(DeveloperTeam.isValidTeamKeyPEM(pem))
-        XCTAssertFalse(DeveloperTeam.isValidTeamKeyPEM(""))
     }
     func testProbeIDForWildcardProfiles() {
         XCTAssertEqual(SigningPolicy.probeID(pattern: "*"), "probe")
@@ -344,54 +382,22 @@ final class FreeFullVariantTests: XCTestCase {
         // rights must not invent either.
         var values = allowed("*", groups: [], tunnel: false)
         values["application-identifier"] = team + ".*"
+        XCTAssertThrowsError(try SigningPolicy.entitlements(
+            allowed: values, team: team, id: bundle, variant: .full))
         let rights = try SigningPolicy.entitlements(
-            allowed: values, team: team, id: bundle, variant: .full)
+            allowed: values, team: team, id: bundle, variant: .free)
         XCTAssertNil(rights[network])
         XCTAssertNil(rights[group])
     }
 
-    func testTeamSelectionPolicy() {
-        let free = AppleTeam(id: "FREE123456", name: "Free", isFree: true)
-        let paid = AppleTeam(id: "PAID123456", name: "Paid", isFree: false)
-        // Explicit choice wins.
-        XCTAssertEqual(AppleTeamSelection.select(
-            teams: [free, paid], preferredTeamID: paid.id,
-            installedTeamID: free.id), paid)
-        // Installed copy's team next, even when it is paid and
-        // a free team also exists.
-        XCTAssertEqual(AppleTeamSelection.select(
-            teams: [free, paid], preferredTeamID: nil,
-            installedTeamID: paid.id), paid)
-        // Lone team is used.
-        XCTAssertEqual(AppleTeamSelection.select(
-            teams: [free], preferredTeamID: nil, installedTeamID: nil), free)
-        // Several teams, no match: user must choose; the free
-        // team is never preferred just for being free.
-        XCTAssertNil(AppleTeamSelection.select(
-            teams: [free, paid], preferredTeamID: nil, installedTeamID: nil))
-        XCTAssertNil(AppleTeamSelection.select(
-            teams: [free, paid], preferredTeamID: "MISSING123",
-            installedTeamID: "ALSOMISSIN"))
-        XCTAssertNil(AppleTeamSelection.select(
-            teams: [], preferredTeamID: nil, installedTeamID: nil))
-    }
-
-    func testFreeTeamRequestsOnlyActualComponents() {
-        let ids = SigningPolicy.componentIDs(variant: .full).sorted()
-        XCTAssertEqual(AppleTeamSelection.requestableBundleIDs(ids, teamIsFree: true),
-                       SigningPolicy.componentIDs(variant: .free).sorted())
-        XCTAssertEqual(AppleTeamSelection.requestableBundleIDs(ids, teamIsFree: false),
-                       ids)
-        XCTAssertEqual(AppleTeamSelection.requestableBundleIDs(
-            ["com.example.app"], teamIsFree: true), ["com.example.app"])
-    }
-
     func testReminderScheduleStages() {
-        let expiry = now.addingTimeInterval(7 * 86400)
+        let expiry = now.addingTimeInterval(8 * 86400)
         let stages = SigningPolicy.reminderSchedule(expiry: expiry, now: now)
-        XCTAssertEqual(stages.map(\.kind), [.first, .attempt, .urgent])
-        XCTAssertEqual(stages.map(\.leadDays), [3, 2, 1])
-        XCTAssertEqual(stages[0].date, expiry.addingTimeInterval(-3 * 86400))
+        XCTAssertEqual(stages.map(\.kind), [.first, .threeDays, .urgent, .sixHours])
+        XCTAssertEqual(stages.map(\.leadDays), [7, 3, 1, 0])
+        XCTAssertEqual(stages[0].date, expiry.addingTimeInterval(-7 * 86400))
+        XCTAssertEqual(stages[1].date, expiry.addingTimeInterval(-3 * 86400))
+        XCTAssertEqual(stages[3].date, expiry.addingTimeInterval(-6 * 3600))
         XCTAssertEqual(stages[2].date, expiry.addingTimeInterval(-86400))
         // First reminder may move earlier, never later than 3.
         XCTAssertEqual(SigningPolicy.reminderSchedule(
@@ -401,14 +407,14 @@ final class FreeFullVariantTests: XCTestCase {
         // Inside the last day: one urgent reminder, not three.
         let late = SigningPolicy.reminderSchedule(
             expiry: now.addingTimeInterval(3600), now: now)
-        XCTAssertEqual(late.map(\.kind), [.urgent])
+        XCTAssertEqual(late.map(\.kind), [.sixHours])
         XCTAssertLessThan(late[0].date, now.addingTimeInterval(3600))
         // Already expired: nothing.
         XCTAssertTrue(SigningPolicy.reminderSchedule(expiry: now, now: now).isEmpty)
-        // Two days out: attempt and urgent remain.
+        // Two days out: 24-hour and 6-hour alerts remain.
         XCTAssertEqual(SigningPolicy.reminderSchedule(
             expiry: now.addingTimeInterval(2.5 * 86400), now: now).map(\.kind),
-            [.attempt, .urgent])
+            [.urgent, .sixHours])
     }
 
     /// P1-04: an expired record produces its own notice
@@ -420,7 +426,7 @@ final class FreeFullVariantTests: XCTestCase {
             expiry: now.addingTimeInterval(-86400), suspended: false)
         let future = SigningPolicy.ReminderCandidate(
             id: "com.example.new", label: "new",
-            expiry: now.addingTimeInterval(7 * 86400), suspended: false)
+            expiry: now.addingTimeInterval(8 * 86400), suspended: false)
         let sooner = SigningPolicy.ReminderCandidate(
             id: "com.example.soon", label: "soon",
             expiry: now.addingTimeInterval(4 * 86400), suspended: false)
@@ -434,7 +440,7 @@ final class FreeFullVariantTests: XCTestCase {
         XCTAssertEqual(Set(plan.scheduled.map(\.candidateID)),
                        ["com.example.new", "com.example.soon"])
         XCTAssertEqual(plan.scheduled.filter { $0.candidateID == "com.example.new" }
-            .map(\.kind), [.first, .attempt, .urgent])
+            .map(\.kind), [.first, .threeDays, .urgent, .sixHours])
         // Something already expired: wake now, not at the
         // next future attempt window.
         XCTAssertEqual(plan.nextWake, now)
@@ -690,9 +696,21 @@ final class FreeFullVariantTests: XCTestCase {
                            facts("com.random9x.app.Widget"),
                            facts("com.other.app", cert: false),
                            facts("com.expired.app", expired: true),
-                           facts("com.wild.*"), facts("*")],
+                           facts("com.wild.*"), facts("*", expired: true)],
                 now: now),
             ["com.random9x.app"])
+        // A live universal wildcard covers the original id even when
+        // unrelated explicit profiles and their extensions are present.
+        XCTAssertEqual(
+            SigningPolicy.renameCandidates(
+                mainID: glass,
+                profiles: [facts("com.random9x.app"), facts("com.random9x.app"),
+                           facts("com.random9x.app.Widget"),
+                           facts("com.other.app", cert: false),
+                           facts("com.expired.app", expired: true),
+                           facts("com.wild.*"), facts("*")],
+                now: now),
+            [])
         // A usable matching or wildcard profile signs as-is:
         // no rename is offered.
         XCTAssertEqual(
@@ -758,8 +776,105 @@ final class FreeFullVariantTests: XCTestCase {
         XCTAssertEqual(rewritten["CFBundleDisplayName"] as? String, "Glass")
     }
 
-    func testBareCertificateInfoRejectsGarbage() {
-        XCTAssertThrowsError(try SigningCertificateInfo(data: Data([1, 2, 3])))
-        XCTAssertThrowsError(try SigningCertificateInfo(data: Data()))
+}
+
+extension PolicyTests {
+    private func cloneFacts(_ identifier: String, expired: Bool = false,
+                            containsCertificate: Bool = true) -> SigningPolicy.ProfileMatchFacts {
+        SigningPolicy.ProfileMatchFacts(
+            identifier: identifier,
+            expiration: Date().addingTimeInterval(expired ? -3600 : 3600),
+            containsCertificate: containsCertificate)
+    }
+
+    /// ① Full-wildcard profile, rename requested, NO clone
+    /// intent: the historical guard stands — the original
+    /// identifier is usable as-is, so the rename is dropped
+    /// exactly as before this change.
+    func testWildcardRenameWithoutCloneIntentStaysOriginal() {
+        let decision = SigningPolicy.effectiveBundleID(
+            originalID: "com.example.app", renameTarget: "com.example.app.clone1",
+            cloneIntent: nil, profiles: [cloneFacts("*")], now: Date())
+        XCTAssertEqual(decision.id, "com.example.app")
+        XCTAssertFalse(decision.renamed)
+    }
+
+    /// ② Full-wildcard profile plus a confirmed clone intent
+    /// whose target the wildcard itself authorizes: the
+    /// rename now applies per the clone plan.
+    func testWildcardRenameWithConfirmedCloneIntentApplies() {
+        let intent = SigningPolicy.CloneIntent(
+            targetBundleID: "com.example.app.clone1", userConfirmed: true)
+        let decision = SigningPolicy.effectiveBundleID(
+            originalID: "com.example.app", renameTarget: "com.example.app.clone1",
+            cloneIntent: intent, profiles: [cloneFacts("*")], now: Date())
+        XCTAssertEqual(decision.id, "com.example.app.clone1")
+        XCTAssertTrue(decision.renamed)
+    }
+
+    /// The marker is not a blanket rename pass: an
+    /// unconfirmed intent, an intent whose target disagrees
+    /// with the rename target, an invalid target, or a target
+    /// no usable profile authorizes all change nothing.
+    func testCloneIntentRequiresConfirmationAndAuthorizedTarget() {
+        let wildcard = [cloneFacts("*")]
+        let unconfirmed = SigningPolicy.CloneIntent(
+            targetBundleID: "com.example.app.clone1", userConfirmed: false)
+        XCTAssertFalse(SigningPolicy.effectiveBundleID(
+            originalID: "com.example.app", renameTarget: "com.example.app.clone1",
+            cloneIntent: unconfirmed, profiles: wildcard, now: Date()).renamed)
+        let mismatched = SigningPolicy.CloneIntent(
+            targetBundleID: "com.example.app.other", userConfirmed: true)
+        XCTAssertFalse(SigningPolicy.effectiveBundleID(
+            originalID: "com.example.app", renameTarget: "com.example.app.clone1",
+            cloneIntent: mismatched, profiles: wildcard, now: Date()).renamed)
+        let invalid = SigningPolicy.CloneIntent(
+            targetBundleID: "not a bundle id", userConfirmed: true)
+        XCTAssertFalse(SigningPolicy.effectiveBundleID(
+            originalID: "com.example.app", renameTarget: "not a bundle id",
+            cloneIntent: invalid, profiles: wildcard, now: Date()).renamed)
+        // Intent target authorized by nothing usable (profile
+        // bound to another identifier only): no rename.
+        let intent = SigningPolicy.CloneIntent(
+            targetBundleID: "com.example.app.clone1", userConfirmed: true)
+        let boundElsewhere = [cloneFacts("com.other.bound")]
+        XCTAssertFalse(SigningPolicy.effectiveBundleID(
+            originalID: "com.example.app", renameTarget: "com.example.app.clone1",
+            cloneIntent: intent, profiles: boundElsewhere, now: Date()).renamed)
+        // Expired or certificate-less wildcard does not
+        // authorize the clone target either.
+        XCTAssertFalse(SigningPolicy.effectiveBundleID(
+            originalID: "com.example.app", renameTarget: "com.example.app.clone1",
+            cloneIntent: intent, profiles: [cloneFacts("*", expired: true)], now: Date()).renamed)
+        XCTAssertFalse(SigningPolicy.effectiveBundleID(
+            originalID: "com.example.app", renameTarget: "com.example.app.clone1",
+            cloneIntent: intent, profiles: [cloneFacts("*", containsCertificate: false)],
+            now: Date()).renamed)
+    }
+
+    /// ③ Ordinary signing regression: without any clone
+    /// intent the pre-existing rename behaviour is unchanged
+    /// in both directions.
+    func testOrdinaryRenameRuleUnchangedWithoutCloneIntent() {
+        // Original identifier not covered (profile bound to
+        // the rename target): rename applies, as before.
+        let uncovered = SigningPolicy.effectiveBundleID(
+            originalID: "com.example.app", renameTarget: "com.bound.id",
+            cloneIntent: nil, profiles: [cloneFacts("com.bound.id")], now: Date())
+        XCTAssertEqual(uncovered.id, "com.bound.id")
+        XCTAssertTrue(uncovered.renamed)
+        // Original identifier covered by an explicit profile:
+        // no rename, as before.
+        let covered = SigningPolicy.effectiveBundleID(
+            originalID: "com.example.app", renameTarget: "com.bound.id",
+            cloneIntent: nil, profiles: [cloneFacts("com.example.app")], now: Date())
+        XCTAssertEqual(covered.id, "com.example.app")
+        XCTAssertFalse(covered.renamed)
+        // No rename requested at all: identity decision.
+        let plain = SigningPolicy.effectiveBundleID(
+            originalID: "com.example.app", renameTarget: nil,
+            cloneIntent: nil, profiles: [cloneFacts("*")], now: Date())
+        XCTAssertEqual(plain.id, "com.example.app")
+        XCTAssertFalse(plain.renamed)
     }
 }

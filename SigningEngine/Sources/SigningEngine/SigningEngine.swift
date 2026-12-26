@@ -1,12 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import Foundation
-import CryptoKit
-import ZSignBridge
-
-public enum SigningFailure: String, Error, Equatable {
-    case untrustedProfile, invalidIdentity, profileMismatch, missingCapability
-    case invalidPackage, expired, duplicateBundle, signingFailed, readbackFailed, noExtension
-}
 
 /// No saved profile can sign this component, with the
 /// component identifier and the classified reason, so the
@@ -49,165 +42,13 @@ public struct SigningRenameError: Error, Equatable, Sendable {
     }
 }
 
-public struct SigningIdentity: Sendable {
-    public let certificate: Data
-    public let validUntil: Date
-    fileprivate let archive: Data
-    fileprivate let password: String
-
-    public init(archive: Data, password: String) throws {
-        guard !password.utf8.contains(0), let identity = LSCertificate(archive, password),
-              let der = identity["der"] as? Data, let end = identity["end"] as? Date else {
-            throw SigningFailure.invalidIdentity
-        }
-        self.certificate = der
-        self.validUntil = end
-        self.archive = archive
-        self.password = password
-    }
+public enum IdentityImportError: String, Error, Sendable {
+    case password, key, start, parse
 }
 
-/// A bare certificate (.cer, DER or PEM) inspected for
-/// display only. It carries no private key, so it can never
-/// sign; the UI must say so instead of offering it as signing
-/// material. (.pfx is PKCS#12 like .p12 and goes through
-/// `SigningIdentity` instead.)
-public struct SigningCertificateInfo: Sendable, Equatable {
-    public let subject: String
-    public let issuer: String
-    public let validUntil: Date
-    public let der: Data
-    public var hasPrivateKey: Bool { false }
-    public var canSign: Bool { false }
-
-    public init(data: Data) throws {
-        guard !data.isEmpty, data.count <= 1 << 20,
-              let info = LSCertificateInfo(data),
-              let subject = info["subject"] as? String,
-              let issuer = info["issuer"] as? String,
-              let end = info["end"] as? Date,
-              let der = info["der"] as? Data else {
-            throw SigningFailure.invalidIdentity
-        }
-        self.subject = subject
-        self.issuer = issuer
-        self.validUntil = end
-        self.der = der
-    }
-}
-
-/// Only an Apple-signed profile may supply identity, expiry or entitlements.
-/// A profile is an allowlist, never the executable's entire entitlement set.
-public struct SigningProfile: Sendable {
-    public let data: Data
-    public let identifier: String
-    public let team: String
-    public let expiration: Date
-    public let uuid: String
-    public let certificates: [Data]
-
-    /// Devices this profile may install on; empty only for
-    /// all-device (enterprise) profiles.
-    public let devices: [String]
-    public let provisionsAllDevices: Bool
-    private let entitlementData: Data
-
-    public init(data: Data) throws {
-        guard let payload = LSVerifiedProfile(data),
-              let doc = try PropertyListSerialization.propertyList(from: payload, format: nil) as? [String: Any],
-              let team = (doc["TeamIdentifier"] as? [String])?.first, !team.isEmpty,
-              let values = doc["Entitlements"] as? [String: Any],
-              let application = values["application-identifier"] as? String,
-              application.hasPrefix(team + "."),
-              let uuid = doc["UUID"] as? String, UUID(uuidString: uuid) != nil,
-              let end = doc["ExpirationDate"] as? Date,
-              let certs = doc["DeveloperCertificates"] as? [Data], !certs.isEmpty,
-              ((doc["ProvisionedDevices"] as? [String])?.isEmpty == false ||
-               (doc["ProvisionsAllDevices"] as? Bool) == true) else { throw SigningFailure.untrustedProfile }
-        self.data = data
-        self.identifier = String(application.dropFirst(team.count + 1))
-        self.team = team
-        self.uuid = uuid
-        self.expiration = end
-        self.certificates = certs
-
-        self.devices = doc["ProvisionedDevices"] as? [String] ?? []
-        self.provisionsAllDevices = (doc["ProvisionsAllDevices"] as? Bool) == true
-        self.entitlementData = try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0)
-    }
-
-
-    public var scope: SigningPolicy.ProfileScope {
-        SigningPolicy.ProfileScope(team: team, devices: devices,
-                                   provisionsAllDevices: provisionsAllDevices)
-    }
-
-    private var entitlementValues: [String: Any] {
-        (try? PropertyListSerialization.propertyList(from: entitlementData, format: nil)
-            as? [String: Any]) ?? [:]
-    }
-
-    /// Wildcard (enterprise-style) profile: it can cover many
-    /// bundle identifiers but normally carries no App Group or
-    /// Network Extension grant. Capability reporting must say
-    /// "not granted" for those, never infer them from the
-    /// wildcard match itself.
-    public var isWildcard: Bool {
-        identifier == "*" || identifier.hasSuffix(".*")
-    }
-
-    /// App Groups this profile actually grants (empty when the
-    /// profile grants none, wildcard profiles included).
-    public var grantedAppGroups: [String] {
-        entitlementValues["com.apple.security.application-groups"] as? [String] ?? []
-    }
-
-    /// Whether this profile actually grants the packet-tunnel
-    /// Network Extension. A wildcard match is not a grant.
-    public var grantsPacketTunnel: Bool {
-        (entitlementValues["com.apple.developer.networking.networkextension"]
-            as? [String])?.contains("packet-tunnel-provider") == true
-    }
-
-    /// Whether this profile actually grants the increased
-    /// memory limit the sign-time enhancement injects. Most
-    /// personal-team and random-identifier profiles do not;
-    /// the interface warns before signing and signing itself
-    /// refuses rather than emitting an ungranted entitlement
-    /// installd would reject.
-    public var grantsIncreasedMemory: Bool {
-        entitlementValues[SigningEnhancements.increasedMemoryKey] as? Bool == true
-    }
-
-    /// Real entitlement validation for import: the profile's
-    /// allowlist must actually produce rights for its identifier
-    /// (app group / packet-tunnel included for LilaShift ids),
-    /// not merely parse. Wildcard profiles are probed with a
-    /// concrete id under the pattern.
-    /// `allowMissingTunnel` is for free-team LilaShift profiles:
-    /// Apple never grants them packet-tunnel, and refusing them
-    /// at import/login would block signing other apps too. The
-    /// missing tunnel still fails clearly when signing a Full
-    /// package, whose tunnel extension needs the grant.
-    /// `variant` is the package shape being signed: a Free
-    /// package never requests the Network Extension at all, so
-    /// its profiles are checked without it.
-    public func checkEntitlements(allowMissingTunnel: Bool = false,
-                                  variant: SigningPolicy.BuildVariant = .full) throws {
-        _ = try rights(bundleID: SigningPolicy.probeID(pattern: identifier),
-                       allowMissingTunnel: allowMissingTunnel, variant: variant)
-    }
-
-    func rights(bundleID: String, allowMissingTunnel: Bool = false,
-                variant: SigningPolicy.BuildVariant = .full,
-                enhancements: SigningEnhancements = .none) throws -> Data {
-        let values = try PropertyListSerialization.propertyList(from: entitlementData, format: nil) as? [String: Any] ?? [:]
-        let rights = try SigningPolicy.entitlements(allowed: values, team: team, id: bundleID,
-                                                    allowMissingTunnel: allowMissingTunnel,
-                                                    variant: variant,
-                                                    enhancements: enhancements)
-        return try PropertyListSerialization.data(fromPropertyList: rights, format: .xml, options: 0)
-    }
+public struct ComponentAuthorizationError: Error, Sendable {
+    public let component: String
+    public let key: String
 }
 
 public enum SigningPolicy {
@@ -264,6 +105,77 @@ public enum SigningPolicy {
         if pattern == id || pattern == "*" { return true }
         guard pattern.hasSuffix(".*") else { return false }
         return id.hasPrefix(String(pattern.dropLast(1)))
+    }
+
+    /// Explicit clone intent from the multi-open (app clone)
+    /// flow: the user confirmed a clone plan whose target is
+    /// `targetBundleID`. This marker is the ONLY way a rename
+    /// may proceed when a saved profile already covers the
+    /// original identifier — the full-wildcard (`*`) case,
+    /// where the profile covers every identifier and a plain
+    /// confirmed rename would otherwise be silently dropped
+    /// and the clone installed under the original identifier.
+    /// Without this marker the historical rename guard stands
+    /// exactly as before; the marker never widens
+    /// entitlements (see `effectiveBundleID`).
+    public struct CloneIntent: Sendable, Equatable {
+        /// The clone plan's target bundle identifier.
+        public let targetBundleID: String
+        /// The user explicitly confirmed the clone plan.
+        public let userConfirmed: Bool
+        public init(targetBundleID: String, userConfirmed: Bool) {
+            self.targetBundleID = targetBundleID
+            self.userConfirmed = userConfirmed
+        }
+    }
+
+    /// Decide the effective identifier a manual import is
+    /// signed under.
+    ///
+    /// - No clone intent: the historical rule, unchanged — a
+    ///   confirmed rename applies only when no usable saved
+    ///   profile covers the original identifier (a usable
+    ///   profile matches the identifier, contains the
+    ///   certificate and is unexpired).
+    /// - Confirmed clone intent: the rename to the intent's
+    ///   target also applies when a profile (typically a
+    ///   full wildcard) covers the original identifier, but
+    ///   only when the target is a valid identifier that a
+    ///   usable saved profile itself authorizes. An
+    ///   unconfirmed intent, a target that disagrees with
+    ///   `renameTarget`, or a target no usable profile covers
+    ///   changes nothing.
+    ///
+    /// Entitlements are deliberately untouched by this
+    /// decision: whatever identifier wins, each component
+    /// still receives only requested ∩ granted capabilities,
+    /// so a clone installed under a wildcard profile does NOT
+    /// gain advanced capabilities the profile never listed.
+    public static func effectiveBundleID(originalID: String,
+                                         renameTarget: String?,
+                                         cloneIntent: CloneIntent?,
+                                         profiles: [ProfileMatchFacts],
+                                         now: Date) -> (id: String, renamed: Bool) {
+        func usable(_ id: String) -> Bool {
+            profiles.contains {
+                matches(pattern: $0.identifier, id: id)
+                    && $0.containsCertificate && $0.expiration > now
+            }
+        }
+        guard let target = renameTarget, target != originalID else {
+            return (originalID, false)
+        }
+        // A present clone intent is authoritative for this
+        // decision: when it fails validation there is no
+        // fall-through to the ordinary rename rule, or the
+        // marker would not be a gate at all.
+        if let intent = cloneIntent {
+            guard intent.userConfirmed, intent.targetBundleID == target,
+                  validID(target), usable(target) else { return (originalID, false) }
+            return (target, true)
+        }
+        if !usable(originalID) { return (target, true) }
+        return (originalID, false)
     }
 
 
@@ -388,7 +300,7 @@ public enum SigningPolicy {
             } else {
                 return nil
             }
-            guard validID(renamed) else { return nil }
+            guard validID(renamed), !requiredIDs.contains(renamed) else { return nil }
             mapping[id] = renamed
         }
         guard Set(mapping.values).count == mapping.count else { return nil }
@@ -512,6 +424,11 @@ public enum SigningPolicy {
 
     /// UDIDs appear dashed or bare, upper or lower case,
     /// depending on the source; compare the hex digits only.
+    public static func isValidDeviceUDID(_ value: String) -> Bool {
+        value.range(of: #"^([a-fA-F0-9]{40}|[a-fA-F0-9]{8}-[a-fA-F0-9]{16})$"#,
+                    options: .regularExpression) != nil
+    }
+
     public static func normalizedUDID(_ value: String) -> String {
         value.uppercased().filter { $0 != "-" }
     }
@@ -532,7 +449,7 @@ public enum SigningPolicy {
         guard scopes.allSatisfy({ $0.team == first.team }) else { return .teamMismatch }
         let scoped = scopes.filter { !$0.provisionsAllDevices }
         if scoped.isEmpty { return .ok }
-        guard let deviceUDID, DeveloperTeam.isValidDeviceUDID(deviceUDID) else {
+        guard let deviceUDID, isValidDeviceUDID(deviceUDID) else {
             return .deviceUnknown
         }
         guard scoped.allSatisfy({ coversDevice($0, deviceUDID: deviceUDID) }) else {
@@ -544,82 +461,79 @@ public enum SigningPolicy {
     static func entitlements(allowed: [String: Any], team: String, id: String,
                              allowMissingTunnel: Bool = false,
                              variant: BuildVariant = .full,
-                             enhancements: SigningEnhancements = .none) throws -> [String: Any] {
-        let app = team + "." + id
-        guard validID(id),
-              let pattern = allowed["application-identifier"] as? String,
-              pattern.hasPrefix(team + "."),
-              matches(pattern: String(pattern.dropFirst(team.count + 1)), id: id),
-              allowed["com.apple.developer.team-identifier"] as? String == team else {
-            throw SigningFailure.profileMismatch
+                             enhancements: SigningEnhancements = .none,
+                             requested: [String: Any] = [:], prefix: String? = nil) throws -> [String: Any] {
+        let prefix = prefix ?? team
+        let app = prefix + "." + id
+        let appKey = "application-identifier"
+        let teamKey = "com.apple.developer.team-identifier"
+        guard validID(id), !prefix.isEmpty, !team.isEmpty,
+              let pattern = allowed[appKey] as? String, pattern.hasPrefix(prefix + "."),
+              matches(pattern: String(pattern.dropFirst(prefix.count + 1)), id: id),
+              allowed[teamKey] as? String == team else { throw SigningFailure.profileMismatch }
+
+        let keychain = "keychain-access-groups"
+        let group = "com.apple.security.application-groups"
+        let network = "com.apple.developer.networking.networkextension"
+        var rights: [String: Any] = [appKey: app, teamKey: team]
+        var needs = requested
+        needs.removeValue(forKey: appKey)
+        needs.removeValue(forKey: teamKey)
+        func denied(_ key: String) -> ComponentAuthorizationError {
+            ComponentAuthorizationError(component: id, key: key)
         }
-        let wildcard = pattern.hasSuffix(".*") || pattern == team + ".*"
-        var rights: [String: Any] = ["application-identifier": app, "com.apple.developer.team-identifier": team]
-        if let allow = allowed["get-task-allow"] as? Bool { rights["get-task-allow"] = allow }
-        let keyGroups = allowed["keychain-access-groups"] as? [String] ?? []
-        if keyGroups.contains(app) || keyGroups.contains(team + ".*") { rights["keychain-access-groups"] = [app] }
         if requiredIDs.contains(id) {
-            // A tunnel component only exists in a Full package;
-            // signing one under Free rules would strip the very
-            // entitlement it needs, so refuse the combination.
-            guard variant.includesTunnel || id != tunnelID else {
-                throw SigningFailure.missingCapability
-            }
-            let groupKey = "com.apple.security.application-groups"
-            let groups = allowed[groupKey] as? [String] ?? []
-            // Wildcard enterprise profiles never carry app-group or
-            // tunnel entitlements. Refusing them makes Facet unusable
-            // (the helper rejects other-app identifiers); accepting
-            // them signs without those capabilities instead. A Free
-            // package likewise signs with the App Group only when
-            // the profile actually grants it: the share extension
-            // then degrades to the file picker instead of blocking
-            // login, signing and renewal. Full keeps the strict
-            // requirement.
-            guard groups.contains(sharedGroup) || wildcard || variant == .free else {
-                throw SigningFailure.missingCapability
-            }
+            guard variant.includesTunnel || id != tunnelID else { throw denied(network) }
+            let groups = allowed[group] as? [String] ?? []
+            guard groups.contains(sharedGroup) || variant == .free else { throw denied(group) }
             var selected = groups.contains(sharedGroup) ? [sharedGroup] : []
-            if id != shareID {
-                if variant.includesTunnel {
-                    let tunnelKey = "com.apple.developer.networking.networkextension"
-                    let hasTunnel = (allowed[tunnelKey] as? [String])?.contains("packet-tunnel-provider") == true
-                    guard hasTunnel || wildcard || allowMissingTunnel else { throw SigningFailure.missingCapability }
-                    if hasTunnel { rights[tunnelKey] = ["packet-tunnel-provider"] }
-                }
-                // Free never requests the Network Extension, even
-                // when a paid profile happens to grant it: the
-                // package has no tunnel to authorize.
-                let optional = "systemgroup.com.apple.mobilegestaltcache"
-                if groups.contains(optional) { selected.append(optional) }
+            let optional = "systemgroup.com.apple.mobilegestaltcache"
+            if id == aurora, (requested[group] as? [String])?.contains(optional) == true,
+               groups.contains(optional) { selected.append(optional) }
+            needs[group] = selected.isEmpty ? nil : selected
+            needs.removeValue(forKey: network)
+            if variant.includesTunnel && id != shareID && !allowMissingTunnel {
+                needs[network] = ["packet-tunnel-provider"]
             }
-            if !selected.isEmpty { rights[groupKey] = selected }
-        } else {
-            // Other apps keep the App Groups their profile
-            // actually grants, so an app and its extensions
-            // signed with matching profiles still share a
-            // container after a bundle-ID rename. Groups the
-            // profile does not grant are never invented (the
-            // original group name cannot be kept unless the
-            // profile grants it), and system groups stay out:
-            // they are LilaShift material grants, not rights
-            // to hand to a third-party package.
-            let groupKey = "com.apple.security.application-groups"
-            let granted = (allowed[groupKey] as? [String] ?? [])
-                .filter { $0.hasPrefix("group.") }
-            var seen: Set<String> = []
-            let groups = granted.filter { seen.insert($0).inserted }
-            if !groups.isEmpty { rights[groupKey] = groups }
+        } else if let requestedGroups = needs[group] {
+            guard let groups = requestedGroups as? [String],
+                  groups.allSatisfy({ $0.hasPrefix("group.") && $0 != sharedGroup }) else {
+                throw denied(group)
+            }
         }
-        // Sign-time increased memory: injected only when the
-        // profile actually grants it. Requesting it without
-        // the grant is an explicit failure, never a silent
-        // skip and never an ungranted entitlement installd
-        // would reject after signing. Extended virtual
-        // addressing rides along only when granted; it is a
-        // companion, not a requirement. The caller passes
-        // enhancements for the main component only, so
-        // extensions never receive the memory rights.
+        // Default keychain identity follows the new application identifier.
+        // Shared access groups are never guessed or copied from a wildcard.
+        if let input = needs[keychain] {
+            guard let values = input as? [String] else { throw denied(keychain) }
+            let oldApp = requested[appKey] as? String
+            let mapped = values.map { $0 == oldApp ? app : $0 }
+            if !requiredIDs.contains(id), mapped.contains(where: { value in
+                requiredIDs.contains { value.hasSuffix("." + $0) }
+            }) { throw denied(keychain) }
+            needs[keychain] = mapped
+        } else if EntitlementMatch.permits(app, grant: allowed[keychain], key: keychain) {
+            needs[keychain] = [app]
+        }
+        for key in needs.keys.sorted() {
+            guard let value = needs[key] else { continue }
+            if key == "get-task-allow", EntitlementMatch.isFalse(value) { continue }
+            if key == "aps-environment", let source = value as? String,
+               let environment = allowed[key] as? String,
+               ["development", "production"].contains(source),
+               ["development", "production"].contains(environment) {
+                rights[key] = environment
+                continue
+            }
+            guard EntitlementMatch.permits(value, grant: allowed[key], key: key) else {
+                throw denied(key)
+            }
+            if let strings = value as? [String] {
+                var seen = Set<String>()
+                rights[key] = strings.filter { seen.insert($0).inserted }
+            } else {
+                rights[key] = value
+            }
+        }
         if enhancements.increasedMemory {
             guard allowed[SigningEnhancements.increasedMemoryKey] as? Bool == true else {
                 throw SigningEnhancementError.memoryLimitNotGranted
@@ -655,16 +569,10 @@ public enum SigningPolicy {
 
     /// An expired certificate must be refused when material is
     /// saved, not discovered later at renewal time.
-    /// One staged expiry reminder. The renewal centre policy
-    /// is fixed: first reminder 3 days out, an automatic
-    /// renewal attempt window opening 2 days out, and an
-    /// important reminder 1 day out. Stages already in the
-    /// past collapse to "now" only for the most urgent stage
-    /// still ahead of expiry, so a late install does not fire
-    /// three notifications at once.
+    /// Alert times are independent from the 48-hour background attempt window.
     public struct ReminderStage: Sendable, Equatable {
         public enum Kind: String, Sendable, Equatable {
-            case first, attempt, urgent
+            case first, threeDays, urgent, sixHours
         }
         public let kind: Kind
         public let leadDays: Int
@@ -672,23 +580,25 @@ public enum SigningPolicy {
     }
 
     public static func reminderSchedule(expiry: Date, now: Date,
-                                        firstLeadDays: Int = 3) -> [ReminderStage] {
+                                        firstLeadDays: Int = 7) -> [ReminderStage] {
         guard expiry > now.addingTimeInterval(1) else { return [] }
         // The first reminder may be moved earlier, never
         // later than the 3-day policy point.
-        let first = min(6, max(3, firstLeadDays))
-        let stages: [(ReminderStage.Kind, Int)] = [(.first, first), (.attempt, 2), (.urgent, 1)]
+        let first = min(7, max(3, firstLeadDays))
+        var stages: [(ReminderStage.Kind, Int)] = [(.first, first * 24)]
+        if first > 3 { stages.append((.threeDays, 72)) }
+        stages += [(.urgent, 24), (.sixHours, 6)]
         var result: [ReminderStage] = []
-        for (kind, lead) in stages {
-            let date = expiry.addingTimeInterval(-TimeInterval(lead) * 86400)
+        for (kind, hours) in stages {
+            let date = expiry.addingTimeInterval(-TimeInterval(hours) * 3600)
             if date > now {
-                result.append(ReminderStage(kind: kind, leadDays: lead, date: date))
+                result.append(ReminderStage(kind: kind, leadDays: hours / 24, date: date))
             }
         }
         if result.isEmpty {
             // Inside the last day: one urgent reminder now,
             // never after expiry.
-            result.append(ReminderStage(kind: .urgent, leadDays: 1,
+            result.append(ReminderStage(kind: .sixHours, leadDays: 0,
                                         date: now.addingTimeInterval(1)))
         }
         return result
@@ -740,7 +650,7 @@ public enum SigningPolicy {
 
     public static func reminderPlan(candidates: [ReminderCandidate],
                                     now: Date,
-                                    firstLeadDays: Int = 3) -> ReminderPlan {
+                                    firstLeadDays: Int = 7) -> ReminderPlan {
         var scheduled: [ScheduledReminder] = []
         var expired: [ExpiredNotice] = []
         var wake: Date?
@@ -954,294 +864,5 @@ public struct SignedReceipt: Codable, Equatable, Sendable {
 
     public func validates(_ installed: SignedReceipt, previous: Date) -> Bool {
         self == installed && installed.expiry > previous
-    }
-}
-
-public enum BundleSigner {
-    private struct Component {
-        let root: URL
-        let id: String
-        let version: String
-        let build: String
-
-        init(_ root: URL) throws {
-            let data = try Data(contentsOf: root.appendingPathComponent("Info.plist"))
-            guard let info = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
-                  let id = info["CFBundleIdentifier"] as? String, SigningPolicy.validID(id),
-                  let executable = info["CFBundleExecutable"] as? String, !executable.isEmpty,
-                  executable != ".", executable != "..", !executable.contains("/"), !executable.contains("\\"),
-                  !executable.utf8.contains(0),
-                  try root.appendingPathComponent(executable).resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true,
-                  let version = info["CFBundleShortVersionString"] as? String,
-                  let build = info["CFBundleVersion"] as? String else { throw SigningFailure.invalidPackage }
-            self.root = root
-            self.id = id
-            self.version = version
-            self.build = build
-        }
-    }
-
-    private static func inventory(_ app: URL) throws -> [Component] {
-        let main = try Component(app)
-        var result = [main]
-        var ids: Set<String> = [main.id]
-        var enumerationFailed = false
-        guard let files = FileManager.default.enumerator(at: app, includingPropertiesForKeys: [.isSymbolicLinkKey, .isDirectoryKey],
-            errorHandler: { _, _ in enumerationFailed = true; return false }) else { throw SigningFailure.invalidPackage }
-        for case let file as URL in files {
-            let attributes = try file.resourceValues(forKeys: [.isSymbolicLinkKey, .isDirectoryKey])
-            guard attributes.isSymbolicLink != true else { throw SigningFailure.invalidPackage }
-            if attributes.isDirectory == true && ["app", "appex"].contains(file.pathExtension) {
-                let component = try Component(file)
-                guard component.id.hasPrefix(main.id + "."), ids.insert(component.id).inserted else {
-                    throw SigningFailure.duplicateBundle
-                }
-                result.append(component)
-            }
-        }
-        guard !enumerationFailed else { throw SigningFailure.invalidPackage }
-        // LilaShift itself must be exactly one of the two
-        // package shapes; anything else (share missing,
-        // tunnel without share, unknown extra) fails closed.
-        if main.id == SigningPolicy.aurora,
-           SigningPolicy.variant(componentIDs: ids) == nil {
-            throw SigningFailure.invalidPackage
-        }
-        return result
-    }
-
-    /// The variant of the package at `app`, read from its
-    /// embedded components. Other apps return nil.
-    public static func variant(in app: URL) throws -> SigningPolicy.BuildVariant? {
-        let components = try inventory(app)
-        guard components.first?.id == SigningPolicy.aurora else { return nil }
-        return SigningPolicy.variant(componentIDs: Set(components.map(\.id)))
-    }
-
-    public static func embeddedProfiles(in app: URL) throws -> [SigningProfile] {
-        try inventory(app).map { item in
-            let profile = try SigningProfile(data: Data(contentsOf: item.root.appendingPathComponent("embedded.mobileprovision")))
-            guard SigningPolicy.matches(pattern: profile.identifier, id: item.id) else { throw SigningFailure.profileMismatch }
-            return profile
-        }
-    }
-
-    public static func receipt(in app: URL, identity: SigningIdentity? = nil) throws -> SignedReceipt {
-        let main = try Component(app)
-        let profiles = try embeddedProfiles(in: app)
-        guard let first = profiles.first, profiles.allSatisfy({ $0.team == first.team }),
-              let expiration = profiles.map(\.expiration).min() else { throw SigningFailure.profileMismatch }
-        if let identity, !profiles.allSatisfy({ $0.certificates.contains(identity.certificate) }) {
-            throw SigningFailure.profileMismatch
-        }
-        let components = try inventory(app)
-        let ids = Dictionary(uniqueKeysWithValues: zip(components, profiles).map { ($0.id, Data(SHA256.hash(data: $1.data)).base64EncodedString()) })
-        return SignedReceipt(identifiers: ids, expiry: min(expiration, identity?.validUntil ?? expiration),
-                             team: first.team, version: main.version, build: main.build)
-    }
-
-    /// What one signing job produced: the verified receipt
-    /// (keyed by the identifiers actually signed) and the
-    /// rename that was applied, when the package was renamed
-    /// to the explicit profile's identifier.
-    public struct Outcome: Sendable {
-        public let receipt: SignedReceipt
-        public let rename: SigningPolicy.RenamePlan?
-        public init(receipt: SignedReceipt, rename: SigningPolicy.RenamePlan?) {
-            self.receipt = receipt
-            self.rename = rename
-        }
-    }
-
-    /// The caller owns a private disposable copy, never the live application.
-    /// `renewalExpiry` is the current expiry a renewal must
-    /// extend beyond; pass nil for first installs and
-    /// ordinary upgrades, which only need a future expiry.
-    public static func sign(copy app: URL, identity: SigningIdentity, profiles: [SigningProfile],
-                            renewalExpiry: Date? = nil, now: Date = Date(),
-                            renameTo: String? = nil,
-                            enhancements: SigningEnhancements = .none) throws -> SignedReceipt {
-        try signWithOutcome(copy: app, identity: identity, profiles: profiles,
-                            renewalExpiry: renewalExpiry, now: now,
-                            renameTo: renameTo,
-                            enhancements: enhancements).receipt
-    }
-
-    /// Signs the disposable copy. `renameTo` is the explicit
-    /// identifier the user confirmed renaming to (the
-    /// identifier a random bundle-ID profile is bound to);
-    /// it applies only when no usable profile already
-    /// matches the main identifier as-is, so a package that
-    /// can sign under its own identifier is never renamed,
-    /// and wildcard material never renames at all. Every
-    /// component is preflighted against its effective
-    /// (possibly renamed) identifier before any Info.plist
-    /// is touched: an extension without a usable profile
-    /// for its renamed identifier fails by name
-    /// (`SigningRenameError`) instead of being dropped or
-    /// signed with the main profile installd would reject.
-    public static func signWithOutcome(
-        copy app: URL, identity: SigningIdentity, profiles: [SigningProfile],
-        renewalExpiry: Date? = nil, now: Date = Date(),
-        renameTo: String? = nil,
-        enhancements: SigningEnhancements = .none) throws -> Outcome {
-        let components = try inventory(app)
-        // Enhancements are for other apps. LilaShift's own
-        // package shape (self-renewal included) never takes
-        // sign-time edits, and an invalid enhancement fails
-        // before any profile work or plist rewrite.
-        if !enhancements.isEmpty {
-            guard components.first?.id != SigningPolicy.aurora else {
-                throw SigningEnhancementError.notApplicableToSelf
-            }
-            try enhancements.validate()
-        }
-        guard identity.validUntil > now, let main = components.first else {
-            throw SigningFailure.expired
-        }
-        func facts() -> [SigningPolicy.ProfileMatchFacts] {
-            profiles.map {
-                SigningPolicy.ProfileMatchFacts(
-                    identifier: $0.identifier, expiration: $0.expiration,
-                    containsCertificate: $0.certificates.contains(identity.certificate))
-            }
-        }
-        func usableProfile(for id: String) -> SigningProfile? {
-            profiles.filter {
-                SigningPolicy.matches(pattern: $0.identifier, id: id)
-                    && $0.certificates.contains(identity.certificate)
-                    && $0.expiration > now
-            }.max(by: { $0.expiration < $1.expiration })
-        }
-        var plan: SigningPolicy.RenamePlan?
-        if let renameTo, renameTo != main.id,
-           usableProfile(for: main.id) == nil {
-            guard let rename = SigningPolicy.renamePlan(
-                mainID: main.id, componentIDs: components.map(\.id),
-                profileIdentifier: renameTo) else {
-                throw SigningProfileError(
-                    componentID: main.id,
-                    diagnosis: SigningPolicy.diagnoseProfile(
-                        componentID: main.id, profiles: facts(), now: now))
-            }
-            plan = rename
-        }
-        let effectiveIDs = components.map { plan?.componentIDs[$0.id] ?? $0.id }
-        var selected: [SigningProfile] = []
-        var missing: [SigningRenameError.Component] = []
-        for (index, item) in components.enumerated() {
-            let effectiveID = effectiveIDs[index]
-            if let profile = usableProfile(for: effectiveID) {
-                selected.append(profile)
-            } else if plan != nil, index > 0 {
-                missing.append(SigningRenameError.Component(
-                    originalID: item.id, renamedID: effectiveID))
-            } else {
-                throw SigningProfileError(
-                    componentID: effectiveID,
-                    diagnosis: SigningPolicy.diagnoseProfile(
-                        componentID: effectiveID, profiles: facts(), now: now))
-            }
-        }
-        if let plan, !missing.isEmpty {
-            throw SigningRenameError(
-                originalMainID: plan.originalMainID,
-                renamedMainID: plan.renamedMainID,
-                missingComponents: missing)
-        }
-        guard Set(selected.map(\.team)).count == 1, let minDate = selected.map(\.expiration).min() else {
-            throw SigningProfileError(
-                componentID: effectiveIDs.first ?? "",
-                diagnosis: .teamMismatch(teams: Array(Set(selected.map(\.team))).sorted()))
-        }
-        let expiry = min(identity.validUntil, minDate)
-        try SigningPolicy.checkValidity(
-            kind: renewalExpiry == nil ? .firstInstall : .renewal,
-            current: renewalExpiry, proposed: expiry, now: now)
-        if let plan {
-            // Rewrite every component's Info.plist before
-            // signing so the signature, the embedded
-            // profiles and the entitlements all describe the
-            // renamed identifiers, then read the package
-            // back: the inventory must show exactly the
-            // renamed component set.
-            for item in components {
-                let plistURL = item.root.appendingPathComponent("Info.plist")
-                guard let info = try PropertyListSerialization.propertyList(
-                    from: Data(contentsOf: plistURL), format: nil) as? [String: Any]
-                else { throw SigningFailure.invalidPackage }
-                let rewritten = SigningPolicy.rewrittenInfoPlist(info, plan: plan)
-                try PropertyListSerialization.data(
-                    fromPropertyList: rewritten, format: .binary, options: 0)
-                    .write(to: plistURL, options: .atomic)
-            }
-            let renamed = try inventory(app)
-            guard renamed.first?.id == plan.renamedMainID,
-                  Set(renamed.map(\.id)) == Set(effectiveIDs) else {
-                throw SigningFailure.readbackFailed
-            }
-        }
-        if !enhancements.isEmpty {
-            // Memory grant is checked against the profile
-            // that will actually sign the main component,
-            // before the bundle is touched: no grant, no
-            // signing, and the caller reports exactly that.
-            if enhancements.increasedMemory,
-               selected.first?.grantsIncreasedMemory != true {
-                throw SigningEnhancementError.memoryLimitNotGranted
-            }
-            // 120 Hz / display name / icon / plist edits land
-            // on the main bundle after any rename rewrite, so
-            // the signature covers the enhanced package.
-            try enhancements.apply(toAppAt: app)
-        }
-        let fm = FileManager.default
-        let working = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try fm.createDirectory(at: working, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
-        defer { try? fm.removeItem(at: working) }
-        let key = working.appendingPathComponent("identity.p12")
-        #if os(iOS)
-        try identity.archive.write(to: key, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-        #else
-        try identity.archive.write(to: key, options: .atomic)
-        #endif
-        // Entitlements follow the package shape being signed:
-        // a Free copy renews without any Network Extension
-        // grant, a Full copy still requires it (wildcard
-        // profiles sign without it and report no VPN).
-        let variant = components.first?.id == SigningPolicy.aurora
-            ? (SigningPolicy.variant(componentIDs: Set(components.map(\.id))) ?? .full)
-            : .full
-        var paths: [String] = [], entitlements: [String] = []
-        for (i, profile) in selected.enumerated() {
-            let file = working.appendingPathComponent("\(i).mobileprovision")
-            let rights = working.appendingPathComponent("\(i).plist")
-            try profile.data.write(to: file)
-            // Entitlements are generated for the effective
-            // identifier, so a renamed package gets the
-            // profile-bound application-identifier and the
-            // App Groups that profile grants.
-            try profile.rights(bundleID: effectiveIDs[i], variant: variant,
-                               enhancements: i == 0 ? enhancements : .none)
-                .write(to: rights)
-            paths.append(file.path)
-            entitlements.append(rights.path)
-        }
-        guard LSSignBundle(app.path, key.path, identity.password, paths, entitlements) else {
-            throw SigningFailure.signingFailed
-        }
-        for (index, item) in components.enumerated() {
-            let profile = try Data(contentsOf: item.root.appendingPathComponent("embedded.mobileprovision"))
-            guard profile == selected[index].data,
-                  fm.fileExists(atPath: item.root.appendingPathComponent("_CodeSignature/CodeResources").path) else {
-                throw SigningFailure.readbackFailed
-            }
-        }
-        let result = try receipt(in: app, identity: identity)
-        guard result.expiry == expiry,
-              Set(result.identifiers.keys) == Set(effectiveIDs) else {
-            throw SigningFailure.readbackFailed
-        }
-        return Outcome(receipt: result, rename: plan)
     }
 }

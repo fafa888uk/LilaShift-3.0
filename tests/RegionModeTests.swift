@@ -8,10 +8,12 @@ import XCTest
 /// hardware — and exactly the 3 non-AI items on hardware that
 /// natively supports Apple Intelligence, where the seven AI keys
 /// are skipped. Full US staging (user-selected) additionally
-/// writes the sales-region suffix and, for a device with a
-/// verified mapping entry, the mapped US regulatory model number
-/// in the same batch; an unmapped device stages no model number,
-/// never a guessed one. No device or signing is needed.
+/// writes the sales-region suffix and, when the separate
+/// US-model switch is on (its own opt-in since the 2026-12-26
+/// iMessage investigation split it out of the mode), for a device
+/// with a verified mapping entry, the mapped US regulatory model
+/// number in the same batch; an unmapped device stages no model
+/// number, never a guessed one. No device or signing is needed.
 final class RegionModeTests: XCTestCase {
     struct Failure: Error { let message: String }
 
@@ -73,6 +75,7 @@ final class RegionModeTests: XCTestCase {
         // 3 region-code-only items on this native fixture, plus both
         // suffixes and the model number (A3518 Air China → A3260).
         ChinaUnlockRegionMode.stored = .fullUS
+        ChinaUnlockUSModelSetting.stored = true
         let fullUS = GestaltManager()
         fullUS.loadSnapshotForTests(snapshot)
         XCTAssert(fullUS.chinaUnlockRegionMode == .fullUS, "Stored Full US mode is picked up")
@@ -122,5 +125,6 @@ final class RegionModeTests: XCTestCase {
                    "Unknown device still reads as unlocked")
 
         ChinaUnlockRegionMode.stored = .regionCodeOnly
+        ChinaUnlockUSModelSetting.stored = false
     }
 }

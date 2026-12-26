@@ -30,9 +30,9 @@ final class FeatureCategoryGroupTests: XCTestCase {
     func testGroupCountsMatchTaskBook() {
         XCTAssertEqual(FeatureCategoryGroup.smartEnhancement.items().count, 14)
         XCTAssertEqual(FeatureCategoryGroup.locationDevice.items().count, 1)
-        XCTAssertEqual(FeatureCategoryGroup.systemManagement.items().count, 37)
-        XCTAssertEqual(FeatureCategoryGroup.personalization.items().count, 47)
-        XCTAssertEqual(FeatureCategoryGroup.diagnosticsMonitoring.items().count, 21)
+        XCTAssertEqual(FeatureCategoryGroup.systemManagement.items().count, 48)
+        XCTAssertEqual(FeatureCategoryGroup.personalization.items().count, 50)
+        XCTAssertEqual(FeatureCategoryGroup.diagnosticsMonitoring.items().count, 22)
         XCTAssertEqual(FeatureCategoryGroup.dataSecurity.items().count, 9)
         XCTAssertEqual(FeatureCategoryGroup.aboutHelp.items().count, 0)
     }

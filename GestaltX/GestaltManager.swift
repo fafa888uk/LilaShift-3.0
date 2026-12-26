@@ -1027,9 +1027,13 @@ final class GestaltManager: ObservableObject {
     /// Top-level keys (everything except CacheExtra) whose value
     /// differs between two documents (checklist 234). Kept apart
     /// from `changeKeys`, which stays CacheExtra-only for the
-    /// existing diff consumers.
+    /// existing diff consumers. `CacheData` is excluded: its
+    /// byte-level changes are already counted by
+    /// `DeviceCacheOptions.changes`, so counting the key here as
+    /// well double-counted every cache-option staging by one
+    /// (China Unlock reported 4/11 instead of 3/10).
     private static func topLevelChangeKeys(before: GestaltDocument, after: GestaltDocument) -> [String] {
-        let keys = Set(before.topLevelKeys).union(after.topLevelKeys)
+        let keys = Set(before.topLevelKeys).union(after.topLevelKeys).subtracting(["CacheData"])
         return keys.filter { key in
             switch (before.topLevelValue(for: key), after.topLevelValue(for: key)) {
             case (nil, nil): return false

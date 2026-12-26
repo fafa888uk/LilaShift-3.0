@@ -112,9 +112,14 @@ final class MedusaIPadOSTests: XCTestCase {
         XCTAssertEqual(patched.cacheData, original.cacheData)
 
         // A record from a drifted offset refuses rather than writing blind.
-        let drifted = MedusaMarkerOriginal(layoutUUID: record.layoutUUID,
-                                           byteOffset: record.byteOffset + 8,
-                                           wasIPad: record.wasIPad)
+        // The production type exposes init(document:) and Codable, not
+        // a memberwise initializer. Exercise the persisted-record path.
+        let fixture: [String: Any] = ["layoutUUID": record.layoutUUID,
+                                      "byteOffset": record.byteOffset + 8,
+                                      "wasIPad": record.wasIPad]
+        let bytes = try PropertyListSerialization.data(fromPropertyList: fixture, format: .binary, options: 0)
+        let drifted = try PropertyListDecoder().decode(MedusaMarkerOriginal.self, from: bytes)
+        XCTAssertEqual(drifted.byteOffset, record.byteOffset + 8)
         var again = original
         XCTAssertThrowsError(try again.restoreMedusaMarker(drifted))
     }
@@ -128,8 +133,8 @@ final class MedusaIPadOSTests: XCTestCase {
             XCTAssertTrue(SecurityEngine.writeAllowlist.contains(key),
                           "Write allowlist covers \(key)")
         }
-        XCTAssertEqual(capability.values?[MedusaIPadOS.stageManagerKey] as? NSNumber, NSNumber(value: 1))
-        XCTAssertEqual(capability.values?[MedusaIPadOS.deviceIsIPadKey] as? NSNumber, NSNumber(value: 1))
-        XCTAssertEqual(capability.values?[MedusaIPadOS.iPadAppsKey] as? [Int], [1, 2])
+        XCTAssertEqual(capability.values[MedusaIPadOS.stageManagerKey] as? NSNumber, NSNumber(value: 1))
+        XCTAssertEqual(capability.values[MedusaIPadOS.deviceIsIPadKey] as? NSNumber, NSNumber(value: 1))
+        XCTAssertEqual(capability.values[MedusaIPadOS.iPadAppsKey] as? [Int], [1, 2])
     }
 }
