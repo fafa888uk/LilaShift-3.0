@@ -1426,15 +1426,20 @@ enum FunDuplicates {
                 "没有读取所选文件夹的权限，临时授权可能已失效，请重新选择该文件夹授权。",
                 "No permission to read the picked folder; the temporary grant may have expired. Pick it again to re-grant access.")
         }
+        let failures = FailureBox()
         guard let enumerator = FileManager.default.enumerator(
             at: root, includingPropertiesForKeys: resourceKeys,
-            options: [.skipsHiddenFiles]) else {
+            options: [.skipsHiddenFiles],
+            errorHandler: { _, _ in
+                failures.count += 1
+                return true
+            }) else {
             throw FunToolsError.zh("无法读取所选文件夹。", "Could not read the selected folder.")
         }
         var report = FunDuplicateScanReport()
         var meta: [String: FunDuplicateFileSnapshot] = [:]
         let bySize = collectCandidates(
-            enumerator: enumerator,
+            enumerator: enumerator, failures: failures,
             excludedDirectoryPaths: excludedDirectoryPaths(forScannedRoot: root),
             maxFileBytes: nil, control: control,
             report: &report, meta: &meta)
@@ -1471,6 +1476,7 @@ enum FunDuplicates {
 
     private static func collectCandidates(
         enumerator: FileManager.DirectoryEnumerator,
+        failures: FailureBox,
         excludedDirectoryPaths: Set<String>,
         maxFileBytes: Int64?,
         control: FunDuplicateScanControl?,
@@ -1478,11 +1484,6 @@ enum FunDuplicates {
         meta: inout [String: FunDuplicateFileSnapshot]
     ) -> [Int64: [String]] {
         var bySize: [Int64: [String]] = [:]
-        let failures = FailureBox()
-        enumerator.errorHandler = { _, _ in
-            failures.count += 1
-            return true
-        }
         defer { report.failedFileCount += failures.count }
         var seen = 0
         while let item = enumerator.nextObject() as? URL {
@@ -1665,9 +1666,14 @@ enum FunDuplicates {
             }
             if report.hitFileLimit { break }
             let root = URL(fileURLWithPath: entry.path)
+            let failures = FailureBox()
             guard let enumerator = FileManager.default.enumerator(
                 at: root, includingPropertiesForKeys: resourceKeys,
-                options: [.skipsHiddenFiles]) else {
+                options: [.skipsHiddenFiles],
+                errorHandler: { _, _ in
+                    failures.count += 1
+                    return true
+                }) else {
                 report.containersSkipped += 1
                 continue
             }
@@ -1678,7 +1684,7 @@ enum FunDuplicates {
                 ? [FunToolsPaths.backups.standardizedFileURL.path]
                 : []
             let found = collectCandidates(
-                enumerator: enumerator,
+                enumerator: enumerator, failures: failures,
                 excludedDirectoryPaths: excluded,
                 maxFileBytes: containerScanMaxFileBytes,
                 control: control, report: &report, meta: &meta)

@@ -545,7 +545,7 @@ enum VoiceMemoExport {
     /// staged copies it was built from. Throws on any mismatch.
     private static func verifyArchive(at archiveURL: URL,
                                       expected: [(rec: Recording, memberName: String, stagedURL: URL)],
-                                      verifyDir: URL) throws {
+                                      verifyDir: URL) throws -> Bool {
         let fm = FileManager.default
         let check = try Archive(url: archiveURL, accessMode: .read)
         let expectedByName = Dictionary(uniqueKeysWithValues: expected.map { ($0.memberName, $0.stagedURL) })
@@ -577,6 +577,7 @@ enum VoiceMemoExport {
         guard entryCount == expected.count, seenNames == Set(expectedByName.keys) else {
             throw ExportVerificationError.incompleteArchive
         }
+        return true
     }
 
     /// Chunked byte equality for two files (bounded memory).
