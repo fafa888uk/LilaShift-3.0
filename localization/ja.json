@@ -3073,5 +3073,11 @@
   "The current access route can read the bindings but cannot change them, so one-tap unlock is unavailable here.": "現在のアクセス経路ではバインドを読み取れますが変更はできないため、ワンタップアンロックはここでは利用できません。",
   "The other slot is done; restart the iPhone for the change to take effect.": "もう一方のスロットは完了しました。変更を有効にするには iPhone を再起動してください。",
   "Advanced options": "詳細オプション",
-  "Unlock standalone 5G?": "独立 5G をアンロックしますか？"
+  "Unlock standalone 5G?": "独立 5G をアンロックしますか？",
+  "Enable iPadOS mode: Stage Manager, floating windows and iPad app support.": "iPadOSモードを有効化：ステージマネージャ、フローティングウィンドウ、iPadアプリのサポート。",
+  "A device restart is required. Experimental: may cause instability or boot loops. Do not use with an alphanumeric passcode, and do not turn off Show Dock in Stage Manager.": "デバイスの再起動が必要です。実験的機能：不安定になったりブートループが発生したりする可能性があります。英数字パスコードと併用せず、ステージマネージャの「Dockを表示」をオフにしないでください。",
+  "MobileGestalt is missing CacheData, so iPadOS mode cannot be enabled.": "MobileGestaltにCacheDataがないため、iPadOSモードを有効にできません。",
+  "CacheData marker validation failed. No changes were made.": "CacheDataマーカーの検証に失敗しました。変更は行われていません。",
+  "CacheData is too short to apply iPadOS mode safely.": "CacheDataが短すぎるため、iPadOSモードを安全に適用できません。",
+  "The iPadOS marker required by Nugget was not found in CacheData.": "Nuggetが必要とするiPadOSマーカーがCacheDataに見つかりませんでした。"
 }

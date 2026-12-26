@@ -79,11 +79,17 @@ struct PresetLabView: View {
 
     private func stage(_ choice: PresetChoice, for capability: Capability) {
         // Mirrors ContentView.stage(_:for:): the storage preset asks
-        // first; everything else stages directly.
+        // first; Stage Manager stages through the manager (its
+        // CacheData marker patch can fail its guards); everything
+        // else stages directly.
         if PresetLab.requiresConfirmation(id: capability.id), choice == .enable,
            model.choices[capability.id] != .enable {
             pendingStorageChoice = choice
             confirmingStorage = true
+            return
+        }
+        if capability.id == "stageManager" {
+            model.stageIPadOSMode(choice)
             return
         }
         model.choices[capability.id] = choice

@@ -3073,5 +3073,11 @@
   "The current access route can read the bindings but cannot change them, so one-tap unlock is unavailable here.": "La ruta de acceso actual puede leer las vinculaciones pero no puede cambiarlas, por lo que el desbloqueo con un toque no está disponible aquí.",
   "The other slot is done; restart the iPhone for the change to take effect.": "La otra ranura está lista; reinicia el iPhone para que el cambio surta efecto.",
   "Advanced options": "Opciones avanzadas",
-  "Unlock standalone 5G?": "¿Desbloquear el 5G independiente?"
+  "Unlock standalone 5G?": "¿Desbloquear el 5G independiente?",
+  "Enable iPadOS mode: Stage Manager, floating windows and iPad app support.": "Activa el modo iPadOS: Stage Manager, ventanas flotantes y compatibilidad con apps de iPad.",
+  "A device restart is required. Experimental: may cause instability or boot loops. Do not use with an alphanumeric passcode, and do not turn off Show Dock in Stage Manager.": "Es necesario reiniciar el dispositivo. Experimental: puede causar inestabilidad o bucles de arranque. No lo uses con un código alfanumérico y no desactives Mostrar el Dock en Stage Manager.",
+  "MobileGestalt is missing CacheData, so iPadOS mode cannot be enabled.": "A MobileGestalt le falta CacheData, por lo que el modo iPadOS no se puede activar.",
+  "CacheData marker validation failed. No changes were made.": "La validación del marcador de CacheData falló. No se realizaron cambios.",
+  "CacheData is too short to apply iPadOS mode safely.": "CacheData es demasiado corto para aplicar el modo iPadOS de forma segura.",
+  "The iPadOS marker required by Nugget was not found in CacheData.": "El marcador de iPadOS requerido por Nugget no se encontró en CacheData."
 }

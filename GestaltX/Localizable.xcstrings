@@ -4353,6 +4353,70 @@
         }
       }
     },
+    "A device restart is required. Experimental: may cause instability or boot loops. Do not use with an alphanumeric passcode, and do not turn off Show Dock in Stage Manager.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A device restart is required. Experimental: may cause instability or boot loops. Do not use with an alphanumeric passcode, and do not turn off Show Dock in Stage Manager."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要重新启动设备。实验性功能：可能造成不稳定或启动循环。不要与字母数字密码同时使用，也不要关闭台前调度中的「显示程序坞」。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es necesario reiniciar el dispositivo. Experimental: puede causar inestabilidad o bucles de arranque. No lo uses con un código alfanumérico y no desactives Mostrar el Dock en Stage Manager."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "راه‌اندازی مجدد دستگاه لازم است. آزمایشی: ممکن است باعث ناپایداری یا حلقه راه‌اندازی شود. با رمز عبور الفبایی-عددی استفاده نکنید و «نمایش Dock» را در Stage Manager خاموش نکنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デバイスの再起動が必要です。実験的機能：不安定になったりブートループが発生したりする可能性があります。英数字パスコードと併用せず、ステージマネージャの「Dockを表示」をオフにしないでください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기기를 재시동해야 합니다. 실험적 기능: 불안정해지거나 부팅 루프가 발생할 수 있습니다. 영숫자 암호와 함께 사용하지 말고, 스테이지 매니저에서 Dock 표시를 끄지 마세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Требуется перезагрузка устройства. Экспериментально: возможны нестабильность или циклическая перезагрузка. Не используйте с буквенно-цифровым кодом-паролем и не отключайте «Показывать Dock» в Stage Manager."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần khởi động lại thiết bị. Thử nghiệm: có thể gây mất ổn định hoặc vòng lặp khởi động. Không dùng với mật mã chữ và số, và không tắt Hiển thị Dock trong Stage Manager."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要重新啟動裝置。實驗性功能：可能造成不穩定或啟動循環。不要與字母數字密碼同時使用，也不要關閉台前調度中的「顯示 Dock」。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要重新啟動裝置。實驗性功能：可能造成不穩定或啟動循環。不要與字母數字密碼同時使用，也不要關閉台前調度中的「顯示 Dock」。"
+          }
+        }
+      }
+    },
     "A device restart may be required after changing the model number.": {
       "localizations": {
         "en": {
@@ -25341,6 +25405,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "快取、相容性、備份與修改風險，均來自真實讀取。"
+          }
+        }
+      }
+    },
+    "CacheData is too short to apply iPadOS mode safely.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CacheData is too short to apply iPadOS mode safely."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CacheData 太短，无法安全启用 iPadOS 模式。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CacheData es demasiado corto para aplicar el modo iPadOS de forma segura."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CacheData بیش از حد کوتاه است و حالت iPadOS را نمی‌توان با امنیت اعمال کرد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CacheDataが短すぎるため、iPadOSモードを安全に適用できません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CacheData가 너무 짧아 iPadOS 모드를 안전하게 적용할 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CacheData слишком короткий, чтобы безопасно применить режим iPadOS."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CacheData quá ngắn nên không thể áp dụng chế độ iPadOS một cách an toàn."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CacheData 太短，無法安全啟用 iPadOS 模式。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CacheData 太短，無法安全啟用 iPadOS 模式。"
+          }
+        }
+      }
+    },
+    "CacheData marker validation failed. No changes were made.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CacheData marker validation failed. No changes were made."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CacheData 标记验证失败。未做任何更改。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La validación del marcador de CacheData falló. No se realizaron cambios."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اعتبارسنجی نشانگر CacheData ناموفق بود. هیچ تغییری اعمال نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CacheDataマーカーの検証に失敗しました。変更は行われていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CacheData 마커 검증에 실패했습니다. 변경 사항이 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка маркера CacheData не пройдена. Изменения не внесены."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xác thực điểm đánh dấu CacheData thất bại. Không có thay đổi nào được thực hiện."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CacheData 標記驗證失敗。未做任何更改。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CacheData 標記驗證失敗。未做任何更改。"
           }
         }
       }
@@ -52989,6 +53181,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "在健康 App 中啟用高血壓趨勢評估與通知。"
+          }
+        }
+      }
+    },
+    "Enable iPadOS mode: Stage Manager, floating windows and iPad app support.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable iPadOS mode: Stage Manager, floating windows and iPad app support."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启用 iPadOS 模式：台前调度、浮动窗口与 iPad 应用支持。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa el modo iPadOS: Stage Manager, ventanas flotantes y compatibilidad con apps de iPad."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حالت iPadOS را فعال کنید: Stage Manager، پنجره‌های شناور و پشتیبانی از برنامه‌های iPad."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPadOSモードを有効化：ステージマネージャ、フローティングウィンドウ、iPadアプリのサポート。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPadOS 모드 활성화: 스테이지 매니저, 플로팅 윈도우 및 iPad 앱 지원."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включить режим iPadOS: Stage Manager, плавающие окна и поддержка приложений iPad."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật chế độ iPadOS: Stage Manager, cửa sổ nổi và hỗ trợ ứng dụng iPad."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟用 iPadOS 模式：台前調度、浮動視窗與 iPad 應用支援。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟用 iPadOS 模式：台前調度、浮動視窗與 iPad 應用支援。"
           }
         }
       }
@@ -81981,6 +82237,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "MobileGestalt 已在載入後發生變化，請重新整理後再應用更改。"
+          }
+        }
+      }
+    },
+    "MobileGestalt is missing CacheData, so iPadOS mode cannot be enabled.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MobileGestalt is missing CacheData, so iPadOS mode cannot be enabled."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MobileGestalt 缺少 CacheData，因此无法启用 iPadOS 模式。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A MobileGestalt le falta CacheData, por lo que el modo iPadOS no se puede activar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MobileGestalt فاقد CacheData است، بنابراین حالت iPadOS فعال نمی‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MobileGestaltにCacheDataがないため、iPadOSモードを有効にできません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MobileGestalt에 CacheData가 없어 iPadOS 모드를 활성화할 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В MobileGestalt отсутствует CacheData, поэтому режим iPadOS включить нельзя."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MobileGestalt thiếu CacheData nên không thể bật chế độ iPadOS."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MobileGestalt 缺少 CacheData，因此無法啟用 iPadOS 模式。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MobileGestalt 缺少 CacheData，因此無法啟用 iPadOS 模式。"
           }
         }
       }
@@ -153149,6 +153469,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法確認 iOS 組建版本。"
+          }
+        }
+      }
+    },
+    "The iPadOS marker required by Nugget was not found in CacheData.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The iPadOS marker required by Nugget was not found in CacheData."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 CacheData 中找不到 Nugget 定位法所需的 iPadOS 标记。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El marcador de iPadOS requerido por Nugget no se encontró en CacheData."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نشانگر iPadOS مورد نیاز Nugget در CacheData یافت نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuggetが必要とするiPadOSマーカーがCacheDataに見つかりませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nugget에 필요한 iPadOS 마커가 CacheData에 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Маркер iPadOS, требуемый методом Nugget, не найден в CacheData."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tìm thấy điểm đánh dấu iPadOS theo phương pháp Nugget trong CacheData."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 CacheData 中找不到 Nugget 定位法所需的 iPadOS 標記。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 CacheData 中找不到 Nugget 定位法所需的 iPadOS 標記。"
           }
         }
       }

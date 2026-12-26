@@ -3073,5 +3073,11 @@
   "The current access route can read the bindings but cannot change them, so one-tap unlock is unavailable here.": "Tuyến truy cập hiện tại có thể đọc các liên kết nhưng không thể thay đổi chúng, vì vậy mở khóa bằng một chạm không khả dụng tại đây.",
   "The other slot is done; restart the iPhone for the change to take effect.": "Khe còn lại đã xong; khởi động lại iPhone để thay đổi có hiệu lực.",
   "Advanced options": "Tùy chọn nâng cao",
-  "Unlock standalone 5G?": "Mở khóa 5G độc lập?"
+  "Unlock standalone 5G?": "Mở khóa 5G độc lập?",
+  "Enable iPadOS mode: Stage Manager, floating windows and iPad app support.": "Bật chế độ iPadOS: Stage Manager, cửa sổ nổi và hỗ trợ ứng dụng iPad.",
+  "A device restart is required. Experimental: may cause instability or boot loops. Do not use with an alphanumeric passcode, and do not turn off Show Dock in Stage Manager.": "Cần khởi động lại thiết bị. Thử nghiệm: có thể gây mất ổn định hoặc vòng lặp khởi động. Không dùng với mật mã chữ và số, và không tắt Hiển thị Dock trong Stage Manager.",
+  "MobileGestalt is missing CacheData, so iPadOS mode cannot be enabled.": "MobileGestalt thiếu CacheData nên không thể bật chế độ iPadOS.",
+  "CacheData marker validation failed. No changes were made.": "Xác thực điểm đánh dấu CacheData thất bại. Không có thay đổi nào được thực hiện.",
+  "CacheData is too short to apply iPadOS mode safely.": "CacheData quá ngắn nên không thể áp dụng chế độ iPadOS một cách an toàn.",
+  "The iPadOS marker required by Nugget was not found in CacheData.": "Không tìm thấy điểm đánh dấu iPadOS theo phương pháp Nugget trong CacheData."
 }

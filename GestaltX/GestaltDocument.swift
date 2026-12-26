@@ -370,6 +370,10 @@ struct DocumentSnapshot: @unchecked Sendable {
     /// keyed by obfuscated key. Mirrors `OriginalValues.advAISlots`;
     /// see `recordingOriginals(to:)`. Stage 5 (ADR-2-02).
     var advAISlotOriginals: [String: Bool] = [:]
+    /// Recorded original of the Medusa / iPadOS CacheData device-class
+    /// marker. Mirrors `OriginalValues.medusaMarker`; see
+    /// `recordingOriginals(to:)`.
+    var medusaMarkerOriginal: MedusaMarkerOriginal?
     var ownershipVerified = false
     /// Where this snapshot's bytes came from. A live device snapshot is
     /// `.firstRead`, never factory state; a locally opened file is
@@ -401,9 +405,13 @@ struct DocumentSnapshot: @unchecked Sendable {
         var wapi = wapiOriginal
         if wapi == nil, let before = try? WAPIOriginal(document: document),
            let after = try? DeviceCacheOptions.wapi(in: edited), before.enabled != after { wapi = before }
+        var medusa = medusaMarkerOriginal
+        if medusa == nil, let before = try? MedusaMarkerOriginal(document: document),
+           let after = edited.medusaMarkerValue(), before.wasIPad != after { medusa = before }
         return OriginalValues(fields: recordingChanges(to: edited), cachedOptions: audio, wapi: wapi,
                               advAISlots: Self.slotOriginals(before: document, after: edited,
-                                                            previouslyRecorded: advAISlotOriginals))
+                                                            previouslyRecorded: advAISlotOriginals),
+                              medusaMarker: medusa)
     }
 
     /// Original values of the two AdvAI CacheData slots, read from the
@@ -415,6 +423,9 @@ struct DocumentSnapshot: @unchecked Sendable {
     /// first recording wins, so a later edit cannot overwrite the
     /// original. `layout` is the explicit layout for tests; production
     /// passes `nil` and resolves it from the documents.
+    /// The Medusa marker original in `recordingOriginals(to:)`
+    /// follows the same rule (recorded only when both sides locate
+    /// and differ; first recording wins).
     static func slotOriginals(before: GestaltDocument, after: GestaltDocument,
                               previouslyRecorded: [String: Bool] = [:],
                               using layout: MobileGestaltCacheLayout? = nil) -> [String: Bool] {
@@ -475,6 +486,11 @@ struct OriginalValues {
     /// `DocumentSnapshot.recordingOriginals`); an absent entry means
     /// "no original recorded", never a guessed value. Stage 5 (ADR-2-02).
     var advAISlots: [String: Bool] = [:]
+    /// Original of the Medusa / iPadOS CacheData device-class
+    /// marker, recorded under the same rule as the slots: present
+    /// only when a differing marker state was recorded; absent
+    /// means "no original recorded", never a guessed value.
+    var medusaMarker: MedusaMarkerOriginal? = nil
 
     /// The two slot keys whose originals may be recorded. Any other
     /// key in a persisted slot-originals dict is corruption, never a
@@ -735,8 +751,11 @@ actor GestaltFileStore {
                     for (key, value) in originals.advAISlots {
                         try? baseline.setAdvAISlot(key, value: value)
                     }
+                    if let medusa = originals.medusaMarker {
+                        try? baseline.restoreMedusaMarker(medusa)
+                    }
                     let hasOriginals = !originals.fields.isEmpty || originals.cachedOptions != nil || originals.wapi != nil
-                        || !originals.advAISlots.isEmpty
+                        || !originals.advAISlots.isEmpty || originals.medusaMarker != nil
                     let initialData = hasOriginals ? try baseline.encoded() : data
                     // A baseline rebuilt from recorded pre-write originals is
                     // pre-modification state; a plain first read is first-read
@@ -752,7 +771,7 @@ actor GestaltFileStore {
             }
             return DocumentSnapshot(data: data, document: document, source: .device, name: "MobileGestalt",
                                     originals: originals.fields, cachedOptionsOriginal: originals.cachedOptions, wapiOriginal: originals.wapi,
-                                    advAISlotOriginals: originals.advAISlots,
+                                    advAISlotOriginals: originals.advAISlots, medusaMarkerOriginal: originals.medusaMarker,
                                     provenance: .firstRead, writeRequiresReview: writeRequiresReview)
         }
     }
@@ -802,7 +821,7 @@ actor GestaltFileStore {
         guard FileManager.default.fileExists(atPath: originalsURL.path) else {
             let recovered = try recoverOriginals(from: document)
             if !recovered.fields.isEmpty || recovered.cachedOptions != nil || recovered.wapi != nil
-                || !recovered.advAISlots.isEmpty {
+                || !recovered.advAISlots.isEmpty || recovered.medusaMarker != nil {
                 try saveOriginals(recovered, for: document)
             }
             return recovered
@@ -841,6 +860,14 @@ actor GestaltFileStore {
             }
             wapi = decoded
         }
+        var medusa: MedusaMarkerOriginal?
+        if let entry = plist["medusaMarker"] {
+            guard let bytes = entry as? Data,
+                  let decoded = try? PropertyListDecoder().decode(MedusaMarkerOriginal.self, from: bytes) else {
+                throw GestaltFailure("Original values could not be read. No system changes were made.")
+            }
+            medusa = decoded
+        }
         // AdvAI slot originals (Stage 5): only the two known slot keys
         // are admitted; anything else is a corrupt record, never a
         // guessed slot.
@@ -848,10 +875,11 @@ actor GestaltFileStore {
         // Recover absent entries once for legacy journals, then migrate any
         // saved cache values that belong to a different system generation.
         let needsMigration = plist["cacheHistoryRecovered"] as? Bool != true
-        if needsMigration && (audio == nil || wapi == nil) {
+        if needsMigration && (audio == nil || wapi == nil || medusa == nil) {
             let recovered = try recoverOriginals(from: document)
             audio = audio ?? recovered.cachedOptions
             wapi = wapi ?? recovered.wapi
+            medusa = medusa ?? recovered.medusaMarker
         }
         var unavailable: [String: Set<String>] = [:]
         if let stored = plist["unavailableCacheOriginals"] as? [String: Any] {
@@ -865,7 +893,8 @@ actor GestaltFileStore {
         let currentUUID = document.cacheUUID ?? ""
         let migrateAudio = audio.map { $0.layoutUUID.caseInsensitiveCompare(currentUUID) != .orderedSame } == true && !(unavailable["faceTimeAudio"]?.contains { $0.caseInsensitiveCompare(currentUUID) == .orderedSame } ?? false)
         let migrateWAPI = wapi.map { $0.layoutUUID.caseInsensitiveCompare(currentUUID) != .orderedSame } == true && !(unavailable["wapi"]?.contains { $0.caseInsensitiveCompare(currentUUID) == .orderedSame } ?? false)
-        if migrateAudio || migrateWAPI {
+        let migrateMedusa = medusa.map { $0.layoutUUID.caseInsensitiveCompare(currentUUID) != .orderedSame } == true && !(unavailable["medusaMarker"]?.contains { $0.caseInsensitiveCompare(currentUUID) == .orderedSame } ?? false)
+        if migrateAudio || migrateWAPI || migrateMedusa {
             let baseline = try recoverCacheBaseline(from: document)
             if migrateAudio {
                 if let recovered = baseline.cachedOptions { audio = recovered }
@@ -875,12 +904,16 @@ actor GestaltFileStore {
                 if let recovered = baseline.wapi { wapi = recovered }
                 else { unavailable["wapi", default: []].insert(currentUUID) }
             }
+            if migrateMedusa {
+                if let recovered = baseline.medusaMarker { medusa = recovered }
+                else { unavailable["medusaMarker", default: []].insert(currentUUID) }
+            }
             // Preserve the complete legacy record before updating either its
             // cache values or the fact that their original state is unavailable.
             try archiveOriginals(data)
         }
-        let state = OriginalValues(fields: originals, cachedOptions: audio, wapi: wapi, unavailableCacheOriginals: unavailable, advAISlots: advAISlots)
-        if needsMigration || migrateAudio || migrateWAPI { try saveOriginals(state, for: document) }
+        let state = OriginalValues(fields: originals, cachedOptions: audio, wapi: wapi, unavailableCacheOriginals: unavailable, advAISlots: advAISlots, medusaMarker: medusa)
+        if needsMigration || migrateAudio || migrateWAPI || migrateMedusa { try saveOriginals(state, for: document) }
         return state
     }
 
@@ -916,9 +949,16 @@ actor GestaltFileStore {
             // are unknown. Do not guess from a later, potentially modified file.
             guard let data = try? backupData(record), let document = try? GestaltDocument(data: data) else { return OriginalValues() }
             guard document.matchesIdentity(current), matchesCacheGeneration(document, current) else { continue }
+            let medusa: MedusaMarkerOriginal? = {
+                guard let recorded = try? MedusaMarkerOriginal(document: document),
+                      let currentValue = current.medusaMarkerValue(),
+                      recorded.wasIPad != currentValue else { return nil }
+                return recorded
+            }()
             return OriginalValues(cachedOptions: try? CachedOptionsOriginal(document: document),
                                   wapi: try? WAPIOriginal(document: document),
-                                  advAISlots: DocumentSnapshot.slotOriginals(before: document, after: current))
+                                  advAISlots: DocumentSnapshot.slotOriginals(before: document, after: current),
+                                  medusaMarker: medusa)
         }
         return OriginalValues()
     }
@@ -952,7 +992,7 @@ actor GestaltFileStore {
             if let previous {
                 originals = DocumentSnapshot(data: Data(), document: previous, source: .device, name: "",
                                              originals: originals.fields, cachedOptionsOriginal: originals.cachedOptions, wapiOriginal: originals.wapi,
-                                             advAISlotOriginals: originals.advAISlots)
+                                             advAISlotOriginals: originals.advAISlots, medusaMarkerOriginal: originals.medusaMarker)
                     .recordingOriginals(to: document)
             }
             previous = document
@@ -960,11 +1000,11 @@ actor GestaltFileStore {
         if let previous {
             originals = DocumentSnapshot(data: Data(), document: previous, source: .device, name: "",
                                          originals: originals.fields, cachedOptionsOriginal: originals.cachedOptions, wapiOriginal: originals.wapi,
-                                         advAISlotOriginals: originals.advAISlots)
+                                         advAISlotOriginals: originals.advAISlots, medusaMarkerOriginal: originals.medusaMarker)
                 .recordingOriginals(to: current)
         }
         if !originals.fields.isEmpty || originals.cachedOptions != nil || originals.wapi != nil
-            || !originals.advAISlots.isEmpty {
+            || !originals.advAISlots.isEmpty || originals.medusaMarker != nil {
             eventSink("Original values: recovered from device backups")
         }
         return originals
@@ -980,6 +1020,7 @@ actor GestaltFileStore {
             }
             if let audio = originals.cachedOptions { plist["faceTimeAudio"] = try PropertyListEncoder().encode(audio) }
             if let wapi = originals.wapi { plist["wapi"] = try PropertyListEncoder().encode(wapi) }
+            if let medusa = originals.medusaMarker { plist["medusaMarker"] = try PropertyListEncoder().encode(medusa) }
             if !originals.advAISlots.isEmpty { plist["advAISlots"] = originals.advAISlots }
             let data = try PropertyListSerialization.data(fromPropertyList: plist, format: .binary, options: 0)
             try data.write(to: originalsURL, options: .atomic)
@@ -1498,7 +1539,8 @@ actor GestaltFileStore {
             let ownershipVerified = record == nil && expected.ownershipVerified
             return DocumentSnapshot(data: output, document: edited, source: .local, name: expected.name,
                                     originals: originals.fields, cachedOptionsOriginal: originals.cachedOptions, wapiOriginal: originals.wapi,
-                                    advAISlotOriginals: originals.advAISlots, ownershipVerified: ownershipVerified,
+                                    advAISlotOriginals: originals.advAISlots, medusaMarkerOriginal: originals.medusaMarker,
+                                    ownershipVerified: ownershipVerified,
                                     provenance: expected.provenance)
         }
         if let record {
@@ -1554,6 +1596,7 @@ actor GestaltFileStore {
             if let audio = saved.cachedOptions { baseline.cachedOptionsOriginal = audio }
             if let wapi = saved.wapi { baseline.wapiOriginal = wapi }
             baseline.advAISlotOriginals.merge(saved.advAISlots) { _, saved in saved }
+            if let medusa = saved.medusaMarker { baseline.medusaMarkerOriginal = medusa }
             var originals = baseline.recordingOriginals(to: edited)
             originals.unavailableCacheOriginals = saved.unavailableCacheOriginals
             // Explicitly removing a user-confirmed added field also corrects
@@ -1601,6 +1644,7 @@ actor GestaltFileStore {
             return DocumentSnapshot(data: readback, document: edited, source: .device, name: expected.name,
                                     originals: originals.fields, cachedOptionsOriginal: originals.cachedOptions,
                                     wapiOriginal: originals.wapi, advAISlotOriginals: originals.advAISlots,
+                                    medusaMarkerOriginal: originals.medusaMarker,
                                     provenance: record?.provenance ?? .unknown)
         }
     }

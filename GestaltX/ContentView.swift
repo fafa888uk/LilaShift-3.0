@@ -1537,6 +1537,13 @@ private struct PresetRow: View {
             onStageInternalBuild()
             return
         }
+        // Stage Manager stages its CacheData marker patch through
+        // the manager: the patch can fail its guards, and the
+        // failure must land before the choice is recorded.
+        if capability.id == "stageManager" {
+            model.stageIPadOSMode(choice)
+            return
+        }
         model.choices[capability.id] = choice
         if capability.id == "dynamicIsland" && choice != .keep { model.subtype = 0 }
     }

@@ -147,10 +147,19 @@ enum DeviceCacheOptions {
             if let offset = layout.slotIndex(forKey: key).map({ $0 * 8 }),
                featureSlotValue(key, in: original, using: layout) != nil { fields.append((name, offset)) }
         }
-        return fields.compactMap { name, offset in
+        var result = fields.compactMap { name, offset in
             guard before[offset] != after[offset] else { return nil }
             return CachedBooleanChange(name: name, offset: offset, before: before[offset] != 0, after: after[offset] != 0)
         }
+        // The Medusa / iPadOS device-class marker (MedusaIPadOS.swift):
+        // not a layout slot — located by the GestaltEdit heuristic —
+        // but a strictly validated one-nibble change, explained here
+        // like every other staged CacheData change.
+        if let marker = MedusaIPadOS.markerChange(from: original, to: edited) {
+            result.append(CachedBooleanChange(name: MedusaIPadOS.changeName, offset: marker.byteOffset,
+                                              before: marker.before, after: marker.after))
+        }
+        return result
     }
 
     /// Full CacheData diff for the review sheet, or `nil` when the cached
@@ -165,6 +174,9 @@ enum DeviceCacheOptions {
         var known: Set<Int> = [layout.greenTeaOffset, layout.notGreenTeaOffset]
         for offset in [layout.wapiOffset, layout.audioIntellOffset, layout.personalTranslatorOffset].compactMap({ $0 }) {
             known.insert(offset)
+        }
+        if let marker = MedusaIPadOS.markerChange(from: original, to: edited) {
+            known.insert(marker.byteOffset)
         }
         for key in mediaHealthSlotKeys {
             if let offset = layout.slotIndex(forKey: key).map({ $0 * 8 }) { known.insert(offset) }
@@ -187,6 +199,14 @@ enum DeviceCacheOptions {
         let changed = Set(before.indices.filter { before[$0] != after[$0] })
         var allowed: Set<Int> = [layout.greenTeaOffset, layout.notGreenTeaOffset]
         if let offset = layout.wapiOffset { allowed.insert(offset) }
+        // The Medusa marker byte is allowed only as the strictly
+        // validated change `markerChange` recognizes: same located
+        // offset on both sides, class character flipping between
+        // "1" and "3". Any other byte at that offset — or the same
+        // byte changed any other way — stays refused.
+        if let marker = MedusaIPadOS.markerChange(from: original, to: edited) {
+            allowed.insert(marker.byteOffset)
+        }
         for key in allFeatureSlotKeys {
             if let offset = layout.slotIndex(forKey: key).map({ $0 * 8 }) { allowed.insert(offset) }
         }

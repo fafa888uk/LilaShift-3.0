@@ -130,6 +130,21 @@ enum ModifiedValues {
                 wasAbsent: false))
         }
 
+        // Medusa / iPadOS CacheData device-class marker. The
+        // original comes from the recorded marker original, the
+        // current from the live-read document; an unlocatable
+        // marker is omitted, never guessed.
+        if let markerOriginal = snapshot.medusaMarkerOriginal,
+           let current = snapshot.document.medusaMarkerValue(),
+           markerOriginal.wasIPad != current {
+            rows.append(ModifiedValueRow(
+                key: MedusaIPadOS.changeName,
+                title: "iPadOS mode device marker",
+                originalText: markerOriginal.wasIPad ? "iPad" : "iPhone",
+                currentText: current ? "iPad" : "iPhone",
+                wasAbsent: false))
+        }
+
         // Whether any original was recorded at all. Without one, the
         // report cannot say anything about modifications — not even
         // "none".
@@ -137,6 +152,7 @@ enum ModifiedValues {
             || snapshot.cachedOptionsOriginal != nil
             || snapshot.wapiOriginal != nil
             || !snapshot.advAISlotOriginals.isEmpty
+            || snapshot.medusaMarkerOriginal != nil
         guard hasAnyOriginal else { return .noRecordedOriginals }
 
         rows = HomeSorting.sortModifiedValues(rows)

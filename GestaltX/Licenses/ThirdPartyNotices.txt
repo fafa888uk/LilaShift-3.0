@@ -285,7 +285,9 @@ projects below has been ported.
   Key mappings cross-checked; no code ported.
 - frs0n/GestaltEdit (GNU GPL v3.0 or later):
   https://github.com/frs0n/GestaltEdit
-  Workflow reference only; no code included. License history verified
+  Adapted code included — see the "GestaltEdit transplant" section
+  below (the Medusa / iPadOS mode write set and CacheData marker
+  patch, GestaltX/MedusaIPadOS.swift). License history verified
   2026-11-14: MIT at first release (2026-08-11), PolyForm Noncommercial
   1.0.0 (2026-08-20), then GPL v3 (2026-11-09, commit ed8192e, when the
   project adopted GPL-licensed worse_query). The earlier PolyForm
@@ -1057,3 +1059,32 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   user's own relay key in the Keychain. Interception runs in the
   user's proxy app. (This entry consolidates the attribution
   that used to sit on the Siri LLM page itself; 58000062.)
+
+## GestaltEdit transplant (Medusa / iPadOS mode, 2026-12-26)
+
+- **GestaltEdit v3.0.4** (adapted code, GPL-3.0 or later) —
+  Copyright (C) 2026 frs0n.
+  Source: https://github.com/frs0n/GestaltEdit (v3.0.4).
+  License: GNU GPL v3; full text: GestaltX/Licenses/GestaltX-GPL-3.0.txt.
+  Transplanted into GestaltX/MedusaIPadOS.swift: the `.iPadOS`
+  preset's complete write set from GestaltTweaks.swift — the seven
+  CacheExtra keys (Stage Manager flag `qeaj75wk3HF4DwQ8qbIi7g`, the
+  four Medusa capability keys `mG0AnH/Vy1veoqoLRAIgTA`,
+  `UCG5MkVahJxG1YULbbd5Bg`, `ZYqko/XM5zD3XBfN5RmaXA`,
+  `nVh/gwNpy7Jv1NOk00CMrw`, the device-is-iPad key
+  `uKc7FPnEO++lVhHWHFlGbQ`, and the iPad app array
+  `9MZ5AdH43csAUajl/dU+IQ` = [1, 2]) — and the
+  `enableIPadOSCacheData()` CacheData device-class marker patch
+  (hex-slice heuristic location, ±offsets, five guards, left point
+  set to "3"), including GestaltEdit's own four failure messages
+  (zh-Hans wording follows GestaltEdit's bundled zh-Hans
+  localization). The marker location method originates with
+  Nugget (leminlimez/Nugget, AGPL-3.0); only GestaltEdit's GPL
+  implementation is ported — no Nugget code is included.
+  LilaShift's integration around the port is its own: the marker
+  original record (MedusaMarkerOriginal) in the existing
+  OriginalValues journal, the review-diff/write-allowlist
+  explanation of the marker byte, and the atomic staging through
+  GestaltManager.stageIPadOSMode. GestaltEdit marks this preset
+  risky upstream; the port keeps the experimental label and risk
+  warnings in the UI.

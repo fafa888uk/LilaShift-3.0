@@ -2111,6 +2111,34 @@ final class GestaltManager: ObservableObject {
         } catch { failed(error) }
     }
 
+    /// Stages the Stage Manager choice together with the CacheData
+    /// half of Medusa / iPadOS mode. The CacheExtra half (seven
+    /// keys) is staged by the capability choice in the preview; the
+    /// device-class marker patch is staged here, on the working
+    /// document, because it can fail its guards — and a guard
+    /// failure must surface before the choice is recorded, so the
+    /// two halves are staged together or not at all. Choosing
+    /// anything but Enable unstages the marker back to the live
+    /// document's value. Views route the stageManager row through
+    /// here instead of assigning `choices` directly (the same
+    /// interception pattern as the storage confirmation).
+    func stageIPadOSMode(_ choice: PresetChoice) {
+        guard !isBusy, var document = working, let snapshot else { return }
+        do {
+            switch choice {
+            case .enable:
+                try document.applyMedusaIPadOSPatch()
+            case .keep, .disable, .removeAdded:
+                if let live = snapshot.document.medusaMarkerValue(),
+                   let staged = document.medusaMarkerValue(), live != staged {
+                    try document.setMedusaMarker(live)
+                }
+            }
+            working = document
+            choices["stageManager"] = choice
+        } catch { failed(error) }
+    }
+
     var canRestoreCacheOption: Bool {
         guard !isBusy, let snapshot, let working,
               let original = try? snapshot.originalCachedOptionFlags(),
@@ -2156,6 +2184,8 @@ final class GestaltManager: ObservableObject {
             if !restored.matches(working) { return true }
         }
         if capability.id == ModelPreset.restoration.id && modelID != "keep" { return true }
+        if capability.id == "stageManager", let markerOriginal = snapshot.medusaMarkerOriginal,
+           let current = snapshot.document.medusaMarkerValue(), current != markerOriginal.wasIPad { return true }
         return capability.keys.contains { key in
             switch (snapshot.originalValue(for: key), working.extra[key]) {
             case (nil, nil): false
@@ -2174,6 +2204,14 @@ final class GestaltManager: ObservableObject {
             let removesAdded = choices[capability.id] == .removeAdded
             let absentKeys = removesAdded ? Set(capability.keys) : Set<String>()
             capability.apply(removesAdded ? .removeAdded : .disable, to: &restored, restoringFrom: before)
+            if capability.id == "stageManager", let markerOriginal = before.medusaMarkerOriginal {
+                // The CacheData half of the restore: the marker goes
+                // back to its recorded original, verified against
+                // the same layout and offset. With no recorded
+                // original the marker is left at its live value —
+                // never a guessed class.
+                try restored.restoreMedusaMarker(markerOriginal)
+            }
             let result: DocumentSnapshot
             if restored.matches(before.document) && absentKeys.isEmpty {
                 result = before
@@ -2186,6 +2224,13 @@ final class GestaltManager: ObservableObject {
             snapshot = result
             var rebased = before.rebasingPendingEdits(pending, onto: result.document, excluding: Set(capability.keys))
             capability.restoreDynamicIslandLayout(in: &rebased, from: before)
+            if capability.id == "stageManager", let markerOriginal = before.medusaMarkerOriginal {
+                // The rebase may carry the staged patch forward from
+                // the pending edits; the restore just withdrew it, so
+                // put the working marker back to the original too.
+                do { try rebased.restoreMedusaMarker(markerOriginal) }
+                catch { log("[restore-field] " + L("Stage Manager") + ": " + error.localizedDescription) }
+            }
             working = rebased
             choices[capability.id] = .keep
             if capability.id == "dynamicIsland" { subtype = 0 }

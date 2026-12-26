@@ -96,7 +96,7 @@ struct Capability: Identifiable, Equatable {
         case "collisionSOS":
             "A device restart may be required. Hardware support is still required."
         case "stageManager":
-            "A device restart may be required. Layout behavior varies by device."
+            "A device restart is required. Experimental: may cause instability or boot loops. Do not use with an alphanumeric passcode, and do not turn off Show Dock in Stage Manager."
         case "internal", "internalSettings":
             "A device restart may be required. Some system services may behave differently."
         case "storage":
@@ -172,7 +172,15 @@ struct Capability: Identifiable, Equatable {
         .init(id: "responsiveShutter", category: .device, title: "Responsive Shutter", detail: "Lower the camera shutter-to-imaging latency for instant capture.", keys: ["gQDt76Te0SPw7N8oTLrBFw"], caution: true),
         .init(id: "hypertensionNotifications", category: .device, title: "Hypertension Notifications", detail: "Enable hypertension trend evaluation and notifications in the Health app.", keys: ["4fh9efw4o1yaFqkXNCXoeA"]),
         .init(id: "pencil", category: .ipad, title: "Apple Pencil", detail: "Expose Apple Pencil settings.", keys: ["yhHcB0iH0d1XzPO/CFd3ow"]),
-        .init(id: "stageManager", category: .ipad, title: "Stage Manager", detail: "Expose Stage Manager support.", keys: ["qeaj75wk3HF4DwQ8qbIi7g"], caution: true),
+        // Medusa / iPadOS mode (GestaltEdit `.iPadOS` preset, GPL-3.0
+        // or later, ported in MedusaIPadOS.swift): the complete write
+        // set — the Stage Manager flag, the four Medusa capability
+        // keys, the device-is-iPad key and the iPad app array —
+        // staged together with the CacheData device-class marker
+        // patch (see GestaltManager.stageIPadOSMode). The flag alone
+        // had no effect on iPhone: SpringBoard reads the CacheData
+        // device class first.
+        .init(id: "stageManager", category: .ipad, title: "Stage Manager", detail: "Enable iPadOS mode: Stage Manager, floating windows and iPad app support.", keys: MedusaIPadOS.capabilityKeys, caution: true, values: MedusaIPadOS.capabilityValues),
         .init(id: "ipadApps", category: .ipad, title: "iPad App Compatibility", detail: "Allow iPad app compatibility types on iPhone.", keys: ["9MZ5AdH43csAUajl/dU+IQ"]),
         .init(id: "ai", category: .intelligence, title: "Apple Intelligence Capability", detail: "Enable Apple Intelligence generative models.", keys: ["A62OafQ85EJAiiqKn4agtg"]),
         .init(id: "siriAIMode", category: .intelligence, title: "Siri AI Mode", detail: "Set SiriMode to 2 without spoofing hardware. Experimental; resource downloads and availability are not guaranteed.", keys: [GestaltKeys.siriMode], caution: true, values: [GestaltKeys.siriMode: NSNumber(value: 2)]),

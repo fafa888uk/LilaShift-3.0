@@ -3077,6 +3077,12 @@ The current access route can read the bindings but cannot change them, so one-ta
 The other slot is done; restart the iPhone for the change to take effect.	另一个卡槽已完成，重启 iPhone 后生效。
 Advanced options	高级选项
 Unlock standalone 5G?	解锁独立 5G？
+Enable iPadOS mode: Stage Manager, floating windows and iPad app support.	启用 iPadOS 模式：台前调度、浮动窗口与 iPad 应用支持。
+A device restart is required. Experimental: may cause instability or boot loops. Do not use with an alphanumeric passcode, and do not turn off Show Dock in Stage Manager.	需要重新启动设备。实验性功能：可能造成不稳定或启动循环。不要与字母数字密码同时使用，也不要关闭台前调度中的「显示程序坞」。
+MobileGestalt is missing CacheData, so iPadOS mode cannot be enabled.	MobileGestalt 缺少 CacheData，因此无法启用 iPadOS 模式。
+CacheData marker validation failed. No changes were made.	CacheData 标记验证失败。未做任何更改。
+CacheData is too short to apply iPadOS mode safely.	CacheData 太短，无法安全启用 iPadOS 模式。
+The iPadOS marker required by Nugget was not found in CacheData.	在 CacheData 中找不到 Nugget 定位法所需的 iPadOS 标记。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

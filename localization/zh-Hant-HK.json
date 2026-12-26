@@ -3073,5 +3073,11 @@
   "The current access route can read the bindings but cannot change them, so one-tap unlock is unavailable here.": "目前存取通道只能讀取綁定、不能修改，無法在這裏一鍵解鎖。",
   "The other slot is done; restart the iPhone for the change to take effect.": "另一個卡槽已完成，重新啟動 iPhone 後生效。",
   "Advanced options": "進階選項",
-  "Unlock standalone 5G?": "解鎖獨立 5G？"
+  "Unlock standalone 5G?": "解鎖獨立 5G？",
+  "Enable iPadOS mode: Stage Manager, floating windows and iPad app support.": "啟用 iPadOS 模式：台前調度、浮動視窗與 iPad 應用支援。",
+  "A device restart is required. Experimental: may cause instability or boot loops. Do not use with an alphanumeric passcode, and do not turn off Show Dock in Stage Manager.": "需要重新啟動裝置。實驗性功能：可能造成不穩定或啟動循環。不要與字母數字密碼同時使用，也不要關閉台前調度中的「顯示 Dock」。",
+  "MobileGestalt is missing CacheData, so iPadOS mode cannot be enabled.": "MobileGestalt 缺少 CacheData，因此無法啟用 iPadOS 模式。",
+  "CacheData marker validation failed. No changes were made.": "CacheData 標記驗證失敗。未做任何更改。",
+  "CacheData is too short to apply iPadOS mode safely.": "CacheData 太短，無法安全啟用 iPadOS 模式。",
+  "The iPadOS marker required by Nugget was not found in CacheData.": "在 CacheData 中找不到 Nugget 定位法所需的 iPadOS 標記。"
 }
