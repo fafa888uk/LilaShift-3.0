@@ -95,7 +95,7 @@ final class W5SharedEgress: @unchecked Sendable {
         var generation: UInt64 = 0
         var background = false
         var pathSeen = false
-        var pathStatus: NWPath.Status?
+        var pathStatus: Network.NWPath.Status?
         var pathInterfaces: Set<NWInterface.InterfaceType>?
         var pathExpensive: Bool?
         var pathConstrained: Bool?
@@ -157,7 +157,7 @@ final class W5SharedEgress: @unchecked Sendable {
     /// materially changes: the status gets worse than satisfied, the
     /// interface-type set changes, or the expensive/constrained
     /// traits flip.
-    private func pathChanged(to path: NWPath) {
+    private func pathChanged(to path: Network.NWPath) {
         let interfaces = Set(path.availableInterfaces.map { $0.type })
         invalidate(when: { state in
             defer {

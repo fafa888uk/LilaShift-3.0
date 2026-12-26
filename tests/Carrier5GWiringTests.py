@@ -210,7 +210,7 @@ class Carrier5GWiringTests(unittest.TestCase):
         # unlock and the per-slot lab entry grey out up front
         # and the page says why, instead of refusing on tap.
         self.assertIn("labSourceUnverifiable", view)
-        self.assertIn("targetVisibility == .unverifiable", view)
+        self.assertIn("targetVisibility.isUnverifiable", view)
         self.assertIn(
             "the current carrier profile cannot be read and no "
             "local profile can be built", view)

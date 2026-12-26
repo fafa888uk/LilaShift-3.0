@@ -117,6 +117,13 @@ enum CarrierTargetVisibility: Equatable, Sendable {
     case confirmed
     case missing
     case unverifiable(errno: Int32)
+
+    /// The unverifiable case carries the sandbox errno, so it
+    /// cannot be tested with `== .unverifiable`; use this.
+    var isUnverifiable: Bool {
+        if case .unverifiable = self { return true }
+        return false
+    }
 }
 
 struct CarrierSlotStatus: Equatable, Sendable {

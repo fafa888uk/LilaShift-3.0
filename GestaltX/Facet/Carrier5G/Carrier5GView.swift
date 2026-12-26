@@ -68,13 +68,13 @@ final class Carrier5GModel: ObservableObject {
     /// why instead of letting the tap eat the refusal.
     var labSourceUnverifiable: Bool {
         CarrierSlot.allCases.contains {
-            slotStatus($0)?.targetVisibility == .unverifiable
+            slotStatus($0)?.targetVisibility.isUnverifiable ?? false
         }
     }
 
     /// The same verdict for one slot (the per-slot lab block).
     func labSourceUnverifiable(for slot: CarrierSlot) -> Bool {
-        slotStatus(slot)?.targetVisibility == .unverifiable
+        slotStatus(slot)?.targetVisibility.isUnverifiable ?? false
     }
 
     func slotStatus(_ slot: CarrierSlot) -> CarrierSlotStatus? {
