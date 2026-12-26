@@ -1436,6 +1436,7 @@ actor SigningWorker {
     func signAndInstall(task: SigningInstallTask,
                         certificateID: String? = nil,
                         renameTarget: String? = nil,
+                        cloneIntent: SigningPolicy.CloneIntent? = nil,
                         enhancements: SigningEnhancements = .none,
                         pluginIDs: [String] = [],
                         pluginWeakDowngrade: Bool = false,
@@ -1606,18 +1607,28 @@ actor SigningWorker {
         // is what gets signed, installed, read back and
         // recorded, while the pending import keeps its
         // original identity until the install is verified.
+        // The one exception is an explicit, user-confirmed
+        // clone intent: under a full-wildcard profile the
+        // original identifier is always "usable as-is", so a
+        // clone would silently install under the original
+        // identifier. `SigningPolicy.effectiveBundleID` owns
+        // the decision; without a clone intent its rule is
+        // exactly the historical guard above.
         var effectiveID = id
         var confirmedRenameTarget: String?
         if case .manual = task, let renameTarget, renameTarget != id {
             let saved = try material.profiles.map { try SigningProfile(data: $0) }
-            let usableAsIs = saved.contains {
-                SigningPolicy.matches(pattern: $0.identifier, id: id)
-                    && $0.certificates.contains(identity.certificate)
-                    && $0.expiration > Date()
+            let facts = saved.map {
+                SigningPolicy.ProfileMatchFacts(
+                    identifier: $0.identifier, expiration: $0.expiration,
+                    containsCertificate: $0.certificates.contains(identity.certificate))
             }
-            if !usableAsIs {
-                effectiveID = renameTarget
-                confirmedRenameTarget = renameTarget
+            let decision = SigningPolicy.effectiveBundleID(
+                originalID: id, renameTarget: renameTarget,
+                cloneIntent: cloneIntent, profiles: facts, now: Date())
+            if decision.renamed {
+                effectiveID = decision.id
+                confirmedRenameTarget = decision.id
             }
         }
         let recordedApp = try checkedRegistry().first(where: { $0.bundleID == effectiveID })

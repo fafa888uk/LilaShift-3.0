@@ -1733,11 +1733,12 @@ final class SigningCenter: ObservableObject {
     @discardableResult
     func installPending(_ pending: PendingImport, certificateID: String? = nil,
                         renameTarget: String? = nil,
+                        cloneIntent: SigningPolicy.CloneIntent? = nil,
                         enhancements: SigningEnhancements = .none,
                         pluginIDs: [String] = [],
                         pluginWeakDowngrade: Bool = false) async -> Bool {
         await perform(task: .manual(pending), scheduled: false, certificateID: certificateID,
-                      renameTarget: renameTarget,
+                      renameTarget: renameTarget, cloneIntent: cloneIntent,
                       enhancements: enhancements,
                       pluginIDs: pluginIDs,
                       pluginWeakDowngrade: pluginWeakDowngrade)
@@ -1870,6 +1871,7 @@ final class SigningCenter: ObservableObject {
     private func perform(task: SigningInstallTask, scheduled: Bool,
                          certificateID: String? = nil,
                          renameTarget: String? = nil,
+                         cloneIntent: SigningPolicy.CloneIntent? = nil,
                          enhancements: SigningEnhancements = .none,
                          pluginIDs: [String] = [],
                          pluginWeakDowngrade: Bool = false) async -> Bool {
@@ -1898,6 +1900,7 @@ final class SigningCenter: ObservableObject {
             let work = Task {
                 try await worker.signAndInstall(
                     task: task, certificateID: certificateID, renameTarget: renameTarget,
+                    cloneIntent: cloneIntent,
                     enhancements: enhancements, pluginIDs: pluginIDs,
                     pluginWeakDowngrade: pluginWeakDowngrade,
                     twoFactor: { [weak self] kind in

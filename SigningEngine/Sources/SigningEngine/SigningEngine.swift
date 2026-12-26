@@ -107,6 +107,77 @@ public enum SigningPolicy {
         return id.hasPrefix(String(pattern.dropLast(1)))
     }
 
+    /// Explicit clone intent from the multi-open (app clone)
+    /// flow: the user confirmed a clone plan whose target is
+    /// `targetBundleID`. This marker is the ONLY way a rename
+    /// may proceed when a saved profile already covers the
+    /// original identifier — the full-wildcard (`*`) case,
+    /// where the profile covers every identifier and a plain
+    /// confirmed rename would otherwise be silently dropped
+    /// and the clone installed under the original identifier.
+    /// Without this marker the historical rename guard stands
+    /// exactly as before; the marker never widens
+    /// entitlements (see `effectiveBundleID`).
+    public struct CloneIntent: Sendable, Equatable {
+        /// The clone plan's target bundle identifier.
+        public let targetBundleID: String
+        /// The user explicitly confirmed the clone plan.
+        public let userConfirmed: Bool
+        public init(targetBundleID: String, userConfirmed: Bool) {
+            self.targetBundleID = targetBundleID
+            self.userConfirmed = userConfirmed
+        }
+    }
+
+    /// Decide the effective identifier a manual import is
+    /// signed under.
+    ///
+    /// - No clone intent: the historical rule, unchanged — a
+    ///   confirmed rename applies only when no usable saved
+    ///   profile covers the original identifier (a usable
+    ///   profile matches the identifier, contains the
+    ///   certificate and is unexpired).
+    /// - Confirmed clone intent: the rename to the intent's
+    ///   target also applies when a profile (typically a
+    ///   full wildcard) covers the original identifier, but
+    ///   only when the target is a valid identifier that a
+    ///   usable saved profile itself authorizes. An
+    ///   unconfirmed intent, a target that disagrees with
+    ///   `renameTarget`, or a target no usable profile covers
+    ///   changes nothing.
+    ///
+    /// Entitlements are deliberately untouched by this
+    /// decision: whatever identifier wins, each component
+    /// still receives only requested ∩ granted capabilities,
+    /// so a clone installed under a wildcard profile does NOT
+    /// gain advanced capabilities the profile never listed.
+    public static func effectiveBundleID(originalID: String,
+                                         renameTarget: String?,
+                                         cloneIntent: CloneIntent?,
+                                         profiles: [ProfileMatchFacts],
+                                         now: Date) -> (id: String, renamed: Bool) {
+        func usable(_ id: String) -> Bool {
+            profiles.contains {
+                matches(pattern: $0.identifier, id: id)
+                    && $0.containsCertificate && $0.expiration > now
+            }
+        }
+        guard let target = renameTarget, target != originalID else {
+            return (originalID, false)
+        }
+        // A present clone intent is authoritative for this
+        // decision: when it fails validation there is no
+        // fall-through to the ordinary rename rule, or the
+        // marker would not be a gate at all.
+        if let intent = cloneIntent {
+            guard intent.userConfirmed, intent.targetBundleID == target,
+                  validID(target), usable(target) else { return (originalID, false) }
+            return (target, true)
+        }
+        if !usable(originalID) { return (target, true) }
+        return (originalID, false)
+    }
+
 
     /// The facts about one saved profile that decide whether
     /// it can sign a given component, separated from the
