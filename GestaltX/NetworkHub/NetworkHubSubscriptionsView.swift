@@ -177,13 +177,40 @@ struct NetworkHubSubscriptionsView: View {
             Text(summary)
                 .foregroundStyle(LilaColors.muted)
             if subscription.source != nil {
-                HubFact(hubText("剩余流量", "Remaining"), bytes(subscription.quota.remaining))
-                HubFact(hubText("到期时间", "Expires"),
-                        subscription.quota.expiration?.formatted(date: .abbreviated, time: .omitted) ?? unknown)
-                if let expires = subscription.quota.expiration, expires < Date() {
-                    Label(hubText("已过期", "Expired"), systemImage: "calendar.badge.exclamationmark")
-                } else if let bytes = subscription.quota.remaining, let total = subscription.quota.total, bytes <= total / 10 {
-                    Label(hubText("剩余流量不足", "Low remaining data"), systemImage: "exclamationmark.circle")
+                if subscription.quota.hasAnyData {
+                    let quota = subscription.quota
+                    if let used = quota.used {
+                        var usedText = bytes(used)
+                        if let fraction = quota.usedFraction {
+                            usedText += " · " + fraction.formatted(.percent.precision(.fractionLength(0)))
+                        }
+                        HubFact(hubText("已用流量", "Used"), usedText)
+                    }
+                    if quota.total != nil {
+                        HubFact(hubText("总流量", "Total"), bytes(quota.total))
+                    }
+                    HubFact(hubText("剩余流量", "Remaining"), bytes(quota.remaining))
+                    HubFact(hubText("到期时间", "Expires"),
+                            quota.expiration?.formatted(date: .abbreviated, time: .omitted) ?? unknown)
+                    ForEach(Array(quota.alerts(at: Date()).enumerated()), id: \.offset) { _, alert in
+                        switch alert {
+                        case .expired:
+                            Label(hubText("已过期", "Expired"), systemImage: "calendar.badge.exclamationmark")
+                                .font(.footnote.bold()).foregroundStyle(.red)
+                        case let .expiringSoon(days):
+                            Label(hubText("即将到期 · 剩 \(days) 天", "Expiring soon · \(days) days left"),
+                                  systemImage: "calendar.badge.exclamationmark")
+                                .font(.footnote.bold()).foregroundStyle(.orange)
+                        case let .dataNearlyExhausted(fraction):
+                            Label(hubText("流量即将用尽 · 已用 " + fraction.formatted(.percent.precision(.fractionLength(0))),
+                                          "Data nearly exhausted · " + fraction.formatted(.percent.precision(.fractionLength(0))) + " used"),
+                                  systemImage: "exclamationmark.circle")
+                                .font(.footnote.bold()).foregroundStyle(.orange)
+                        }
+                    }
+                } else {
+                    Text(hubText("订阅未提供流量信息", "This subscription provides no usage information"))
+                        .font(.footnote).foregroundStyle(LilaColors.muted)
                 }
                 if let updated = subscription.updated {
                     HubFact(hubText("上次成功更新", "Last successful refresh"),
@@ -262,6 +289,9 @@ private struct NetworkHubSubscriptionEditor: View {
                         LabeledContent(hubText("上传", "Upload"), value: quotaText(subscription.quota.upload))
                         LabeledContent(hubText("下载", "Download"), value: quotaText(subscription.quota.download))
                         LabeledContent(hubText("配额", "Allowance"), value: quotaText(subscription.quota.total))
+                        LabeledContent(hubText("到期时间", "Expires"),
+                                       value: subscription.quota.expiration?.formatted(date: .abbreviated, time: .omitted)
+                                           ?? hubText("未知", "Unknown"))
                     }
                 }
             }

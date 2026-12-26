@@ -138,7 +138,13 @@ enum NetworkHubRequests {
         }
         guard (200...299).contains(http.statusCode) else { throw HubError.httpFailure }
         let data = try await collect(bytes, response: response, limit: HubSubscriptionParser.byteLimit)
-        return SubscriptionResponse(parsed: try HubSubscriptionParser.parse(data), quota: quota, validators: received)
+        // Panels that skip the Subscription-Userinfo header sometimes
+        // answer with a JSON usage document instead; only fall back
+        // when the header carried nothing, and only when the body
+        // really contains a total or an expiry (HubQuota(jsonData:)
+        // rejects ordinary node-list JSON), so no number is invented.
+        let resolvedQuota = quota?.hasAnyData == true ? quota : (quota ?? HubQuota(jsonData: data))
+        return SubscriptionResponse(parsed: try HubSubscriptionParser.parse(data), quota: resolvedQuota, validators: received)
     }
 
     static func ruleFeeds(_ sourceText: String) async throws -> [HubTunnelRuleFeed] {
