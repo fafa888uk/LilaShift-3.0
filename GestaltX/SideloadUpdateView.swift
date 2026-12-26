@@ -263,7 +263,7 @@ final class SideloadUpdateViewModel: ObservableObject {
                 library.pendingInstalls.removeAll { $0.appID == app.id }
                 library.pendingInstalls.append(PendingSideloadInstall(
                     appID: app.id,
-                    offeredVersion: SideloadVersion.parse(release.tag).map {
+                    offeredVersion: SideloadVersion.parse(release.tag).map { _ in
                         release.tag.hasPrefix("v") || release.tag.hasPrefix("V")
                             ? String(release.tag.dropFirst()) : release.tag
                     } ?? release.tag,
@@ -371,7 +371,8 @@ struct SideloadUpdateView: View {
             SideloadShareSheet(url: item.url)
         }
         .fileImporter(isPresented: $showIPAImporter,
-                      allowedContentTypes: [UTType(filenameExtension: "ipa") ?? .data]) { result in
+                      allowedContentTypes: [UTType(filenameExtension: "ipa") ?? .data],
+                      allowsMultipleSelection: false) { result in
             if case .success(let urls) = result, let url = urls.first {
                 model.importIPA(at: url)
             }
