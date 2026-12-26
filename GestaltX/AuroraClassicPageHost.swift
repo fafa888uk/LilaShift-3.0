@@ -210,6 +210,17 @@ struct AuroraFeatureRouteView: View {
         case .shortcutsActions: ShortcutsActionsView()
         case .carPlayWallpaper: FacetToolHost(title: LilaCopy.localized("CarPlay 壁纸", "CarPlay Wallpaper")) { CarPlayWallpaperView() }
         case .sideloadUpdates: FacetToolHost(title: LilaCopy.localized("侧载更新追踪", "Sideload Updates")) { SideloadUpdateView() }
+        case .profilesTool: FacetToolHost(title: LilaCopy.localized("描述文件开关", "Profile Switches")) { R2ProfilesView() }
+        case .otaBlock: FacetToolHost(title: LilaCopy.localized("OTA 更新阻断", "OTA Update Block")) { R2OTABlockView() }
+        case .screenTime: FacetToolHost(title: LilaCopy.localized("屏幕使用时间", "Screen Time")) { R2ScreenTimeView() }
+        case .airDrop: FacetToolHost(title: LilaCopy.localized("隔空投送常开", "AirDrop Always On")) { R2AirDropView() }
+        case .uiKitKeys: FacetToolHost(title: LilaCopy.localized("UIKit 私有键", "UIKit Private Keys")) { R2UIKitKeysView() }
+        case .systemApps: FacetToolHost(title: LilaCopy.localized("系统 App 入口", "System Apps")) { R2SystemAppsView() }
+        case .xInAppGlass: FacetToolHost(title: LilaCopy.localized("X 应用内玻璃", "X In-App Glass")) { R2XInAppGlassView() }
+        case .homeOrganizer: FacetToolHost(title: LilaCopy.localized("主屏幕整理", "Home Organizer")) { R2HomeOrganizerView() }
+        case .appSounds: FacetToolHost(title: LilaCopy.localized("应用声音文件", "App Sound Files")) { AuroraAppSoundPage() }
+        case .siriAISpoof: FacetToolHost(title: LilaCopy.localized("Siri AI 设备身份", "Siri AI Device Identity")) { R2SiriAISpoofView() }
+        case .watchGestalt: FacetToolHost(title: LilaCopy.localized("Apple Watch 系统设置", "Apple Watch System Settings")) { WatchGestaltView() }
         }
     }
 
@@ -239,6 +250,17 @@ struct AuroraFeatureRouteView: View {
         .scrollDismissesKeyboard(.interactively)
         .background(GlassBackground())
         .navigationTitle(title ?? feature.displayName)
+    }
+}
+
+/// Checklist 190 audit: the app-sound tool already existed behind
+/// the classic tools page; this wrapper gives it its own Aurora
+/// catalog route without duplicating the feature.
+private struct AuroraAppSoundPage: View {
+    @StateObject private var customizations = CustomizationModel()
+
+    var body: some View {
+        AppSoundApplicationsView(customizations: customizations)
     }
 }
 

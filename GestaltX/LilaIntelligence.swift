@@ -296,7 +296,7 @@ enum FeatureEligibilityEvaluator {
     /// offered by the app's own Dynamic Island picker. A factory
     /// artwork subtype in this set means the device shipped with
     /// Dynamic Island. Any other value proves nothing — never assume.
-    static let dynamicIslandLayoutSubtypes: Set<Int> = [2556, 2796, 2736, 2622, 2868]
+    static let dynamicIslandLayoutSubtypes: Set<Int> = [2436, 2556, 2796, 2736, 2622, 2868]
 
     /// Pure evaluation of one feature on this device. `liveAIEnabled`
     /// is the live probe answer when the caller has one; it falls back

@@ -1368,6 +1368,7 @@ struct ToolGroupView: View {
         VStack(alignment: .leading, spacing: 8) {
             Picker(L("Dynamic Island Layout"), selection: $model.subtype) {
                 Text(L("Keep Current")).tag(0)
+                Text("X / SE · 2436").tag(2436)
                 Text("iPhone 14 Pro · 2556").tag(2556)
                 Text("iPhone 14 Pro Max · 2796").tag(2796)
                 Text("iPhone Air · 2736").tag(2736)

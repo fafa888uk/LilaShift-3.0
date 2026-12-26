@@ -238,6 +238,27 @@ actor LaunchArtworkStore {
             return replacements.count
         }
     }
+    /// Deletes snapshot files so the system regenerates them on
+    /// the next launch (checklist 189). Every file's current bytes
+    /// are published to its sibling original backup first, so a
+    /// deletion is recoverable through Restore Original. Pass
+    /// `only` to delete a single named snapshot; nil deletes all.
+    func deleteSnapshots(_ app: LaunchArtworkApp, only name: String? = nil) throws -> Int {
+        try access(app) { container, directory in
+            try migrateLegacy(app, container: container, directory: directory)
+            let names = try directory.names().filter { name == nil || $0 == name }
+            guard !names.isEmpty else {
+                throw CustomizationFailure("No launch images found. Open the app once, close it, then read again.")
+            }
+            for target in names {
+                guard let file = try directory.read(target) else { throw changed }
+                try directory.backup(target, file: file, replacement: file.data)
+                try directory.remove(target, expected: file)
+            }
+            log("Launch images: deleted \(names.count) image(s) for regeneration; originals kept beside the files.")
+            return names.count
+        }
+    }
     func restore(_ app: LaunchArtworkApp) throws -> Int {
         try access(app) { container, directory in
             try migrateLegacy(app, container: container, directory: directory)

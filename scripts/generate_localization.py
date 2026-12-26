@@ -3110,6 +3110,35 @@ Sideload Updates	侧载更新追踪
 Track GitHub releases for apps you sideloaded, compare them against the installed version you recorded, and get a badge and a local notification when a real update lands. Installed versions come only from you, an imported IPA or a manifest — never a guess.	追踪你侧载应用的 GitHub 发布，与你登记的已装版本对比，有真更新时以角标和本地通知提醒。已装版本只来自手填、导入的 IPA 或清单，绝不猜测。
 Probe Mode	探查模式
 Scan other apps' own config files for liquid-glass related keys, flip verified boolean hits transactionally, and run clearly labelled experimental guessed writes. Nothing counts as supported before a verified scan hit.	扫描其他应用自己的配置文件寻找液态玻璃相关键，命中的布尔值可事务化翻转；另有明确标注的实验猜测写。没有经验证的扫描命中，就不算已支持。
+Profile Switches & Lock Screen Footnote	描述文件开关与锁屏脚注
+Edit configuration-profile restriction switches and the Lock Screen footnote in the profiles container, with originals backed up first and restorable. UserSettings changes need a restart.	编辑描述文件容器里的限制开关与锁屏脚注，原文件先备份可恢复。UserSettings 改动需重启生效。
+OTA Update Block	OTA 更新阻断
+Block system OTA updates in two layers: the software-update preference switch and the internal device flags. Each layer shows its read-back state and can be toggled separately.	双层阻断系统 OTA 更新：软件更新偏好开关与设备内部标志。两层分别显示回读状态、可分别开关。
+Disable Screen Time	停用屏幕使用时间
+Move the Screen Time agent preference files aside into a backup so the agent stays inactive, and restore them at any time. State is read back from disk.	把屏幕使用时间代理的偏好文件移开备份使其保持停用，随时可恢复。状态以磁盘回读为准。
+AirDrop Everyone Always On	隔空投送所有人常开
+Keep AirDrop discoverable by everyone past the 10-minute fallback, including on China-model devices. Effective immediately, no restart needed.	让隔空投送保持所有人可发现、超过 10 分钟不回退，国行机型同样适用。即时生效，不需重启。
+UIKit Private Keys	UIKit 私有键
+Write private UIKit preference keys for all apps, one system app, or one third-party app container, with per-key value editors and read-back verification.	按全局、系统 App 或第三方 App 容器三种作用域写 UIKit 私有偏好键，逐键编辑、回读校验。
+System Apps	系统 App 入口
+Open built-in apps that are hidden from the Home Screen, or add a launcher icon for them. Launcher icons use the same WebClip mechanism as icon themes, recorded under their own source.	打开被隐藏的内置系统 App，或为它添加主屏幕启动图标。启动图标与图标主题同机制、来源单独标记。
+X In-App Glass	X 应用内玻璃
+Flip the Liquid Glass redesign switch inside the X app itself (feature-switch override archive and persisted gate). Separate from the X container glass in the glass catalog.	切换 X 应用内部的功能开关归档与持久化门闩。与玻璃目录里的 X 容器玻璃是不同层，分开注册。
+Home Screen Organizer	主屏幕整理
+Sort apps by name, dissolve folders, keep layout snapshots, or ask your own AI endpoint for a plan. Every change is previewed first and verified for app and widget conservation after writing.	按名称排序、解散文件夹、保存布局快照，或用自备 AI 端点生成方案。所有改动先预览，写后复验 App 与小组件守恒。
+App Sound Files	应用声音文件
+Preview, replace and restore the sound files apps keep in their containers. Files are format-checked and backed up before any change.	试听、替换与恢复应用容器内的声音文件。替换前校验格式并备份原文件。
+Siri AI Device Identity	Siri AI 设备身份
+Two-stage device identity for the Siri AI route: back up the original identity, stage a supported spoof target, then restore only the identity keys after the model download.	Siri AI 路线的两阶段设备身份：先备份原始身份，再暂存受支持的伪装目标，模型下载完成后只恢复身份键。
+Apple Watch System Settings	Apple Watch 系统设置
+The watch-side Gestalt catalog: faces, display, controls, sensors, voice and Siri AI keys, plus region and resolution. Shown for reference until the watch-side helper is ready; nothing here is verified on hardware.	手表侧 Gestalt 目录：表盘、显示、控制、传感器、语音与 Siri AI 键，以及地区与分辨率。手表端组件就绪前仅作目录展示，全部未经真机验证。
+Delete Launch Images	删除启动图
+Launch images deleted. The system regenerates them on the next launch.	启动图已删除，系统会在下次打开时重新生成。
+Top Level	顶层
+Top-level keys cannot be renamed or deleted.	顶层键不可重命名或删除。
+CacheExtra is edited through its own fields, not as a top-level value.	CacheExtra 通过它自己的字段编辑，不作为顶层值编辑。
+Top-level keys cannot be renamed. Edit the existing key instead.	顶层键不可重命名，请改为编辑已有键。
+That top-level key no longer exists. Read the document again.	该顶层键已不存在，请重新读取文档。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

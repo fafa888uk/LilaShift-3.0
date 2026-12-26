@@ -16,7 +16,9 @@ final class LaunchArtworkDirectory {
     private let components: [String]
     private let identifier: String
     private var directory: Int32 { descriptors.last! }
-    static let maximumFile = 20 * 1024 * 1024
+    /// Per-file cap for launch snapshots (checklist 189 audit:
+    /// raised from 20 MB to the 24 MB the feature specifies).
+    static let maximumFile = 24 * 1024 * 1024
 
     init(container: URL, identifier: String) throws {
         self.identifier = identifier
@@ -159,6 +161,17 @@ final class LaunchArtworkDirectory {
         if value >= 0 { protection = value }
         #endif
         return File(data: data, device: UInt64(UInt32(bitPattern: info.st_dev)), inode: UInt64(info.st_ino), mode: info.st_mode & 0o777, protection: protection)
+    }
+    /// Removes one snapshot file so the system regenerates it on
+    /// the next launch (checklist 189). The caller must have
+    /// published the sibling original backup first; the pinned
+    /// descriptor and identity check keep the removal on the exact
+    /// file that was read.
+    func remove(_ name: String, expected: File) throws {
+        guard Self.validName(name), let current = try read(name),
+              current.device == expected.device, current.inode == expected.inode,
+              current.data == expected.data else { throw Self.changed }
+        guard unlinkat(directory, name, 0) == 0 else { throw Self.fileError() }
     }
     func replace(_ name: String, expected: File, data: Data, protection: Int32? = nil, mode: mode_t? = nil) throws {
         guard data.count <= Self.maximumFile, let current = try read(name),

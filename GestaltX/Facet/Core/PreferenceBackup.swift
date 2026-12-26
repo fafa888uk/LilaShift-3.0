@@ -5,7 +5,7 @@ import Foundation
 /// means present. No entry means the tool has no authority to reset this key.
 /// Owner names are app-local metadata and never become preference keys.
 struct PreferenceBackup {
-    enum Owner: String { case systemAdjust, switches, springBoard, glass }
+    enum Owner: String { case systemAdjust, switches, springBoard, glass, r2Tools }
     private(set) var originals: [String: [Any]]
     private(set) var owners: [String: String]
 

@@ -120,6 +120,18 @@ enum AuroraOfficialPage: String, Equatable {
     // generated video wallpapers into PRBPosterExtensionDataStore
     // 61 descriptors, single active collections provider only.
     case posterBoard
+    // R2 tools line (checklist 179/180/184/187).
+    case profilesTool
+    case otaBlock
+    case screenTime
+    case airDrop
+    case uiKitKeys
+    case systemApps
+    case xInAppGlass
+    case homeOrganizer
+    case appSounds
+    case siriAISpoof
+    case watchGestalt
 }
 
 enum AuroraCreativePage: String, Equatable {

@@ -685,6 +685,7 @@ struct FunDuplicatesView: View {
     @State private var pickingFolder = false
     @State private var chosen: Set<String> = []
     @State private var confirmsDelete = false
+    @State private var containerMode = false
 
     var body: some View {
         FunPage(title: ft("重复文件查找", "Duplicate File Finder")) {
@@ -697,6 +698,13 @@ struct FunDuplicatesView: View {
                     Label(ft("扫描紫序文档", "Scan LilaShift Documents"), systemImage: "doc.on.doc")
                 }
                 .disabled(runner.busy)
+                Button { scanContainers() } label: {
+                    Label(ft("扫描可达的应用容器", "Scan reachable app containers"), systemImage: "externaldrive.badge.magnifyingglass")
+                }
+                .disabled(runner.busy)
+                Text(ft("容器扫描是紫序自有功能：先按大小分组、再用 SHA-256 确认。相册照片受系统访问限制，不在此扫描范围内。",
+                        "The container scan is a LilaShift original: group by size first, then confirm with SHA-256. Photo-library pictures are outside its reach because of system access limits."))
+                    .font(.caption2).foregroundStyle(.secondary)
                 if runner.busy { ProgressView() }
                 if let root {
                     Text(root.path).font(.caption).foregroundStyle(.secondary)
@@ -754,13 +762,20 @@ struct FunDuplicatesView: View {
         .confirmationDialog(ft("删除勾选的重复文件？", "Delete ticked duplicates?"),
                             isPresented: $confirmsDelete, titleVisibility: .visible) {
             Button(ft("确认删除", "Delete"), role: .destructive) {
-                guard let root else { return }
                 let paths = Array(chosen)
                 let groups = groups
-                runner.run({ FunDuplicates.delete(paths: paths, groups: groups, root: root) }) { report in
-                    runner.status = report.summary
-                    chosen = []
-                    scan(root)
+                if containerMode {
+                    runner.run({ FunDuplicates.deleteContainerCopies(paths: paths, groups: groups) }) { report in
+                        runner.status = report.summary
+                        chosen = []
+                        scanContainers()
+                    }
+                } else if let root {
+                    runner.run({ FunDuplicates.delete(paths: paths, groups: groups, root: root) }) { report in
+                        runner.status = report.summary
+                        chosen = []
+                        scan(root)
+                    }
                 }
             }
             Button(ft("取消", "Cancel"), role: .cancel) {}
@@ -770,12 +785,25 @@ struct FunDuplicatesView: View {
         }
     }
 
+    private func scanContainers() {
+        runner.run({ FunDuplicates.scanContainers() }) { result in
+            root = nil
+            containerMode = true
+            chosen = []
+            groups = result.groups
+            runner.status = result.groups.isEmpty
+                ? ft("已扫描 \(result.scanned) 个容器，没有找到完全相同的重复文件。", "Scanned \(result.scanned) containers; no identical duplicate files found.")
+                : ft("已扫描 \(result.scanned) 个容器，找到 \(result.groups.count) 组重复文件。", "Scanned \(result.scanned) containers; found \(result.groups.count) duplicate groups.")
+        }
+    }
+
     private func scan(_ url: URL) {
         // Keep the previous scan on screen until the new one
         // succeeds; a failed scan must not look like "no
         // duplicates" by clearing the list first.
         runner.run({ try FunDuplicates.scan(root: url) }) { found in
             root = url
+            containerMode = false
             chosen = []
             groups = found
             runner.status = found.isEmpty

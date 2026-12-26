@@ -1,0 +1,200 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//
+//  WatchGestaltWire.swift
+//  Checklist 237–259: the WatchConnectivity transport between
+//  the iPhone side and the watch-side helper.
+//
+//  Protocol rules (from the checklist):
+//  - Only immediate messages may trigger a write; queued or
+//    background-context transfers never execute writes.
+//  - Reads are chunked and SHA-256 verified; a snapshot expires
+//    120 seconds after it was taken.
+//  - Writes are three-phase — begin / upload / commit — with a
+//    4 MB payload cap. Commit first verifies the payload digest
+//    and the "unchanged since read" expected digest, clears the
+//    upload state before writing (so a crash cannot replay the
+//    commit), has the watch side back up the current cache
+//    first, and counts as success only when the read-back equals
+//    the payload byte for byte.
+//  - The follow-up request to restart the watch interface is
+//    reported separately from the write result.
+//
+//  The watch-side helper app target does not exist yet; this
+//  file is the shared protocol core both sides will link. The
+//  iOS-side WCSession adapter compiles only where
+//  WatchConnectivity is available and stays inert until a
+//  paired helper answers.
+
+import CryptoKit
+import Foundation
+#if canImport(WatchConnectivity)
+import WatchConnectivity
+#endif
+
+enum WatchWire {
+    static let maxPayloadBytes = 4 * 1024 * 1024
+    static let snapshotLifetime: TimeInterval = 120
+    static let chunkBytes = 32 * 1024
+
+    static func sha256Hex(_ data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    static func chunks(of data: Data) -> [Data] {
+        guard !data.isEmpty else { return [Data()] }
+        var result: [Data] = []
+        var offset = 0
+        while offset < data.count {
+            result.append(data.subdata(in: offset..<min(offset + chunkBytes, data.count)))
+            offset += chunkBytes
+        }
+        return result
+    }
+}
+
+/// A verified read snapshot from the watch.
+struct WatchSnapshot {
+    let data: Data
+    let digest: String
+    let takenAt: Date
+
+    var isExpired: Bool {
+        Date().timeIntervalSince(takenAt) > WatchWire.snapshotLifetime
+    }
+
+    /// Reassembles chunked read replies and verifies the digest
+    /// the watch reported for the whole payload.
+    static func assemble(chunks: [Data], expectedDigest: String, takenAt: Date = Date()) -> WatchSnapshot? {
+        let data = chunks.reduce(Data()) { $0 + $1 }
+        guard WatchWire.sha256Hex(data) == expectedDigest else { return nil }
+        return WatchSnapshot(data: data, digest: expectedDigest, takenAt: takenAt)
+    }
+}
+
+/// Watch-side upload state for the three-phase write. The
+/// service (watch side) owns one of these; the commit path
+/// clears it BEFORE writing, per the protocol.
+struct WatchUploadSession {
+    let sessionID: String
+    let expectedDigest: String
+    /// Digest of the cache as read before staging ("unchanged
+    /// since read" expectation checked again at commit).
+    let baseDigest: String
+    private(set) var received: [Int: Data] = [:]
+    let totalChunks: Int
+
+    mutating func receive(index: Int, chunk: Data) {
+        guard index >= 0, index < totalChunks else { return }
+        received[index] = chunk
+    }
+
+    var assembled: Data? {
+        guard received.count == totalChunks else { return nil }
+        var data = Data()
+        for index in 0..<totalChunks {
+            guard let chunk = received[index] else { return nil }
+            data += chunk
+        }
+        return data
+    }
+
+    var payloadVerified: Bool {
+        guard let data = assembled, data.count <= WatchWire.maxPayloadBytes else { return false }
+        return WatchWire.sha256Hex(data) == expectedDigest
+    }
+}
+
+enum WatchCommitOutcome: Equatable {
+    case success
+    case payloadDigestMismatch
+    case baseChangedSinceRead
+    case payloadTooLarge
+    case incompleteUpload
+}
+
+/// The watch-side commit logic, kept transport-free so it can
+/// be exercised without a session: verify, clear, back up,
+/// write, read back.
+enum WatchCommitPerformer {
+    static func commit(
+        session: inout WatchUploadSession?,
+        currentCacheDigest: String,
+        makeBackup: () throws -> Void,
+        write: (Data) throws -> Void,
+        readBack: () throws -> Data
+    ) -> WatchCommitOutcome {
+        guard let upload = session else { return .incompleteUpload }
+        guard let payload = upload.assembled else { return .incompleteUpload }
+        guard payload.count <= WatchWire.maxPayloadBytes else { return .payloadTooLarge }
+        guard upload.payloadVerified else { return .payloadDigestMismatch }
+        guard currentCacheDigest == upload.baseDigest else { return .baseChangedSinceRead }
+        // Clear the upload state BEFORE writing: a crash or a
+        // duplicate commit message must never replay this write.
+        session = nil
+        do {
+            try makeBackup()
+            try write(payload)
+            let verify = try readBack()
+            return verify == payload ? .success : .baseChangedSinceRead
+        } catch {
+            return .baseChangedSinceRead
+        }
+    }
+}
+
+/// Message kinds exchanged over the immediate-message channel.
+/// Only `.beginWrite`, `.uploadChunk` and `.commitWrite`
+/// arriving as immediate messages may act; the same payloads
+/// arriving through queued/background transfer are ignored by
+/// the watch side.
+enum WatchWireMessage: Equatable {
+    case requestSnapshot
+    case snapshotChunk(index: Int, total: Int, data: Data, digest: String)
+    case beginWrite(sessionID: String, totalChunks: Int, payloadDigest: String, baseDigest: String)
+    case uploadChunk(sessionID: String, index: Int, data: Data)
+    case commitWrite(sessionID: String)
+    case writeResult(sessionID: String, outcome: String)
+    case requestInterfaceRestart
+    case restartResult(ok: Bool)
+
+    var isWriteTrigger: Bool {
+        switch self {
+        case .beginWrite, .uploadChunk, .commitWrite: return true
+        default: return false
+        }
+    }
+}
+
+#if canImport(WatchConnectivity)
+/// iOS-side session adapter. Inert until the watch-side helper
+/// exists and answers; nothing here pretends a write happened.
+final class WatchGestaltTransport: NSObject, WCSessionDelegate {
+    static let shared = WatchGestaltTransport()
+    private(set) var lastWriteOutcome: String?
+    private(set) var lastRestartOutcome: Bool?
+
+    func activate() {
+        guard WCSession.isSupported() else { return }
+        let session = WCSession.default
+        session.delegate = self
+        session.activate()
+    }
+
+    var counterpartReachable: Bool {
+        WCSession.isSupported() && WCSession.default.isPaired
+            && WCSession.default.isWatchAppInstalled && WCSession.default.isReachable
+    }
+
+    /// Sends one write-phase message as an immediate message —
+    /// the only channel allowed to trigger writes.
+    func sendImmediate(_ payload: [String: Any], completion: @escaping (Bool) -> Void) {
+        guard counterpartReachable else { completion(false); return }
+        WCSession.default.sendMessage(payload, replyHandler: { _ in completion(true) },
+                                      errorHandler: { _ in completion(false) })
+    }
+
+    func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {}
+    func sessionDidBecomeInactive(_ session: WCSession) {}
+    func sessionDidDeactivate(_ session: WCSession) { session.activate() }
+}
+#endif

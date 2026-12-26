@@ -35,7 +35,9 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
                     "page.systemAdjust", "page.globalRefresh", "page.customResolution", "page.duoAdaptation",
                     "dash.siriAIMode", "page.lilaIntelligence", "dash.presets",
                     "page.systemTweaks", "page.funSpringBoard", "page.facetRespring",
-                    "page.brightnessWrite", "classic.fields"]
+                    "page.brightnessWrite", "classic.fields",
+                    "page.profilesTool", "page.otaBlock", "page.screenTime", "page.airDrop",
+                    "page.uiKitKeys", "page.systemApps", "page.xInAppGlass"]
         case .backup:
             return ["page.backups", "page.facetBackups", "page.oneClickRestore", "page.modifiedValues",
                     "page.restoreIntelligence", "dash.restore"]
@@ -48,7 +50,7 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
         case .device:
             return ["page.deviceDiagnostics", "page.healthCenter", "page.batteryPower",
                     "page.healthScore", "page.deviceFingerprint", "page.resourceMonitor",
-                    "page.liveCharts", "page.intelligenceReport"]
+                    "page.liveCharts", "page.intelligenceReport", "page.watchGestalt"]
         case .automation:
             return ["page.autoRestore", "page.shortcutsActions", "page.siriLLM"]
         case .apps:
@@ -57,7 +59,8 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
             return ["page.beautify", "page.liquidGlassCustom", "page.facetStatusBar",
                     "page.facetIconTheme", "page.facetBadges", "page.facetWalletCard",
                     "page.passcodeTheme", "page.dialerTheme", "page.homePreset",
-                    "page.iconThemeRepo", "page.funHomeLayout", "page.funFontInstaller"]
+                    "page.iconThemeRepo", "page.funHomeLayout", "page.funFontInstaller",
+                    "page.homeOrganizer", "page.appSounds"]
         case .creative:
             return ["page.wallpaperStudio", "page.wallpaperCatalog", "page.launchArtwork", "page.carPlayWallpaper",
                     "page.camloMorph", "page.camloParallax", "page.camloCutout", "page.camloParticles",
@@ -74,6 +77,8 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
                     "page.sessionLog"]
         case .experimental:
             return ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze", "page.probeMode"]
+            return ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze",
+                    "page.siriAISpoof"]
         case .more:
             return ["page.personalization", "page.appearance", "extra.otaUpdateCenter",
                     "classic.about", "dash.officialTools", "dash.advanced"]
