@@ -24,6 +24,25 @@ final class HubImportIntentTests: XCTestCase {
         XCTAssertEqual(HubImportClassifier.classify("   \n "), .localText)
     }
 
+    /// The four shapes a QR scan (camera or Photos) can deliver, all of
+    /// which must route through the one classifier the import view's
+    /// accept() uses: a subscription address asks remote-vs-node only
+    /// when it is a bare HTTPS line, sub:// and one-click links are
+    /// remote, single-node links (including anytls://) and whole
+    /// configuration documents are local text.
+    func testScannedShapesRouteThroughTheClassifier() throws {
+        XCTAssertEqual(HubImportClassifier.classify("https://example.test/sub?token=abc"), .ambiguousHTTPS)
+        XCTAssertEqual(HubImportClassifier.classify("sub://aHR0cHM6Ly9leGFtcGxlLnRlc3Q="), .remoteSubscription)
+        XCTAssertEqual(HubImportClassifier.classify("clash://install-config?url=https%3A%2F%2Fexample.test%2Fsub"), .remoteSubscription)
+        XCTAssertEqual(HubImportClassifier.classify("anytls://fixture-password@example.test:443?sni=tls.example.test#Scanned"), .localText)
+        XCTAssertEqual(HubImportClassifier.classify("proxies:\n  - {name: A, type: anytls, server: example.test, port: 443, password: fixture}"), .localText)
+        // The scanned anytls link then parses through the normal
+        // local pipeline, not a scanner-only path.
+        let parsed = try HubSubscriptionParser.parse(Data("anytls://fixture-password@example.test:443?sni=tls.example.test#Scanned".utf8))
+        XCTAssertEqual(parsed.nodes.first?.scheme, "anytls")
+        XCTAssertEqual(parsed.nodes.first?.name, "Scanned")
+    }
+
     func testHTTPSNodeParsesLocallyButIsNotASubscriptionURL() throws {
         let node = "https://user:secret@example.test:8443#Example"
         let parsed = try HubSubscriptionParser.parse(Data(node.utf8))

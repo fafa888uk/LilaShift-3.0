@@ -2,12 +2,12 @@
 import Foundation
 
 public enum HubManualProtocol: String, CaseIterable, Identifiable, Sendable {
-    case vless, vmess, trojan, shadowsocks, hysteria2, tuic, socks, http
+    case vless, vmess, trojan, shadowsocks, hysteria2, tuic, socks, http, anytls
     public var id: Self { self }
     public var label: String { self == .socks ? "SOCKS5" : rawValue.uppercased() }
     public var requiresUUID: Bool { self == .vless || self == .vmess || self == .tuic }
     public var supportsTransport: Bool { self == .vless || self == .vmess || self == .trojan }
-    public var requiresTLS: Bool { self == .trojan || self == .hysteria2 || self == .tuic }
+    public var requiresTLS: Bool { self == .trojan || self == .hysteria2 || self == .tuic || self == .anytls }
 }
 
 public struct HubManualNode: Sendable {
@@ -59,7 +59,7 @@ public struct HubManualNode: Sendable {
             }
             record["method"] = cipher
             record["password"] = password
-        case .trojan, .hysteria2, .tuic:
+        case .trojan, .hysteria2, .tuic, .anytls:
             guard !password.isEmpty else { throw HubError.invalidNode }
             record["password"] = password
         case .socks, .http:

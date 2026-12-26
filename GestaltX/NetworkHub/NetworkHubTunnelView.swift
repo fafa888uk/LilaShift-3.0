@@ -992,6 +992,18 @@ struct NetworkHubTunnelView: View {
                 hubText("自动重连", "Auto-reconnect"),
                 value: tunnel.autoReconnectEnabled
                     ? hubText("已开启", "On") : hubText("未开启", "Off"))
+            currentNodeRow
+            // The switch sits with status and current node at the top
+            // of the section; mode, DNS and node picking follow below.
+            // Both buttons are the pre-existing actions, only moved.
+            if canConnect && !tunnel.busy {
+                Button(hubText("连接", "Connect"), systemImage: "power") {
+                    startConnection(with: form)
+                }.disabled(!form.hasValidSelection || (form.mode != .direct && !selectionExists))
+            } else {
+                Button(hubText("断开", "Disconnect"), systemImage: "stop.circle") { tunnel.stop() }
+                    .disabled(tunnel.status == .disconnecting)
+            }
             if canConnect && !tunnel.busy {
                 Picker(hubText("模式", "Mode"), selection: $form.mode) {
                     Text(hubText("智能分流", "Rules")).tag(HubTunnelMode.rules)
@@ -1018,17 +1030,12 @@ struct NetworkHubTunnelView: View {
                         Text(hubText("自动模式通过候选代理访问 gstatic.com 做 HTTPS 可达性检测，比较延迟并使用 100 毫秒容差。",
                                      "Automatic mode tests HTTPS reachability through your candidate proxies at gstatic.com. It compares latency with a 100 ms tolerance."))
                             .font(.footnote).foregroundStyle(.secondary)
-                    } else if let selected = selectedNode {
-                        Text(selected.displayName).privacySensitive()
                     } else if form.nodeID != nil {
                         Text(hubText("上次选择的节点已不在资料库中，请重新选择。",
                                      "The previously selected node is no longer in the library. Choose another node."))
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
-                Button(hubText("连接", "Connect"), systemImage: "power") {
-                    startConnection(with: form)
-                }.disabled(!form.hasValidSelection || (form.mode != .direct && !selectionExists))
             } else {
                 activeSummary
                 if tunnel.status == .connected {
@@ -1067,13 +1074,51 @@ struct NetworkHubTunnelView: View {
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
-                Button(hubText("断开", "Disconnect"), systemImage: "stop.circle") { tunnel.stop() }
-                    .disabled(tunnel.status == .disconnecting)
             }
             if tunnel.busy { ProgressView() }
             if let error = tunnel.error { Text(error).foregroundStyle(.secondary) }
             if let warning = tunnel.saveWarning {
                 Text(warning).font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    /// Current node, grouped with status and the switch at the top
+    /// of the connection section. While a connection is up (or the
+    /// form is not editable) it names what the live connection uses;
+    /// otherwise it names the form's current selection.
+    @ViewBuilder private var currentNodeRow: some View {
+        if canConnect && !tunnel.busy {
+            if form.mode == .direct {
+                LabeledContent(hubText("当前节点", "Current node"),
+                               value: hubText("全局直连（不使用节点）", "Global direct (no node)"))
+            } else if form.automatic {
+                LabeledContent(hubText("当前节点", "Current node"),
+                               value: hubText("自动优选", "Automatic selection")
+                                   + " · \(validCandidates.count) / 8")
+            } else if let selected = selectedNode {
+                LabeledContent(hubText("当前节点", "Current node"), value: selected.displayName)
+                    .privacySensitive()
+            } else {
+                LabeledContent(hubText("当前节点", "Current node"),
+                               value: hubText("未选择节点", "No node selected"))
+            }
+        } else {
+            let active = displayedSettings
+            if active.mode == .direct {
+                LabeledContent(hubText("当前节点", "Current node"),
+                               value: hubText("全局直连（不使用节点）", "Global direct (no node)"))
+            } else if active.automatic {
+                LabeledContent(hubText("当前节点", "Current node"),
+                               value: hubText("自动优选", "Automatic selection")
+                                   + " · \(active.candidateIDs.count) / 8")
+            } else if let nodeID = active.nodeID,
+                      let node = model.nodes.first(where: { $0.id == nodeID }) {
+                LabeledContent(hubText("当前节点", "Current node"), value: node.displayName)
+                    .privacySensitive()
+            } else {
+                LabeledContent(hubText("当前节点", "Current node"),
+                               value: hubText("未选择节点", "No node selected"))
             }
         }
     }
@@ -1084,19 +1129,13 @@ struct NetworkHubTunnelView: View {
         let active = displayedSettings
         LabeledContent(hubText("当前模式", "Current mode"), value: modeLabel(active.mode))
         LabeledContent(hubText("加密 DNS", "Encrypted DNS"), value: active.dns.label)
-        if active.mode != .direct {
-            if active.automatic {
-                LabeledContent(hubText("自动优选", "Automatic selection"),
-                               value: hubText("已选", "Selected") + " \(active.candidateIDs.count) / 8")
-            } else if let nodeID = active.nodeID,
-                      let node = model.nodes.first(where: { $0.id == nodeID }) {
-                LabeledContent(hubText("当前节点", "Current node"), value: node.displayName)
-                    .privacySensitive()
-            } else {
-                Text(hubText("当前节点已不在资料库中，现有连接不受影响；切换前请先选择新节点。",
-                             "The current node is no longer in the library. The existing connection is unaffected; choose a new node before switching."))
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
+        if active.mode != .direct, !active.automatic,
+           active.nodeID == nil || !model.nodes.contains(where: { $0.id == active.nodeID }) {
+            // The node itself is named by currentNodeRow at the top of
+            // the section; only the missing-node warning stays here.
+            Text(hubText("当前节点已不在资料库中，现有连接不受影响；切换前请先选择新节点。",
+                         "The current node is no longer in the library. The existing connection is unaffected; choose a new node before switching."))
+                .font(.footnote).foregroundStyle(.secondary)
         }
     }
 

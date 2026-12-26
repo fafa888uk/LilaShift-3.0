@@ -573,6 +573,59 @@ final class TunnelConfigurationTests: XCTestCase {
         XCTAssertEqual(jsonOut["type"] as? String, "anytls")
     }
 
+    /// AnyTLS must survive every subscription container, not only the
+    /// bare URI form: a Base64-wrapped URI list, a Clash YAML record, a
+    /// Surge [Proxy] line and a Quantumult X server_local line with no
+    /// section header at all (the conf sniffer previously recognised
+    /// only ss/vmess/trojan/socks5 prefixes, so an anytls-only QX file
+    /// fell through to the YAML parser and lost its nodes).
+    func testAnyTLSBase64ClashAndConfConvert() throws {
+        let uri = "anytls://fixture-password@example.test:443?sni=tls.example.test"
+        let wrapped = Data(uri.utf8).base64EncodedString()
+        let wrappedNode = try XCTUnwrap(HubSubscriptionParser.parse(Data(wrapped.utf8)).nodes.first)
+        XCTAssertEqual(wrappedNode.scheme, "anytls")
+        XCTAssertEqual(try proxy(in: configuration(wrapped, mode: .proxy))["type"] as? String, "anytls")
+
+        let yaml = """
+        proxies:
+          - {name: ClashAnyTLS, type: anytls, server: example.test, port: 443, password: fixture, tls: true, sni: tls.example.test}
+        """
+        let clashOut = try proxy(in: configuration(yaml, mode: .proxy))
+        XCTAssertEqual(clashOut["type"] as? String, "anytls")
+        XCTAssertEqual(clashOut["password"] as? String, "fixture")
+
+        let surge = """
+        [Proxy]
+        SurgeAnyTLS = anytls, example.test, 443, password=fixture, sni=tls.example.test
+        """
+        let surgeOut = try proxy(in: configuration(surge, mode: .proxy))
+        XCTAssertEqual(surgeOut["type"] as? String, "anytls")
+        XCTAssertEqual(surgeOut["password"] as? String, "fixture")
+
+        let quantumult = "anytls=example.test:443, password=fixture, tag=QXAnyTLS"
+        let qxNode = try XCTUnwrap(HubSubscriptionParser.parse(Data(quantumult.utf8)).nodes.first)
+        XCTAssertEqual(qxNode.scheme, "anytls")
+        XCTAssertEqual(qxNode.name, "QXAnyTLS")
+        XCTAssertEqual(try proxy(in: configuration(quantumult, mode: .proxy))["type"] as? String, "anytls")
+    }
+
+    /// A manually entered AnyTLS node (password + forced TLS, like
+    /// Trojan) encodes to the same sing-box record the import parser
+    /// and the tunnel converter already accept.
+    func testManualAnyTLSNodeEncodesAndConverts() throws {
+        var draft = HubManualNode()
+        draft.kind = .anytls
+        draft.server = "example.test"
+        draft.password = "fixture"
+        draft.sni = "tls.example.test"
+        let node = try XCTUnwrap(HubSubscriptionParser.parse(draft.encoded()).nodes.first)
+        XCTAssertEqual(node.scheme, "anytls")
+        XCTAssertNil(HubTunnelConfiguration.conversionIssue(for: node))
+        var empty = draft
+        empty.password = ""
+        XCTAssertThrowsError(try empty.encoded())
+    }
+
     func testWireGuardURIConvertsToEndpoint() throws {
         let privateKey = Data(repeating: 7, count: 32).base64EncodedString()
         let publicKey = Data(repeating: 9, count: 32).base64EncodedString()

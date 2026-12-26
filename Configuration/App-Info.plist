@@ -260,7 +260,7 @@
 	<key>NSFaceIDUsageDescription</key>
 	<string>解锁紫序网络中心。 Unlock the LilaShift Network Hub.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>扫描节点及订阅二维码。 Scan node and subscription QR codes.</string>
+	<string>紫序仅在你主动打开扫码导入时使用相机扫描节点及订阅二维码，不会拍照、录像或上传任何画面。 Scan node and subscription QR codes; the camera is only used while you scan to import, and nothing is photographed, recorded or uploaded.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_remotepairing-pairable-host._tcp</string>

@@ -469,4 +469,27 @@ final class SubscriptionTests: XCTestCase {
         XCTAssertEqual(try HubSubscriptionParser.subscriptionURL(HubShareLink.subLink(for: source)).absoluteString,
                        source.absoluteString)
     }
+
+    /// AnyTLS nodes export back to anytls:// links from both stored
+    /// record forms, and the exported link re-imports as AnyTLS.
+    func testAnyTLSShareLinkExport() throws {
+        let yaml = """
+        proxies:
+          - {name: ClashAnyTLS, type: anytls, server: example.test, port: 443, password: fixture, tls: true, sni: tls.example.test}
+        """
+        let clashNode = try XCTUnwrap(try parse(yaml).nodes.first)
+        let clashLink = try XCTUnwrap(HubShareLink.uri(for: clashNode))
+        XCTAssertTrue(clashLink.hasPrefix("anytls://fixture@example.test:443"), clashLink)
+        XCTAssertTrue(clashLink.contains("sni=tls.example.test"), clashLink)
+        XCTAssertEqual(try parse(clashLink).nodes.first?.scheme, "anytls")
+
+        let json = """
+        {"outbounds":[{"type":"anytls","tag":"BoxAnyTLS","server":"example.test","server_port":443,"password":"fixture","tls":{"enabled":true,"server_name":"tls.example.test"}}]}
+        """
+        let boxNode = try XCTUnwrap(try parse(json).nodes.first)
+        let boxLink = try XCTUnwrap(HubShareLink.uri(for: boxNode))
+        XCTAssertTrue(boxLink.hasPrefix("anytls://fixture@example.test:443"), boxLink)
+        XCTAssertTrue(boxLink.contains("sni=tls.example.test"), boxLink)
+        XCTAssertEqual(try parse(boxLink).nodes.first?.scheme, "anytls")
+    }
 }
