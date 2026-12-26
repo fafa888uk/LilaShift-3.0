@@ -121,7 +121,9 @@ enum AuroraHomeCore {
             // appends three more first-screen staples after
             // them, original eight untouched: standalone 5G,
             // cache cleanup / storage analysis and custom
-            // resolution.
+            // resolution. 60000024 appends one more at the end:
+            // Stage Manager / multi-window, which users could
+            // not find on the preset pages.
             Section(id: "common",
                     title: LilaCopy.localized("常用", "Common"),
                     entryIDs: ["dash.aiOnly", "dash.esimRegion",
@@ -129,7 +131,7 @@ enum AuroraHomeCore {
                                "page.networkProbe", "page.beautify",
                                "page.globalRefresh", "page.appGlass",
                                "page.carrier5G", "page.funCacheClean",
-                               "page.customResolution"]),
+                               "page.customResolution", "page.stageManager"]),
             Section(id: "signing",
                     title: LilaCopy.localized("签名与安装", "Signing & Install"),
                     entryIDs: ["page.appSourceStore", "page.signingHealth",

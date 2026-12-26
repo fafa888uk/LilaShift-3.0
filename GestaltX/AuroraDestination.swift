@@ -132,6 +132,10 @@ enum AuroraOfficialPage: String, Equatable {
     case appSounds
     case siriAISpoof
     case watchGestalt
+    // Stage Manager / iPadOS mode （多任务小窗）: dedicated page
+    // hosting the single stageManager capability, pinned to
+    // Home's Common section.
+    case stageManager
 }
 
 enum AuroraCreativePage: String, Equatable {

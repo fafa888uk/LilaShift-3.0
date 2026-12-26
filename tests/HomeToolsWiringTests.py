@@ -59,7 +59,7 @@ LEAVES = {
         "uiKitKeys": "R2UIKitKeysView", "systemApps": "R2SystemAppsView",
         "xInAppGlass": "R2XInAppGlassView", "homeOrganizer": "R2HomeOrganizerView",
         "appSounds": "AuroraAppSoundPage", "siriAISpoof": "R2SiriAISpoofView",
-        "watchGestalt": "WatchGestaltView",
+        "watchGestalt": "WatchGestaltView", "stageManager": "StageManagerToolView",
         "sideloadUpdates": "SideloadUpdateView", "probeMode": "ProbeModeView",
         "posterBoard": "PosterBoardView",
     },
@@ -192,7 +192,7 @@ class HomeToolsWiringTests(unittest.TestCase):
         groups = directory.split("var orderedIDs:", 1)[1].split("private static let membership", 1)[0]
         listed = re.findall(r'"([\w.]+)"', groups)
         self.assertCountEqual(listed, expected)
-        self.assertEqual(len(expected), 114)
+        self.assertEqual(len(expected), 115)
         self.assertIn(r"LilaFeatureRegistry.visible.map(\.id)", directory)
         self.assertIn("LilaFeatureRegistry.canonicalIDs", directory)
         self.assertEqual(directory.count("ForEach(listing.groups)"), 2)
@@ -205,9 +205,10 @@ class HomeToolsWiringTests(unittest.TestCase):
                    for group in arrays]
         self.assertEqual(entries[0], ["dash.aiOnly", "dash.esimRegion", "home.signing", "page.backups",
                                       "page.networkProbe", "page.beautify", "page.globalRefresh", "page.appGlass",
-                                      "page.carrier5G", "page.funCacheClean", "page.customResolution"])
+                                      "page.carrier5G", "page.funCacheClean", "page.customResolution",
+                                      "page.stageManager"])
         flat = [name for group in entries for name in group]
-        self.assertEqual(len(flat), 58)
+        self.assertEqual(len(flat), 59)
         self.assertEqual(len(set(flat)), len(flat))
         self.assertTrue(set(flat) <= expected)
         self.assertTrue(all(entries))

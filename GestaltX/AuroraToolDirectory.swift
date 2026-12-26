@@ -33,6 +33,7 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
         case .system:
             return ["dash.aiOnly", "dash.esimRegion", "page.esimWizard", "page.carrier5G", "dash.unlock",
                     "page.systemAdjust", "page.globalRefresh", "page.customResolution", "page.duoAdaptation",
+                    "page.stageManager",
                     "dash.siriAIMode", "page.lilaIntelligence", "dash.presets",
                     "page.systemTweaks", "page.funSpringBoard", "page.facetRespring",
                     "page.brightnessWrite", "classic.fields",

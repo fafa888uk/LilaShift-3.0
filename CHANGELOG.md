@@ -2,6 +2,12 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [6.1.0] - Build 60000024 · Stage Manager / Multi-Window joins Home's Common section under one name
+
+- Stage Manager (iPadOS mode) gets a dedicated page pinned at the end of Home's Common section: the full preset-catalog description and risk notes, the existing stage → apply flow through `stageIPadOSMode` (no second write path), a restore entry, and the restart note. It previously existed only as a row on the main preset page and in the Preset Lab.
+- One name everywhere: the feature is now 「多任务小窗」 / "Multi-Window" — the dedicated page's title, the main preset row's Chinese title (the "Stage Manager" localization's zh-Hans value), and the Preset Lab list (which now prefers each entry's Chinese name over the English title). Sentences naming the system's own Stage Manager setting keep the system name.
+- Verification status: not device-verified. Compilation is proven by the CI build only; the current public release remains 6.0.0 (60000014).
+
 ## [6.1.0] - Build 60000023 · Full-integration release: complete Stage Manager write set, per-app glass write-set reconciliation, probe mode with a 130-app catalog, PosterBoard wallpaper store, sideload update tracking, Watch subsystem framework, sponsor wall
 
 - Stage Manager / multi-window now writes the complete key set (7 MobileGestalt keys plus the guarded CacheData device-class patch) instead of the single master key that had no effect on iPhone; the page is renamed to plain language ("多任务小窗" / Multi-Window).

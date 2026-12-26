@@ -43,7 +43,7 @@ struct PresetLabView: View {
                 let capability = Capability.all.first { $0.id == entry.featureID }
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Text(entry.englishTitle).font(.subheadline)
+                        Text(entry.chineseName.isEmpty ? entry.englishTitle : entry.chineseName).font(.subheadline)
                         Spacer()
                         if PresetLab.isStaged(id: entry.featureID, in: model) {
                             Text(L("Staged")).font(.caption).foregroundStyle(.orange)

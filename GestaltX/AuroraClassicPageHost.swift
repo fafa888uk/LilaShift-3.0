@@ -221,6 +221,7 @@ struct AuroraFeatureRouteView: View {
         case .appSounds: FacetToolHost(title: LilaCopy.localized("应用声音文件", "App Sound Files")) { AuroraAppSoundPage() }
         case .siriAISpoof: FacetToolHost(title: LilaCopy.localized("Siri AI 设备身份", "Siri AI Device Identity")) { R2SiriAISpoofView() }
         case .watchGestalt: FacetToolHost(title: LilaCopy.localized("Apple Watch 系统设置", "Apple Watch System Settings")) { WatchGestaltView() }
+        case .stageManager: StageManagerToolView()
         }
     }
 

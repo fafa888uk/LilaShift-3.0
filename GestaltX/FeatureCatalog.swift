@@ -743,6 +743,18 @@ enum FeatureCatalog {
              chineseTitle: "自定义分辨率",
              chineseSubtitle: "用机型预设或自定义尺寸修改系统渲染画布。实验功能：写前备份原文件，尺寸必须在原生的 50%–150% 内，应用后未确认会自动恢复原生。",
              destination: .officialTools, symbol: "aspectratio"),
+        // Stage Manager / iPadOS mode as its own page: the
+        // capability only existed as a row on the main preset page
+        // and in the Preset Lab, under two different titles, and
+        // users could not find it. The dedicated page hosts the
+        // single capability through the existing stage/apply flow
+        // and is pinned to Home's Common section.
+        page(id: "page.stageManager", category: .advancedTools,
+             title: "Stage Manager",
+             subtitle: "Enable iPadOS mode on iPhone: floating and resizable windows, Stage Manager and iPad app support. Experimental: writes the full seven-key set plus the guarded CacheData device-class patch, backs the originals up first, and needs a device restart. Guard failure writes nothing.",
+             chineseTitle: "多任务小窗",
+             chineseSubtitle: "在 iPhone 上启用 iPadOS 模式：浮动小窗、台前调度与 iPad 应用支持。实验功能：写入完整七键并修补带多重守卫的 CacheData 设备类别标记，写前备份原值，需重启生效；守卫不过不写任何字节。",
+             destination: .officialTools, symbol: "ipad.landscape"),
         page(id: "page.systemTweaks", category: .advancedTools,
              title: "Thermal & Updates",
              subtitle: "High risk: disable thermal throttling (root-owned file, may not be writable on-device; reboot to apply) and block system updates via the tvOS seed channel. Original keys are backed up and restorable.",

@@ -304,7 +304,7 @@ Camera Control	相机控制
 Action Button	操作按钮
 Show the Action Button settings page.	显示操作按钮设置页面。
 Apple Pencil	Apple Pencil
-Stage Manager	台前调度
+Stage Manager	多任务小窗
 iPad App Compatibility	iPad 应用兼容性
 Allow iPad app compatibility types on iPhone.	允许 iPhone 使用 iPad 应用兼容类型。
 Apple Intelligence Capability	Apple 智能
