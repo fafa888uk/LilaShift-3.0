@@ -808,6 +808,43 @@ extension AppGlassStore {
         return try setXHSEnabledLegacy(enabled)
     }
 
+    /// Global-profile variant (checklist item 4a): mode 0 writes the
+    /// 34-key global profile, mode 1 the 57-key slab profile. The
+    /// version check inside the upstream writer (recent-launch
+    /// verification and anti-rewrite validation, item 4b) runs before
+    /// any write. The transaction journal records the first baseline
+    /// and repairs an unfinished transaction before a new write.
+    static func setXHSProfileMode(_ mode: Int) throws -> AppGlassStatus {
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        guard version.majorVersion > 27
+                || (version.majorVersion == 27 && version.minorVersion >= 1) else {
+            throw AppGlassError.underlying(LilaCopy.localized(
+                "官方小红书液态玻璃要求 iOS 27.1 及以上，当前系统无法生效。",
+                "Official Xiaohongshu Liquid Glass requires iOS 27.1 or later."))
+        }
+        _ = XHSTransactionStore.repairUnfinishedTransaction()
+        XHSTransactionStore.beginTransaction(summary: "xhs profile mode \(mode)")
+        defer { XHSTransactionStore.finishTransaction() }
+        let log = NSMutableString()
+        let r = ZBXHSStore.applyMode(mode, log: log)
+        FacetLog.shared.append("[xhs-upstream] setProfileMode(\(mode))\n\(log)")
+        guard r.ok else {
+            throw AppGlassError.writeStageFailed(
+                app: L("Xiaohongshu"), stage: "upstream writer",
+                detail: r.message)
+        }
+        return try xhsStatus()
+    }
+
+    /// Plugin-marker recognition only (item 4c): reports which marker
+    /// preference files exist in the container. No plugin code is
+    /// loaded or executed.
+    static func xhsPluginMarkers() -> [String] {
+        guard let containers = try? AppGlassStore.containers(for: XHSGlassProfiles.bundleID),
+              let container = containers.first else { return [] }
+        return XHSPluginMarker.recognize(container: container)
+    }
+
     private static func setXHSEnabledLegacy(_ enabled: Bool) throws -> AppGlassStatus {
         let paths = try xhsPaths()
         guard let originalJSON = try Hotd0g.readOptional(paths.json),
