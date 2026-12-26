@@ -142,9 +142,13 @@ enum AppGlassCatalog {
         keySummary: "enableLiquidGlassEffect (player components only)",
         pathSummary: "Library/Application Support/com.youtube.AppScoped.BlobStore/[coldConfigGroup]data")
 
-    /// Writable apps first (WeChat is the headline entry).
+    /// Display order per the 2026-12-26 integration ordering
+    /// (checklist section 10, group 2): WeChat, Douyin, TikTok,
+    /// QQ, Taobao, JD, Xiaohongshu, Bilibili, Bilibili Intl,
+    /// Weibo, X, WeCom, Dianping, Facebook, Instagram,
+    /// Messenger, YouTube.
     static let all: [AppGlassTarget] = [
-        wechat, qq, taobao, xhs, bilibili, bilibiliIntl, weibo, x, wecom, douyin, tiktok, dianping, jd, facebook, instagram, messenger, youtube,
+        wechat, douyin, tiktok, qq, taobao, jd, xhs, bilibili, bilibiliIntl, weibo, x, wecom, dianping, facebook, instagram, messenger, youtube,
     ]
 
     static func target(id: String) -> AppGlassTarget? {

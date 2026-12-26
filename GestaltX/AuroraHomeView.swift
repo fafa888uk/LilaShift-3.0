@@ -116,13 +116,20 @@ enum AuroraHomeCore {
             // user-confirmed order) — 国行 AI, eSIM, signing,
             // backups, network check, beautify, global refresh
             // and app glass, right below the pinned device and
-            // version/token status cards.
+            // version/token status cards. The 2026-12-26
+            // full-integration ordering (checklist section 10)
+            // appends three more first-screen staples after
+            // them, original eight untouched: standalone 5G,
+            // cache cleanup / storage analysis and custom
+            // resolution.
             Section(id: "common",
                     title: LilaCopy.localized("常用", "Common"),
                     entryIDs: ["dash.aiOnly", "dash.esimRegion",
                                signingID, "page.backups",
                                "page.networkProbe", "page.beautify",
-                               "page.globalRefresh", "page.appGlass"]),
+                               "page.globalRefresh", "page.appGlass",
+                               "page.carrier5G", "page.funCacheClean",
+                               "page.customResolution"]),
             Section(id: "signing",
                     title: LilaCopy.localized("签名与安装", "Signing & Install"),
                     entryIDs: ["page.appSourceStore", "page.signingHealth",
@@ -147,7 +154,7 @@ enum AuroraHomeCore {
                                "page.carPlayWallpaper"]),
             Section(id: "files",
                     title: LilaCopy.localized("清理与工具", "Cleanup & Tools"),
-                    entryIDs: ["page.funCacheClean", "page.adLock",
+                    entryIDs: ["page.adLock",
                                "page.fileBrowser", "page.funContainers",
                                "page.funDuplicates", "page.funDataMigration",
                                "page.funWiFiShare"]),

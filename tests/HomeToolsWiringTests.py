@@ -196,9 +196,10 @@ class HomeToolsWiringTests(unittest.TestCase):
         entries = [re.findall(r'"([\w.]+)"', group.replace("signingID", '"home.signing"'))
                    for group in arrays]
         self.assertEqual(entries[0], ["dash.aiOnly", "dash.esimRegion", "home.signing", "page.backups",
-                                      "page.networkProbe", "page.beautify", "page.globalRefresh", "page.appGlass"])
+                                      "page.networkProbe", "page.beautify", "page.globalRefresh", "page.appGlass",
+                                      "page.carrier5G", "page.funCacheClean", "page.customResolution"])
         flat = [name for group in entries for name in group]
-        self.assertEqual(len(flat), 55)
+        self.assertEqual(len(flat), 57)
         self.assertEqual(len(set(flat)), len(flat))
         self.assertTrue(set(flat) <= expected)
         self.assertTrue(all(entries))
@@ -229,7 +230,7 @@ class HomeToolsWiringTests(unittest.TestCase):
                        "page.iconThemeRepo", "page.funHomeLayout",
                        "page.funFontInstaller", "page.launchArtwork",
                        "page.carPlayWallpaper"],
-            "files": ["page.funCacheClean", "page.adLock", "page.fileBrowser",
+            "files": ["page.adLock", "page.fileBrowser",
                       "page.funContainers", "page.funDuplicates",
                       "page.funDataMigration", "page.funWiFiShare"],
             "system": ["page.systemAdjust", "page.duoAdaptation", "page.systemTweaks",
