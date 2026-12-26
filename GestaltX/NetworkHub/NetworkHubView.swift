@@ -26,6 +26,13 @@ struct NetworkHubView: View {
                   tunnel: NetworkHubTunnelController())
     }
     @Environment(\.scenePhase) private var scenePhase
+    /// The same persisted rule/filter storage the tunnel page's
+    /// connect action reads (shared UserDefaults keys), so the
+    /// first-screen quick switch starts from the identical inputs.
+    @AppStorage(NetworkHubLocalSettings.rules) private var quickRules = ""
+    @AppStorage(NetworkHubLocalSettings.dnsFilterEnabled) private var quickFilterEnabled = false
+    @AppStorage(NetworkHubLocalSettings.dnsFilterAllow) private var quickFilterAllow = ""
+    @AppStorage(NetworkHubLocalSettings.dnsFilterDeny) private var quickFilterDeny = ""
     @State private var showsImport = false
     @State private var showsSharedPreview = false
     @State private var confirmsSharedDiscard = false
@@ -41,6 +48,9 @@ struct NetworkHubView: View {
             }
             if NetworkHubTunnelView.providerIsEmbedded {
                 Section {
+                    tunnelQuickCard
+                        .listRowBackground(LilaColors.secondarySurface)
+                        .accessibilityIdentifier("network-tunnel-quick")
                     NavigationLink(value: NetworkHubPage.tunnel) {
                         VStack(alignment: .leading, spacing: 2) {
                             Label(hubText("VPN 连接", "VPN connection"), systemImage: "lock.shield")
@@ -48,11 +58,6 @@ struct NetworkHubView: View {
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
-                    }
-                    if tunnel.state.isActiveOrTransitioning {
-                        Button(hubText("断开 VPN", "Disconnect VPN"), systemImage: "stop.circle", role: .destructive) {
-                            tunnel.stop()
-                        }.disabled(tunnel.state == .disconnecting)
                     }
                 }
             } else {
@@ -258,6 +263,103 @@ struct NetworkHubView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 8)
+    }
+
+    /// First-screen tunnel card: status, current node and the
+    /// connect/disconnect switch live here instead of only behind
+    /// the tunnel page. Both buttons call the existing tunnel
+    /// controller (`stop()` / `start(settings:…)`); the start inputs
+    /// mirror NetworkHubTunnelView.startConnection exactly — the
+    /// controller's persisted settings, the same shared rule/filter
+    /// storage and the same default-rules fallback — so the quick
+    /// switch cannot diverge from the tunnel page's connect action.
+    @ViewBuilder private var tunnelQuickCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label(hubText("VPN 连接", "VPN connection"), systemImage: "lock.shield")
+                .font(.headline)
+            HubFact(hubText("连接状态", "Connection status"), vpnStatus)
+            HubFact(hubText("当前节点", "Current node"), quickCurrentNodeText)
+                .privacySensitive()
+            if tunnel.state.isActiveOrTransitioning {
+                Button(hubText("断开 VPN", "Disconnect VPN"), systemImage: "stop.circle", role: .destructive) {
+                    tunnel.stop()
+                }
+                .disabled(tunnel.state == .disconnecting || tunnel.busy)
+            } else if quickCanConnect {
+                Button(hubText("连接 VPN", "Connect VPN"), systemImage: "power") {
+                    startQuickConnection()
+                }
+                .disabled(tunnel.busy || !model.loaded || !quickSelectionExists)
+                if !quickSelectionExists {
+                    Text(hubText("尚未选择可用节点，请先在 VPN 连接页选择节点后再连接。",
+                                 "No usable node is selected yet. Choose a node on the VPN connection page first."))
+                        .font(.footnote).foregroundStyle(LilaColors.muted)
+                }
+            }
+            if let error = tunnel.error {
+                Text(error).font(.footnote).foregroundStyle(.secondary)
+            }
+            if let warning = tunnel.saveWarning {
+                Text(warning).font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 8)
+    }
+
+    /// The states the tunnel page itself offers Connect in.
+    private var quickCanConnect: Bool {
+        switch tunnel.state {
+        case .notConfigured, .disconnected, .failed: true
+        default: false
+        }
+    }
+
+    private var quickSettings: HubTunnelSessionSettings {
+        tunnel.activeSettings ?? tunnel.settings
+    }
+
+    private var quickCurrentNodeText: String {
+        let settings = quickSettings
+        if settings.mode == .direct {
+            return hubText("全局直连（不使用节点）", "Global direct (no node)")
+        }
+        if settings.automatic {
+            return hubText("自动优选", "Automatic selection")
+                + " · \(settings.candidateIDs.count) / 8"
+        }
+        if let nodeID = settings.nodeID,
+           let node = model.nodes.first(where: { $0.id == nodeID }) {
+            return node.displayName
+        }
+        return hubText("未选择节点", "No node selected")
+    }
+
+    private var quickSelectionExists: Bool {
+        let settings = tunnel.settings
+        if settings.mode == .direct { return true }
+        if settings.automatic {
+            return model.nodes.filter { settings.candidateIDs.contains($0.id) }.count >= 2
+        }
+        return settings.nodeID != nil
+            && model.nodes.contains { $0.id == settings.nodeID }
+    }
+
+    private func startQuickConnection() {
+        var settings = tunnel.settings
+        let filter = HubDNSFilter(enabled: quickFilterEnabled,
+                                  allowedDomains: quickFilterAllow,
+                                  blockedDomains: quickFilterDeny)
+        let candidates = settings.automatic
+            ? model.nodes.filter { settings.candidateIDs.contains($0.id) } : []
+        if settings.automatic { settings.candidateIDs = candidates.map(\.id) }
+        let node = model.nodes.first { $0.id == settings.nodeID }
+        let effectiveRules = quickRules.isEmpty ? HubDefaultRules.rulesText : quickRules
+        Task {
+            await tunnel.start(settings: settings, node: node, automaticNodes: candidates,
+                               rules: effectiveRules, filter: filter,
+                               presetFreeSubscriptionNodeIDs: model.library.presetFreeSubscriptionNodeIDs)
+        }
     }
 
     private var vpnStatus: String {

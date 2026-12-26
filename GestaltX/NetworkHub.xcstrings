@@ -2176,6 +2176,41 @@
         }
       }
     },
+    "Connect VPN": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接 VPN"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接 VPN"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect VPN"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接 VPN"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接 VPN"
+          }
+        }
+      }
+    },
     "Connect downloads these sing-box JSON rule sets. GEOIP references CIDRs and GEOSITE references domains. The source can see the request’s egress IP.": {
       "extractionState": "manual",
       "localizations": {
@@ -2490,6 +2525,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "連接被拒絕"
+          }
+        }
+      }
+    },
+    "Connection status": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接状态"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接狀態"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection status"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接狀態"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接狀態"
           }
         }
       }
@@ -5761,6 +5831,41 @@
         }
       }
     },
+    "Global direct (no node)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全局直连（不使用节点）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全局直連（不使用節點）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Global direct (no node)"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全局直連（不使用節點）"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全局直連（不使用節點）"
+          }
+        }
+      }
+    },
     "Global direct uses no node, so there is nothing to switch. Disconnect first to reconnect in a proxy mode.": {
       "extractionState": "manual",
       "localizations": {
@@ -7937,6 +8042,41 @@
         }
       }
     },
+    "No node selected": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未选择节点"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未選擇節點"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No node selected"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未選擇節點"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未選擇節點"
+          }
+        }
+      }
+    },
     "No subscriptions": {
       "extractionState": "manual",
       "localizations": {
@@ -8073,6 +8213,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "此安裝包未包含隧道擴充功能"
+          }
+        }
+      }
+    },
+    "No usable node is selected yet. Choose a node on the VPN connection page first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未选择可用节点，请先在 VPN 连接页选择节点后再连接。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未選擇可用節點，請先在 VPN 連接頁選擇節點後再連接。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No usable node is selected yet. Choose a node on the VPN connection page first."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未選擇可用節點，請先在 VPN 連接頁選擇節點後再連接。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未選擇可用節點，請先在 VPN 連接頁選擇節點後再連接。"
           }
         }
       }
