@@ -118,8 +118,8 @@ enum GlassCustomCatalog {
             id: "searchShadowOff", key: "SBExcludeSearchShadow",
             companionKeys: [], group: .rim,
             titleZH: "去搜索栏阴影", titleEN: "Remove Search Field Shadow",
-            detailZH: "去掉主屏幕搜索入口底下的投影（Samae/Facet 并集补项，2026-12-26 对账）。",
-            detailEN: "Removes the shadow under the Home Screen search entry (union addition from the Samae/Facet reconciliation, 2026-12-26)."),
+            detailZH: "去掉主屏幕搜索入口底下的投影。",
+            detailEN: "Removes the shadow under the Home Screen search entry."),
         // 系统玻璃表面
         GlassCustomSwitch(
             id: "dockGlassOff", key: "SBDisableGlassDock",

@@ -110,7 +110,7 @@ enum MedusaIPadOS {
             }
         }
         guard let offset = matchedOffset else {
-            throw GestaltFailure("The iPadOS marker required by Nugget was not found in CacheData.")
+            throw GestaltFailure("The iPadOS marker was not found in CacheData.")
         }
         let rightOffset = offset + 13
         let leftOffset = offset - 67

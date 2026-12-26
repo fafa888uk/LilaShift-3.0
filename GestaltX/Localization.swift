@@ -134,8 +134,6 @@ enum GestaltBrand {
     static let contact = URL(string: "https://t.me/steam8871")!
     static let discussion = (Bundle.main.object(forInfoDictionaryKey: "LilaTelegramDiscussionURL") as? String)
         .flatMap { URL(string: $0) }
-    static let github = URL(string: "https://github.com/huamidev")!
-    static let projects = URL(string: "https://github.com/huamidev/GestaltX")!
     static let lilashift = URL(string: "https://github.com/fafa888uk/LilaShift-3.0")!
     static let buildDate: String = {
         guard let url = Bundle.main.url(forResource: "BuildDate", withExtension: "txt"),

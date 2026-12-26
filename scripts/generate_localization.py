@@ -3084,7 +3084,7 @@ A device restart is required. Experimental: may cause instability or boot loops.
 MobileGestalt is missing CacheData, so iPadOS mode cannot be enabled.	MobileGestalt 缺少 CacheData，因此无法启用 iPadOS 模式。
 CacheData marker validation failed. No changes were made.	CacheData 标记验证失败。未做任何更改。
 CacheData is too short to apply iPadOS mode safely.	CacheData 太短，无法安全启用 iPadOS 模式。
-The iPadOS marker required by Nugget was not found in CacheData.	在 CacheData 中找不到 Nugget 定位法所需的 iPadOS 标记。
+The iPadOS marker was not found in CacheData.	在 CacheData 中找不到 iPadOS 标记。
 Lock cache after enabling	开启后锁定缓存防回写
 On by default: without the lock, WeChat rewrites the switch on its next refresh. If WeChat ignores the switch while locked, turn this off and try again.	默认开启：不锁定微信会在下次刷新时把开关改回去。若锁定后微信不认开关，再关掉此项重试。
 TikTok	TikTok

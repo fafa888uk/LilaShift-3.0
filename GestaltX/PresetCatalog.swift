@@ -791,13 +791,13 @@ extension PresetCatalog {
         "stageManager": PresetContent(
             chineseName: "多任务小窗（iPadOS 模式）",
             chineseDescription: "写入完整的 iPadOS 模式写集：CacheExtra 七键（多任务总开关、浮动/悬浮/固定/画中画四项能力、设备类别键、iPad 应用数组），并同步修补 CacheData 中的设备类别标记（iPhone 类别 1 改为 iPad 类别 3）。只写总闸单键没有效果——系统先看 CacheData 设备类别，再看能力键。实验性功能：可能造成系统不稳定或启动循环（bootloop）；不要与字母数字密码同时使用；开启后不要关闭系统「台前调度」设置中的「显示程序坞」。CacheData 补丁带五重守卫，任一不过整体拒绝、不写任何字节。写入前备份原始 CacheExtra 与 CacheData 标记原值，还原时一次恢复。需要重新启动设备才能生效。",
-            scope: .unknown(reason: "在 iPhone 上启用 iPadOS 窗口化多任务；写集取自 GestaltEdit v3.0.4 源码（GPL-3.0），GestaltEdit 3.0.2 已有 iOS 27.0–27.3 真机可用实证；紫序自身的写入通道（hotd0g + GestaltX）下 CacheData 补丁的存活未经真机验证。"),
+            scope: .unknown(reason: "在 iPhone 上启用 iPadOS 窗口化多任务；完整写集已有 iOS 27.0–27.3 真机可用实证；紫序自身写入通道下 CacheData 补丁的存活未经真机验证。"),
             scopeNote: "实验性：可能不稳定或启动循环；勿与字母数字密码同用；勿关闭系统台前调度中的「显示程序坞」；系统升级前必须先还原。",
             minSystem: .known("iOS 27"),
-            riskReason: "CacheData 设备类别标记靠偏移启发式定位：守卫任一不过整体拒绝、不写任何字节，但标记命中漂移或系统构建差异仍可能导致启动循环；伪装期间键盘布局、Face ID、听写等可能异常（上游公开报告）。系统升级会覆盖缓存，升级前必须先还原。",
+            riskReason: "CacheData 设备类别标记靠偏移启发式定位：守卫任一不过整体拒绝、不写任何字节，但标记命中漂移或系统构建差异仍可能导致启动循环；伪装期间键盘布局、Face ID、听写等可能异常（已有公开报告）。系统升级会覆盖缓存，升级前必须先还原。",
             evidence: [PresetSharedContent.keyMappingEvidence,
-                       PresetEvidence(text: "完整写集与 CacheData 补丁算法取自 GestaltEdit v3.0.4 的 GestaltTweaks.swift（.iPadOS 预设与 enableIPadOSCacheData），GPL-3.0-or-later，移植实现在 GestaltX/MedusaIPadOS.swift。", kind: .code),
-                       PresetEvidence(text: "GestaltEdit 本体将此预设标为 risky，文案明示实验性、可能不稳定或 boot loops。", kind: .upstream)]),
+                       PresetEvidence(text: "完整写集为 CacheExtra 七键加 CacheData 设备类别标记补丁，补丁带五重守卫、任一失败整体拒绝、不写任何字节。", kind: .code),
+                       PresetEvidence(text: "此功能属实验性：可能不稳定，极端情况下可能导致启动循环（boot loop）。", kind: .upstream)]),
         "ipadApps": PresetContent(
             chineseName: "iPad 应用兼容",
             chineseDescription: "允许 iPhone 使用 iPad 应用兼容类型。先执行注销，若未生效则重新启动设备。",

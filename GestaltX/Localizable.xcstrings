@@ -156289,66 +156289,66 @@
         }
       }
     },
-    "The iPadOS marker required by Nugget was not found in CacheData.": {
+    "The iPadOS marker was not found in CacheData.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The iPadOS marker required by Nugget was not found in CacheData."
+            "value": "The iPadOS marker was not found in CacheData."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 CacheData 中找不到 Nugget 定位法所需的 iPadOS 标记。"
+            "value": "在 CacheData 中找不到 iPadOS 标记。"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El marcador de iPadOS requerido por Nugget no se encontró en CacheData."
+            "value": "El marcador de iPadOS no se encontró en CacheData."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "نشانگر iPadOS مورد نیاز Nugget در CacheData یافت نشد."
+            "value": "نشانگر iPadOS در CacheData یافت نشد."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nuggetが必要とするiPadOSマーカーがCacheDataに見つかりませんでした。"
+            "value": "iPadOSマーカーがCacheDataに見つかりませんでした。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nugget에 필요한 iPadOS 마커가 CacheData에 없습니다."
+            "value": "iPadOS 마커가 CacheData에 없습니다."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Маркер iPadOS, требуемый методом Nugget, не найден в CacheData."
+            "value": "Маркер iPadOS не найден в CacheData."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không tìm thấy điểm đánh dấu iPadOS theo phương pháp Nugget trong CacheData."
+            "value": "Không tìm thấy điểm đánh dấu iPadOS trong CacheData."
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 CacheData 中找不到 Nugget 定位法所需的 iPadOS 標記。"
+            "value": "在 CacheData 中找不到 iPadOS 標記。"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 CacheData 中找不到 Nugget 定位法所需的 iPadOS 標記。"
+            "value": "在 CacheData 中找不到 iPadOS 標記。"
           }
         }
       }

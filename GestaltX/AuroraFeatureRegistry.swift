@@ -228,7 +228,7 @@ enum LilaFeatureRegistry {
         case "page.appGlass": return ["玻璃", "微信", "微信液态玻璃", "液态玻璃", "QQ", "QQ液态玻璃", "淘宝", "小红书", "哔哩哔哩", "B站", "微博", "企业微信", "X液态玻璃", "WeChat", "Liquid Glass", "wx", "wxyjtb"]
         case "page.carrier5G": return ["独立5G", "独立 5G", "5G", "VoNR", "独立通话", "运营商", "运营商包", "换绑", "CMHK", "CTM", "Standalone 5G", "carrier", "SA"]
         case "page.liquidGlassCustom": return ["液态玻璃定制", "系统玻璃", "去亮边", "Dock玻璃", "灰底", "回退材质", "高光强度", "边框透明度", "全局关闭玻璃", "liquid glass customization", "solarium", "ytbldz"]
-        case "page.wechatLab": return ["微信实验室", "微信实验", "灰度", "实验开关", "双击未读", "半屏相册", "图片堆叠", "朋友圈改版", "WCLab", "wechat lab", "wxsy"]
+        case "page.wechatLab": return ["微信实验室", "微信实验", "灰度", "实验开关", "双击未读", "半屏相册", "图片堆叠", "朋友圈改版", "wechat lab", "wxsy"]
         case "page.batteryPower": return ["电池功率诊断", "充电速率", "电池功率", "充电功率", "真瓦数", "ChargeSpeed", "功率诊断", "PD", "USB-PD", "充电器", "瓦", "MiniWatts", "battery power", "dcgl"]
         case "page.wallpaperCatalog": return ["壁纸目录", "已装壁纸", "动态壁纸目录", "tendies", "Placard", "wallpaper catalog", "bzml"]
         case "page.funRingtone": return ["铃声", "系统铃声", "ringtone", "ls"]

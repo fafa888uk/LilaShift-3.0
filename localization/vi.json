@@ -2441,7 +2441,7 @@
   "The iOS 27.3 MobileGestalt cache race did not obtain access. Try reading again. If it keeps failing, this iOS build or signing may not support the new cache channel.": "Cuộc đua bộ nhớ đệm MobileGestalt trên iOS 27.3 không lấy được quyền truy cập. Hãy thử đọc lại. Nếu vẫn thất bại, bản dựng iOS hoặc chữ ký này có thể không hỗ trợ kênh bộ nhớ đệm mới.",
   "The iOS build could not be confirmed, so the monitor cannot tell whether the mechanism is granted on this version.": "Không thể xác nhận bản dựng iOS, nên trình giám sát không thể xác định cơ chế có được phép trên phiên bản này hay không.",
   "The iOS build could not be confirmed.": "Không thể xác nhận bản dựng iOS.",
-  "The iPadOS marker required by Nugget was not found in CacheData.": "Không tìm thấy điểm đánh dấu iPadOS theo phương pháp Nugget trong CacheData.",
+  "The iPadOS marker was not found in CacheData.": "Không tìm thấy điểm đánh dấu iPadOS trong CacheData.",
   "The import stopped at the item limit.": "Quá trình nhập đã dừng ở giới hạn số mục.",
   "The imported sandbox token does not cover /private/var/mobile/Library, which these tools need. In the token helper, also generate a token for /private/var/mobile/Library, then copy it back and import it here.": "Token sandbox đã nhập không bao phủ /private/var/mobile/Library, đường dẫn mà các công cụ này cần. Trong trợ lý token, hãy tạo thêm một token cho /private/var/mobile/Library, rồi sao chép và nhập vào đây.",
   "The item could not be read.": "Không thể đọc mục.",

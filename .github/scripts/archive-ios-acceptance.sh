@@ -39,9 +39,9 @@ xcodebuild -exportArchive -archivePath "$archive" -exportPath "$RUNNER_TEMP/expo
   -exportOptionsPlist "$signing/ExportOptions.plist" 2>&1 | tee "$out/export.log"
 ipas=("$RUNNER_TEMP/exported/"*.ipa)
 [[ ${#ipas[@]} -eq 1 && -f "${ipas[0]}" ]] || { echo 'Expected exactly one exported IPA'; exit 1; }
-ipa="$out/LilaShift_6.0.0.ipa"
+ipa="$out/LilaShift_6.1.0.ipa"
 cp "${ipas[0]}" "$ipa"
-(cd "$out" && shasum -a 256 LilaShift_6.0.0.ipa > SHA256SUMS)
+(cd "$out" && shasum -a 256 LilaShift_6.1.0.ipa > SHA256SUMS)
 digest="$(cut -d ' ' -f 1 "$out/SHA256SUMS")"
 python3 scripts/verify-network-hub-signing.py "$ipa" --aurora --product-isolation \
   --version 6.0.0 --build "$CONFIRMED_BUILD" --team "$APPLE_TEAM_ID" \

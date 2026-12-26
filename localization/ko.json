@@ -2441,7 +2441,7 @@
   "The iOS 27.3 MobileGestalt cache race did not obtain access. Try reading again. If it keeps failing, this iOS build or signing may not support the new cache channel.": "iOS 27.3의 MobileGestalt 캐시 경합에서 접근 권한을 얻지 못했습니다. 다시 읽어 보세요. 계속 실패하면 이 iOS 빌드나 서명이 새 캐시 채널을 지원하지 않을 수 있습니다.",
   "The iOS build could not be confirmed, so the monitor cannot tell whether the mechanism is granted on this version.": "iOS 빌드를 확인할 수 없어 모니터가 이 버전에서 해당 메커니즘의 사용이 허용되는지 판단할 수 없습니다.",
   "The iOS build could not be confirmed.": "iOS 빌드를 확인할 수 없습니다.",
-  "The iPadOS marker required by Nugget was not found in CacheData.": "Nugget에 필요한 iPadOS 마커가 CacheData에 없습니다.",
+  "The iPadOS marker was not found in CacheData.": "iPadOS 마커가 CacheData에 없습니다.",
   "The import stopped at the item limit.": "항목 수 제한에 도달하여 가져오기가 중단되었습니다.",
   "The imported sandbox token does not cover /private/var/mobile/Library, which these tools need. In the token helper, also generate a token for /private/var/mobile/Library, then copy it back and import it here.": "가져온 샌드박스 토큰이 이 도구에 필요한 /private/var/mobile/Library를 포함하지 않습니다. 토큰 도우미에서 /private/var/mobile/Library용 토큰도 생성한 다음, 복사하여 여기에 가져오세요.",
   "The item could not be read.": "항목을 읽을 수 없습니다.",

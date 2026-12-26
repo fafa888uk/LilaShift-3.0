@@ -2441,7 +2441,7 @@
   "The iOS 27.3 MobileGestalt cache race did not obtain access. Try reading again. If it keeps failing, this iOS build or signing may not support the new cache channel.": "iOS 27.3 的 MobileGestalt 快取競態通道未能取得存取權限。請重新讀取一次；若反覆失敗，可能是目前 iOS 版本或簽名不支援這條新通道。",
   "The iOS build could not be confirmed, so the monitor cannot tell whether the mechanism is granted on this version.": "無法確認 iOS 組建版本，因此監視器無法判斷此版本是否允許使用此機制。",
   "The iOS build could not be confirmed.": "無法確認 iOS 組建版本。",
-  "The iPadOS marker required by Nugget was not found in CacheData.": "在 CacheData 中找不到 Nugget 定位法所需的 iPadOS 標記。",
+  "The iPadOS marker was not found in CacheData.": "在 CacheData 中找不到 iPadOS 標記。",
   "The import stopped at the item limit.": "匯入已達項目數量上限而停止。",
   "The imported sandbox token does not cover /private/var/mobile/Library, which these tools need. In the token helper, also generate a token for /private/var/mobile/Library, then copy it back and import it here.": "已匯入的沙盒權杖缺少 /private/var/mobile/Library 路徑，而這些工具需要它。請回權杖助手補生成 Library 權杖，再複製回來匯入。",
   "The item could not be read.": "無法讀取該項目。",

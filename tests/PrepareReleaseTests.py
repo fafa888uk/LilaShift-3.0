@@ -212,7 +212,7 @@ class ProjectVersionTests(unittest.TestCase):
 
     def test_read_real_project_version(self):
         # Deliberately independent of the three sources under test.
-        expected = ("6.0.0", 60000022)
+        expected = ("6.1.0", 60000023)
         self.assertEqual(pr.read_project_version(), expected)
         candidate = json.loads((ROOT / "Configuration/AuroraCandidate.json").read_text(encoding="utf-8"))
         self.assertEqual((candidate["version"], candidate["build"], candidate["channel"]),
@@ -245,8 +245,8 @@ class ProjectVersionTests(unittest.TestCase):
 
     def test_candidate_rejects_inconsistent_or_invalid_inputs(self):
         read_candidate = runpy.run_path(str(CANDIDATE_SCRIPT))["read_candidate"]
-        cfg = {"version": "6.0.0", "build": "60000010", "channel": "development"}
-        settings = "MARKETING_VERSION = 6.0.0;\nCURRENT_PROJECT_VERSION = 60000010;\n"
+        cfg = {"version": "6.1.0", "build": "60000010", "channel": "development"}
+        settings = "MARKETING_VERSION = 6.1.0;\nCURRENT_PROJECT_VERSION = 60000010;\n"
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             config = root / "Configuration/AuroraCandidate.json"
@@ -257,13 +257,13 @@ class ProjectVersionTests(unittest.TestCase):
             project.write_text(settings * 2, encoding="utf-8")
             self.assertEqual(read_candidate(root), (cfg["version"], cfg["build"]))
             for second in ("", settings.replace("60000010", "60000027"),
-                           settings.replace("6.0.0", "6.0.1")):
+                           settings.replace("6.1.0", "6.1.1")):
                 with self.subTest(second=second), self.assertRaises(ValueError):
                     project.write_text(settings + second, encoding="utf-8")
                     read_candidate(root)
             project.write_text(settings * 2, encoding="utf-8")
             for change in ({"channel": "stable"}, {"build": 60000010}, {"build": "60000000"},
-                           {"build": "60000010\nextra=value"}, {"version": "6.1.0"}):
+                           {"build": "60000010\nextra=value"}, {"version": "6.1.1"}):
                 with self.subTest(change=change), self.assertRaises(ValueError):
                     config.write_text(json.dumps({**cfg, **change}), encoding="utf-8")
                     read_candidate(root)
