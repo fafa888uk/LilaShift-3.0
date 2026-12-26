@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import Foundation
 import Darwin
+import ImageIO
 import UIKit
 import ZIPFoundation
 
@@ -125,6 +126,17 @@ enum DialerSkin {
         let pngSig: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
         guard data.count > 64 else { return false }
         return Array(data.prefix(8)) == pngSig && UIImage(data: data) != nil
+    }
+
+    /// Pixel size of a PNG from its header, without a full decode.
+    static func pngPixelSize(_ data: Data) -> CGSize? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil)
+                as? [CFString: Any],
+              let width = properties[kCGImagePropertyPixelWidth] as? Int,
+              let height = properties[kCGImagePropertyPixelHeight] as? Int,
+              width > 0, height > 0 else { return nil }
+        return CGSize(width: width, height: height)
     }
 
     /// Resizes image data to `size` (clamped to 50–2500 px), optionally
@@ -392,8 +404,20 @@ enum DialerSkin {
                 guard isValidPNGData(data) else { failed += 1; continue }
                 for name in key.fileNames(withPrefix: prefix) {
                     let before = try directory.read(name)
-                    try directory.backup(name, file: before, replacement: data)
-                    try directory.replace(name, expected: before, data: data,
+                    // Render at the variant file's own pixel size
+                    // (reconciliation item 173): the six appearance
+                    // variants of one key are not all the same size
+                    // (hi / bold variants differ), and writing one
+                    // fixed-size image into every variant made the
+                    // Phone app scale some keys blurry. Files that
+                    // do not exist yet keep the source image as-is.
+                    var payload = data
+                    if let before, let native = pngPixelSize(before.data) {
+                        let rendered = resize(data, to: native)
+                        if isValidPNGData(rendered) { payload = rendered }
+                    }
+                    try directory.backup(name, file: before, replacement: payload)
+                    try directory.replace(name, expected: before, data: payload,
                                           protection: before?.protection, mode: before?.mode)
                     written.append((name: name, before: before))
                     applied += 1
