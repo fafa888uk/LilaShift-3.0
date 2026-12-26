@@ -68353,6 +68353,70 @@
         }
       }
     },
+    "Import .tendies wallpaper packs and short video wallpapers into the system Lock Screen wallpaper store. Collections wallpapers go to the single active provider only, and everything installed can be removed again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import .tendies wallpaper packs and short video wallpapers into the system Lock Screen wallpaper store. Collections wallpapers go to the single active provider only, and everything installed can be removed again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把 .tendies 壁纸包与短视频壁纸导入系统锁屏壁纸库。收藏类壁纸只写当前活跃的单一提供方，装入的壁纸可全部移除恢复。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importa paquetes de fondos .tendies y fondos de vídeo cortos en el almacén de fondos de la pantalla de bloqueo del sistema. Los fondos de colecciones van solo al proveedor activo único, y todo lo instalado se puede eliminar de nuevo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بسته‌های کاغذدیواری تندیس و کاغذدیواری‌های ویدیویی کوتاه را به فروشگاه کاغذدیواری صفحه قفل سیستم وارد کنید. کاغذدیواری‌های مجموعه‌ها فقط به تنها ارائه‌دهنده فعال می‌روند و همه موارد نصب‌شده را می‌توان دوباره حذف کرد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ".tendies 壁紙パックと短い動画壁紙をシステムのロック画面壁紙ストアにインポートします。コレクション壁紙はアクティブな単一プロバイダにのみ書き込まれ、インストールしたものはすべて削除できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ".tendies 배경화면 팩과 짧은 동영상 배경화면을 시스템 잠금 화면 배경화면 저장소에 가져옵니다. 컬렉션 배경화면은 활성 단일 제공업체에만 기록되며, 설치한 항목은 모두 다시 제거할 수 있습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импортируйте пакеты обоев .tendies и короткие видеообои в системное хранилище обоев экрана блокировки. Обои коллекций записываются только одному активному провайдеру, а всё установленное можно снова удалить."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhập các gói hình nền .tendies và hình nền video ngắn vào kho hình nền màn hình khóa của hệ thống. Hình nền bộ sưu tập chỉ ghi vào nhà cung cấp đang hoạt động duy nhất, và mọi mục đã cài đều có thể gỡ bỏ lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將 .tendies 桌布包與短片桌布匯入系統鎖定畫面桌布庫。收藏類桌布只寫入目前活躍的單一提供方，裝入的桌布可全部移除。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將 .tendies 桌布包與短片桌布匯入系統鎖定畫面桌布庫。收藏類桌布只寫入目前活躍的單一提供方，裝入的桌布可全部移除。"
+          }
+        }
+      }
+    },
     "Import Files…": {
       "localizations": {
         "en": {
@@ -107901,6 +107965,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "海報佈局"
+          }
+        }
+      }
+    },
+    "PosterBoard Wallpapers": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PosterBoard Wallpapers"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统壁纸库"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fondos de PosterBoard"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کاغذدیواری‌های پوستر بورد"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PosterBoard 壁紙"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PosterBoard 배경화면"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обои PosterBoard"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hình nền PosterBoard"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PosterBoard 桌布"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PosterBoard 桌布"
           }
         }
       }

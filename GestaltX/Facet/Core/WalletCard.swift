@@ -56,4 +56,9 @@ struct BackupEntry: Identifiable, Hashable {
     let createdAt: Date
     let fileCount: Int
     let direction: String     // flash / restore
+    /// Thumbnail of the artwork this backup holds (its primary
+    /// skin file), so the history list shows WHAT would come back,
+    /// not just when it was taken. Nil for legacy backups whose
+    /// stored skin cannot be decoded.
+    var thumbnailPNG: Data? = nil
 }

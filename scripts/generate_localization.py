@@ -2,6 +2,8 @@ from pathlib import Path
 import json
 ROOT = Path(__file__).resolve().parents[1]
 TRANSLATIONS = '''
+PosterBoard Wallpapers	系统壁纸库
+Import .tendies wallpaper packs and short video wallpapers into the system Lock Screen wallpaper store. Collections wallpapers go to the single active provider only, and everything installed can be removed again.	把 .tendies 壁纸包与短视频壁纸导入系统锁屏壁纸库。收藏类壁纸只写当前活跃的单一提供方，装入的壁纸可全部移除恢复。
 CarPlay Wallpaper	CarPlay 壁纸
 Replace cached CarPlay Light and Dark wallpapers with your own photos. Originals are backed up first and can be restored in one tap. Needs the token access channel; connect to your car first to generate the cache.	用自己的照片替换已缓存的 CarPlay 深色与浅色壁纸。原图先备份，可一键恢复。需要 令牌通道；先连车机生成缓存。
 SpringBoard Tweaks	SpringBoard 调整

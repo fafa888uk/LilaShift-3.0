@@ -7,6 +7,7 @@
 import SwiftUI
 import PhotosUI
 import UIKit
+import UniformTypeIdentifiers
 
 struct WalletCardTool: View {
     @EnvironmentObject private var model: FacetWalletModel
@@ -93,6 +94,11 @@ struct CardDetailView: View {
     @State private var showPicker = false
     @State private var pickedImage: IdentifiableImage?
     @State private var pendingRestore: BackupEntry?
+    @State private var showFullPreview = false
+    @State private var fullArtwork: UIImage?
+    @State private var showSkinImport = false
+    @State private var exportDocument: WalletSkinDocument?
+    @State private var showExporter = false
 
     struct IdentifiableImage: Identifiable {
         let id = UUID()
@@ -137,6 +143,16 @@ struct CardDetailView: View {
                     )
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
+                    Button {
+                        Task {
+                            fullArtwork = await model.loadFullArtwork(for: card)
+                            showFullPreview = true
+                        }
+                    } label: {
+                        Label(LilaCopy.localized("全尺寸预览", "Full-Size Preview"),
+                              systemImage: "arrow.up.left.and.arrow.down.right")
+                    }
+                    .disabled(model.busy)
                 }
 
                 Section {
@@ -144,6 +160,31 @@ struct CardDetailView: View {
                         showPicker = true
                     } label: {
                         Label(L("Change Card Face"), systemImage: "photo.on.rectangle")
+                    }
+                    .disabled(model.busy)
+
+                    Button {
+                        showSkinImport = true
+                    } label: {
+                        Label(LilaCopy.localized("导入皮肤包（.json）", "Import Skin Pack (.json)"),
+                              systemImage: "square.and.arrow.down")
+                    }
+                    .disabled(model.busy)
+
+                    Button {
+                        Task {
+                            if let image = await model.loadFullArtwork(for: card),
+                               let png = image.pngData() {
+                                let pack = WalletSkinPack(name: card.displayName, pngData: png)
+                                if let data = try? pack.encoded() {
+                                    exportDocument = WalletSkinDocument(data: data)
+                                    showExporter = true
+                                }
+                            }
+                        }
+                    } label: {
+                        Label(LilaCopy.localized("导出当前卡面为皮肤包", "Export Current Face as Skin Pack"),
+                              systemImage: "square.and.arrow.up")
                     }
                     .disabled(model.busy)
 
@@ -155,6 +196,41 @@ struct CardDetailView: View {
                         }
                         .disabled(model.busy)
                     }
+                }
+
+                Section {
+                    ForEach(WalletSkinGallery.categories) { category in
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(LilaCopy.localized(category.nameZH, category.nameEN))
+                                .font(.subheadline.weight(.medium))
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 10) {
+                                    ForEach(category.designs) { design in
+                                        Button {
+                                            pickedImage = IdentifiableImage(
+                                                image: WalletSkinGallery.render(design))
+                                        } label: {
+                                            VStack(spacing: 4) {
+                                                CardThumbnail(image: WalletSkinGallery.render(design, size: CGSize(width: 200, height: 126)))
+                                                Text(LilaCopy.localized(design.nameZH, design.nameEN))
+                                                    .font(.caption2)
+                                                    .foregroundStyle(.secondary)
+                                            }
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                }
+                                .padding(.vertical, 2)
+                            }
+                        }
+                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 0))
+                    }
+                } header: {
+                    Text(LilaCopy.localized("内置图库（\(WalletSkinGallery.designCount) 款，设备端生成）",
+                                             "Built-In Gallery (\(WalletSkinGallery.designCount) designs, generated on device)"))
+                } footer: {
+                    Text(LilaCopy.localized("图库图案由紫序在设备上按配色与纹样实时生成，不含任何外部图片素材。点一款进入裁剪，可加文字后写入。",
+                                             "Gallery artwork is generated on device from colour palettes and patterns; no external image assets are bundled. Tap a design to crop it, add text and write it."))
                 }
 
                 Section(L("Card Info")) {
@@ -175,6 +251,7 @@ struct CardDetailView: View {
                                 pendingRestore = entry
                             } label: {
                                 HStack {
+                                    CardThumbnail(image: model.backupThumbnailImage(for: entry))
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(entry.createdAt, style: .date)
                                             .font(.subheadline)
@@ -225,10 +302,61 @@ struct CardDetailView: View {
         }
         .sheet(item: $pickedImage) { payload in
             if let card {
-                SkinPreviewSheet(card: card, image: payload.image) { png in
-                    Task { await model.apply(pngData: png, to: card) }
+                SkinPreviewSheet(card: card, image: payload.image) { png, applyAll in
+                    Task {
+                        if applyAll {
+                            await model.applyToAll(pngData: png)
+                        } else {
+                            await model.apply(pngData: png, to: card)
+                        }
+                    }
                 }
             }
+        }
+        .sheet(isPresented: $showFullPreview) {
+            NavigationStack {
+                Group {
+                    if let fullArtwork {
+                        Image(uiImage: fullArtwork)
+                            .resizable()
+                            .scaledToFit()
+                            .padding()
+                    } else {
+                        Text(LilaCopy.localized("读不到这张卡的当前卡面原图。",
+                                                 "The card's current full-size artwork could not be read."))
+                            .foregroundStyle(.secondary)
+                            .padding()
+                    }
+                }
+                .navigationTitle(LilaCopy.localized("全尺寸预览", "Full-Size Preview"))
+                .navigationBarTitleDisplayMode(.inline)
+            }
+            .presentationDetents([.large])
+        }
+        .fileImporter(isPresented: $showSkinImport,
+                      allowedContentTypes: [.json],
+                      allowsMultipleSelection: false) { result in
+            guard case .success(let urls) = result, let url = urls.first else { return }
+            Task {
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                guard let data = try? Data(contentsOf: url),
+                      let pack = try? WalletSkinPack.decode(data),
+                      let png = try? pack.validatedPNG(),
+                      let image = UIImage(data: png) else {
+                    model.alertMessage = LilaCopy.localized(
+                        "皮肤包导入失败：文件不是有效的钱包卡面皮肤包。",
+                        "Skin pack import failed: not a valid wallet skin pack file.")
+                    return
+                }
+                pickedImage = IdentifiableImage(image: image)
+            }
+        }
+        .fileExporter(isPresented: $showExporter,
+                      document: exportDocument,
+                      contentType: .json,
+                      defaultFilename: "wallet-skin.json") { _ in
+            exportDocument = nil
         }
         .alert(L("Restore this backup?"), isPresented: Binding(
             get: { pendingRestore != nil },
@@ -313,13 +441,30 @@ struct CardThumbnail: View {
 
 // MARK: - Interactive crop & write
 
+/// Export vehicle for a `.json` wallet skin pack.
+struct WalletSkinDocument: FileDocument {
+    static var readableContentTypes: [UTType] { [.json] }
+    var data: Data
+    init(data: Data) { self.data = data }
+    init(configuration: ReadConfiguration) throws {
+        data = configuration.file.regularFileContents ?? Data()
+    }
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: data)
+    }
+}
+
 struct SkinPreviewSheet: View {
     let card: WalletCard
     let image: UIImage
-    let onApply: (Data) -> Void
+    /// (png, applyToAllCards)
+    let onApply: (Data, Bool) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var normalized: UIImage?
+    @State private var overlayTitle = ""
+    @State private var overlaySubtitle = ""
+    @State private var applyToAll = false
     @State private var zoom: CGFloat = 1.0
     @State private var lastZoom: CGFloat = 1.0
     @State private var offset: CGSize = .zero
@@ -435,6 +580,22 @@ struct SkinPreviewSheet: View {
                     LabeledContent(L("Output"), value: "1536×969 · PNG / PDF")
                 }
 
+                Section {
+                    TextField(LilaCopy.localized("主文字（如卡名）", "Main text (e.g. card name)"),
+                              text: $overlayTitle)
+                        .textInputAutocapitalization(.never)
+                    TextField(LilaCopy.localized("副文字（可选）", "Subtitle text (optional)"),
+                              text: $overlaySubtitle)
+                        .textInputAutocapitalization(.never)
+                    Toggle(LilaCopy.localized("同时应用到全部卡", "Apply to all cards as well"),
+                           isOn: $applyToAll)
+                } header: {
+                    Text(LilaCopy.localized("文字叠加与批量应用", "Text Overlay & Batch Apply"))
+                } footer: {
+                    Text(LilaCopy.localized("文字会烧进卡面左下角；批量应用会把同一张卡面逐张写入钱包里的每张卡，每张卡各自留备份。",
+                                             "Text is drawn into the lower-left of the card face. Batch apply writes the same face to every card in Wallet, one by one, each with its own backup."))
+                }
+
                 if card.organization.contains("Apple") {
                     Section {
                         Label(L("Apple Card and Apple Cash render in real time with Metal and have no static artwork, so a replacement will not show."), systemImage: "exclamationmark.circle")
@@ -453,13 +614,21 @@ struct SkinPreviewSheet: View {
                         guard let img = normalized, !rendering else { return }
                         rendering = true
                         let z = zoom, off = offset, vp = viewportSize
+                        let title = overlayTitle, subtitle = overlaySubtitle
+                        let all = applyToAll
                         Task {
                             let png = await Task.detached(priority: .userInitiated) {
-                                Skins.cropAndRender(img, zoom: z, offset: off, viewportSize: vp, outputSize: Skins.cardSize)
+                                guard let cropped = Skins.cropAndRender(img, zoom: z, offset: off, viewportSize: vp, outputSize: Skins.cardSize) else { return nil }
+                                if title.trimmingCharacters(in: .whitespaces).isEmpty
+                                    && subtitle.trimmingCharacters(in: .whitespaces).isEmpty {
+                                    return cropped
+                                }
+                                guard let base = UIImage(data: cropped) else { return cropped }
+                                return Skins.withTextOverlay(base, title: title, subtitle: subtitle).pngData()
                             }.value
                             rendering = false
                             if let png {
-                                onApply(png)
+                                onApply(png, all)
                                 dismiss()
                             }
                         }

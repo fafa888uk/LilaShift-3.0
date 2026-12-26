@@ -116,6 +116,10 @@ enum AuroraOfficialPage: String, Equatable {
     // Probe mode (checklist items 19-22): scan / flip / experimental
     // guessed writes over other apps' config files.
     case probeMode
+    // System wallpaper store (PosterBoard): .tendies packs and
+    // generated video wallpapers into PRBPosterExtensionDataStore
+    // 61 descriptors, single active collections provider only.
+    case posterBoard
 }
 
 enum AuroraCreativePage: String, Equatable {

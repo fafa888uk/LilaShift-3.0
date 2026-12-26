@@ -399,6 +399,75 @@ final class FacetWalletModel: ObservableObject {
         await rescan(showSpinner: false)
     }
 
+    /// Applies one artwork to EVERY scanned card, one at a time
+    /// (each card keeps its own backup + cache invalidation via
+    /// the normal single-card path). Failures are counted and
+    /// named, never hidden behind a blanket success.
+    func applyToAll(pngData: Data) async {
+        guard !busy, !cards.isEmpty else { return }
+        busy = true
+        busyTitle = L("Writing") + "…"
+        log = []
+        let collector = LineCollector(tag: "wallet")
+        let store = CardStore.shared
+        let targets = cards
+        let result: Result<(applied: Int, failed: [String]), Error> = await WorkDeadline.runResult(
+            stage: busyTitle, seconds: 120) {
+            var applied = 0
+            var failed: [String] = []
+            for card in targets {
+                do {
+                    _ = try store.apply(pngData: pngData, to: card, log: { collector.add($0) })
+                    applied += 1
+                } catch {
+                    failed.append(card.displayName)
+                    collector.add("[Err] \(card.displayName): \(error.localizedDescription)")
+                }
+            }
+            return .success((applied, failed))
+        }
+        busy = false
+        log = collector.snapshot
+        switch result {
+        case .success(let outcome):
+            if outcome.failed.isEmpty {
+                alertMessage = LilaCopy.localized(
+                    "已把卡面应用到全部 \(outcome.applied) 张卡。强退钱包重开即可刷新。",
+                    "Applied the card face to all \(outcome.applied) cards. Force-quit Wallet and reopen it to refresh.")
+            } else {
+                alertMessage = LilaCopy.localized(
+                    "已应用 \(outcome.applied) 张；失败 \(outcome.failed.count) 张：\(outcome.failed.joined(separator: "、"))。",
+                    "Applied to \(outcome.applied) card(s); failed on \(outcome.failed.count): \(outcome.failed.joined(separator: ", ")).")
+            }
+        case .failure(let error):
+            alertMessage = L("Failed:") + " " + error.localizedDescription
+        }
+        await rescan(showSpinner: false)
+    }
+
+    /// Decoded backup thumbnails, keyed by backup id (backup
+    /// contents never change once written).
+    private var backupThumbnailCache: [String: UIImage] = [:]
+
+    func backupThumbnailImage(for entry: BackupEntry) -> UIImage? {
+        if let cached = backupThumbnailCache[entry.id] { return cached }
+        guard let data = entry.thumbnailPNG, let image = UIImage(data: data) else { return nil }
+        backupThumbnailCache[entry.id] = image
+        return image
+    }
+
+    /// Full-size current artwork for one card (preview / export),
+    /// loaded off the main thread with a deadline.
+    func loadFullArtwork(for card: WalletCard) async -> UIImage? {
+        let store = CardStore.shared
+        let result = await WorkDeadline.run(
+            stage: L("Scanning Wallet…"), seconds: 30) {
+            store.fullArtwork(for: card)
+        }
+        guard case .success(let data?) = result, let data else { return nil }
+        return Skins.image(fromArt: data)
+    }
+
     func restore(_ entry: BackupEntry) async {
         guard !busy else { return }
         busy = true

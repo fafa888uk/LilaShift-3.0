@@ -1179,3 +1179,42 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   original Swift in GestaltX/SideloadUpdateCore.swift and
   GestaltX/SideloadUpdateView.swift (checked against upstream
   v1.3.8, 2026-12-26).
+## Full-integration round 2 — beautification line (2026-12-26)
+
+- **Samae** (research reference and reused format facts,
+  GPL-3.0-only) — by Mikasa-san, https://github.com/Mikasa-san/Samae
+  (see the earlier Samae entry for the per-file check). This round
+  cross-checked, as text only: PosterStore / VideoWallpaperStore
+  (PosterBoard descriptor store layout, schema 61, provider ids,
+  the single-active-collections-provider rule — writing one
+  descriptor to both collections providers traps PosterBoard —
+  and the video descriptor shape), StatusBarStore /
+  StatusBarArchive (already transplanted; format re-verified),
+  ResolutionStore (canvas_width / canvas_height bounds
+  320–4096 / 480–4096), DialerThemeStore (TelephonyUI-10 in the
+  Phone container, per-variant native-size rendering),
+  CarPlayWallpaperStore (system CPBitmap writer first, template
+  fallback with signature + geometry validation) and CardStore /
+  Skins (card-face editor and cache invalidation). All
+  implementations in this round (GestaltX/PosterBoardStore.swift,
+  GestaltX/PosterBoardView.swift, the DialerSkin per-variant
+  render, GestaltX/Facet/Core/WalletSkinPack.swift) are
+  LilaShift's own code written from those facts; no upstream
+  code or image assets are copied or bundled. The wallet gallery
+  artwork is generated on device from LilaShift's own palette
+  data.
+- **Facet** (bundled code and research reference, GPL-3.0) — by
+  huami, https://github.com/huami1314/Facet (v0.2.3 transplant
+  above; 0.2.6 checked as text this round). Reused facts:
+  StatusBarArchive carrier-badge (badgeString) support for the
+  primary and secondary SIM, ToneStore's iOS 27 repair for a
+  disclosure-tone path that is missing or replaced by a
+  directory (EISDIR treated as absent), the folder import of
+  bundle-ID-named icon PNGs, and the wallet additions (text
+  overlay, batch apply, .json skin packs, backup thumbnails,
+  full-size preview, 1536×969 crop). Status-bar material remains
+  subject to the AGPL-3.0 note in the Facet transplant entry
+  above (struct layout and archive layout/defaults originate
+  with Nugget / GoldenNugget, AGPL-3.0; no AGPL code is copied).
+  Implementations are LilaShift's own or extend the already
+  transplanted GPL-3.0 files in GestaltX/Facet/.

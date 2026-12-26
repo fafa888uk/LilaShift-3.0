@@ -810,9 +810,9 @@ enum FeatureCatalog {
              destination: .officialTools, symbol: "square.grid.3x3.fill"),
         page(id: "page.iconThemeRepo", category: .personalization,
              title: "Online Icon Themes",
-             subtitle: "Browse Cowabunga-format online icon-theme sources, download a theme, and apply it to apps on this home screen with the original layout backed up. Clock and Calendar are skipped by default.",
+             subtitle: "Browse online icon-theme sources, download a theme, and apply it to apps on this home screen with the original layout backed up. Clock and Calendar are skipped by default. Icon folders of Bundle-ID-named PNGs can also be imported in bulk.",
              chineseTitle: "在线图标主题",
-             chineseSubtitle: "浏览 Cowabunga 格式在线图标主题源，下载后应用到本机桌面已有应用，原布局先备份可恢复；时钟与日历默认跳过。",
+             chineseSubtitle: "浏览在线图标主题源，下载后应用到本机桌面已有应用，原布局先备份可恢复；时钟与日历默认跳过。也可按 Bundle ID 命名批量导入 PNG 图标文件夹。",
              destination: .officialTools, symbol: "paintpalette"),
         page(id: "page.sideloadUpdates", category: .advancedTools,
              title: "Sideload Updates",
@@ -826,6 +826,12 @@ enum FeatureCatalog {
              chineseTitle: "探查模式",
              chineseSubtitle: "扫描其他应用自己的配置文件寻找液态玻璃相关键，命中的布尔值可事务化翻转；另有明确标注的实验猜测写。没有经验证的扫描命中，就不算已支持。",
              destination: .officialTools, symbol: "magnifyingglass.circle"),
+        page(id: "page.posterBoard", category: .launchArtwork,
+             title: "PosterBoard Wallpapers",
+             subtitle: "Import .tendies wallpaper packs and short video wallpapers into the system Lock Screen wallpaper store. Collections wallpapers go to the single active provider only, and everything installed can be removed again.",
+             chineseTitle: "系统壁纸库",
+             chineseSubtitle: "把 .tendies 壁纸包与短视频壁纸导入系统锁屏壁纸库。收藏类壁纸只写当前活跃的单一提供方，装入的壁纸可全部移除恢复。",
+             destination: .officialTools, symbol: "photo.artframe"),
     ] }
 
     private static func page(

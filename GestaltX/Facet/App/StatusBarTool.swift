@@ -23,6 +23,18 @@ struct StatusBarTool: View {
                         .textInputAutocapitalization(.never)
                 }
                 if model.usesArchive {
+                    Toggle(LilaCopy.localized("主卡 SIM 徽章", "Primary SIM badge"), isOn: $model.config.carrierBadgeOn)
+                    if model.config.carrierBadgeOn {
+                        TextField(LilaCopy.localized("徽章文字（留空 = 隐藏徽章）", "Badge text (empty hides the badge)"), text: $model.config.carrierBadge)
+                            .textInputAutocapitalization(.never)
+                    }
+                    Toggle(LilaCopy.localized("副卡 SIM 徽章", "Secondary SIM badge"), isOn: $model.config.secondaryCarrierBadgeOn)
+                    if model.config.secondaryCarrierBadgeOn {
+                        TextField(LilaCopy.localized("徽章文字（留空 = 隐藏徽章）", "Badge text (empty hides the badge)"), text: $model.config.secondaryCarrierBadge)
+                            .textInputAutocapitalization(.never)
+                    }
+                }
+                if model.usesArchive {
                     Picker(L("Network type"), selection: $model.config.cellularType) {
                         Text("5G").tag(10)
                         Text("5GA").tag(15)
@@ -114,6 +126,12 @@ struct StatusBarTool: View {
                     Label(L("Restore original status bar"), systemImage: "arrow.uturn.backward")
                 }
                 .disabled(model.busy)
+            } footer: {
+                if model.usesArchive {
+                    Text(LilaCopy.localized(
+                        "iOS 27 及以上恢复后必须重启设备，不能刷新 SpringBoard（注销）：注销会让系统把缓存里的旧状态栏覆盖写回，恢复会失效。",
+                        "On iOS 27 and later, reboot after restoring — do not respring. A respring makes the system write its cached status bar override back, undoing the restore."))
+                }
             }
         }
         .navigationTitle(L("Status Bar"))
