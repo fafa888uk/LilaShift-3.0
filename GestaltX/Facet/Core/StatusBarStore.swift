@@ -28,9 +28,18 @@ enum StatusBarStoreError: LocalizedError {
 struct StatusBarConfig: Equatable, Codable {
     var carrierOn = false
     var carrier = ""
+    /// SIM badge label (the small text beside the carrier name,
+    /// e.g. a data-plan tag). Archive route (iOS 27+) only: the
+    /// classic struct has no badge field. An empty badge with the
+    /// toggle on writes an empty badgeString, which hides a badge
+    /// the carrier would otherwise show.
+    var carrierBadgeOn = false
+    var carrierBadge = ""
     var cellularType = 10
     var secondaryCarrierOn = false
     var secondaryCarrier = ""
+    var secondaryCarrierBadgeOn = false
+    var secondaryCarrierBadge = ""
     var timeOn = false
     var time = ""
     var batteryOn = false
@@ -57,9 +66,13 @@ struct StatusBarConfig: Equatable, Codable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         carrierOn = try c.decodeIfPresent(Bool.self, forKey: .carrierOn) ?? false
         carrier = try c.decodeIfPresent(String.self, forKey: .carrier) ?? ""
+        carrierBadgeOn = try c.decodeIfPresent(Bool.self, forKey: .carrierBadgeOn) ?? false
+        carrierBadge = try c.decodeIfPresent(String.self, forKey: .carrierBadge) ?? ""
         cellularType = try c.decodeIfPresent(Int.self, forKey: .cellularType) ?? 10
         secondaryCarrierOn = try c.decodeIfPresent(Bool.self, forKey: .secondaryCarrierOn) ?? false
         secondaryCarrier = try c.decodeIfPresent(String.self, forKey: .secondaryCarrier) ?? ""
+        secondaryCarrierBadgeOn = try c.decodeIfPresent(Bool.self, forKey: .secondaryCarrierBadgeOn) ?? false
+        secondaryCarrierBadge = try c.decodeIfPresent(String.self, forKey: .secondaryCarrierBadge) ?? ""
         timeOn = try c.decodeIfPresent(Bool.self, forKey: .timeOn) ?? false
         time = try c.decodeIfPresent(String.self, forKey: .time) ?? ""
         batteryOn = try c.decodeIfPresent(Bool.self, forKey: .batteryOn) ?? false
@@ -91,8 +104,13 @@ struct StatusBarConfig: Equatable, Codable {
         (carrierOn && !carrier.isEmpty) || (secondaryCarrierOn && !secondaryCarrier.isEmpty)
     }
 
+    var hasCarrierBadge: Bool {
+        carrierBadgeOn || secondaryCarrierBadgeOn
+    }
+
     var hasAnyArchiveOverride: Bool {
         hasCarrierName
+            || hasCarrierBadge
             || (timeOn && !time.isEmpty)
             || batteryOn
             || gsmOn
@@ -106,7 +124,8 @@ struct StatusBarConfig: Equatable, Codable {
     /// go through validation instead of triggering a restore.
     func restoresLastHiddenIcon(from previous: StatusBarConfig) -> Bool {
         previous.hasHiddenIcons && !hasAnyArchiveOverride
-            && !carrierOn && !secondaryCarrierOn && !timeOn && !breadcrumbOn
+            && !carrierOn && !secondaryCarrierOn && !carrierBadgeOn && !secondaryCarrierBadgeOn
+            && !timeOn && !breadcrumbOn
     }
 
     func toNative() -> FacetStatusBarConfig {
@@ -335,7 +354,12 @@ final class StatusBarStore {
             if let archive {
                 let summary: String
                 if let names = StatusBarArchive.carrierNames(from: archive) {
-                    summary = "carrier=\(names.primary ?? "-")/\(names.secondary ?? "-")"
+                    var parts = ["carrier=\(names.primary ?? "-")/\(names.secondary ?? "-")"]
+                    if let badges = StatusBarArchive.cellularBadges(from: archive),
+                       badges.primary != nil || badges.secondary != nil {
+                        parts.append("badge=\(badges.primary ?? "-")/\(badges.secondary ?? "-")")
+                    }
+                    summary = parts.joined(separator: " ")
                 } else {
                     summary = "carrier decode failed"
                 }

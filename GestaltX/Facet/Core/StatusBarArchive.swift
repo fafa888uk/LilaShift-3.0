@@ -109,7 +109,7 @@ enum StatusBarArchive {
             return .uid(idx)
         }
 
-        func addCellular(_ carrier: String?, bars: Int?, type: Int = 0) -> Int {
+        func addCellular(_ carrier: String?, badge: String? = nil, bars: Int?, type: Int = 0) -> Int {
             let clamped = max(0, min(5, bars ?? 4))
             let clampedType = max(0, min(15, type))
             let textRef: BPValue
@@ -118,8 +118,17 @@ enum StatusBarArchive {
             } else {
                 textRef = .uid(0)
             }
+            // SIM badge label: a real string when set; $null when
+            // the badge override is on with empty text (hides the
+            // carrier-supplied badge) or not overridden at all.
+            let badgeRef: BPValue
+            if let badge, !badge.isEmpty {
+                badgeRef = .uid(add(.string(String(badge.prefix(64)))))
+            } else {
+                badgeRef = .uid(0)
+            }
             let pairs: [(String, BPValue)] = [
-                ("badgeString", .uid(0)),
+                ("badgeString", badgeRef),
                 ("callForwardingEnabled", .bool(false)),
                 ("crossfadeString", textRef),
                 ("displayRawValue", .int(0)),
@@ -228,17 +237,19 @@ enum StatusBarArchive {
             return add(.dict(pairs))
         }
 
-        let hasPrimaryCellular = (config.carrierOn && !config.carrier.isEmpty) || config.gsmOn
+        let hasPrimaryCellular = (config.carrierOn && !config.carrier.isEmpty) || config.gsmOn || config.carrierBadgeOn
         if hasPrimaryCellular {
             let name = config.carrierOn ? config.carrier : nil
+            let badge = config.carrierBadgeOn ? config.carrierBadge : nil
             let bars = config.gsmOn ? config.gsmBars : nil
-            dataPairs.append(("cellularEntry", .uid(addCellular(name, bars: bars, type: config.cellularType))))
+            dataPairs.append(("cellularEntry", .uid(addCellular(name, badge: badge, bars: bars, type: config.cellularType))))
         }
-        if (config.secondaryCarrierOn && !config.secondaryCarrier.isEmpty) || config.secondaryGsmOn {
+        if (config.secondaryCarrierOn && !config.secondaryCarrier.isEmpty) || config.secondaryGsmOn || config.secondaryCarrierBadgeOn {
             let name = config.secondaryCarrierOn ? config.secondaryCarrier : nil
+            let badge = config.secondaryCarrierBadgeOn ? config.secondaryCarrierBadge : nil
             let bars = config.secondaryGsmOn ? config.secondaryGsmBars : nil
             let secondaryType = hasPrimaryCellular ? 0 : config.cellularType
-            dataPairs.append(("secondaryCellularEntry", .uid(addCellular(name, bars: bars, type: secondaryType))))
+            dataPairs.append(("secondaryCellularEntry", .uid(addCellular(name, badge: badge, bars: bars, type: secondaryType))))
         }
         if config.timeOn && !config.time.isEmpty {
             let entryIdx = addStringEntry(config.time)
@@ -342,14 +353,19 @@ enum StatusBarArchive {
         return (bar.primary?.name, bar.secondary?.name)
     }
 
+    /// SIM badge labels stored in an archive, for diagnostics.
+    static func cellularBadges(from data: Data) -> (primary: String?, secondary: String?)? {
+        guard let bar = decodeBar(from: data) else { return nil }
+        return (bar.primary?.badge, bar.secondary?.badge)
+    }
 
     // MARK: - Preflight validation (upstream Facet v0.2.6, 2ab2de0)
     //
     // Cherry-picked from upstream Facet v0.2.6's StatusBarArchive:
     // validateForSystem / validateExactSubclasses and their strict proxy
     // classes, so a malformed archive is refused BEFORE SpringBoard's
-    // file is touched. Upstream's carrier-badge additions in the same
-    // file are a feature change and are not carried over.
+    // file is touched. The carrier-badge (badgeString) additions from
+    // the same upstream line are carried over in data(from:) above.
 
     private static let requiredEntryClasses: [String: String] = [
         "cellularEntry": "STStatusBarDataCellularEntry",
@@ -660,9 +676,11 @@ enum StatusBarArchive {
         static var supportsSecureCoding: Bool { true }
 
         let name: String?
+        let badge: String?
 
         required init?(coder: NSCoder) {
             name = coder.decodeObject(of: NSString.self, forKey: "string") as String?
+            badge = coder.decodeObject(of: NSString.self, forKey: "badgeString") as String?
         }
 
         func encode(with coder: NSCoder) {
