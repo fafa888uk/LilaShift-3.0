@@ -159,7 +159,7 @@ enum AuroraHomeCore {
                     title: LilaCopy.localized("清理与工具", "Cleanup & Tools"),
                     entryIDs: ["page.adLock",
                                "page.fileBrowser", "page.funContainers",
-                               "page.funDuplicates", "page.funDataMigration",
+                               "page.funDuplicates", "page.funJunkClean", "page.funDataMigration",
                                "page.funWiFiShare"]),
             Section(id: "system",
                     title: LilaCopy.localized("系统与适配", "System & Adaptation"),

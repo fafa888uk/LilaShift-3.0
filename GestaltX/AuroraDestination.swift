@@ -136,6 +136,10 @@ enum AuroraOfficialPage: String, Equatable {
     // hosting the single stageManager capability, pinned to
     // Home's Common section.
     case stageManager
+    // Photo junk cleaner (self-developed, Photos framework):
+    // duplicate (approximate) / screenshot / large-video scan,
+    // hand selection + second confirmation before any delete.
+    case funJunkClean
 }
 
 enum AuroraCreativePage: String, Equatable {

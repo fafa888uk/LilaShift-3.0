@@ -44,6 +44,8 @@ struct CacheCleanSections: View {
     @State private var sysLogBytes: Int64?
     @State private var sysLogMessage: String?
     @State private var confirmsSysLogs = false
+    @State private var knownApps: [W6CrossAppTarget] = []
+    @State private var hasScannedKnown = false
     @State private var otherContainers: [CacheCleanEngine.OtherContainer] = []
     @State private var otherMessages: [String: String] = [:]
     @State private var hasScannedOther = false
@@ -88,6 +90,22 @@ struct CacheCleanSections: View {
                 } header: {
                     Text(L("Cache Cleanup & Storage Analysis"))
                 }
+            }
+
+            Section {
+                Button(L("Scan WeChat & QQ caches")) { scanKnownApps() }
+                    .disabled(isWorking)
+                if hasScannedKnown && knownApps.isEmpty {
+                    Text(L("WeChat and QQ are not installed on this device."))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                ForEach(knownApps) { app in
+                    appRow(app)
+                }
+            } header: {
+                Text(L("WeChat & QQ Quick Clean"))
+            } footer: {
+                Text(L("One-tap cache cleaning for the two biggest cache users. Only Library/Caches and tmp are cleaned; chats, login state and documents are never touched."))
             }
 
             Section {
@@ -282,6 +300,33 @@ struct CacheCleanSections: View {
                 measured.merge(results) { _, new in new }
                 scannedCount = newScanned
                 hasScanned = true
+                isWorking = false
+            }
+        }
+    }
+
+    /// One-tap entry for the cache-heavy apps: resolve the
+    /// known bundle IDs against the installed-app inventory,
+    /// measure only those containers, and reuse the same row +
+    /// confirmation + read-back clean path as the full scan.
+    /// Apps that are not installed produce no row at all.
+    private func scanKnownApps() {
+        isWorking = true
+        Task.detached(priority: .userInitiated) {
+            let known = W6CrossAppBrowser.installedApps().filter {
+                CacheCleanEngine.knownCacheHeavyBundleIDs.contains($0.bundleID)
+            }
+            var results: [String: (caches: Int64, tmp: Int64)] = [:]
+            for app in known {
+                guard let root = app.containerURL else { continue }
+                if let m = CacheCleanEngine.measureAppCache(containerRoot: root) {
+                    results[app.bundleID] = m
+                }
+            }
+            await MainActor.run {
+                knownApps = known
+                measured.merge(results) { _, new in new }
+                hasScannedKnown = true
                 isWorking = false
             }
         }

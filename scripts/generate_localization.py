@@ -3147,6 +3147,36 @@ CacheExtra is edited through its own fields, not as a top-level value.	CacheExtr
 Top-level keys cannot be renamed. Edit the existing key instead.	顶层键不可重命名，请改为编辑已有键。
 That top-level key no longer exists. Read the document again.	该顶层键已不存在，请重新读取文档。
 The system carrier bundle folder is not visible on this access route, so the local profile was built from the same-named carrier bundle in the on-device override area.	当前访问通道看不到系统运营商包目录，本地包改用本机覆盖区里的同名运营商包生成。
+Scan WeChat & QQ caches	扫描微信与 QQ 缓存
+WeChat & QQ Quick Clean	微信与 QQ 一键清理
+WeChat and QQ are not installed on this device.	本机未安装微信或 QQ。
+One-tap cache cleaning for the two biggest cache users. Only Library/Caches and tmp are cleaned; chats, login state and documents are never touched.	为缓存大户提供一键清理。只清 Library/Caches 与 tmp，绝不碰聊天记录、登录状态与文档。
+Photo Junk Cleaner	照片垃圾清理
+Scan duplicate photos (approximate match), screenshots grouped by day and large videos. Select items by hand and delete them only after a second confirmation; nothing is deleted automatically.	扫描重复照片（近似判定）、按天聚集的截图与大视频。手动勾选、二次确认后才删除，绝不自动删除。
+Photo Library Access Needed	需要照片权限
+LilaShift needs photo library access to scan duplicates, screenshots and large videos. Grant access in Settings > Privacy & Security > Photos.	紫序需要照片权限才能扫描重复照片、截图与大视频。请到「设置 > 隐私与安全性 > 照片」中允许访问。
+Request Photo Access	请求照片权限
+Limited photo access: only the photos you allowed are scanned; results may be incomplete.	有限照片访问：只扫描你允许的照片，结果可能不完整。
+Scan Photos	扫描照片
+Not scanned yet. Tap Scan Photos to start.	尚未扫描，点「扫描照片」开始。
+Duplicate Photos (Approximate)	重复照片（近似判定）
+Duplicates are an approximate match: same pixel size, same creation time and same file size. Check each item before deleting.	重复判定为近似判定：像素尺寸、创建时间与文件大小都一致。删除前请逐项核对。
+No duplicates found.	未发现重复照片。
+Screenshots by Day	按天聚集的截图
+No screenshots found.	未发现截图。
+Large Videos	大视频
+No videos found.	未发现视频。
+Unknown size	大小未知
+Unknown date	日期未知
+%d items · %@	%d 项 · %@
+%d selected · %@	已选 %d 项 · %@
+%d selected item(s) have an unknown size and are not counted in the total.	所选中有 %d 项大小未知，未计入总大小。
+Delete selected photos?	删除所选照片？
+Deleted photos go to Recently Deleted in the Photos app and can be recovered there for 30 days. This cannot be undone from LilaShift.	删除的照片会进入系统相册的「最近删除」，30 天内可在那里恢复；紫序内无法撤销。
+Deleted %d item(s).	已删除 %d 项。
+Delete failed: %@	删除失败：%@
+Nothing was selected.	尚未选择任何项目。
+The selected photos could not be found.	找不到所选照片。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

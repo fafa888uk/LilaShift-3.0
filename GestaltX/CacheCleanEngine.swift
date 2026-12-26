@@ -238,6 +238,20 @@ enum CacheCleanEngine {
         return found.sorted { $0.total > $1.total }
     }
 
+    /// Bundle IDs of the cache-heavy apps that get a one-tap
+    /// entry on the page (WeChat, QQ). The IDs are grounded in
+    /// the app-glass catalog's verified entries
+    /// (`Facet/AppGlass/AppGlassCatalog.swift`: `com.tencent.xin`
+    /// for WeChat, `com.tencent.mqq` for QQ). The page resolves
+    /// them against the installed-app inventory and shows only
+    /// the ones actually installed — an app that is not
+    /// installed gets no entry, never a fake row, and cleaning
+    /// still goes through `cleanAppCache` (safe tier only).
+    static let knownCacheHeavyBundleIDs: [String] = [
+        "com.tencent.xin",   // WeChat
+        "com.tencent.mqq",   // QQ
+    ]
+
     static func capability(osBuild: String?) -> CacheCleanCapability {
         let sentinel = VersionSentinel.state(forBuild: osBuild)
         guard VersionSentinel.gatesFunction(sentinel) else { return .full }

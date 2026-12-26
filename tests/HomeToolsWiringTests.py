@@ -43,6 +43,7 @@ LEAVES = {
         "funCameraPro": "FunCameraProView", "funMetalHUD": "FunMetalHUDView",
         "funClockFreeze": "FunClockFreezeView", "funDataMigration": "FunMigrationView",
         "funDuplicates": "FunDuplicatesView", "funWiFiShare": "FunWiFiShareView",
+        "funJunkClean": "JunkCleanView",
         "funCallTone": "FunCallToneView", "funSpringBoard": "FunSpringBoardView",
         "funHomeLayout": "FunHomeLayoutView", "funFontInstaller": "FunFontInstallerView",
         "duoAdaptation": "DuoAdaptationView", "carrier5G": "Carrier5GView",
@@ -192,7 +193,7 @@ class HomeToolsWiringTests(unittest.TestCase):
         groups = directory.split("var orderedIDs:", 1)[1].split("private static let membership", 1)[0]
         listed = re.findall(r'"([\w.]+)"', groups)
         self.assertCountEqual(listed, expected)
-        self.assertEqual(len(expected), 115)
+        self.assertEqual(len(expected), 116)
         self.assertIn(r"LilaFeatureRegistry.visible.map(\.id)", directory)
         self.assertIn("LilaFeatureRegistry.canonicalIDs", directory)
         self.assertEqual(directory.count("ForEach(listing.groups)"), 2)
@@ -208,7 +209,7 @@ class HomeToolsWiringTests(unittest.TestCase):
                                       "page.carrier5G", "page.funCacheClean", "page.customResolution",
                                       "page.stageManager"])
         flat = [name for group in entries for name in group]
-        self.assertEqual(len(flat), 59)
+        self.assertEqual(len(flat), 60)
         self.assertEqual(len(set(flat)), len(flat))
         self.assertTrue(set(flat) <= expected)
         self.assertTrue(all(entries))
@@ -242,7 +243,7 @@ class HomeToolsWiringTests(unittest.TestCase):
                        "page.carPlayWallpaper"],
             "files": ["page.adLock", "page.fileBrowser",
                       "page.funContainers", "page.funDuplicates",
-                      "page.funDataMigration", "page.funWiFiShare"],
+                      "page.funJunkClean", "page.funDataMigration", "page.funWiFiShare"],
             "system": ["page.systemAdjust", "page.duoAdaptation", "page.systemTweaks",
                        "page.funSpringBoard", "page.facetRespring"],
             "automation": ["page.autoRestore", "page.shortcutsActions", "page.siriLLM"],

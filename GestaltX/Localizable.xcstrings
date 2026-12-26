@@ -1473,6 +1473,70 @@
         }
       }
     },
+    "%d items · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d items · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 项 · %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d elementos · %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d مورد · %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d件 · %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d개 항목 · %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Элементов: %d · %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d mục · %@"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 項 · %@"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 項 · %@"
+          }
+        }
+      }
+    },
     "%d members": {
       "localizations": {
         "en": {
@@ -2237,6 +2301,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "已選 %d 項（%d 個檔案，%@）"
+          }
+        }
+      }
+    },
+    "%d selected item(s) have an unknown size and are not counted in the total.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d selected item(s) have an unknown size and are not counted in the total."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所选中有 %d 项大小未知，未计入总大小。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d elemento(s) seleccionado(s) tienen un tamaño desconocido y no se cuentan en el total."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d مورد انتخاب‌شده اندازه نامشخص دارند و در مجموع حساب نمی‌شوند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択中の%d件はサイズ不明のため合計に含まれていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택한 %d개 항목은 크기를 알 수 없어 총합에 포함되지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У %d выбранных элементов размер неизвестен, они не учтены в итоге."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d mục đã chọn có kích thước không rõ và không được tính vào tổng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所選中有 %d 項大小未知，未計入總大小。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所選中有 %d 項大小未知，未計入總大小。"
+          }
+        }
+      }
+    },
+    "%d selected · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d selected · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已选 %d 项 · %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d seleccionados · %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d مورد انتخاب شد · %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d件選択中 · %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d개 선택됨 · %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрано: %d · %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã chọn %d · %@"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已選 %d 項 · %@"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已選 %d 項 · %@"
           }
         }
       }
@@ -45697,6 +45889,134 @@
         }
       }
     },
+    "Delete failed: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete failed: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除失败：%@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La eliminación falló: %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف ناموفق بود: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除に失敗しました：%@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "삭제 실패: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось удалить: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa thất bại: %@"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除失敗：%@"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除失敗：%@"
+          }
+        }
+      }
+    },
+    "Delete selected photos?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete selected photos?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除所选照片？"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Eliminar las fotos seleccionadas?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عکس‌های انتخاب‌شده حذف شوند؟"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択した写真を削除しますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택한 사진을 삭제할까요?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить выбранные фото?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa các ảnh đã chọn?"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除所選照片？"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除所選照片？"
+          }
+        }
+      }
+    },
     "Delete the imported wallpaper pack?": {
       "localizations": {
         "en": {
@@ -46145,6 +46465,70 @@
         }
       }
     },
+    "Deleted %d item(s).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted %d item(s)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已删除 %d 项。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se eliminaron %d elemento(s)."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d مورد حذف شد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d件を削除しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d개 항목을 삭제했습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалено элементов: %d."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã xóa %d mục."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已刪除 %d 項。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已刪除 %d 項。"
+          }
+        }
+      }
+    },
     "Deleted %lld report(s).": {
       "localizations": {
         "en": {
@@ -46205,6 +46589,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "已刪除 %lld 份報告。"
+          }
+        }
+      }
+    },
+    "Deleted photos go to Recently Deleted in the Photos app and can be recovered there for 30 days. This cannot be undone from LilaShift.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted photos go to Recently Deleted in the Photos app and can be recovered there for 30 days. This cannot be undone from LilaShift."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除的照片会进入系统相册的「最近删除」，30 天内可在那里恢复；紫序内无法撤销。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las fotos eliminadas van a Eliminado recientemente en la app Fotos y pueden recuperarse allí durante 30 días. Esto no se puede deshacer desde LilaShift."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عکس‌های حذف‌شده به «اخیراً حذف‌شده» در برنامه عکس‌ها می‌روند و تا ۳۰ روز قابل بازیابی هستند. از داخل LilaShift قابل بازگشت نیست."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除した写真は写真アプリの「最近削除した項目」に移動し、30日間は復元できます。LilaShiftからは元に戻せません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "삭제된 사진은 사진 앱의 '최근 삭제된 항목'으로 이동하며 30일 동안 복구할 수 있습니다. LilaShift에서는 되돌릴 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалённые фото попадают в «Недавно удалённые» в приложении «Фото» и восстанавливаются там в течение 30 дней. Из LilaShift это действие не отменить."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ảnh đã xóa sẽ vào mục Đã xóa gần đây trong ứng dụng Ảnh và có thể khôi phục trong 30 ngày. Không thể hoàn tác từ LilaShift."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除的照片會進入系統相簿的「最近刪除」，30 天內可在那裡恢復；紫序內無法撤銷。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除的照片會進入系統相簿的「最近刪除」，30 天內可在那裡恢復；紫序內無法撤銷。"
           }
         }
       }
@@ -52349,6 +52797,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "重複檔案查找"
+          }
+        }
+      }
+    },
+    "Duplicate Photos (Approximate)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicate Photos (Approximate)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重复照片（近似判定）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos duplicadas (aproximado)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عکس‌های تکراری (تقریبی)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重複写真（近似判定）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "중복 사진(근사 판정)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дубликаты фото (приблизительно)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ảnh trùng lặp (gần đúng)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重複照片（近似判定）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重複照片（近似判定）"
+          }
+        }
+      }
+    },
+    "Duplicates are an approximate match: same pixel size, same creation time and same file size. Check each item before deleting.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicates are an approximate match: same pixel size, same creation time and same file size. Check each item before deleting."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重复判定为近似判定：像素尺寸、创建时间与文件大小都一致。删除前请逐项核对。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los duplicados son una coincidencia aproximada: mismo tamaño en píxeles, misma fecha de creación y mismo tamaño de archivo. Revisa cada elemento antes de eliminarlo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "موارد تکراری تطابق تقریبی هستند: اندازه پیکسلی یکسان، زمان ایجاد یکسان و اندازه فایل یکسان. پیش از حذف هر مورد را بررسی کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重複は近似判定です：ピクセルサイズ、作成日時、ファイルサイズがすべて一致します。削除前に各項目を確認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "중복은 근사 판정입니다: 픽셀 크기, 생성 시간, 파일 크기가 모두 같습니다. 삭제 전에 각 항목을 확인하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дубликаты — приблизительное совпадение: одинаковый размер в пикселях, время создания и размер файла. Проверяйте каждый элемент перед удалением."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trùng lặp là khớp gần đúng: cùng kích thước pixel, cùng thời gian tạo và cùng kích thước tệp. Hãy kiểm tra từng mục trước khi xóa."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重複判定為近似判定：像素尺寸、建立時間與檔案大小都一致。刪除前請逐項核對。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重複判定為近似判定：像素尺寸、建立時間與檔案大小都一致。刪除前請逐項核對。"
           }
         }
       }
@@ -74241,6 +74817,70 @@
         }
       }
     },
+    "Large Videos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Large Videos"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大视频"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videos grandes"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ویدیوهای بزرگ"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大きな動画"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "큰 동영상"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Большие видео"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video lớn"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大影片"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大影片"
+          }
+        }
+      }
+    },
     "Largest memory process: %@": {
       "localizations": {
         "en": {
@@ -76097,6 +76737,70 @@
         }
       }
     },
+    "LilaShift needs photo library access to scan duplicates, screenshots and large videos. Grant access in Settings > Privacy & Security > Photos.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift needs photo library access to scan duplicates, screenshots and large videos. Grant access in Settings > Privacy & Security > Photos."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紫序需要照片权限才能扫描重复照片、截图与大视频。请到「设置 > 隐私与安全性 > 照片」中允许访问。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift necesita acceso a la fototeca para escanear duplicados, capturas y videos grandes. Concede el acceso en Ajustes > Privacidad y seguridad > Fotos."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift برای اسکن موارد تکراری، اسکرین‌شات‌ها و ویدیوهای بزرگ به دسترسی کتابخانه عکس نیاز دارد. در تنظیمات > حریم خصوصی و امنیت > عکس‌ها دسترسی بدهید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重複、スクリーンショット、大きな動画をスキャンするにはフォトライブラリへのアクセスが必要です。設定 > プライバシーとセキュリティ > 写真で許可してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "중복 항목, 스크린샷, 큰 동영상을 스캔하려면 사진 보관함 접근이 필요합니다. 설정 > 개인정보 보호 및 보안 > 사진에서 허용하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift нужен доступ к фототеке для сканирования дубликатов, скриншотов и больших видео. Разрешите доступ в «Настройки > Конфиденциальность и безопасность > Фото»."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift cần quyền truy cập thư viện ảnh để quét ảnh trùng lặp, ảnh chụp màn hình và video lớn. Hãy cấp quyền trong Cài đặt > Quyền riêng tư & Bảo mật > Ảnh."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紫序需要照片權限才能掃描重複照片、截圖與大影片。請到「設定 > 隱私權與安全性 > 照片」中允許存取。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紫序需要照片權限才能掃描重複照片、截圖與大影片。請到「設定 > 隱私權與安全性 > 照片」中允許存取。"
+          }
+        }
+      }
+    },
     "LilaShift operation log": {
       "localizations": {
         "en": {
@@ -76157,6 +76861,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "LilaShift 操作記錄"
+          }
+        }
+      }
+    },
+    "Limited photo access: only the photos you allowed are scanned; results may be incomplete.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limited photo access: only the photos you allowed are scanned; results may be incomplete."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有限照片访问：只扫描你允许的照片，结果可能不完整。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acceso limitado a fotos: solo se escanean las fotos que permitiste; los resultados pueden estar incompletos."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دسترسی محدود به عکس: فقط عکس‌هایی که اجازه داده‌اید اسکن می‌شوند؛ نتایج ممکن است ناقص باشند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真への制限付きアクセス：許可した写真のみスキャンされます。結果が不完全な場合があります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제한된 사진 접근: 허용한 사진만 스캔되며 결과가 불완전할 수 있습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ограниченный доступ к фото: сканируются только разрешённые вами фото; результаты могут быть неполными."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Truy cập ảnh giới hạn: chỉ quét những ảnh bạn cho phép; kết quả có thể không đầy đủ."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有限照片存取：只掃描你允許的照片，結果可能不完整。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有限照片存取：只掃描你允許的照片，結果可能不完整。"
           }
         }
       }
@@ -91265,6 +92033,70 @@
         }
       }
     },
+    "No duplicates found.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No duplicates found."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未发现重复照片。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontraron duplicados."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مورد تکراری یافت نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重複は見つかりませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "중복 항목이 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дубликаты не найдены."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tìm thấy ảnh trùng lặp."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未發現重複照片。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未發現重複照片。"
+          }
+        }
+      }
+    },
     "No egress information yet.": {
       "localizations": {
         "en": {
@@ -94849,6 +95681,70 @@
         }
       }
     },
+    "No screenshots found.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No screenshots found."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未发现截图。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontraron capturas."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسکرین‌شاتی یافت نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スクリーンショットは見つかりませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스크린샷이 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скриншоты не найдены."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tìm thấy ảnh chụp màn hình."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未發現截圖。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未發現截圖。"
+          }
+        }
+      }
+    },
     "No shared AppGroup containers were found.": {
       "localizations": {
         "en": {
@@ -95805,6 +96701,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "沒有已驗證的依機型 eSIM 硬體對照表，因此無法確認是否存在 eSIM 硬體。"
+          }
+        }
+      }
+    },
+    "No videos found.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No videos found."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未发现视频。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontraron videos."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ویدیویی یافت نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動画は見つかりませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "동영상이 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Видео не найдены."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tìm thấy video."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未發現影片。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未發現影片。"
           }
         }
       }
@@ -97729,6 +98689,70 @@
         }
       }
     },
+    "Not scanned yet. Tap Scan Photos to start.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not scanned yet. Tap Scan Photos to start."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未扫描，点「扫描照片」开始。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no se ha escaneado. Toca Escanear fotos para empezar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنوز اسکن نشده است. برای شروع روی اسکن عکس‌ها بزنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだスキャンしていません。「写真をスキャン」をタップして開始してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 스캔하지 않았습니다. 사진 스캔을 눌러 시작하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сканирования ещё не было. Нажмите «Сканировать фото», чтобы начать."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa quét. Nhấn Quét ảnh để bắt đầu."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未掃描，點「掃描照片」開始。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未掃描，點「掃描照片」開始。"
+          }
+        }
+      }
+    },
     "Not set": {
       "localizations": {
         "en": {
@@ -98429,6 +99453,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "未刪除任何內容。殘留可能已不存在，或存取被拒絕。"
+          }
+        }
+      }
+    },
+    "Nothing was selected.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was selected."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未选择任何项目。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se seleccionó nada."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "چیزی انتخاب نشده است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "何も選択されていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택된 항목이 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ничего не выбрано."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa chọn mục nào."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未選擇任何項目。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未選擇任何項目。"
           }
         }
       }
@@ -100157,6 +101245,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "一鍵解鎖"
+          }
+        }
+      }
+    },
+    "One-tap cache cleaning for the two biggest cache users. Only Library/Caches and tmp are cleaned; chats, login state and documents are never touched.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One-tap cache cleaning for the two biggest cache users. Only Library/Caches and tmp are cleaned; chats, login state and documents are never touched."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "为缓存大户提供一键清理。只清 Library/Caches 与 tmp，绝不碰聊天记录、登录状态与文档。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limpieza de caché con un toque para las dos apps que más caché usan. Solo se limpian Library/Caches y tmp; nunca los chats, la sesión ni los documentos."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پاک‌سازی یک‌ضربه‌ای حافظه پنهان برای دو برنامه پرمصرف. فقط Library/Caches و tmp پاک می‌شوند؛ گفتگوها، وضعیت ورود و اسناد هرگز دست نمی‌خورند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャッシュ消費の大きい2つのアプリをワンタップでクリーン。Library/Cachesとtmpのみを対象とし、チャット、ログイン状態、ドキュメントには触れません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캐시를 가장 많이 쓰는 두 앱을 한 번에 정리합니다. Library/Caches와 tmp만 정리하며 채팅, 로그인 상태, 문서는 절대 건드리지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистка кэша в одно касание для двух самых крупных потребителей кэша. Очищаются только Library/Caches и tmp; чаты, вход и документы никогда не затрагиваются."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dọn bộ nhớ đệm một chạm cho hai ứng dụng dùng nhiều bộ nhớ đệm nhất. Chỉ dọn Library/Caches và tmp; không bao giờ chạm vào trò chuyện, trạng thái đăng nhập và tài liệu."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "為快取大戶提供一鍵清理。只清 Library/Caches 與 tmp，絕不碰聊天記錄、登入狀態與文件。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "為快取大戶提供一鍵清理。只清 Library/Caches 與 tmp，絕不碰聊天記錄、登入狀態與文件。"
           }
         }
       }
@@ -107773,6 +108925,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "針對本裝置的個人化建議，依據真實讀取資料於本機產生。"
+          }
+        }
+      }
+    },
+    "Photo Junk Cleaner": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photo Junk Cleaner"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片垃圾清理"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limpiador de fotos basura"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پاک‌کننده عکس‌های اضافی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真ジャンククリーナー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사진 정크 정리"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистка лишних фото"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dọn dẹp ảnh rác"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片垃圾清理"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片垃圾清理"
+          }
+        }
+      }
+    },
+    "Photo Library Access Needed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photo Library Access Needed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要照片权限"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se necesita acceso a la fototeca"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دسترسی به کتابخانه عکس لازم است"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォトライブラリへのアクセスが必要です"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사진 보관함 접근이 필요합니다"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нужен доступ к фототеке"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần quyền truy cập thư viện ảnh"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要照片權限"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要照片權限"
           }
         }
       }
@@ -119745,6 +121025,70 @@
         }
       }
     },
+    "Request Photo Access": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request Photo Access"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请求照片权限"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solicitar acceso a fotos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "درخواست دسترسی به عکس"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真へのアクセスをリクエスト"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사진 접근 요청"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запросить доступ к фото"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yêu cầu quyền truy cập ảnh"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請求照片權限"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請求照片權限"
+          }
+        }
+      }
+    },
     "Requires a device restart to take effect.": {
       "localizations": {
         "en": {
@@ -129985,6 +131329,134 @@
         }
       }
     },
+    "Scan Photos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan Photos"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扫描照片"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanear fotos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسکن عکس‌ها"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真をスキャン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사진 스캔"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сканировать фото"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quét ảnh"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "掃描照片"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "掃描照片"
+          }
+        }
+      }
+    },
+    "Scan WeChat & QQ caches": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan WeChat & QQ caches"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扫描微信与 QQ 缓存"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanear las cachés de WeChat y QQ"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسکن حافظه پنهان WeChat و QQ"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WeChatとQQのキャッシュをスキャン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WeChat 및 QQ 캐시 스캔"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сканировать кэш WeChat и QQ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quét bộ nhớ đệm WeChat và QQ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "掃描微信與 QQ 快取"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "掃描微信與 QQ 快取"
+          }
+        }
+      }
+    },
     "Scan app caches": {
       "localizations": {
         "en": {
@@ -130045,6 +131517,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "掃描應用快取"
+          }
+        }
+      }
+    },
+    "Scan duplicate photos (approximate match), screenshots grouped by day and large videos. Select items by hand and delete them only after a second confirmation; nothing is deleted automatically.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan duplicate photos (approximate match), screenshots grouped by day and large videos. Select items by hand and delete them only after a second confirmation; nothing is deleted automatically."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扫描重复照片（近似判定）、按天聚集的截图与大视频。手动勾选、二次确认后才删除，绝不自动删除。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanea fotos duplicadas (coincidencia aproximada), capturas agrupadas por día y videos grandes. Selecciona los elementos a mano y elimínalos solo tras una segunda confirmación; nada se elimina automáticamente."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عکس‌های تکراری (تطابق تقریبی)، اسکرین‌شات‌های گروه‌بندی‌شده بر اساس روز و ویدیوهای بزرگ را اسکن کنید. موارد را دستی انتخاب کنید و فقط پس از تأیید دوم حذف کنید؛ هیچ‌چیز به‌طور خودکار حذف نمی‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重複写真（近似判定）、日別にまとめたスクリーンショット、大きな動画をスキャンします。手動で選択し、再確認後にのみ削除します。自動削除は一切しません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "중복 사진(근사 판정), 날짜별로 모은 스크린샷, 큰 동영상을 스캔합니다. 직접 선택하고 두 번째 확인 후에만 삭제되며, 자동으로 삭제되는 것은 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сканирует дубликаты фото (приблизительное совпадение), скриншоты по дням и большие видео. Выбирайте элементы вручную и удаляйте только после второго подтверждения; автоматически ничего не удаляется."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quét ảnh trùng lặp (khớp gần đúng), ảnh chụp màn hình theo ngày và video lớn. Chọn thủ công và chỉ xóa sau khi xác nhận lần hai; không có gì bị xóa tự động."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "掃描重複照片（近似判定）、按天聚集的截圖與大影片。手動勾選、二次確認後才刪除，絕不自動刪除。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "掃描重複照片（近似判定）、按天聚集的截圖與大影片。手動勾選、二次確認後才刪除，絕不自動刪除。"
           }
         }
       }
@@ -131581,6 +133117,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "螢幕、生物辨識、低耗電模式、亮度和磁碟空間——唯讀，來自公開 iOS API。"
+          }
+        }
+      }
+    },
+    "Screenshots by Day": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screenshots by Day"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按天聚集的截图"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capturas por día"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسکرین‌شات‌ها بر اساس روز"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日別のスクリーンショット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "날짜별 스크린샷"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скриншоты по дням"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ảnh chụp màn hình theo ngày"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按天聚集的截圖"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按天聚集的截圖"
           }
         }
       }
@@ -160321,6 +161921,70 @@
         }
       }
     },
+    "The selected photos could not be found.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected photos could not be found."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到所选照片。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontraron las fotos seleccionadas."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عکس‌های انتخاب‌شده یافت نشدند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択した写真が見つかりませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택한 사진을 찾을 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбранные фото не найдены."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tìm thấy ảnh đã chọn."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到所選照片。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到所選照片。"
+          }
+        }
+      }
+    },
     "The selection is too large to pack into one archive.": {
       "localizations": {
         "en": {
@@ -173313,6 +174977,70 @@
         }
       }
     },
+    "Unknown date": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown date"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日期未知"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fecha desconocida"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تاریخ نامشخص"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日付不明"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "날짜 알 수 없음"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дата неизвестна"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không rõ ngày"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日期未知"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日期未知"
+          }
+        }
+      }
+    },
     "Unknown device": {
       "localizations": {
         "en": {
@@ -173693,6 +175421,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "未知的解析錯誤"
+          }
+        }
+      }
+    },
+    "Unknown size": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown size"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大小未知"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamaño desconocido"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اندازه نامشخص"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サイズ不明"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "크기 알 수 없음"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Размер неизвестен"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không rõ kích thước"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大小未知"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大小未知"
           }
         }
       }
@@ -178625,6 +180417,70 @@
         }
       }
     },
+    "WeChat & QQ Quick Clean": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WeChat & QQ Quick Clean"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "微信与 QQ 一键清理"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limpieza rápida de WeChat y QQ"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پاک‌سازی سریع WeChat و QQ"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WeChatとQQのクイッククリーン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WeChat 및 QQ 빠른 정리"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Быстрая очистка WeChat и QQ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dọn nhanh WeChat và QQ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "微信與 QQ 一鍵清理"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "微信與 QQ 一鍵清理"
+          }
+        }
+      }
+    },
     "WeChat Liquid Glass": {
       "localizations": {
         "en": {
@@ -178685,6 +180541,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "微信液態玻璃"
+          }
+        }
+      }
+    },
+    "WeChat and QQ are not installed on this device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WeChat and QQ are not installed on this device."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机未安装微信或 QQ。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WeChat y QQ no están instalados en este dispositivo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WeChat و QQ روی این دستگاه نصب نیستند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスにはWeChatとQQがインストールされていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기에 WeChat이나 QQ가 설치되어 있지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WeChat и QQ не установлены на этом устройстве."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WeChat và QQ chưa được cài trên thiết bị này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機未安裝微信或 QQ。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機未安裝微信或 QQ。"
           }
         }
       }
