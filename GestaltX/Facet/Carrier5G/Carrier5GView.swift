@@ -60,6 +60,23 @@ final class Carrier5GModel: ObservableObject {
         status?.entryWrite == .available && status?.labEntryWrite == .available
     }
 
+    /// Whether any slot's bound bundle is invisible to this
+    /// access route (inspect's lstat on the link target failed
+    /// with a sandbox errno, not ENOENT). The lab build reads
+    /// that bundle as its base, so the pre-check would refuse;
+    /// the page greys the lab controls out up front and says
+    /// why instead of letting the tap eat the refusal.
+    var labSourceUnverifiable: Bool {
+        CarrierSlot.allCases.contains {
+            slotStatus($0)?.targetVisibility == .unverifiable
+        }
+    }
+
+    /// The same verdict for one slot (the per-slot lab block).
+    func labSourceUnverifiable(for slot: CarrierSlot) -> Bool {
+        slotStatus(slot)?.targetVisibility == .unverifiable
+    }
+
     func slotStatus(_ slot: CarrierSlot) -> CarrierSlotStatus? {
         status?.status(for: slot)
     }
@@ -353,9 +370,14 @@ struct Carrier5GView: View {
                 Button(L("One-tap unlock standalone 5G")) { pending = .unlockAll }
                     .buttonStyle(.borderedProminent)
                     .disabled(model.busy || !model.canBuildLab
+                        || model.labSourceUnverifiable
                         || (model.status?.directoryLocked ?? false))
                 if model.status?.directoryLocked == true {
                     Text(L("BundleLinks is locked. Unlock it below before changing a binding."))
+                        .font(.footnote)
+                        .foregroundStyle(LilaColors.muted)
+                } else if model.labSourceUnverifiable {
+                    Text(L("This access route cannot see the system carrier bundle folder, so the current carrier profile cannot be read and no local profile can be built."))
                         .font(.footnote)
                         .foregroundStyle(LilaColors.muted)
                 } else if !model.canBuildLab {
@@ -561,8 +583,13 @@ struct Carrier5GView: View {
         Button(L("Build local profile and apply")) { pending = .applyLab(slot) }
             .buttonStyle(.bordered)
             .disabled(model.busy || !model.canBuildLab
+                || model.labSourceUnverifiable(for: slot)
                 || (model.status?.directoryLocked ?? false))
-        if !model.canBuildLab {
+        if model.labSourceUnverifiable(for: slot) {
+            Text(L("This access route cannot see the system carrier bundle folder, so the current carrier profile cannot be read and no local profile can be built."))
+                .font(.footnote)
+                .foregroundStyle(LilaColors.muted)
+        } else if !model.canBuildLab {
             Text(L("The current access route can read the carrier bindings but cannot change them. Changing a binding needs a route that can write inside BundleLinks; so far only an install whose app itself runs without a sandbox is confirmed to work. The controls on this page open automatically when the route can write."))
                 .font(.footnote)
                 .foregroundStyle(LilaColors.muted)

@@ -273,7 +273,11 @@ enum Carrier5GStore {
         let before = CarrierBundleEngine.inspect(
             directory: bundleLinksPath, slot: slot)
         guard before.linkKind == .symbolicLink, let current = before.linkTarget else {
-            let text = L("The current carrier profile could not be read, so no local profile was built and nothing was changed.")
+            // First gate: the binding itself gave no target.
+            // Its copy says exactly that, distinct from the
+            // source-visibility refusal below (60000023 field
+            // reports had the two failures sharing one line).
+            let text = L("The current carrier binding could not be read, so no local profile was built and nothing was changed.")
             log("[carrier5g] lab \(slot.linkName): no readable current binding")
             return CarrierOperationResult(
                 ok: false, message: text, userMessage: text, status: before)
@@ -281,16 +285,30 @@ enum Carrier5GStore {
         // Readability pre-check, so the refusal can say plainly
         // that the source profile could not be read (the helper
         // route cannot see /System at all) instead of surfacing
-        // a build error.
-        let readableSource = (try? FileManager.default.contentsOfDirectory(
-            atPath: current)) != nil
+        // a build error. The listing error is kept, not
+        // swallowed: its NSError domain/code (POSIX errno) goes
+        // to the log so a field report can name the wall.
+        var listingError: NSError?
+        let listedSource: Bool
+        do {
+            _ = try FileManager.default.contentsOfDirectory(atPath: current)
+            listedSource = true
+        } catch {
+            listedSource = false
+            listingError = error as NSError
+        }
+        let readableSource = listedSource
             && FileManager.default.isReadableFile(
                 atPath: current + "/" + CarrierLabBuilder.labPlistName)
         guard readableSource else {
-            let text = L("The current carrier profile could not be read, so no local profile was built and nothing was changed.")
-            log("[carrier5g] lab \(slot.linkName): source profile unreadable at \(current)")
+            let text = L("This access route cannot see the system carrier bundle folder, so the current carrier profile could not be read to build a local profile from. Nothing was changed.")
+            let detail = listingError.map {
+                "listing failed: \($0.domain) \($0.code)"
+            } ?? "carrier.plist not readable"
+            log("[carrier5g] lab \(slot.linkName): source profile unreadable at \(current) (\(detail))")
             return CarrierOperationResult(
-                ok: false, message: text, userMessage: text, status: before)
+                ok: false, message: text,
+                userMessage: text + "\n" + current, status: before)
         }
         let build = CarrierLabBuilder.buildBundle(
             sourceBundle: current, labParent: labBundlesPath, slot: slot)

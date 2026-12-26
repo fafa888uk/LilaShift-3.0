@@ -3073,7 +3073,9 @@ Local lab profile	本地自造包
 Builds a local carrier bundle from this slot's current profile, with the standalone 5G and VoNR switches switched on inside its carrier.plist, then binds the slot to that bundle. Restoring the default binding undoes it completely.	以该卡槽当前的运营商配置为底，在本机生成一个本地运营商包，把独立 5G 与 VoNR 开关写进它的 carrier.plist，再把该卡槽绑定到这个包。恢复默认绑定即可完全撤销。
 Build local profile and apply	生成本地包并应用
 Already on the local lab profile.	已在使用本地自造包。
-The current carrier profile could not be read, so no local profile was built and nothing was changed.	无法读取当前的运营商配置，未生成本地包，也未做任何更改。
+The current carrier binding could not be read, so no local profile was built and nothing was changed.	读不到当前卡槽的运营商绑定，未生成本地包，也未做任何更改。
+This access route cannot see the system carrier bundle folder, so the current carrier profile could not be read to build a local profile from. Nothing was changed.	当前访问通道看不到系统运营商包目录，读不到当前运营商配置，无法以它生成本地包，也未做任何更改。
+This access route cannot see the system carrier bundle folder, so the current carrier profile cannot be read and no local profile can be built.	当前访问通道看不到系统运营商包目录，读不到当前运营商配置，无法生成本地包。
 The local profile could not be built or verified, so the binding was not changed.	本地包生成或校验失败，绑定未更改。
 Whether this iPhone accepts a locally built carrier bundle can only be confirmed on the device after a restart. If the slot loses service or the switches do not appear, restore the default binding and restart again.	本机是否接受本地自造包，只能在重启后真机确认。若某卡槽无服务或开关未出现，恢复默认绑定并再次重启即可。
 A local carrier bundle is built from the current profile and this slot is bound to it. The current binding is backed up first, and the change only takes effect after a restart.	将以当前配置生成本地运营商包，并把该卡槽绑定到它。会先备份当前绑定，更改在重启后生效。

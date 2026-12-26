@@ -152769,6 +152769,70 @@
         }
       }
     },
+    "The current carrier binding could not be read, so no local profile was built and nothing was changed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The current carrier binding could not be read, so no local profile was built and nothing was changed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读不到当前卡槽的运营商绑定，未生成本地包，也未做任何更改。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo leer la vinculación del operador de la ranura actual, por lo que no se creó ningún perfil local y no se cambió nada."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیوند اپراتور شیار فعلی خوانده نشد، بنابراین پروفایل محلی ساخته نشد و چیزی تغییر نکرد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在のスロットのキャリアバインディングを読み取れなかったため、ローカルプロファイルは作成されず、何も変更されていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재 슬롯의 통신사 바인딩을 읽을 수 없어 로컬 프로필이 생성되지 않았고 아무것도 변경되지 않았습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось прочитать текущую привязку оператора для этого слота, поэтому локальный профиль не создан и ничего не изменено."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không đọc được liên kết nhà mạng của khe hiện tại, nên không có hồ sơ cục bộ nào được tạo và không có gì thay đổi."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取目前卡槽的電訊商綁定，未生成本地包，也未作任何更改。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取目前卡槽的電信商綁定，未生成本地包，也未作任何更改。"
+          }
+        }
+      }
+    },
     "The current carrier bindings could not be read. Check the access channel, then reopen this page.": {
       "localizations": {
         "en": {
@@ -152829,70 +152893,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法讀取目前電信業者綁定。檢查存取通道後重新開啟本頁。"
-          }
-        }
-      }
-    },
-    "The current carrier profile could not be read, so no local profile was built and nothing was changed.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The current carrier profile could not be read, so no local profile was built and nothing was changed."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法读取当前的运营商配置，未生成本地包，也未做任何更改。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudo leer el perfil de operador actual, por lo que no se creó ningún perfil local y no se cambió nada."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "پروفایل فعلی اپراتور خوانده نشد، بنابراین پروفایل محلی ساخته نشد و چیزی تغییر نکرد."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "現在のキャリアプロファイルを読み取れなかったため、ローカルプロファイルは作成されず、何も変更されていません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "현재 이동통신사 프로필을 읽을 수 없어 로컬 프로필이 생성되지 않았고 아무것도 변경되지 않았습니다."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Не удалось прочитать текущий профиль оператора, поэтому локальный профиль не создан и ничего не изменено."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Không đọc được hồ sơ nhà mạng hiện tại, nên không có hồ sơ cục bộ nào được tạo và không có gì thay đổi."
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "無法讀取目前的電訊商設定，未生成本地包，也未作任何更改。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "無法讀取目前的電信商設定，未生成本地包，也未作任何更改。"
           }
         }
       }
@@ -164029,6 +164029,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "目前存取通道看不到系統電信業者套件目錄，無法確認所綁定的套件是否仍然存在。這不代表套件已被刪除，綁定本身也沒有問題。"
+          }
+        }
+      }
+    },
+    "This access route cannot see the system carrier bundle folder, so the current carrier profile cannot be read and no local profile can be built.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This access route cannot see the system carrier bundle folder, so the current carrier profile cannot be read and no local profile can be built."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前访问通道看不到系统运营商包目录，读不到当前运营商配置，无法生成本地包。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta ruta de acceso no puede ver la carpeta de paquetes del operador del sistema, por lo que no se puede leer el perfil de operador actual ni crear un perfil local."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این مسیر دسترسی نمی‌تواند پوشه بسته اپراتور سیستم را ببیند، بنابراین پروفایل فعلی اپراتور خوانده نمی‌شود و پروفایل محلی هم ساخته نمی‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアクセス経路からはシステムのキャリアバンドルフォルダが見えないため、現在のキャリアプロファイルを読み取れず、ローカルプロファイルも作成できません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 접근 경로에서는 시스템 통신사 번들 폴더를 볼 수 없어 현재 통신사 프로필을 읽을 수 없고 로컬 프로필도 만들 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот способ доступа не видит системную папку пакетов оператора, поэтому прочитать текущий профиль оператора и создать локальный профиль нельзя."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuyến truy cập này không thấy thư mục gói nhà mạng của hệ thống nên không đọc được hồ sơ nhà mạng hiện tại và không tạo được hồ sơ cục bộ."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前存取通道看不到系統電訊業者套件目錄，讀不到目前的電訊商設定，無法生成本地包。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前存取通道看不到系統電信業者套件目錄，讀不到目前的電信商設定，無法生成本地包。"
+          }
+        }
+      }
+    },
+    "This access route cannot see the system carrier bundle folder, so the current carrier profile could not be read to build a local profile from. Nothing was changed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This access route cannot see the system carrier bundle folder, so the current carrier profile could not be read to build a local profile from. Nothing was changed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前访问通道看不到系统运营商包目录，读不到当前运营商配置，无法以它生成本地包，也未做任何更改。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta ruta de acceso no puede ver la carpeta de paquetes del operador del sistema, por lo que no se pudo leer el perfil de operador actual para crear un perfil local a partir de él. No se cambió nada."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این مسیر دسترسی نمی‌تواند پوشه بسته اپراتور سیستم را ببیند، بنابراین پروفایل فعلی اپراتور برای ساخت پروفایل محلی از روی آن خوانده نشد. چیزی تغییر نکرد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアクセス経路からはシステムのキャリアバンドルフォルダが見えないため、現在のキャリアプロファイルを読み取ってローカルプロファイルを作成できませんでした。何も変更されていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 접근 경로에서는 시스템 통신사 번들 폴더를 볼 수 없어 현재 통신사 프로필을 읽어 로컬 프로필을 만들 수 없었습니다. 아무것도 변경되지 않았습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот способ доступа не видит системную папку пакетов оператора, поэтому прочитать текущий профиль оператора, чтобы создать из него локальный профиль, не удалось. Ничего не изменено."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuyến truy cập này không thấy thư mục gói nhà mạng của hệ thống nên không đọc được hồ sơ nhà mạng hiện tại để tạo hồ sơ cục bộ từ đó. Không có gì thay đổi."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前存取通道看不到系統電訊業者套件目錄，讀不到目前的電訊商設定，無法以它生成本地包，也未作任何更改。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前存取通道看不到系統電信業者套件目錄，讀不到目前的電信商設定，無法以它生成本地包，也未作任何更改。"
           }
         }
       }

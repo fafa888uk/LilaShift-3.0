@@ -182,6 +182,39 @@ class Carrier5GWiringTests(unittest.TestCase):
                        "The other slot is done"):
             self.assertIn(needle, view, needle)
 
+    def test_lab_failure_copy_distinguishes_the_two_gates(self):
+        store = module_sources()["Carrier5GStore.swift"]
+        # Gate one (no readable binding) and gate two (binding
+        # target invisible to this route) carry distinct copy;
+        # the 60000023 field reports had both failures landing
+        # on one shared line, indistinguishable in the alert.
+        self.assertIn(
+            "The current carrier binding could not be read", store)
+        self.assertIn(
+            "the current carrier profile could not be read to build "
+            "a local profile from", store)
+        self.assertNotIn(
+            "The current carrier profile could not be read, so no "
+            "local profile was built", store)
+        # The readability pre-check keeps the listing error (its
+        # NSError domain/code carries the POSIX errno) for the
+        # log instead of swallowing it with try?.
+        self.assertIn("listingError", store)
+        self.assertNotIn("(try? FileManager.default.contentsOfDirectory",
+                          store)
+        # The refusal itself is unchanged: the pre-check still
+        # gates on the listing plus the plist readability.
+        self.assertIn("FileManager.default.isReadableFile", store)
+        view = module_sources()["Carrier5GView.swift"]
+        # When inspect cannot see the bound bundle, the one-tap
+        # unlock and the per-slot lab entry grey out up front
+        # and the page says why, instead of refusing on tap.
+        self.assertIn("labSourceUnverifiable", view)
+        self.assertIn("targetVisibility == .unverifiable", view)
+        self.assertIn(
+            "the current carrier profile cannot be read and no "
+            "local profile can be built", view)
+
     def test_home_and_route_wiring(self):
         self.assertIn("case carrier5G", read("GestaltX/AuroraDestination.swift"))
         self.assertIn("Carrier5GView()",

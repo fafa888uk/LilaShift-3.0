@@ -172,13 +172,17 @@ struct DVTLocationPage: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text(L("dvt.vpn.title"))
                     .font(GlassTokens.cardTitleFont)
-                Picker(LilaCopy.localized("隧道跳转应用", "Tunnel app"),
-                       selection: $viewModel.tunnelAppRaw) {
-                    ForEach(DVTTunnelApp.allCases) { app in
-                        Text(app.displayName).tag(app.rawValue)
-                    }
+                vpnStatusBlock
+                vpnActionRow
+                if let message = viewModel.tunnelMessage {
+                    Text(message)
+                        .font(.footnote)
+                        .foregroundStyle(GlassTokens.warningColor)
                 }
-                .pickerStyle(.menu)
+                Divider()
+                Text(LilaCopy.localized("隧道提供方", "Tunnel provider"))
+                    .font(.subheadline.weight(.semibold))
+                vpnProviderList
                 Text(viewModel.tunnelApp.guidance)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -199,84 +203,142 @@ struct DVTLocationPage: View {
                     }
                     .buttonStyle(GlassSecondaryButtonStyle())
                 }
-                if let message = viewModel.tunnelMessage {
-                    Text(message)
-                        .font(.footnote)
-                        .foregroundStyle(GlassTokens.warningColor)
-                }
-                switch viewModel.vpnState {
-                case .unknown:
-                    Text(L("dvt.vpn.not_checked"))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                    Button(L("dvt.vpn.recheck")) {
-                        Task { await viewModel.checkVPN() }
-                    }
-                    .buttonStyle(GlassPrimaryButtonStyle())
-                case .checking:
-                    HStack(spacing: 8) {
-                        ProgressView()
-                        Text(L("dvt.vpn.checking"))
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                case .connected:
-                    Label(L("dvt.vpn.connected"), systemImage: "checkmark.circle.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(GlassTokens.successColor)
-                    Button(L("dvt.vpn.recheck")) {
-                        Task { await viewModel.checkVPN() }
-                    }
-                    .buttonStyle(GlassSecondaryButtonStyle())
-                case .notConnected(.noInterface):
-                    Label(L("dvt.vpn.not_connected"), systemImage: "wifi.exclamationmark")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(GlassTokens.warningColor)
-                    vpnOpenRow
-                case .notConnected(.interfaceOnly):
-                    Label(L("dvt.vpn.interface_only"), systemImage: "wifi.exclamationmark")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(GlassTokens.warningColor)
-                    vpnOpenRow
-                case .notConnected(.connected):
-                    // Unreachable by construction (Tests #556):
-                    // `checkVPN()` maps a `.connected` probe
-                    // result to `.connected`, never to
-                    // `.notConnected`, so this payload can never
-                    // arrive here — `probeCombined()` only
-                    // returns `.connected` when both layers
-                    // pass. Spelled out instead of `default:`
-                    // because the switch must stay exhaustive.
-                    // If it ever did arrive, the honest display
-                    // is the not-connected card: `vpnState` is
-                    // what gates Start, and it is not
-                    // `.connected`, so the page must not claim
-                    // the tunnel is up. Re-check re-probes and
-                    // corrects the state.
-                    Label(L("dvt.vpn.not_connected"), systemImage: "wifi.exclamationmark")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(GlassTokens.warningColor)
-                    vpnOpenRow
-                case .notInstalled:
-                    Label(L("dvt.vpn.not_installed"), systemImage: "exclamationmark.triangle.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(GlassTokens.warningColor)
-                    Text(L("dvt.vpn.manual_hint"))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                    HStack(spacing: 8) {
-                        Button(L("dvt.vpn.appstore_button")) {
-                            viewModel.openLocalDevVPNAppStorePage()
-                        }
-                        .buttonStyle(GlassPrimaryButtonStyle())
-                        Button(L("dvt.vpn.recheck")) {
-                            Task { await viewModel.checkVPN() }
-                        }
-                        .buttonStyle(GlassSecondaryButtonStyle())
-                    }
-                }
             }
             .padding(GlassTokens.cardPadding)
+        }
+    }
+
+    /// Status first: the current provider and the probe's
+    /// verdict sit at the top of the card, readable at a
+    /// glance. This is display only — `vpnState` still comes
+    /// from the view model's probe, unchanged.
+    private var vpnStatusBlock: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Text(LilaCopy.localized("当前提供方", "Provider"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Text(viewModel.tunnelApp.displayName)
+                    .font(.subheadline.weight(.semibold))
+                Spacer()
+            }
+            switch viewModel.vpnState {
+            case .unknown:
+                Text(L("dvt.vpn.not_checked"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            case .checking:
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text(L("dvt.vpn.checking"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            case .connected:
+                Label(L("dvt.vpn.connected"), systemImage: "checkmark.circle.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(GlassTokens.successColor)
+            case .notConnected(.noInterface):
+                Label(L("dvt.vpn.not_connected"), systemImage: "wifi.exclamationmark")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(GlassTokens.warningColor)
+            case .notConnected(.interfaceOnly):
+                Label(L("dvt.vpn.interface_only"), systemImage: "wifi.exclamationmark")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(GlassTokens.warningColor)
+            case .notConnected(.connected):
+                // Unreachable by construction (Tests #556):
+                // `checkVPN()` maps a `.connected` probe
+                // result to `.connected`, never to
+                // `.notConnected`, so this payload can never
+                // arrive here — `probeCombined()` only
+                // returns `.connected` when both layers
+                // pass. Spelled out instead of `default:`
+                // because the switch must stay exhaustive.
+                // If it ever did arrive, the honest display
+                // is the not-connected card: `vpnState` is
+                // what gates Start, and it is not
+                // `.connected`, so the page must not claim
+                // the tunnel is up. Re-check re-probes and
+                // corrects the state.
+                Label(L("dvt.vpn.not_connected"), systemImage: "wifi.exclamationmark")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(GlassTokens.warningColor)
+            case .notInstalled:
+                Label(L("dvt.vpn.not_installed"), systemImage: "exclamationmark.triangle.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(GlassTokens.warningColor)
+                Text(L("dvt.vpn.manual_hint"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    /// Every VPN action in one row directly under the status:
+    /// re-check is always offered (except mid-check), opening
+    /// the selected app appears while the tunnel is down, and
+    /// the App Store route appears when LocalDevVPN is
+    /// missing. Same buttons, same calls as the per-state
+    /// layout had — only gathered into one place.
+    @ViewBuilder
+    private var vpnActionRow: some View {
+        switch viewModel.vpnState {
+        case .unknown:
+            Button(L("dvt.vpn.recheck")) {
+                Task { await viewModel.checkVPN() }
+            }
+            .buttonStyle(GlassPrimaryButtonStyle())
+        case .checking:
+            EmptyView()
+        case .connected:
+            Button(L("dvt.vpn.recheck")) {
+                Task { await viewModel.checkVPN() }
+            }
+            .buttonStyle(GlassSecondaryButtonStyle())
+        case .notConnected:
+            vpnOpenRow
+        case .notInstalled:
+            HStack(spacing: 8) {
+                Button(L("dvt.vpn.appstore_button")) {
+                    viewModel.openLocalDevVPNAppStorePage()
+                }
+                .buttonStyle(GlassPrimaryButtonStyle())
+                Button(L("dvt.vpn.recheck")) {
+                    Task { await viewModel.checkVPN() }
+                }
+                .buttonStyle(GlassSecondaryButtonStyle())
+            }
+        }
+    }
+
+    /// The provider picker as one in-card list: one row per
+    /// app, the current selection checkmarked. Tapping a row
+    /// writes the same `tunnelAppRaw` storage the menu picker
+    /// wrote; the tunnel decision itself is untouched.
+    private var vpnProviderList: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(DVTTunnelApp.allCases.enumerated()), id: \.offset) { index, app in
+                if index > 0 { Divider() }
+                Button {
+                    viewModel.tunnelAppRaw = app.rawValue
+                } label: {
+                    HStack(spacing: 8) {
+                        Text(app.displayName)
+                            .font(.subheadline)
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        if viewModel.tunnelApp == app {
+                            Image(systemName: "checkmark")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Color.gestaltAccent)
+                        }
+                    }
+                    .padding(.vertical, 8)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 
