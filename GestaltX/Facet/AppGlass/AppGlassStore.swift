@@ -376,6 +376,12 @@ enum AppGlassStore {
         case AppGlassCatalog.tiktok.bundleID:
             return (has("Library/Preferences/com.zhiliaoapp.musically.plist") ? 2 : 0)
                 + (has("Library/AWEStorage") ? 1 : 0)
+        case AppGlassCatalog.dianping.bundleID:
+            return (has("Library/Preferences/com.dianping.dpscope.plist") ? 2 : 0)
+                + (has("Documents/com.cipstorage.archiver") ? 1 : 0)
+        case AppGlassCatalog.jd.bundleID:
+            return (has("Library/Preferences/com.360buy.jdmobile.plist") ? 2 : 0)
+                + (has("Library/Caches/JDMobileConfig") ? 1 : 0)
         default:
             return 0
         }

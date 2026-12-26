@@ -60,6 +60,64 @@ ZBResult *ZBRes(BOOL ok, NSString *message, NSString *log, NSDictionary *info) {
     return r;
 }
 
+NSDictionary *ZBResDict(BOOL ok, NSString *message, NSString *log, NSDictionary *info) {
+    NSMutableDictionary *out = [NSMutableDictionary dictionary];
+    if (info) [out addEntriesFromDictionary:info];
+    out[@"ok"] = @(ok);
+    out[@"message"] = message ?: @"";
+    out[@"log"] = log ? [log copy] : @"";
+    return out;
+}
+
+NSDictionary *ZBFailDict(NSString *message) {
+    return @{@"ok": @NO, @"message": message ?: @"操作失败", @"log": @""};
+}
+
+NSString *ZBIdentity(NSString *root) {
+    return [root hasPrefix:@"/private/var/"] ? [root substringFromIndex:8] : root;
+}
+
+NSDictionary *ZBDiscover(NSString *bundleIdentifier) {
+    NSMutableString *log = [NSMutableString string];
+    NSString *root = [ZBBackend.shared containerForBundle:bundleIdentifier log:log];
+    return @{@"ok": @(root.length > 0), @"container": root ?: @"",
+             @"diagnostic": [log copy]};
+}
+
+// blzs GPWithContainer/GPNormalizeContainer 等价物：只接受
+// Data/Application 下的 UUID 容器路径，授权走 ZBBackend。
+static NSString *ZBNormalizeContainer(NSString *root) {
+    if (!root.length) return nil;
+    root = ZBNormalizePath(root);
+    if ([root hasSuffix:@"/"]) root = [root substringToIndex:root.length - 1];
+    for (NSString *prefix in @[@"/private/var/mobile/Containers/Data/Application/",
+                                @"/var/mobile/Containers/Data/Application/",
+                                @"/private/var/containers/Data/Application/",
+                                @"/var/containers/Data/Application/"]) {
+        if (![root hasPrefix:prefix]) continue;
+        NSString *uuid = [root substringFromIndex:prefix.length];
+        if (uuid.length == 36 && [[NSUUID alloc] initWithUUIDString:uuid]) {
+            return ZBNormalizePath(root);
+        }
+    }
+    return nil;
+}
+
+NSDictionary *ZBWithContainer(NSString *container, NSString *appName,
+                              NSDictionary *(^operation)(NSString *root)) {
+    NSString *root = ZBNormalizeContainer(container);
+    if (!root) {
+        return ZBFailDict([NSString stringWithFormat:@"%@数据容器路径无效", appName]);
+    }
+    int64_t token = [ZBBackend.shared grantAccess:root];
+    if (token < 0) {
+        return ZBFailDict([NSString stringWithFormat:
+            @"未取得%@文件访问权限。请检查签名设置或重新导入令牌后重试。", appName]);
+    }
+    @try { return operation(root); }
+    @finally { [ZBBackend.shared releaseAccess:token]; }
+}
+
 NSString *ZBErrText(NSError *err) {
     if (!err) return @"";
     return err.localizedDescription ?: err.description ?: @"未知错误";

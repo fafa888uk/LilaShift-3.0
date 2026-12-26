@@ -35,6 +35,25 @@ NS_ASSUME_NONNULL_BEGIN
 
 ZBResult *ZBRes(BOOL ok, NSString *message, NSString *log, NSDictionary *_Nullable info);
 
+/// 字典形态结果（blzs GlassPortCommon 的 GPResult/GPFailure
+/// 等价物，供 ZBDPStore/ZBJDStore 这类以 NSDictionary 返回的
+/// 移植件使用）：{ok, message, log, ...info}。
+NSDictionary *ZBResDict(BOOL ok, NSString *message, NSString *_Nullable log,
+                        NSDictionary *_Nullable info);
+NSDictionary *ZBFailDict(NSString *message);
+
+/// 容器身份串（去掉 /private 前缀）。
+NSString *ZBIdentity(NSString *root);
+
+/// 按 Bundle ID 定位数据容器：{ok, container, diagnostic}
+/// （blzs GPDiscover 等价物，走本适配层的 ZBBackend 定位）。
+NSDictionary *ZBDiscover(NSString *bundleIdentifier);
+
+/// 校验容器路径并申请授权后执行 operation（blzs GPWithContainer
+/// 等价物）：路径必须是 Data/Application 下的 UUID 容器。
+NSDictionary *ZBWithContainer(NSString *container, NSString *appName,
+                              NSDictionary *(^operation)(NSString *root));
+
 /// 各类错误文本映射（共享少量辅助）。
 NSString *ZBErrText(NSError *_Nullable err);
 

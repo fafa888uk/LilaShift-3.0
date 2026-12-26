@@ -3083,5 +3083,7 @@
   "Lock cache after enabling": "Блокировать кэш после включения",
   "On by default: without the lock, WeChat rewrites the switch on its next refresh. If WeChat ignores the switch while locked, turn this off and try again.": "Включено по умолчанию: без блокировки WeChat вернёт переключатель при следующем обновлении. Если WeChat игнорирует переключатель при блокировке, отключите этот пункт и попробуйте снова.",
   "TikTok": "TikTok",
-  "Bilibili International": "Bilibili International"
+  "Bilibili International": "Bilibili International",
+  "Dianping": "Dianping",
+  "JD": "JD"
 }

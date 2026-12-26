@@ -85,6 +85,8 @@ final class AppGlassModel: ObservableObject {
             case AppGlassCatalog.wecom.id: return try AppGlassStore.weComStatus()
             case AppGlassCatalog.douyin.id: return try AppGlassStore.douyinStatus()
             case AppGlassCatalog.tiktok.id: return try AppGlassStore.tiktokStatus()
+            case AppGlassCatalog.dianping.id: return try AppGlassStore.dianpingStatus()
+            case AppGlassCatalog.jd.id: return try AppGlassStore.jdStatus()
             default: return AppGlassStatus(accounts: [])
             }
         }
@@ -117,6 +119,10 @@ final class AppGlassModel: ObservableObject {
                 status = try AppGlassStore.setDouyinEnabled(enabled)
             case AppGlassCatalog.tiktok.id:
                 status = try AppGlassStore.setTikTokEnabled(enabled)
+            case AppGlassCatalog.dianping.id:
+                status = try AppGlassStore.setDianpingEnabled(enabled)
+            case AppGlassCatalog.jd.id:
+                status = try AppGlassStore.setJDEnabled(enabled)
             default:
                 status = AppGlassStatus(accounts: [])
             }
@@ -169,6 +175,8 @@ final class AppGlassModel: ObservableObject {
             case AppGlassCatalog.wecom.id: return try AppGlassStore.restoreWeCom()
             case AppGlassCatalog.douyin.id: return try AppGlassStore.restoreDouyin()
             case AppGlassCatalog.tiktok.id: return try AppGlassStore.restoreTikTok()
+            case AppGlassCatalog.dianping.id: return try AppGlassStore.restoreDianping()
+            case AppGlassCatalog.jd.id: return try AppGlassStore.restoreJD()
             default: return AppGlassStatus(accounts: [])
             }
         } onSuccess: { [weak self] _ in

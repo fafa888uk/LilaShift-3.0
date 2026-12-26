@@ -3087,6 +3087,8 @@ Lock cache after enabling	开启后锁定缓存防回写
 On by default: without the lock, WeChat rewrites the switch on its next refresh. If WeChat ignores the switch while locked, turn this off and try again.	默认开启：不锁定微信会在下次刷新时把开关改回去。若锁定后微信不认开关，再关掉此项重试。
 TikTok	TikTok
 Bilibili International	哔哩哔哩国际版
+Dianping	大众点评
+JD	京东
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

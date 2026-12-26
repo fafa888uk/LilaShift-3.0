@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//
+//  AppGlassNewStores.swift
+//  Glue for the dictionary-result ported stores (ZBDPStore /
+//  ZBJDStore, Upstream/) whose public entry points return
+//  {ok, message, log, enabled, canRestore} dictionaries instead
+//  of ZBResult. Containers are resolved through AppGlassStore's
+//  own unified discovery FIRST — metadata-identifier matched —
+//  and only then handed to the ported store; that is also the
+//  container-identity verification the blzs Dianping port lacked
+//  (checklist item 12). No injection, no re-signing. See
+//  THIRD_PARTY_NOTICES.md.
+//
+
+import Foundation
+
+extension AppGlassStore {
+
+    private static func dictStoreStatus(
+        _ r: NSDictionary, container: String, appID: String, tag: String
+    ) throws -> AppGlassStatus {
+        FacetLog.shared.append("[\(tag)-upstream]\n\(r["log"] as? String ?? "")")
+        guard (r["ok"] as? NSNumber)?.boolValue == true else {
+            throw AppGlassError.underlying(
+                r["message"] as? String ?? LilaCopy.localized(
+                    "读取失败", "Read failed"))
+        }
+        let isOn = (r["enabled"] as? NSNumber)?.boolValue ?? false
+        let hasBackup = (r["canRestore"] as? NSNumber)?.boolValue ?? false
+        return AppGlassStatus(accounts: [AppGlassAccountStatus(
+            id: tag(for: container), isOn: isOn, value: isOn ? "1" : "0",
+            locked: false, hasBackup: hasBackup)])
+    }
+
+    private static func dictStoreRun(
+        _ r: NSDictionary, tag: String
+    ) throws {
+        FacetLog.shared.append("[\(tag)-upstream]\n\(r["log"] as? String ?? "")")
+        guard (r["ok"] as? NSNumber)?.boolValue == true else {
+            throw AppGlassError.underlying(
+                r["message"] as? String ?? LilaCopy.localized(
+                    "操作失败", "Operation failed"))
+        }
+    }
+
+    // MARK: - Dianping (Halo archive key + freeze)
+
+    static func dianpingStatus() throws -> AppGlassStatus {
+        let container = try firstContainer(
+            bundleID: AppGlassCatalog.dianping.bundleID, appName: L("Dianping"))
+        return try dictStoreStatus(ZBDPInspect(container), container: container,
+                                   appID: "dianping", tag: "dianping")
+    }
+
+    static func setDianpingEnabled(_ enabled: Bool) throws -> AppGlassStatus {
+        let container = try firstContainer(
+            bundleID: AppGlassCatalog.dianping.bundleID, appName: L("Dianping"))
+        try dictStoreRun(ZBDPSetEnabled(container, enabled), tag: "dianping")
+        return try dianpingStatus()
+    }
+
+    static func restoreDianping() throws -> AppGlassStatus {
+        let container = try firstContainer(
+            bundleID: AppGlassCatalog.dianping.bundleID, appName: L("Dianping"))
+        try dictStoreRun(ZBDPRestoreOriginal(container), tag: "dianping")
+        return try dianpingStatus()
+    }
+
+    // MARK: - JD (theme plist + gray plist + preference, 3 points)
+
+    static func jdStatus() throws -> AppGlassStatus {
+        let container = try firstContainer(
+            bundleID: AppGlassCatalog.jd.bundleID, appName: L("JD"))
+        return try dictStoreStatus(ZBJDInspect(container), container: container,
+                                   appID: "jd", tag: "jd")
+    }
+
+    static func setJDEnabled(_ enabled: Bool) throws -> AppGlassStatus {
+        let container = try firstContainer(
+            bundleID: AppGlassCatalog.jd.bundleID, appName: L("JD"))
+        try dictStoreRun(ZBJDSetEnabled(container, enabled), tag: "jd")
+        return try jdStatus()
+    }
+
+    static func restoreJD() throws -> AppGlassStatus {
+        let container = try firstContainer(
+            bundleID: AppGlassCatalog.jd.bundleID, appName: L("JD"))
+        try dictStoreRun(ZBJDRestoreOriginal(container), tag: "jd")
+        return try jdStatus()
+    }
+}

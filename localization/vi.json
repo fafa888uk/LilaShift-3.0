@@ -3083,5 +3083,7 @@
   "Lock cache after enabling": "Khóa bộ nhớ đệm sau khi bật",
   "On by default: without the lock, WeChat rewrites the switch on its next refresh. If WeChat ignores the switch while locked, turn this off and try again.": "Bật theo mặc định: nếu không khóa, WeChat sẽ đặt lại công tắc ở lần làm mới tiếp theo. Nếu WeChat bỏ qua công tắc khi đã khóa, hãy tắt mục này và thử lại.",
   "TikTok": "TikTok",
-  "Bilibili International": "Bilibili International"
+  "Bilibili International": "Bilibili International",
+  "Dianping": "Dianping",
+  "JD": "JD"
 }

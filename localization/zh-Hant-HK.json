@@ -3083,5 +3083,7 @@
   "Lock cache after enabling": "開啟後鎖定緩存防回寫",
   "On by default: without the lock, WeChat rewrites the switch on its next refresh. If WeChat ignores the switch while locked, turn this off and try again.": "默認開啟：不鎖定微信會在下次刷新時把開關改回去。若鎖定後微信不認開關，再關掉此項重試。",
   "TikTok": "TikTok",
-  "Bilibili International": "嗶哩嗶哩國際版"
+  "Bilibili International": "嗶哩嗶哩國際版",
+  "Dianping": "大眾點評",
+  "JD": "京東"
 }

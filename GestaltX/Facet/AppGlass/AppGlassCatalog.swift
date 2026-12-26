@@ -100,6 +100,18 @@ enum AppGlassCatalog {
         keySummary: "ios_liquid_glass_redesign_enabled (overrideConfig)",
         pathSummary: "Documents/com.twitter.TFSFeatureSwitches.config/app.featureswitches.4.<account>")
 
+    static let dianping = AppGlassTarget(
+        id: "dianping", name: "Dianping", bundleID: "com.dianping.dpscope",
+        symbol: "star.fill", support: .writable,
+        keySummary: "enable_home_liquid_tabbar (frozen after write)",
+        pathSummary: "Documents/com.cipstorage.archiver/public/dp_halo_config_storage/com.tumblr.TMDiskCache./Halo_cip_key_newparam")
+
+    static let jd = AppGlassTarget(
+        id: "jd", name: "JD", bundleID: "com.360buy.jdmobile",
+        symbol: "cart.fill", support: .writable,
+        keySummary: "GlassEffectAdapter.Switch.enable / JDTabBar_theme_nextNavType",
+        pathSummary: "Library/Caches/JDUCTheme + Library/Caches/JDMobileConfig + Library/Preferences/com.360buy.jdmobile.plist")
+
     static let wecom = AppGlassTarget(
         id: "wecom", name: "WeCom", bundleID: "com.tencent.ww",
         symbol: "briefcase.fill", support: .writable,
@@ -108,7 +120,7 @@ enum AppGlassCatalog {
 
     /// Writable apps first (WeChat is the headline entry).
     static let all: [AppGlassTarget] = [
-        wechat, qq, taobao, xhs, bilibili, bilibiliIntl, weibo, x, wecom, douyin, tiktok,
+        wechat, qq, taobao, xhs, bilibili, bilibiliIntl, weibo, x, wecom, douyin, tiktok, dianping, jd,
     ]
 
     static func target(id: String) -> AppGlassTarget? {

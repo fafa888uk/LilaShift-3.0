@@ -873,6 +873,23 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   from them is used. WeChat, QQ and the other named apps are
   trademarks of their owners; LilaShift is not affiliated with them
   and does not inject into or re-sign their apps.
+  **Dianping / JD update (2026-12-26, same branch):**
+  GestaltX/Facet/AppGlass/Upstream/ZBDPStore.{h,m} and
+  ZBJDStore.{h,m} are ported from blzs Glass Assistant
+  (xiaotong123520/blzs, GPL-3.0-or-later) — its DianpingGlassStore
+  (itself a port of GlassForSlabs' ZBDPStore) and JDGlassStore
+  (from GlassForSlabs' ZBJDStore) — with upstream file headers
+  retained. Key names, file paths and write algorithms are
+  upstream's; the container/grant/file helper surface (blzs
+  GlassPortCommon GP*) is mapped onto LilaShift's ZBGlassCompat
+  equivalents (ZBResDict/ZBFailDict/ZBDiscover/ZBWithContainer
+  added there for these two stores), and the container handed to
+  each store is first verified by AppGlassStore's
+  MCMMetadataIdentifier-matched discovery, which closes the
+  container-identity gap the blzs Dianping port noted. Dianping
+  writes the Halo archive key enable_home_liquid_tabbar and
+  freezes the file; JD writes its three landing points (theme
+  plist, gray plist, preference) as one transaction.
 - **Drift / Pocket Poster** (research reference for video wallpaper
   generation, checked 2026-12-20) — Drift by soci-art (AGPL-3.0,
   https://github.com/soci-art/Drift) and Pocket Poster by
