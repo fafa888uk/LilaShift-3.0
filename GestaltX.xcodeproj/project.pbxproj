@@ -187,6 +187,8 @@
 		AURORA000000000000000001 /* AuroraDesignSystemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AURORA000000000000000002 /* AuroraDesignSystemTests.swift */; };
 		71FDFB1125205986B0E535F5 /* W11LiquidGlassTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BE2692605A84002B688B864 /* W11LiquidGlassTests.swift */; };
 		A61219190000000000000001 /* AppGlassTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A61219190000000000000002 /* AppGlassTests.swift */; };
+		A61219200000000000000001 /* SideloadUpdateCoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A61219200000000000000002 /* SideloadUpdateCoreTests.swift */; };
+		A61219210000000000000001 /* WeChatExptInsertTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A61219210000000000000002 /* WeChatExptInsertTests.swift */; };
 		C50000160000000000000001 /* Carrier5GEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C50000160000000000000002 /* Carrier5GEngineTests.swift */; };
 		F61219190000000000000001 /* FunToolsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F61219190000000000000002 /* FunToolsTests.swift */; };
 		D61219190000000000000001 /* PluginInjectTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D61219190000000000000002 /* PluginInjectTests.swift */; };
@@ -419,6 +421,8 @@
 		AURORA000000000000000002 /* AuroraDesignSystemTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AuroraDesignSystemTests.swift; sourceTree = "<group>"; };
 		6BE2692605A84002B688B864 /* W11LiquidGlassTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W11LiquidGlassTests.swift; sourceTree = "<group>"; };
 		A61219190000000000000002 /* AppGlassTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppGlassTests.swift; sourceTree = "<group>"; };
+		A61219200000000000000002 /* SideloadUpdateCoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SideloadUpdateCoreTests.swift; sourceTree = "<group>"; };
+		A61219210000000000000002 /* WeChatExptInsertTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeChatExptInsertTests.swift; sourceTree = "<group>"; };
 		C50000160000000000000002 /* Carrier5GEngineTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Carrier5GEngineTests.swift; sourceTree = "<group>"; };
 		F61219190000000000000002 /* FunToolsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FunToolsTests.swift; sourceTree = "<group>"; };
 		D61219190000000000000002 /* PluginInjectTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PluginInjectTests.swift; sourceTree = "<group>"; };
@@ -717,6 +721,8 @@
 				AURORA000000000000000002 /* AuroraDesignSystemTests.swift */,
 				6BE2692605A84002B688B864 /* W11LiquidGlassTests.swift */,
 				A61219190000000000000002 /* AppGlassTests.swift */,
+				A61219200000000000000002 /* SideloadUpdateCoreTests.swift */,
+				A61219210000000000000002 /* WeChatExptInsertTests.swift */,
 				C50000160000000000000002 /* Carrier5GEngineTests.swift */,
 				F61219190000000000000002 /* FunToolsTests.swift */,
 				D61219190000000000000002 /* PluginInjectTests.swift */,
@@ -1080,6 +1086,8 @@
 				92178F3572E73284E2A6CFF4 /* W11AppearanceModeTests.swift in Sources */,
 				71FDFB1125205986B0E535F5 /* W11LiquidGlassTests.swift in Sources */,
 				A61219190000000000000001 /* AppGlassTests.swift in Sources */,
+				A61219200000000000000001 /* SideloadUpdateCoreTests.swift in Sources */,
+				A61219210000000000000001 /* WeChatExptInsertTests.swift in Sources */,
 				C50000160000000000000001 /* Carrier5GEngineTests.swift in Sources */,
 				F61219190000000000000001 /* FunToolsTests.swift in Sources */,
 				D61219190000000000000001 /* PluginInjectTests.swift in Sources */,

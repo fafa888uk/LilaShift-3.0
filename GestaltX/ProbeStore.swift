@@ -305,7 +305,7 @@ struct ProbeStore {
         for file in files {
             if scanned >= fileCountLimit || outcome.hits.count >= hitLimit { outcome.truncated = true; break }
             let path = container + "/" + file.relativePath
-            guard let data = try? Hotd0g.readOptional(path), let data else { continue }
+            guard let data = (try? Hotd0g.readOptional(path)) ?? nil else { continue }
             if data.count > fileSizeLimit { outcome.filesSkipped += 1; continue }
             scanned += 1
             guard let root = parseFile(data, relativePath: file.relativePath) else {
@@ -323,7 +323,7 @@ struct ProbeStore {
         for file in rawFiles {
             if outcome.hits.count >= hitLimit { outcome.truncated = true; break }
             let path = container + "/" + file.relativePath
-            guard let data = try? Hotd0g.readOptional(path), let data, data.count <= rawFileSizeLimit else { continue }
+            guard let data = (try? Hotd0g.readOptional(path)) ?? nil, data.count <= rawFileSizeLimit else { continue }
             outcome.hits += rawByteHits(data: data, relativePath: file.relativePath)
         }
         return outcome

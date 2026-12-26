@@ -260,13 +260,13 @@ enum R2XInAppGlassStore {
         var allEnabled = true
         for container in found {
             for path in container.archivePaths {
-                guard let data = try? Hotd0g.readOptional(path), let data,
+                guard let data = (try? Hotd0g.readOptional(path)) ?? nil,
                       let archive = try? R2XArchive(data: data) else { continue }
                 anyValid = true
                 let on = (try? archive.mainOverrideValue()) ?? nil ?? false
                 if !on { allEnabled = false }
             }
-            if let data = try? Hotd0g.readOptional(container.prefsPath), let data,
+            if let data = (try? Hotd0g.readOptional(container.prefsPath)) ?? nil,
                let prefs = try? PropertyListSerialization.propertyList(
                 from: data, options: [], format: nil) as? [String: Any],
                let gate = prefs[gateKey] as? NSNumber, !gate.boolValue {

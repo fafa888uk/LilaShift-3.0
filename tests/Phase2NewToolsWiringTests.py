@@ -19,7 +19,7 @@ def read(path):
 class WeChatLabWiringTests(unittest.TestCase):
     def test_catalog_has_33_features_in_5_categories(self):
         source = read("GestaltX/Facet/AppGlass/WeChatLab.swift")
-        self.assertEqual(source.count("WeChatLabFeature(id:"), 33)
+        self.assertEqual(source.count("WeChatLabFeature(id:"), 34)
         self.assertEqual(source.count("WeChatLabCategory(id:"), 5)
         self.assertIn("clicfg_ios26_redesign_enabled", source)
         self.assertIn("GPL-3.0", source)

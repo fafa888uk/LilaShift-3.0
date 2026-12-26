@@ -44,7 +44,7 @@ enum R2ScreenTimeStore {
         guard !fm.fileExists(atPath: backupURL(name).path),
               !fm.fileExists(atPath: absentMarkerURL(name).path) else { return }
         try? fm.createDirectory(at: backupDir, withIntermediateDirectories: true)
-        if let data = try? Hotd0g.readOptional(path), let data {
+        if let data = (try? Hotd0g.readOptional(path)) ?? nil {
             try? data.write(to: backupURL(name))
         } else {
             try? Data().write(to: absentMarkerURL(name))

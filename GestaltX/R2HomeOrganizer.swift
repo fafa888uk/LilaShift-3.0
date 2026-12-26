@@ -247,7 +247,7 @@ enum R2HomeOrganizerStore {
     // MARK: - Snapshots
 
     static func snapshots() -> [R2LayoutSnapshotInfo] {
-        guard let data = try? Hotd0g.readOptional(snapshotsIndexPath), let data,
+        guard let data = (try? Hotd0g.readOptional(snapshotsIndexPath)) ?? nil,
               let list = try? JSONDecoder().decode([R2LayoutSnapshotInfo].self, from: data) else { return [] }
         return list.sorted { $0.createdAt > $1.createdAt }
     }
