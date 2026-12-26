@@ -23,6 +23,12 @@ enum RestoreEngine {
         let cacheChanges: Bool
         let otherChanges: Bool
         let digest: String
+        /// Per-field before/after lines (checklist 235): a
+        /// recursive comparison of the full plist — CacheExtra
+        /// fields and top-level keys alike — with nested paths.
+        /// CacheData is binary and layout-bound, so it appears as
+        /// a single "changed" line instead of a byte diff.
+        let fieldDiff: [String]
 
         var summary: String {
             var lines = [AL("Changed configuration fields") + " · " + String(fieldChanges)]
@@ -30,6 +36,57 @@ enum RestoreEngine {
             if otherChanges { lines.append(AL("Other configuration sections will change.")) }
             return lines.joined(separator: "\n")
         }
+
+        /// The field-by-field diff, capped for display; the full
+        /// count stays available in `fieldDiff`.
+        var diffText: String {
+            let cap = 200
+            var lines = Array(fieldDiff.prefix(cap))
+            if fieldDiff.count > cap {
+                lines.append("… +\(fieldDiff.count - cap)")
+            }
+            return lines.joined(separator: "\n")
+        }
+    }
+
+    /// Recursive plist comparison producing one line per changed
+    /// leaf: `path: before → after`. Missing sides render as ∅.
+    static func recursiveDiff(before: Any?, after: Any?, path: String, into lines: inout [String]) {
+        switch (before, after) {
+        case (nil, nil):
+            return
+        case let (a as [String: Any], b as [String: Any]):
+            for key in Set(a.keys).union(b.keys).sorted() {
+                recursiveDiff(before: a[key], after: b[key],
+                              path: path.isEmpty ? key : path + "." + key, into: &lines)
+            }
+        case let (a as [Any], b as [Any]):
+            if a.count != b.count {
+                lines.append("\(path): \(describeValue(before)) → \(describeValue(after))")
+            } else {
+                for index in a.indices {
+                    recursiveDiff(before: a[index], after: b[index],
+                                  path: path + "[\(index)]", into: &lines)
+                }
+            }
+        default:
+            let equal: Bool
+            switch (before, after) {
+            case (nil, _), (_, nil): equal = false
+            case let (a?, b?): equal = GestaltDocument.valuesEqual(a, b)
+            }
+            if !equal {
+                lines.append("\(path): \(describeValue(before)) → \(describeValue(after))")
+            }
+        }
+    }
+
+    private static func describeValue(_ value: Any?) -> String {
+        guard let value else { return "∅" }
+        if let data = value as? Data { return "Data(\(data.count) bytes)" }
+        let kind = PlistValueKind.detect(value)
+        let text = kind.text(for: value)
+        return text.count > 80 ? String(text.prefix(80)) + "…" : text
     }
 
     /// The preview never opens a device handle. Bind the next confirmation to these exact bytes.
@@ -53,8 +110,19 @@ enum RestoreEngine {
             return !GestaltDocument.valuesEqual(a, b)
         }
         let other = { (doc: GestaltDocument) in doc.root.filter { $0.key != "CacheExtra" && $0.key != "CacheData" } }
+        // Checklist 235: full recursive diff over both documents.
+        // CacheData is compared as a whole (its byte layout is not
+        // a field list), so it contributes one summary line.
+        var diff: [String] = []
+        let beforeRoot = current.root.filter { $0.key != "CacheData" }
+        let afterRoot = saved.root.filter { $0.key != "CacheData" }
+        recursiveDiff(before: beforeRoot, after: afterRoot, path: "", into: &diff)
+        if saved.cacheData != current.cacheData {
+            diff.append("CacheData: \(describeValue(current.cacheData)) → \(describeValue(saved.cacheData))")
+        }
         return DevicePreview(fieldChanges: changed.count, cacheChanges: saved.cacheData != current.cacheData,
-                             otherChanges: !GestaltDocument.valuesEqual(other(current), other(saved)), digest: digest)
+                             otherChanges: !GestaltDocument.valuesEqual(other(current), other(saved)), digest: digest,
+                             fieldDiff: diff)
     }
 
     enum SandboxProof: Sendable, Equatable {

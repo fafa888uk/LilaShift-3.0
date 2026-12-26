@@ -200,7 +200,11 @@ struct BackupsView: View {
 
     private func restoreSummary(_ record: BackupRecord) -> String {
         var lines = [String]()
-        if let preview = devicePreview { lines.append(preview.summary) }
+        if let preview = devicePreview {
+            lines.append(preview.summary)
+            // Checklist 235: per-field before/after diff lines.
+            if !preview.fieldDiff.isEmpty { lines.append(preview.diffText) }
+        }
         lines.append(record.provenanceLabel)
         if record.sha256 == nil {
             lines.append(L("This is a legacy backup with no recorded digest, so its integrity cannot be proven. Restore only if you trust this file."))
@@ -218,6 +222,7 @@ struct BackupsView: View {
                 restores = record
             } else {
                 comparison = (record.importedDisplayName ?? record.cardTitle) + "\n" + preview.summary
+                    + (preview.fieldDiff.isEmpty ? "" : "\n" + preview.diffText)
             }
         }
     }
