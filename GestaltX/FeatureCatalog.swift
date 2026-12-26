@@ -820,6 +820,12 @@ enum FeatureCatalog {
              chineseTitle: "侧载更新追踪",
              chineseSubtitle: "追踪你侧载应用的 GitHub 发布，与你登记的已装版本对比，有真更新时以角标和本地通知提醒。已装版本只来自手填、导入的 IPA 或清单，绝不猜测。",
              destination: .officialTools, symbol: "arrow.down.app"),
+        page(id: "page.probeMode", category: .advancedTools,
+             title: "Probe Mode",
+             subtitle: "Scan other apps' own config files for liquid-glass related keys, flip verified boolean hits transactionally, and run clearly labelled experimental guessed writes. Nothing counts as supported before a verified scan hit.",
+             chineseTitle: "探查模式",
+             chineseSubtitle: "扫描其他应用自己的配置文件寻找液态玻璃相关键，命中的布尔值可事务化翻转；另有明确标注的实验猜测写。没有经验证的扫描命中，就不算已支持。",
+             destination: .officialTools, symbol: "magnifyingglass.circle"),
     ] }
 
     private static func page(

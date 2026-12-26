@@ -919,6 +919,29 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   the Dianping/JD stores, and the Swift glue resolves the
   container through AppGlassStore's metadata-verified
   discovery first.
+  **Probe mode and Xiaohongshu increments (2026-12-26, branch
+  port/r2-blzs):** GestaltX/ProbeCatalog.swift,
+  GestaltX/ProbeStore.swift, GestaltX/ProbeHotUpdate.swift and
+  GestaltX/ProbeView.swift implement the probe mode (read-only
+  scan with transactional boolean flips, deep raw-byte scan,
+  experimental guessed-key writes, hot-updatable schemes and the
+  130-app probe directory) as original Swift code written against
+  the data facts — key names, scan limits, candidate-key tables,
+  conflict-key exclusions, scheme key tables and the remote
+  config shape — published by blzs Glass Assistant
+  (xiaotong123520/blzs, GPL-3.0-or-later), GlassAssistant
+  (ssdsl0126, GPL-3.0-or-later) and LiquidGlassHelper (zhosix,
+  GPL-3.0). GestaltX/XHSGlassExtras.swift and the bundled
+  GestaltX/XHS-activation-profile.json /
+  GestaltX/XHS-phone-profile.json carry the Xiaohongshu profile
+  key tables cross-checked between GlassForSlabs
+  (VincentGan260, GPL-3.0), LiquidGlassHelper and RedGlassSwitch
+  (anothermio-pixel, GPL-3.0; backup package format, transaction
+  and device-mapping facts), with XHSDuoGlass (GPL-3.0) as a
+  cross-check source for the 34-key subset. The probe diagnostic
+  export (GestaltX/ProbeDiagnosticsExport.swift) follows the
+  diagnostics export design documented by blzs (GPL-3.0-or-later)
+  and is merged into LilaShift's existing diagnostics centre.
 - **Drift / Pocket Poster** (research reference for video wallpaper
   generation, checked 2026-12-20) — Drift by soci-art (AGPL-3.0,
   https://github.com/soci-art/Drift) and Pocket Poster by

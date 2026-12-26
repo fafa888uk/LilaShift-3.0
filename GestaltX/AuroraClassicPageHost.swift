@@ -193,6 +193,7 @@ struct AuroraFeatureRouteView: View {
         case .funFontInstaller: FunFontInstallerView()
         case .duoAdaptation: FacetToolHost(title: L("Duo Full-Screen Adaptation")) { DuoAdaptationView() }
         case .carrier5G: FacetToolHost(title: LilaCopy.localized("独立 5G", "Standalone 5G")) { Carrier5GView() }
+        case .probeMode: FacetToolHost(title: LilaCopy.localized("探查模式", "Probe Mode")) { ProbeModeView() }
         case .globalRefresh: GlobalRefreshView()
         case .systemTweaks: SystemTweaksView()
         case .signingHealth: SigningHealthView()

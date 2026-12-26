@@ -3106,6 +3106,8 @@ Clean this container's cache?	清理这个容器的缓存？
 The system log directory could not be opened.	系统日志目录无法打开。
 Sideload Updates	侧载更新追踪
 Track GitHub releases for apps you sideloaded, compare them against the installed version you recorded, and get a badge and a local notification when a real update lands. Installed versions come only from you, an imported IPA or a manifest — never a guess.	追踪你侧载应用的 GitHub 发布，与你登记的已装版本对比，有真更新时以角标和本地通知提醒。已装版本只来自手填、导入的 IPA 或清单，绝不猜测。
+Probe Mode	探查模式
+Scan other apps' own config files for liquid-glass related keys, flip verified boolean hits transactionally, and run clearly labelled experimental guessed writes. Nothing counts as supported before a verified scan hit.	扫描其他应用自己的配置文件寻找液态玻璃相关键，命中的布尔值可事务化翻转；另有明确标注的实验猜测写。没有经验证的扫描命中，就不算已支持。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

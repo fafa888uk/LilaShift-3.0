@@ -113,6 +113,9 @@ enum AuroraOfficialPage: String, Equatable {
     // Sideload update tracking: GitHub release watching with an
     // honest recorded-installed-version model.
     case sideloadUpdates
+    // Probe mode (checklist items 19-22): scan / flip / experimental
+    // guessed writes over other apps' config files.
+    case probeMode
 }
 
 enum AuroraCreativePage: String, Equatable {

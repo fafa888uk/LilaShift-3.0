@@ -190,6 +190,17 @@ final class AppGlassModel: ObservableObject {
         }
     }
 
+    /// Xiaohongshu second profile (global edition): mode 0 writes the
+    /// global profile, mode 1 the slab profile. Same target/run
+    /// plumbing as the main toggle.
+    func setXHSProfile(mode: Int) {
+        run(AppGlassCatalog.xhs) {
+            try AppGlassStore.setXHSProfileMode(mode)
+        } onSuccess: { [weak self] _ in
+            self?.alertMessage = LilaCopy.localized("已应用。请彻底退出该应用后重新打开。", "Applied. Fully quit the app, then reopen it.")
+        }
+    }
+
     func restore(_ target: AppGlassTarget) {
         run(target) {
             switch target.id {
@@ -260,6 +271,7 @@ struct AppGlassView: View {
             LazyVStack(alignment: .leading, spacing: LilaSpacing.large) {
                 header
                 batchSection
+                xhsProfileSection
                 ForEach(AppGlassCatalog.all) { target in
                     card(for: target)
                 }
@@ -464,6 +476,32 @@ struct AppGlassView: View {
     }
 
     @State private var confirmsBatchRestore = false
+
+    private var xhsProfileSection: some View {
+        LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                Text(LilaCopy.localized("小红书版本选择", "Xiaohongshu profile"))
+                    .font(.headline)
+                    .foregroundStyle(LilaColors.ink)
+                Text(LilaCopy.localized(
+                    "直板版按当前机型优化；全局版打开全部已识别的玻璃开关。写入前会核验小红书最近运行版本，写入后会校验防回写状态。",
+                    "The slab profile is tuned for this device; the global profile enables every recognised glass switch. The recent app version is verified before writing and the anti-rewrite state is checked afterwards."))
+                    .font(.footnote)
+                    .foregroundStyle(LilaColors.muted)
+                HStack(spacing: LilaSpacing.small) {
+                    Button(LilaCopy.localized("直板版", "Slab profile")) {
+                        model.setXHSProfile(mode: 1)
+                    }
+                    .buttonStyle(.bordered)
+                    Button(LilaCopy.localized("全局版", "Global profile")) {
+                        model.setXHSProfile(mode: 0)
+                    }
+                    .buttonStyle(.bordered)
+                }
+                .font(.subheadline)
+            }
+        }
+    }
 
     private var batchSection: some View {
         LilaGlassCard {
