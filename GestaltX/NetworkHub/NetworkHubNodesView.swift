@@ -317,10 +317,27 @@ private struct NetworkHubNodeView: View {
                         .font(.footnote).foregroundStyle(LilaColors.muted)
                     Button(LilaCopy.localized("存储完整配置到文件", "Save full configuration to Files"),
                            systemImage: "folder") { requestedDisclosure = .saveFile }
-                    if node.format == .uri && node.configuration.utf8.count <= 1800 {
-                        Button(hubText("显示节点二维码", "Show node QR code"), systemImage: "qrcode") {
+                    // QR export mirrors the import pipeline: the payload
+                    // is the single standard link HubShareLink produces,
+                    // which the import classifier accepts back as-is.
+                    // Over-capacity content is named and offered as a
+                    // text share — never truncated into a partial code.
+                    switch HubQRExport.payload(for: node) {
+                    case .link:
+                        Button(hubText("导出二维码", "Export QR code"), systemImage: "qrcode") {
                             requestedDisclosure = .showQR
                         }
+                    case let .tooLong(link, bytes):
+                        Text(hubText("链接共 \(bytes) 字节，超过二维码容量上限 \(HubQRExport.byteCapacity) 字节，无法生成完整二维码（不会截断）。请改用文本分享。",
+                                     "The link is \(bytes) bytes, over the \(HubQRExport.byteCapacity)-byte QR capacity, so no complete QR code can be generated (nothing is truncated). Use text sharing instead."))
+                            .font(.footnote).foregroundStyle(LilaColors.muted)
+                        ShareLink(item: link) {
+                            Label(hubText("分享链接文本", "Share link as text"), systemImage: "square.and.arrow.up")
+                        }
+                    case .notExpressible:
+                        Text(hubText("这个节点无法生成标准链接，因此没有可导出的二维码；可用上方的文件导出。",
+                                     "This node cannot be expressed as a standard link, so there is no QR code to export; use the file export above."))
+                            .font(.footnote).foregroundStyle(LilaColors.muted)
                     }
                 }
             }
@@ -331,7 +348,11 @@ private struct NetworkHubNodeView: View {
         .toolbar { Button(hubText("编辑", "Edit")) { showsEditor = true }.disabled(model.busy || node == nil) }
         .sheet(isPresented: $showsEditor) { if let node { NetworkHubNodeEditor(model: model, node: node) } }
         .sheet(isPresented: $showsQR) {
-            if let node { NetworkHubNodeQR(payload: node.configuration) }
+            if let node, case let .link(link) = HubQRExport.payload(for: node) {
+                NetworkHubQRCodeSheet(payload: link,
+                                      title: hubText("节点二维码", "Node QR code"),
+                                      warning: hubText("此二维码包含节点凭据。", "This QR code contains node credentials."))
+            }
         }
         .confirmationDialog(
             LilaCopy.localized("完整配置可能包含密码或私钥", "The full configuration may contain credentials"),
@@ -422,8 +443,12 @@ private struct NetworkHubNodeEditor: View {
     }
 }
 
-private struct NetworkHubNodeQR: View {
+/// Shared QR sheet for node and subscription link export
+/// (CoreImage generation, same as the previous node-only sheet).
+struct NetworkHubQRCodeSheet: View {
     let payload: String
+    let title: String
+    let warning: String
     @Environment(\.dismiss) private var dismiss
     @State private var image: UIImage?
 
@@ -433,16 +458,19 @@ private struct NetworkHubNodeQR: View {
                 if let image {
                     Image(uiImage: image).resizable().interpolation(.none).scaledToFit()
                         .frame(maxWidth: 300).padding(16).background(.white)
-                        .accessibilityLabel(hubText("含凭据的节点二维码", "Node QR code containing credentials"))
+                        .accessibilityLabel(hubText("含凭据的二维码", "QR code containing credentials"))
                 } else {
                     Text(hubText("二维码无法生成", "QR code unavailable"))
                 }
-                Text(hubText("此二维码包含节点凭据。", "This QR code contains node credentials."))
+                Text(warning)
+                Text(hubText("用紫序「导入」页的扫码或粘贴即可导回，二维码内容就是链接原文。",
+                             "Scan or paste it back on LilaShift's Import page; the code carries the link text itself."))
+                    .font(.footnote).foregroundStyle(LilaColors.muted)
             }
             .padding().privacySensitive()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(LilaAuroraBackground())
-            .navigationTitle(hubText("节点二维码", "Node QR code"))
+            .navigationTitle(title)
             .toolbar { Button(hubText("完成", "Done")) { dismiss() } }
             .task {
                 let filter = CIFilter.qrCodeGenerator()
