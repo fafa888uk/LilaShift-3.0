@@ -182,6 +182,13 @@ extension HubSubscriptionParser {
                 addQuery("security", "reality")
             }
             addQuery("flow", value(["flow"]))
+            if type == "vmess" {
+                // VMess alterId (conf spellings alterId/aid): mapped
+                // like the URI, VMess JSON, Clash and Xray paths so
+                // conversion fills alter_id; dropping it silently
+                // made alterId>0 conf nodes fail authentication.
+                addQuery("alterId", value(["alterid", "alter-id", "aid"]))
+            }
             addQuery("sni", value(["sni", "peer", "tls-host", "servername"]))
             addQuery("fp", value(["fp", "fingerprint", "client-fingerprint"]))
             addQuery("pbk", value(["pbk", "public-key", "publickey"]))

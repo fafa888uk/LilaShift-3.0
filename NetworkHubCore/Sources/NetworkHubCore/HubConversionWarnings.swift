@@ -78,7 +78,11 @@ extension HubTunnelConfiguration {
 
     // MARK: - URI links
 
-    private static let uriGlobalOptions: Set<String> = ["allowinsecure", "allow_insecure", "insecure"]
+    // dialerproxy is consumed by the converter's chainedProxy named
+    // refusal (it never converts), so it is known here and must not
+    // also be reported as a merely-dropped field.
+    private static let uriGlobalOptions: Set<String> = ["allowinsecure", "allow_insecure", "insecure",
+                                                        "dialerproxy", "dialer-proxy"]
     private static let uriTLSOptions: Set<String> = [
         "security", "sni", "fp", "alpn", "pbk", "sid", "spx"
     ]
