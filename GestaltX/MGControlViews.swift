@@ -6,6 +6,7 @@ struct FieldsView: View {
     @EnvironmentObject private var model: GestaltManager
     @State private var search = ""
     @State private var draft: FieldDraft?
+    @State private var topDraft: FieldDraft?
     @State private var deletesKey: String?
     /// Debounced search text: the key list filters on the published
     /// value, so fast typing rebuilds the filtered list once per
@@ -68,6 +69,46 @@ struct FieldsView: View {
                         .swipeActions(allowsFullSwipe: false) { Button(L("Delete")) { deletesKey = key }.tint(.red) }
                     }
                 } header: { Text("CacheExtra") }
+                // Checklist 234: the top level (every key except
+                // CacheExtra itself) is searchable and editable
+                // here too — but never deletable, and its keys
+                // cannot be renamed.
+                let topLevel = model.preview?.topLevelKeys ?? []
+                let visibleTop = topLevel.filter { key in
+                    let query = searchDebouncer.debounced
+                    guard !query.isEmpty else { return true }
+                    if key.localizedCaseInsensitiveContains(query) { return true }
+                    guard let value = model.preview?.topLevelValue(for: key) else { return false }
+                    let kind = PlistValueKind.detect(value)
+                    return kind.text(for: value).localizedCaseInsensitiveContains(query)
+                }
+                if !visibleTop.isEmpty {
+                    Section {
+                        ForEach(visibleTop, id: \.self) { key in
+                            Button {
+                                guard let value = model.preview?.topLevelValue(for: key) else { return }
+                                let kind = PlistValueKind.detect(value)
+                                topDraft = FieldDraft(originalKey: key, key: key, kind: kind, text: kind.text(for: value), originalValue: value)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    HStack(alignment: .firstTextBaseline) {
+                                        Text(key).font(.system(.subheadline, design: .monospaced)).foregroundStyle(.primary).lineLimit(2)
+                                        Spacer(minLength: 4)
+                                        if let value = model.preview?.topLevelValue(for: key) {
+                                            Text(L(PlistValueKind.detect(value).rawValue)).font(.caption2).foregroundStyle(Color.gestaltAccent)
+                                        }
+                                    }
+                                    if let value = model.preview?.topLevelValue(for: key) {
+                                        Text(PlistValueKind.detect(value) == .data
+                                             ? String(format: L("%lld bytes"), Int64((value as? Data)?.count ?? 0))
+                                             : PlistValueKind.detect(value).text(for: value))
+                                            .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                                    }
+                                }.padding(.vertical, 5)
+                            }
+                        }
+                    } header: { Text(L("Top Level")) }
+                }
                 if visibleKeys.isEmpty { ContentUnavailableView.search(text: search) }
             }
         }
@@ -82,6 +123,7 @@ struct FieldsView: View {
             }
         }
         .sheet(item: $draft) { FieldEditorView(draft: $0).environmentObject(model) }.disabled(model.isBusy)
+        .sheet(item: $topDraft) { TopLevelFieldEditorView(draft: $0).environmentObject(model) }.disabled(model.isBusy)
         .alert(L("Delete this field?"), isPresented: Binding(get: { deletesKey != nil }, set: { if !$0 { deletesKey = nil } })) {
             Button(L("Cancel"), role: .cancel) { deletesKey = nil }
             Button(L("Delete"), role: .destructive) { if let key = deletesKey { model.removeField(key) }; deletesKey = nil }
@@ -172,6 +214,45 @@ private struct PlistReadSummary: View {
 
     private func fieldStatus(_ key: String) -> String {
         AL(snapshot.document.root[key] == nil ? "Field Missing" : "Unexpected Field Type")
+    }
+}
+
+/// Editor for a top-level key (checklist 234): same value editing
+/// as FieldEditorView, but the key name is fixed and staging goes
+/// through `stageTopLevel`.
+struct TopLevelFieldEditorView: View {
+    @State var draft: FieldDraft
+    @State private var error: String?
+    @EnvironmentObject private var model: GestaltManager
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section(L("Key")) {
+                    Text(draft.key).font(.system(.subheadline, design: .monospaced))
+                    Text(L("Top-level keys cannot be renamed or deleted.")).font(.footnote).foregroundStyle(.secondary)
+                }
+                Section(L("Value")) {
+                    Picker(L("Type"), selection: $draft.kind) { ForEach(PlistValueKind.allCases) { Text(L($0.rawValue)).tag($0) } }
+                    TextEditor(text: $draft.text).font(.system(.subheadline, design: .monospaced))
+                        .frame(minHeight: 150).textInputAutocapitalization(.never).autocorrectionDisabled()
+                }
+                if draft.kind == .data {
+                    Section { Text(L("Data values use Base64 encoding.")).font(.footnote).foregroundStyle(.secondary) }
+                }
+                if let error { Section { Text(error).foregroundStyle(.red).font(.footnote) } }
+            }
+            .navigationTitle(L("Edit Field"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(L("Cancel")) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L("Stage")) {
+                        do { try model.stageTopLevel(draft); dismiss() } catch { self.error = error.localizedDescription }
+                    }.fontWeight(.semibold)
+                }
+            }
+        }
     }
 }
 

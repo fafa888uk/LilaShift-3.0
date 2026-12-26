@@ -1011,7 +1011,23 @@ final class GestaltManager: ObservableObject {
     var changeCount: Int {
         guard let before = snapshot?.document, let after = preview else { return 0 }
         return Self.changeKeys(before: before, after: after).count
+            + Self.topLevelChangeKeys(before: before, after: after).count
             + DeviceCacheOptions.changes(from: before, to: after).count
+    }
+
+    /// Top-level keys (everything except CacheExtra) whose value
+    /// differs between two documents (checklist 234). Kept apart
+    /// from `changeKeys`, which stays CacheExtra-only for the
+    /// existing diff consumers.
+    private static func topLevelChangeKeys(before: GestaltDocument, after: GestaltDocument) -> [String] {
+        let keys = Set(before.topLevelKeys).union(after.topLevelKeys)
+        return keys.filter { key in
+            switch (before.topLevelValue(for: key), after.topLevelValue(for: key)) {
+            case (nil, nil): return false
+            case (nil, _), (_, nil): return true
+            case (let a?, let b?): return !GestaltDocument.valuesEqual(a, b)
+            }
+        }.sorted()
     }
 
     /// CacheExtra keys whose value differs between two documents.
@@ -2667,6 +2683,22 @@ final class GestaltManager: ObservableObject {
         resetLayoutPresets(overriddenBy: changedKeys)
         if changedKeys.contains(GestaltKeys.modelNumber) { modelID = "keep" }
         if !changedKeys.isDisjoint(with: [GestaltKeys.artwork, "Z/dqyWS6OZTRy10UcmUAhw", "bbtR9jQx50Fv5Af/affNtA"]) { changesName = false }
+    }
+    /// Stages an edit of a top-level key (checklist 234).
+    /// Top-level keys keep their names — renaming or deleting
+    /// them is not offered — and CacheExtra itself is refused so
+    /// the two scopes stay distinct. Like `stage`, the change is
+    /// staged only; Apply writes it.
+    func stageTopLevel(_ draft: FieldDraft) throws {
+        let key = draft.key.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty else { throw GestaltFailure("Enter a field key.") }
+        guard key != "CacheExtra" else { throw GestaltFailure("CacheExtra is edited through its own fields, not as a top-level value.") }
+        guard draft.originalKey == draft.key else { throw GestaltFailure("Top-level keys cannot be renamed. Edit the existing key instead.") }
+        guard var doc = working else { throw GestaltFailure("Load a document first.") }
+        guard doc.topLevelValue(for: key) != nil else { throw GestaltFailure("That top-level key no longer exists. Read the document again.") }
+        let value = try draft.parsedValue()
+        doc.setTopLevel(value, for: key)
+        working = doc
     }
     func removeField(_ key: String) {
         working?.set(nil, for: key)

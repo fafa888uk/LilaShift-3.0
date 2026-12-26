@@ -135,6 +135,27 @@ struct GestaltDocument: @unchecked Sendable {
         root["CacheExtra"] = updated
     }
 
+    // MARK: Top-level keys (checklist 234)
+    //
+    // The advanced editor also covers the plist's top level —
+    // every key except CacheExtra itself. Top-level keys are
+    // editable but never deletable from the editor, and the
+    // CacheExtra key itself is refused here so the two scopes
+    // cannot be confused.
+
+    var topLevelKeys: [String] {
+        root.keys.filter { $0 != "CacheExtra" }.sorted()
+    }
+
+    func topLevelValue(for key: String) -> Any? {
+        key == "CacheExtra" ? nil : root[key]
+    }
+
+    mutating func setTopLevel(_ value: Any?, for key: String) {
+        guard key != "CacheExtra", !key.isEmpty else { return }
+        root[key] = value
+    }
+
     mutating func setCacheOptions(_ flags: CachedOptionFlags, using resolvedLayout: MobileGestaltCacheLayout? = nil) throws {
         let layout = try resolvedLayout ?? LayoutResolver.resolve(cacheUUID: cacheUUID, cacheData: cacheData)
         var data = try DeviceCacheOptions.validatedData(in: self, using: layout)
