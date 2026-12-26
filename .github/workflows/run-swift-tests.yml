@@ -107,6 +107,16 @@ jobs:
       - name: Resolve and verify committed package pins
         run: bash .github/scripts/resolve-packages.sh
 
+      - name: Run SigningEngine unit tests and iOS library build
+        run: |
+          set -euo pipefail
+          python3 SigningEngine/prepare.py
+          swift test --package-path SigningEngine --force-resolved-versions
+          xcodebuild -scheme SigningEngine \
+            -destination 'generic/platform=iOS' \
+            -disableAutomaticPackageResolution \
+            CODE_SIGNING_ALLOWED=NO build
+
       - name: Run unit tests
         id: unit
         # tee saves the xcodebuild log for the job-summary step below.
