@@ -3100,5 +3100,7 @@
   "Extension & group containers": "Контейнеры расширений и групп",
   "App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.": "Контейнеры расширений приложений (PluginKitPlugin) и общих групп (AppGroup), измеряемые по тому же правилу Caches + tmp, что и приложения.",
   "Clean this container's cache?": "Очистить кэш этого контейнера?",
-  "The system log directory could not be opened.": "Не удалось открыть каталог системных журналов."
+  "The system log directory could not be opened.": "Не удалось открыть каталог системных журналов.",
+  "PosterBoard Wallpapers": "Обои PosterBoard",
+  "Import .tendies wallpaper packs and short video wallpapers into the system Lock Screen wallpaper store. Collections wallpapers go to the single active provider only, and everything installed can be removed again.": "Импортируйте пакеты обоев .tendies и короткие видеообои в системное хранилище обоев экрана блокировки. Обои коллекций записываются только одному активному провайдеру, а всё установленное можно снова удалить."
 }

@@ -3100,5 +3100,7 @@
   "Extension & group containers": "拡張機能とグループのコンテナ",
   "App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.": "App 拡張機能（PluginKitPlugin）と共有グループ（AppGroup）のコンテナを、アプリと同じ Caches + tmp の基準で測定します。",
   "Clean this container's cache?": "このコンテナのキャッシュをクリーンしますか？",
-  "The system log directory could not be opened.": "システムログのディレクトリを開けませんでした。"
+  "The system log directory could not be opened.": "システムログのディレクトリを開けませんでした。",
+  "PosterBoard Wallpapers": "PosterBoard 壁紙",
+  "Import .tendies wallpaper packs and short video wallpapers into the system Lock Screen wallpaper store. Collections wallpapers go to the single active provider only, and everything installed can be removed again.": ".tendies 壁紙パックと短い動画壁紙をシステムのロック画面壁紙ストアにインポートします。コレクション壁紙はアクティブな単一プロバイダにのみ書き込まれ、インストールしたものはすべて削除できます。"
 }

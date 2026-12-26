@@ -814,6 +814,12 @@ enum FeatureCatalog {
              chineseTitle: "在线图标主题",
              chineseSubtitle: "浏览在线图标主题源，下载后应用到本机桌面已有应用，原布局先备份可恢复；时钟与日历默认跳过。也可按 Bundle ID 命名批量导入 PNG 图标文件夹。",
              destination: .officialTools, symbol: "paintpalette"),
+        page(id: "page.posterBoard", category: .launchArtwork,
+             title: "PosterBoard Wallpapers",
+             subtitle: "Import .tendies wallpaper packs and short video wallpapers into the system Lock Screen wallpaper store. Collections wallpapers go to the single active provider only, and everything installed can be removed again.",
+             chineseTitle: "系统壁纸库",
+             chineseSubtitle: "把 .tendies 壁纸包与短视频壁纸导入系统锁屏壁纸库。收藏类壁纸只写当前活跃的单一提供方，装入的壁纸可全部移除恢复。",
+             destination: .officialTools, symbol: "photo.artframe"),
     ] }
 
     private static func page(

@@ -3100,5 +3100,7 @@
   "Extension & group containers": "확장 및 그룹 컨테이너",
   "App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.": "앱 확장(PluginKitPlugin) 및 공유 그룹(AppGroup) 컨테이너를 앱과 동일한 Caches + tmp 기준으로 측정합니다.",
   "Clean this container's cache?": "이 컨테이너의 캐시를 정리할까요?",
-  "The system log directory could not be opened.": "시스템 로그 디렉터리를 열 수 없습니다."
+  "The system log directory could not be opened.": "시스템 로그 디렉터리를 열 수 없습니다.",
+  "PosterBoard Wallpapers": "PosterBoard 배경화면",
+  "Import .tendies wallpaper packs and short video wallpapers into the system Lock Screen wallpaper store. Collections wallpapers go to the single active provider only, and everything installed can be removed again.": ".tendies 배경화면 팩과 짧은 동영상 배경화면을 시스템 잠금 화면 배경화면 저장소에 가져옵니다. 컬렉션 배경화면은 활성 단일 제공업체에만 기록되며, 설치한 항목은 모두 다시 제거할 수 있습니다."
 }

@@ -3100,5 +3100,7 @@
   "Extension & group containers": "擴展與共享組容器",
   "App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.": "應用擴展（PluginKitPlugin）與共享組（AppGroup）容器，按與應用相同的 Caches + tmp 口徑測量。",
   "Clean this container's cache?": "清理這個容器的快取？",
-  "The system log directory could not be opened.": "系統日誌目錄無法開啟。"
+  "The system log directory could not be opened.": "系統日誌目錄無法開啟。",
+  "PosterBoard Wallpapers": "PosterBoard 桌布",
+  "Import .tendies wallpaper packs and short video wallpapers into the system Lock Screen wallpaper store. Collections wallpapers go to the single active provider only, and everything installed can be removed again.": "將 .tendies 桌布包與短片桌布匯入系統鎖定畫面桌布庫。收藏類桌布只寫入目前活躍的單一提供方，裝入的桌布可全部移除。"
 }

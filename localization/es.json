@@ -3100,5 +3100,7 @@
   "Extension & group containers": "Contenedores de extensiones y grupos",
   "App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.": "Contenedores de extensiones de apps (PluginKitPlugin) y de grupos compartidos (AppGroup), medidos con la misma regla de Caches + tmp que las apps.",
   "Clean this container's cache?": "¿Limpiar la caché de este contenedor?",
-  "The system log directory could not be opened.": "No se pudo abrir el directorio de registros del sistema."
+  "The system log directory could not be opened.": "No se pudo abrir el directorio de registros del sistema.",
+  "PosterBoard Wallpapers": "Fondos de PosterBoard",
+  "Import .tendies wallpaper packs and short video wallpapers into the system Lock Screen wallpaper store. Collections wallpapers go to the single active provider only, and everything installed can be removed again.": "Importa paquetes de fondos .tendies y fondos de vídeo cortos en el almacén de fondos de la pantalla de bloqueo del sistema. Los fondos de colecciones van solo al proveedor activo único, y todo lo instalado se puede eliminar de nuevo."
 }

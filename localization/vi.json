@@ -3100,5 +3100,7 @@
   "Extension & group containers": "Vùng chứa tiện ích mở rộng và nhóm",
   "App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.": "Vùng chứa tiện ích mở rộng ứng dụng (PluginKitPlugin) và nhóm chia sẻ (AppGroup), được đo bằng cùng quy tắc Caches + tmp như ứng dụng.",
   "Clean this container's cache?": "Dọn bộ nhớ đệm của vùng chứa này?",
-  "The system log directory could not be opened.": "Không mở được thư mục nhật ký hệ thống."
+  "The system log directory could not be opened.": "Không mở được thư mục nhật ký hệ thống.",
+  "PosterBoard Wallpapers": "Hình nền PosterBoard",
+  "Import .tendies wallpaper packs and short video wallpapers into the system Lock Screen wallpaper store. Collections wallpapers go to the single active provider only, and everything installed can be removed again.": "Nhập các gói hình nền .tendies và hình nền video ngắn vào kho hình nền màn hình khóa của hệ thống. Hình nền bộ sưu tập chỉ ghi vào nhà cung cấp đang hoạt động duy nhất, và mọi mục đã cài đều có thể gỡ bỏ lại."
 }

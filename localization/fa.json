@@ -3100,5 +3100,7 @@
   "Extension & group containers": "کانتینرهای افزونه و گروه",
   "App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.": "کانتینرهای افزونهٔ برنامه (PluginKitPlugin) و گروه اشتراکی (AppGroup)، با همان قاعدهٔ Caches + tmp برنامه‌ها اندازه‌گیری می‌شوند.",
   "Clean this container's cache?": "حافظهٔ نهان این کانتینر پاک شود؟",
-  "The system log directory could not be opened.": "دایرکتوری گزارش‌های سیستم باز نشد."
+  "The system log directory could not be opened.": "دایرکتوری گزارش‌های سیستم باز نشد.",
+  "PosterBoard Wallpapers": "کاغذدیواری‌های پوستر بورد",
+  "Import .tendies wallpaper packs and short video wallpapers into the system Lock Screen wallpaper store. Collections wallpapers go to the single active provider only, and everything installed can be removed again.": "بسته‌های کاغذدیواری تندیس و کاغذدیواری‌های ویدیویی کوتاه را به فروشگاه کاغذدیواری صفحه قفل سیستم وارد کنید. کاغذدیواری‌های مجموعه‌ها فقط به تنها ارائه‌دهنده فعال می‌روند و همه موارد نصب‌شده را می‌توان دوباره حذف کرد."
 }

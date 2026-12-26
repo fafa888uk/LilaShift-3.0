@@ -110,6 +110,10 @@ enum AuroraOfficialPage: String, Equatable {
     // preferences, with backup, native-band guard and a
     // post-apply confirmation watchdog.
     case customResolution
+    // System wallpaper store (PosterBoard): .tendies packs and
+    // generated video wallpapers into PRBPosterExtensionDataStore
+    // 61 descriptors, single active collections provider only.
+    case posterBoard
 }
 
 enum AuroraCreativePage: String, Equatable {
