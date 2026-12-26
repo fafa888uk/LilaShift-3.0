@@ -341,7 +341,8 @@ final class CardStore {
                                    cardName: manifest.cardName,
                                    createdAt: Date(timeIntervalSince1970: manifest.createdAt),
                                    fileCount: manifest.entries.filter { $0.existed }.count,
-                                   direction: manifest.direction))
+                                   direction: manifest.direction,
+                                   thumbnailPNG: backupThumbnail(manifest: manifest, backupDir: basePath + "/" + name)))
         }
         return out.sorted { $0.createdAt > $1.createdAt }
     }
@@ -425,6 +426,37 @@ final class CardStore {
         index.removeValue(forKey: manifest.cardID)
         saveAppliedIndex(index)
         return restored
+    }
+
+    /// Thumbnail of the artwork stored in one backup: its
+    /// primary skin file (combined card face first), decoded the
+    /// same way as a live card's artwork.
+    private func backupThumbnail(manifest: BackupManifest, backupDir: String) -> Data? {
+        let skinEntries = manifest.entries.filter { $0.kind == "skin" && $0.existed }
+        let ordered = skinEntries.sorted { a, b in
+            let rank: (String) -> Int = { name in
+                if name.hasPrefix("cardBackgroundCombined") { return 0 }
+                if name.hasPrefix("background") { return 1 }
+                return 2
+            }
+            return rank(a.target) < rank(b.target)
+        }
+        for entry in ordered {
+            guard let storage = entry.storage, !storage.contains("/"),
+                  let data = (try? Hotd0g.readOptional(backupDir + "/files/" + storage)) ?? nil,
+                  !data.isEmpty,
+                  let image = Skins.image(fromArt: data) else { continue }
+            return Skins.thumbnail(fromImage: image)
+        }
+        return nil
+    }
+
+    /// The card's current artwork at its native size (not the
+    /// list thumbnail), for the full-size preview and for skin
+    /// pack export. Nil when the card has no readable artwork.
+    func fullArtwork(for card: WalletCard) -> Data? {
+        guard let root = cardsRoot ?? (try? acquire()) else { return nil }
+        return readFirstArt(root + "/" + card.id + ".pkpass")
     }
 
     func deleteBackup(backupID: String) {
