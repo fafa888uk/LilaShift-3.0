@@ -59,7 +59,8 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
             return ["page.beautify", "page.liquidGlassCustom", "page.facetStatusBar",
                     "page.facetIconTheme", "page.facetBadges", "page.facetWalletCard",
                     "page.passcodeTheme", "page.dialerTheme", "page.homePreset",
-                    "page.iconThemeRepo", "page.funHomeLayout", "page.funFontInstaller"]
+                    "page.iconThemeRepo", "page.funHomeLayout", "page.funFontInstaller",
+                    "page.homeOrganizer"]
         case .creative:
             return ["page.wallpaperStudio", "page.wallpaperCatalog", "page.launchArtwork", "page.carPlayWallpaper",
                     "page.camloMorph", "page.camloParallax", "page.camloCutout", "page.camloParticles",

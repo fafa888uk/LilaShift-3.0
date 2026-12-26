@@ -214,6 +214,7 @@ struct AuroraFeatureRouteView: View {
         case .uiKitKeys: FacetToolHost(title: LilaCopy.localized("UIKit 私有键", "UIKit Private Keys")) { R2UIKitKeysView() }
         case .systemApps: FacetToolHost(title: LilaCopy.localized("系统 App 入口", "System Apps")) { R2SystemAppsView() }
         case .xInAppGlass: FacetToolHost(title: LilaCopy.localized("X 应用内玻璃", "X In-App Glass")) { R2XInAppGlassView() }
+        case .homeOrganizer: FacetToolHost(title: LilaCopy.localized("主屏幕整理", "Home Organizer")) { R2HomeOrganizerView() }
         }
     }
 

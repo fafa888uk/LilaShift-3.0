@@ -856,6 +856,12 @@ enum FeatureCatalog {
              chineseTitle: "X 应用内玻璃",
              chineseSubtitle: "切换 X 应用内部的功能开关归档与持久化门闩。与玻璃目录里的 X 容器玻璃是不同层，分开注册。",
              destination: .officialTools, symbol: "sparkles"),
+        page(id: "page.homeOrganizer", category: .personalization,
+             title: "Home Screen Organizer",
+             subtitle: "Sort apps by name, dissolve folders, keep layout snapshots, or ask your own AI endpoint for a plan. Every change is previewed first and verified for app and widget conservation after writing.",
+             chineseTitle: "主屏幕整理",
+             chineseSubtitle: "按名称排序、解散文件夹、保存布局快照，或用自备 AI 端点生成方案。所有改动先预览，写后复验 App 与小组件守恒。",
+             destination: .officialTools, symbol: "square.grid.3x3"),
     ] }
 
     private static func page(
