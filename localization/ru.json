@@ -3100,5 +3100,7 @@
   "Extension & group containers": "Контейнеры расширений и групп",
   "App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.": "Контейнеры расширений приложений (PluginKitPlugin) и общих групп (AppGroup), измеряемые по тому же правилу Caches + tmp, что и приложения.",
   "Clean this container's cache?": "Очистить кэш этого контейнера?",
-  "The system log directory could not be opened.": "Не удалось открыть каталог системных журналов."
+  "The system log directory could not be opened.": "Не удалось открыть каталог системных журналов.",
+  "Probe Mode": "Режим зондирования",
+  "Scan other apps' own config files for liquid-glass related keys, flip verified boolean hits transactionally, and run clearly labelled experimental guessed writes. Nothing counts as supported before a verified scan hit.": "Сканирует собственные файлы конфигурации других приложений в поисках ключей, связанных с жидким стеклом, транзакционно переключает проверенные булевы значения и выполняет явно помеченные экспериментальные записи по догадкам. Ничто не считается поддерживаемым до подтверждённого результата сканирования."
 }

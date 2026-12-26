@@ -3100,5 +3100,7 @@
   "Extension & group containers": "کانتینرهای افزونه و گروه",
   "App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.": "کانتینرهای افزونهٔ برنامه (PluginKitPlugin) و گروه اشتراکی (AppGroup)، با همان قاعدهٔ Caches + tmp برنامه‌ها اندازه‌گیری می‌شوند.",
   "Clean this container's cache?": "حافظهٔ نهان این کانتینر پاک شود؟",
-  "The system log directory could not be opened.": "دایرکتوری گزارش‌های سیستم باز نشد."
+  "The system log directory could not be opened.": "دایرکتوری گزارش‌های سیستم باز نشد.",
+  "Probe Mode": "حالت کاوش",
+  "Scan other apps' own config files for liquid-glass related keys, flip verified boolean hits transactionally, and run clearly labelled experimental guessed writes. Nothing counts as supported before a verified scan hit.": "فایل های پیکربندی خود برنامه های دیگر را برای کلیدهای مرتبط با شیشه مایع اسکن می کند، مقادیر بولی تایید شده را به صورت تراکنشی برمی گرداند و نوشتن های آزمایشی حدسی را با برچسب روشن اجرا می کند. هیچ چیز پیش از نتیجه اسکن تایید شده پشتیبانی شده محسوب نمی شود."
 }

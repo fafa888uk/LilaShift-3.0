@@ -110,6 +110,9 @@ enum AuroraOfficialPage: String, Equatable {
     // preferences, with backup, native-band guard and a
     // post-apply confirmation watchdog.
     case customResolution
+    // Probe mode (checklist items 19-22): scan / flip / experimental
+    // guessed writes over other apps' config files.
+    case probeMode
 }
 
 enum AuroraCreativePage: String, Equatable {

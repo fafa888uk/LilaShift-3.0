@@ -3100,5 +3100,7 @@
   "Extension & group containers": "Contenedores de extensiones y grupos",
   "App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.": "Contenedores de extensiones de apps (PluginKitPlugin) y de grupos compartidos (AppGroup), medidos con la misma regla de Caches + tmp que las apps.",
   "Clean this container's cache?": "¿Limpiar la caché de este contenedor?",
-  "The system log directory could not be opened.": "No se pudo abrir el directorio de registros del sistema."
+  "The system log directory could not be opened.": "No se pudo abrir el directorio de registros del sistema.",
+  "Probe Mode": "Modo de sondeo",
+  "Scan other apps' own config files for liquid-glass related keys, flip verified boolean hits transactionally, and run clearly labelled experimental guessed writes. Nothing counts as supported before a verified scan hit.": "Escanea los archivos de configuración propios de otras aplicaciones en busca de claves relacionadas con el cristal líquido, invierte los valores booleanos verificados de forma transaccional y ejecuta escrituras experimentales claramente etiquetadas como suposiciones. Nada cuenta como compatible antes de un resultado de escaneo verificado."
 }

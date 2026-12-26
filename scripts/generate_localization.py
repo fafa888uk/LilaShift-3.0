@@ -3104,6 +3104,8 @@ Extension & group containers	扩展与共享组容器
 App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.	应用扩展（PluginKitPlugin）与共享组（AppGroup）容器，按与应用相同的 Caches + tmp 口径测量。
 Clean this container's cache?	清理这个容器的缓存？
 The system log directory could not be opened.	系统日志目录无法打开。
+Probe Mode	探查模式
+Scan other apps' own config files for liquid-glass related keys, flip verified boolean hits transactionally, and run clearly labelled experimental guessed writes. Nothing counts as supported before a verified scan hit.	扫描其他应用自己的配置文件寻找液态玻璃相关键，命中的布尔值可事务化翻转；另有明确标注的实验猜测写。没有经验证的扫描命中，就不算已支持。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

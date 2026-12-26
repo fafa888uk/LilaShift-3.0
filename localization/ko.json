@@ -3100,5 +3100,7 @@
   "Extension & group containers": "확장 및 그룹 컨테이너",
   "App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.": "앱 확장(PluginKitPlugin) 및 공유 그룹(AppGroup) 컨테이너를 앱과 동일한 Caches + tmp 기준으로 측정합니다.",
   "Clean this container's cache?": "이 컨테이너의 캐시를 정리할까요?",
-  "The system log directory could not be opened.": "시스템 로그 디렉터리를 열 수 없습니다."
+  "The system log directory could not be opened.": "시스템 로그 디렉터리를 열 수 없습니다.",
+  "Probe Mode": "프로브 모드",
+  "Scan other apps' own config files for liquid-glass related keys, flip verified boolean hits transactionally, and run clearly labelled experimental guessed writes. Nothing counts as supported before a verified scan hit.": "다른 앱 자체의 구성 파일을 스캔하여 리퀴드 글래스 관련 키를 찾고, 검증된 불리언 값을 트랜잭션 방식으로 뒤집으며, 추측 기반 실험 쓰기를 명확히 표시하여 실행합니다. 검증된 스캔 결과가 있기 전에는 지원되는 것으로 간주되지 않습니다."
 }

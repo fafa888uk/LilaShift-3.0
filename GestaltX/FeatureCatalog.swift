@@ -814,6 +814,12 @@ enum FeatureCatalog {
              chineseTitle: "在线图标主题",
              chineseSubtitle: "浏览 Cowabunga 格式在线图标主题源，下载后应用到本机桌面已有应用，原布局先备份可恢复；时钟与日历默认跳过。",
              destination: .officialTools, symbol: "paintpalette"),
+        page(id: "page.probeMode", category: .advancedTools,
+             title: "Probe Mode",
+             subtitle: "Scan other apps' own config files for liquid-glass related keys, flip verified boolean hits transactionally, and run clearly labelled experimental guessed writes. Nothing counts as supported before a verified scan hit.",
+             chineseTitle: "探查模式",
+             chineseSubtitle: "扫描其他应用自己的配置文件寻找液态玻璃相关键，命中的布尔值可事务化翻转；另有明确标注的实验猜测写。没有经验证的扫描命中，就不算已支持。",
+             destination: .officialTools, symbol: "magnifyingglass.circle"),
     ] }
 
     private static func page(

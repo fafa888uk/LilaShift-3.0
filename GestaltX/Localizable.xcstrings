@@ -109441,6 +109441,70 @@
         }
       }
     },
+    "Probe Mode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probe Mode"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探查模式"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo de sondeo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حالت کاوش"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プローブモード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로브 모드"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Режим зондирования"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Che do tham do"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探查模式"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探查模式"
+          }
+        }
+      }
+    },
     "Probe failed": {
       "localizations": {
         "en": {
@@ -128765,6 +128829,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "繼續掃描更多應用"
+          }
+        }
+      }
+    },
+    "Scan other apps' own config files for liquid-glass related keys, flip verified boolean hits transactionally, and run clearly labelled experimental guessed writes. Nothing counts as supported before a verified scan hit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan other apps' own config files for liquid-glass related keys, flip verified boolean hits transactionally, and run clearly labelled experimental guessed writes. Nothing counts as supported before a verified scan hit."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扫描其他应用自己的配置文件寻找液态玻璃相关键，命中的布尔值可事务化翻转；另有明确标注的实验猜测写。没有经验证的扫描命中，就不算已支持。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanea los archivos de configuración propios de otras aplicaciones en busca de claves relacionadas con el cristal líquido, invierte los valores booleanos verificados de forma transaccional y ejecuta escrituras experimentales claramente etiquetadas como suposiciones. Nada cuenta como compatible antes de un resultado de escaneo verificado."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فایل های پیکربندی خود برنامه های دیگر را برای کلیدهای مرتبط با شیشه مایع اسکن می کند، مقادیر بولی تایید شده را به صورت تراکنشی برمی گرداند و نوشتن های آزمایشی حدسی را با برچسب روشن اجرا می کند. هیچ چیز پیش از نتیجه اسکن تایید شده پشتیبانی شده محسوب نمی شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "他のアプリ自身の設定ファイルをスキャンしてリキッドガラス関連のキーを探し、検証済みのブール値をトランザクション方式で反転させ、推測による実験的な書き込みを明確にラベル付けして実行します。検証済みのスキャンヒットがあるまでは、対応済みとはみなされません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 앱 자체의 구성 파일을 스캔하여 리퀴드 글래스 관련 키를 찾고, 검증된 불리언 값을 트랜잭션 방식으로 뒤집으며, 추측 기반 실험 쓰기를 명확히 표시하여 실행합니다. 검증된 스캔 결과가 있기 전에는 지원되는 것으로 간주되지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сканирует собственные файлы конфигурации других приложений в поисках ключей, связанных с жидким стеклом, транзакционно переключает проверенные булевы значения и выполняет явно помеченные экспериментальные записи по догадкам. Ничто не считается поддерживаемым до подтверждённого результата сканирования."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quet cac tep cau hinh rieng cua ung dung khac de tim khoa lien quan den kinh long, lat cac gia tri boolean da xac minh theo giao dich, va chay cac lan ghi doan thu nghiem duoc gan nhan ro rang. Khong co gi duoc coi la ho tro truoc khi co ket qua quet da xac minh."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "掃描其他應用自己的配置檔案尋找液態玻璃相關鍵，命中的布爾值可事務化翻轉；另有明確標註的實驗猜測寫。沒有經驗證的掃描命中，就不算已支持。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "掃描其他應用自己的配置檔案尋找液態玻璃相關鍵，命中的布林值可事務化翻轉；另有明確標註的實驗猜測寫。沒有經驗證的掃描命中，就不算已支持。"
           }
         }
       }

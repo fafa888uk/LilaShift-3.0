@@ -3100,5 +3100,7 @@
   "Extension & group containers": "Vùng chứa tiện ích mở rộng và nhóm",
   "App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.": "Vùng chứa tiện ích mở rộng ứng dụng (PluginKitPlugin) và nhóm chia sẻ (AppGroup), được đo bằng cùng quy tắc Caches + tmp như ứng dụng.",
   "Clean this container's cache?": "Dọn bộ nhớ đệm của vùng chứa này?",
-  "The system log directory could not be opened.": "Không mở được thư mục nhật ký hệ thống."
+  "The system log directory could not be opened.": "Không mở được thư mục nhật ký hệ thống.",
+  "Probe Mode": "Che do tham do",
+  "Scan other apps' own config files for liquid-glass related keys, flip verified boolean hits transactionally, and run clearly labelled experimental guessed writes. Nothing counts as supported before a verified scan hit.": "Quet cac tep cau hinh rieng cua ung dung khac de tim khoa lien quan den kinh long, lat cac gia tri boolean da xac minh theo giao dich, va chay cac lan ghi doan thu nghiem duoc gan nhan ro rang. Khong co gi duoc coi la ho tro truoc khi co ket qua quet da xac minh."
 }

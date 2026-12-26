@@ -3100,5 +3100,7 @@
   "Extension & group containers": "擴展與共享組容器",
   "App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.": "應用擴展（PluginKitPlugin）與共享組（AppGroup）容器，按與應用相同的 Caches + tmp 口徑測量。",
   "Clean this container's cache?": "清理這個容器的快取？",
-  "The system log directory could not be opened.": "系統日誌目錄無法開啟。"
+  "The system log directory could not be opened.": "系統日誌目錄無法開啟。",
+  "Probe Mode": "探查模式",
+  "Scan other apps' own config files for liquid-glass related keys, flip verified boolean hits transactionally, and run clearly labelled experimental guessed writes. Nothing counts as supported before a verified scan hit.": "掃描其他應用自己的配置檔案尋找液態玻璃相關鍵，命中的布林值可事務化翻轉；另有明確標註的實驗猜測寫。沒有經驗證的掃描命中，就不算已支持。"
 }
