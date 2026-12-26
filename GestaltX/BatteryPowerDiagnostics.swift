@@ -63,6 +63,12 @@ struct BatteryPowerReading: Equatable, Sendable {
     var cellTemperatureCelsius: Double?
     var trueHealthPercent: Double?
     var cycleCount: Int?
+    /// Actual full-charge capacity and design capacity in mAh,
+    /// from the same registry values the health ratio is
+    /// computed from (roadmap batch 2 item 17: the page showed
+    /// the ratio but never the capacities themselves).
+    var fullChargeCapacityMilliampHours: Int?
+    var designCapacityMilliampHours: Int?
     struct HistoricalPower: Equatable, Sendable {
         let at: Date
         let watts: Double
@@ -213,6 +219,8 @@ extension BatteryPowerParser {
         if let rawMax = signedInt("AppleRawMaxCapacity", in: dict),
            let design = signedInt("DesignCapacity", in: dict),
            rawMax > 0, design > 0, rawMax < 100_000, design < 100_000 {
+            reading.fullChargeCapacityMilliampHours = rawMax
+            reading.designCapacityMilliampHours = design
             let health = Double(rawMax) / Double(design) * 100
             if (1...150).contains(health) {
                 reading.trueHealthPercent = health
@@ -756,5 +764,56 @@ enum ChargingRate {
         let delta = Double(last.percent - first.percent)
         guard seconds >= 60, delta != 0 else { return nil }
         return delta / seconds * 3600
+    }
+}
+
+/// Long-term battery health trend (roadmap batch 2 item 17):
+/// one snapshot per day of the true-health percentage and the
+/// cycle count, kept on-device in UserDefaults. Recording is
+/// deliberately boring — same-day refreshes replace the day's
+/// snapshot, nothing is uploaded, and a day with no readable
+/// health value leaves no row (no guessing, no interpolation).
+enum BatteryHealthHistory {
+    struct Snapshot: Codable, Equatable, Sendable {
+        var day: String
+        var healthPercent: Double
+        var cycleCount: Int?
+        var fullChargeCapacityMilliampHours: Int?
+    }
+
+    private static let key = "battery.healthHistory.v1"
+    private static let cap = 180
+
+    static func load(from defaults: UserDefaults = .standard) -> [Snapshot] {
+        guard let data = defaults.data(forKey: key),
+              let decoded = try? JSONDecoder().decode([Snapshot].self, from: data)
+        else { return [] }
+        return decoded
+    }
+
+    static func record(_ reading: BatteryPowerReading,
+                       now: Date = Date(),
+                       defaults: UserDefaults = .standard) {
+        guard let health = reading.trueHealthPercent else { return }
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        let day = formatter.string(from: now)
+        var snapshots = load(from: defaults)
+        let snapshot = Snapshot(
+            day: day, healthPercent: health,
+            cycleCount: reading.cycleCount,
+            fullChargeCapacityMilliampHours: reading.fullChargeCapacityMilliampHours)
+        if let index = snapshots.firstIndex(where: { $0.day == day }) {
+            snapshots[index] = snapshot
+        } else {
+            snapshots.append(snapshot)
+        }
+        snapshots.sort { $0.day < $1.day }
+        if snapshots.count > cap { snapshots.removeFirst(snapshots.count - cap) }
+        if let data = try? JSONEncoder().encode(snapshots) {
+            defaults.set(data, forKey: key)
+        }
     }
 }

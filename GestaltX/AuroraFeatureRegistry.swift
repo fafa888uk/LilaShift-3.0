@@ -245,6 +245,7 @@ enum LilaFeatureRegistry {
         case "page.funHomeLayout": return ["桌面布局", "布局备份", "图标布局", "layout backup", "zmbj"]
         case "page.homeOrganizer": return ["桌面", "整理", "AI整理", "主屏幕", "图标整理", "home organizer", "zmzl"]
         case "page.funFontInstaller": return ["字体", "字体安装", "font", "zt"]
+        case "page.funPhotoPrivacy": return ["照片隐私", "照片定位", "EXIF", "去定位", "photo privacy", "exif", "zpys"]
         case "page.duoAdaptation": return ["Duo", "全屏适配", "抖音全屏", "内屏", "黑边", "duo", "qpsp"]
         case "dash.aiOnly": return ["Apple Intelligence", "智能"]
         case "dash.esimRegion": return ["eSIM", "国行", "地区", "region"]
@@ -354,7 +355,7 @@ enum LilaFeatureRegistry {
              "page.funRingtone", "page.funContainers", "page.funCacheClean",
              "page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze",
              "page.funDataMigration", "page.funDuplicates", "page.funWiFiShare", "page.funCallTone",
-             "page.funSpringBoard", "page.funHomeLayout", "page.funFontInstaller",
+             "page.funSpringBoard", "page.funHomeLayout", "page.funFontInstaller", "page.funPhotoPrivacy",
              "page.passcodeTheme", "page.dialerTheme", "page.homePreset", "page.iconThemeRepo",
              "page.duoAdaptation", "page.globalRefresh", "page.systemTweaks", "page.systemAdjust", "page.carPlayWallpaper", "page.signingHealth", "page.appSourceStore", "page.autoRestore", "page.shortcutsActions", "page.healthCenter", "page.pluginInject":
             // Primary tab ownership is independent of Tools directory membership.

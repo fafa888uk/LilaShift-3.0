@@ -35,6 +35,7 @@ final class BatteryPowerModel: ObservableObject {
             // the source instead of pretending they match.
             reading = value
             history.append(value)
+            BatteryHealthHistory.record(value)
         }
     }
 
@@ -271,8 +272,11 @@ struct BatteryPowerView: View {
                     reading.cellTemperatureCelsius.map { String(format: "%.1f °C", $0) })
                 row(LilaCopy.localized("真实健康度", "True health"),
                     reading.trueHealthPercent.map { String(format: "%.1f%%", $0) })
+                row(LilaCopy.localized("实际容量 / 设计容量", "Actual / design capacity"),
+                    capacityText(reading))
                 row(LilaCopy.localized("循环次数", "Cycle count"),
                     reading.cycleCount.map(String.init))
+                healthTrendRows()
                 if let message = reading.powerlogMessage {
                     Text(message)
                         .font(.footnote).foregroundStyle(LilaColors.muted)
@@ -286,6 +290,36 @@ struct BatteryPowerView: View {
                         .font(.footnote).foregroundStyle(LilaColors.muted)
                 }
             }
+        }
+    }
+
+    private func capacityText(_ reading: BatteryPowerReading) -> String? {
+        guard let actual = reading.fullChargeCapacityMilliampHours else { return nil }
+        if let design = reading.designCapacityMilliampHours {
+            return "\(actual) / \(design) mAh"
+        }
+        return "\(actual) mAh"
+    }
+
+    /// Recent daily health snapshots, newest last. Only days
+    /// with a real sensor reading exist — an empty history
+    /// shows a single honest line instead of a fake chart.
+    @ViewBuilder
+    private func healthTrendRows() -> some View {
+        let snapshots = BatteryHealthHistory.load()
+        if snapshots.count > 1 {
+            Divider()
+            Text(LilaCopy.localized("健康趋势（每日一条，仅存本机）", "Health trend (one per day, on-device only)"))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(LilaColors.ink)
+            ForEach(snapshots.suffix(7), id: \.day) { snapshot in
+                row(snapshot.day,
+                    String(format: "%.1f%%", snapshot.healthPercent)
+                        + (snapshot.cycleCount.map { " · \($0) " + LilaCopy.localized("次循环", "cycles") } ?? ""))
+            }
+        } else if snapshots.count == 1 {
+            row(LilaCopy.localized("健康趋势", "Health trend"),
+                LilaCopy.localized("已记录第一天，往后每天打开本页自动累积", "First day recorded; it builds up as you revisit this page"))
         }
     }
 

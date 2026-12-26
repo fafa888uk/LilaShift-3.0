@@ -71873,6 +71873,70 @@
         }
       }
     },
+    "Inspect a photo's embedded location before sharing and save a copy with the GPS data removed. The original is never modified.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspect a photo's embedded location before sharing and save a copy with the GPS data removed. The original is never modified."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享前查看照片内嵌的定位信息，并生成一份去掉 GPS 定位的副本。原图永不修改。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspecciona la ubicación incrustada de una foto antes de compartirla y guarda una copia sin los datos GPS. El original nunca se modifica."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیش از اشتراک‌گذاری، مکان درج‌شده در عکس را بررسی کنید و یک کپی بدون داده‌های GPS ذخیره کنید. اصل عکس هرگز تغییر نمی‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有前に写真に埋め込まれた位置情報を確認し、GPSデータを除いたコピーを保存します。元の写真は変更されません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공유하기 전에 사진에 내장된 위치 정보를 확인하고 GPS 데이터가 제거된 복사본을 저장합니다. 원본은 절대 수정되지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверьте встроенную геопозицию фото перед отправкой и сохраните копию без GPS-данных. Оригинал никогда не изменяется."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm tra vị trí nhúng trong ảnh trước khi chia sẻ và lưu một bản sao đã xóa dữ liệu GPS. Ảnh gốc không bao giờ bị sửa."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享前查看照片內嵌的定位資訊，並生成一份去掉 GPS 定位的副本。原圖永不修改。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享前查看照片內嵌的定位資訊，並生成一份去掉 GPS 定位的副本。原圖永不修改。"
+          }
+        }
+      }
+    },
     "Instagram": {
       "localizations": {
         "en": {
@@ -107773,6 +107837,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "針對本裝置的個人化建議，依據真實讀取資料於本機產生。"
+          }
+        }
+      }
+    },
+    "Photo Privacy Cleaner": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photo Privacy Cleaner"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片隐私清理"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limpiador de privacidad de fotos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پاک‌سازی حریم خصوصی عکس"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真プライバシークリーナー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사진 개인정보 정리"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистка приватности фото"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dọn dẹp quyền riêng tư ảnh"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片私隱清理"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片隱私清理"
           }
         }
       }
