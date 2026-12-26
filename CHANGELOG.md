@@ -2,6 +2,14 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [6.1.0] - Build 60000025 · Fix batch: network probes, Stage Manager page simplified, old-model AI experiment, 5G honesty, VPN cards
+
+- Network probes fixed from device reports: the network-environment check is time-boxed step by step and returns partial results instead of spinning forever, and shared-egress queries retry once when the network context changes instead of failing with a pool error.
+- The Multi-Window (Stage Manager) page is simplified to two large Chinese buttons (Enable / Restore) with three short risk lines; the preset-catalog text wall and the truncated English mode picker are gone. Home Organizer is now findable by searching 「桌面」.
+- New "Old-Model AI Experiment" path: pre–15 Pro devices can spoof an iPhone 15 Pro identity plus the AI key set through a narrow, reviewed identity transaction, with identity-only restore and full rollback on the same page; iMessage/FaceTime risk is stated up front. The Siri AI identity page warnings now cover iMessage/FaceTime, the full-US tier's regulatory model number becomes an opt-in switch (off by default), and grouped restore follows the backup snapshot instead of the current mode.
+- Independent 5G states its limits honestly: when the current channel cannot read the carrier bundle, the one-tap button is disabled with the reason shown instead of failing after the tap. The VPN page is reorganized into cards.
+- Verification status: not device-verified. Compilation is proven by the CI build only; the current public release remains 6.0.0 (60000014).
+
 ## [6.1.0] - Build 60000024 · Stage Manager / Multi-Window joins Home's Common section under one name
 
 - Stage Manager (iPadOS mode) gets a dedicated page pinned at the end of Home's Common section: the full preset-catalog description and risk notes, the existing stage → apply flow through `stageIPadOSMode` (no second write path), a restore entry, and the restart note. It previously existed only as a row on the main preset page and in the Preset Lab.
