@@ -13,6 +13,7 @@
 //
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 private func samaeText(_ chinese: String, _ english: String) -> String {
     LilaCopy.localized(chinese, english)
@@ -476,6 +477,7 @@ struct SamaeIconThemeRepoView: View {
     @State private var status: String?
     @State private var pendingApply: PendingTheme?
     @State private var showTokenImport = false
+    @State private var showFolderImport = false
     @State private var offerRespring = false
     @ObservedObject private var module = FacetModuleModel.shared
 
@@ -531,8 +533,25 @@ struct SamaeIconThemeRepoView: View {
                 Text(samaeText("在线图标主题源", "Online Icon Theme Source"))
             } footer: {
                 Text(samaeText(
-                    "Cowabunga 格式主题源（JSON 列表 + 以 Bundle ID 命名的图标 zip）。默认源与 Samae 相同，可换成自己的 https 地址。只应用本机桌面上已有的应用；时钟与日历默认跳过（活图标）。主题版权归作者，列表里标注来源作者。",
-                    "Cowabunga-format source (JSON list + bundle-ID-named icon zips). The default matches Samae's; replace it with your own https URL. Only apps already on this home screen are themed; Clock and Calendar are skipped (live icons). Artwork copyright stays with its creators; authors are credited in the list."))
+                    "主题源格式为 JSON 列表 + 以 Bundle ID 命名的图标 zip，可换成自己的 https 地址。只应用本机桌面上已有的应用；时钟与日历默认跳过（活图标）。主题版权归作者，列表里标注来源作者。",
+                    "Source format: a JSON list plus bundle-ID-named icon zips; replace it with your own https URL. Only apps already on this home screen are themed; Clock and Calendar are skipped (live icons). Artwork copyright stays with its creators; authors are credited in the list."))
+            }
+
+            Section {
+                Button {
+                    showFolderImport = true
+                } label: {
+                    Label(samaeText("从文件夹批量导入图标（按 Bundle ID 命名 PNG）",
+                                    "Import Icons from a Folder (PNGs named by Bundle ID)"),
+                          systemImage: "folder.badge.plus")
+                }
+                .disabled(busy || loading)
+            } header: {
+                Text(samaeText("本地文件夹导入", "Folder Import"))
+            } footer: {
+                Text(samaeText(
+                    "选一个装满 PNG 的文件夹，文件名须为「Bundle ID.png」（如 com.apple.mobilesafari.png），可放在子文件夹里。导入后与在线主题走同一套应用流程：未安装的应用跳过，时钟与日历默认跳过。",
+                    "Pick a folder of PNGs named \"Bundle ID.png\" (for example com.apple.mobilesafari.png); subfolders are scanned too. Imported icons use the same apply flow as online themes: apps that are not installed are skipped, and Clock and Calendar are skipped by default."))
             }
 
             if !saved.isEmpty {
@@ -632,6 +651,12 @@ struct SamaeIconThemeRepoView: View {
         .navigationTitle(samaeText("在线图标主题", "Online Icon Themes"))
         .navigationBarTitleDisplayMode(.inline)
         .task { saved = SamaeIconThemeRepo.savedThemes() }
+        .fileImporter(isPresented: $showFolderImport,
+                      allowedContentTypes: [.folder],
+                      allowsMultipleSelection: false) { result in
+            guard case .success(let urls) = result, let folder = urls.first else { return }
+            prepareFolder(folder)
+        }
         .sheet(isPresented: $showTokenImport) {
             FacetTokenImportView().environmentObject(module)
         }
@@ -742,6 +767,30 @@ struct SamaeIconThemeRepoView: View {
                 busy = false
                 status = samaeText("主题准备失败，未应用：\(error.localizedDescription)",
                                    "Theme preparation failed; nothing applied: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    private func prepareFolder(_ folder: URL) {
+        guard !busy else { return }
+        busy = true
+        status = nil
+        Task {
+            let result = await Task.detached(priority: .userInitiated) {
+                Result { () -> [SamaeImportedIcon] in
+                    let scoped = folder.startAccessingSecurityScopedResource()
+                    defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+                    return try SamaeIconThemeRepo.icons(fromFolder: folder)
+                }
+            }.value
+            busy = false
+            switch result {
+            case .success(let icons):
+                pendingApply = PendingTheme(
+                    name: folder.lastPathComponent, icons: icons)
+            case .failure(let error):
+                status = samaeText("文件夹导入失败，未应用：\(error.localizedDescription)",
+                                   "Folder import failed; nothing applied: \(error.localizedDescription)")
             }
         }
     }

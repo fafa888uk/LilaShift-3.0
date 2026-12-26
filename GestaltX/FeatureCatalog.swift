@@ -810,9 +810,9 @@ enum FeatureCatalog {
              destination: .officialTools, symbol: "square.grid.3x3.fill"),
         page(id: "page.iconThemeRepo", category: .personalization,
              title: "Online Icon Themes",
-             subtitle: "Browse Cowabunga-format online icon-theme sources, download a theme, and apply it to apps on this home screen with the original layout backed up. Clock and Calendar are skipped by default.",
+             subtitle: "Browse online icon-theme sources, download a theme, and apply it to apps on this home screen with the original layout backed up. Clock and Calendar are skipped by default. Icon folders of Bundle-ID-named PNGs can also be imported in bulk.",
              chineseTitle: "在线图标主题",
-             chineseSubtitle: "浏览 Cowabunga 格式在线图标主题源，下载后应用到本机桌面已有应用，原布局先备份可恢复；时钟与日历默认跳过。",
+             chineseSubtitle: "浏览在线图标主题源，下载后应用到本机桌面已有应用，原布局先备份可恢复；时钟与日历默认跳过。也可按 Bundle ID 命名批量导入 PNG 图标文件夹。",
              destination: .officialTools, symbol: "paintpalette"),
     ] }
 
