@@ -3149,6 +3149,8 @@ That top-level key no longer exists. Read the document again.	该顶层键已不
 The system carrier bundle folder is not visible on this access route, so the local profile was built from the same-named carrier bundle in the on-device override area.	当前访问通道看不到系统运营商包目录，本地包改用本机覆盖区里的同名运营商包生成。
 Photo Privacy Cleaner	照片隐私清理
 Inspect a photo's embedded location before sharing and save a copy with the GPS data removed. The original is never modified.	分享前查看照片内嵌的定位信息，并生成一份去掉 GPS 定位的副本。原图永不修改。
+Device Inspection Report	验机报告
+Model, system, region, storage, battery and LilaShift's own recorded changes in one shareable report.	机型、系统、地区、存储、电池与紫序自己记录的改动，汇成一份可分享的报告。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

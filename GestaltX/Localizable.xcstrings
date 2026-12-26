@@ -47681,6 +47681,70 @@
         }
       }
     },
+    "Device Inspection Report": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Device Inspection Report"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "验机报告"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informe de inspección del dispositivo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "گزارش بازرسی دستگاه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デバイス検査レポート"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기기 검사 보고서"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отчёт о проверке устройства"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Báo cáo kiểm tra thiết bị"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "驗機報告"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "驗機報告"
+          }
+        }
+      }
+    },
     "Device Overview": {
       "localizations": {
         "en": {
@@ -85181,6 +85245,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "型號、銷售地區、執行記錄"
+          }
+        }
+      }
+    },
+    "Model, system, region, storage, battery and LilaShift's own recorded changes in one shareable report.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model, system, region, storage, battery and LilaShift's own recorded changes in one shareable report."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "机型、系统、地区、存储、电池与紫序自己记录的改动，汇成一份可分享的报告。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelo, sistema, región, almacenamiento, batería y los cambios registrados por LilaShift en un solo informe para compartir."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مدل، سیستم، منطقه، حافظه، باتری و تغییراتی که خود LilaShift ثبت کرده است، در یک گزارش قابل اشتراک‌گذاری."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モデル、システム、地域、ストレージ、バッテリー、そしてLilaShift自身が記録した変更を、共有できる1つのレポートにまとめます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모델, 시스템, 지역, 저장 공간, 배터리, 그리고 LilaShift가 직접 기록한 변경 사항을 공유 가능한 하나의 보고서로 정리합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Модель, система, регион, хранилище, батарея и изменения, записанные самим LilaShift, — в одном отчёте, которым можно поделиться."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model, hệ thống, khu vực, dung lượng, pin và các thay đổi do chính LilaShift ghi lại trong một báo cáo có thể chia sẻ."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "機型、系統、地區、儲存、電池與紫序自己記錄的改動，匯成一份可分享的報告。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "機型、系統、地區、儲存、電池與紫序自己記錄的改動，匯成一份可分享的報告。"
           }
         }
       }

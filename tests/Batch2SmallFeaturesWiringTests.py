@@ -45,6 +45,32 @@ class Batch2SmallFeaturesWiringTests(unittest.TestCase):
         # library item); there is no in-place edit of the source.
         self.assertIn("PHAssetCreationRequest.forAsset()", view)
 
+    def test_device_inspection_assembles_only_existing_readers(self):
+        view = read("GestaltX/FunTools/DeviceInspectionView.swift")
+        self.assertIn("enum DeviceInspectionAssembler", view)
+        self.assertIn("LilaDeviceIdentity.current", view)
+        self.assertIn("DeviceDiagnosticsReader.read(screen: nil)", view)
+        self.assertIn("BatteryPowerReader.read()", view)
+        self.assertIn("LiveGestaltProbe.queryString(GestaltKeys.regionCode)", view)
+        self.assertIn("ChangeRecordStore(", view)
+        # The change list is LilaShift's own records only; the
+        # page must say it does not detect other tools' changes.
+        self.assertIn("does not claim to detect other tools' changes", view)
+        self.assertIn("ImageRenderer(content: InspectionReportCard", view)
+
+    def test_device_inspection_page_registered_like_other_fun_pages(self):
+        self.assertIn("case funDeviceInspection", read("GestaltX/AuroraDestination.swift"))
+        self.assertIn("case .funDeviceInspection: FunDeviceInspectionView()",
+                      read("GestaltX/AuroraClassicPageHost.swift"))
+        catalog = read("GestaltX/FeatureCatalog.swift")
+        self.assertIn('page(id: "page.funDeviceInspection"', catalog)
+        self.assertIn('"Device Inspection Report"', catalog)
+        registry = read("GestaltX/AuroraFeatureRegistry.swift")
+        self.assertIn('"page.funDeviceInspection": return', registry)
+        self.assertIn('"page.funDeviceInspection",', registry)
+        self.assertIn('"page.funDeviceInspection"]',
+                      read("GestaltX/AuroraToolDirectory.swift"))
+
     def test_photo_privacy_page_registered_like_other_fun_pages(self):
         self.assertIn("case funPhotoPrivacy", read("GestaltX/AuroraDestination.swift"))
         self.assertIn("case .funPhotoPrivacy: FunPhotoPrivacyView()",
