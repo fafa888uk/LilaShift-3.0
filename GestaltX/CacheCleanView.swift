@@ -41,6 +41,13 @@ struct CacheCleanSections: View {
     @State private var crashLogBytes: Int64?
     @State private var crashLogMessage: String?
     @State private var confirmsCrashLogs = false
+    @State private var sysLogBytes: Int64?
+    @State private var sysLogMessage: String?
+    @State private var confirmsSysLogs = false
+    @State private var otherContainers: [CacheCleanEngine.OtherContainer] = []
+    @State private var otherMessages: [String: String] = [:]
+    @State private var hasScannedOther = false
+    @State private var pendingOtherClean: CacheCleanEngine.OtherContainer?
 
     init() {
         self.osBuild = SystemDeviceIdentitySource().osBuild
@@ -130,6 +137,56 @@ struct CacheCleanSections: View {
             } footer: {
                 Text(L("Crash logs are diagnostic records under Library/Logs/CrashReporter. Deleting them loses troubleshooting material and nothing else."))
             }
+
+            Section {
+                if let sysLogBytes {
+                    LabeledContent(L("System logs"),
+                                   value: Self.byteText(sysLogBytes))
+                }
+                Button(L("Measure system logs")) { measureSysLogs() }
+                    .disabled(isWorking)
+                Button(L("Clean system logs"), role: .destructive) { confirmsSysLogs = true }
+                    .disabled(isWorking || (sysLogBytes ?? 0) == 0)
+                if let sysLogMessage {
+                    Text(sysLogMessage).font(.caption).foregroundStyle(.secondary)
+                }
+            } header: {
+                Text(L("System logs"))
+            } footer: {
+                Text(L("Everything under Library/Logs, crash reports included. Same material, wider sweep."))
+            }
+
+            Section {
+                Button(L("Scan extension & group containers")) { scanOther() }
+                    .disabled(isWorking)
+                if hasScannedOther && otherContainers.isEmpty {
+                    Text(L("No extension or group container over 64 KB of cache was found (smaller ones are not reported)."))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                ForEach(otherContainers, id: \.path) { container in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(container.identifier)
+                            .font(.subheadline).lineLimit(2)
+                        Text(String(format: L("Caches %@ · tmp %@"),
+                                    Self.byteText(container.caches),
+                                    Self.byteText(container.tmp)))
+                            .font(.caption).foregroundStyle(.secondary)
+                        if let message = otherMessages[container.path] {
+                            Text(message).font(.caption).foregroundStyle(.secondary)
+                        }
+                        Button(L("Clean"), role: .destructive) {
+                            pendingOtherClean = container
+                        }
+                        .font(.subheadline)
+                        .disabled(isWorking || container.total == 0)
+                    }
+                    .padding(.vertical, 2)
+                }
+            } header: {
+                Text(L("Extension & group containers"))
+            } footer: {
+                Text(L("App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps."))
+            }
         }
         .confirmationDialog(L("Clean this app's cache?"),
                             isPresented: Binding(get: { pendingClean != nil },
@@ -149,6 +206,25 @@ struct CacheCleanSections: View {
                             isPresented: $confirmsCrashLogs, titleVisibility: .visible) {
             Button(L("Clean"), role: .destructive) { cleanCrashLogs() }
             Button(L("Cancel"), role: .cancel) {}
+        }
+        .confirmationDialog(L("Clean system logs?"),
+                            isPresented: $confirmsSysLogs, titleVisibility: .visible) {
+            Button(L("Clean"), role: .destructive) { cleanSysLogs() }
+            Button(L("Cancel"), role: .cancel) {}
+        }
+        .confirmationDialog(L("Clean this container's cache?"),
+                            isPresented: Binding(get: { pendingOtherClean != nil },
+                                                 set: { if !$0 { pendingOtherClean = nil } }),
+                            titleVisibility: .visible) {
+            if let container = pendingOtherClean {
+                Button(L("Clean"), role: .destructive) {
+                    pendingOtherClean = nil
+                    cleanOther(container)
+                }
+            }
+            Button(L("Cancel"), role: .cancel) { pendingOtherClean = nil }
+        } message: {
+            Text(L("tmp files cannot be recovered after cleaning. The app rebuilds its cache as needed."))
         }
     }
 
@@ -282,6 +358,100 @@ struct CacheCleanSections: View {
                     crashLogMessage = String(
                         format: L("Clean failed: %@"),
                         firstFailure ?? L("The crash log directory could not be opened."))
+                }
+                isWorking = false
+            }
+        }
+    }
+
+    private func measureSysLogs() {
+        isWorking = true
+        Task.detached(priority: .userInitiated) {
+            var total: Int64 = 0
+            var anyReachable = false
+            for path in CacheCleanEngine.systemLogPaths {
+                if let bytes = CacheCleanEngine.measureDirectory(atPath: path) {
+                    total += bytes
+                    anyReachable = true
+                }
+            }
+            await MainActor.run {
+                sysLogBytes = anyReachable ? total : nil
+                sysLogMessage = anyReachable ? nil
+                    : L("The system log directory could not be opened.")
+                isWorking = false
+            }
+        }
+    }
+
+    private func cleanSysLogs() {
+        isWorking = true
+        Task.detached(priority: .userInitiated) {
+            let results = CacheCleanEngine.cleanSystemLogs()
+            let freed = results.reduce(Int64(0)) { $0 + $1.freedBytes }
+            let firstFailure = results.flatMap(\.failures).first
+            var remaining: Int64 = 0
+            var anyReachable = false
+            for path in CacheCleanEngine.systemLogPaths {
+                if let bytes = CacheCleanEngine.measureDirectory(atPath: path) {
+                    remaining += bytes
+                    anyReachable = true
+                }
+            }
+            await MainActor.run {
+                sysLogBytes = anyReachable ? remaining : nil
+                if firstFailure == nil && results.allSatisfy({ $0.bytesAfter != nil }) {
+                    sysLogMessage = String(
+                        format: L("Freed %@ (verified by read-back)."),
+                        Self.byteText(freed))
+                } else {
+                    sysLogMessage = String(
+                        format: L("Clean failed: %@"),
+                        firstFailure ?? L("The system log directory could not be opened."))
+                }
+                isWorking = false
+            }
+        }
+    }
+
+    private func scanOther() {
+        isWorking = true
+        Task.detached(priority: .userInitiated) {
+            let rows = CacheCleanEngine.scanOtherContainers()
+            await MainActor.run {
+                otherContainers = rows
+                otherMessages = [:]
+                hasScannedOther = true
+                isWorking = false
+            }
+        }
+    }
+
+    private func cleanOther(_ container: CacheCleanEngine.OtherContainer) {
+        isWorking = true
+        let root = URL(fileURLWithPath: container.path, isDirectory: true)
+        Task.detached(priority: .userInitiated) {
+            let result = CacheCleanEngine.cleanAppCache(containerRoot: root)
+            let remeasured = CacheCleanEngine.measureAppCache(containerRoot: root)
+            await MainActor.run {
+                if let remeasured {
+                    if let index = otherContainers.firstIndex(where: { $0.path == container.path }) {
+                        otherContainers[index] = CacheCleanEngine.OtherContainer(
+                            identifier: container.identifier, path: container.path,
+                            caches: remeasured.caches, tmp: remeasured.tmp)
+                    }
+                }
+                if !result.reachable {
+                    otherMessages[container.path] = result.failures.first
+                        ?? L("The app container could not be opened; the access channel is unavailable on this device or iOS version.")
+                } else if result.bytesAfter != nil && result.failures.isEmpty {
+                    otherMessages[container.path] = String(
+                        format: L("Freed %@ (verified by read-back)."),
+                        Self.byteText(result.freedBytes))
+                } else {
+                    otherMessages[container.path] = String(
+                        format: L("Clean failed: %@"),
+                        result.failures.first ?? L("The app container could not be opened; the access channel is unavailable on this device or iOS version."))
                 }
                 isWorking = false
             }

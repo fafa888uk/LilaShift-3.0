@@ -176,6 +176,68 @@ enum CacheCleanEngine {
         "/var/mobile/Library/Logs/CrashReporter",
     ]
 
+    /// The whole mobile log directory (checklist item 176,
+    /// Samae CleanerStore reconciliation, 2026-12-26): Samae's
+    /// cleaner also clears `/private/var/mobile/Library/Logs`
+    /// itself, not only the CrashReporter subfolder. The purge
+    /// still honours the never-touch component list inside it.
+    static let systemLogPaths: [String] = [
+        "/private/var/mobile/Library/Logs",
+    ]
+
+    /// One measured non-app container (app-extension or shared
+    /// group container), checklist item 176/178 reconciliation.
+    struct OtherContainer: Equatable, Sendable {
+        /// Display identity: container class + metadata
+        /// identifier (directory name when unidentifiable).
+        let identifier: String
+        let path: String
+        let caches: Int64
+        let tmp: Int64
+        var total: Int64 { caches + tmp }
+    }
+
+    /// Container classes beyond Data/Application that Samae's
+    /// CleanerStore scans and this engine previously did not:
+    /// PluginKitPlugin (app extensions) and Shared/AppGroup.
+    static let otherContainerRoots: [(kind: String, root: String)] = [
+        ("PluginKitPlugin", "/private/var/mobile/Containers/Data/PluginKitPlugin"),
+        ("AppGroup", "/private/var/mobile/Containers/Shared/AppGroup"),
+    ]
+
+    /// Samae does not report containers under 64 KB; the same
+    /// floor keeps the list free of empty-container noise.
+    static let otherContainerReportFloor: Int64 = 64 * 1024
+
+    /// Scans the other container classes, measuring the same
+    /// safe-tier roots (`Library/Caches`, `tmp`) per container.
+    /// Unreachable roots contribute nothing; containers under
+    /// the report floor are skipped, per Samae's rule.
+    static func scanOtherContainers() -> [OtherContainer] {
+        var found: [OtherContainer] = []
+        for (kind, rootPath) in otherContainerRoots {
+            let scanned: [OtherContainer]? = withAccess(path: rootPath) {
+                var rows: [OtherContainer] = []
+                let root = URL(fileURLWithPath: rootPath, isDirectory: true)
+                let names = (try? FileManager.default
+                    .contentsOfDirectory(atPath: rootPath)) ?? []
+                for name in names.prefix(2_000) {
+                    let url = root.appendingPathComponent(name, isDirectory: true)
+                    guard let m = measureAppCache(containerRoot: url),
+                          m.caches + m.tmp >= otherContainerReportFloor
+                    else { continue }
+                    let id = AppGroupBrowser.groupID(for: url) ?? name
+                    rows.append(OtherContainer(
+                        identifier: "\(kind) · \(id)", path: url.path,
+                        caches: m.caches, tmp: m.tmp))
+                }
+                return rows
+            }
+            if let scanned { found += scanned }
+        }
+        return found.sorted { $0.total > $1.total }
+    }
+
     static func capability(osBuild: String?) -> CacheCleanCapability {
         let sentinel = VersionSentinel.state(forBuild: osBuild)
         guard VersionSentinel.gatesFunction(sentinel) else { return .full }
@@ -242,6 +304,15 @@ enum CacheCleanEngine {
     /// reported, not silently skipped.
     static func cleanCrashLogs() -> [CacheCleanResult] {
         crashLogPaths.map { path in
+            cleanDirectory(URL(fileURLWithPath: path, isDirectory: true))
+        }
+    }
+
+    /// Cleans the system log directories in `systemLogPaths`
+    /// (the whole mobile Library/Logs tree). Same reporting
+    /// discipline as the crash logs.
+    static func cleanSystemLogs() -> [CacheCleanResult] {
+        systemLogPaths.map { path in
             cleanDirectory(URL(fileURLWithPath: path, isDirectory: true))
         }
     }
