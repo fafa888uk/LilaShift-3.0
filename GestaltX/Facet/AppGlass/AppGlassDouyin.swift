@@ -364,11 +364,22 @@ extension AppGlassStore {
     /// anti-revert lock) would silently RAISE(IGNORE) the
     /// ported writer's UPDATEs on the same rows, so they are
     /// dropped before the ported writer runs on a container.
-    private static func douyinDropLegacyTriggers(_ container: String) {
-        guard let db = douyinOpenDB(douyinDBPath(container), readOnly: false)
-        else { return }
+    /// Returns true only when no lg_lock trigger remains
+    /// afterwards: a failed drop (database busy or unopenable)
+    /// must stop the write with the real cause named, instead
+    /// of letting the writer fail later with an unexplained
+    /// error — the first-disable failure the 2026-12-26 audit
+    /// recorded. A container with no database file has nothing
+    /// to drop and counts as clear.
+    @discardableResult
+    private static func douyinDropLegacyTriggers(_ container: String) -> Bool {
+        let path = douyinDBPath(container)
+        guard FileManager.default.fileExists(atPath: path) else { return true }
+        guard let db = douyinOpenDB(path, readOnly: false)
+        else { return false }
+        defer { sqlite3_close(db) }
         _ = douyinSetTriggers(db, create: false)
-        sqlite3_close(db)
+        return !douyinHasTriggers(db)
     }
 
     static func douyinStatus() throws -> AppGlassStatus {
@@ -454,8 +465,14 @@ extension AppGlassStore {
             // top-level keys, so the path is retired rather than
             // kept as a fallback that would report success from
             // the wrong store shape. Legacy triggers come off
-            // first so they cannot eat the writer's UPDATEs.
-            douyinDropLegacyTriggers(container)
+            // first so they cannot eat the writer's UPDATEs; if
+            // they survive the drop, stop here with the cause
+            // named rather than letting the writer's UPDATEs be
+            // silently ignored (first disable on legacy installs
+            // failed exactly this way).
+            guard douyinDropLegacyTriggers(container) else {
+                throw AppGlassError.douyinLockTriggersRemain
+            }
             let log = NSMutableString()
             let r = ZBTikTokStore.setEnabled(enabled, log: log)
             FacetLog.shared.append(

@@ -75,6 +75,25 @@ enum Carrier5GStore {
         labBundlesPath + "/" + CarrierLabBuilder.labBundleName(for: slot)
     }
 
+    /// The /var override-area candidate for a system source
+    /// path: carrier updates land in
+    /// `/private/var/mobile/Library/Carrier Bundles/iPhone/<name>`
+    /// under the same name as the system bundle they override,
+    /// inside the Facet grant root. Returns nil when the link
+    /// target is not a system bundle path, when the candidate
+    /// would be the target itself, or when it would be one of
+    /// this slot's own lab bundles (a lab bundle is a build
+    /// product, never a source).
+    static func varOverrideSource(for target: String) -> String? {
+        guard target.hasPrefix(systemBundlesPath + "/") else { return nil }
+        let name = (target as NSString).lastPathComponent
+        guard !name.isEmpty else { return nil }
+        let candidate = labBundlesPath + "/" + name
+        guard candidate != target,
+              !CarrierLabBuilder.isLabBundleName(name) else { return nil }
+        return candidate
+    }
+
     /// Whether a slot status shows a lab binding (any bundle
     /// whose folder carries the lab name, whichever parent).
     static func isLabBinding(_ status: CarrierSlotStatus) -> Bool {
@@ -297,10 +316,49 @@ enum Carrier5GStore {
             listedSource = false
             listingError = error as NSError
         }
-        let readableSource = listedSource
-            && FileManager.default.isReadableFile(
-                atPath: current + "/" + CarrierLabBuilder.labPlistName)
-        guard readableSource else {
+        func sourceReadable(_ path: String) -> Bool {
+            // Secondary probe only (the primary listing above
+            // keeps its errno for the log); a plain Bool is all
+            // the fallback decisions need here.
+            do {
+                _ = try FileManager.default.contentsOfDirectory(atPath: path)
+            } catch { return false }
+            return FileManager.default.isReadableFile(
+                atPath: path + "/" + CarrierLabBuilder.labPlistName)
+        }
+        var source = current
+        var sourceNote: String?
+        if !(listedSource && sourceReadable(current)) {
+            // Zero-cost probe for the carrier bookmark channel
+            // (diag-5g-carrier-read-20261226.md, option 1): try a
+            // real grant on the source path itself and log where
+            // it dies, so a field report can name the wall before
+            // the channel work is built. Diagnostic only — the
+            // refusal below stands unless the re-check passes.
+            do {
+                try Hotd0g.grant(current)
+                log("[carrier5g] lab \(slot.linkName): grant probe on source path returned without error")
+            } catch {
+                log("[carrier5g] lab \(slot.linkName): grant probe on source path failed: \(error.localizedDescription); forced detail: \(Hotd0g.grantForced(current))")
+            }
+            if sourceReadable(current) {
+                log("[carrier5g] lab \(slot.linkName): source readable after grant probe")
+            } else if let override = varOverrideSource(for: current),
+                      sourceReadable(override) {
+                // Option 2 from the same diagnosis: a same-named
+                // carrier bundle in the /var override area (where
+                // carrier updates land, inside the grant root) is
+                // the profile the system actually loads, so build
+                // from it when the system copy is invisible. The
+                // builder still parses and verifies it like any
+                // source; a malformed copy fails the build, never
+                // slips through.
+                source = override
+                sourceNote = L("The system carrier bundle folder is not visible on this access route, so the local profile was built from the same-named carrier bundle in the on-device override area.")
+                log("[carrier5g] lab \(slot.linkName): using /var override source at \(override)")
+            }
+        }
+        guard source == current || sourceNote != nil else {
             let text = L("This access route cannot see the system carrier bundle folder, so the current carrier profile could not be read to build a local profile from. Nothing was changed.")
             let detail = listingError.map {
                 "listing failed: \($0.domain) \($0.code)"
@@ -311,7 +369,7 @@ enum Carrier5GStore {
                 userMessage: text + "\n" + current, status: before)
         }
         let build = CarrierLabBuilder.buildBundle(
-            sourceBundle: current, labParent: labBundlesPath, slot: slot)
+            sourceBundle: source, labParent: labBundlesPath, slot: slot)
         log("[carrier5g] lab build \(slot.linkName): ok=\(build.ok) \(build.message) "
             + "changed=\(build.changedKeys.joined(separator: ",")) "
             + "gateRemoved=\(build.entitlementGateRemoved) "
@@ -334,14 +392,16 @@ enum Carrier5GStore {
                 status: after)
             result.resultingTarget = labPath
             result.warnings = build.warnings
+            if let sourceNote { result.warnings.append(sourceNote) }
             return result
         }
         if lockAfter {
             recordPreLockModeIfNeeded()
         }
-        let result = CarrierBundleEngine.switchLink(
+        var result = CarrierBundleEngine.switchLink(
             directory: bundleLinksPath, slot: slot, target: labPath,
             lockDirectory: lockAfter, allowUnverifiedTarget: false)
+        if let sourceNote { result.warnings.append(sourceNote) }
         log("[carrier5g] lab switch \(slot.linkName) -> \(labPath): "
             + "ok=\(result.ok) \(result.message)")
         return result

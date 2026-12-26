@@ -2523,6 +2523,7 @@
   "The symbol table command is truncated.": "심볼 테이블 명령이 잘렸습니다.",
   "The symbol table lies outside the file.": "심볼 테이블이 파일 범위를 벗어났습니다.",
   "The system cache layout could not be resolved, so CacheData checks are unavailable.": "시스템 캐시 레이아웃을 확인할 수 없어 CacheData 검사를 사용할 수 없습니다.",
+  "The system carrier bundle folder is not visible on this access route, so the local profile was built from the same-named carrier bundle in the on-device override area.": "이 접근 경로에서는 시스템 통신사 번들 폴더를 볼 수 없어, 로컬 프로필은 기기 내 오버라이드 영역에 있는 같은 이름의 통신사 번들로 생성되었습니다。",
   "The system data container is never cleaned.": "시스템 데이터 컨테이너는 절대 정리되지 않습니다.",
   "The system log directory could not be opened.": "시스템 로그 디렉터리를 열 수 없습니다.",
   "The system reads the region policy from hardware on this version, so the cached region cannot change it. Do not inject a slot -1 key; check compatibility instead.": "이 버전에서는 시스템이 지역 정책을 하드웨어에서 읽으므로 캐시된 지역으로는 바꿀 수 없습니다. slot -1 키를 주입하지 말고 호환성을 확인하세요.",

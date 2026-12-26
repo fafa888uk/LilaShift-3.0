@@ -2523,6 +2523,7 @@
   "The symbol table command is truncated.": "Lệnh bảng ký hiệu đã bị cắt ngắn.",
   "The symbol table lies outside the file.": "Bảng ký hiệu nằm ngoài tệp.",
   "The system cache layout could not be resolved, so CacheData checks are unavailable.": "Không thể xác định bố cục bộ nhớ đệm hệ thống nên kiểm tra CacheData không khả dụng.",
+  "The system carrier bundle folder is not visible on this access route, so the local profile was built from the same-named carrier bundle in the on-device override area.": "Thư mục gói nhà mạng hệ thống không hiển thị trên tuyến truy cập này, nên hồ sơ cục bộ được tạo từ gói nhà mạng cùng tên trong vùng ghi đè trên thiết bị.",
   "The system data container is never cleaned.": "Vùng chứa dữ liệu hệ thống không bao giờ bị dọn.",
   "The system log directory could not be opened.": "Không mở được thư mục nhật ký hệ thống.",
   "The system reads the region policy from hardware on this version, so the cached region cannot change it. Do not inject a slot -1 key; check compatibility instead.": "Hệ thống đọc chính sách vùng từ phần cứng trên phiên bản này nên vùng đã lưu trong bộ nhớ đệm không thể thay đổi nó. Đừng chèn khóa slot -1; hãy kiểm tra tính tương thích.",

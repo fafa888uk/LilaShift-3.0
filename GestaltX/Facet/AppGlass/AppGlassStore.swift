@@ -42,6 +42,13 @@ enum AppGlassError: LocalizedError {
     /// Nothing was written; the copy names the missing
     /// count, in the wording the page shows verbatim.
     case douyinRocksDBIncomplete(missing: Int)
+    /// Legacy lg_lock_* triggers (written by a pre-port LilaShift
+    /// writer as an anti-revert lock) are still present after the
+    /// pre-write drop attempt, so the ported writer's UPDATEs
+    /// would be silently RAISE(IGNORE)d and the failure would
+    /// surface as an unexplained write error. Nothing was
+    /// written; the copy names the real cause and the remedy.
+    case douyinLockTriggersRemain
     case unknownFormat(String)
     case notWritable(String)
     /// Snapshot into this app's own Documents failed; the target
@@ -87,6 +94,10 @@ enum AppGlassError: LocalizedError {
             return LilaCopy.localized(
                 "rocksdb 副本中玻璃键不完整（缺 \(missing) 个），暂不能写。已停止，未写入任何数据。",
                 "The rocksdb copy of the glass key set is incomplete (\(missing) missing); cannot write yet. Nothing was written.")
+        case .douyinLockTriggersRemain:
+            return LilaCopy.localized(
+                "抖音数据库里旧版紫序留下的锁定触发器未能移除（数据库可能正被抖音占用），它会挡住本次写入。已停止，未改动任何数据。请彻底退出抖音后重试。",
+                "The lock triggers an older LilaShift writer left in Douyin's database could not be removed (the database may be in use by Douyin); they would block this write. Nothing was changed. Fully quit Douyin and try again.")
         case .unknownFormat(let app):
             return LilaCopy.localized(
                 "\(app) 配置格式未知，已停止写入以免破坏数据。请更新紫序或目标应用后重试。",

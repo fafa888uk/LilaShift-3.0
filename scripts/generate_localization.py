@@ -3146,6 +3146,7 @@ Top-level keys cannot be renamed or deleted.	顶层键不可重命名或删除�
 CacheExtra is edited through its own fields, not as a top-level value.	CacheExtra 通过它自己的字段编辑，不作为顶层值编辑。
 Top-level keys cannot be renamed. Edit the existing key instead.	顶层键不可重命名，请改为编辑已有键。
 That top-level key no longer exists. Read the document again.	该顶层键已不存在，请重新读取文档。
+The system carrier bundle folder is not visible on this access route, so the local profile was built from the same-named carrier bundle in the on-device override area.	当前访问通道看不到系统运营商包目录，本地包改用本机覆盖区里的同名运营商包生成。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

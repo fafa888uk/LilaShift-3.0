@@ -44,6 +44,22 @@ class AppGlassWiringTests(unittest.TestCase):
         self.assertIn('page(id: "page.appGlass"', read("GestaltX/FeatureCatalog.swift"))
         self.assertIn('"page.appGlass"', read("GestaltX/AuroraFeatureRegistry.swift"))
 
+    def test_douyin_legacy_lock_triggers_drop_verified_before_write(self):
+        # 2026-12-26 audit item 3 / roadmap batch 1 item 2: legacy
+        # lg_lock_* triggers RAISE(IGNORE) the ported writer's
+        # UPDATEs. The sqlite route must drop them BEFORE the
+        # writer runs and must stop with the named error when
+        # they survive, not fail later with an unexplained error.
+        douyin = (APPGLASS / "AppGlassDouyin.swift").read_text(encoding="utf-8")
+        store = (APPGLASS / "AppGlassStore.swift").read_text(encoding="utf-8")
+        self.assertIn("guard douyinDropLegacyTriggers(container) else", douyin)
+        self.assertIn("throw AppGlassError.douyinLockTriggersRemain", douyin)
+        self.assertLess(douyin.index("guard douyinDropLegacyTriggers(container) else"),
+                        douyin.index("ZBTikTokStore.setEnabled(enabled, log: log)"))
+        self.assertIn("return !douyinHasTriggers(db)", douyin)
+        self.assertIn("case douyinLockTriggersRemain", store)
+        self.assertIn("锁定触发器未能移除", store)
+
     def test_store_backs_up_locks_and_verifies(self):
         store = (APPGLASS / "AppGlassStore.swift").read_text(encoding="utf-8")
         self.assertIn("snapshotWeChatIfNeeded", store)

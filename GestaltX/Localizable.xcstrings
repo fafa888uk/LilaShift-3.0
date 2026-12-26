@@ -161537,6 +161537,70 @@
         }
       }
     },
+    "The system carrier bundle folder is not visible on this access route, so the local profile was built from the same-named carrier bundle in the on-device override area.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system carrier bundle folder is not visible on this access route, so the local profile was built from the same-named carrier bundle in the on-device override area."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前访问通道看不到系统运营商包目录，本地包改用本机覆盖区里的同名运营商包生成。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La carpeta de paquetes del operador del sistema no es visible en esta ruta de acceso, por lo que el perfil local se creó a partir del paquete del operador con el mismo nombre en el área de sobrescritura del dispositivo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پوشه بسته اپراتور سیستم در این مسیر دسترسی قابل مشاهده نیست، بنابراین پروفایل محلی از بسته اپراتور هم‌نام در ناحیه بازنویسی روی دستگاه ساخته شد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアクセス経路ではシステムのキャリアバンドルフォルダが見えないため、ローカルプロファイルは端末内の上書き領域にある同名のキャリアバンドルから作成されました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 접근 경로에서는 시스템 통신사 번들 폴더를 볼 수 없어, 로컬 프로필은 기기 내 오버라이드 영역에 있는 같은 이름의 통신사 번들로 생성되었습니다。"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Папка системных пакетов оператора не видна на этом маршруте доступа, поэтому локальный профиль был создан из одноимённого пакета оператора в области переопределения на устройстве."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thư mục gói nhà mạng hệ thống không hiển thị trên tuyến truy cập này, nên hồ sơ cục bộ được tạo từ gói nhà mạng cùng tên trong vùng ghi đè trên thiết bị."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前存取通道看不到系統電訊商包目錄，本機包改用本機覆蓋區裡的同名電訊商包生成。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前存取通道看不到系統電信商包目錄，本機包改用本機覆蓋區裡的同名電信商包生成。"
+          }
+        }
+      }
+    },
     "The system data container is never cleaned.": {
       "localizations": {
         "en": {

@@ -2523,6 +2523,7 @@
   "The symbol table command is truncated.": "符號表命令被截斷。",
   "The symbol table lies outside the file.": "符號表超出了檔案範圍。",
   "The system cache layout could not be resolved, so CacheData checks are unavailable.": "無法解析系統快取佈局，因此 CacheData 檢查無法使用。",
+  "The system carrier bundle folder is not visible on this access route, so the local profile was built from the same-named carrier bundle in the on-device override area.": "目前存取通道看不到系統電訊商包目錄，本機包改用本機覆蓋區裡的同名電訊商包生成。",
   "The system data container is never cleaned.": "系統資料容器從不清理。",
   "The system log directory could not be opened.": "系統日誌目錄無法開啟。",
   "The system reads the region policy from hardware on this version, so the cached region cannot change it. Do not inject a slot -1 key; check compatibility instead.": "該版本系統直接從硬體讀取地區政策，快取的地區改不了。請勿注入 slot -1 鍵，改查相容性。",

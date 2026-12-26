@@ -27,6 +27,22 @@ def module_sources():
 
 
 class Carrier5GWiringTests(unittest.TestCase):
+    def test_lab_source_fallbacks_probe_then_var_override(self):
+        # Roadmap batch 1 item 1 (diag-5g-carrier-read-20261226):
+        # when the /System source is invisible, the lab build
+        # first runs the zero-cost grant probe on the source path
+        # (logged, diagnostic only), then falls back to the
+        # same-named bundle in the /var override area, and only
+        # then refuses. The override candidate must never be a
+        # lab bundle itself.
+        store = module_sources()["Carrier5GStore.swift"]
+        self.assertIn("static func varOverrideSource(for target: String) -> String?", store)
+        self.assertIn("CarrierLabBuilder.isLabBundleName(name)", store)
+        self.assertIn("grant probe on source path", store)
+        self.assertIn("using /var override source at", store)
+        self.assertIn("sourceBundle: source", store)
+        self.assertIn("result.warnings.append(sourceNote)", store)
+
     def test_module_files_exist(self):
         for name in ("CarrierBundleEngine.swift", "Carrier5GStore.swift",
                      "Carrier5GView.swift", "CarrierLabBuilder.swift"):

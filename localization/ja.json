@@ -2523,6 +2523,7 @@
   "The symbol table command is truncated.": "シンボルテーブルコマンドが途中で切れています。",
   "The symbol table lies outside the file.": "シンボルテーブルがファイルの範囲外にあります。",
   "The system cache layout could not be resolved, so CacheData checks are unavailable.": "システムキャッシュレイアウトを解決できないため、CacheData チェックは利用できません。",
+  "The system carrier bundle folder is not visible on this access route, so the local profile was built from the same-named carrier bundle in the on-device override area.": "このアクセス経路ではシステムのキャリアバンドルフォルダが見えないため、ローカルプロファイルは端末内の上書き領域にある同名のキャリアバンドルから作成されました。",
   "The system data container is never cleaned.": "システムデータコンテナは決して消去されません。",
   "The system log directory could not be opened.": "システムログのディレクトリを開けませんでした。",
   "The system reads the region policy from hardware on this version, so the cached region cannot change it. Do not inject a slot -1 key; check compatibility instead.": "このバージョンではシステムが地域ポリシーをハードウェアから読むため、キャッシュされた地域では変更できません。slot -1キーを注入しないでください。互換性を確認してください。",

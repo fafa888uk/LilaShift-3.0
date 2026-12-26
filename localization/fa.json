@@ -2523,6 +2523,7 @@
   "The symbol table command is truncated.": "دستور جدول نماد ناقص است.",
   "The symbol table lies outside the file.": "جدول نماد خارج از فایل قرار دارد.",
   "The system cache layout could not be resolved, so CacheData checks are unavailable.": "چیدمان حافظه پنهان سیستم مشخص نشد، بنابراین بررسی‌های CacheData در دسترس نیستند.",
+  "The system carrier bundle folder is not visible on this access route, so the local profile was built from the same-named carrier bundle in the on-device override area.": "پوشه بسته اپراتور سیستم در این مسیر دسترسی قابل مشاهده نیست، بنابراین پروفایل محلی از بسته اپراتور هم‌نام در ناحیه بازنویسی روی دستگاه ساخته شد.",
   "The system data container is never cleaned.": "کانتینر داده‌های سیستم هرگز پاک نمی‌شود.",
   "The system log directory could not be opened.": "دایرکتوری گزارش‌های سیستم باز نشد.",
   "The system reads the region policy from hardware on this version, so the cached region cannot change it. Do not inject a slot -1 key; check compatibility instead.": "سیستم در این نسخه سیاست منطقه را از سخت‌افزار می‌خواند، پس منطقهٔ ذخیره‌شده نمی‌تواند آن را تغییر دهد. کلید slot -1 تزریق نکنید؛ در عوض سازگاری را بررسی کنید.",
