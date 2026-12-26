@@ -464,7 +464,7 @@ final class FacetWalletModel: ObservableObject {
             stage: L("Scanning Wallet…"), seconds: 30) {
             store.fullArtwork(for: card)
         }
-        guard case .success(let data?) = result, let data else { return nil }
+        guard case .success(let data?) = result else { return nil }
         return Skins.image(fromArt: data)
     }
 

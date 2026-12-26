@@ -700,8 +700,7 @@ struct ProbeStore {
         var dictionary: [String: Any] = [:]
         var format = PropertyListSerialization.PropertyListFormat.binary
         if let original,
-           let parsed = try? PropertyListSerialization.propertyList(from: original, format: &format) as? [String: Any],
-           let parsedDictionary = parsed {
+           let parsedDictionary = (try? PropertyListSerialization.propertyList(from: original, format: &format)) as? [String: Any] {
             dictionary = parsedDictionary
         }
         var written = 0, skipped = 0
@@ -746,8 +745,7 @@ struct ProbeStore {
         let path = container + "/" + relativePath
         var format = PropertyListSerialization.PropertyListFormat.binary
         guard let original = try Hotd0g.readOptional(path),
-              let parsed = try? PropertyListSerialization.propertyList(from: original, format: &format) as? [String: Any],
-              let parsedDictionary = parsed else {
+              let parsedDictionary = (try? PropertyListSerialization.propertyList(from: original, format: &format)) as? [String: Any] else {
             return LilaCopy.localized("偏好文件不存在或无法解析，没有可修复的冲突键。", "The preferences file is missing or unparseable; no conflict keys to repair.")
         }
         var dictionary = parsedDictionary

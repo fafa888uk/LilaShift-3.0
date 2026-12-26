@@ -6,6 +6,7 @@
 //  pages plus every folder's contents) and the user taps the
 //  explicit apply button. Local actions work fully offline.
 
+import Combine
 import SwiftUI
 import Foundation
 

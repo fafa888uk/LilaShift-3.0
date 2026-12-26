@@ -13,6 +13,7 @@
 //  distinguishable from icon-theme clips, and adding is refused
 //  when a clip for the same bundle ID already exists.
 
+import Combine
 import SwiftUI
 import UIKit
 import Foundation

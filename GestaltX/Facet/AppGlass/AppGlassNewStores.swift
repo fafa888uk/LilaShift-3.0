@@ -48,21 +48,21 @@ extension AppGlassStore {
     static func dianpingStatus() throws -> AppGlassStatus {
         let container = try firstContainer(
             bundleID: AppGlassCatalog.dianping.bundleID, appName: L("Dianping"))
-        return try dictStoreStatus(ZBDPInspect(container), container: container,
+        return try dictStoreStatus(ZBDPInspect(container) as NSDictionary, container: container,
                                    appID: "dianping", tag: "dianping")
     }
 
     static func setDianpingEnabled(_ enabled: Bool) throws -> AppGlassStatus {
         let container = try firstContainer(
             bundleID: AppGlassCatalog.dianping.bundleID, appName: L("Dianping"))
-        try dictStoreRun(ZBDPSetEnabled(container, enabled), tag: "dianping")
+        try dictStoreRun(ZBDPSetEnabled(container, enabled) as NSDictionary, tag: "dianping")
         return try dianpingStatus()
     }
 
     static func restoreDianping() throws -> AppGlassStatus {
         let container = try firstContainer(
             bundleID: AppGlassCatalog.dianping.bundleID, appName: L("Dianping"))
-        try dictStoreRun(ZBDPRestoreOriginal(container), tag: "dianping")
+        try dictStoreRun(ZBDPRestoreOriginal(container) as NSDictionary, tag: "dianping")
         return try dianpingStatus()
     }
 
@@ -71,21 +71,21 @@ extension AppGlassStore {
     static func jdStatus() throws -> AppGlassStatus {
         let container = try firstContainer(
             bundleID: AppGlassCatalog.jd.bundleID, appName: L("JD"))
-        return try dictStoreStatus(ZBJDInspect(container), container: container,
+        return try dictStoreStatus(ZBJDInspect(container) as NSDictionary, container: container,
                                    appID: "jd", tag: "jd")
     }
 
     static func setJDEnabled(_ enabled: Bool) throws -> AppGlassStatus {
         let container = try firstContainer(
             bundleID: AppGlassCatalog.jd.bundleID, appName: L("JD"))
-        try dictStoreRun(ZBJDSetEnabled(container, enabled), tag: "jd")
+        try dictStoreRun(ZBJDSetEnabled(container, enabled) as NSDictionary, tag: "jd")
         return try jdStatus()
     }
 
     static func restoreJD() throws -> AppGlassStatus {
         let container = try firstContainer(
             bundleID: AppGlassCatalog.jd.bundleID, appName: L("JD"))
-        try dictStoreRun(ZBJDRestoreOriginal(container), tag: "jd")
+        try dictStoreRun(ZBJDRestoreOriginal(container) as NSDictionary, tag: "jd")
         return try jdStatus()
     }
 
@@ -94,21 +94,21 @@ extension AppGlassStore {
     static func youtubeStatus() throws -> AppGlassStatus {
         let container = try firstContainer(
             bundleID: AppGlassCatalog.youtube.bundleID, appName: L("YouTube"))
-        return try dictStoreStatus(ZBYTInspect(container), container: container,
+        return try dictStoreStatus(ZBYTInspect(container) as NSDictionary, container: container,
                                    appID: "youtube", tag: "youtube")
     }
 
     static func setYouTubeEnabled(_ enabled: Bool) throws -> AppGlassStatus {
         let container = try firstContainer(
             bundleID: AppGlassCatalog.youtube.bundleID, appName: L("YouTube"))
-        try dictStoreRun(ZBYTSetEnabled(container, enabled), tag: "youtube")
+        try dictStoreRun(ZBYTSetEnabled(container, enabled) as NSDictionary, tag: "youtube")
         return try youtubeStatus()
     }
 
     static func restoreYouTube() throws -> AppGlassStatus {
         let container = try firstContainer(
             bundleID: AppGlassCatalog.youtube.bundleID, appName: L("YouTube"))
-        try dictStoreRun(ZBYTRestoreOriginal(container), tag: "youtube")
+        try dictStoreRun(ZBYTRestoreOriginal(container) as NSDictionary, tag: "youtube")
         return try youtubeStatus()
     }
 }

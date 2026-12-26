@@ -11,6 +11,7 @@
 //  shown on the page is read back from disk: disabled means at
 //  least one agent file is currently moved aside.
 
+import Combine
 import SwiftUI
 import Foundation
 

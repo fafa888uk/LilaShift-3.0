@@ -617,7 +617,7 @@ struct SkinPreviewSheet: View {
                         let title = overlayTitle, subtitle = overlaySubtitle
                         let all = applyToAll
                         Task {
-                            let png = await Task.detached(priority: .userInitiated) {
+                            let png = await Task.detached(priority: .userInitiated) { () -> Data? in
                                 guard let cropped = Skins.cropAndRender(img, zoom: z, offset: off, viewportSize: vp, outputSize: Skins.cardSize) else { return nil }
                                 if title.trimmingCharacters(in: .whitespaces).isEmpty
                                     && subtitle.trimmingCharacters(in: .whitespaces).isEmpty {

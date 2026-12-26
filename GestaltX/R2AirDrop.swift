@@ -11,6 +11,7 @@
 //  as the user last set it. Takes effect immediately, no restart
 //  or respring needed, and the page copy says exactly that.
 
+import Combine
 import SwiftUI
 import Foundation
 

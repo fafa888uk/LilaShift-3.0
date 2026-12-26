@@ -21,6 +21,7 @@
 //  on any failure; the patched bytes are re-parsed and the flag
 //  re-read before they are accepted.
 
+import Combine
 import SwiftUI
 import Foundation
 

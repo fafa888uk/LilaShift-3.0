@@ -17,6 +17,7 @@
 //  writes those bytes back. UserSettings changes need a restart to
 //  take effect; the page says so next to that section.
 
+import Combine
 import SwiftUI
 import Foundation
 import CoreFoundation
