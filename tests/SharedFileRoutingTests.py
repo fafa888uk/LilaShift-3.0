@@ -106,7 +106,12 @@ class ProductionWiringAuditTests(unittest.TestCase):
 
     def test_install_never_silent_and_rename_bound(self):
         view = read("GestaltX/Signing/SigningView.swift")
-        self.assertIn("@State private var renameEnabled = true", view)
+        # A profile suggestion must not opt the user into a bundle-ID change.
+        self.assertIn("@State private var renameEnabled = false", view)
+        self.assertNotIn("renameEnabled = true", view)
+        self.assertIn("isOn: $renameEnabled", view)
+        self.assertIn("renameEnabled ? renameTarget : nil", view)
+        self.assertIn("certificateID: taskCertificate?.id, renameTarget: target", view)
         self.assertIn("renameExplanation(original: pending.bundleID,", view)
         self.assertIn("await center.installPending(", view)
         self.assertIn("enhancements: enhanceDraft.enhancements,", view)

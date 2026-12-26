@@ -1358,7 +1358,7 @@ actor SigningWorker {
             teamID: teamID ?? previous?.teamID, displayName: displayName, signedOutput: signedOutput)
         var records = signedApps().filter { $0.bundleID != id }
         records.append(record)
-        var cacheCommit = cacheStore.commit(
+        let cacheCommit = cacheStore.commit(
             source: sourcePackage, record: record, registry: records,
             verify: { url in
                 let info = try DVTIPAPackageInspector.inspect(url)
@@ -1368,18 +1368,9 @@ actor SigningWorker {
             },
             saveRegistry: { try saveSignedApps($0) })
         if !cacheCommit.cacheSaved {
-            // The old cache may already be this exact
-            // package (same-version renewal): then the
-            // registry alone can still be updated and
-            // the pair stays consistent.
-            let existingCache = (try? DVTIPAPackageInspector.inspect(storedIPA(id)))
-                .map { SigningPolicy.AppSnapshot(bundleID: $0.bundleID,
-                                                 version: $0.version,
-                                                 build: $0.build) }
-            if existingCache == record.snapshot,
-               (try? saveSignedApps(records)) != nil {
-                cacheCommit.registrySaved = true
-            } else if previous != nil {
+            // A same-version IPA can contain a different certificate, profile
+            // or signature. A version match cannot attest the old cache.
+            if previous != nil {
                 // Record and device may now disagree;
                 // pause instead of renewing blindly.
                 suspendSignedApp(id, reason: .cacheSaveFailed)

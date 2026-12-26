@@ -26,7 +26,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: swift-tests-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.record_snapshots && 'record' || 'verify' }}
+  group: swift-tests-${{ github.ref == 'refs/heads/feat/signing-production-final-20261226' && format('{0}-', github.sha) || '' }}${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.record_snapshots && 'record' || 'verify' }}
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
@@ -37,7 +37,7 @@ jobs:
     if: github.ref == 'refs/heads/feat/signing-production-final-20261226' || github.ref == 'refs/heads/fix/signing-polish-20261226-r2'
     uses: ./.github/workflows/aurora-signing-checks.yml
   test:
-    runs-on: macos-26
+    runs-on: ${{ github.ref == 'refs/heads/feat/signing-production-final-20261226' && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 60
     steps:
       - name: Checkout source
@@ -110,6 +110,13 @@ jobs:
           path: NetworkHubPacketTunnel/HubPacketFlow.xcframework
           key: ${{ steps.packet-cache.outputs.cache-primary-key }}
 
+      - name: Use the reviewed toolchain-specific lock for signing validation
+        if: github.ref == 'refs/heads/feat/signing-production-final-20261226'
+        run: |
+          if xcodebuild -version | grep -Fx 'Xcode 27.2'; then
+            cp .github/locks/xcode-27.2-Package.resolved GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          fi
+
       - name: Resolve and verify committed package pins
         run: bash .github/scripts/resolve-packages.sh
 
@@ -136,7 +143,11 @@ jobs:
           xcodebuild test -project GestaltX.xcodeproj -scheme GestaltX \
             -disableAutomaticPackageResolution -destination 'platform=iOS Simulator,name=iPhone 17' \
             -parallel-testing-enabled NO -only-testing:GestaltXUITests/AuroraNavigationUITests/testSigningPageReachableFromHome \
+            -only-testing:GestaltXUITests/AuroraNavigationUITests/testSigningPageDarkLargeText \
             -resultBundlePath "$RUNNER_TEMP/SigningUI.xcresult"
+      - name: Collect signing attachments even on UI test failure
+        if: always() && github.ref == 'refs/heads/feat/signing-production-final-20261226' && steps.unit.outcome != 'skipped'
+        run: |
           xcrun xcresulttool export attachments --path "$RUNNER_TEMP/SigningUI.xcresult" --output-path "$RUNNER_TEMP/signing-ui"
       - uses: actions/upload-artifact@v7
         if: always() && github.ref == 'refs/heads/feat/signing-production-final-20261226'

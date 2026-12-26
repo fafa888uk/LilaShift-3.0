@@ -8,14 +8,16 @@ final class AuroraNavigationUITests: XCTestCase {
         "aurora-screen-studio", "aurora-screen-profile"
     ]
 
-    private func launch(grid: Bool = false, defaultDirectory: Bool = false) -> XCUIApplication {
+    private func launch(grid: Bool = false, defaultDirectory: Bool = false,
+                        theme: String = "system", largeText: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-GestaltX.acceptedWelcome.v1", "YES",
                                 "-GestaltX.sharedImportNotice.v1", "YES",
                                 "-LilaShift.NetworkHub.LockEnabled", "NO",
                                 "-LilaShift.UITesting", "YES",
-                                "-LilaShift.aurora.themeMode.v1", "system",
+                                "-LilaShift.aurora.themeMode.v1", theme,
                                 "-AppleLanguages", "(zh-Hans)"]
+        if largeText { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"] }
         if grid { app.launchArguments += ["-LilaShift.aurora.home.grid.v1", "YES"] }
         if defaultDirectory {
             app.launchArguments += ["-LilaShift.aurora.tools.order.v1", "",
@@ -474,7 +476,15 @@ final class AuroraNavigationUITests: XCTestCase {
     /// entry; the import button must be hittable within the
     /// strict 4-second window, no sleep or retry masking.
     func testSigningPageReachableFromHome() {
-        let app = launch()
+        verifySigningPage(theme: "light", largeText: false)
+    }
+
+    func testSigningPageDarkLargeText() {
+        verifySigningPage(theme: "dark", largeText: true)
+    }
+
+    private func verifySigningPage(theme: String, largeText: Bool) {
+        let app = launch(theme: theme, largeText: largeText)
         open(0, in: app, round: 1)
         let entry = app.descendants(matching: .any)[
             "aurora-home-core.home.signing"].firstMatch
@@ -497,7 +507,7 @@ final class AuroraNavigationUITests: XCTestCase {
         XCTAssertTrue(importButton.wait(for: \.isHittable, toEqual: true, timeout: 4),
                       "signing import button not hittable")
         let evidence = XCTAttachment(screenshot: app.screenshot())
-        evidence.name = "signing-center"
+        evidence.name = "signing-center-" + theme
         evidence.lifetime = .keepAlways
         add(evidence)
     }
