@@ -311,7 +311,7 @@ enum AppGlassStore {
         return ids
     }
 
-    private static func metadataIdentifier(of container: String) -> String? {
+    static func metadataIdentifier(of container: String) -> String? {
         for name in [".com.apple.mobile_container_manager.metadata.plist",
                      "com.apple.mobile_container_manager.metadata.plist"] {
             guard let data = (try? Hotd0g.readOptional(container + "/" + name)) ?? nil,

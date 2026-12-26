@@ -87,6 +87,9 @@ final class AppGlassModel: ObservableObject {
             case AppGlassCatalog.tiktok.id: return try AppGlassStore.tiktokStatus()
             case AppGlassCatalog.dianping.id: return try AppGlassStore.dianpingStatus()
             case AppGlassCatalog.jd.id: return try AppGlassStore.jdStatus()
+            case AppGlassCatalog.facebook.id: return try AppGlassStore.facebookStatus()
+            case AppGlassCatalog.instagram.id: return try AppGlassStore.instagramStatus()
+            case AppGlassCatalog.messenger.id: return try AppGlassStore.messengerStatus()
             default: return AppGlassStatus(accounts: [])
             }
         }
@@ -123,6 +126,12 @@ final class AppGlassModel: ObservableObject {
                 status = try AppGlassStore.setDianpingEnabled(enabled)
             case AppGlassCatalog.jd.id:
                 status = try AppGlassStore.setJDEnabled(enabled)
+            case AppGlassCatalog.facebook.id:
+                status = try AppGlassStore.setFacebookEnabled(enabled)
+            case AppGlassCatalog.instagram.id:
+                status = try AppGlassStore.setInstagramEnabled(enabled)
+            case AppGlassCatalog.messenger.id:
+                status = try AppGlassStore.setMessengerEnabled(enabled)
             default:
                 status = AppGlassStatus(accounts: [])
             }
@@ -177,6 +186,9 @@ final class AppGlassModel: ObservableObject {
             case AppGlassCatalog.tiktok.id: return try AppGlassStore.restoreTikTok()
             case AppGlassCatalog.dianping.id: return try AppGlassStore.restoreDianping()
             case AppGlassCatalog.jd.id: return try AppGlassStore.restoreJD()
+            case AppGlassCatalog.facebook.id: return try AppGlassStore.restoreFacebook()
+            case AppGlassCatalog.instagram.id: return try AppGlassStore.restoreInstagram()
+            case AppGlassCatalog.messenger.id: return try AppGlassStore.restoreMessenger()
             default: return AppGlassStatus(accounts: [])
             }
         } onSuccess: { [weak self] _ in

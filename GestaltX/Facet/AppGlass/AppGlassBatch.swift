@@ -41,6 +41,9 @@ enum AppGlassBatch {
         case AppGlassCatalog.tiktok.id: return try AppGlassStore.tiktokStatus()
         case AppGlassCatalog.dianping.id: return try AppGlassStore.dianpingStatus()
         case AppGlassCatalog.jd.id: return try AppGlassStore.jdStatus()
+        case AppGlassCatalog.facebook.id: return try AppGlassStore.facebookStatus()
+        case AppGlassCatalog.instagram.id: return try AppGlassStore.instagramStatus()
+        case AppGlassCatalog.messenger.id: return try AppGlassStore.messengerStatus()
         default:
             throw AppGlassError.underlying(LilaCopy.localized(
                 "该应用没有可写开关，未执行。", "No writable switch for this app; skipped."))
@@ -62,6 +65,9 @@ enum AppGlassBatch {
         case AppGlassCatalog.tiktok.id: return try AppGlassStore.restoreTikTok()
         case AppGlassCatalog.dianping.id: return try AppGlassStore.restoreDianping()
         case AppGlassCatalog.jd.id: return try AppGlassStore.restoreJD()
+        case AppGlassCatalog.facebook.id: return try AppGlassStore.restoreFacebook()
+        case AppGlassCatalog.instagram.id: return try AppGlassStore.restoreInstagram()
+        case AppGlassCatalog.messenger.id: return try AppGlassStore.restoreMessenger()
         default:
             throw AppGlassError.underlying(LilaCopy.localized(
                 "该应用没有可写开关，未执行。", "No writable switch for this app; skipped."))

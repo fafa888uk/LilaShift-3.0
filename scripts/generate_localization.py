@@ -3089,6 +3089,9 @@ TikTok	TikTok
 Bilibili International	哔哩哔哩国际版
 Dianping	大众点评
 JD	京东
+Facebook	Facebook
+Instagram	Instagram
+Messenger	Messenger
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

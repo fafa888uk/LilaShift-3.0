@@ -112,6 +112,24 @@ enum AppGlassCatalog {
         keySummary: "GlassEffectAdapter.Switch.enable / JDTabBar_theme_nextNavType",
         pathSummary: "Library/Caches/JDUCTheme + Library/Caches/JDMobileConfig + Library/Preferences/com.360buy.jdmobile.plist")
 
+    static let facebook = AppGlassTarget(
+        id: "facebook", name: "Facebook", bundleID: "com.facebook.Facebook",
+        symbol: "f.circle.fill", support: .writable,
+        keySummary: "80843: enable_floating_tab_bar_infra / use_native_tab_bar",
+        pathSummary: "Shared AppGroup mobileconfig/mc_overrides.json")
+
+    static let instagram = AppGlassTarget(
+        id: "instagram", name: "Instagram", bundleID: "com.burbn.instagram",
+        symbol: "camera.fill", support: .writable,
+        keySummary: "98398: tab_bar_style (2 = system native)",
+        pathSummary: "Shared AppGroup Documents/mobileconfig/<account>.data/mc_overrides.json")
+
+    static let messenger = AppGlassTarget(
+        id: "messenger", name: "Messenger", bundleID: "com.facebook.Messenger",
+        symbol: "bubble.left.fill", support: .writable,
+        keySummary: "102680: floating_tab_bar_interactions (interactions only, not full glass)",
+        pathSummary: "Shared AppGroup mobileconfig/mc_overrides.json")
+
     static let wecom = AppGlassTarget(
         id: "wecom", name: "WeCom", bundleID: "com.tencent.ww",
         symbol: "briefcase.fill", support: .writable,
@@ -120,7 +138,7 @@ enum AppGlassCatalog {
 
     /// Writable apps first (WeChat is the headline entry).
     static let all: [AppGlassTarget] = [
-        wechat, qq, taobao, xhs, bilibili, bilibiliIntl, weibo, x, wecom, douyin, tiktok, dianping, jd,
+        wechat, qq, taobao, xhs, bilibili, bilibiliIntl, weibo, x, wecom, douyin, tiktok, dianping, jd, facebook, instagram, messenger,
     ]
 
     static func target(id: String) -> AppGlassTarget? {

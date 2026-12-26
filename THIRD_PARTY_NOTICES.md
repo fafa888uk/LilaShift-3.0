@@ -890,6 +890,22 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   writes the Halo archive key enable_home_liquid_tabbar and
   freezes the file; JD writes its three landing points (theme
   plist, gray plist, preference) as one transaction.
+  **Meta family update (2026-12-26, same branch):**
+  GestaltX/Facet/AppGlass/AppGlassMetaOverrides.swift ports
+  GlassAssistant's (ssdsl0126, GPL-3.0-or-later)
+  FacebookOverrides / InstagramOverrides / MessengerOverrides
+  merge-and-restore structs and the FacebookMapping adminMc
+  validator with their semantics intact (only the managed
+  group/parameter is touched; other groups keep current
+  values; restore merges the baseline parameter back).
+  AppGlassMeta.swift is LilaShift's glue over them: AppGroup
+  container discovery by metadata identifier, the mapping
+  validation gate before Facebook writes, per-account
+  Instagram handling, first-write snapshots with an
+  absent-file sentinel, and read-back-verified writes.
+  Facebook's upstream evidence is Frida-side only (no
+  full-package device record); the catalog does not claim
+  device verification for it.
 - **Drift / Pocket Poster** (research reference for video wallpaper
   generation, checked 2026-12-20) — Drift by soci-art (AGPL-3.0,
   https://github.com/soci-art/Drift) and Pocket Poster by
