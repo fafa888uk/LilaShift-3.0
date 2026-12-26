@@ -79,6 +79,7 @@ struct DiagnosticsCentreView: View {
                 Section {
                     Button { exportJSON() } label: { Label(L("Export Report (JSON)"), systemImage: "square.and.arrow.up") }
                     Button { exportText() } label: { Label(L("Export Report (Text)"), systemImage: "square.and.arrow.up") }
+                    Button { exportZIP() } label: { Label(LilaCopy.localized("导出诊断（ZIP，已脱敏）", "Export Diagnostics (ZIP, redacted)"), systemImage: "archivebox") }
                 } header: { Text(L("Export")) } footer: {
                     Text(L("Exports contain no UDID, serial number or chip ID: the report redacts device identity at construction."))
                 }
@@ -169,6 +170,23 @@ struct DiagnosticsCentreView: View {
         do {
             let data = Data(report.exportText().utf8)
             share(try TemporaryExport(data: data, name: "LilaShift-Diagnostics.txt"))
+        } catch {
+            exportError = error.localizedDescription
+        }
+    }
+
+    /// ZIP export with probe diagnostics merged in (checklist item
+    /// 161): payloads pass the shared redactor first and config
+    /// samples stay off by default, matching the existing export
+    /// privacy posture of this page.
+    private func exportZIP() {
+        guard let report else { return }
+        do {
+            let url = try ProbeDiagnosticsExport.makeExport(
+                report: report.exportText(),
+                log: FacetLog.shared.text,
+                probeSummary: "probe directory entries: \(ProbeCatalog.apps.count); hot-update status: \(ProbeHotUpdateStore.shared.status)")
+            share(try TemporaryExport(copying: url, name: "LilaShift-Diagnostics.zip"))
         } catch {
             exportError = error.localizedDescription
         }
