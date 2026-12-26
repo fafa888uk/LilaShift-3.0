@@ -111,6 +111,18 @@ final class LaunchArtworkModel: ObservableObject {
             message = L("Restored. Launch images refreshed by iOS were left unchanged.")
         } catch { message = error.localizedDescription }
     }
+    /// Checklist 189 increment: delete the snapshots so the system
+    /// regenerates them on the next launch (originals stay backed
+    /// up beside the files and remain restorable).
+    func deleteSnapshots(_ app: LaunchArtworkApp) async {
+        guard !busy else { return }
+        busy = true; defer { busy = false }
+        do {
+            _ = try await store.deleteSnapshots(app)
+            draft = nil; state = try await store.state(app); preview = state?.preview
+            message = L("Launch images deleted. The system regenerates them on the next launch.")
+        } catch { message = error.localizedDescription }
+    }
 }
 
 struct LaunchArtworkApplicationsView: View {
@@ -205,6 +217,8 @@ private struct LaunchArtworkEditor: View {
                     .disabled(model.draft == nil)
                 Button { asksRestore = true } label: { Label(L("Restore Original"), systemImage: "arrow.uturn.backward") }
                     .disabled(model.state?.canRestore != true)
+                Button(role: .destructive) { Task { await model.deleteSnapshots(app) } } label: { Label(L("Delete Launch Images"), systemImage: "trash") }
+                    .disabled(model.state?.count == 0 || model.state == nil)
                 Button { Task { await model.load(app) } } label: { Label(L("Read Again"), systemImage: "arrow.clockwise") }
             }
             AppAppearancePreviewView(app: app)

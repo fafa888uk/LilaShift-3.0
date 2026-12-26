@@ -13,8 +13,30 @@ struct AppSoundEntry: Identifiable, Hashable, Sendable {
 
 /// Directory-relative operations never follow an app-controlled symbolic link.
 final class AppSoundDirectory {
-    static let maximumFile = 32 * 1024 * 1024
-    static let extensions: Set<String> = ["wav", "caf", "aif", "aiff", "m4a", "mp3", "aac", "flac"]
+    /// Per-file cap (checklist 190 audit: aligned to the 16 MB the
+    /// feature specifies; was 32 MB).
+    static let maximumFile = 16 * 1024 * 1024
+    /// Checklist 190 audit: `m4r` was missing from the scan set.
+    static let extensions: Set<String> = ["wav", "caf", "aif", "aiff", "m4a", "m4r", "mp3", "aac", "flac"]
+
+    /// Magic-number check per extension (checklist 190): a file
+    /// whose bytes do not match its claimed audio format is not a
+    /// sound file, whatever its name says. AAC/FLAC frames have no
+    /// single fixed magic, so those two are accepted on extension.
+    static func hasValidMagic(_ data: Data, pathExtension ext: String) -> Bool {
+        func has(_ prefix: [UInt8], at offset: Int = 0) -> Bool {
+            guard data.count >= offset + prefix.count else { return false }
+            return Array(data[offset..<(offset + prefix.count)]) == prefix
+        }
+        switch ext.lowercased() {
+        case "caf": return has([0x63, 0x61, 0x66, 0x66]) // "caff"
+        case "aif", "aiff": return has([0x46, 0x4F, 0x52, 0x4D]) // "FORM"
+        case "wav": return has([0x52, 0x49, 0x46, 0x46]) // "RIFF"
+        case "m4a", "m4r": return has([0x66, 0x74, 0x79, 0x70], at: 4) // "ftyp"
+        case "mp3": return has([0x49, 0x44, 0x33]) || (data.count >= 2 && data[0] == 0xFF && (data[1] & 0xE0) == 0xE0)
+        default: return true
+        }
+    }
     static let importExtensions: Set<String> = extensions
     struct File: Sendable {
         let data: Data
@@ -145,7 +167,8 @@ final class AppSoundDirectory {
     }
     func createNamedSound(_ name: String, app: String, data: Data) throws {
         let path = "Library/Sounds/" + name
-        guard !name.hasPrefix("."), Self.validPath(path), !data.isEmpty, data.count <= Self.maximumFile else { throw Self.changed }
+        guard !name.hasPrefix("."), Self.validPath(path), !data.isEmpty, data.count <= Self.maximumFile,
+              Self.hasValidMagic(data, pathExtension: (name as NSString).pathExtension) else { throw Self.changed }
         try parent(path, createDirectories: true) { directory, leaf, validate in
             func checkAbsent() throws {
                 try validate()
@@ -188,7 +211,8 @@ final class AppSoundDirectory {
         }
     }
     func replace(_ path: String, expected: File, data: Data, mode: mode_t? = nil, protection: Int32? = nil) throws {
-        guard !data.isEmpty, data.count <= Self.maximumFile else { throw Self.changed }
+        guard !data.isEmpty, data.count <= Self.maximumFile,
+              Self.hasValidMagic(data, pathExtension: (path as NSString).pathExtension) else { throw Self.changed }
         try parent(path) { directory, name, validate in
             func check() throws {
                 try validate()

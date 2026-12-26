@@ -119,6 +119,7 @@ enum AuroraOfficialPage: String, Equatable {
     case systemApps
     case xInAppGlass
     case homeOrganizer
+    case appSounds
 }
 
 enum AuroraCreativePage: String, Equatable {

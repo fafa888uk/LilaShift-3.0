@@ -215,6 +215,7 @@ struct AuroraFeatureRouteView: View {
         case .systemApps: FacetToolHost(title: LilaCopy.localized("系统 App 入口", "System Apps")) { R2SystemAppsView() }
         case .xInAppGlass: FacetToolHost(title: LilaCopy.localized("X 应用内玻璃", "X In-App Glass")) { R2XInAppGlassView() }
         case .homeOrganizer: FacetToolHost(title: LilaCopy.localized("主屏幕整理", "Home Organizer")) { R2HomeOrganizerView() }
+        case .appSounds: FacetToolHost(title: LilaCopy.localized("应用声音文件", "App Sound Files")) { AuroraAppSoundPage() }
         }
     }
 
@@ -244,6 +245,17 @@ struct AuroraFeatureRouteView: View {
         .scrollDismissesKeyboard(.interactively)
         .background(GlassBackground())
         .navigationTitle(title ?? feature.displayName)
+    }
+}
+
+/// Checklist 190 audit: the app-sound tool already existed behind
+/// the classic tools page; this wrapper gives it its own Aurora
+/// catalog route without duplicating the feature.
+private struct AuroraAppSoundPage: View {
+    @StateObject private var customizations = CustomizationModel()
+
+    var body: some View {
+        AppSoundApplicationsView(customizations: customizations)
     }
 }
 

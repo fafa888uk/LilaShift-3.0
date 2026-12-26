@@ -862,6 +862,12 @@ enum FeatureCatalog {
              chineseTitle: "主屏幕整理",
              chineseSubtitle: "按名称排序、解散文件夹、保存布局快照，或用自备 AI 端点生成方案。所有改动先预览，写后复验 App 与小组件守恒。",
              destination: .officialTools, symbol: "square.grid.3x3"),
+        page(id: "page.appSounds", category: .personalization,
+             title: "App Sound Files",
+             subtitle: "Preview, replace and restore the sound files apps keep in their containers. Files are format-checked and backed up before any change.",
+             chineseTitle: "应用声音文件",
+             chineseSubtitle: "试听、替换与恢复应用容器内的声音文件。替换前校验格式并备份原文件。",
+             destination: .officialTools, symbol: "speaker.wave.2"),
     ] }
 
     private static func page(
