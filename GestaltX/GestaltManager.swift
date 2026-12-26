@@ -3091,10 +3091,25 @@ final class GestaltManager: ObservableObject {
     func confirmPreferenceRestore(_ preview: LilaPreferencePreview) async {
         pendingPreferencePreview = nil
         do {
-            let changed = try await LilaPreferenceStore.shared.restore(preview)
-            message = changed
-                ? LilaCopy.localized("偏好备份已恢复。", "Preference backup restored.")
-                : LilaCopy.localized("当前设置与备份一致，无需恢复。", "Settings already match the backup.")
+            let outcome = try await LilaPreferenceStore.shared.restore(preview)
+            switch outcome {
+            case .applied:
+                message = LilaCopy.localized("偏好备份已恢复。", "Preference backup restored.")
+            case .alreadyMatching:
+                message = LilaCopy.localized("当前设置与备份一致，无需恢复。", "Settings already match the backup.")
+            case .alreadyMatchingJournalPending(let issue):
+                switch issue {
+                case .unreadable:
+                    message = LilaCopy.localized("当前设置与备份一致，无需恢复。未完成恢复的记录已损坏、无法读取，记录已原样保留，请先处理该记录。",
+                                                 "Settings already match the backup. The unfinished-restore record is damaged and cannot be read; it was kept as-is. Handle that record first.")
+                case .otherRestore:
+                    message = LilaCopy.localized("当前设置与备份一致，无需恢复。另有一份未完成的恢复记录属于其他备份，已原样保留，请先处理该记录。",
+                                                 "Settings already match the backup. An unfinished-restore record from another backup was kept as-is. Handle that record first.")
+                case .cleanupFailed:
+                    message = LilaCopy.localized("当前设置与备份一致，无需恢复。未完成恢复的记录未能清除，已保留并会在下次打开时提示核对。",
+                                                 "Settings already match the backup. The unfinished-restore record could not be cleared; it was kept and will ask for review next time.")
+                }
+            }
         } catch {
             message = LilaCopy.localized("偏好备份恢复失败：", "Preference backup restore failed: ")
                 + error.localizedDescription
