@@ -44,7 +44,8 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
                     "page.restoreIntelligence", "dash.restore"]
         case .signing:
             return ["page.appSourceStore", "home.signing", "page.signingHealth",
-                    "page.pluginInject", "page.ipaAudit", "page.sideloadUpdates"]
+                    "page.pluginInject", "page.ipaAudit", "page.sideloadUpdates",
+                    "page.appClone"]
         case .network:
             return ["page.networkProbe", "extra.networkHub", "page.networkCheck",
                     "page.egressProbe", "page.dvtLocation"]

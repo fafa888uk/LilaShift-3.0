@@ -84,6 +84,8 @@ struct AuroraFeatureRouteView: View {
             SigningView()
         case .beautify:
             AuroraBeautifyView()
+        case .appClone:
+            AppCloneView()
         }
     }
 

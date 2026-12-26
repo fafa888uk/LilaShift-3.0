@@ -217,6 +217,7 @@ enum LilaFeatureRegistry {
         case "page.notificationSoundCaptureGuide": return ["通知声音捕获指引"]
         case "page.autoRestore": return ["自动恢复", "自动连接", "开机自启", "重启恢复", "解锁后自动恢复", "小火箭自动连接", "autorestore"]
         case "home.signing": return ["签名", "应用签名", "自动续签", "续签", "证书", "IPA签名", "签名增强", "120Hz", "高刷", "大内存", "改名", "换图标", "批量签名", "Info.plist", "signing", "auto-renew", "certificate", "qm", "zxq"]
+        case "page.appClone": return ["多开", "分身", "克隆", "双开", "应用分身", "微信分身", "clone", "multi-open", "dk", "fs"]
         case "page.pluginInject": return ["插件注入", "注入插件", "dylib", "deb", "tweak", "ElleKit", "substrate", "framework注入", "appex", "plugin injection", "cjzr"]
         case "page.shortcutsActions": return ["快捷指令", "快捷指令动作", "自动化", "Siri", "虚拟定位动作", "刷新侧载", "侧载到期", "shortcuts", "automation", "kjzl"]
         case "page.signingHealth": return ["签名体检", "证书体检", "通配", "Siri权限", "signing check"]
@@ -521,6 +522,25 @@ enum LilaFeatureRegistry {
             systemImage: "paintpalette.fill",
             routeID: "aurora:beautify",
             status: .available, risk: .low,
+            compatibility: nil))
+        // App Clone (roadmap batch 2 item 19): multi-open by
+        // renaming a user-supplied IPA to a user-chosen clone
+        // identifier and re-signing it through the existing
+        // signing pipeline. Registered beside signing (its
+        // machinery is the signing center's, called not
+        // modified); the route host renders AppCloneView.
+        features.append(LilaFeature(
+            id: "page.appClone",
+            nameZH: LilaCopy.localized("多开克隆", "App Clone"),
+            nameEN: "App Clone",
+            summary: LilaCopy.localized("把 IPA 改包名重签，装成与原版并存的分身；需通配或已备好的显式描述文件，确认页明示推送、数据与封号风险",
+                                        "Rename and re-sign an IPA so it installs beside the original; needs a wildcard or prepared explicit profile, with push, data and ban risks stated on the confirmation page"),
+            keywords: ["clone", "multi-open", "分身", "多开", "双开"],
+            initials: "dkkl",
+            category: .home,
+            systemImage: "square.on.square",
+            routeID: "aurora:appClone",
+            status: .available, risk: .medium,
             compatibility: nil))
         features.append(LilaFeature(
             id: "extra.studio", nameZH: AL("Wallpaper Studio"), nameEN: "Wallpaper Studio",

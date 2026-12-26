@@ -82,6 +82,7 @@ DIRECT = {
     "page.ipaAudit": ("ipaAudit", "IPAAuditView"),
     "page.dvtLocation": ("dvt", "DVTLocationPage"),
     "page.beautify": ("beautify", "AuroraBeautifyView"),
+    "page.appClone": ("appClone", "AppCloneView"),
 }
 
 OVERVIEWS = {
@@ -192,7 +193,7 @@ class HomeToolsWiringTests(unittest.TestCase):
         groups = directory.split("var orderedIDs:", 1)[1].split("private static let membership", 1)[0]
         listed = re.findall(r'"([\w.]+)"', groups)
         self.assertCountEqual(listed, expected)
-        self.assertEqual(len(expected), 115)
+        self.assertEqual(len(expected), 116)
         self.assertIn(r"LilaFeatureRegistry.visible.map(\.id)", directory)
         self.assertIn("LilaFeatureRegistry.canonicalIDs", directory)
         self.assertEqual(directory.count("ForEach(listing.groups)"), 2)
@@ -208,7 +209,7 @@ class HomeToolsWiringTests(unittest.TestCase):
                                       "page.carrier5G", "page.funCacheClean", "page.customResolution",
                                       "page.stageManager"])
         flat = [name for group in entries for name in group]
-        self.assertEqual(len(flat), 59)
+        self.assertEqual(len(flat), 60)
         self.assertEqual(len(set(flat)), len(flat))
         self.assertTrue(set(flat) <= expected)
         self.assertTrue(all(entries))
@@ -228,7 +229,7 @@ class HomeToolsWiringTests(unittest.TestCase):
         expected = {
             "signing": ["page.appSourceStore", "page.signingHealth",
                         "page.pluginInject", "page.ipaAudit",
-                        "page.sideloadUpdates"],
+                        "page.sideloadUpdates", "page.appClone"],
             "device": ["page.esimWizard", "page.dvtLocation",
                        "page.healthCenter", "page.batteryPower"],
             "network": ["extra.networkHub", "page.networkCheck", "page.egressProbe"],

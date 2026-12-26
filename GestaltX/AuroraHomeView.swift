@@ -136,7 +136,7 @@ enum AuroraHomeCore {
                     title: LilaCopy.localized("签名与安装", "Signing & Install"),
                     entryIDs: ["page.appSourceStore", "page.signingHealth",
                                "page.pluginInject", "page.ipaAudit",
-                               "page.sideloadUpdates"]),
+                               "page.sideloadUpdates", "page.appClone"]),
             Section(id: "device",
                     title: LilaCopy.localized("设备增强", "Device Boost"),
                     entryIDs: ["page.esimWizard", "page.dvtLocation",
