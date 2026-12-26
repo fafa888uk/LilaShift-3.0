@@ -131,7 +131,15 @@ enum WeChatExptEngine {
         if data.isEmpty { return Container(pairs: [], hasHeader: true) }
         let bytes = [UInt8](data)
         var offset = 0
-        if readVarint(bytes, offset: &offset) != nil,
+        // The header is a body length (encodeContainer writes
+        // exactly body.count), so a claimed length that does not
+        // equal the bytes actually following it is not a header
+        // at all. Without this check, garbage whose first varint
+        // decodes to a huge length with nothing after it parsed
+        // as a valid EMPTY container — and an unparseable
+        // archive must never be rebuilt from guesses.
+        if let headerLength = readVarint(bytes, offset: &offset),
+           headerLength == UInt64(bytes.count - offset),
            let pairs = parsePairs(bytes, from: offset) {
             return Container(pairs: pairs, hasHeader: true)
         }

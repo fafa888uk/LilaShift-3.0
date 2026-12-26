@@ -91,10 +91,16 @@ final class DialerSkinTests: XCTestCase {
         XCTAssertEqual(result.applied, 6)
         XCTAssertEqual(result.failed, 0)
         let dir = telephonyDir(in: container)
-        XCTAssertEqual(try Data(contentsOf: dir.appendingPathComponent("other-1---mask.png")), replacement)
+        // Apply re-renders at each variant's native pixel size
+        // (clamped to 50–2500 px, Item 173), so the written file
+        // is a 50×50 render of the 10×10 replacement, not a
+        // byte-identical copy; what must hold is a decodable PNG
+        // at the clamped native size.
+        let writtenMask = try Data(contentsOf: dir.appendingPathComponent("other-1---mask.png"))
+        XCTAssertEqual(UIImage(data: writtenMask)?.size, CGSize(width: 50, height: 50))
         XCTAssertTrue(FileManager.default.fileExists(atPath: dir.appendingPathComponent("other-1---mask.png.bak").path))
         let current = try DialerSkin.currentKeypads(container: container, dark: false)
-        XCTAssertEqual(current[.one], replacement)
+        XCTAssertEqual(current[.one].flatMap { UIImage(data: $0)?.size }, CGSize(width: 50, height: 50))
         let restored = try DialerSkin.restore(container: container)
         XCTAssertEqual(restored, 6)
         XCTAssertEqual(try Data(contentsOf: dir.appendingPathComponent("other-1---mask.png")), original)

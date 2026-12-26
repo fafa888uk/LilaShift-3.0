@@ -9,7 +9,7 @@ import XCTest
 
 final class WeChatLabTests: XCTestCase {
     func testBuiltInManifestIsValidAndGrouped() {
-        XCTAssertEqual(WeChatLabCatalog.features.count, 33)
+        XCTAssertEqual(WeChatLabCatalog.features.count, 34)
         XCTAssertEqual(WeChatLabCatalog.categories.count, 5)
         XCTAssertEqual(WeChatLabCatalog.validate(WeChatLabCatalog.features), [])
         for category in WeChatLabCatalog.categories {

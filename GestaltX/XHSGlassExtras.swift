@@ -118,7 +118,7 @@ enum XHSBackupPackage {
         for (index, text) in encoded.enumerated() {
             guard let data = Data(base64Encoded: text), !data.isEmpty,
                   data.count <= 32 * 1024 * 1024,
-                  SHA256.hash(data: data).map({ String(format: "%02x", $0) }).joined() == hashes[index]
+                  BackupEngine.sha256Hex(of: data) == hashes[index]
             else { return nil }
             files.append(data)
         }

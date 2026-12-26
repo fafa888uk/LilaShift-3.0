@@ -37,7 +37,9 @@ enum WatchWire {
     static let chunkBytes = 32 * 1024
 
     static func sha256Hex(_ data: Data) -> String {
-        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        // ADR-2-08: BackupEngine owns the app's one SHA-256
+        // implementation; this helper only delegates to it.
+        BackupEngine.sha256Hex(of: data)
     }
 
     static func chunks(of data: Data) -> [Data] {

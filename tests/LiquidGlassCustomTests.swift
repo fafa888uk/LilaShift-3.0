@@ -23,6 +23,8 @@ final class LiquidGlassCustomTests: XCTestCase {
             "dockGlassOff", "flatIcons", "lockScreenGlassOff",
             "fallbackGray", "disableSwiftUI",
             "ignoreLinkedOn", "ignoreOptOut", "ignoreHardware",
+            "searchShadowOff", "glassTimeOff", "glassButtonsOff",
+            "solariumHDR", "aquaDuck", "disableSolarium",
         ])
         let keys = GlassCustomCatalog.allKeys
         XCTAssertEqual(Set(keys).count, keys.count, "preference keys unique")
@@ -40,10 +42,11 @@ final class LiquidGlassCustomTests: XCTestCase {
         XCTAssertEqual(item.key, "com.apple.SwiftUI.DisableSolarium")
         XCTAssertTrue(item.warningZH?.contains("控制中心") == true)
         XCTAssertTrue(item.warningZH?.contains("iOS 27") == true)
-        // Only this switch is dangerous-gated.
+        // Two switches are dangerous-gated: this one and
+        // disableSolarium (both carry the warning + gate).
         XCTAssertEqual(
-            GlassCustomCatalog.switches.filter(\.dangerous).map(\.id),
-            ["disableSwiftUI"])
+            Set(GlassCustomCatalog.switches.filter(\.dangerous).map(\.id)),
+            ["disableSwiftUI", "disableSolarium"])
     }
 
     func testCompanionKeysTravelWithTheirSwitch() {

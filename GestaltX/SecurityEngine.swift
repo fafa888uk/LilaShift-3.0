@@ -147,7 +147,12 @@ enum SecurityEngine {
 
     /// The keys whose values differ between two plist dictionaries
     /// (added, removed, or changed). Values are compared with
-    /// `NSObject.isEqual`, which is how plist values compare.
+    /// `GestaltDocument.valuesEqual`, the repository's strict
+    /// kind-first comparison — NOT `NSObject.isEqual`, which
+    /// judges NSNumber(true) equal to NSNumber(1): this diff
+    /// feeds the write-authorization gate, so a Boolean staged
+    /// over a stored integer 1 must register as a change, never
+    /// slip past as "unchanged".
     static func changedKeys(from before: [String: Any], to after: [String: Any]) -> Set<String> {
         var changed = Set<String>()
         for key in Set(before.keys).union(after.keys) {
@@ -158,10 +163,8 @@ enum SecurityEngine {
                 break
             case (nil, _), (_, nil):
                 changed.insert(key)
-            case let (x as NSObject, y as NSObject):
-                if !x.isEqual(y) { changed.insert(key) }
             case let (x?, y?):
-                if String(describing: x) != String(describing: y) { changed.insert(key) }
+                if !GestaltDocument.valuesEqual(x, y) { changed.insert(key) }
             }
         }
         return changed

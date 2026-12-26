@@ -1376,9 +1376,16 @@ struct FunDuplicateScanReport: Sendable {
                     forKeys: [.fileSizeKey, .contentModificationDateKey]),
                   let size = values.fileSize else { return true }
             if Int64(size) != snapshot.size { return true }
+            // The snapshot's modification time was recorded from
+            // this same resource value at scan time, so an
+            // unchanged file reads back the identical number and
+            // ANY real rewrite moves it. A one-second tolerance
+            // here (the previous threshold) missed exactly the
+            // rewrite this check exists to catch: a same-size
+            // overwrite within a second of the scan.
             if snapshot.modificationTime > 0,
                let modified = values.contentModificationDate,
-               abs(modified.timeIntervalSince1970 - snapshot.modificationTime) > 1 {
+               abs(modified.timeIntervalSince1970 - snapshot.modificationTime) > 0.001 {
                 return true
             }
         }
@@ -1612,19 +1619,31 @@ enum FunDuplicates {
     static func partialDigest(ofFileAt path: String, size: Int64) throws -> String {
         let handle = try FileHandle(forReadingFrom: URL(fileURLWithPath: path))
         defer { try? handle.close() }
-        var hasher = SHA256()
+        // The byte stream fed to the hash is unchanged (size,
+        // head window, tail window); the hashing itself goes
+        // through BackupEngine's chunked helper so SHA-256 keeps
+        // exactly one implementation in the app (ADR-2-08).
         var sizeLE = UInt64(bitPattern: size).littleEndian
-        hasher.update(data: Data(bytes: &sizeLE, count: MemoryLayout<UInt64>.size))
+        var segments: [Data] = [Data(bytes: &sizeLE, count: MemoryLayout<UInt64>.size)]
         let window = 256 * 1024
         let head = min(size, Int64(window))
         if head > 0 {
-            hasher.update(data: try readExactly(handle, count: Int(head)))
+            segments.append(try readExactly(handle, count: Int(head)))
         }
         if size > Int64(window) {
             try handle.seek(toOffset: UInt64(size - Int64(window)))
-            hasher.update(data: try readExactly(handle, count: window))
+            segments.append(try readExactly(handle, count: window))
         }
-        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+        // The chunked helper treats an empty chunk as end of
+        // stream, so drop empty segments (an empty window update
+        // was a no-op in the byte stream anyway).
+        let feed = segments.filter { !$0.isEmpty }
+        var next = 0
+        return BackupEngine.sha256Hex {
+            guard next < feed.count else { return Data() }
+            defer { next += 1 }
+            return feed[next]
+        }
     }
 
     private static func readExactly(_ handle: FileHandle, count: Int) throws -> Data {

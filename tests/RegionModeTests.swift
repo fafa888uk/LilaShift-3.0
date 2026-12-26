@@ -83,11 +83,11 @@ final class RegionModeTests: XCTestCase {
         XCTAssert(preview.extra[GestaltKeys.regionInfo] as? String == "LL/A"
                    && preview.extra[GestaltKeys.legacyRegionInfo] as? String == "LL/A",
                    "Full US writes LL/A into both sales-region suffixes")
-        XCTAssert(preview.extra[GestaltKeys.modelNumber] as? String == "A3260",
-                   "Full US writes the mapped US model number A3260")
+        XCTAssert(preview.extra[GestaltKeys.modelNumber] as? String == "A3518",
+                   "Full US alone no longer writes the model number: it is a separate opt-in switch (2026-12-26), default off")
         XCTAssert(fullUS.isChinaUnlockedInPreview, "Full US preview reads as unlocked")
-        XCTAssert(fullUS.changeCount == 6 && fullUS.regionID == "US" && fullUS.modelID == "A3260",
-                   "Full US staging changes exactly 6 items on native hardware, got \(fullUS.changeCount)")
+        XCTAssert(fullUS.changeCount == 5 && fullUS.regionID == "US" && fullUS.modelID == "keep",
+                   "Full US staging changes exactly 5 items on native hardware (model switch off), got \(fullUS.changeCount)")
 
         // Restore after staging returns the original document.
         fullUS.restoreChinaUnlock()

@@ -119,7 +119,7 @@ class GeneratorTests(unittest.TestCase):
         descriptions = dict(
             re.findall(r'"((?:[^"\\]|\\.)*)": "((?:[^"\\]|\\.)*)",', descriptions_section)
         )
-        self.assertEqual(len(names), 122)
+        self.assertEqual(len(names), 127)
         self.assertEqual(set(names), set(descriptions))
         self.assertTrue(all(value.strip() for value in names.values()))
         self.assertTrue(all(value.strip() for value in descriptions.values()))
