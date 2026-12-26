@@ -39,7 +39,17 @@ enum SiriLLMKeychain {
 }
 
 struct SiriLLMView: View {
-    @AppStorage("siriLLM.enabled") private var enabled = false
+    // Roadmap item 6 (2026-12-26): the former "开启 Siri 大模型"
+    // toggle was a dead switch — its AppStorage value was
+    // written by the toggle and read by NOTHING: LilaShift has no MITM
+    // layer, so flipping it changed no behaviour anywhere.
+    // It is removed rather than wired to a fake path; the
+    // section footer below states plainly what this page is
+    // (a setup helper) and what actually turns the feature on
+    // (the module + takeover switch in the Qianwen panel).
+    // The remaining controls all have real paths: the model
+    // and base URL feed the live connection test and the copy
+    // buttons, and the key is stored in the Keychain.
     @AppStorage("siriLLM.model") private var model = "gpt-6-astra"
     @AppStorage("siriLLM.baseURL") private var baseURL = "https://ai.fafa888.uk/v1"
     @State private var apiKey = SiriLLMKeychain.load()
@@ -56,7 +66,6 @@ struct SiriLLMView: View {
     var body: some View {
         Form {
             Section {
-                Toggle(LilaCopy.localized("开启 Siri 大模型", "Enable Siri LLM"), isOn: $enabled)
                 Picker(LilaCopy.localized("模型", "Model"), selection: $model) {
                     Text("gpt-6-astra").tag("gpt-6-astra")
                     Text("gpt-5.4-mini").tag("gpt-5.4-mini")
@@ -69,7 +78,9 @@ struct SiriLLMView: View {
                     .disabled(testing)
                 if !status.isEmpty { Text(status).font(.footnote) }
             } header: { Text(LilaCopy.localized("Siri 大模型", "Siri LLM")) } footer: {
-                Text(LilaCopy.localized("Answers come from your relay model instead of Qianwen. Say “问千问 …” to Siri after setup.", "Answers come from your relay model instead of Qianwen. Say “问千问 …” to Siri after setup."))
+                Text(LilaCopy.localized(
+                    "本页是配置助手：紫序自身没有 HTTPS 解密（MITM）层，无法在应用内直接接管 Siri 请求，所以这里没有总开关——本页保存的接口地址、密钥与模型只供下方测试连接与复制到千问面板使用。真正的开启在千问面板完成：导入下方模块并信任证书后，在面板里打开接管开关。配置完成后对 Siri 说「问千问 …」即可，回答来自你选择的中转模型。",
+                    "This page is a setup helper: LilaShift has no HTTPS-decryption (MITM) layer and cannot take over Siri requests inside the app, so there is no master switch here — the base URL, key and model saved on this page only feed the connection test below and the copy buttons for the Qianwen panel. The real on-switch lives in the Qianwen panel: import the module below, trust its certificate, then enable takeover there. After setup, say “问千问 …” to Siri and answers come from your relay model."))
             }
             Section(LilaCopy.localized("一键导入", "One-tap import")) {
                 Button(LilaCopy.localized("复制小火箭模块链接", "Copy Shadowrocket module link")) { copy(shadowrocketModule) }
