@@ -17,6 +17,31 @@ extern uint32_t _CFKeyedArchiverUIDGetValue(CFTypeRef uid);
 
 static NSString *const kMainKey = @"ios_liquid_glass_redesign_enabled";
 static NSString *const kCompanionKey = @"dummy_test1";
+// The full blzs write set (checklist item 8): alongside the main
+// switch and its companion, enabling also turns on the six
+// companion feature keys in the same overrideConfig — quick
+// composer, post zoom, coverage scroll steps, Jetfuel, and the
+// two highlights gates (both true opens the official highlights
+// entry; the actual highlight behaviour follows the app's own
+// LiquidGlassTabBarHighlightsEnabled preference, handled on the
+// Swift side). Disabling writes them back to false so the whole
+// set reads as one switch.
+static NSString *const kExtraKeys[] = {
+    @"ios_liquid_glass_redesign_quick_composer_enabled",
+    @"ios_liquid_glass_post_zoom_enabled",
+    @"ios_liquid_glass_coverage_scroll_steps_enabled",
+    @"ios_jetfuel_liquid_glass_enabled",
+    @"ios_liquid_glass_tab_bar_no_highlights_enabled",
+    @"ios_liquid_glass_tab_bar_highlights_setting_enabled",
+};
+static const NSUInteger kExtraKeyCount = 6;
+
+static BOOL GXIsExtraKey(NSString *key) {
+    for (NSUInteger i = 0; i < kExtraKeyCount; i++) {
+        if ([key isEqualToString:kExtraKeys[i]]) return YES;
+    }
+    return NO;
+}
 // Companion verification value X's feature-switch reader expects
 // alongside the main switch (verified upstream, GPL-3.0).
 static NSString *const kCompanionValue =
@@ -142,6 +167,27 @@ BOOL GXAppGlassXArchiveState(NSData *data, BOOL *mainOn, BOOL *companionOn) {
     return YES;
 }
 
+/// YES when every companion feature key is present and true.
+/// Absent or malformed reads as NO (the status path treats the
+/// set as one switch: main + companion decide the badge, the
+/// extras are written and verified with the patch below).
+BOOL GXAppGlassXArchiveExtrasOn(NSData *data) {
+    uint32_t rootIndex = 0;
+    NSMutableDictionary *plist = GXLoadArchive(data, &rootIndex);
+    if (!plist) return NO;
+    NSArray *objects = plist[@"$objects"];
+    NSMutableArray<NSString *> *keys = [NSMutableArray array];
+    NSMutableArray<NSNumber *> *valueIndexes = [NSMutableArray array];
+    if (!GXOverrideEntries(objects, objects[rootIndex], keys, valueIndexes)) return NO;
+    NSUInteger found = 0;
+    for (NSUInteger i = 0; i < keys.count; i++) {
+        if (!GXIsExtraKey(keys[i])) continue;
+        id inner = GXInnerValue(objects, valueIndexes[i]);
+        if ([inner isKindOfClass:NSNumber.class] && [inner boolValue]) found += 1;
+    }
+    return found == kExtraKeyCount;
+}
+
 NSData *GXAppGlassXPatchArchive(NSData *data, BOOL enabled) {
     uint32_t rootIndex = 0;
     NSMutableDictionary *plist = GXLoadArchive(data, &rootIndex);
@@ -164,7 +210,8 @@ NSData *GXAppGlassXPatchArchive(NSData *data, BOOL enabled) {
     NSMutableArray<NSNumber *> *keepValues = [NSMutableArray array];
     for (NSUInteger i = 0; i < keys.count; i++) {
         if ([keys[i] isEqualToString:kMainKey] ||
-            [keys[i] isEqualToString:kCompanionKey]) continue;
+            [keys[i] isEqualToString:kCompanionKey] ||
+            GXIsExtraKey(keys[i])) continue;
         [keepKeys addObject:keys[i]];
         [keepValues addObject:valueIndexes[i]];
     }
@@ -186,6 +233,10 @@ NSData *GXAppGlassXPatchArchive(NSData *data, BOOL enabled) {
     if (enabled) {
         [keepKeys addObject:kCompanionKey];
         [keepValues addObject:@(appendWrapped([kCompanionValue mutableCopy]))];
+    }
+    for (NSUInteger i = 0; i < kExtraKeyCount; i++) {
+        [keepKeys addObject:kExtraKeys[i]];
+        [keepValues addObject:@(appendWrapped(@(enabled)))];
     }
 
     // Reuse existing key-string objects where present.
@@ -230,5 +281,6 @@ NSData *GXAppGlassXPatchArchive(NSData *data, BOOL enabled) {
     BOOL main = NO, companion = NO;
     if (!GXAppGlassXArchiveState(out, &main, &companion)) return nil;
     if (main != enabled || companion != enabled) return nil;
+    if (GXAppGlassXArchiveExtrasOn(out) != enabled) return nil;
     return out;
 }

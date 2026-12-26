@@ -1141,11 +1141,15 @@ extension AppGlassStore {
         }
         // Legacy preference gate (X 12.51 and earlier); only when
         // the prefs file already exists and parses as a dictionary.
+        // The highlights preference rides along (checklist item
+        // 8): the archive's two highlights gates open the entry,
+        // this preference is what actually turns highlights on.
         if let gateData = context.gateData,
            let gate = try? PropertyListSerialization.propertyList(
                from: gateData, options: [.mutableContainersAndLeaves], format: nil)
                as? NSMutableDictionary {
             gate["T1LiquidGlassRedesignPersistedGate"] = NSNumber(value: enabled)
+            gate["LiquidGlassTabBarHighlightsEnabled"] = NSNumber(value: enabled)
             outputs.append((context.gatePath, try PropertyListSerialization.data(
                 fromPropertyList: gate, format: .binary, options: 0)))
         }

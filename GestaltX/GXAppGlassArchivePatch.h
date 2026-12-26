@@ -23,7 +23,15 @@ BOOL GXAppGlassXArchiveState(NSData *data, BOOL *mainOn, BOOL *companionOn);
 /// Returns a patched copy of the archive with the main switch set
 /// to `enabled` (companion value written when enabling, removed
 /// when disabling), preserving all other override entries.
-/// Returns nil when the structure is unknown; never guesses.
+/// Since the 2026-12-26 write-set completion (checklist item 8)
+/// the patch also writes the six companion feature keys from
+/// the blzs set (quick composer, post zoom, coverage scroll
+/// steps, Jetfuel, no-highlights, highlights setting) to the
+/// same `enabled` value. Returns nil when the structure is
+/// unknown; never guesses.
 NSData * _Nullable GXAppGlassXPatchArchive(NSData *data, BOOL enabled);
+
+/// YES when all six companion feature keys are present and true.
+BOOL GXAppGlassXArchiveExtrasOn(NSData *data);
 
 NS_ASSUME_NONNULL_END
