@@ -84,8 +84,10 @@ final class AppGlassBatchTests: XCTestCase {
     func testBatchTargetsIncludeDouyin() {
         let ids = AppGlassBatch.targets.map(\.id)
         XCTAssertTrue(ids.contains(AppGlassCatalog.douyin.id))
-        XCTAssertEqual(ids, ["wechat", "qq", "taobao", "xhs",
-                             "bilibili", "weibo", "x", "wecom", "douyin"])
+        XCTAssertEqual(ids, ["wechat", "douyin", "tiktok", "qq", "taobao",
+                             "jd", "xhs", "bilibili", "bilibiliIntl", "weibo",
+                             "x", "wecom", "dianping", "facebook", "instagram",
+                             "messenger", "youtube"])
     }
 
     func testSummaryLinesReportPerApp() {
