@@ -143,6 +143,16 @@ struct GestaltDocument: @unchecked Sendable {
         root["CacheData"] = data
     }
 
+    /// Stages a whole replacement CacheData payload produced by a
+    /// guarded transform declared outside this file (the Medusa /
+    /// iPadOS device-class marker patch, MedusaIPadOS.swift). The
+    /// transform computes the full payload first and throws on any
+    /// guard failure, so this assignment is the single commit point
+    /// and a failed transform leaves the document untouched.
+    mutating func setCacheData(_ data: Data) {
+        root["CacheData"] = data
+    }
+
     mutating func setWAPI(_ enabled: Bool, using resolvedLayout: MobileGestaltCacheLayout? = nil) throws {
         let layout = try resolvedLayout ?? LayoutResolver.resolve(cacheUUID: cacheUUID, cacheData: cacheData)
         _ = try DeviceCacheOptions.wapi(in: self, using: layout)

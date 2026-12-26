@@ -250,7 +250,7 @@ extension GestaltDocument {
         guard let data = cacheData else {
             throw GestaltFailure("MobileGestalt is missing CacheData, so iPadOS mode cannot be enabled.")
         }
-        root["CacheData"] = try MedusaIPadOS.patched(data)
+        setCacheData(try MedusaIPadOS.patched(data))
     }
 
     /// Stages the marker at an explicit class (used to unstage a
@@ -260,7 +260,7 @@ extension GestaltDocument {
         guard let data = cacheData else {
             throw GestaltFailure("MobileGestalt is missing CacheData, so iPadOS mode cannot be enabled.")
         }
-        root["CacheData"] = try MedusaIPadOS.setting(data, toIPad: enabled)
+        setCacheData(try MedusaIPadOS.setting(data, toIPad: enabled))
     }
 
     /// Restores the marker to a recorded original: same cache
@@ -274,7 +274,7 @@ extension GestaltDocument {
         guard let data = cacheData else {
             throw GestaltFailure("MobileGestalt is missing CacheData, so iPadOS mode cannot be enabled.")
         }
-        root["CacheData"] = try MedusaIPadOS.restoring(data, byteOffset: original.byteOffset,
-                                                       toIPad: original.wasIPad)
+        setCacheData(try MedusaIPadOS.restoring(data, byteOffset: original.byteOffset,
+                                                toIPad: original.wasIPad))
     }
 }

@@ -28,7 +28,7 @@ extension AppGlassStore {
         let isOn = (r["enabled"] as? NSNumber)?.boolValue ?? false
         let hasBackup = (r["canRestore"] as? NSNumber)?.boolValue ?? false
         return AppGlassStatus(accounts: [AppGlassAccountStatus(
-            id: tag(for: container), isOn: isOn, value: isOn ? "1" : "0",
+            id: Self.tag(for: container), isOn: isOn, value: isOn ? "1" : "0",
             locked: false, hasBackup: hasBackup)])
     }
 

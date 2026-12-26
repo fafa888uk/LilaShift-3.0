@@ -147,7 +147,7 @@ enum DeviceCacheOptions {
             if let offset = layout.slotIndex(forKey: key).map({ $0 * 8 }),
                featureSlotValue(key, in: original, using: layout) != nil { fields.append((name, offset)) }
         }
-        var result = fields.compactMap { name, offset in
+        var result: [CachedBooleanChange] = fields.compactMap { name, offset in
             guard before[offset] != after[offset] else { return nil }
             return CachedBooleanChange(name: name, offset: offset, before: before[offset] != 0, after: after[offset] != 0)
         }

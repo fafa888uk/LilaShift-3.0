@@ -226,7 +226,7 @@ enum CacheCleanEngine {
                     guard let m = measureAppCache(containerRoot: url),
                           m.caches + m.tmp >= otherContainerReportFloor
                     else { continue }
-                    let id = AppGroupBrowser.groupID(for: url) ?? name
+                    let id = AppGroupDiscovery.groupID(for: url) ?? name
                     rows.append(OtherContainer(
                         identifier: "\(kind) · \(id)", path: url.path,
                         caches: m.caches, tmp: m.tmp))
