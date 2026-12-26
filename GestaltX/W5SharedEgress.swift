@@ -53,12 +53,33 @@ final class W5SharedEgress: @unchecked Sendable {
         let proxyDigest: SHA256.Digest?
         let networkLockRequired: Bool
 
+        /// Only the fields that decide how traffic is routed enter the
+        /// digest. The full settings dictionary also carries __SCOPED__
+        /// per-interface sections, which appear and vanish as tunnel
+        /// interfaces come and go; hashing them made every VPN route
+        /// flap look like a whole new network context.
+        private static let routingKeys = [
+            "HTTPEnable", "HTTPProxy", "HTTPPort",
+            "HTTPSEnable", "HTTPSProxy", "HTTPSPort",
+            "SOCKSEnable", "SOCKSProxy", "SOCKSPort",
+            "ProxyAutoConfigEnable", "ProxyAutoConfigURLString",
+            "ExceptionsList",
+        ]
+
         static func read() -> Self {
             let digest: SHA256.Digest?
-            if let dictionary = CFNetworkCopySystemProxySettings()?.takeRetainedValue(),
-               JSONSerialization.isValidJSONObject(dictionary),
-               let bytes = try? JSONSerialization.data(withJSONObject: dictionary, options: [.sortedKeys]) {
-                digest = BackupEngine.sha256Digest(of: bytes)
+            if let dictionary = CFNetworkCopySystemProxySettings()?.takeRetainedValue()
+                as? [String: Any] {
+                var routed: [String: Any] = [:]
+                for key in routingKeys {
+                    if let value = dictionary[key] { routed[key] = value }
+                }
+                if JSONSerialization.isValidJSONObject(routed),
+                   let bytes = try? JSONSerialization.data(withJSONObject: routed, options: [.sortedKeys]) {
+                    digest = BackupEngine.sha256Digest(of: bytes)
+                } else {
+                    digest = nil
+                }
             } else {
                 digest = nil
             }
@@ -74,6 +95,11 @@ final class W5SharedEgress: @unchecked Sendable {
         var generation: UInt64 = 0
         var background = false
         var pathSeen = false
+        var pathStatus: NWPath.Status?
+        var pathInterfaces: Set<NWInterface.InterfaceType>?
+        var pathExpensive: Bool?
+        var pathConstrained: Bool?
+        var vpnStatus: NEVPNStatus?
         var signals: Signals?
         var session: URLSession?
     }
@@ -94,8 +120,17 @@ final class W5SharedEgress: @unchecked Sendable {
         guard observesSystemChanges else { return }
         let center = NotificationCenter.default
         observers = [
-            center.addObserver(forName: .NEVPNStatusDidChange, object: nil, queue: nil) { [weak self] _ in
-                self?.invalidate()
+            center.addObserver(forName: .NEVPNStatusDidChange, object: nil, queue: nil) { [weak self] notification in
+                guard let self else { return }
+                // The system reposts this notification without any real
+                // transition (preference reloads, other apps' tunnels
+                // settling). Only a status that actually differs from
+                // the last one observed invalidates the pool context.
+                let status = (notification.object as? NEVPNConnection)?.status
+                self.invalidate(when: { state in
+                    defer { state.vpnStatus = status }
+                    return state.vpnStatus != status
+                })
             },
             center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { [weak self] _ in
                 self?.invalidate(background: true)
@@ -111,12 +146,38 @@ final class W5SharedEgress: @unchecked Sendable {
             }
         ]
         monitor.pathUpdateHandler = { [weak self] path in
-            self?.invalidate(when: { state in
-                defer { state.pathSeen = true }
-                return state.pathSeen || path.status != .satisfied
-            })
+            self?.pathChanged(to: path)
         }
         monitor.start(queue: DispatchQueue(label: "LilaShift.RIPEstat.Path"))
+    }
+
+    /// NWPathMonitor also fires for changes that leave the actual
+    /// route untouched (a second tunnel interface appearing, a
+    /// capability flag settling). Invalidate only when the route
+    /// materially changes: the status gets worse than satisfied, the
+    /// interface-type set changes, or the expensive/constrained
+    /// traits flip.
+    private func pathChanged(to path: NWPath) {
+        let interfaces = Set(path.availableInterfaces.map { $0.type })
+        invalidate(when: { state in
+            defer {
+                state.pathSeen = true
+                state.pathStatus = path.status
+                state.pathInterfaces = interfaces
+                state.pathExpensive = path.isExpensive
+                state.pathConstrained = path.isConstrained
+            }
+            guard state.pathSeen else {
+                // First observation: only a bad path discards the
+                // session created before the monitor started.
+                return path.status != .satisfied
+            }
+            let statusWorsened = state.pathStatus == .satisfied && path.status != .satisfied
+            let interfacesChanged = state.pathInterfaces != interfaces
+            let traitsChanged = state.pathExpensive != path.isExpensive
+                || state.pathConstrained != path.isConstrained
+            return statusWorsened || interfacesChanged || traitsChanged
+        })
     }
 
     deinit {
@@ -210,6 +271,17 @@ final class W5SharedEgress: @unchecked Sendable {
     }
 
     func publicIP() async throws -> String {
+        // A context change mid-flight (route flap, VPN settle) is a
+        // transient, not an answer: rebuild the context and run the
+        // whole query once more before surfacing the failure.
+        do {
+            return try await publicIPAttempt()
+        } catch let error as HubRequestPoolError where error == .contextChanged {
+            return try await publicIPAttempt()
+        }
+    }
+
+    private func publicIPAttempt() async throws -> String {
         let context = try context()
         let result = try await publicIP(context: context)
         try assertCurrent(context, rereadProxy: true)
@@ -224,6 +296,17 @@ final class W5SharedEgress: @unchecked Sendable {
     }
 
     func egressInfo() async throws -> W5EgressInfo {
+        // Same one-retry policy as publicIP(): this is the longest
+        // pool call in the app, so it is the one most likely to meet
+        // a mid-flight context change on a flapping route.
+        do {
+            return try await egressInfoAttempt()
+        } catch let error as HubRequestPoolError where error == .contextChanged {
+            return try await egressInfoAttempt()
+        }
+    }
+
+    private func egressInfoAttempt() async throws -> W5EgressInfo {
         let context = try context()
         return try await W5RIPEstatClient.assembleEgress(
             publicIP: { try await self.publicIP(context: context) },

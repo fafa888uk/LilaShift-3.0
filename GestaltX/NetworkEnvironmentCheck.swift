@@ -112,6 +112,19 @@ struct NetEnvReport: Sendable {
     }
 }
 
+extension NetEnvReport {
+    /// Same measurement, with the leak rows replaced once the
+    /// slower leak probes have answered (or timed out).
+    func withLeaks(_ newLeaks: [NetEnvLeakRow]) -> NetEnvReport {
+        NetEnvReport(
+            ip: ip, country: country, countryCode: countryCode,
+            region: region, city: city, isp: isp, org: org,
+            asn: asn, asnHolder: asnHolder, reverseDNS: reverseDNS,
+            ipType: ipType, isNative: isNative, riskScore: riskScore,
+            factors: factors, leaks: newLeaks, checkedAt: checkedAt)
+    }
+}
+
 // MARK: - Engine
 
 enum NetworkEnvironmentCheck {
@@ -148,28 +161,92 @@ enum NetworkEnvironmentCheck {
         "res", "dial", "client", "user",
     ]
 
-    static func run() async throws -> NetEnvReport {
+    /// What the leak phase still needs once the core report is
+    /// already on screen.
+    struct PendingLeaks: Sendable {
+        let ip: String
+        let countryCode: String?
+        let timezoneID: String?
+        let deviceTimezone: String
+        let proxyOn: Bool
+        let vpnOn: Bool
+    }
+
+    struct CoreResult: Sendable {
+        let report: NetEnvReport
+        let pending: PendingLeaks
+    }
+
+    /// Short-lived session for the plain-HTTPS lookups below;
+    /// URLSession.shared's 60-second defaults let one slow source
+    /// stall the whole check on a bad link.
+    private static let httpSession: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 8
+        configuration.timeoutIntervalForResource = 12
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(configuration: configuration)
+    }()
+
+    /// Races an operation against a deadline; past the deadline the
+    /// result is nil ("could not check"). Needed because some
+    /// lookups cannot be cancelled at all: reverseDNS parks a thread
+    /// in getnameinfo, which ignores Task cancellation — on timeout
+    /// the worker is abandoned and left to finish on its own, and
+    /// nothing awaits it any more.
+    private static func withTimeout<T: Sendable>(_ seconds: Double,
+                                                 _ operation: @escaping @Sendable () async -> T?) async -> T? {
+        let race = TimeoutRace<T>()
+        return await withCheckedContinuation { continuation in
+            race.install(continuation)
+            let work = Task {
+                race.finish(await operation())
+            }
+            Task {
+                try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+                race.finish(nil)
+                work.cancel()
+            }
+        }
+    }
+
+    private final class TimeoutRace<T>: @unchecked Sendable {
+        private let lock = NSLock()
+        private var continuation: CheckedContinuation<T?, Never>?
+        private var finished = false
+
+        func install(_ continuation: CheckedContinuation<T?, Never>) {
+            lock.withLock { self.continuation = continuation }
+        }
+
+        func finish(_ value: T?) {
+            let target: CheckedContinuation<T?, Never>? = lock.withLock {
+                guard !finished else { return nil }
+                finished = true
+                return continuation
+            }
+            target?.resume(returning: value)
+        }
+    }
+
+    /// Phase one: everything the score needs, each lookup
+    /// individually time-boxed. Returns as soon as the core answers
+    /// land, with the network leak rows still marked as checking;
+    /// runLeaks(_:) resolves them afterwards.
+    static func runCore() async throws -> CoreResult {
         let egress = try await W5RIPEstatClient().egressInfo()
         let ip = egress.publicIP
         let origin = egress.origins.first
 
-        async let geoTask = fetchGeo(ip: ip)
-        async let rdnsTask = reverseDNS(ip: ip)
-        async let registrationTask = registrationCountry(ip: ip)
+        async let geoTask = withTimeout(8) { await fetchGeo(ip: ip) }
+        async let rdnsTask = withTimeout(5) { await reverseDNS(ip: ip) }
+        async let registrationTask = withTimeout(8) { await registrationCountry(ip: ip) }
         async let dnsblTask = dnsblListings(ip: ip)
-        async let dnsLeakTask = dnsResolverEgress()
-        async let stunTask = stunReflexiveAddress()
-        async let v4Task = fetchTextIP("https://api.ipify.org?format=json")
-        async let v6Task = fetchIPv6()
 
         let geo = await geoTask
         let rdns = await rdnsTask
         let registration = await registrationTask
         let listings = await dnsblTask
-        let dnsResolverIP = await dnsLeakTask
-        let stunIP = await stunTask
-        let v4 = await v4Task
-        let v6 = await v6Task
 
         let orgText = [geo?.org, geo?.isp, origin?.holder]
             .compactMap { $0 }.joined(separator: " ").lowercased()
@@ -273,13 +350,55 @@ enum NetworkEnvironmentCheck {
 
         risk = max(1, min(99, risk))
 
-        // MARK: Leak rows
+        let pending = PendingLeaks(
+            ip: ip, countryCode: geo?.countryCode, timezoneID: geo?.timezoneID,
+            deviceTimezone: deviceTZ, proxyOn: proxyOn, vpnOn: vpnOn)
+        let leaks = pendingLeakRows() + localLeakRows(
+            countryCode: geo?.countryCode, timezoneID: geo?.timezoneID,
+            deviceTimezone: deviceTZ, proxyOn: proxyOn, vpnOn: vpnOn)
+
+        let report = NetEnvReport(
+            ip: ip,
+            country: geo?.country,
+            countryCode: geo?.countryCode,
+            region: geo?.region,
+            city: geo?.city,
+            isp: geo?.isp,
+            org: geo?.org,
+            asn: origin?.asn ?? geo?.asn,
+            asnHolder: origin?.holder,
+            reverseDNS: rdns,
+            ipType: type,
+            isNative: isNative,
+            riskScore: risk,
+            factors: factors,
+            leaks: leaks,
+            checkedAt: Date())
+        return CoreResult(report: report, pending: pending)
+    }
+
+    /// Phase two: the network leak probes (system-resolver egress,
+    /// STUN reflexive address, IPv4/IPv6 egress), run concurrently.
+    /// Every probe is bounded; one that does not answer resolves to
+    /// its "could not check" row instead of blocking the report.
+    static func runLeaks(_ pending: PendingLeaks) async -> [NetEnvLeakRow] {
+        let ip = pending.ip
+        async let dnsTask = dnsResolverEgress()
+        async let stunTask = stunReflexiveAddress()
+        async let v4Task = withTimeout(5) { await fetchTextIP("https://api.ipify.org?format=json") }
+        async let v6Task = fetchIPv6()
+
+        let dnsResolverIP = await dnsTask
+        let stunIP = await stunTask
+        let v4 = await v4Task
+        let v6 = await v6Task
+
         var leaks: [NetEnvLeakRow] = []
 
         if let dnsResolverIP {
-            let dnsGeo = await fetchGeo(ip: dnsResolverIP)
+            let dnsGeo = await withTimeout(8) { await fetchGeo(ip: dnsResolverIP) }
             let sameCountry = dnsGeo?.countryCode != nil
-                && dnsGeo?.countryCode?.uppercased() == geo?.countryCode?.uppercased()
+                && dnsGeo?.countryCode?.uppercased() == pending.countryCode?.uppercased()
             leaks.append(NetEnvLeakRow(
                 title: LilaCopy.localized("DNS 泄露", "DNS leak"),
                 detail: LilaCopy.localized("解析器出口 ", "Resolver egress ") + dnsResolverIP
@@ -328,24 +447,50 @@ enum NetworkEnvironmentCheck {
             title: LilaCopy.localized("IPv6 泄露", "IPv6 leak"),
             detail: v6Detail, status: v6Status))
 
-        if let timezoneMatch {
-            leaks.append(NetEnvLeakRow(
-                title: LilaCopy.localized("时区一致性", "Timezone consistency"),
-                detail: LilaCopy.localized("设备 ", "Device ") + deviceTZ
-                    + (geo?.timezoneID.map { " · IP " + $0 } ?? ""),
-                status: timezoneMatch ? .ok : .warning))
-        }
+        leaks += localLeakRows(
+            countryCode: pending.countryCode, timezoneID: pending.timezoneID,
+            deviceTimezone: pending.deviceTimezone,
+            proxyOn: pending.proxyOn, vpnOn: pending.vpnOn)
+        return leaks
+    }
 
+    /// The three network leak rows as they appear while phase two
+    /// is still running.
+    private static func pendingLeakRows() -> [NetEnvLeakRow] {
+        let checking = LilaCopy.localized("检测中…", "Checking…")
+        return [
+            NetEnvLeakRow(title: LilaCopy.localized("DNS 泄露", "DNS leak"),
+                          detail: checking, status: .unknown),
+            NetEnvLeakRow(title: LilaCopy.localized("WebRTC / STUN 泄露", "WebRTC / STUN leak"),
+                          detail: checking, status: .unknown),
+            NetEnvLeakRow(title: LilaCopy.localized("IPv6 泄露", "IPv6 leak"),
+                          detail: checking, status: .unknown),
+        ]
+    }
+
+    /// Leak rows that need no network: timezone and language-region
+    /// consistency against the geo result, and the local
+    /// proxy/VPN signal read.
+    private static func localLeakRows(countryCode: String?, timezoneID: String?,
+                                      deviceTimezone: String,
+                                      proxyOn: Bool, vpnOn: Bool) -> [NetEnvLeakRow] {
+        var rows: [NetEnvLeakRow] = []
+        if let timezoneID {
+            rows.append(NetEnvLeakRow(
+                title: LilaCopy.localized("时区一致性", "Timezone consistency"),
+                detail: LilaCopy.localized("设备 ", "Device ") + deviceTimezone
+                    + " · IP " + timezoneID,
+                status: timezoneID == deviceTimezone ? .ok : .warning))
+        }
         let languageRegion = Locale.current.region?.identifier
-        if let languageRegion, let code = geo?.countryCode {
-            leaks.append(NetEnvLeakRow(
+        if let languageRegion, let countryCode {
+            rows.append(NetEnvLeakRow(
                 title: LilaCopy.localized("语言地区一致性", "Language region consistency"),
                 detail: LilaCopy.localized("设备地区 ", "Device region ") + languageRegion
-                    + " · IP " + code,
-                status: languageRegion.uppercased() == code.uppercased() ? .ok : .warning))
+                    + " · IP " + countryCode,
+                status: languageRegion.uppercased() == countryCode.uppercased() ? .ok : .warning))
         }
-
-        leaks.append(NetEnvLeakRow(
+        rows.append(NetEnvLeakRow(
             title: LilaCopy.localized("代理 / VPN 状态", "Proxy / VPN state"),
             detail: vpnOn
                 ? LilaCopy.localized("检测到隧道接口（utun/ipsec）", "Tunnel interface detected (utun/ipsec)")
@@ -353,24 +498,7 @@ enum NetworkEnvironmentCheck {
                     ? LilaCopy.localized("系统代理已开启", "System proxy is on")
                     : LilaCopy.localized("未检测到代理或隧道接口", "No proxy or tunnel interface detected")),
             status: .ok))
-
-        return NetEnvReport(
-            ip: ip,
-            country: geo?.country,
-            countryCode: geo?.countryCode,
-            region: geo?.region,
-            city: geo?.city,
-            isp: geo?.isp,
-            org: geo?.org,
-            asn: origin?.asn ?? geo?.asn,
-            asnHolder: origin?.holder,
-            reverseDNS: rdns,
-            ipType: type,
-            isNative: isNative,
-            riskScore: risk,
-            factors: factors,
-            leaks: leaks,
-            checkedAt: Date())
+        return rows
     }
 
     static func classify(orgText: String, asn: UInt32?, rdns: String?) -> NetEnvIPType {
@@ -422,7 +550,7 @@ enum NetworkEnvironmentCheck {
 
     private static func fetchGeo(ip: String) async -> Geo? {
         guard let url = URL(string: "https://ipwho.is/" + ip),
-              let (data, response) = try? await URLSession.shared.data(from: url),
+              let (data, response) = try? await httpSession.data(from: url),
               (response as? HTTPURLResponse)?.statusCode == 200,
               let payload = try? JSONDecoder().decode(IPWhoPayload.self, from: data),
               payload.success != false else { return nil }
@@ -436,7 +564,7 @@ enum NetworkEnvironmentCheck {
 
     private static func registrationCountry(ip: String) async -> String? {
         guard let url = URL(string: "https://rdap.org/ip/" + ip),
-              let (data, response) = try? await URLSession.shared.data(from: url),
+              let (data, response) = try? await httpSession.data(from: url),
               (response as? HTTPURLResponse)?.statusCode == 200,
               let payload = try? JSONDecoder().decode(RDAPPayload.self, from: data)
         else { return nil }
@@ -457,31 +585,63 @@ enum NetworkEnvironmentCheck {
         }.value
     }
 
-    /// DNSBL listings via DNS-over-HTTPS. Returns nil when the
-    /// check could not run (IPv6 egress or DoH failure) so the
-    /// score takes no points from an unrun check.
+    private struct ZoneOutcome: Sendable {
+        let answered: Bool
+        let listed: Bool
+    }
+
+    /// One DNSBL zone via DNS-over-HTTPS. answered == false means
+    /// the query itself failed, which is not evidence either way.
+    private static func dnsblZone(reversed: String, zone: String) async -> ZoneOutcome {
+        let name = reversed + "." + zone
+        guard let url = URL(string: "https://cloudflare-dns.com/dns-query?name="
+                                + name + "&type=A") else {
+            return ZoneOutcome(answered: false, listed: false)
+        }
+        var request = URLRequest(url: url)
+        request.setValue("application/dns-json", forHTTPHeaderField: "accept")
+        guard let (data, response) = try? await httpSession.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let status = object["Status"] as? Int else {
+            return ZoneOutcome(answered: false, listed: false)
+        }
+        var listed = false
+        if status == 0, let answers = object["Answer"] as? [[String: Any]] {
+            listed = answers.contains(where: { ($0["type"] as? Int) == 1 })
+        }
+        return ZoneOutcome(answered: true, listed: listed)
+    }
+
+    /// DNSBL listings via DNS-over-HTTPS, all zones concurrently,
+    /// each time-boxed. Returns nil when the check could not run
+    /// (IPv6 egress or DoH failure) so the score takes no points
+    /// from an unrun check.
     private static func dnsblListings(ip: String) async -> [String]? {
         let parts = ip.split(separator: ".")
         guard parts.count == 4 else { return nil }
         let reversed = parts.reversed().joined(separator: ".")
         let zones = ["zen.spamhaus.org", "bl.spamcop.net", "dnsbl.sorbs.net"]
+        let outcomes: [String: ZoneOutcome] = await withTaskGroup(
+            of: (String, ZoneOutcome?).self
+        ) { group in
+            for zone in zones {
+                group.addTask {
+                    (zone, await withTimeout(5) { await dnsblZone(reversed: reversed, zone: zone) })
+                }
+            }
+            var collected: [String: ZoneOutcome] = [:]
+            for await (zone, outcome) in group {
+                if let outcome { collected[zone] = outcome }
+            }
+            return collected
+        }
         var listed: [String] = []
         var answered = 0
         for zone in zones {
-            let name = reversed + "." + zone
-            guard let url = URL(string: "https://cloudflare-dns.com/dns-query?name="
-                                    + name + "&type=A") else { continue }
-            var request = URLRequest(url: url)
-            request.setValue("application/dns-json", forHTTPHeaderField: "accept")
-            guard let (data, response) = try? await URLSession.shared.data(for: request),
-                  (response as? HTTPURLResponse)?.statusCode == 200,
-                  let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let status = object["Status"] as? Int else { continue }
+            guard let outcome = outcomes[zone], outcome.answered else { continue }
             answered += 1
-            if status == 0, let answers = object["Answer"] as? [[String: Any]],
-               answers.contains(where: { ($0["type"] as? Int) == 1 }) {
-                listed.append(zone)
-            }
+            if outcome.listed { listed.append(zone) }
         }
         return answered == 0 ? nil : listed
     }
@@ -490,7 +650,7 @@ enum NetworkEnvironmentCheck {
 
     private static func fetchTextIP(_ string: String) async -> String? {
         guard let url = URL(string: string),
-              let (data, response) = try? await URLSession.shared.data(from: url),
+              let (data, response) = try? await httpSession.data(from: url),
               (response as? HTTPURLResponse)?.statusCode == 200
         else { return nil }
         if let payload = try? JSONDecoder().decode(IPifyPayload.self, from: data) {
@@ -502,14 +662,22 @@ enum NetworkEnvironmentCheck {
     }
 
     private static func fetchIPv6() async -> String? {
-        for url in ["https://api6.ipify.org?format=json",
-                    "https://ipv6.icanhazip.com",
-                    "https://api64.ipify.org?format=json"] {
-            if let ip = await fetchTextIP(url), ip.contains(":") {
-                return ip
+        // All three sources concurrently, each time-boxed; the
+        // first IPv6-shaped answer wins.
+        await withTaskGroup(of: String?.self) { group in
+            for url in ["https://api6.ipify.org?format=json",
+                        "https://ipv6.icanhazip.com",
+                        "https://api64.ipify.org?format=json"] {
+                group.addTask { await withTimeout(5) { await fetchTextIP(url) } }
             }
+            for await result in group {
+                if let ip = result, ip.contains(":") {
+                    group.cancelAll()
+                    return ip
+                }
+            }
+            return nil
         }
-        return nil
     }
 
     // MARK: - Local signals
@@ -738,6 +906,7 @@ struct NetworkEnvironmentSection: View {
     @State private var running = false
     @State private var errorText: String?
     @State private var runTask: Task<Void, Never>?
+    @State private var leaksTask: Task<Void, Never>?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -777,21 +946,35 @@ struct NetworkEnvironmentSection: View {
             }
         }
         .onAppear { if report == nil, !running { start() } }
-        .onDisappear { runTask?.cancel() }
+        .onDisappear {
+            runTask?.cancel()
+            leaksTask?.cancel()
+        }
     }
 
     private func start() {
         runTask?.cancel()
+        leaksTask?.cancel()
         running = true
         errorText = nil
         runTask = Task {
-            defer { running = false }
             do {
-                let result = try await NetworkEnvironmentCheck.run()
+                // Phase one renders as soon as the core lands; the
+                // leak probes keep running and backfill their rows.
+                let core = try await NetworkEnvironmentCheck.runCore()
                 guard !Task.isCancelled else { return }
-                report = result
+                report = core.report
+                running = false
+                leaksTask = Task {
+                    let leaks = await NetworkEnvironmentCheck.runLeaks(core.pending)
+                    guard !Task.isCancelled else { return }
+                    if let current = report, current.checkedAt == core.report.checkedAt {
+                        report = current.withLeaks(leaks)
+                    }
+                }
             } catch {
                 guard !Task.isCancelled else { return }
+                running = false
                 errorText = LilaCopy.localized("检测失败：", "Check failed: ")
                     + error.localizedDescription
             }
