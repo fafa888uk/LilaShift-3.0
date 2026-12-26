@@ -123,6 +123,7 @@ enum DVTInstallError: Error, Sendable {
 enum DVTInstallExpectation: Equatable, Sendable {
     case any
     case renewal(version: String, build: String)
+    case reinstall(version: String, build: String)
 }
 
 /// Per-stage progress: `fraction` is 0...1 WITHIN the stage.
@@ -304,6 +305,12 @@ final class DVTInstallPipeline: @unchecked Sendable {
             progress(DVTInstallProgress(stage: .lookupBefore, fraction: 0))
             let before = try await stage(.lookupBefore) {
                 try await transport.lookupInstalledApp(bundleID: package.bundleID)
+            }
+            if case .reinstall(let version, let build) = expectation, let before {
+                guard before.bundleID == package.bundleID, before.version == version,
+                      before.build == build else {
+                    throw DVTInstallError.installedMismatch(bundleID: package.bundleID)
+                }
             }
             if case .renewal(let version, let build) = expectation {
                 guard let before, before.bundleID == package.bundleID else {

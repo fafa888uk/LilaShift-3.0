@@ -9,6 +9,20 @@ struct StoredCertificate: Sendable, Identifiable {
     let profiles: [SigningProfile]
     let matchFacts: [SigningPolicy.ProfileMatchFacts]
     let error: String?
+    var deviceUDID: String?
+    var canRefresh = false
+
+    func supports(_ record: SignedAppRecord, now: Date) -> Bool {
+        guard id == record.certificateID, error == nil, let expiry, expiry > now else { return false }
+        if canRefresh { return true }
+        return zip(profiles, matchFacts).contains { profile, facts in
+            facts.containsCertificate && profile.expiration > now
+                && (record.teamID == nil || record.teamID == profile.team)
+                && SigningPolicy.matches(pattern: profile.identifier, id: record.bundleID)
+                && SigningPolicy.checkProfiles([profile.scope], deviceUDID: deviceUDID) == .ok
+        }
+    }
+
     var label: String {
         if let note, !note.isEmpty { return note }
         return String(id.prefix(12))
@@ -48,6 +62,7 @@ struct SigningOverview: Sendable {
     /// install says so up front instead of after a tap
     /// that looks like it did nothing.
     var pendingDiagnosis: SigningPolicy.ProfileMatchDiagnosis?
+    var pendingIdentifierMatched: Bool?
     /// Explicit identifiers the pending import could be
     /// renamed to with the saved material (random bundle-ID
     /// certificate bound to another identifier). Empty when
@@ -156,6 +171,7 @@ struct SignedAppRecord: Codable, Sendable, Equatable, Identifiable {
     var teamID: String?
     var displayName: String?
     var signedOutput: Bool?
+    var thumbnail: Data?
     var id: String { bundleID }
     var autoRenewActive: Bool { suspension == nil && autoRenewEnabled != false }
     var snapshot: SigningPolicy.AppSnapshot {
@@ -195,6 +211,7 @@ struct SigningTaskIdentity: Sendable, Equatable {
 enum SigningInstallTask: Sendable {
     case manual(PendingImport)
     case renewApp(SignedAppRecord)
+    case reinstall(SignedAppRecord)
     case update(SignedAppRecord, URL, String)
     case renewSelf
 
@@ -205,7 +222,7 @@ enum SigningInstallTask: Sendable {
     var bundleID: String {
         switch self {
         case .manual(let pending): return pending.bundleID
-        case .renewApp(let record), .update(let record, _, _): return record.bundleID
+        case .renewApp(let record), .reinstall(let record), .update(let record, _, _): return record.bundleID
         case .renewSelf: return SigningPolicy.aurora
         }
     }
@@ -639,7 +656,7 @@ actor SigningWorker {
         guard !busy, !fm.fileExists(atPath: pendingURL.path) else { throw SigningLocalError.renewalPending }
         switch action {
         case .select: try SigningStorage.vault.select(id)
-        case .remove: try SigningStorage.vault.remove(id)
+        case .remove: try SigningStorage.removeCertificate(id)
         case .rename(let note):
             var value = try SigningStorage.load(id)
             value.note = String(note.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
@@ -654,23 +671,27 @@ actor SigningWorker {
         try SigningStorage.prepare()
         let library = try SigningStorage.vault.inventory()
         result.selectedID = library.selected
+        let savedAccount = SigningStorage.loadAccount()
+        let pairedUDID = (try? DVTPairingStore().loadPeerDevice())?.udid
         for id in library.ids {
             do {
                 let value = try SigningStorage.vault.load(id)
                 let identity = try value.identity()
                 guard identity.fingerprint == id else { throw SigningLocalError.damagedMaterial }
                 let profiles = value.profiles.compactMap { try? SigningProfile(data: $0) }
+                let device = pairedUDID ?? value.deviceUDID
                 result.certificates.append(StoredCertificate(id: id, note: value.note,
                     expiry: identity.validUntil, profiles: profiles,
                     matchFacts: profiles.map {
                         .init(identifier: $0.identifier, expiration: $0.expiration,
                               containsCertificate: $0.certificates.contains(identity.certificate))
-                    }, error: nil))
+                    }, error: nil, deviceUDID: device,
+                    canRefresh: savedAccount?.certificateID == id && savedAccount?.teamID.isEmpty == false))
                 if id == library.selected {
                     material = value
                     result.hasUsableProfile = profiles.contains {
                         $0.expiration > Date() && $0.certificates.contains(identity.certificate)
-                            && SigningPolicy.checkProfiles([$0.scope], deviceUDID: value.deviceUDID) == .ok
+                            && SigningPolicy.checkProfiles([$0.scope], deviceUDID: device) == .ok
                     }
                 }
             } catch {
@@ -734,6 +755,7 @@ actor SigningWorker {
             let diagnosis = SigningPolicy.diagnoseProfile(
                 componentID: pending.bundleID, profiles: facts, now: Date())
             result.pendingDiagnosis = diagnosis == .ok ? nil : diagnosis
+            result.pendingIdentifierMatched = diagnosis == .ok
             result.pendingRenameCandidates = SigningPolicy.renameCandidates(
                 mainID: pending.bundleID, profiles: facts, now: Date())
             // The profile that would sign the main component
@@ -1090,13 +1112,15 @@ actor SigningWorker {
     /// Re-runs the Apple ID flow for the given bundle identifiers and
     /// merges the fresh profiles into the saved material. Used by
     /// renewal and by signing other apps whose profile is missing.
-    private func refreshAppleIDProfiles(bundleIDs: [String], appGroup: String?,
+    private func refreshAppleIDProfiles(certificateID: String, bundleIDs: [String], appGroup: String?,
                                         twoFactor: @escaping @Sendable (TwoFactorKind) async throws -> String,
                                         report: @escaping @Sendable (String) -> Void) async throws {
         guard let account = SigningStorage.loadAccount(), !account.teamID.isEmpty else {
             throw SigningLocalError.missingAccountOrProfiles
         }
-        let prior = try? SigningStorage.load()
+        guard account.certificateID == certificateID else { throw SigningLocalError.certificateMissing }
+        let prior = try SigningStorage.load(certificateID)
+        guard try prior.id == certificateID else { throw SigningLocalError.damagedMaterial }
         // Same commit rule as sign-in: a failed refresh leaves
         // the saved identity and material exactly as they were.
         // Only the anisette state is kept during the attempt,
@@ -1104,7 +1128,7 @@ actor SigningWorker {
         let result = try await AppleIDProvisioner.provision(
             username: account.username, password: account.password,
             deviceUDID: account.deviceUDID, bundleIDs: bundleIDs, appGroup: appGroup,
-            state: account.state, existing: existingMaterial(),
+            state: account.state, existing: (prior.archive, prior.password, account.teamID),
             preferredTeamID: account.teamID,
             installedTeamID: (try? BundleSigner.receipt(in: Bundle.main.bundleURL))?.team,
             onState: { updated in
@@ -1114,14 +1138,17 @@ actor SigningWorker {
                 }
             },
             twoFactor: twoFactor, progress: report)
+        guard result.teamID == account.teamID else { throw SigningLocalError.wrongTeam }
         var material = prior
-            ?? SigningMaterial(archive: result.archive, password: result.archivePassword,
-                               profiles: [], team: nil)
-        if material.archive != result.archive {
-            material.archive = result.archive
-            material.password = result.archivePassword
-            material.profiles = []
-        }
+        material.archive = result.archive
+        material.password = result.archivePassword
+        guard try material.id == certificateID else { throw SigningLocalError.certificateMissing }
+        let fresh = try result.profiles.map { try SigningProfile(data: $0) }
+        let identity = try material.identity()
+        guard !fresh.isEmpty, fresh.allSatisfy({
+            $0.team == result.teamID && $0.expiration > Date() && $0.certificates.contains(identity.certificate)
+        }) else { throw SigningFailure.profileMismatch }
+        try checkImport(fresh, deviceUDID: account.deviceUDID)
         let freshIDs = Set(try result.profiles.map { try SigningProfile(data: $0).identifier })
         material.profiles = material.profiles.filter { raw in
             guard let profile = try? SigningProfile(data: raw) else { return false }
@@ -1134,7 +1161,7 @@ actor SigningWorker {
         saved.state = result.state
         try SigningStorage.commit(material: material, account: saved,
                                   priorMaterial: prior,
-                                  priorAccount: SigningStorage.loadAccount() ?? account)
+                                  priorAccount: SigningStorage.loadAccount() ?? account, makeDefault: false)
     }
 
     func forget() throws {
@@ -1206,6 +1233,26 @@ actor SigningWorker {
             try? fm.removeItem(at: incoming)
             throw error
         }
+    }
+
+    private static func thumbnail(in app: URL, info: NSDictionary?) -> Data? {
+        let icons = info?["CFBundleIcons"] as? [String: Any]
+        let primary = icons?["CFBundlePrimaryIcon"] as? [String: Any]
+        let names = primary?["CFBundleIconFiles"] as? [String]
+            ?? info?["CFBundleIconFiles"] as? [String] ?? []
+        for name in names.suffix(8).reversed() {
+            guard !name.isEmpty, name.utf8.count <= 128, !name.contains("/"),
+                  !name.contains("\\"), !name.utf8.contains(0) else { continue }
+            let base = (name as NSString).deletingPathExtension
+            for suffix in ["@3x.png", "@2x.png", ".png"] {
+                let item = app.appendingPathComponent(base + suffix)
+                guard let data = try? SigningArchive.read(item, limit: 2 << 20),
+                      let icon = DisplayThumbnail.bytes(data, maxSide: 96),
+                      icon.count < 65536 else { continue }
+                return icon
+            }
+        }
+        return nil
     }
 
     private func workDirectory() throws -> URL {
@@ -1310,7 +1357,7 @@ actor SigningWorker {
         increasedMemory: Bool? = nil,
         pluginIDs: [String]? = nil, pluginWeakDowngrade: Bool? = nil,
         certificateID: String? = nil, profileIDs: [String]? = nil, teamID: String? = nil,
-        displayName: String? = nil, signedOutput: Bool? = nil,
+        displayName: String? = nil, signedOutput: Bool? = nil, thumbnail: Data? = nil,
         prepareStorage: @Sendable () throws -> Void = {
             try SigningStorage.prepare()
         }) -> SigningCacheCommit {
@@ -1355,7 +1402,8 @@ actor SigningWorker {
                 ?? previous?.pluginWeakDowngrade,
             certificateID: certificateID ?? previous?.certificateID,
             profileIDs: profileIDs ?? previous?.profileIDs,
-            teamID: teamID ?? previous?.teamID, displayName: displayName, signedOutput: signedOutput)
+            teamID: teamID ?? previous?.teamID, displayName: displayName, signedOutput: signedOutput,
+            thumbnail: thumbnail)
         var records = signedApps().filter { $0.bundleID != id }
         records.append(record)
         let cacheCommit = cacheStore.commit(
@@ -1394,6 +1442,7 @@ actor SigningWorker {
                         twoFactor: @escaping @Sendable (TwoFactorKind) async throws -> String = { _ in
                             throw AppleIDError.twoFactorRejected
                         },
+                        installProgress: @escaping @Sendable (DVTInstallProgress) -> Void = { _ in },
                         report: @escaping @Sendable (String) -> Void) async throws -> SigningInstallOutcome {
         guard !busy else { throw DVTInstallError.alreadyInProgress }
         guard pending() == nil else { throw SigningLocalError.renewalPending }
@@ -1403,7 +1452,7 @@ actor SigningWorker {
         defer { try? fm.removeItem(at: staging) }
         let boundID: String?
         switch task {
-        case .renewApp(let record), .update(let record, _, _):
+        case .renewApp(let record), .reinstall(let record), .update(let record, _, _):
             guard let pinned = record.certificateID else { throw SigningLocalError.certificateMissing }
             boundID = pinned
         case .manual: boundID = certificateID
@@ -1414,9 +1463,7 @@ actor SigningWorker {
         try SigningPolicy.checkIdentityNotExpired(validUntil: identity.validUntil)
         if let boundID, identity.fingerprint != boundID { throw SigningLocalError.damagedMaterial }
         if case .update = task { try Task.checkCancellation() }
-        let selectedID = try SigningStorage.vault.inventory().selected
         let canRefresh = SigningStorage.loadAccount()?.certificateID == identity.fingerprint
-            && selectedID == identity.fingerprint
         let renewSelf = task.isSelfRenewal
         let app: URL
         let id = task.bundleID
@@ -1452,10 +1499,10 @@ actor SigningWorker {
                 } else if canRefresh, let account = SigningStorage.loadAccount(), !account.teamID.isEmpty {
                     report("Apple ID")
                     try await refreshAppleIDProfiles(
-                        bundleIDs: componentIDs.sorted(),
+                        certificateID: identity.fingerprint, bundleIDs: componentIDs.sorted(),
                         appGroup: SigningPolicy.sharedGroup,
                         twoFactor: twoFactor, report: report)
-                    material = try SigningStorage.load()
+                    material = try SigningStorage.load(identity.fingerprint)
                     identity = try material.identity()
                 } else {
                     throw SigningLocalError.missingAccountOrProfiles
@@ -1491,7 +1538,7 @@ actor SigningWorker {
                 try await verifyRenewalInstalled(record: record, cache: record.snapshot)
                 origin = file
                 expected = SigningTaskIdentity(bundleID: record.bundleID, version: version, build: build)
-            case .renewApp(let snapshot):
+            case .renewApp(let snapshot), .reinstall(let snapshot):
                 let record = try verifiedRecord(snapshot)
                 origin = storedIPA(record.bundleID)
                 expected = SigningTaskIdentity(bundleID: record.bundleID,
@@ -1536,7 +1583,7 @@ actor SigningWorker {
             case .manual:
                 selectionIDs = pluginIDs
                 downgrade = pluginWeakDowngrade
-            case .renewApp(let record), .update(let record, _, _):
+            case .renewApp(let record), .reinstall(let record), .update(let record, _, _):
                 selectionIDs = record.pluginIDs ?? []
                 downgrade = record.pluginWeakDowngrade ?? false
             case .renewSelf:
@@ -1581,7 +1628,7 @@ actor SigningWorker {
             switch task {
             case .renewSelf:
                 return .selfRenewal
-            case .update: return .upgrade
+            case .update, .reinstall: return .upgrade
             case .renewApp:
                 return .renewal
             case .manual:
@@ -1622,10 +1669,10 @@ actor SigningWorker {
             }
             if !usable {
                 report("Apple ID")
-                try await refreshAppleIDProfiles(bundleIDs: targets,
+                try await refreshAppleIDProfiles(certificateID: identity.fingerprint, bundleIDs: targets,
                                                  appGroup: nil,
                                                  twoFactor: twoFactor, report: report)
-                material = try SigningStorage.load()
+                material = try SigningStorage.load(identity.fingerprint)
                 identity = try material.identity()
             }
         }
@@ -1648,7 +1695,7 @@ actor SigningWorker {
         let effectiveEnhancements: SigningEnhancements = {
             switch task {
             case .manual: return enhancements
-            case .renewApp(let record), .update(let record, _, _):
+            case .renewApp(let record), .reinstall(let record), .update(let record, _, _):
                 return record.increasedMemory == true
                     ? SigningEnhancements(increasedMemory: true) : .none
             case .renewSelf: return .none
@@ -1659,7 +1706,7 @@ actor SigningWorker {
             renewalExpiry: renewalExpiry, renameTo: confirmedRenameTarget,
             enhancements: effectiveEnhancements)
         let receipt = signed.receipt
-        if case .update(let record, _, _) = task, receipt.expiry < record.expiry {
+        if let record = recordedApp, receipt.expiry < record.expiry {
             throw SigningFailure.noExtension
         }
         // The signed package must carry exactly the
@@ -1700,15 +1747,15 @@ actor SigningWorker {
             let result = try await withTaskCancellationHandler {
                 let expectation: DVTInstallExpectation = {
                     switch task {
+                    case .reinstall(let record):
+                        return .reinstall(version: record.version, build: record.build)
                     case .renewApp(let record), .update(let record, _, _):
                         return .renewal(version: record.version, build: record.build)
                     case .manual, .renewSelf: return .any
                     }
                 }()
                 return try await pipeline.install(packageAt: output, expectation: expectation) { progress in
-                    if progress.fraction == 0 || progress.fraction == 1 {
-                        report(progress.stage.rawValue)
-                    }
+                    installProgress(progress)
                 }
             } onCancel: {
                 pipeline.cancel()
@@ -1749,7 +1796,8 @@ actor SigningWorker {
                     }(),
                     pluginIDs: [], pluginWeakDowngrade: false,
                     certificateID: identity.fingerprint, profileIDs: profileIDs,
-                    teamID: receipt.team, displayName: displayName, signedOutput: true)
+                    teamID: receipt.team, displayName: displayName, signedOutput: true,
+                    thumbnail: Self.thumbnail(in: app, info: metadata))
             }
             if case .manual(let pending) = task, cacheCommit.registrySaved {
                 // Installed and recorded: the pending slot is

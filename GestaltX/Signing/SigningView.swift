@@ -2,6 +2,7 @@
 import SigningEngine
 import SwiftUI
 import UniformTypeIdentifiers
+import UserNotifications
 
 /// Document picker for signing material.
 ///
@@ -86,6 +87,10 @@ struct SigningView: View {
     @State private var confirmingForgetAppleID = false
     @State private var lastProfileAdded = 0
     @State private var confirmRemoveApp: SignedAppRecord?
+    @State private var confirmCache: SignedAppRecord?
+    @State private var confirmReinstall: SignedAppRecord?
+    @State private var checkingSources: Set<String> = []
+    @State private var versions: [String: String] = [:]
     @State private var copiedDeviceID = false
     /// Rename-to-bound-identifier confirmation for a manual
     /// import the saved certificate cannot sign as-is.
@@ -200,6 +205,22 @@ struct SigningView: View {
 
     var body: some View { signingPresentations }
 
+    private var overviewStatus: String {
+        let state = center.overview
+        if center.overviewStale || center.overviewReadAt == nil {
+            return signCopy("签名资料尚未核实", "Signing details not verified")
+        }
+        guard state.materialSaved else {
+            return state.certificates.isEmpty ? signCopy("尚未导入证书", "No certificate imported")
+                : signCopy("请选择默认证书", "Select a default certificate")
+        }
+        guard let expiry = state.certificateExpiry else { return signCopy("证书读取失败", "Certificate unreadable") }
+        guard expiry > Date() else { return signCopy("默认证书已到期", "Default certificate expired") }
+        return state.hasUsableProfile
+            ? signCopy("默认证书到期：", "Default certificate expires: ") + expiry.formatted(date: .abbreviated, time: .omitted)
+            : signCopy("需要匹配本机的描述文件", "Device profile required")
+    }
+
     private var signingHero: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -209,8 +230,7 @@ struct SigningView: View {
                         .foregroundStyle(LilaColors.brand)
                     Text(signCopy("签名中心", "Signing Center"))
                         .font(.title2.weight(.bold))
-                    Text(signCopy("证书 · 应用 · 自动续签",
-                                  "Certificates · Apps · Auto-renewal"))
+                    Text(overviewStatus)
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -400,8 +420,19 @@ struct SigningView: View {
             }
             ForEach(center.overview.signedApps) { app in
                 VStack(alignment: .leading, spacing: 2) {
-                    if let name = app.displayName { Text(name).font(.headline) }
-                    Text(app.bundleID).font(.footnote.monospaced())
+                    HStack {
+                        if let data = app.thumbnail, let image = UIImage(data: data) {
+                            Image(uiImage: image).resizable().scaledToFit().frame(width: 44, height: 44)
+                                .clipShape(RoundedRectangle(cornerRadius: 10)).accessibilityHidden(true)
+                        }
+                        VStack(alignment: .leading) {
+                            if let name = app.displayName { Text(name).font(.headline) }
+                            Text(app.bundleID).font(.footnote.monospaced())
+                        }
+                    }
+                    if let status = versions[app.bundleID] {
+                        Text(status).font(.footnote).foregroundStyle(.secondary)
+                    }
                     DisclosureGroup(signCopy("签名详情", "Signing details")) {
                         Text(app.signedAt.formatted())
                         Text(app.teamID ?? "—")
@@ -452,6 +483,19 @@ struct SigningView: View {
                         })
                         .accessibilityIdentifier("signing-renew-app")
                         Menu(signCopy("管理", "Manage")) {
+                            if sources.links[app.bundleID] != nil {
+                                Button(signCopy("检查更新", "Check for updates")) {
+                                    checkingSources.insert(app.bundleID)
+                                    Task {
+                                        let result = await sources.checkVersion(app)
+                                        checkingSources.remove(app.bundleID)
+                                        if center.overview.signedApps.contains(app) { versions[app.bundleID] = result }
+                                    }
+                                }.disabled(checkingSources.contains(app.bundleID))
+                            }
+                            Button(signCopy("从缓存重新安装", "Reinstall cached app")) {
+                                confirmReinstall = app
+                            }.disabled(app.certificateID == nil || center.overview.cacheMissingIDs.contains(app.bundleID))
                             if app.suspension != nil {
                                 Button(signCopy("恢复续签", "Resume renewal")) {
                                     Task { await center.resumeSignedApp(app) }
@@ -467,7 +511,7 @@ struct SigningView: View {
                                 }
                             }
                             Button(signCopy("清理续签缓存", "Clear renewal cache")) {
-                                Task { await center.clearSignedAppCache(app) }
+                                confirmCache = app
                             }
                             Button(signCopy("移除续签记录", "Remove renewal record"),
                                    role: .destructive) {
@@ -533,6 +577,11 @@ struct SigningView: View {
         .safeAreaInset(edge: .bottom) {
             if center.canCancel {
                 VStack {
+                    if let progress = center.stageProgress {
+                        ProgressView(value: min(1, max(0, progress))) {
+                            Text(center.message).font(.caption)
+                        }
+                    }
                     if center.signedVerified {
                         Text(signCopy("签名已回读，等待安装确认", "Signed output checked · awaiting install verification"))
                             .font(.caption)
@@ -583,6 +632,18 @@ struct SigningView: View {
             Button(signCopy("删除", "Delete"), role: .destructive) {
                 let id = deletingID
                 Task { await center.editCertificate(id, action: .remove) }
+            }
+        }
+        .confirmationDialog(signCopy("使用原证书重新签名并安装？这会覆盖同版本应用。", "Sign again with the original certificate and reinstall over the same version?"),
+            isPresented: Binding(get: { confirmReinstall != nil }, set: { if !$0 { confirmReinstall = nil } }),
+            titleVisibility: .visible, presenting: confirmReinstall) { app in
+            Button(app.bundleID, role: .destructive) { Task { await center.reinstall(app) } }
+        }
+        .confirmationDialog(signCopy("清理缓存将暂停此应用的续签，不会卸载应用。", "Clearing the cache pauses renewal without uninstalling the app."),
+            isPresented: Binding(get: { confirmCache != nil }, set: { if !$0 { confirmCache = nil } }),
+            titleVisibility: .visible, presenting: confirmCache) { app in
+            Button(signCopy("清理缓存", "Clear cache"), role: .destructive) {
+                Task { await center.clearSignedAppCache(app) }
             }
         }
         .sheet(isPresented: $picking) {
@@ -938,7 +999,7 @@ struct SigningView: View {
             NavigationLink {
                 SigningCapabilityView()
             } label: {
-                Label(signCopy("证书能力检测", "Certificate capability check"),
+                Label(signCopy("签名体检与证书能力", "Signing health and capabilities"),
                       systemImage: "checkmark.shield")
             }
             .accessibilityIdentifier("signing-capability")
@@ -1454,6 +1515,81 @@ struct SigningView: View {
     }
 }
 
+/// Independent observations. A token, a pairing record and a profile
+/// are never used as evidence about one another.
+struct SigningHealthSummary: View {
+    @ObservedObject private var center = SigningCenter.shared
+    @Environment(\.scenePhase) private var phase
+    @State private var notification: Grade = .unknown
+    private enum Grade {
+        case normal, attention, blocked, unknown
+        var presentation: (String, String, Color) {
+            switch self {
+            case .normal: return (signCopy("正常", "OK"), "checkmark.circle", .green)
+            case .attention: return (signCopy("需要注意", "Attention"), "exclamationmark.triangle", .orange)
+            case .blocked: return (signCopy("无法使用", "Blocked"), "xmark.circle", .red)
+            case .unknown: return (signCopy("尚未验证", "Not verified"), "questionmark.circle", .secondary)
+            }
+        }
+    }
+
+    private func row(_ name: String, _ status: Grade) -> some View {
+        let (label, icon, color) = status.presentation
+        return ViewThatFits(in: .horizontal) {
+            HStack {
+                Text(name).fixedSize()
+                Spacer(minLength: 12)
+                Label(label, systemImage: icon).fixedSize().foregroundStyle(color)
+            }
+            VStack(alignment: .leading) {
+                Text(name)
+                Label(label, systemImage: icon).foregroundStyle(color)
+            }
+        }.accessibilityElement(children: .combine)
+    }
+
+    var body: some View {
+        let state = center.overview
+        VStack(alignment: .leading, spacing: 12) {
+            if center.overviewStale {
+                Text(center.overviewError).foregroundStyle(.orange)
+            } else if center.overviewReadAt == nil {
+                ProgressView(signCopy("正在读取签名资料", "Reading signing details"))
+            } else {
+                let valid = (state.certificateExpiry ?? .distantPast) > Date()
+                row(signCopy("默认证书有效期", "Default certificate validity"),
+                    valid ? .normal : (state.materialSaved ? .blocked : .unknown))
+                row(signCopy("证书与私钥匹配", "Private key match"),
+                    state.certificateExpiry != nil ? .normal : .unknown)
+                row(signCopy("描述文件与本机授权", "Device provisioning"),
+                    state.hasUsableProfile ? .normal : (state.materialSaved ? .attention : .unknown))
+                row(signCopy("证书撤销状态", "Revocation status"), .unknown)
+                row(signCopy("待签应用标识符", "Pending identifier"),
+                    state.pendingIdentifierMatched.map { $0 ? Grade.normal : Grade.attention } ?? .unknown)
+                row(signCopy("最近一次签名产物验证", "Last signing verification"),
+                    center.signedVerified ? .normal : .unknown)
+                row(signCopy("安装通道配对记录", "Install pairing record"),
+                    state.installChannelPaired ? .normal : .attention)
+                row(signCopy("自动续签条件", "Auto-renewal readiness"),
+                    center.autoRenewalBlockers.isEmpty && center.autoRenewalWarnings.isEmpty ? .normal : .attention)
+            }
+            row(signCopy("系统通知权限", "Notification permission"), notification)
+            Text(signCopy("证书日期不代表撤销状态。组件权限在签名时逐项核对，配对记录不代表设备在线。",
+                          "Dates do not prove revocation status. Grants are checked per component at signing; pairing does not imply connectivity."))
+                .font(.footnote).foregroundStyle(.secondary)
+        }
+        .task(id: phase) {
+            guard phase == .active else { return }
+            let settings = await UNUserNotificationCenter.current().notificationSettings()
+            switch settings.authorizationStatus {
+            case .authorized, .provisional, .ephemeral: notification = .normal
+            case .denied: notification = .attention
+            default: notification = .unknown
+            }
+        }
+    }
+}
+
 /// Measured capability report for the saved signing
 /// material. Every row is read from the parsed profiles,
 /// certificate and installed package shape; a wildcard
@@ -1477,6 +1613,7 @@ struct SigningCapabilityView: View {
 
     var body: some View {
         Form {
+            Section(signCopy("签名体检", "Signing health")) { SigningHealthSummary() }
             if let capabilities = overview.capabilities, let facts = overview.capabilityFacts {
                 Section {
                     row(signCopy("应用签名", "App signing"), capabilities.appSigning,

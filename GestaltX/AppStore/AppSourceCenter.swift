@@ -668,6 +668,22 @@ final class AppSourceCenter: ObservableObject {
         return active
     }
 
+    func checkVersion(_ record: SignedAppRecord) async -> String {
+        guard let link = links[record.bundleID] else {
+            return LilaCopy.localized("没有关联应用源。", "No linked source.")
+        }
+        do {
+            let catalog = try await reader.fetchCatalog(link.sourceURL)
+            guard links[record.bundleID] == link,
+                  let app = catalog.apps.first(where: { $0.bundleIdentifier == link.sourceBundleID }),
+                  let version = app.installableVersion, VersionCompare.isValidVersion(version.version),
+                  VersionCompare.isValidVersion(record.version) else { throw AppSourceIssue.noDownload }
+            return VersionCompare.isNewer(version.version, than: record.version)
+                ? LilaCopy.localized("应用源有新版：", "New source version: ") + version.version
+                : LilaCopy.localized("当前源没有更新版本。", "No newer version on this source.")
+        } catch { return AppSourceIssue.message(for: error) }
+    }
+
     func setLinkAutoUpdate(_ link: AppSourceInstalledLink, enabled: Bool) {
         guard var stored = links[link.installedBundleID] else { return }
         stored.autoUpdate = enabled

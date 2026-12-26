@@ -612,6 +612,9 @@ final class SigningVaultTests: XCTestCase {
             try vault.save(second, id: b, makeDefault: true)
             XCTAssertEqual(try vault.inventory().selected, b)
             try vault.select(a)
+            try vault.save(second, id: b, makeDefault: false)
+            XCTAssertThrowsError(try vault.remove(a) { throw SigningLocalError.storage })
+            XCTAssertTrue(try SigningStorage.materialMatches(vault.load(a), first))
             XCTAssertEqual(try vault.inventory().selected, a)
             try Data([1]).write(to: root.appendingPathComponent("default.bin"))
             XCTAssertNil(try vault.inventory().selected)
@@ -622,6 +625,28 @@ final class SigningVaultTests: XCTestCase {
             try vault.remove(a)
             XCTAssertEqual(try vault.inventory().ids, [b])
             XCTAssertTrue(try SigningStorage.materialMatches(vault.load(b), second))
+        }
+    }
+
+    func testSwappingEncryptedEntriesOrLosingKeyDoesNotRebind() throws {
+        try exercise { vault, root, _ in
+            let a = String(repeating: "1", count: 64), b = String(repeating: "2", count: 64)
+            try vault.save(sample(1), id: a, makeDefault: true)
+            try vault.save(sample(2), id: b, makeDefault: false)
+            let fileA = root.appendingPathComponent(a + ".identity")
+            let fileB = root.appendingPathComponent(b + ".identity")
+            let before = try Data(contentsOf: fileA)
+            let locked = SigningVault(root: root, namespace: "tests", identify: { _ in a }) { create in
+                XCTAssertFalse(create)
+                throw SigningLocalError.storage
+            }
+            XCTAssertThrowsError(try locked.load(a))
+            XCTAssertThrowsError(try locked.save(sample(1), id: a, makeDefault: true))
+            XCTAssertEqual(try Data(contentsOf: fileA), before)
+            try Data(contentsOf: fileB).write(to: fileA)
+            XCTAssertThrowsError(try vault.load(a))
+            XCTAssertEqual(try vault.inventory().selected, a)
+            XCTAssertEqual(try vault.load(b).archive, sample(2).archive)
         }
     }
 

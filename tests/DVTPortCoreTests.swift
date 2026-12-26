@@ -1943,6 +1943,22 @@ final class DVTInstallPipelineTests: XCTestCase {
         XCTAssertEqual(fake.calls.last, "remove")
     }
 
+    func testReinstallDoesNotOverwriteChangedBuild() async throws {
+        let url = try makeIPA()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let fake = DVTInstallTransportFake()
+        fake.installed = DVTInstalledAppInfo(
+            bundleID: "com.example.testapp", version: "1.2.3", build: "101")
+        do {
+            _ = try await DVTInstallPipeline(transport: fake).install(
+                packageAt: url, expectation: .reinstall(version: "1.2.3", build: "100"))
+            XCTFail("a newer installation must not be downgraded")
+        } catch let error as DVTInstallError {
+            guard case .installedMismatch = error else { return XCTFail("unexpected error: \(error)") }
+        }
+        XCTAssertEqual(fake.calls, ["lookup"])
+    }
+
     func testPipelineRequiresExactInstalledIdentity() async throws {
         let url = try makeIPA()
         defer { try? FileManager.default.removeItem(at: url) }

@@ -534,6 +534,8 @@ final class SigningCenter: ObservableObject {
     private let worker = SigningWorker()
     @Published private(set) var history: [String] = []
     @Published private(set) var signedVerified = false
+    @Published private(set) var stageProgress: Double?
+    private var currentOperation: UUID?
     @Published private(set) var canCancel = false
     private var running: Task<SigningInstallOutcome, Error>?
 
@@ -543,13 +545,16 @@ final class SigningCenter: ObservableObject {
     }
 
     func editCertificate(_ id: String, action: CertificateAction) async {
-        guard !busy, !checking else { return }
+        guard !busy, !checking else {
+            record(signingDescription(DVTInstallError.alreadyInProgress), failed: true)
+            return
+        }
         busy = true
         defer { busy = false }
         do {
             try await worker.editCertificate(id, action: action)
             guard await readOverview() == nil else { return }
-            if overview.selectedID == nil { disableAuto() }
+            if overview.selectedID == nil && !autoRenewalBlockers.isEmpty { disableAuto() }
             if let warning = await syncScheduling() { record(warning, failed: true) }
             else { record(signCopy("证书库已更新。", "Certificate library updated.")) }
         } catch { record(signingDescription(error), failed: true) }
@@ -1124,6 +1129,16 @@ final class SigningCenter: ObservableObject {
     var autoRenewalBlockers: [String] {
         var blockers = signingMaterialBlockers
         if overviewStale { return blockers }
+        let boundApp = overview.signedApps.contains { app in
+            app.autoRenewActive && !overview.cacheMissingIDs.contains(app.bundleID)
+                && overview.certificates.contains { $0.supports(app, now: Date()) }
+        }
+        // The default is only the identity for this package. Other apps
+        // remain eligible even if it was removed or changed.
+        if boundApp { blockers.removeAll() }
+        if !boundApp && !overview.signedApps.isEmpty && overview.capabilities?.selfRenewal != true {
+            blockers.append(signCopy("没有能用原证书续签的应用。", "No app has an eligible bound identity."))
+        }
         if overview.installed == nil && overview.signedApps.isEmpty {
             blockers.append(signCopy("当前紫序包到期未读取到，且没有其他应用续签记录，暂无可自动续签的对象",
                                      "this package's expiry could not be read and there are no other-app records, so there is nothing to auto-renew yet"))
@@ -1603,6 +1618,10 @@ final class SigningCenter: ObservableObject {
         await perform(task: .renewApp(app), scheduled: scheduled)
     }
 
+    func reinstall(_ app: SignedAppRecord) async {
+        _ = await perform(task: .reinstall(app), scheduled: false)
+    }
+
     func setAutoRenew(_ app: SignedAppRecord, enabled: Bool) async {
         guard !busy else {
             record(signingDescription(DVTInstallError.alreadyInProgress), failed: true)
@@ -1610,8 +1629,11 @@ final class SigningCenter: ObservableObject {
         }
         if enabled {
             if await readOverview() != nil { return }
-            var blockers = signingMaterialBlockers
+            var blockers: [String] = []
             if let current = overview.signedApps.first(where: { $0.bundleID == app.bundleID }) {
+                if !overview.certificates.contains(where: { $0.supports(current, now: Date()) }) {
+                    blockers.append(signCopy("应用绑定的证书或描述文件不可用。", "The bound certificate or profiles are unavailable."))
+                }
                 if current.suspension != nil {
                     blockers.append(signCopy("该应用续签已暂停：请先用「恢复续签」重新核对设备安装状态",
                                              "this app's renewal is paused: use Resume renewal first to re-check the installed state"))
@@ -1755,7 +1777,9 @@ final class SigningCenter: ObservableObject {
     func installBatch(urls: [URL], nameTemplate: String?,
                       enhancements: SigningEnhancements) async -> [BatchResult] {
         var results: [BatchResult] = []
+        let certificateID = overview.selectedID
         for (offset, url) in urls.enumerated() {
+            if Task.isCancelled { break }
             let label = url.deletingPathExtension().lastPathComponent
             guard await importIPA(url), let pending = overview.pendingImport else {
                 results.append(BatchResult(
@@ -1783,13 +1807,23 @@ final class SigningCenter: ObservableObject {
                     continue
                 }
             }
-            let ok = await installPending(
-                pending,
-                renameTarget: overview.pendingRenameCandidates.first,
-                enhancements: itemEnhancements)
+            if Task.isCancelled { break }
+            guard let certificateID, certificateID == overview.selectedID else {
+                results.append(BatchResult(name: label, succeeded: false,
+                    detail: signingDescription(SigningLocalError.certificateMissing)))
+                break
+            }
+            // A batch is not consent to rename unrelated packages to the
+            // same certificate-bound ID. Confirm renames individually.
+            let ok = await installPending(pending, certificateID: certificateID,
+                                          enhancements: itemEnhancements)
             results.append(BatchResult(
                 name: itemEnhancements.displayName ?? label,
                 succeeded: ok, detail: message))
+        }
+        if Task.isCancelled {
+            record(signCopy("批量任务已取消，未启动后续安装。", "Batch cancelled; remaining installs were not started."), failed: true)
+            return results
         }
         let succeeded = results.filter(\.succeeded).count
         record(signCopy(
@@ -1856,35 +1890,46 @@ final class SigningCenter: ObservableObject {
         messageFailed = false
         if renewSelf { defaults.set(Date().addingTimeInterval(4 * 3600), forKey: Self.retryKey) }
         do {
+            try Task.checkCancellation()
             signedVerified = false
+            stageProgress = nil
+            let operation = UUID()
+            currentOperation = operation
             let work = Task {
                 try await worker.signAndInstall(
-                task: task, certificateID: certificateID, renameTarget: renameTarget,
-                enhancements: enhancements,
-                pluginIDs: pluginIDs,
-                pluginWeakDowngrade: pluginWeakDowngrade,
-                twoFactor: { [weak self] kind in
-                    guard let self, !scheduled else { throw AppleIDError.twoFactorRejected }
-                    return try await self.requestTwoFactor(kind)
-                }) { [weak self] stage in
-                Task { @MainActor [weak self] in
-                    if let self, self.busy {
-                        if stage == "SignedVerified" {
-                            self.signedVerified = true
-                            return
+                    task: task, certificateID: certificateID, renameTarget: renameTarget,
+                    enhancements: enhancements, pluginIDs: pluginIDs,
+                    pluginWeakDowngrade: pluginWeakDowngrade,
+                    twoFactor: { [weak self] kind in
+                        guard let self, !scheduled else { throw AppleIDError.twoFactorRejected }
+                        return try await self.requestTwoFactor(kind)
+                    },
+                    installProgress: { [weak self] progress in
+                        Task { @MainActor [weak self] in
+                            guard let self, self.currentOperation == operation else { return }
+                            self.stageProgress = progress.fraction
+                            self.message = signingStageDescription(progress.stage.rawValue)
                         }
-                        self.message = signingStageDescription(stage)
-                        self.messageFailed = false
+                    }) { [weak self] stage in
+                        Task { @MainActor [weak self] in
+                            guard let self, self.currentOperation == operation else { return }
+                            if stage == "SignedVerified" {
+                                self.signedVerified = true
+                            } else {
+                                self.message = signingStageDescription(stage)
+                                self.messageFailed = false
+                            }
+                        }
                     }
-                }
-            }
             }
             running = work
             canCancel = true
-            defer { running = nil; canCancel = false }
+            defer { running = nil; canCancel = false; currentOperation = nil; stageProgress = nil }
             let outcome = try await withTaskCancellationHandler {
                 try await work.value
             } onCancel: { work.cancel() }
+            currentOperation = nil
+            canCancel = false
             let receipt = outcome.receipt
             if renewSelf {
                 setCheckOutcome(.waitingVerification, detail: signCopy(

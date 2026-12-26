@@ -163,14 +163,18 @@ final class SigningVault: @unchecked Sendable {
         }
     }
 
-    func remove(_ id: String) throws {
+    func remove(_ id: String, commit: () throws -> Void = {}) throws {
         lock.lock(); defer { lock.unlock() }
         let url = try file(id)
         let current = try inventory().selected
         let prior = try raw(selector)
+        guard let original = try raw(url) else { throw SigningLocalError.certificateMissing }
         if current == id { try fm.removeItem(at: selector) }
-        do { try fm.removeItem(at: url) }
-        catch {
+        do {
+            try fm.removeItem(at: url)
+            try commit()
+        } catch {
+            if !fm.fileExists(atPath: url.path) { try restore(original, url) }
             if current == id { try restore(prior, selector) }
             throw error
         }
@@ -304,13 +308,20 @@ enum SigningStorage {
     }
 
     static func commit(material: SigningMaterial, account: AppleIDAccount,
-                       priorMaterial: SigningMaterial?, priorAccount: AppleIDAccount?) throws {
+                       priorMaterial: SigningMaterial?, priorAccount: AppleIDAccount?,
+                       makeDefault: Bool = true) throws {
         try prepare()
         try vault.migrate()
         var bound = account
         bound.certificateID = try material.id
-        try vault.save(material, id: material.id, makeDefault: true) {
+        try vault.save(material, id: material.id, makeDefault: makeDefault) {
             try saveAccount(bound)
+        }
+    }
+
+    static func removeCertificate(_ id: String) throws {
+        try vault.remove(id) {
+            if try readAccount()?.certificateID == id { try eraseAccount() }
         }
     }
 
