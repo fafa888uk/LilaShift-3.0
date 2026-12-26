@@ -122,7 +122,7 @@ final class W11LiquidGlassTests: XCTestCase {
         XCTAssertTrue(hits.contains { $0.id == "page.brightnessWrite" })
         XCTAssertTrue(hits.allSatisfy { $0.category == .screenLock })
         XCTAssertEqual(FeatureCatalog.search("", category: .screenLock).count, 14)
-        XCTAssertEqual(FeatureCatalog.search("   ", category: .deviceDiagnostics).count, 22)
+        XCTAssertEqual(FeatureCatalog.search("   ", category: .deviceDiagnostics).count, 23)
         XCTAssertTrue(FeatureCatalog.search("不存在的功能-zzz", category: .screenLock).isEmpty)
     }
 

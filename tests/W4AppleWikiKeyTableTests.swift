@@ -44,12 +44,12 @@ final class W4AppleWikiKeyTableTests: XCTestCase {
     }
 
     func testAppleWikiEntriesAreTheNonCuratedKeys() {
-        XCTAssertEqual(MGKeysTable.appleWikiEntries.count, 878)
+        XCTAssertEqual(MGKeysTable.appleWikiEntries.count, 873)
         XCTAssertEqual(MGKeysTable.searchableCount, 955)
         let curatedKeys = Set(MGKeysTable.all.map(\.key))
         let wikiKeys = Set(MGKeysTable.appleWikiEntries.map(\.key))
         XCTAssertTrue(curatedKeys.isDisjoint(with: wikiKeys))
-        // 77 curated + 878 non-curated wiki entries = 955. (943 is
+        // 82 curated + 873 non-curated wiki entries = 955. (943 is
         // the wiki total including the 65 curated keys, which are
         // excluded from `appleWikiEntries` by construction.)
         XCTAssertEqual(curatedKeys.union(wikiKeys).count, 955)
@@ -77,10 +77,10 @@ final class W4AppleWikiKeyTableTests: XCTestCase {
     }
 
     func testEmptyQueryStillReturnsTheCuratedTableOnly() {
-        // The browse list is the 77 curated rows: MGDatabaseSeed
+        // The browse list is the 82 curated rows: MGDatabaseSeed
         // mirrors `all` exactly, so the wiki rows stay search-only.
         XCTAssertEqual(MGKeysTable.matching("").count, MGKeysTable.all.count)
-        XCTAssertEqual(MGKeysTable.all.count, 77)
+        XCTAssertEqual(MGKeysTable.all.count, 82)
     }
 
     func testSearchFindsWikiOnlyKeys() {
@@ -107,7 +107,7 @@ final class W4AppleWikiKeyTableTests: XCTestCase {
     }
 
     func testChineseCoverage() {
-        XCTAssertEqual(MGKeyChineseNames.translatedKeyCount, 122)
+        XCTAssertEqual(MGKeyChineseNames.translatedKeyCount, 127)
         XCTAssertEqual(Set(MGKeyChineseNames.names.keys), Set(MGKeyChineseNames.descriptions.keys))
         // Every curated key has a reviewed Chinese name.
         for entry in MGKeysTable.all {
@@ -123,10 +123,10 @@ final class W4AppleWikiKeyTableTests: XCTestCase {
             XCTAssertTrue(wikiKeys.contains(key) || curatedKeys.contains(key),
                           "Translated key \(key) is in neither table")
         }
-        // 821 wiki keys are still untranslated: they must report nil,
+        // 828 wiki keys are still untranslated: they must report nil,
         // never a fabricated name.
         let untranslated = MGKeysTable.appleWikiEntries.filter { $0.chineseName == nil }
-        XCTAssertEqual(untranslated.count, 878 - 45)
+        XCTAssertEqual(untranslated.count, 873 - 45)
         XCTAssertEqual(MGKeyChineseNames.missingChineseNameLabel, "暂无中文名")
     }
 }

@@ -6,22 +6,22 @@ import XCTest
 /// MGDatabase tests (Stage 4, ADR-2-07).
 ///
 /// The seed is checked against the sources it was built from:
-/// `MGKeysTable.all` (the same 77 keys, deduplicated the same way),
+/// `MGKeysTable.all` (the same 82 keys, deduplicated the same way),
 /// MGKeys version data, and the Erosion-CN probe evidence for the
 /// two slot keys. No test invents a key, a version or a baseline.
 final class MGDatabaseTests: XCTestCase {
-    func testSeedHas77Records() {
-        XCTAssertEqual(MGDatabase.all.count, 77,
-                       "The used-keys subset is 77 records: 56 Erosion-CN + 9 identity + 12 capability-only")
-        XCTAssertEqual(Set(MGDatabase.all.map(\.obfuscatedName)).count, 77,
+    func testSeedHas82Records() {
+        XCTAssertEqual(MGDatabase.all.count, 82,
+                       "The used-keys subset is 82 records: 56 Erosion-CN + 9 identity + 17 capability-only")
+        XCTAssertEqual(Set(MGDatabase.all.map(\.obfuscatedName)).count, 82,
                        "Seed keys are unique by obfuscated key")
-        XCTAssertEqual(Set(MGDatabase.all.map(\.keyID)).count, 77,
+        XCTAssertEqual(Set(MGDatabase.all.map(\.keyID)).count, 82,
                        "Seed key IDs are unique")
     }
 
     /// The seed is exactly `MGKeysTable.all`: same keys, no more,
-    /// no fewer. (The Stage 0 audit said 76; the true count is 77 —
-    /// 56 + 9 + 12 capability-only keys.) One key differs in form:
+    /// no fewer. (The Stage 0 audit said 76; the count is now 82 —
+    /// 56 + 9 + 17 capability-only keys.) One key differs in form:
     /// the table stages the parallax key by its readable name
     /// (`UIParallaxCapability`); the DB stores its MG hash
     /// (`mmu76v66k1dAtghToInT8g`, mapping.h) as the obfuscated name.
@@ -141,7 +141,7 @@ final class MGDatabaseTests: XCTestCase {
     }
 
     func testSearch() {
-        XCTAssertEqual(MGDatabase.search("").count, 77)
+        XCTAssertEqual(MGDatabase.search("").count, 82)
         let island = MGDatabase.search("DynamicIsland")
         XCTAssertEqual(island.map(\.keyID), ["DeviceSupportsDynamicIsland"])
         let siri = MGDatabase.search("SiriMode")
