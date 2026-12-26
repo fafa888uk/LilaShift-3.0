@@ -1434,7 +1434,19 @@ enum AppGlassStore {
         for container in containers {
             lines.append("")
             lines.append("container tag: \(tag(for: container))")
-            totalHits += probeDouyinStorage(container: container, lines: &lines)
+            let outcome = probeDouyinStorage(container: container, lines: &lines)
+            totalHits += outcome.hits
+            // Roadmap item 3: the verdict must name WHICH
+            // storage form actually matched (one real device
+            // keeps the live store in sqlite, another in
+            // rocksdb), and give a classified reason for
+            // every form that did not.
+            let bothMatched = outcome.forms.filter { $0.matched }.count > 1
+            lines.append(contentsOf: GlassProbeVerdict.lines(
+                forms: outcome.forms,
+                liveHint: bothMatched
+                    ? "哪种形态是活库以各文件最近修改时间为准（见上方 store modification times）；写入路径会按命中的形态分别处理。"
+                    : nil))
             totalHits += probeDouyinPreferences(container: container, lines: &lines)
         }
         lines.append("")
@@ -1444,10 +1456,158 @@ enum AppGlassStore {
         return lines.joined(separator: "\n")
     }
 
+    // MARK: - Xiaohongshu probe (read-only)
+
+    /// Read-only probe for Xiaohongshu Liquid Glass
+    /// (roadmap item 3). Editions: on iOS the mainland
+    /// 小红书 and the overseas rednote are the same app
+    /// (App Store ID 741292507, bundle com.xingin.discover
+    /// in every storefront; the split is account-side), so
+    /// there is no second bundle to look for — the probe
+    /// instead checks, per container, BOTH config forms the
+    /// app is known to carry and reports each separately:
+    ///
+    ///   form 1 — configCenter: the representation JSON +
+    ///     MMKV v3 pair under XYStorageCoreRoot. This is the
+    ///     only form that carries the glass keys; the probe
+    ///     counts how many of the verified glass keys are
+    ///     actually present and cross-checks the upstream
+    ///     store's real enabled verdict.
+    ///   form 2 — the app preference plist
+    ///     (com.xingin.discover.plist): carries no glass
+    ///     switches, but its launch-version records prove
+    ///     the installed app has actually run, which tells
+    ///     "installed but never opened / config not yet
+    ///     generated" apart from "not installed".
+    ///
+    /// Nothing is written; a form that cannot be read is
+    /// reported with its classified reason, never as success.
+    static func probeXHS() -> String {
+        var lines: [String] = []
+        lines.append("Xiaohongshu read-only probe (nothing was written)")
+        lines.append("iOS: \(ProcessInfo.processInfo.operatingSystemVersionString)")
+        lines.append("bundle: \(AppGlassCatalog.xhs.bundleID)"
+            + "（iOS 上国内版小红书与海外版 rednote 为同一个应用、同一个包名，"
+            + "区别在账号体系，不存在第二个包可探；以下按容器内的两种配置形态分别给结论）")
+        let containers = (try? containers(for: AppGlassCatalog.xhs.bundleID)) ?? []
+        guard !containers.isEmpty else {
+            lines.append(contentsOf: GlassProbeVerdict.lines(forms: [
+                GlassProbeForm(form: "configCenter（JSON + MMKV v3）", hits: 0,
+                               miss: .notInstalled),
+                GlassProbeForm(form: "偏好 plist（com.xingin.discover.plist）", hits: 0,
+                               miss: .notInstalled),
+            ]))
+            return lines.joined(separator: "\n")
+        }
+        let glassKeys = Set(XHSGlassProfiles.slabBooleans.keys)
+            .union(XHSGlassProfiles.globalBooleans.keys)
+        for container in containers {
+            lines.append("")
+            lines.append("container tag: \(tag(for: container))")
+            var forms: [GlassProbeForm] = []
+
+            // Form 1: configCenter JSON + MMKV.
+            let jsonPath = container + "/"
+                + "Documents/XYStorageCoreRoot/Infra/storage.infra.configCenter"
+                + "/Files/storage.infra.configCenter.representation"
+            let special = container + "/"
+                + "Documents/XYStorageCoreRoot/Infra/storage.infra.configCenter"
+                + "/KVPairs/specialCharacter"
+            let mmkvName = Hotd0g.listDirectory(special).sorted().first {
+                !$0.hasSuffix(".crc")
+                    && Hotd0g.fileExists(special + "/" + $0 + ".crc")
+            }
+            lines.append("[configCenter]")
+            lines.append("  representation JSON: "
+                + (Hotd0g.fileExists(jsonPath) ? "存在" : "缺失"))
+            lines.append("  MMKV 数据 + 校验: "
+                + (mmkvName != nil ? "存在（\(mmkvName!)）" : "缺失"))
+            if let data = ((try? Hotd0g.readOptional(jsonPath)) ?? nil) {
+                if let obj = try? JSONSerialization.jsonObject(with: data),
+                   let dict = obj as? [String: Any] {
+                    let present = glassKeys.filter { dict[$0] != nil }
+                    lines.append("  JSON 条目：\(dict.count)，玻璃键命中 "
+                        + "\(present.count)/\(glassKeys.count)")
+                    lines.append("  机型数组键 \(XHSGlassProfiles.modelKey)："
+                        + (dict[XHSGlassProfiles.modelKey] != nil ? "存在" : "不存在"))
+                    if mmkvName == nil {
+                        forms.append(GlassProbeForm(
+                            form: "configCenter（JSON + MMKV v3）", hits: present.count,
+                            miss: .configFormAbsent))
+                        lines.append("  注意：MMKV 缺失，配置不完整，不能视为可写形态")
+                    } else if present.isEmpty {
+                        forms.append(GlassProbeForm(
+                            form: "configCenter（JSON + MMKV v3）", hits: 0,
+                            miss: .glassKeysAbsent))
+                    } else {
+                        forms.append(GlassProbeForm(
+                            form: "configCenter（JSON + MMKV v3）",
+                            hits: present.count, miss: nil))
+                    }
+                } else {
+                    forms.append(GlassProbeForm(
+                        form: "configCenter（JSON + MMKV v3）", hits: 0,
+                        miss: .parseFailed("representation JSON 结构不符合已验证格式")))
+                }
+            } else if mmkvName != nil {
+                forms.append(GlassProbeForm(
+                    form: "configCenter（JSON + MMKV v3）", hits: 0,
+                    miss: .parseFailed("representation JSON 无法读取（MMKV 存在）")))
+            } else {
+                forms.append(GlassProbeForm(
+                    form: "configCenter（JSON + MMKV v3）", hits: 0,
+                    miss: .configFormAbsent))
+            }
+            // Cross-check with the upstream store's own
+            // read-only verdict (JSON + MMKV, real state).
+            let inspectLog = NSMutableString()
+            let inspected = ZBXHSStore.inspect(withLog: inspectLog)
+            lines.append("  上游探查结论：\(inspected.message)")
+
+            // Form 2: preference plist launch records.
+            let prefsPath = container
+                + "/Library/Preferences/com.xingin.discover.plist"
+            lines.append("[偏好 plist]")
+            if let data = ((try? Hotd0g.readOptional(prefsPath)) ?? nil),
+               let plist = try? PropertyListSerialization.propertyList(
+                   from: data, options: [], format: nil),
+               let dict = plist as? [String: Any] {
+                let launchKeys = ["NowVersionHasLaunchedOnce",
+                                  "com.xycanvas.lastAppLaunchVersion"]
+                    .filter { dict[$0] is String }
+                lines.append("  plist 条目：\(dict.count)，启动版本记录命中 "
+                    + "\(launchKeys.count)/2"
+                    + (launchKeys.isEmpty ? "（应用可能尚未完成首次启动）" : ""))
+                forms.append(GlassProbeForm(
+                    form: "偏好 plist（com.xingin.discover.plist）",
+                    hits: launchKeys.count,
+                    miss: launchKeys.isEmpty ? .glassKeysAbsent : nil))
+            } else {
+                lines.append("  plist：缺失或无法读取")
+                forms.append(GlassProbeForm(
+                    form: "偏好 plist（com.xingin.discover.plist）", hits: 0,
+                    miss: .configFormAbsent))
+            }
+
+            lines.append(contentsOf: GlassProbeVerdict.lines(forms: forms))
+            lines.append("  说明：玻璃开关只存在于 configCenter 形态；偏好 plist "
+                + "仅用于确认应用已安装并启动过，不承载玻璃键。")
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    /// Per-container storage probe outcome: total candidate
+    /// hits plus the per-form verdict inputs (roadmap item 3).
+    private struct DouyinProbeOutcome {
+        var hits: Int
+        var forms: [GlassProbeForm]
+    }
+
     /// AWEStorage listing (every file with its size) plus the
     /// UnifyStorage.sqlite schema and key search. Returns the
-    /// number of candidate key rows found.
-    private static func probeDouyinStorage(container: String, lines: inout [String]) -> Int {
+    /// number of candidate key rows found, split by storage
+    /// form for the closing verdict.
+    private static func probeDouyinStorage(container: String, lines: inout [String]) -> DouyinProbeOutcome {
         let storage = container + "/Library/AWEStorage"
         lines.append("[Library/AWEStorage]")
         var entries: [(relative: String, size: Int?)] = []
@@ -1507,11 +1667,26 @@ enum AppGlassStore {
             dbData = try Hotd0g.readOptional(dbPath)
         } catch {
             lines.append("[UnifyStorage.sqlite] read failed: \(error.localizedDescription)")
-            return 0
+            // Roadmap item 3: a failed sqlite read must not
+            // skip the rocksdb form — on some devices rocksdb
+            // is the live store and sqlite is a stale copy.
+            let rocks = probeRocksDBV4(storage: storage, lines: &lines)
+            return DouyinProbeOutcome(hits: rocks.hits, forms: [
+                GlassProbeForm(form: "sqlite（UnifyStorage.sqlite）", hits: 0,
+                               miss: .containerUnreachable(error.localizedDescription)),
+                GlassProbeForm(form: "rocksdb（AWEStorage/rocksdb）", hits: rocks.hits,
+                               miss: rocks.present ? nil : .configFormAbsent),
+            ])
         }
         guard let dbData else {
             lines.append("[UnifyStorage.sqlite] not found")
-            return 0
+            let rocks = probeRocksDBV4(storage: storage, lines: &lines)
+            return DouyinProbeOutcome(hits: rocks.hits, forms: [
+                GlassProbeForm(form: "sqlite（UnifyStorage.sqlite）", hits: 0,
+                               miss: .configFormAbsent),
+                GlassProbeForm(form: "rocksdb（AWEStorage/rocksdb）", hits: rocks.hits,
+                               miss: rocks.present ? nil : .configFormAbsent),
+            ])
         }
 
         // File header (60000017 item 1): the first 16 bytes in
@@ -1569,7 +1744,8 @@ enum AppGlassStore {
         // the decompressor and mine what comes out; also try
         // to read Douyin's own version from its bundle
         // container while we are here.
-        let v4Hits = probeRocksDBV4(storage: storage, lines: &lines)
+        let v4 = probeRocksDBV4(storage: storage, lines: &lines)
+        let v4Hits = v4.hits
         probeDouyinAppVersion(container: container, lines: &lines)
 
         // Live database first (60000017 item 2): a direct
@@ -1600,7 +1776,11 @@ enum AppGlassStore {
             } ?? 0
         }
         hits += probeDouyinDatabase(data: dbData, lines: &lines)
-        return hits + v4Hits
+        return DouyinProbeOutcome(hits: hits + v4Hits, forms: [
+            GlassProbeForm(form: "sqlite（UnifyStorage.sqlite）", hits: hits, miss: nil),
+            GlassProbeForm(form: "rocksdb（AWEStorage/rocksdb）", hits: v4Hits,
+                           miss: v4.present ? nil : .configFormAbsent),
+        ])
     }
 
     /// Opens a throwaway read-only copy of the DB bytes for a
@@ -1888,14 +2068,18 @@ enum AppGlassStore {
     /// for the AB key names and mined for a decodable
     /// experiment dictionary; the raw bytes are mined too, for
     /// values stored uncompressed (WAL records, plain blocks).
-    private static func probeRocksDBV4(storage: String, lines: inout [String]) -> Int {
+    /// Returns the hit count and whether the rocksdb
+    /// directory was present at all, so the probe verdict
+    /// (roadmap item 3) can tell "no rocksdb store" apart
+    /// from "rocksdb store present, no glass keys in it".
+    private static func probeRocksDBV4(storage: String, lines: inout [String]) -> (hits: Int, present: Bool) {
         var hits = 0
         lines.append("[rocksdb snappy + structure scan (v4)]")
         let dir = storage + "/rocksdb"
         let files = probeCollectFiles(root: dir)
         guard !files.isEmpty else {
             lines.append("  rocksdb: not present / not readable")
-            return 0
+            return (0, false)
         }
         var seenDicts: Set<String> = []
         var totalRegions = 0
@@ -1981,7 +2165,7 @@ enum AppGlassStore {
                 lines: &lines, seenDicts: &seenDicts)
         }
         lines.append("  decompressed region(s) mined: \(totalRegions)")
-        return hits
+        return (hits, true)
     }
 
     /// Probe v4 item 3: Douyin's own version, best effort.

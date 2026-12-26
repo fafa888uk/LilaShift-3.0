@@ -25,6 +25,7 @@ final class AppGlassModel: ObservableObject {
     /// devices where a locked cache misbehaves.
     @Published var lockWeChatCache = true
     @Published var probeReport: String?
+    @Published var xhsProbeReport: String?
     @Published private(set) var batchReport: String?
     @Published private(set) var batchBusy = false
 
@@ -184,6 +185,30 @@ final class AppGlassModel: ObservableObject {
             busyID = nil
             switch result {
             case .success(let report): probeReport = report
+            case .failure(let error):
+                alertMessage = LilaCopy.localized("操作失败：", "Failed: ") + error.localizedDescription
+            }
+        }
+    }
+
+    /// Xiaohongshu read-only probe (roadmap item 3): reports
+    /// both config forms in the container with a classified
+    /// reason for any form that does not match. Same page
+    /// deadline shape as the Douyin probe.
+    func probeXHS() {
+        guard busyID == nil else { return }
+        busyID = AppGlassCatalog.xhs.id
+        Task {
+            let result: Result<String, Error> =
+                await WorkDeadline.run(
+                    stage: LilaCopy.localized(
+                        "探查小红书存储", "Probing Xiaohongshu storage"),
+                    seconds: 90) {
+                    AppGlassStore.probeXHS()
+                }
+            busyID = nil
+            switch result {
+            case .success(let report): xhsProbeReport = report
             case .failure(let error):
                 alertMessage = LilaCopy.localized("操作失败：", "Failed: ") + error.localizedDescription
             }
@@ -497,8 +522,19 @@ struct AppGlassView: View {
                         model.setXHSProfile(mode: 0)
                     }
                     .buttonStyle(.bordered)
+                    Button(LilaCopy.localized("探查存储（只读）", "Probe storage (read-only)")) {
+                        model.probeXHS()
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(model.busyID != nil)
                 }
                 .font(.subheadline)
+                if let report = model.xhsProbeReport {
+                    Text(report)
+                        .font(.caption.monospaced())
+                        .foregroundStyle(LilaColors.muted)
+                        .textSelection(.enabled)
+                }
             }
         }
     }
