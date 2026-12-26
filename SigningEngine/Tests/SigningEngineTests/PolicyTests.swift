@@ -777,3 +777,104 @@ final class FreeFullVariantTests: XCTestCase {
     }
 
 }
+
+extension PolicyTests {
+    private func cloneFacts(_ identifier: String, expired: Bool = false,
+                            containsCertificate: Bool = true) -> SigningPolicy.ProfileMatchFacts {
+        SigningPolicy.ProfileMatchFacts(
+            identifier: identifier,
+            expiration: Date().addingTimeInterval(expired ? -3600 : 3600),
+            containsCertificate: containsCertificate)
+    }
+
+    /// ① Full-wildcard profile, rename requested, NO clone
+    /// intent: the historical guard stands — the original
+    /// identifier is usable as-is, so the rename is dropped
+    /// exactly as before this change.
+    func testWildcardRenameWithoutCloneIntentStaysOriginal() {
+        let decision = SigningPolicy.effectiveBundleID(
+            originalID: "com.example.app", renameTarget: "com.example.app.clone1",
+            cloneIntent: nil, profiles: [cloneFacts("*")], now: Date())
+        XCTAssertEqual(decision.id, "com.example.app")
+        XCTAssertFalse(decision.renamed)
+    }
+
+    /// ② Full-wildcard profile plus a confirmed clone intent
+    /// whose target the wildcard itself authorizes: the
+    /// rename now applies per the clone plan.
+    func testWildcardRenameWithConfirmedCloneIntentApplies() {
+        let intent = SigningPolicy.CloneIntent(
+            targetBundleID: "com.example.app.clone1", userConfirmed: true)
+        let decision = SigningPolicy.effectiveBundleID(
+            originalID: "com.example.app", renameTarget: "com.example.app.clone1",
+            cloneIntent: intent, profiles: [cloneFacts("*")], now: Date())
+        XCTAssertEqual(decision.id, "com.example.app.clone1")
+        XCTAssertTrue(decision.renamed)
+    }
+
+    /// The marker is not a blanket rename pass: an
+    /// unconfirmed intent, an intent whose target disagrees
+    /// with the rename target, an invalid target, or a target
+    /// no usable profile authorizes all change nothing.
+    func testCloneIntentRequiresConfirmationAndAuthorizedTarget() {
+        let wildcard = [cloneFacts("*")]
+        let unconfirmed = SigningPolicy.CloneIntent(
+            targetBundleID: "com.example.app.clone1", userConfirmed: false)
+        XCTAssertFalse(SigningPolicy.effectiveBundleID(
+            originalID: "com.example.app", renameTarget: "com.example.app.clone1",
+            cloneIntent: unconfirmed, profiles: wildcard, now: Date()).renamed)
+        let mismatched = SigningPolicy.CloneIntent(
+            targetBundleID: "com.example.app.other", userConfirmed: true)
+        XCTAssertFalse(SigningPolicy.effectiveBundleID(
+            originalID: "com.example.app", renameTarget: "com.example.app.clone1",
+            cloneIntent: mismatched, profiles: wildcard, now: Date()).renamed)
+        let invalid = SigningPolicy.CloneIntent(
+            targetBundleID: "not a bundle id", userConfirmed: true)
+        XCTAssertFalse(SigningPolicy.effectiveBundleID(
+            originalID: "com.example.app", renameTarget: "not a bundle id",
+            cloneIntent: invalid, profiles: wildcard, now: Date()).renamed)
+        // Intent target authorized by nothing usable (profile
+        // bound to another identifier only): no rename.
+        let intent = SigningPolicy.CloneIntent(
+            targetBundleID: "com.example.app.clone1", userConfirmed: true)
+        let boundElsewhere = [cloneFacts("com.other.bound")]
+        XCTAssertFalse(SigningPolicy.effectiveBundleID(
+            originalID: "com.example.app", renameTarget: "com.example.app.clone1",
+            cloneIntent: intent, profiles: boundElsewhere, now: Date()).renamed)
+        // Expired or certificate-less wildcard does not
+        // authorize the clone target either.
+        XCTAssertFalse(SigningPolicy.effectiveBundleID(
+            originalID: "com.example.app", renameTarget: "com.example.app.clone1",
+            cloneIntent: intent, profiles: [cloneFacts("*", expired: true)], now: Date()).renamed)
+        XCTAssertFalse(SigningPolicy.effectiveBundleID(
+            originalID: "com.example.app", renameTarget: "com.example.app.clone1",
+            cloneIntent: intent, profiles: [cloneFacts("*", containsCertificate: false)],
+            now: Date()).renamed)
+    }
+
+    /// ③ Ordinary signing regression: without any clone
+    /// intent the pre-existing rename behaviour is unchanged
+    /// in both directions.
+    func testOrdinaryRenameRuleUnchangedWithoutCloneIntent() {
+        // Original identifier not covered (profile bound to
+        // the rename target): rename applies, as before.
+        let uncovered = SigningPolicy.effectiveBundleID(
+            originalID: "com.example.app", renameTarget: "com.bound.id",
+            cloneIntent: nil, profiles: [cloneFacts("com.bound.id")], now: Date())
+        XCTAssertEqual(uncovered.id, "com.bound.id")
+        XCTAssertTrue(uncovered.renamed)
+        // Original identifier covered by an explicit profile:
+        // no rename, as before.
+        let covered = SigningPolicy.effectiveBundleID(
+            originalID: "com.example.app", renameTarget: "com.bound.id",
+            cloneIntent: nil, profiles: [cloneFacts("com.example.app")], now: Date())
+        XCTAssertEqual(covered.id, "com.example.app")
+        XCTAssertFalse(covered.renamed)
+        // No rename requested at all: identity decision.
+        let plain = SigningPolicy.effectiveBundleID(
+            originalID: "com.example.app", renameTarget: nil,
+            cloneIntent: nil, profiles: [cloneFacts("*")], now: Date())
+        XCTAssertEqual(plain.id, "com.example.app")
+        XCTAssertFalse(plain.renamed)
+    }
+}
