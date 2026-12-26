@@ -874,6 +874,12 @@ enum FeatureCatalog {
              chineseTitle: "Siri AI 设备身份",
              chineseSubtitle: "Siri AI 路线的两阶段设备身份：先备份原始身份，再暂存受支持的伪装目标，模型下载完成后只恢复身份键。",
              destination: .officialTools, symbol: "person.badge.key"),
+        page(id: "page.watchGestalt", category: .deviceDiagnostics,
+             title: "Apple Watch System Settings",
+             subtitle: "The watch-side Gestalt catalog: faces, display, controls, sensors, voice and Siri AI keys, plus region and resolution. Shown for reference until the watch-side helper is ready; nothing here is verified on hardware.",
+             chineseTitle: "Apple Watch 系统设置",
+             chineseSubtitle: "手表侧 Gestalt 目录：表盘、显示、控制、传感器、语音与 Siri AI 键，以及地区与分辨率。手表端组件就绪前仅作目录展示，全部未经真机验证。",
+             destination: .officialTools, symbol: "applewatch"),
     ] }
 
     private static func page(

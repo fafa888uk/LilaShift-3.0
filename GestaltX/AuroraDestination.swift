@@ -121,6 +121,7 @@ enum AuroraOfficialPage: String, Equatable {
     case homeOrganizer
     case appSounds
     case siriAISpoof
+    case watchGestalt
 }
 
 enum AuroraCreativePage: String, Equatable {
