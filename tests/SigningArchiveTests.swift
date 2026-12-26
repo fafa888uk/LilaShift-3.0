@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import CryptoKit
 import SigningEngine
 import XCTest
 @testable import GestaltX
@@ -564,5 +565,79 @@ final class SigningArchiveTests: XCTestCase {
         let payload = SigningMaterial(archive: Data([1]), password: "ephemeral-test-input", profiles: [], team: nil)
         XCTAssertThrowsError(try payload.identity())
         XCTAssertNil(UserDefaults.standard.string(forKey: "aurora.signing.password"))
+    }
+}
+
+final class SigningVaultTests: XCTestCase {
+    private func sample(_ number: UInt8) -> SigningMaterial {
+        SigningMaterial(archive: Data([number]), password: UUID().uuidString, profiles: [Data([number])], team: nil)
+    }
+
+    private func exercise(_ body: (SigningVault, URL, SymmetricKey) throws -> Void) throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let key = SymmetricKey(size: .bits256)
+        let vault = SigningVault(root: url, namespace: "tests", identify: {
+            String(repeating: String($0.archive[0], radix: 16), count: 64)
+        }, key: { _ in key })
+        try body(vault, url, key)
+    }
+
+    func testLegacyMigrationAndFailedMigrationPreserveData() throws {
+        try exercise { vault, root, key in
+            let url = root.appendingPathComponent("material.bin")
+            let value = sample(1)
+            let bytes = try PropertyListEncoder().encode(value)
+            let sealed = try XCTUnwrap(AES.GCM.seal(bytes, using: key, authenticating: Data("tests".utf8)).combined)
+            let damaged = Data(sealed.dropLast())
+            try damaged.write(to: url)
+            XCTAssertThrowsError(try vault.inventory())
+            XCTAssertEqual(try Data(contentsOf: url), damaged)
+            try sealed.write(to: url)
+            let id = try XCTUnwrap(vault.inventory().selected)
+            XCTAssertTrue(try SigningStorage.materialMatches(vault.load(id), value))
+            XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+        }
+    }
+
+    func testIndependentEntriesRollbackSelectionAndDeletion() throws {
+        try exercise { vault, root, _ in
+            let a = String(repeating: "1", count: 64), b = String(repeating: "2", count: 64)
+            let first = sample(1), second = sample(2)
+            try vault.save(first, id: a, makeDefault: true)
+            XCTAssertThrowsError(try vault.save(second, id: b, makeDefault: true) { throw SigningLocalError.storage })
+            XCTAssertEqual(try vault.inventory().selected, a)
+            XCTAssertEqual(try vault.inventory().ids, [a])
+            try vault.save(second, id: b, makeDefault: true)
+            XCTAssertEqual(try vault.inventory().selected, b)
+            try vault.select(a)
+            XCTAssertEqual(try vault.inventory().selected, a)
+            try Data([1]).write(to: root.appendingPathComponent("default.bin"))
+            XCTAssertNil(try vault.inventory().selected)
+            XCTAssertEqual(try vault.inventory().ids, [a, b])
+            try vault.select(b)
+            try Data([0]).write(to: root.appendingPathComponent(a + ".identity"))
+            XCTAssertThrowsError(try vault.load(a))
+            try vault.remove(a)
+            XCTAssertEqual(try vault.inventory().ids, [b])
+            XCTAssertTrue(try SigningStorage.materialMatches(vault.load(b), second))
+        }
+    }
+
+    func testConcurrentWritesRemainAuthenticated() throws {
+        try exercise { vault, _, _ in
+            let values = (1...8).map { sample(UInt8($0)) }
+            DispatchQueue.concurrentPerform(iterations: 32) { n in
+                let i = n % values.count
+                let id = String(repeating: String(i + 1), count: 64)
+                XCTAssertNoThrow(try vault.save(values[i], id: id, makeDefault: true))
+            }
+            XCTAssertEqual(try vault.inventory().ids.count, values.count)
+            for (i, value) in values.enumerated() {
+                let id = String(repeating: String(i + 1), count: 64)
+                XCTAssertTrue(try SigningStorage.materialMatches(vault.load(id), value))
+            }
+        }
     }
 }

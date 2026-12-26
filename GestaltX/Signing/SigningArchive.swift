@@ -15,6 +15,64 @@ enum SigningArchive {
         return bytes
     }
 
+    /// One PKCS#12 plus its profiles. Never extract signing material to disk.
+    static func identityBatch(_ urls: [URL]) throws -> (Data, [Data]) {
+        guard (1...25).contains(urls.count) else { throw SigningLocalError.importLimit }
+        var identity: Data?
+        var profiles: [Data] = []
+        var total = 0
+        func append(_ data: Data, ext: String) throws {
+            total += data.count
+            guard total <= 24 << 20, !data.isEmpty else { throw SigningLocalError.importLimit }
+            switch ext {
+            case "p12", "pfx":
+                guard identity == nil else { throw SigningLocalError.invalidArchive }
+                identity = data
+            case "mobileprovision", "provisionprofile":
+                guard profiles.count < 24 else { throw SigningLocalError.importLimit }
+                profiles.append(data)
+            default: throw SigningLocalError.invalidArchive
+            }
+        }
+        for url in urls {
+            try Task.checkCancellation()
+            let ext = url.pathExtension.lowercased()
+            if ext != "zip" {
+                try append(read(url), ext: ext)
+                continue
+            }
+            guard urls.count == 1 else { throw SigningLocalError.invalidArchive }
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            guard let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+                  size > 0, size <= 24 << 20 else { throw SigningLocalError.importLimit }
+            let zip = try Archive(url: url, accessMode: .read)
+            var seen = Set<String>()
+            for entry in zip {
+                let name = try validatePath(entry.path, directory: entry.type == .directory)
+                guard seen.count < 64, seen.insert(name.lowercased()).inserted,
+                      entry.type != .symlink, entry.uncompressedSize <= 4 << 20 else {
+                    throw SigningLocalError.invalidArchive
+                }
+                if entry.type == .directory || name.hasPrefix("__MACOSX/") { continue }
+                var data = Data()
+                let crc = try zip.extract(entry, bufferSize: 65536) { chunk in
+                    try Task.checkCancellation()
+                    guard data.count + chunk.count <= entry.uncompressedSize else {
+                        throw SigningLocalError.importLimit
+                    }
+                    data.append(chunk)
+                }
+                guard crc == entry.checksum, data.count == entry.uncompressedSize else {
+                    throw SigningLocalError.invalidArchive
+                }
+                try append(data, ext: (name as NSString).pathExtension.lowercased())
+            }
+        }
+        guard let identity else { throw SigningFailure.invalidIdentity }
+        return (identity, profiles)
+    }
+
     static func validatePath(_ name: String, directory: Bool) throws -> String {
         let path = directory && name.hasSuffix("/") ? String(name.dropLast()) : name
         let pieces = path.split(separator: "/", omittingEmptySubsequences: false)

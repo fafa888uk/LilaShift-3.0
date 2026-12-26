@@ -450,11 +450,13 @@ final class FreeFullVariantTests: XCTestCase {
     }
 
     func testReminderScheduleStages() {
-        let expiry = now.addingTimeInterval(7 * 86400)
+        let expiry = now.addingTimeInterval(8 * 86400)
         let stages = SigningPolicy.reminderSchedule(expiry: expiry, now: now)
-        XCTAssertEqual(stages.map(\.kind), [.first, .attempt, .urgent])
-        XCTAssertEqual(stages.map(\.leadDays), [3, 2, 1])
-        XCTAssertEqual(stages[0].date, expiry.addingTimeInterval(-3 * 86400))
+        XCTAssertEqual(stages.map(\.kind), [.first, .threeDays, .urgent, .sixHours])
+        XCTAssertEqual(stages.map(\.leadDays), [7, 3, 1, 0])
+        XCTAssertEqual(stages[0].date, expiry.addingTimeInterval(-7 * 86400))
+        XCTAssertEqual(stages[1].date, expiry.addingTimeInterval(-3 * 86400))
+        XCTAssertEqual(stages[3].date, expiry.addingTimeInterval(-6 * 3600))
         XCTAssertEqual(stages[2].date, expiry.addingTimeInterval(-86400))
         // First reminder may move earlier, never later than 3.
         XCTAssertEqual(SigningPolicy.reminderSchedule(
@@ -464,14 +466,14 @@ final class FreeFullVariantTests: XCTestCase {
         // Inside the last day: one urgent reminder, not three.
         let late = SigningPolicy.reminderSchedule(
             expiry: now.addingTimeInterval(3600), now: now)
-        XCTAssertEqual(late.map(\.kind), [.urgent])
+        XCTAssertEqual(late.map(\.kind), [.sixHours])
         XCTAssertLessThan(late[0].date, now.addingTimeInterval(3600))
         // Already expired: nothing.
         XCTAssertTrue(SigningPolicy.reminderSchedule(expiry: now, now: now).isEmpty)
-        // Two days out: attempt and urgent remain.
+        // Two days out: 24-hour and 6-hour alerts remain.
         XCTAssertEqual(SigningPolicy.reminderSchedule(
             expiry: now.addingTimeInterval(2.5 * 86400), now: now).map(\.kind),
-            [.attempt, .urgent])
+            [.urgent, .sixHours])
     }
 
     /// P1-04: an expired record produces its own notice
@@ -483,7 +485,7 @@ final class FreeFullVariantTests: XCTestCase {
             expiry: now.addingTimeInterval(-86400), suspended: false)
         let future = SigningPolicy.ReminderCandidate(
             id: "com.example.new", label: "new",
-            expiry: now.addingTimeInterval(7 * 86400), suspended: false)
+            expiry: now.addingTimeInterval(8 * 86400), suspended: false)
         let sooner = SigningPolicy.ReminderCandidate(
             id: "com.example.soon", label: "soon",
             expiry: now.addingTimeInterval(4 * 86400), suspended: false)
@@ -497,7 +499,7 @@ final class FreeFullVariantTests: XCTestCase {
         XCTAssertEqual(Set(plan.scheduled.map(\.candidateID)),
                        ["com.example.new", "com.example.soon"])
         XCTAssertEqual(plan.scheduled.filter { $0.candidateID == "com.example.new" }
-            .map(\.kind), [.first, .attempt, .urgent])
+            .map(\.kind), [.first, .threeDays, .urgent, .sixHours])
         // Something already expired: wake now, not at the
         // next future attempt window.
         XCTAssertEqual(plan.nextWake, now)
@@ -826,3 +828,39 @@ final class FreeFullVariantTests: XCTestCase {
         XCTAssertThrowsError(try SigningCertificateInfo(data: Data()))
     }
 }
+
+#if os(macOS)
+final class IdentityArchiveTests: XCTestCase {
+    func testPKCS12WithEmptyAndRandomPasswordsAndMissingKey() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false,
+                                                attributes: [.posixPermissions: 0o700])
+        defer { try? FileManager.default.removeItem(at: dir) }
+        func generate(_ arguments: [String]) throws {
+            let tool = Process()
+            tool.currentDirectoryURL = dir
+            tool.executableURL = URL(fileURLWithPath: "/usr/bin/openssl")
+            tool.arguments = arguments
+            try tool.run()
+            tool.waitUntilExit()
+            guard tool.terminationStatus == 0 else { throw SigningFailure.invalidIdentity }
+        }
+        try generate(["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+                      "-subj", "/CN=Ephemeral Test", "-keyout", "key.pem", "-out", "cert.pem"])
+        let archive = dir.appendingPathComponent("ephemeral.p12")
+        let args = ["pkcs12", "-export", "-in", "cert.pem", "-out", archive.lastPathComponent]
+        for secret in ["", UUID().uuidString] {
+            try generate(args + ["-inkey", "key.pem", "-passout", "pass:" + secret])
+            let data = try Data(contentsOf: archive)
+            let identity = try SigningIdentity(archive: data, password: secret)
+            XCTAssertGreaterThan(identity.validUntil, Date())
+            XCTAssertThrowsError(try SigningIdentity(archive: data, password: UUID().uuidString)) {
+                XCTAssertEqual($0 as? IdentityImportError, .password)
+            }
+        }
+        try generate(args + ["-nokeys", "-passout", "pass:"])
+        let publicOnly = try Data(contentsOf: archive)
+        XCTAssertThrowsError(try SigningIdentity(archive: publicOnly, password: ""))
+    }
+}
+#endif

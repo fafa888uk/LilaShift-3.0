@@ -2,6 +2,11 @@
 import Foundation
 import CoreFoundation
 
+public enum SigningFailure: String, Error, Equatable {
+    case untrustedProfile, invalidIdentity, profileMismatch, missingCapability
+    case invalidPackage, expired, duplicateBundle, signingFailed, readbackFailed, noExtension
+}
+
 enum EntitlementMatch {
     static func isFalse(_ value: Any) -> Bool {
         guard let number = value as? NSNumber else { return false }

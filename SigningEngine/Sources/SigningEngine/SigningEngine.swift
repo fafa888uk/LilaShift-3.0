@@ -3,11 +3,6 @@ import Foundation
 import CryptoKit
 import ZSignBridge
 
-public enum SigningFailure: String, Error, Equatable {
-    case untrustedProfile, invalidIdentity, profileMismatch, missingCapability
-    case invalidPackage, expired, duplicateBundle, signingFailed, readbackFailed, noExtension
-}
-
 /// No saved profile can sign this component, with the
 /// component identifier and the classified reason, so the
 /// interface can name both identifiers instead of reporting
@@ -61,6 +56,9 @@ public struct ComponentAuthorizationError: Error, Sendable {
 public struct SigningIdentity: Sendable {
     public let certificate: Data
     public let validUntil: Date
+    public var fingerprint: String {
+        SHA256.hash(data: certificate).map { String(format: "%02x", $0) }.joined()
+    }
     fileprivate let archive: Data
     fileprivate let password: String
 
@@ -599,16 +597,22 @@ public enum SigningPolicy {
             if variant.includesTunnel && id != shareID && !allowMissingTunnel {
                 needs[network] = ["packet-tunnel-provider"]
             }
-        } else if let groups = needs[group] as? [String],
-                  groups.contains(where: { !$0.hasPrefix("group.") || $0 == sharedGroup }) {
-            throw denied(group)
+        } else if let requestedGroups = needs[group] {
+            guard let groups = requestedGroups as? [String],
+                  groups.allSatisfy({ $0.hasPrefix("group.") && $0 != sharedGroup }) else {
+                throw denied(group)
+            }
         }
         // Default keychain identity follows the new application identifier.
         // Shared access groups are never guessed or copied from a wildcard.
         if let input = needs[keychain] {
             guard let values = input as? [String] else { throw denied(keychain) }
             let oldApp = requested[appKey] as? String
-            needs[keychain] = values.map { $0 == oldApp ? app : $0 }
+            let mapped = values.map { $0 == oldApp ? app : $0 }
+            if !requiredIDs.contains(id), mapped.contains(where: { value in
+                requiredIDs.contains { value.hasSuffix("." + $0) }
+            }) { throw denied(keychain) }
+            needs[keychain] = mapped
         } else if EntitlementMatch.permits(app, grant: allowed[keychain], key: keychain) {
             needs[keychain] = [app]
         }
@@ -667,16 +671,10 @@ public enum SigningPolicy {
 
     /// An expired certificate must be refused when material is
     /// saved, not discovered later at renewal time.
-    /// One staged expiry reminder. The renewal centre policy
-    /// is fixed: first reminder 3 days out, an automatic
-    /// renewal attempt window opening 2 days out, and an
-    /// important reminder 1 day out. Stages already in the
-    /// past collapse to "now" only for the most urgent stage
-    /// still ahead of expiry, so a late install does not fire
-    /// three notifications at once.
+    /// Alert times are independent from the 48-hour background attempt window.
     public struct ReminderStage: Sendable, Equatable {
         public enum Kind: String, Sendable, Equatable {
-            case first, attempt, urgent
+            case first, threeDays, urgent, sixHours
         }
         public let kind: Kind
         public let leadDays: Int
@@ -684,23 +682,25 @@ public enum SigningPolicy {
     }
 
     public static func reminderSchedule(expiry: Date, now: Date,
-                                        firstLeadDays: Int = 3) -> [ReminderStage] {
+                                        firstLeadDays: Int = 7) -> [ReminderStage] {
         guard expiry > now.addingTimeInterval(1) else { return [] }
         // The first reminder may be moved earlier, never
         // later than the 3-day policy point.
-        let first = min(6, max(3, firstLeadDays))
-        let stages: [(ReminderStage.Kind, Int)] = [(.first, first), (.attempt, 2), (.urgent, 1)]
+        let first = min(7, max(3, firstLeadDays))
+        var stages: [(ReminderStage.Kind, Int)] = [(.first, first * 24)]
+        if first > 3 { stages.append((.threeDays, 72)) }
+        stages += [(.urgent, 24), (.sixHours, 6)]
         var result: [ReminderStage] = []
-        for (kind, lead) in stages {
-            let date = expiry.addingTimeInterval(-TimeInterval(lead) * 86400)
+        for (kind, hours) in stages {
+            let date = expiry.addingTimeInterval(-TimeInterval(hours) * 3600)
             if date > now {
-                result.append(ReminderStage(kind: kind, leadDays: lead, date: date))
+                result.append(ReminderStage(kind: kind, leadDays: hours / 24, date: date))
             }
         }
         if result.isEmpty {
             // Inside the last day: one urgent reminder now,
             // never after expiry.
-            result.append(ReminderStage(kind: .urgent, leadDays: 1,
+            result.append(ReminderStage(kind: .sixHours, leadDays: 0,
                                         date: now.addingTimeInterval(1)))
         }
         return result
@@ -752,7 +752,7 @@ public enum SigningPolicy {
 
     public static func reminderPlan(candidates: [ReminderCandidate],
                                     now: Date,
-                                    firstLeadDays: Int = 3) -> ReminderPlan {
+                                    firstLeadDays: Int = 7) -> ReminderPlan {
         var scheduled: [ScheduledReminder] = []
         var expired: [ExpiredNotice] = []
         var wake: Date?

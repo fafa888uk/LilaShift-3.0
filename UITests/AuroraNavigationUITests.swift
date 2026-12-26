@@ -371,12 +371,9 @@ final class AuroraNavigationUITests: XCTestCase {
         XCTAssertTrue(feature.wait(for: \.isHittable, toEqual: true, timeout: 5))
         XCTAssertFalse(elements["aurora-catalog-feature.dash.aiOnly"].firstMatch.isHittable)
         feature.tap()
-        // Same deep-list reveal as the signing-page test: the
-        // import button sits pages below the signing page's
-        // fold (CI tree dump, build 6b2c47cb).
         let signingImport = app.buttons["signing-ipa"].firstMatch
         for _ in 0..<6 where !signingImport.exists { app.swipeUp() }
-        XCTAssertTrue(signingImport.waitForExistence(timeout: 8))
+        XCTAssertTrue(signingImport.wait(for: \.isHittable, toEqual: true, timeout: 4))
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(feature.wait(for: \.isHittable, toEqual: true, timeout: 5))
         open(0, in: app, round: 1)
@@ -493,16 +490,16 @@ final class AuroraNavigationUITests: XCTestCase {
         XCTAssertTrue(entry.isHittable, "home signing entry not hittable")
         entry.tap()
         let importButton = app.buttons["signing-ipa"].firstMatch
-        // The signing page is a long list (four pages in the
-        // CI tree dump) and the import button's section sits
-        // well below the fold: scroll until it exists, the
-        // same reveal pattern as the entry itself.
         for _ in 0..<6 where !importButton.exists { app.swipeUp() }
         XCTAssertTrue(importButton.waitForExistence(timeout: 4),
                       "signing import button missing")
         for _ in 0..<4 where !importButton.isHittable { app.swipeUp() }
-        XCTAssertTrue(importButton.isHittable,
+        XCTAssertTrue(importButton.wait(for: \.isHittable, toEqual: true, timeout: 4),
                       "signing import button not hittable")
+        let evidence = XCTAttachment(screenshot: app.screenshot())
+        evidence.name = "signing-center"
+        evidence.lifetime = .keepAlways
+        add(evidence)
     }
 
     /// Plugin injection lives in the home 签名与安装 section and
