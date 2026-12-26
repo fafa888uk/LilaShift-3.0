@@ -64,7 +64,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: GestaltX/DVTPort/FFI/IDevice.xcframework
-          key: idevice-xcframework-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v4
+          # The shared v4 archive can predate the signing install APIs.
+          # Keep the verified rebuild private to the delivery branch.
+          key: idevice-xcframework-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v4${{ github.ref == 'refs/heads/feat/signing-production-final-20261226' && '-signing-install-v1' || '' }}
 
       - name: Build IDevice xcframework (if not cached)
         # First run after a cache miss pays the full build (Rust
@@ -118,6 +120,7 @@ jobs:
           fi
 
       - name: Resolve and verify committed package pins
+        id: pins
         run: bash .github/scripts/resolve-packages.sh
 
       - name: Run unit tests
@@ -145,6 +148,13 @@ jobs:
             -parallel-testing-enabled NO -only-testing:GestaltXUITests/AuroraNavigationUITests/testSigningPageReachableFromHome \
             -only-testing:GestaltXUITests/AuroraNavigationUITests/testSigningPageDarkLargeText \
             -resultBundlePath "$RUNNER_TEMP/SigningUI.xcresult"
+      - name: Verify the full app for iPhoneOS without signing or exporting
+        if: always() && github.ref == 'refs/heads/feat/signing-production-final-20261226' && steps.pins.outcome == 'success'
+        run: |
+          set -euo pipefail
+          xcodebuild -project GestaltX.xcodeproj -scheme GestaltX -configuration Debug \
+            -disableAutomaticPackageResolution -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
       - name: Collect signing attachments even on UI test failure
         if: always() && github.ref == 'refs/heads/feat/signing-production-final-20261226' && steps.unit.outcome != 'skipped'
         run: |
