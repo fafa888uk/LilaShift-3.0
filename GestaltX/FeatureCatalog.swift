@@ -814,6 +814,12 @@ enum FeatureCatalog {
              chineseTitle: "在线图标主题",
              chineseSubtitle: "浏览 Cowabunga 格式在线图标主题源，下载后应用到本机桌面已有应用，原布局先备份可恢复；时钟与日历默认跳过。",
              destination: .officialTools, symbol: "paintpalette"),
+        page(id: "page.sideloadUpdates", category: .advancedTools,
+             title: "Sideload Updates",
+             subtitle: "Track GitHub releases for apps you sideloaded, compare them against the installed version you recorded, and get a badge and a local notification when a real update lands. Installed versions come only from you, an imported IPA or a manifest — never a guess.",
+             chineseTitle: "侧载更新追踪",
+             chineseSubtitle: "追踪你侧载应用的 GitHub 发布，与你登记的已装版本对比，有真更新时以角标和本地通知提醒。已装版本只来自手填、导入的 IPA 或清单，绝不猜测。",
+             destination: .officialTools, symbol: "arrow.down.app"),
     ] }
 
     private static func page(

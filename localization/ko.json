@@ -3100,5 +3100,7 @@
   "Extension & group containers": "확장 및 그룹 컨테이너",
   "App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.": "앱 확장(PluginKitPlugin) 및 공유 그룹(AppGroup) 컨테이너를 앱과 동일한 Caches + tmp 기준으로 측정합니다.",
   "Clean this container's cache?": "이 컨테이너의 캐시를 정리할까요?",
-  "The system log directory could not be opened.": "시스템 로그 디렉터리를 열 수 없습니다."
+  "The system log directory could not be opened.": "시스템 로그 디렉터리를 열 수 없습니다.",
+  "Sideload Updates": "사이드로드 업데이트",
+  "Track GitHub releases for apps you sideloaded, compare them against the installed version you recorded, and get a badge and a local notification when a real update lands. Installed versions come only from you, an imported IPA or a manifest — never a guess.": "사이드로드한 앱의 GitHub 릴리스를 추적하고 기록한 설치 버전과 비교해 실제 업데이트가 오면 배지와 로컬 알림으로 알려줍니다. 설치 버전은 직접 입력, 가져온 IPA 또는 매니페스트에서만 오며 절대 추측하지 않습니다."
 }

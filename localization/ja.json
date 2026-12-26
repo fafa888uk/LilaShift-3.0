@@ -3100,5 +3100,7 @@
   "Extension & group containers": "拡張機能とグループのコンテナ",
   "App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.": "App 拡張機能（PluginKitPlugin）と共有グループ（AppGroup）のコンテナを、アプリと同じ Caches + tmp の基準で測定します。",
   "Clean this container's cache?": "このコンテナのキャッシュをクリーンしますか？",
-  "The system log directory could not be opened.": "システムログのディレクトリを開けませんでした。"
+  "The system log directory could not be opened.": "システムログのディレクトリを開けませんでした。",
+  "Sideload Updates": "サイドロード更新",
+  "Track GitHub releases for apps you sideloaded, compare them against the installed version you recorded, and get a badge and a local notification when a real update lands. Installed versions come only from you, an imported IPA or a manifest — never a guess.": "サイドロードしたアプリの GitHub リリースを追跡し、記録したインストール済みバージョンと比較して、本物の更新が来たらバッジとローカル通知で知らせます。インストール済みバージョンは、あなた自身の入力、読み込んだ IPA、マニフェストだけが情報源で、推測は決してしません。"
 }

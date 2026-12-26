@@ -3104,6 +3104,8 @@ Extension & group containers	扩展与共享组容器
 App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.	应用扩展（PluginKitPlugin）与共享组（AppGroup）容器，按与应用相同的 Caches + tmp 口径测量。
 Clean this container's cache?	清理这个容器的缓存？
 The system log directory could not be opened.	系统日志目录无法打开。
+Sideload Updates	侧载更新追踪
+Track GitHub releases for apps you sideloaded, compare them against the installed version you recorded, and get a badge and a local notification when a real update lands. Installed versions come only from you, an imported IPA or a manifest — never a guess.	追踪你侧载应用的 GitHub 发布，与你登记的已装版本对比，有真更新时以角标和本地通知提醒。已装版本只来自手填、导入的 IPA 或清单，绝不猜测。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

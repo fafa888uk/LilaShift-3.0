@@ -146,6 +146,23 @@ final class AppGlassModel: ObservableObject {
         }
     }
 
+    /// Separate insert path for accounts the experiment never
+    /// reached (the key is absent from the cache entirely). It
+    /// does not go through the regular toggle: whole-file backup,
+    /// append-only insert, field-by-field read-back verification.
+    func insertWeChat() {
+        let target = AppGlassCatalog.wechat
+        let lock = lockWeChatCache
+        run(target) {
+            let result = try AppGlassStore.insertWeChatLiquidGlass(lockAfterInsert: lock)
+            return result.status
+        } onSuccess: { [weak self] _ in
+            self?.alertMessage = LilaCopy.localized(
+                "插入完成。完全退出微信后重新打开查看效果；已有该实验的账号已自动跳过。",
+                "Insert finished. Fully quit WeChat, then reopen it. Accounts that already had the experiment were skipped.")
+        }
+    }
+
     func probeDouyin() {
         guard busyID == nil else { return }
         busyID = AppGlassCatalog.douyin.id
@@ -337,6 +354,19 @@ struct AppGlassView: View {
                         Text(L("On by default: without the lock, WeChat rewrites the switch on its next refresh. If WeChat ignores the switch while locked, turn this off and try again."))
                             .font(.footnote)
                             .foregroundStyle(LilaColors.muted)
+                        Divider()
+                        Text(LilaCopy.localized("未灰度账号插入（实验）", "Insert for Accounts Without the Experiment (Experimental)"))
+                            .font(.subheadline.bold())
+                        Text(LilaCopy.localized(
+                            "如果这个账号从未收到该实验，开关无处可写：插入会在整档备份后，向实验缓存追加一条新条目，并逐字段回读验证；格式对不上会直接拒绝、绝不改动原档案。风险高于普通开关，恢复用上方「恢复」即可。",
+                            "If this account never received the experiment, there is no switch to flip: the insert appends one new entry to the experiment cache after a whole-file backup and verifies it field by field. An archive that does not match the expected format is refused untouched. This is riskier than the normal toggle; use Restore above to undo it."))
+                            .font(.footnote)
+                            .foregroundStyle(LilaColors.muted)
+                        Button(LilaCopy.localized("为未灰度账号插入", "Insert for Accounts Without the Experiment")) {
+                            model.insertWeChat()
+                        }
+                        .buttonStyle(.bordered)
+                        .disabled(model.busyID != nil)
                     }
                     actionRow(for: target)
                     if target.id == AppGlassCatalog.douyin.id {

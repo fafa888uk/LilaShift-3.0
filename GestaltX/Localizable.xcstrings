@@ -134209,6 +134209,70 @@
         }
       }
     },
+    "Sideload Updates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sideload Updates"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "侧载更新追踪"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizaciones sideload"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "به‌روزرسانی‌های سایدلود"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サイドロード更新"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사이드로드 업데이트"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновления сайдлоада"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cập nhật sideload"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "側載更新追蹤"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "側載更新追蹤"
+          }
+        }
+      }
+    },
     "Sign LilaShift and its share extension with the same App Group, then try again.": {
       "localizations": {
         "en": {
@@ -168957,6 +169021,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "路由追蹤"
+          }
+        }
+      }
+    },
+    "Track GitHub releases for apps you sideloaded, compare them against the installed version you recorded, and get a badge and a local notification when a real update lands. Installed versions come only from you, an imported IPA or a manifest — never a guess.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Track GitHub releases for apps you sideloaded, compare them against the installed version you recorded, and get a badge and a local notification when a real update lands. Installed versions come only from you, an imported IPA or a manifest — never a guess."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追踪你侧载应用的 GitHub 发布，与你登记的已装版本对比，有真更新时以角标和本地通知提醒。已装版本只来自手填、导入的 IPA 或清单，绝不猜测。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sigue las versiones de GitHub de las apps que instalaste por sideload, compáralas con la versión instalada que registraste y recibe un distintivo y una notificación local cuando llegue una actualización real. Las versiones instaladas solo vienen de ti, de un IPA importado o de un manifiesto: nunca de una suposición."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انتشارهای گیت‌هاب برنامه‌هایی را که سایدلود کرده‌اید دنبال کنید، آن‌ها را با نسخه نصب‌شده‌ای که ثبت کرده‌اید مقایسه کنید و هنگام رسیدن یک به‌روزرسانی واقعی نشان و اعلان محلی بگیرید. نسخه‌های نصب‌شده فقط از شما، یک فایل آی‌پی‌ای واردشده یا یک مانیفست می‌آیند و هرگز حدس زده نمی‌شوند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サイドロードしたアプリの GitHub リリースを追跡し、記録したインストール済みバージョンと比較して、本物の更新が来たらバッジとローカル通知で知らせます。インストール済みバージョンは、あなた自身の入力、読み込んだ IPA、マニフェストだけが情報源で、推測は決してしません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사이드로드한 앱의 GitHub 릴리스를 추적하고 기록한 설치 버전과 비교해 실제 업데이트가 오면 배지와 로컬 알림으로 알려줍니다. 설치 버전은 직접 입력, 가져온 IPA 또는 매니페스트에서만 오며 절대 추측하지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отслеживайте релизы GitHub для приложений, установленных в обход магазина, сравнивайте их с записанной вами установленной версией и получайте значок и локальное уведомление, когда появится настоящее обновление. Установленные версии берутся только от вас, из импортированного IPA или манифеста — никогда не угадываются."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Theo dõi các bản phát hành GitHub của ứng dụng bạn đã sideload, so sánh với phiên bản đã cài mà bạn ghi lại và nhận huy hiệu cùng thông báo cục bộ khi có bản cập nhật thật. Phiên bản đã cài chỉ đến từ bạn, tệp IPA đã nhập hoặc bản kê khai — không bao giờ đoán."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追蹤你側載應用的 GitHub 發布，與你登記的已裝版本對比，有真更新時以角標和本地通知提醒。已裝版本只來自手填、匯入的 IPA 或清單，絕不猜測。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追蹤你側載應用的 GitHub 發布，與你登記的已安裝版本比對，有真正更新時以角標和本機通知提醒。已安裝版本只來自手填、匯入的 IPA 或清單，絕不猜測。"
           }
         }
       }

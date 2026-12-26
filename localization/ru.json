@@ -3100,5 +3100,7 @@
   "Extension & group containers": "Контейнеры расширений и групп",
   "App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.": "Контейнеры расширений приложений (PluginKitPlugin) и общих групп (AppGroup), измеряемые по тому же правилу Caches + tmp, что и приложения.",
   "Clean this container's cache?": "Очистить кэш этого контейнера?",
-  "The system log directory could not be opened.": "Не удалось открыть каталог системных журналов."
+  "The system log directory could not be opened.": "Не удалось открыть каталог системных журналов.",
+  "Sideload Updates": "Обновления сайдлоада",
+  "Track GitHub releases for apps you sideloaded, compare them against the installed version you recorded, and get a badge and a local notification when a real update lands. Installed versions come only from you, an imported IPA or a manifest — never a guess.": "Отслеживайте релизы GitHub для приложений, установленных в обход магазина, сравнивайте их с записанной вами установленной версией и получайте значок и локальное уведомление, когда появится настоящее обновление. Установленные версии берутся только от вас, из импортированного IPA или манифеста — никогда не угадываются."
 }

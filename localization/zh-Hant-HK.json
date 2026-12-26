@@ -3100,5 +3100,7 @@
   "Extension & group containers": "擴展與共享組容器",
   "App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.": "應用擴展（PluginKitPlugin）與共享組（AppGroup）容器，按與應用相同的 Caches + tmp 口徑測量。",
   "Clean this container's cache?": "清理這個容器的快取？",
-  "The system log directory could not be opened.": "系統日誌目錄無法開啟。"
+  "The system log directory could not be opened.": "系統日誌目錄無法開啟。",
+  "Sideload Updates": "側載更新追蹤",
+  "Track GitHub releases for apps you sideloaded, compare them against the installed version you recorded, and get a badge and a local notification when a real update lands. Installed versions come only from you, an imported IPA or a manifest — never a guess.": "追蹤你側載應用的 GitHub 發布，與你登記的已裝版本對比，有真更新時以角標和本地通知提醒。已裝版本只來自手填、匯入的 IPA 或清單，絕不猜測。"
 }

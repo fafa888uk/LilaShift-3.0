@@ -110,6 +110,9 @@ enum AuroraOfficialPage: String, Equatable {
     // preferences, with backup, native-band guard and a
     // post-apply confirmation watchdog.
     case customResolution
+    // Sideload update tracking: GitHub release watching with an
+    // honest recorded-installed-version model.
+    case sideloadUpdates
 }
 
 enum AuroraCreativePage: String, Equatable {

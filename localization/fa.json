@@ -3100,5 +3100,7 @@
   "Extension & group containers": "کانتینرهای افزونه و گروه",
   "App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps.": "کانتینرهای افزونهٔ برنامه (PluginKitPlugin) و گروه اشتراکی (AppGroup)، با همان قاعدهٔ Caches + tmp برنامه‌ها اندازه‌گیری می‌شوند.",
   "Clean this container's cache?": "حافظهٔ نهان این کانتینر پاک شود؟",
-  "The system log directory could not be opened.": "دایرکتوری گزارش‌های سیستم باز نشد."
+  "The system log directory could not be opened.": "دایرکتوری گزارش‌های سیستم باز نشد.",
+  "Sideload Updates": "به‌روزرسانی‌های سایدلود",
+  "Track GitHub releases for apps you sideloaded, compare them against the installed version you recorded, and get a badge and a local notification when a real update lands. Installed versions come only from you, an imported IPA or a manifest — never a guess.": "انتشارهای گیت‌هاب برنامه‌هایی را که سایدلود کرده‌اید دنبال کنید، آن‌ها را با نسخه نصب‌شده‌ای که ثبت کرده‌اید مقایسه کنید و هنگام رسیدن یک به‌روزرسانی واقعی نشان و اعلان محلی بگیرید. نسخه‌های نصب‌شده فقط از شما، یک فایل آی‌پی‌ای واردشده یا یک مانیفست می‌آیند و هرگز حدس زده نمی‌شوند."
 }
