@@ -283,7 +283,9 @@ enum DeviceModelDecision: Equatable {
 /// - `fullUS` (explicit opt-in, owner decision 2026-12-23): staging
 ///   additionally writes the sales-region suffix (LL/A) and — only
 ///   when the device has a verified `USRegulatoryModelMapping`
-///   entry — the matching US regulatory model number, in the same
+///   entry AND the separate model-number switch
+///   (`ChinaUnlockUSModelSetting`, default off since 2026-12-26) is
+///   on — the matching US regulatory model number, in the same
 ///   batch. A device with no verified entry stages no model number
 ///   rather than a guessed one, and the cards say so.
 ///
@@ -314,6 +316,24 @@ enum ChinaUnlockRegionMode: String, CaseIterable, Identifiable {
             return mode
         }
         set { UserDefaults.standard.set(newValue.rawValue, forKey: userDefaultsKey) }
+    }
+}
+
+/// Whether Full US staging also writes the regulatory model
+/// number. Split out of the Full US mode as its own switch
+/// (2026-12-26, the iMessage investigation): the model number is
+/// one of the four hardware-identity fields, and a model number
+/// that does not match the hardware is in the same risk class as
+/// an identity spoof — while nothing about Apple Intelligence
+/// needs it (the default region-code-only write set has never
+/// contained it). Default OFF: Full US writes the sales suffix
+/// only, exactly like region-code-only plus the suffix, until the
+/// user turns this on separately and accepts its own warning.
+enum ChinaUnlockUSModelSetting {
+    static let userDefaultsKey = "GestaltX.chinaUnlockIncludesUSModel"
+    static var stored: Bool {
+        get { UserDefaults.standard.bool(forKey: userDefaultsKey) }
+        set { UserDefaults.standard.set(newValue, forKey: userDefaultsKey) }
     }
 }
 

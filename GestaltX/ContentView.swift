@@ -7,10 +7,13 @@ import UniformTypeIdentifiers
 /// Region write mode selector shared by the China Unlock and China
 /// eSIM Unlock cards: region-code-only is the default and the
 /// historical one-tap behavior; Full US is an explicit opt-in that
-/// also stages the sales-region suffix and this device's verified
-/// US regulatory model number, and shows the risk warning while it
-/// is selected (plus a note when this device has no verified US
-/// model, in which case Full US writes no model number).
+/// also stages the sales-region suffix, and shows the risk warning
+/// while it is selected. The US regulatory model number is a
+/// separate switch of its own (default off since 2026-12-26: it is
+/// a hardware-identity field and Apple Intelligence does not need
+/// it), shown under Full US with its own warning, plus a note when
+/// this device has no verified US model, in which case no model
+/// number is written either way.
 private struct ChinaUnlockRegionModeRow: View {
     @EnvironmentObject private var model: GestaltManager
 
@@ -30,7 +33,20 @@ private struct ChinaUnlockRegionModeRow: View {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundStyle(.red)
-                    Text(L("Full US also changes the sales region and the model number. If the sales suffix or the model number does not match the hardware, the system may rebuild the entire device configuration cache from factory values at restart, and this change and all previous ones will be lost. China-model dual-SIM may also be affected. Region Code Only has none of these risks."))
+                    Text(L("Full US also changes the sales region. If the sales suffix does not match the hardware, the system may rebuild the entire device configuration cache from factory values at restart, and this change and all previous ones will be lost. China-model dual-SIM may also be affected. Region Code Only has none of these risks."))
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                }
+                Toggle(isOn: Binding(
+                    get: { model.chinaUnlockIncludesUSModel },
+                    set: { model.setChinaUnlockIncludesUSModel($0) }
+                )) {
+                    Text(L("Also write the US model number"))
+                        .font(.subheadline)
+                }
+                .accessibilityIdentifier("china-unlock-us-model")
+                if model.chinaUnlockIncludesUSModel {
+                    Text(L("The model number is a hardware-identity field. One that does not match the hardware can affect identity-bound services (Face ID, iMessage and FaceTime activation) and can make the system rebuild the whole cache at restart. Apple Intelligence does not need it, so it is off by default."))
                         .font(.footnote)
                         .foregroundStyle(.red)
                 }
@@ -360,6 +376,151 @@ struct ChinaAIOnlyCard: View {
     private func stageChanges(restoring: Bool) {
         let staged = restoring ? model.restoreChinaAIOnly() : model.stageChinaAIOnly()
         if staged && model.changeCount > 0 { onReviewChanges() }
+    }
+}
+
+/// 「老机型 AI 实验开启」: the reviewed identity experiment for
+/// devices older than the iPhone 15 Pro. Shown only on a live
+/// device document whose PHYSICAL hardware is not natively
+/// AI-capable (kernel identity, never the spoofable cache value).
+/// One tap runs the whole flow — pre-flow record, standard backup,
+/// and the write through the narrow identity transaction — and the
+/// same card carries both restore entries, so the way back is
+/// visible before the way in is taken. Copy is deliberately plain:
+/// what it does, what can break, and that an entry appearing in
+/// Settings is not proof any feature works.
+struct LegacyAIExperimentCard: View {
+    @EnvironmentObject private var model: GestaltManager
+    @State private var confirmsApply = false
+    @State private var confirmsRollback = false
+
+    private var record: LegacyAIExperimentRecord? { model.legacyAIExperimentRecord }
+    private var physicalName: String {
+        guard let physical = model.legacyAIPhysicalIdentity else { return "—" }
+        let name = R2DeviceSupportTable.entry(forProductType: physical.product)?.marketingName
+        return name.map { "\($0)（\(physical.product)）" } ?? physical.product
+    }
+    private var cacheName: String {
+        model.preview?.extra[GestaltKeys.productType] as? String ?? "—"
+    }
+
+    var body: some View {
+        if model.hasDocument, model.sourceIsDevice, model.legacyAIExperimentTargetsThisDevice {
+            GlassCard(cornerRadius: GlassTokens.cardRadius, tint: GlassTokens.heroTint) {
+                VStack(alignment: GlassTokens.cardAlignment, spacing: GlassTokens.cardSpacing) {
+                    HStack(spacing: GlassTokens.rowSpacing) {
+                        GlassIconPedestal(systemImage: "flask.fill", tint: .orange, size: GlassTokens.iconSize)
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: 6) {
+                                Text(LilaCopy.localized("老机型 AI 实验开启", "Legacy-Device AI Experiment"))
+                                    .font(.headline)
+                                    .foregroundStyle(.primary)
+                                Text(LilaCopy.localized("实验", "EXPERIMENT"))
+                                    .font(.caption2.weight(.bold))
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Color.orange.opacity(0.2), in: Capsule())
+                                    .foregroundStyle(.orange)
+                            }
+                            Text(LilaCopy.localized("把本机伪装成 iPhone 15 Pro，尝试开启 Apple Intelligence。", "Report this device as an iPhone 15 Pro and try to enable Apple Intelligence."))
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        infoRow(LilaCopy.localized("真实机型", "Real model"), physicalName)
+                        infoRow(LilaCopy.localized("当前报告机型", "Reported model"), cacheName)
+                        infoRow(LilaCopy.localized("目标机型", "Target model"), "iPhone 15 Pro")
+                    }
+
+                    Text(LilaCopy.localized("这是实验功能，不保证 Apple Intelligence 可以使用：模型能否下载、功能能否运行，还取决于系统资格判断与苹果服务器。设置里出现入口、出现开关或开始下载，都不等于已经开启成功。", "This is an experiment and does not guarantee Apple Intelligence will work: whether models download and features run also depends on the system's own eligibility checks and Apple's servers. An entry or a switch appearing in Settings is not proof of success."))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Text(LilaCopy.localized("伪装期间，iMessage 与 FaceTime 可能无法激活，面容 ID 与听写可能异常；伪装状态下不要升级系统。出现异常先在本卡恢复身份，不要重复写入。", "While spoofed, iMessage and FaceTime may fail to activate, and Face ID and dictation may misbehave. Do not update the system while spoofed. If anything misbehaves, restore the identity from this card instead of writing again."))
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+
+                    actions
+                }
+                .padding(GlassTokens.cardPadding)
+            }
+            .confirmationDialog(
+                LilaCopy.localized("确认开启实验？", "Start the experiment?"),
+                isPresented: $confirmsApply, titleVisibility: .visible
+            ) {
+                Button(LilaCopy.localized("开启实验", "Start Experiment")) {
+                    Task { await model.applyLegacyAIExperiment() }
+                }
+                Button(LilaCopy.localized("取消", "Cancel"), role: .cancel) {}
+            } message: {
+                Text(LilaCopy.localized("将写入：地区 LL、七个 AI 键，以及 iPhone 15 Pro 的机型身份（机型、主板、芯片）。不会写监管型号、销售后缀与 eSIM 标志。开启前会自动保存完整备份与原始身份记录。伪装期间 iMessage / FaceTime 可能无法激活，面容 ID 与听写可能异常，伪装状态下不要升级系统。", "This writes: region LL, the seven AI keys, and the iPhone 15 Pro identity (model, board, chip). It never writes the model number, the sales suffix or the eSIM flags. A full backup and the original identity record are saved first. While spoofed, iMessage / FaceTime may fail to activate, Face ID and dictation may misbehave, and the system must not be updated."))
+            }
+            .confirmationDialog(
+                LilaCopy.localized("确认全部回滚？", "Roll back everything?"),
+                isPresented: $confirmsRollback, titleVisibility: .visible
+            ) {
+                Button(LilaCopy.localized("全部回滚", "Roll Back Everything"), role: .destructive) {
+                    Task { await model.rollbackLegacyAIExperiment() }
+                }
+                Button(LilaCopy.localized("取消", "Cancel"), role: .cancel) {}
+            } message: {
+                Text(LilaCopy.localized("只回滚本实验改过的内容：身份、地区与七个 AI 键回到开启前的值。你在本实验之外自己改过的设置不会被动。", "Only what this experiment changed is rolled back: identity, region and the seven AI keys return to their pre-experiment values. Anything you changed outside this experiment is untouched."))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        switch record?.phase {
+        case .applied:
+            Text(LilaCopy.localized("当前状态：实验已开启（伪装中）。重启后到系统设置查看入口与模型下载，并逐项实际使用验证。", "State: experiment applied (spoofed). After restarting, check Settings for the entry and the model download, and verify each feature by using it."))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Button(LilaCopy.localized("仅恢复身份（保留 AI）", "Restore Identity Only (Keep AI)")) {
+                Task { await model.restoreLegacyAIExperimentIdentity() }
+            }
+            .buttonStyle(GlassPrimaryButtonStyle())
+            .disabled(model.isBusy)
+            .opacity(model.isBusy ? 0.5 : 1)
+            Button(LilaCopy.localized("全部回滚", "Roll Back Everything")) { confirmsRollback = true }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.gestaltAccent)
+                .frame(maxWidth: .infinity)
+                .disabled(model.isBusy)
+                .opacity(model.isBusy ? 0.5 : 1)
+        case .identityRestored:
+            Text(LilaCopy.localized("当前状态：身份已恢复，地区与 AI 键仍保留。重启后复验面容 ID、听写、iMessage，并逐项复测 AI 是否还在。", "State: identity restored; region and AI keys remain. After restarting, re-test Face ID, dictation and iMessage, and re-check whether each AI feature survived."))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Button(LilaCopy.localized("全部回滚", "Roll Back Everything")) { confirmsRollback = true }
+                .buttonStyle(GlassPrimaryButtonStyle())
+                .disabled(model.isBusy)
+                .opacity(model.isBusy ? 0.5 : 1)
+        default:
+            if let reason = model.legacyAIExperimentBlockReason {
+                Text(reason)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            } else {
+                Button(LilaCopy.localized("开启实验（伪装为 iPhone 15 Pro）", "Start Experiment (as iPhone 15 Pro)")) { confirmsApply = true }
+                    .buttonStyle(GlassPrimaryButtonStyle())
+                    .disabled(model.isBusy)
+                    .opacity(model.isBusy ? 0.5 : 1)
+            }
+        }
+    }
+
+    private func infoRow(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Spacer()
+            Text(value)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.primary)
+        }
     }
 }
 

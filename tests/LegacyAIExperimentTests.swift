@@ -1,0 +1,444 @@
+import Foundation
+import XCTest
+@testable import GestaltX
+
+/// Offline tests for 「老机型 AI 实验开启」 (the legacy-device AI
+/// identity experiment) and the iMessage fix batch (2026-12-26):
+///
+/// - the default write set is exactly region `LL` + the seven AI
+///   keys + the target's three identity fields — the regulatory
+///   model number, the sales suffix, `siriOnDevice`, the eSIM
+///   flags and the CacheData slots are never in it;
+/// - the identity transaction is narrow: a device commit carrying
+///   it lands exactly the declared fields at exactly the declared
+///   values, and rejects an undeclared identity change, a declared
+///   field landing on a different value, a serial change, and any
+///   transaction that tries to declare a non-identity key — while
+///   the same write set without the transaction is rejected like
+///   any other identity edit;
+/// - the flow record captures typed pre-flow values (Boolean and
+///   integer stay distinct), the rollback plan covers only the
+///   flow's own fields, and the joint check against the standard
+///   backup accepts the pre-flow document and rejects the spoofed
+///   one;
+/// - the Full US model number is its own switch, default off;
+/// - the grouped restores decide the suffix/model restore by
+///   snapshot diff, not by the region mode selected at restore
+///   time (the restore trap).
+///
+/// No device or signing is needed: the store runs against a
+/// temporary directory, and the manager tests use local snapshots.
+final class LegacyAIExperimentTests: XCTestCase {
+    static let oldProduct = "iPhone15,4"
+    static let oldBoard = "D37AP"
+    static let oldCPU = "t8120"
+    static let oldModel = "A2846"
+
+    /// An older-device document on the shared fixture cache:
+    /// iPhone 15 identity, region CH with CH/A suffixes, one AI key
+    /// pre-existing as an INTEGER 1 (the type the flow must record
+    /// faithfully and overwrite with a Boolean), a device-specific
+    /// `siriOnDevice` value, and the serial/UDID/chip identity keys
+    /// the guards protect.
+    static func oldDeviceDocument() throws -> GestaltDocument {
+        let layout = MobileGestaltCacheLayout.originalProfile
+        var cache = Data(count: layout.byteCount)
+        cache[layout.greenTeaOffset] = 1
+        cache[layout.notGreenTeaOffset] = 0
+        cache[layout.validityOffset(for: layout.greenTeaIndex)] = 1
+        cache[layout.validityOffset(for: layout.notGreenTeaIndex)] = 1
+        let extra: [String: Any] = [
+            GestaltKeys.productType: oldProduct,
+            GestaltKeys.hardwareModel: oldBoard,
+            GestaltKeys.cpu: oldCPU,
+            GestaltKeys.modelNumber: oldModel,
+            GestaltKeys.regionCode: "CH",
+            GestaltKeys.regionInfo: "CH/A",
+            GestaltKeys.legacyRegionInfo: "CH/A",
+            "SerialNumber": "SERIAL-OLD-FIXTURE",
+            "UniqueDeviceID": "fixture-udid-old",
+            "UniqueChipID": NSNumber(value: 6789),
+            "rb2tKZxlj0Gm2tBmUQSLqQ": NSNumber(value: 1),
+            "K/R1GfGfCkXvEhaPS2Vrng": NSNumber(value: 2),
+        ]
+        return try GestaltDocument(data: PropertyListSerialization.data(fromPropertyList: [
+            "CacheVersion": "24C5037i", "CacheUUID": layout.uuid,
+            "CacheData": cache, "CacheExtra": extra,
+        ], format: .binary, options: 0))
+    }
+
+    static func storeWithDocument(_ initial: GestaltDocument) throws -> (GestaltFileStore, URL, URL) {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let deviceURL = directory.appendingPathComponent("com.apple.MobileGestalt.plist")
+        try initial.encoded().write(to: deviceURL)
+        let store = GestaltFileStore(deviceURL: deviceURL,
+                                     backupDirectory: directory.appendingPathComponent("backups"),
+                                     deviceID: "legacy-ai-fixture", acquire: { 1 }, release: { _ in })
+        return (store, directory, deviceURL)
+    }
+
+    static func liveSnapshot(_ document: GestaltDocument, at deviceURL: URL) throws -> DocumentSnapshot {
+        let data = try document.encoded()
+        try data.write(to: deviceURL)
+        return DocumentSnapshot(data: data, document: document, source: .device, name: "device")
+    }
+
+    // MARK: - Target & transaction shape
+
+    func testTargetIsIPhone15ProOnly() {
+        XCTAssert(LegacyAIExperimentTarget.productType == "iPhone16,1")
+        XCTAssert(LegacyAIExperimentTarget.hardwareModel == "D83AP")
+        XCTAssert(LegacyAIExperimentTarget.cpu == "t8130")
+        XCTAssert(LegacyAIExperimentTarget.transaction.kind == .legacyAIIdentityExperiment)
+        XCTAssert(LegacyAIExperimentTarget.transaction.declaredKeys
+                    == [GestaltKeys.productType, GestaltKeys.hardwareModel, GestaltKeys.cpu],
+                  "The transaction declares exactly the three identity fields")
+        XCTAssert(!LegacyAIExperimentTarget.transaction.declaredKeys.contains(GestaltKeys.modelNumber),
+                  "The regulatory model number is never declared — the default write set does not write it")
+        XCTAssert(LegacyAIExperimentTarget.transaction.declaresOnlyHardwareIdentity)
+    }
+
+    func testTransactionDeclaringNonIdentityKeyIsInvalid() {
+        let borrowed = IdentityWriteTransaction(kind: .legacyAIIdentityExperiment,
+                                                declaredValues: [GestaltKeys.regionCode: "LL"])
+        XCTAssert(!borrowed.declaresOnlyHardwareIdentity,
+                  "A transaction may never declare an ordinary key")
+        let serial = IdentityWriteTransaction(kind: .legacyAIIdentityExperiment,
+                                              declaredValues: ["SerialNumber": "X"])
+        XCTAssert(!serial.declaresOnlyHardwareIdentity,
+                  "A transaction may never declare an untouchable device-identity key")
+        let empty = IdentityWriteTransaction(kind: .legacyAIIdentityExperiment, declaredValues: [:])
+        XCTAssert(!empty.declaresOnlyHardwareIdentity, "An empty transaction authorizes nothing")
+    }
+
+    // MARK: - Default write set
+
+    func testDefaultWriteSetContents() throws {
+        let original = try Self.oldDeviceDocument()
+        var staged = original
+        LegacyAIExperiment.stageWriteSet(on: &staged)
+
+        XCTAssert(staged.extra[GestaltKeys.regionCode] as? String == "LL", "Region code is LL")
+        // Six Boolean-true keys, with real Boolean type.
+        for key in ["A62OafQ85EJAiiqKn4agtg", "rb2tKZxlj0Gm2tBmUQSLqQ", "M1n2sAqf33NAOgZRGxQYBA",
+                    "XNCjqOupLM/S8fNyxRNQTA", "YgYIIViDt1kgzyIsIV61vA", "TusANsf9Lfe3P/9fIXXSrQ"] {
+            let value = staged.extra[key]
+            XCTAssert(value != nil && PlistValueKind.detect(value!) == .boolean
+                        && (value as? NSNumber)?.boolValue == true,
+                      "\(key) is Boolean true, not integer 1")
+        }
+        // SiriMode is the one integer.
+        let siriMode = staged.extra[GestaltKeys.siriMode]
+        XCTAssert(siriMode != nil && PlistValueKind.detect(siriMode!) == .integer
+                    && (siriMode as? NSNumber)?.intValue == 2, "SiriMode is integer 2")
+        // Identity at target.
+        XCTAssert(staged.extra[GestaltKeys.productType] as? String == "iPhone16,1")
+        XCTAssert(staged.extra[GestaltKeys.hardwareModel] as? String == "D83AP")
+        XCTAssert(staged.extra[GestaltKeys.cpu] as? String == "t8130")
+        // Never written by the default set.
+        XCTAssert(staged.extra[GestaltKeys.modelNumber] as? String == Self.oldModel,
+                  "The regulatory model number is untouched")
+        XCTAssert(staged.extra[GestaltKeys.regionInfo] as? String == "CH/A", "The sales suffix is untouched")
+        XCTAssert(staged.extra[GestaltKeys.legacyRegionInfo] as? String == "CH/A", "The legacy sales suffix is untouched")
+        XCTAssert((staged.extra["K/R1GfGfCkXvEhaPS2Vrng"] as? NSNumber)?.intValue == 2,
+                  "siriOnDevice keeps its device-specific value")
+        XCTAssert(staged.cacheData == original.cacheData,
+                  "No CacheData byte changes: no eSIM flags, no AdvAI slots")
+        // The changed-key set is exactly the declared write set.
+        XCTAssert(SecurityEngine.changedKeys(from: original.extra, to: staged.extra)
+                    == LegacyAIExperimentRecord.writeSetKeys,
+                  "The staged diff is exactly the write set — nothing rides along")
+        XCTAssert(!LegacyAIExperimentRecord.writeSetKeys.contains(GestaltKeys.modelNumber))
+        XCTAssert(LegacyAIExperiment.readsAsApplied(in: staged))
+        XCTAssert(!LegacyAIExperiment.readsAsApplied(in: original))
+    }
+
+    // MARK: - Commit gate
+
+    func testTransactionCommitLandsDeclaredFieldsOnly() async throws {
+        let original = try Self.oldDeviceDocument()
+        let (store, directory, deviceURL) = try Self.storeWithDocument(original)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let expected = try Self.liveSnapshot(original, at: deviceURL)
+        var staged = original
+        LegacyAIExperiment.stageWriteSet(on: &staged)
+        let result = try await store.commit(staged, expected: expected,
+                                            identityTransaction: LegacyAIExperimentTarget.transaction)
+        XCTAssert(result.document.extra[GestaltKeys.productType] as? String == "iPhone16,1")
+        XCTAssert(result.document.extra[GestaltKeys.hardwareModel] as? String == "D83AP")
+        XCTAssert(result.document.extra[GestaltKeys.cpu] as? String == "t8130")
+        XCTAssert(result.document.extra[GestaltKeys.modelNumber] as? String == Self.oldModel,
+                  "The model number was not written even under the transaction")
+        XCTAssert(result.document.extra[GestaltKeys.regionCode] as? String == "LL")
+        let onDisk = try GestaltDocument(data: Data(contentsOf: deviceURL))
+        XCTAssert(onDisk.matches(result.document), "The readback on disk matches the committed document")
+    }
+
+    func testSameWriteSetWithoutTransactionIsRejected() async throws {
+        let original = try Self.oldDeviceDocument()
+        let (store, directory, deviceURL) = try Self.storeWithDocument(original)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let expected = try Self.liveSnapshot(original, at: deviceURL)
+        var staged = original
+        LegacyAIExperiment.stageWriteSet(on: &staged)
+        await XCTAssertThrowsGestaltFailure {
+            try await store.commit(staged, expected: expected)
+        }
+        XCTAssert(try Data(contentsOf: deviceURL) == expected.data, "A rejected commit writes nothing")
+    }
+
+    func testTransactionRejectsUndeclaredModelChange() async throws {
+        let original = try Self.oldDeviceDocument()
+        let (store, directory, deviceURL) = try Self.storeWithDocument(original)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let expected = try Self.liveSnapshot(original, at: deviceURL)
+        var staged = original
+        LegacyAIExperiment.stageWriteSet(on: &staged)
+        staged.set("A2848", for: GestaltKeys.modelNumber)
+        await XCTAssertThrowsGestaltFailure {
+            try await store.commit(staged, expected: expected,
+                                   identityTransaction: LegacyAIExperimentTarget.transaction)
+        }
+        XCTAssert(try Data(contentsOf: deviceURL) == expected.data)
+    }
+
+    func testTransactionRejectsWrongDeclaredValue() async throws {
+        let original = try Self.oldDeviceDocument()
+        let (store, directory, deviceURL) = try Self.storeWithDocument(original)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let expected = try Self.liveSnapshot(original, at: deviceURL)
+        var staged = original
+        LegacyAIExperiment.stageWriteSet(on: &staged)
+        staged.set("iPhone16,2", for: GestaltKeys.productType)
+        await XCTAssertThrowsGestaltFailure {
+            try await store.commit(staged, expected: expected,
+                                   identityTransaction: LegacyAIExperimentTarget.transaction)
+        }
+        XCTAssert(try Data(contentsOf: deviceURL) == expected.data)
+    }
+
+    func testTransactionRejectsSerialChange() async throws {
+        let original = try Self.oldDeviceDocument()
+        let (store, directory, deviceURL) = try Self.storeWithDocument(original)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let expected = try Self.liveSnapshot(original, at: deviceURL)
+        var staged = original
+        LegacyAIExperiment.stageWriteSet(on: &staged)
+        staged.set("OTHER-SERIAL", for: "SerialNumber")
+        await XCTAssertThrowsGestaltFailure {
+            try await store.commit(staged, expected: expected,
+                                   identityTransaction: LegacyAIExperimentTarget.transaction)
+        }
+        XCTAssert(try Data(contentsOf: deviceURL) == expected.data)
+    }
+
+    func testAuthorizeWriteTransactionScope() throws {
+        let original = try Self.oldDeviceDocument()
+        var staged = original
+        LegacyAIExperiment.stageWriteSet(on: &staged)
+        XCTAssertNoThrow(try SecurityEngine.authorizeWrite(from: original, to: staged,
+                                                           identityTransaction: LegacyAIExperimentTarget.transaction))
+        XCTAssertThrowsError(try SecurityEngine.authorizeWrite(from: original, to: staged),
+                             "Without the transaction the identity fields are not allowlisted")
+        let borrowed = IdentityWriteTransaction(kind: .legacyAIIdentityExperiment,
+                                                declaredValues: [GestaltKeys.regionCode: "LL"])
+        XCTAssertThrowsError(try SecurityEngine.authorizeWrite(from: original, to: staged,
+                                                               identityTransaction: borrowed),
+                             "A transaction declaring an ordinary key is refused by the gate")
+    }
+
+    // MARK: - Record, rollback plan, joint check
+
+    func testTypedValueKeepsBooleanAndIntegerDistinct() {
+        XCTAssert(LegacyAITypedValue.capture(NSNumber(value: true)) == .boolean(true))
+        XCTAssert(LegacyAITypedValue.capture(NSNumber(value: 1)) == .integer(1))
+        XCTAssert(LegacyAITypedValue.capture(NSNumber(value: true)) != LegacyAITypedValue.capture(NSNumber(value: 1)))
+        XCTAssert(LegacyAITypedValue.boolean(true).matches(NSNumber(value: true)))
+        XCTAssert(!LegacyAITypedValue.boolean(true).matches(NSNumber(value: 1)),
+                  "A stored Boolean never matches a stored integer")
+        XCTAssert(LegacyAITypedValue.capture(["a": 1]) == nil, "Non-scalars are never captured")
+        XCTAssert(LegacyAITypedValue.capture(nil) == nil)
+    }
+
+    func testCaptureAndRollbackPlan() throws {
+        let original = try Self.oldDeviceDocument()
+        let record = try XCTUnwrap(LegacyAIExperimentRecord.capture(
+            from: original, physicalProductType: Self.oldProduct, physicalBoard: Self.oldBoard,
+            preWriteBackupID: "backup-id"))
+        XCTAssert(record.identityBefore.count == 4, "The record covers all four identity fields")
+        XCTAssert(record.identityBefore[GestaltKeys.productType] == .string(Self.oldProduct))
+        XCTAssert(record.identityBefore[GestaltKeys.modelNumber] == .string(Self.oldModel))
+        XCTAssert(record.regionCodeBefore == .string("CH"))
+        XCTAssert(record.aiKeysBefore.count == 7, "The record covers the seven AI keys")
+        XCTAssert(record.aiKeysBefore["rb2tKZxlj0Gm2tBmUQSLqQ"] == .integer(1),
+                  "The pre-existing integer 1 is recorded as an integer, faithfully")
+        XCTAssert(record.aiKeysBefore.keys.contains("A62OafQ85EJAiiqKn4agtg"))
+        XCTAssert(record.aiKeysBefore["A62OafQ85EJAiiqKn4agtg"] == nil,
+                  "An absent AI key is recorded as an explicit absent entry")
+
+        // The rollback plan covers region + the seven AI keys only.
+        let plan = record.nonIdentityRollbackValues
+        XCTAssert(Set(plan.keys) == Set([GestaltKeys.regionCode]
+                                        + ChinaUnlock.aiCapabilities.flatMap(\.keys)),
+                  "The non-identity rollback covers exactly region + seven AI keys")
+        for key in GestaltKeys.hardwareIdentity {
+            XCTAssert(!plan.keys.contains(key), "Identity fields are not in the staged rollback plan")
+        }
+        XCTAssert(!plan.keys.contains(GestaltKeys.regionInfo), "The sales suffix is outside the flow's scope")
+        XCTAssert(!plan.keys.contains("K/R1GfGfCkXvEhaPS2Vrng"), "siriOnDevice is outside the flow's scope")
+
+        // Applying the plan to the spoofed document restores the
+        // non-identity fields and leaves the identity spoof alone
+        // (identity goes back through the hardware-restore engine).
+        var spoofed = original
+        LegacyAIExperiment.stageWriteSet(on: &spoofed)
+        var rolledBack = spoofed
+        for (key, before) in plan { rolledBack.set(before?.plistValue, for: key) }
+        XCTAssert(rolledBack.extra[GestaltKeys.regionCode] as? String == "CH")
+        XCTAssert(rolledBack.extra["A62OafQ85EJAiiqKn4agtg"] == nil, "An added AI key is removed again")
+        let audio = rolledBack.extra["rb2tKZxlj0Gm2tBmUQSLqQ"]
+        XCTAssert(audio != nil && PlistValueKind.detect(audio!) == .integer
+                    && (audio as? NSNumber)?.intValue == 1,
+                  "The pre-existing AI key returns with its original integer type")
+        XCTAssert(rolledBack.extra[GestaltKeys.productType] as? String == "iPhone16,1",
+                  "The staged rollback does not touch the identity fields")
+
+        // Joint check: the pre-flow document verifies; the spoofed
+        // one does not.
+        XCTAssert(record.matchesPreFlowBackup(original))
+        XCTAssert(!record.matchesPreFlowBackup(spoofed))
+    }
+
+    func testRecordStoreRoundTrip() throws {
+        let original = try Self.oldDeviceDocument()
+        let record = try XCTUnwrap(LegacyAIExperimentRecord.capture(
+            from: original, physicalProductType: Self.oldProduct, physicalBoard: Self.oldBoard,
+            preWriteBackupID: "backup-id"))
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString).appendingPathComponent("record.json")
+        try LegacyAIExperimentStore.save(record, to: url)
+        XCTAssert(LegacyAIExperimentStore.load(from: url) == record)
+    }
+
+    // MARK: - Full US model switch
+
+    @MainActor
+    func testFullUSModelNumberIsOptIn() throws {
+        // iPhone Air fixture: its verified US model (A3260) exists
+        // in the model preset table, so staging can write it when —
+        // and only when — the switch is on.
+        let layout = MobileGestaltCacheLayout.originalProfile
+        var cache = Data(count: layout.byteCount)
+        cache[layout.greenTeaOffset] = 1
+        cache[layout.notGreenTeaOffset] = 0
+        cache[layout.validityOffset(for: layout.greenTeaIndex)] = 1
+        cache[layout.validityOffset(for: layout.notGreenTeaIndex)] = 1
+        let extra: [String: Any] = [
+            GestaltKeys.productType: "iPhone18,4",
+            GestaltKeys.regionCode: "CH",
+            GestaltKeys.regionInfo: "CH/A",
+            GestaltKeys.legacyRegionInfo: "CH/A",
+            GestaltKeys.modelNumber: "A3518",
+        ]
+        let document = try GestaltDocument(data: PropertyListSerialization.data(fromPropertyList: [
+            "CacheVersion": "24C5037i", "CacheUUID": layout.uuid,
+            "CacheData": cache, "CacheExtra": extra,
+        ], format: .binary, options: 0))
+        let snapshot = DocumentSnapshot(data: try document.encoded(), document: document,
+                                        source: .local, name: "air fixture")
+        let manager = GestaltManager()
+        manager.loadSnapshotForTests(snapshot)
+        manager.setChinaUnlockRegionMode(.fullUS)
+        XCTAssert(manager.chinaUnlockUSModelPreset?.id == "A3260", "Fixture device has a verified US model")
+
+        manager.setChinaUnlockIncludesUSModel(false)
+        XCTAssert(manager.stageChinaUnlock())
+        XCTAssert(manager.modelID == "keep", "Switch off (the default): Full US stages no model number")
+        XCTAssert(manager.preview?.extra[GestaltKeys.modelNumber] as? String == "A3518",
+                  "Switch off: the preview keeps the device's own model number")
+
+        manager.clearStaged()
+        manager.setChinaUnlockIncludesUSModel(true)
+        XCTAssert(manager.stageChinaUnlock())
+        XCTAssert(manager.modelID == "A3260", "Switch on: Full US stages the verified US model")
+        XCTAssert(manager.preview?.extra[GestaltKeys.modelNumber] as? String == "A3260")
+
+        // Leave the persisted settings at their defaults for other tests.
+        manager.setChinaUnlockIncludesUSModel(false)
+        manager.setChinaUnlockRegionMode(.regionCodeOnly)
+    }
+
+    // MARK: - Restore trap
+
+    /// The applied-under-Full-US state: suffixes LL/A and the US
+    /// model in the document, with the pre-unlock values recorded
+    /// as originals.
+    static func appliedFullUSSnapshot() throws -> DocumentSnapshot {
+        let layout = MobileGestaltCacheLayout.originalProfile
+        var cache = Data(count: layout.byteCount)
+        cache[layout.greenTeaOffset] = 0
+        cache[layout.notGreenTeaOffset] = 1
+        cache[layout.validityOffset(for: layout.greenTeaIndex)] = 1
+        cache[layout.validityOffset(for: layout.notGreenTeaIndex)] = 1
+        let extra: [String: Any] = [
+            GestaltKeys.productType: "iPhone18,4",
+            GestaltKeys.regionCode: "LL",
+            GestaltKeys.regionInfo: "LL/A",
+            GestaltKeys.legacyRegionInfo: "LL/A",
+            GestaltKeys.modelNumber: "A3260",
+        ]
+        let document = try GestaltDocument(data: PropertyListSerialization.data(fromPropertyList: [
+            "CacheVersion": "24C5037i", "CacheUUID": layout.uuid,
+            "CacheData": cache, "CacheExtra": extra,
+        ], format: .binary, options: 0))
+        var snapshot = DocumentSnapshot(data: try document.encoded(), document: document,
+                                        source: .local, name: "applied full-US fixture")
+        snapshot.originals = [
+            GestaltKeys.regionCode: OriginalField(value: "CH"),
+            GestaltKeys.regionInfo: OriginalField(value: "CH/A"),
+            GestaltKeys.legacyRegionInfo: OriginalField(value: "CH/A"),
+            GestaltKeys.modelNumber: OriginalField(value: "A3518"),
+        ]
+        return snapshot
+    }
+
+    @MainActor
+    func testGroupedRestoresUseSnapshotDiffNotCurrentMode() throws {
+        // The trap: the unlock was applied under Full US, the user
+        // has since switched the mode back to region-code-only, and
+        // now restores. The suffixes and the model number must
+        // still be restored — the decision follows the snapshot
+        // diff, not the mode selected now.
+        for restore in ["esimRegion", "unlock"] {
+            let manager = GestaltManager()
+            manager.loadSnapshotForTests(try Self.appliedFullUSSnapshot())
+            manager.setChinaUnlockRegionMode(.regionCodeOnly)
+            let staged = restore == "esimRegion" ? manager.restoreChinaESIMRegion()
+                                                 : manager.restoreChinaUnlock()
+            XCTAssert(staged, "\(restore): restore stages")
+            let preview = try XCTUnwrap(manager.preview)
+            XCTAssert(preview.extra[GestaltKeys.regionInfo] as? String == "CH/A",
+                      "\(restore): the sales suffix is restored despite region-code-only being selected now")
+            XCTAssert(preview.extra[GestaltKeys.legacyRegionInfo] as? String == "CH/A",
+                      "\(restore): the legacy sales suffix is restored")
+            XCTAssert(preview.extra[GestaltKeys.modelNumber] as? String == "A3518",
+                      "\(restore): the model number is restored despite region-code-only being selected now")
+            XCTAssert(manager.modelID == "keep", "\(restore): any staged model selection is withdrawn")
+        }
+    }
+}
+
+/// Async throw-expectation helper (XCTest's `XCTAssertThrowsError`
+/// does not take async closures).
+private func XCTAssertThrowsGestaltFailure(_ expression: () async throws -> Void,
+                                           file: StaticString = #filePath, line: UInt = #line) async {
+    do {
+        try await expression()
+        XCTFail("Expected a GestaltFailure, but the expression succeeded", file: file, line: line)
+    } catch is GestaltFailure {
+        // Expected.
+    } catch {
+        XCTFail("Expected a GestaltFailure, got \(error)", file: file, line: line)
+    }
+}

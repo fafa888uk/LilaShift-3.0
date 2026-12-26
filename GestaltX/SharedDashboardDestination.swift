@@ -28,6 +28,7 @@ struct SharedDashboardDestination<Advanced: View>: View {
         case .aiOnly:
             cards {
                 ChinaAIOnlyCard { review() }
+                LegacyAIExperimentCard()
                 AppleIntelligenceCheckupCard { review() }
             }
         case .siriAIMode:

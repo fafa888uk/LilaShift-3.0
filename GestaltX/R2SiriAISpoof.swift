@@ -119,10 +119,19 @@ enum R2SiriAISpoof {
     static let productTypeKey = GestaltKeys.productType
     static let hardwareModelKey = GestaltKeys.hardwareModel
     static let cpuModelKey = GestaltKeys.cpu
+    static let modelNumberKey = GestaltKeys.modelNumber
     static let siriModeKey = GestaltKeys.siriMode
     /// The identity keys the two-stage restore touches — and the
     /// only keys it touches.
     static let identityKeys = [productTypeKey, hardwareModelKey, cpuModelKey]
+    /// The fields the identity backup RECORDS: all four
+    /// hardware-identity fields, including the regulatory model
+    /// number this page never writes. The four-field record is the
+    /// joint check the restores verify against the standard full
+    /// backup (the hardware-restore engine restores all four from
+    /// that backup); this page's own stage two still restores only
+    /// the three keys this page stages.
+    static let recordedIdentityKeys = [productTypeKey, hardwareModelKey, cpuModelKey, modelNumberKey]
     /// Read-only product-type detection key (never written here).
     static let detectedProductTypeKey = "0+nc/Udy4WNG8S+Q7a/s1A"
     static let backupPurpose = "SiriAI_RestoreIdentity_AfterModelDownload"
@@ -197,7 +206,7 @@ enum R2IdentityBackupStore {
         }
         var values: [String: String] = [:]
         var absent: [String] = []
-        for key in R2SiriAISpoof.identityKeys {
+        for key in R2SiriAISpoof.recordedIdentityKeys {
             if let value = extra[key] {
                 // Identity values are strings in practice; encode
                 // anything else by its description so the record
@@ -245,8 +254,8 @@ struct R2SiriAISpoofView: View {
                         .font(.headline)
                 }
                 Text(LilaCopy.localized(
-                    "伪装期间 Face ID 与听写可能失效，恢复原始身份并重启后恢复。不走两阶段流程的改法另有无法启动的风险；本页的两阶段流程先备份原始身份、模型下载完成后再恢复身份。",
-                    "While spoofed, Face ID and dictation may stop working; they recover after restoring the original identity and restarting. Changing identity without the two-stage flow additionally risks a device that cannot boot; this page always backs the original identity up first and restores it after the model download."))
+                    "伪装期间 Face ID 与听写可能失效，iMessage 与 FaceTime 可能无法激活，恢复原始身份并重启后恢复。不走两阶段流程的改法另有无法启动的风险；本页的两阶段流程先备份原始身份、模型下载完成后再恢复身份，不要长期保持伪装。",
+                    "While spoofed, Face ID and dictation may stop working and iMessage and FaceTime may fail to activate; they recover after restoring the original identity and restarting. Changing identity without the two-stage flow additionally risks a device that cannot boot; this page always backs the original identity up first and restores it after the model download — do not stay spoofed long-term."))
                     .font(.footnote).foregroundStyle(.secondary)
             }
 
@@ -289,6 +298,12 @@ struct R2SiriAISpoofView: View {
                         Text(item.label).tag(item)
                     }
                 }
+                if target == .ipadMiniA17Pro {
+                    Text(LilaCopy.localized(
+                        "强警告：iPad 身份没有手机号注册路径。在 iPhone 上选它，iMessage 必然无法用手机号激活，信息与电话类功能也会异常。老机型强开请用 iPhone 身份或 AI 页的「老机型 AI 实验开启」。",
+                        "Strong warning: an iPad identity has no phone-number registration path. Choosing it on an iPhone makes iMessage impossible to activate with the phone number, and Messages/telephony features will misbehave. For an older iPhone, use the iPhone identity or the AI page's Legacy-Device AI Experiment."))
+                        .font(.footnote).foregroundStyle(.red)
+                }
                 Button(LilaCopy.localized("暂存伪装（第一阶段）", "Stage Spoof (Stage One)")) {
                     confirmsSpoof = true
                 }
@@ -324,9 +339,13 @@ struct R2SiriAISpoofView: View {
             Button(LilaCopy.localized("暂存伪装", "Stage Spoof")) { stageSpoof() }
             Button(LilaCopy.localized("取消", "Cancel"), role: .cancel) {}
         } message: {
-            Text(LilaCopy.localized(
-                "伪装期间 Face ID 与听写可能失效。原始身份会先备份，模型下载完成后用第二阶段恢复。",
-                "Face ID and dictation may stop working while spoofed. The original identity is backed up first; restore it with stage two after the model download."))
+            Text(target == .ipadMiniA17Pro
+                 ? LilaCopy.localized(
+                    "伪装期间 Face ID 与听写可能失效。iPad 身份没有手机号注册路径，iMessage 必然无法用手机号激活。原始身份会先备份，模型下载完成后用第二阶段恢复。",
+                    "Face ID and dictation may stop working while spoofed. An iPad identity has no phone-number registration path, so iMessage cannot activate with the phone number. The original identity is backed up first; restore it with stage two after the model download.")
+                 : LilaCopy.localized(
+                    "伪装期间 Face ID 与听写可能失效，iMessage 与 FaceTime 可能无法激活。原始身份会先备份，模型下载完成后用第二阶段恢复。",
+                    "Face ID and dictation may stop working while spoofed, and iMessage and FaceTime may fail to activate. The original identity is backed up first; restore it with stage two after the model download."))
         }
     }
 
@@ -341,7 +360,11 @@ struct R2SiriAISpoofView: View {
             if backup == nil {
                 try R2IdentityBackupStore.save(from: extra)
             }
-            try stage(key: R2SiriAISpoof.groupFlagKey, kind: .integer, text: "1", in: extra)
+            // The AI group flag is a Boolean in the main preset and
+            // in every readback: stage a real Boolean `true`, never
+            // the integer 1 this page used before (type discipline,
+            // AI-KEYS-REPORT §2.2 — fixed 2026-12-26).
+            try stage(key: R2SiriAISpoof.groupFlagKey, kind: .boolean, text: "true", in: extra)
             try stage(key: R2SiriAISpoof.productTypeKey, kind: .string, text: target.productType, in: extra)
             try stage(key: R2SiriAISpoof.hardwareModelKey, kind: .string, text: target.hardwareModel, in: extra)
             try stage(key: R2SiriAISpoof.cpuModelKey, kind: .string, text: target.cpuModel, in: extra)

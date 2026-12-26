@@ -867,6 +867,13 @@ final class GestaltManager: ObservableObject {
     /// the mode only affects manual region presets and restoring an
     /// unlock applied by an older build.
     @Published var chinaUnlockRegionMode: ChinaUnlockRegionMode = .regionCodeOnly
+    /// Whether Full US staging also writes the regulatory model
+    /// number (its own switch since 2026-12-26, default off — see
+    /// `ChinaUnlockUSModelSetting`). Persisted across launches.
+    @Published var chinaUnlockIncludesUSModel: Bool = false
+    /// The legacy-device AI experiment's state record, loaded at
+    /// launch and refreshed by the experiment's own operations.
+    @Published private(set) var legacyAIExperimentRecord: LegacyAIExperimentRecord?
     /// The user explicitly confirmed an unverified (warned) AI staging
     /// combination after reading its reason on the checkup card, by
     /// tapping Fix. In-memory only, never persisted: a fresh launch
@@ -944,6 +951,8 @@ final class GestaltManager: ObservableObject {
         self.inspectMobileGestaltAccess = inspectMobileGestaltAccess
         let defaults = UserDefaults.standard
         chinaUnlockRegionMode = ChinaUnlockRegionMode.stored
+        chinaUnlockIncludesUSModel = ChinaUnlockUSModelSetting.stored
+        legacyAIExperimentRecord = LegacyAIExperimentStore.load()
         let deviceID = installation ?? defaults.string(forKey: "GestaltX.installationID") ?? UUID().uuidString
         if installation == nil { defaults.set(deviceID, forKey: "GestaltX.installationID") }
         self.restoreBuild = restoreBuild
@@ -1815,6 +1824,41 @@ final class GestaltManager: ObservableObject {
         ChinaUnlockRegionMode.stored = mode
     }
 
+    /// Sets the Full US model-number switch: updates the published
+    /// value and persists it in one place, like the region mode.
+    func setChinaUnlockIncludesUSModel(_ includes: Bool) {
+        chinaUnlockIncludesUSModel = includes
+        ChinaUnlockUSModelSetting.stored = includes
+    }
+
+    /// Resets the sales-region suffixes and the regulatory model
+    /// number in `document` to their recorded originals — decided
+    /// by the snapshot diff (recorded original vs current value),
+    /// NOT by the currently stored region mode.
+    ///
+    /// The mode-based version of this decision was a real trap
+    /// (2026-12-26, the iMessage investigation): a user who staged
+    /// under Full US, later switched the mode back to
+    /// region-code-only, and then restored would silently keep the
+    /// LL/A suffixes and the US model number — the restore looked
+    /// complete while two identity-adjacent fields stayed changed.
+    /// The diff cannot lie that way: a field is restored exactly
+    /// when its current value differs from its recorded original,
+    /// whichever mode is selected now.
+    private func restoreSuffixAndModelBySnapshotDiff(into document: inout GestaltDocument, snapshot: DocumentSnapshot) {
+        for key in [GestaltKeys.regionInfo, GestaltKeys.legacyRegionInfo, GestaltKeys.modelNumber] {
+            let original = snapshot.originalValue(for: key)
+            let current = document.extra[key]
+            let differs: Bool
+            switch (original, current) {
+            case (nil, nil): differs = false
+            case (let before?, let after?): differs = !GestaltDocument.valuesEqual(before, after)
+            default: differs = true
+            }
+            if differs { document.set(original, for: key) }
+        }
+    }
+
     /// Stages the full China Unlock: eSIM cache flags, region code US and
     /// the seven Apple Intelligence presets — exactly the 10 items in
     /// region-code-only mode. On hardware that natively supports Apple Intelligence
@@ -1827,11 +1871,13 @@ final class GestaltManager: ObservableObject {
     ///
     /// In Full US mode (the stored, user-chosen region mode) staging
     /// additionally passes the US sales region, so the preview writes
-    /// the LL/A sales suffix in the same batch, and sets the model
+    /// the LL/A sales suffix in the same batch; it also sets the model
     /// picker to this device's verified US regulatory model
-    /// (`chinaUnlockUSModelPreset`), so the preview writes that model
-    /// number too. A device with no verified mapping entry stages no
-    /// model number — never a guessed one. Region-code-only staging
+    /// (`chinaUnlockUSModelPreset`) — but only when the separate
+    /// model-number switch is on (default off since 2026-12-26) —
+    /// so the preview writes that model number too. A device with no
+    /// verified mapping entry stages no model number — never a
+    /// guessed one. Region-code-only staging
     /// passes neither, exactly as the one-tap always behaved; it also
     /// withdraws any model selection, so the unlock's own contribution
     /// stays exactly the items above.
@@ -1857,12 +1903,14 @@ final class GestaltManager: ObservableObject {
         }
         guard stageCacheOption(.enable) else { return false }
         regionCodeID = ChinaUnlock.regionCodeID
-        // Full US stages the sales suffix (and the verified US
-        // model, when this device has one) alongside the region
-        // code; region-code-only stages neither.
+        // Full US stages the sales suffix alongside the region
+        // code; the verified US model is staged only when its own
+        // switch is also on (default off — the model number is a
+        // hardware-identity field and AI does not need it).
+        // Region-code-only stages neither.
         regionID = chinaUnlockRegionMode == .fullUS ? "US" : "keep"
         modelID = "keep"
-        if chinaUnlockRegionMode == .fullUS, let usModel = chinaUnlockUSModelPreset {
+        if chinaUnlockRegionMode == .fullUS, chinaUnlockIncludesUSModel, let usModel = chinaUnlockUSModelPreset {
             modelID = usModel.id
         }
         // Native Apple Intelligence hardware already supports the seven
@@ -1884,9 +1932,10 @@ final class GestaltManager: ObservableObject {
     /// the seven AI presets back to their recorded originals (`.disable`
     /// removes keys that were originally absent). `siriOnDevice` and WAPI
     /// are left untouched. The sales-region suffixes and the model number
-    /// are also restored when the stored mode is Full US — Full US
+    /// are also restored whenever they differ from their recorded
+    /// originals (snapshot diff, not the stored mode — Full US
     /// staging writes them, and an unlock applied by an older build
-    /// may have too.
+    /// may have too).
     @discardableResult
     func restoreChinaUnlock() -> Bool {
         guard stageCacheOption(.restoreOriginal) else { return false }
@@ -1897,17 +1946,15 @@ final class GestaltManager: ObservableObject {
             // alone would leave a previously applied `LL` in `working`.
             // Reset the working document itself to the recorded original.
             document.set(snapshot.originalValue(for: GestaltKeys.regionCode), for: GestaltKeys.regionCode)
-            if chinaUnlockRegionMode == .fullUS {
-                // Full-US staging also writes the sales-region suffixes
-                // and the regulatory model number; restore those too.
-                document.set(snapshot.originalValue(for: GestaltKeys.regionInfo), for: GestaltKeys.regionInfo)
-                document.set(snapshot.originalValue(for: GestaltKeys.legacyRegionInfo), for: GestaltKeys.legacyRegionInfo)
-                document.set(snapshot.originalValue(for: GestaltKeys.modelNumber), for: GestaltKeys.modelNumber)
-                // Full US staging set the model picker to the US
-                // model; withdraw that selection too, or the preview
-                // would re-apply it over the restored original.
-                modelID = "keep"
-            }
+            // Full-US staging also writes the sales-region suffixes
+            // and the regulatory model number; restore whichever of
+            // them actually differ from their recorded originals —
+            // by snapshot diff, not by the mode selected now (see
+            // `restoreSuffixAndModelBySnapshotDiff`). Withdraw any
+            // staged model selection too, or the preview would
+            // re-apply it over the restored original.
+            restoreSuffixAndModelBySnapshotDiff(into: &document, snapshot: snapshot)
+            modelID = "keep"
             // ADR-2-02: restore the two AdvAI CacheData slots to their
             // snapshot originals. A failed slot is logged and does not
             // stop the rest of the restore.
@@ -2011,8 +2058,9 @@ final class GestaltManager: ObservableObject {
     /// Guarded by the eSIM cache layout exactly like `stageChinaUnlock`:
     /// if the layout cannot be verified, the preset is stopped and the
     /// reason is shown (`message`). In Full US mode it stages the sales
-    /// suffix and the verified US model in the same batch, exactly like
-    /// `stageChinaUnlock`; region-code-only stages neither.
+    /// suffix — and the verified US model too when its own switch is
+    /// on — in the same batch, exactly like `stageChinaUnlock`;
+    /// region-code-only stages neither.
     @discardableResult
     func stageChinaESIMRegion() -> Bool {
         guard !isBusy else { return false }
@@ -2024,11 +2072,11 @@ final class GestaltManager: ObservableObject {
         guard stageCacheOption(.enable) else { return false }
         regionCodeID = ChinaUnlock.regionCodeID
         // Full US stages the sales suffix (and the verified US
-        // model, when this device has one) alongside the region
-        // code; region-code-only stages neither.
+        // model, when this device has one and its own switch is on)
+        // alongside the region code; region-code-only stages neither.
         regionID = chinaUnlockRegionMode == .fullUS ? "US" : "keep"
         modelID = "keep"
-        if chinaUnlockRegionMode == .fullUS, let usModel = chinaUnlockUSModelPreset {
+        if chinaUnlockRegionMode == .fullUS, chinaUnlockIncludesUSModel, let usModel = chinaUnlockUSModelPreset {
             modelID = usModel.id
         }
         return true
@@ -2036,9 +2084,10 @@ final class GestaltManager: ObservableObject {
 
     /// Stages a restore of the eSIM+region preset: eSIM flags back to the
     /// recorded originals and region code back to its recorded original.
-    /// The seven AI presets are left untouched. In Full US mode the
-    /// sales-region suffixes and the model number — which Full US
-    /// staging writes — are reset to their recorded originals too.
+    /// The seven AI presets are left untouched. The sales-region
+    /// suffixes and the model number — which Full US staging writes —
+    /// are reset to their recorded originals too, whenever they differ
+    /// from them (snapshot diff, not the stored mode).
     @discardableResult
     func restoreChinaESIMRegion() -> Bool {
         guard stageCacheOption(.restoreOriginal) else { return false }
@@ -2049,15 +2098,13 @@ final class GestaltManager: ObservableObject {
             // alone would leave a previously applied `LL` in `working`.
             // Reset the working document itself to the recorded original.
             document.set(snapshot.originalValue(for: GestaltKeys.regionCode), for: GestaltKeys.regionCode)
-            if chinaUnlockRegionMode == .fullUS {
-                // Full US staging also writes the sales-region
-                // suffixes and the US model number; restore those
-                // too, and withdraw the staged model selection.
-                document.set(snapshot.originalValue(for: GestaltKeys.regionInfo), for: GestaltKeys.regionInfo)
-                document.set(snapshot.originalValue(for: GestaltKeys.legacyRegionInfo), for: GestaltKeys.legacyRegionInfo)
-                document.set(snapshot.originalValue(for: GestaltKeys.modelNumber), for: GestaltKeys.modelNumber)
-                modelID = "keep"
-            }
+            // Full US staging also writes the sales-region suffixes
+            // and the US model number; restore whichever of them
+            // differ from their recorded originals — by snapshot
+            // diff, not by the mode selected now — and withdraw the
+            // staged model selection.
+            restoreSuffixAndModelBySnapshotDiff(into: &document, snapshot: snapshot)
+            modelID = "keep"
             working = document
         }
         return true
@@ -3452,6 +3499,233 @@ final class GestaltManager: ObservableObject {
             await reloadBackups()
         }
     }
+    // MARK: - Legacy AI identity experiment
+
+    /// The kernel's physical identity (product type + board), or
+    /// nil when it cannot be read. Eligibility and experiment state
+    /// are always judged against this — never against the cache
+    /// product type, which this experiment (or another tool) may
+    /// have spoofed.
+    var legacyAIPhysicalIdentity: (product: String, board: String)? {
+        let physical = GXCopyPhysicalHardwareIdentity()
+        guard let product = physical["hw.machine"], !product.isEmpty,
+              let board = physical["hw.model"], !board.isEmpty else { return nil }
+        return (product, board)
+    }
+
+    /// True when the physical hardware is what the experiment
+    /// exists for: readable, and not natively AI-capable.
+    var legacyAIExperimentTargetsThisDevice: Bool {
+        guard let physical = legacyAIPhysicalIdentity else { return false }
+        return !DeviceAIEligibility.isNativeAppleIntelligence(productType: physical.product)
+    }
+
+    /// True while an experiment record is open (applied, or the
+    /// identity already restored with the AI part still in place):
+    /// a new run may not stack on top of it.
+    var legacyAIExperimentIsOpen: Bool {
+        guard let record = legacyAIExperimentRecord else { return false }
+        return record.phase == .applied || record.phase == .identityRestored
+    }
+
+    /// True when the loaded document currently reads as the
+    /// experiment's applied spoof (identity fields at target).
+    var legacyAIDeviceReadsSpoofed: Bool {
+        guard let snapshot else { return false }
+        return LegacyAIExperiment.readsAsApplied(in: snapshot.document)
+    }
+
+    /// Why the experiment cannot be started now, or nil when it can.
+    var legacyAIExperimentBlockReason: String? {
+        guard let snapshot, snapshot.source == .device else {
+            return LilaCopy.localized("请先读取设备数据。", "Read the device data first.")
+        }
+        guard let physical = legacyAIPhysicalIdentity else {
+            return LilaCopy.localized("无法读取本机真实硬件身份，实验不能开始。", "The device's real hardware identity could not be read, so the experiment cannot start.")
+        }
+        if DeviceAIEligibility.isNativeAppleIntelligence(productType: physical.product) {
+            return LilaCopy.localized("本机原生支持 Apple Intelligence，不需要这个实验。", "This device supports Apple Intelligence natively; the experiment is not needed.")
+        }
+        if legacyAIExperimentIsOpen {
+            return LilaCopy.localized("已有一次实验开启尚未结束，先恢复身份或全部回滚再重新开始。", "An experiment run is still open. Restore the identity or roll back before starting again.")
+        }
+        let cacheProduct = snapshot.document.extra[GestaltKeys.productType] as? String
+        if cacheProduct != physical.product {
+            return LilaCopy.localized("设备身份已被改动（缓存机型与真实机型不一致）。先恢复原始身份，再开始实验。", "The device identity has already been changed (the cache model disagrees with the real model). Restore the original identity before starting the experiment.")
+        }
+        if changeCount != 0 {
+            return LilaCopy.localized("先应用或放弃当前已暂存的改动，再开始实验。", "Apply or discard the currently staged changes before starting the experiment.")
+        }
+        return nil
+    }
+
+    /// Runs the experiment in one tap: capture the pre-flow record,
+    /// take the standard pre-write backup, save the record, then
+    /// commit the default write set (region `LL` + the seven AI
+    /// keys + the target's three identity fields) through the
+    /// reviewed identity transaction. The record is saved BEFORE
+    /// the write (phase `.prepared`) and marked `.applied` only
+    /// after the commit's verified readback; a failed write leaves
+    /// a `.prepared` record that owes no restore and is replaced by
+    /// the next run.
+    func applyLegacyAIExperiment() async {
+        guard !isBusy, let snapshot, snapshot.source == .device else { return }
+        if let reason = legacyAIExperimentBlockReason { message = reason; return }
+        guard let physical = legacyAIPhysicalIdentity,
+              var record = LegacyAIExperimentRecord.capture(from: snapshot.document,
+                                                            physicalProductType: physical.product,
+                                                            physicalBoard: physical.board,
+                                                            preWriteBackupID: "") else {
+            message = LilaCopy.localized("实验前状态无法完整记录（有字段不是可记录的类型），已拒绝开始，没有写入任何内容。", "The pre-experiment state could not be recorded exactly, so the experiment was refused and nothing was written.")
+            return
+        }
+        var edited = snapshot.document
+        LegacyAIExperiment.stageWriteSet(on: &edited)
+        isBusy = true; defer { isBusy = false }
+        do {
+            let result = try await files.withWriteLease {
+                let preWriteBackup = try await BackupEngine.createPreWriteBackup(store: files, snapshot: snapshot, reason: "Before applying")
+                record.preWriteBackupID = preWriteBackup.id.uuidString
+                record.phase = .prepared
+                record.updatedAt = Date()
+                try LegacyAIExperimentStore.save(record)
+                let committed = try await files.commit(edited, expected: snapshot,
+                                                       preWriteBackup: preWriteBackup,
+                                                       identityTransaction: LegacyAIExperimentTarget.transaction)
+                record.phase = .applied
+                record.updatedAt = Date()
+                try LegacyAIExperimentStore.save(record)
+                return committed
+            }
+            legacyAIExperimentRecord = record
+            accept(result); needsRestart = true
+            message = LilaCopy.localized("实验开启已写入并回读核对。请重启设备，再到系统设置查看 Apple Intelligence 入口与模型下载；入口出现不等于功能可用，请逐项实际使用验证。", "The experiment write is in and read back. Restart, then check Settings for the Apple Intelligence entry and the model download; an entry appearing does not mean the features work — verify each one by using it.")
+            log(message ?? "")
+            await reloadBackups()
+        } catch {
+            legacyAIExperimentRecord = LegacyAIExperimentStore.load()
+            failed(error); await reloadBackups()
+        }
+    }
+
+    /// The flow's standard pre-write backup, jointly verified
+    /// against the flow record: the backup must belong to this
+    /// installation, and its four identity fields must equal the
+    /// record's pre-flow values (its product type is the recorded
+    /// physical product — the device was unspoofed when the flow
+    /// ran). Returns nil, with `message` set, when any check fails:
+    /// a backup that disagrees with the record is never consumed.
+    private func legacyAIVerifiedFlowBackup() async -> (record: LegacyAIExperimentRecord, backup: BackupRecord, physical: (product: String, board: String))? {
+        guard let record = legacyAIExperimentRecord else {
+            message = LilaCopy.localized("没有找到实验记录。", "No experiment record was found.")
+            return nil
+        }
+        guard let physical = legacyAIPhysicalIdentity, physical.product == record.physicalProductType else {
+            message = LilaCopy.localized("本机真实硬件与实验记录不一致，已拒绝恢复。", "The real hardware disagrees with the experiment record; restore refused.")
+            return nil
+        }
+        do {
+            guard let backup = try await files.backups().first(where: { $0.id.uuidString == record.preWriteBackupID }),
+                  backup.source == .device, backup.canVerifyOrigin(installation: installationID) else {
+                message = LilaCopy.localized("找不到实验开启前的完整备份，已拒绝恢复。", "The pre-experiment backup could not be found; restore refused.")
+                return nil
+            }
+            let backupDocument = try GestaltDocument(data: await files.backupData(backup))
+            guard record.matchesPreFlowBackup(backupDocument) else {
+                message = LilaCopy.localized("实验记录与开启前的完整备份对不上，已拒绝恢复。", "The experiment record does not match the pre-experiment backup; restore refused.")
+                return nil
+            }
+            return (record, backup, physical)
+        } catch { failed(error); return nil }
+    }
+
+    /// Restores ONLY the four hardware-identity fields, through the
+    /// verified hardware-restore engine consuming the flow's own
+    /// pre-write backup. Region `LL` and the seven AI keys stay
+    /// exactly as they are — this is the "keep the AI, drop the
+    /// spoof" path, and whether the AI survives it is a device
+    /// result, not a promise.
+    func restoreLegacyAIExperimentIdentity() async {
+        guard !isBusy else { return }
+        guard let record = legacyAIExperimentRecord, record.phase == .applied else {
+            message = LilaCopy.localized("当前没有已开启的实验身份可恢复。", "There is no applied experiment identity to restore.")
+            return
+        }
+        guard changeCount == 0 else {
+            message = L("Save or discard your current changes before opening another plist.")
+            return
+        }
+        guard let verified = await legacyAIVerifiedFlowBackup() else { return }
+        isBusy = true; defer { isBusy = false }
+        do {
+            let live = try await files.loadDevice()
+            let result = try await files.restoreHardwareIdentity(from: verified.backup, expected: live,
+                                                                 physicalProduct: verified.physical.product,
+                                                                 physicalBoard: verified.physical.board)
+            accept(result); needsRestart = true
+            var updated = record
+            updated.phase = .identityRestored
+            updated.updatedAt = Date()
+            try LegacyAIExperimentStore.save(updated)
+            legacyAIExperimentRecord = updated
+            message = LilaCopy.localized("原始身份已恢复并回读核对，地区与 AI 键保持不变。请重启设备，复验面容 ID、听写与 iMessage，并逐项复测 AI 功能是否保留。", "Original identity restored and read back; region and AI keys are unchanged. Restart, re-test Face ID, dictation and iMessage, and re-check each AI feature.")
+            log(message ?? "")
+            await reloadBackups()
+        } catch { failed(error); await reloadBackups() }
+    }
+
+    /// Rolls back everything this flow changed — and only that:
+    /// the four identity fields through the hardware-restore engine
+    /// (skipped when the identity was already restored), then the
+    /// region code and the seven AI keys back to the record's
+    /// pre-flow values through a normal commit. The eSIM flags, the
+    /// sales suffix, the model number and anything the user changed
+    /// independently are outside the record and never touched.
+    func rollbackLegacyAIExperiment() async {
+        guard !isBusy else { return }
+        guard let record = legacyAIExperimentRecord,
+              record.phase == .applied || record.phase == .identityRestored else {
+            message = LilaCopy.localized("当前没有可回滚的实验记录。", "There is no experiment run to roll back.")
+            return
+        }
+        guard changeCount == 0 else {
+            message = L("Save or discard your current changes before opening another plist.")
+            return
+        }
+        isBusy = true; defer { isBusy = false }
+        do {
+            if record.phase == .applied {
+                guard let verified = await legacyAIVerifiedFlowBackup() else { return }
+                let live = try await files.loadDevice()
+                let restored = try await files.restoreHardwareIdentity(from: verified.backup, expected: live,
+                                                                        physicalProduct: verified.physical.product,
+                                                                        physicalBoard: verified.physical.board)
+                accept(restored); needsRestart = true
+            }
+            if let current = snapshot {
+                var edited = current.document
+                for (key, before) in record.nonIdentityRollbackValues {
+                    edited.set(before?.plistValue, for: key)
+                }
+                if !edited.matches(current.document) {
+                    let result = try await files.withWriteLease {
+                        let preWriteBackup = try await BackupEngine.createPreWriteBackup(store: files, snapshot: current, reason: "Before applying")
+                        return try await files.commit(edited, expected: current, preWriteBackup: preWriteBackup)
+                    }
+                    accept(result); needsRestart = true
+                }
+            }
+            var updated = record
+            updated.phase = .rolledBack
+            updated.updatedAt = Date()
+            try LegacyAIExperimentStore.save(updated)
+            legacyAIExperimentRecord = updated
+            message = LilaCopy.localized("实验已全部回滚到开启前状态并回读核对。请重启设备，复验面容 ID、听写与 iMessage。", "The experiment is fully rolled back to its pre-experiment state and read back. Restart and re-test Face ID, dictation and iMessage.")
+            log(message ?? "")
+            await reloadBackups()
+        } catch { failed(error); await reloadBackups() }
+    }
+
     /// Clears and rebuilds the MobileGestalt cache to a clean factory
     /// baseline (Erosion-CN's "清除并重建缓存", reimplemented for
     /// LilaShift's backup model). The current device file is backed up

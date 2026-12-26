@@ -111,6 +111,46 @@ enum GestaltKeys {
     static let hardwareIdentity = [productType, hardwareModel, cpu, modelNumber]
 }
 
+/// A narrow, one-shot authorization for a single reviewed identity
+/// write — currently only the legacy-device AI experiment
+/// (「老机型 AI 实验开启」), which spoofs an older device as an
+/// iPhone 15 Pro so the AI key set can be attempted on it.
+///
+/// The transaction is the ONLY way a device commit may change a
+/// hardware-identity field outside the hardware-restore path, and
+/// it is deliberately not a general bypass:
+///
+/// - it may declare only hardware-identity fields
+///   (`GestaltKeys.hardwareIdentity`) — never an ordinary capability
+///   key (those go through the normal allowlist) and never an
+///   untouchable device-identity key (serial / UDID / chip);
+/// - both commit guards (the identity preflight in
+///   `GestaltFileStore.commit` and `SecurityEngine.authorizeWrite`)
+///   honour it, and each declared field must land on exactly its
+///   declared value — a declared key landing anywhere else, or any
+///   undeclared identity change riding along, is rejected;
+/// - it is passed per-commit by the one flow that built it and is
+///   never stored, so no other preset, editor or future apply can
+///   borrow it.
+struct IdentityWriteTransaction: Equatable, Sendable {
+    enum Kind: String, Equatable, Sendable {
+        case legacyAIIdentityExperiment
+    }
+
+    let kind: Kind
+    /// The only hardware-identity fields this transaction may
+    /// change, each mapped to the exact value it must land on.
+    let declaredValues: [String: String]
+
+    var declaredKeys: Set<String> { Set(declaredValues.keys) }
+
+    /// True when every declared field is a hardware-identity field
+    /// and at least one field is declared.
+    var declaresOnlyHardwareIdentity: Bool {
+        !declaredValues.isEmpty && declaredKeys.isSubset(of: Set(GestaltKeys.hardwareIdentity))
+    }
+}
+
 struct GestaltDocument: @unchecked Sendable {
     private(set) var root: [String: Any]
     var extra: [String: Any] { root["CacheExtra"] as? [String: Any] ?? [:] }
@@ -329,6 +369,33 @@ struct GestaltDocument: @unchecked Sendable {
                     "UniqueChipID", "TF31PAB6aO8KAbPyNKSxKA"]
         for key in keys {
             if excludingHardwareIdentity && (key == GestaltKeys.productType || key == GestaltKeys.modelNumber) { continue }
+            switch (original.extra[key], extra[key]) {
+            case (nil, nil): continue
+            case (let before?, let after?) where Self.valuesEqual(before, after): continue
+            default: return false
+            }
+        }
+        return true
+    }
+
+    /// The transaction form of the identity guard: every field the
+    /// plain guard watches — plus the board and CPU keys, which the
+    /// plain guard leaves to the allowlist gate — must either be
+    /// unchanged, or be one of the transaction's declared fields
+    /// landing exactly on its declared value. A declared field that
+    /// is missing or lands anywhere else fails, as does any
+    /// undeclared identity change.
+    func preservesDeviceIdentity(of original: Self, transaction: IdentityWriteTransaction) -> Bool {
+        let keys = [GestaltKeys.productType, GestaltKeys.modelNumber,
+                    GestaltKeys.hardwareModel, GestaltKeys.cpu,
+                    "UniqueDeviceID", "re6Zb+zwFKJNlkQTUeT+/w",
+                    "SerialNumber", "VasUgeSzVyHdB27g2XpN0g",
+                    "UniqueChipID", "TF31PAB6aO8KAbPyNKSxKA"]
+        for key in keys {
+            if let declared = transaction.declaredValues[key] {
+                guard let after = extra[key] as? String, after == declared else { return false }
+                continue
+            }
             switch (original.extra[key], extra[key]) {
             case (nil, nil): continue
             case (let before?, let after?) where Self.valuesEqual(before, after): continue
@@ -1490,10 +1557,31 @@ actor GestaltFileStore {
     /// are restored from a verified same-device backup, so the commit
     /// guard must not reject them — and the recorded originals must
     /// be rewritten to the verified real hardware, so a future
-    /// Revert does not restore a spoofed value.
+    /// Revert does not restore a spoofed value. `identityTransaction`
+    /// is the opposite direction's narrow exception: a reviewed
+    /// experiment (legacy-device AI) changing declared
+    /// hardware-identity fields to declared values, checked by both
+    /// guards instead of rejected by them.
+    /// The identity verdict a commit runs before any sandbox
+    /// access: the plain guard normally, the hardware-restore
+    /// exclusion for the Face ID recovery, and the declared-fields
+    /// check when a reviewed identity transaction is presented. A
+    /// transaction that declares anything outside the four
+    /// hardware-identity fields is refused outright.
+    private static func identityPreservedForCommit(expected: GestaltDocument, edited: GestaltDocument,
+                                                   recordingRestoredHardware: Bool,
+                                                   identityTransaction: IdentityWriteTransaction?) -> Bool {
+        if let identityTransaction {
+            guard identityTransaction.declaresOnlyHardwareIdentity else { return false }
+            return edited.preservesDeviceIdentity(of: expected, transaction: identityTransaction)
+        }
+        return edited.preservesDeviceIdentity(of: expected, excludingHardwareIdentity: recordingRestoredHardware)
+    }
+
     func commit(_ edited: GestaltDocument, expected: DocumentSnapshot, restoring record: BackupRecord? = nil,
                 originallyAbsentKeys: Set<String> = [], recordingRestoredHardware: Bool = false,
-                preWriteBackup: BackupRecord? = nil) throws -> DocumentSnapshot {
+                preWriteBackup: BackupRecord? = nil,
+                identityTransaction: IdentityWriteTransaction? = nil) throws -> DocumentSnapshot {
         // 60000009 (D-03): a device commit must run under the
         // store's ONE writability-verified lease. Before this,
         // `commit` only joined the lease when a caller happened to
@@ -1509,7 +1597,9 @@ actor GestaltFileStore {
         // and runs BEFORE the lease is taken: a rejected identity
         // edit must precede any sandbox access (the guard inside
         // commitImpl stays as the second line of defence).
-        guard expected.source != .device || edited.preservesDeviceIdentity(of: expected.document, excludingHardwareIdentity: recordingRestoredHardware) else {
+        guard expected.source != .device || Self.identityPreservedForCommit(expected: expected.document, edited: edited,
+                                                                            recordingRestoredHardware: recordingRestoredHardware,
+                                                                            identityTransaction: identityTransaction) else {
             throw GestaltFailure("Device identity fields cannot be changed in the system plist. Open a local file to edit these fields.")
         }
         if expected.source == .device && leaseHoldCount == 0 {
@@ -1517,19 +1607,24 @@ actor GestaltFileStore {
                 try commitImpl(edited, expected: expected, restoring: record,
                                originallyAbsentKeys: originallyAbsentKeys,
                                recordingRestoredHardware: recordingRestoredHardware,
-                               preWriteBackup: preWriteBackup)
+                               preWriteBackup: preWriteBackup,
+                               identityTransaction: identityTransaction)
             }
         }
         return try commitImpl(edited, expected: expected, restoring: record,
                               originallyAbsentKeys: originallyAbsentKeys,
                               recordingRestoredHardware: recordingRestoredHardware,
-                              preWriteBackup: preWriteBackup)
+                              preWriteBackup: preWriteBackup,
+                              identityTransaction: identityTransaction)
     }
 
     private func commitImpl(_ edited: GestaltDocument, expected: DocumentSnapshot, restoring record: BackupRecord? = nil,
                 originallyAbsentKeys: Set<String> = [], recordingRestoredHardware: Bool = false,
-                preWriteBackup: BackupRecord? = nil) throws -> DocumentSnapshot {
-        guard expected.source != .device || edited.preservesDeviceIdentity(of: expected.document, excludingHardwareIdentity: recordingRestoredHardware) else {
+                preWriteBackup: BackupRecord? = nil,
+                identityTransaction: IdentityWriteTransaction? = nil) throws -> DocumentSnapshot {
+        guard expected.source != .device || Self.identityPreservedForCommit(expected: expected.document, edited: edited,
+                                                                            recordingRestoredHardware: recordingRestoredHardware,
+                                                                            identityTransaction: identityTransaction) else {
             throw GestaltFailure("Device identity fields cannot be changed in the system plist. Open a local file to edit these fields.")
         }
         if record == nil && !recordingRestoredHardware {
@@ -1543,9 +1638,14 @@ actor GestaltFileStore {
             // ("Open a local file to edit these fields"), and a local
             // file can never reach the device without passing this
             // gate on the device path — so gating local edits only
-            // blocks legitimate local editing.
+            // blocks legitimate local editing. A reviewed identity
+            // transaction (the legacy-device AI experiment) goes
+            // through this gate like any other apply: the gate
+            // widens by exactly the transaction's declared fields
+            // and verifies each one lands on its declared value.
             if expected.source == .device {
-                try SecurityEngine.authorizeWrite(from: expected.document, to: edited)
+                try SecurityEngine.authorizeWrite(from: expected.document, to: edited,
+                                                  identityTransaction: identityTransaction)
             }
         }
         guard originallyAbsentKeys.allSatisfy({ edited.extra[$0] == nil }) else {

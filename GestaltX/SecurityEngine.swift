@@ -10,7 +10,11 @@
 //    key no feature stages never writes. Device-identity keys are
 //    deliberately NOT on the allowlist: they are checked separately
 //    by `commit` itself and are only writable by the hardware-
-//    identity restore path, which does not go through this gate.
+//    identity restore path, which does not go through this gate —
+//    or, in the spoofing direction, by a commit carrying an
+//    `IdentityWriteTransaction`, whose declared fields widen this
+//    gate by exactly those fields at exactly their declared values
+//    (see `authorizeWrite`).
 // 2. Pre-write backup — a write never proceeds without a fresh
 //    backup covering the pre-write bytes. When AppCore supplies a
 //    pre-write record, `requirePreWriteBackup` verifies it covers
@@ -78,9 +82,31 @@ enum SecurityEngine {
     /// (whole-file replacement) do not go through this gate: their
     /// checks are device identity, layout validation and integrity,
     /// enforced by `commit` and `RestoreEngine`.
-    static func authorizeWrite(from expected: GestaltDocument, to edited: GestaltDocument) throws {
+    static func authorizeWrite(from expected: GestaltDocument, to edited: GestaltDocument,
+                               identityTransaction: IdentityWriteTransaction? = nil) throws {
         let changedExtra = changedKeys(from: expected.extra, to: edited.extra)
-        let disallowed = changedExtra.subtracting(writeAllowlist)
+        var allowed = writeAllowlist
+        if let identityTransaction {
+            // A reviewed identity transaction widens the allowlist
+            // by exactly its declared fields — never more. The
+            // transaction may declare only hardware-identity fields,
+            // and every declared field it actually changes must land
+            // on its declared value, so the widening cannot be
+            // borrowed for a different key or a different value. The
+            // identity preflight in `commit` runs the same check;
+            // this is the second line of defence, inside the gate
+            // every device write passes through.
+            guard identityTransaction.declaresOnlyHardwareIdentity else {
+                throw GestaltFailure("The identity transaction declares fields outside the hardware identity. No system changes were made.")
+            }
+            for (key, declared) in identityTransaction.declaredValues where changedExtra.contains(key) {
+                guard (edited.extra[key] as? String) == declared else {
+                    throw GestaltFailure("The identity transaction's declared value for a hardware field does not match the staged change. No system changes were made.")
+                }
+            }
+            allowed.formUnion(identityTransaction.declaredKeys)
+        }
+        let disallowed = changedExtra.subtracting(allowed)
         guard disallowed.isEmpty else {
             throw GestaltFailure("This change writes keys the app does not stage: \(disallowed.sorted().joined(separator: ", ")). No system changes were made.")
         }

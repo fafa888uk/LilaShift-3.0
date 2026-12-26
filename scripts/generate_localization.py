@@ -2960,6 +2960,11 @@ Full US (LL + LL/A)	完整美版（LL + LL/A）
 Writes only the region code; China-model dual-SIM compatibility is preserved.	只写地区代码，保留国行双卡兼容。
 Full US also changes the sales region and the model number. If the sales suffix or the model number does not match the hardware, the system may rebuild the entire device configuration cache from factory values at restart, and this change and all previous ones will be lost. China-model dual-SIM may also be affected. Region Code Only has none of these risks.	完整美版会同时改销售地区和型号。销售后缀或型号与硬件不符时，系统可能在重启时按出厂值重建整个设备配置缓存，本次及以往改动会全部丢失；国行双卡也可能受影响。仅改区域没有这些风险。
 This device's model is not in the supported table, so Full US will not write a model number.	本机型号不在支持表内，完整美版将不写型号。
+Also write the US model number	同时写入美国监管型号
+Full US also changes the sales region. If the sales suffix does not match the hardware, the system may rebuild the entire device configuration cache from factory values at restart, and this change and all previous ones will be lost. China-model dual-SIM may also be affected. Region Code Only has none of these risks.	完整美版会同时改销售地区。销售后缀与硬件不符时，系统可能在重启时按出厂值重建整个设备配置缓存，本次及以往改动会全部丢失；国行双卡也可能受影响。仅改区域没有这些风险。
+The model number is a hardware-identity field. One that does not match the hardware can affect identity-bound services (Face ID, iMessage and FaceTime activation) and can make the system rebuild the whole cache at restart. Apple Intelligence does not need it, so it is off by default.	监管型号是硬件身份字段。与硬件不符的型号可能影响按身份校验的服务（面容 ID、iMessage 与 FaceTime 激活），也可能让系统在重启时重建整个缓存。苹果智能并不需要它，因此默认关闭。
+The identity transaction declares fields outside the hardware identity. No system changes were made.	身份事务声明了硬件身份之外的字段。未做任何更改。
+The identity transaction's declared value for a hardware field does not match the staged change. No system changes were made.	身份事务为某个硬件字段声明的值与暂存改动不一致。未做任何更改。
 The container root could not be listed.	容器根目录无法列出。
 No installed apps could be listed on this device. The app inventory channel returned nothing — screenshot this page and send it back.	这台设备上列不出任何已安装应用。应用清单通道没有返回任何内容，请把本页截图反馈。
 No installed apps could be listed on this device at all, so the table apps cannot be checked either. The app inventory channel returned nothing — screenshot this page and send it back.	这台设备上根本列不出任何已安装应用，因此表格里的应用也无法检查。应用清单通道没有返回任何内容，请把本页截图反馈。

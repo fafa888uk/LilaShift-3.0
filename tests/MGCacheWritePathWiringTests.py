@@ -71,7 +71,7 @@ class MGCacheWritePathWiringTests(unittest.TestCase):
         # test pins.
         wrapper = body(document, "func commit(_ edited: GestaltDocument", 2400)
         self.assertIn("withWriteLeaseSync", wrapper)
-        commit = body(document, "private func commitImpl(_ edited: GestaltDocument", 9000)
+        commit = body(document, "private func commitImpl(_ edited: GestaltDocument", 11000)
         # The write chain runs inside the store's access wrapper,
         # whose production acquire closure is the one shared
         # acquisition (worse_query first, GX D-layer behind it).
@@ -84,6 +84,11 @@ class MGCacheWritePathWiringTests(unittest.TestCase):
         # exact current bytes.
         self.assertIn("SecurityEngine.requirePreWriteBackup(preWriteBackup, covering: current)",
                       commit)
+        # A reviewed identity transaction (the legacy-device AI
+        # experiment, 2026-12-26) threads through both gates: the
+        # identity guard and the §3.4 allowlist widen by exactly the
+        # transaction's declared fields, nothing more.
+        self.assertIn("identityTransaction: identityTransaction", commit)
         self.assertIn("try saveBackup(current, source: .device,", commit)
         # The real writer path now verifies with a fresh read-back;
         # the injected path already did and still does.

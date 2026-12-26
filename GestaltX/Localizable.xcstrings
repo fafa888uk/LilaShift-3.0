@@ -11841,6 +11841,70 @@
         }
       }
     },
+    "Also write the US model number": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Also write the US model number"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同时写入美国监管型号"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribir también el número de modelo de EE. UU."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شماره مدل آمریکا را نیز بنویس"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "米国のモデル番号も書き込む"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "미국 모델 번호도 기록"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Также записывать номер модели для США"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi cả số model của Mỹ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同時寫入美國監管型號"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同時寫入美國監管型號"
+          }
+        }
+      }
+    },
     "Always-Listening Hey Siri": {
       "localizations": {
         "en": {
@@ -63485,6 +63549,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "完整美版會同時更改銷售地區和型號。銷售後綴或型號與硬體不符時，系統可能在重新啟動時按出廠值重建整個裝置設定快取，本次及以往變更會全部遺失；國行雙卡也可能受到影響。僅改地區沒有這些風險。"
+          }
+        }
+      }
+    },
+    "Full US also changes the sales region. If the sales suffix does not match the hardware, the system may rebuild the entire device configuration cache from factory values at restart, and this change and all previous ones will be lost. China-model dual-SIM may also be affected. Region Code Only has none of these risks.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full US also changes the sales region. If the sales suffix does not match the hardware, the system may rebuild the entire device configuration cache from factory values at restart, and this change and all previous ones will be lost. China-model dual-SIM may also be affected. Region Code Only has none of these risks."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完整美版会同时改销售地区。销售后缀与硬件不符时，系统可能在重启时按出厂值重建整个设备配置缓存，本次及以往改动会全部丢失；国行双卡也可能受影响。仅改区域没有这些风险。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EE. UU. completo también cambia la región de venta. Si el sufijo de ventas no coincide con el hardware, el sistema puede reconstruir toda la caché de configuración del dispositivo con los valores de fábrica al reiniciar, y se perderán este cambio y todos los anteriores. La doble SIM de los modelos para China también puede verse afectada. Solo código de región no tiene ninguno de estos riesgos."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آمریکای کامل منطقه فروش را نیز تغییر می‌دهد. اگر پسوند فروش با سخت‌افزار مطابقت نداشته باشد، سیستم ممکن است هنگام راه‌اندازی مجدد کل حافظه نهان پیکربندی دستگاه را با مقادیر کارخانه بازسازی کند و این تغییر و همه تغییرات قبلی از بین بروند. دو سیم‌کارته مدل‌های چین نیز ممکن است تحت تأثیر قرار گیرد. حالت فقط کد منطقه هیچ‌یک از این خطرها را ندارد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完全な米国版では販売地域も変更されます。販売サフィックスがハードウェアと一致しない場合、再起動時にシステムがデバイス設定キャッシュ全体を工場出荷時の値で再構築し、今回および過去のすべての変更が失われる可能性があります。中国モデル版のデュアル SIM にも影響する場合があります。地域コードのみにはこれらのリスクはありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "완전한 미국판은 판매 지역도 변경합니다. 판매 접미사가 하드웨어와 일치하지 않으면, 재시작 시 시스템이 기기 구성 캐시 전체를 공장 값으로 다시 빌드할 수 있으며, 이번 변경과 이전의 모든 변경이 사라집니다. 중국 모델의 듀얼 SIM에도 영향이 있을 수 있습니다. 지역 코드만 모드에는 이러한 위험이 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Полная американская версия также изменяет регион продажи. Если суффикс региона продажи не соответствует оборудованию, система при перезагрузке может перестроить весь кэш конфигурации устройства по заводским значениям, и это изменение и все предыдущие будут потеряны. Две SIM-карты у китайских моделей также могут быть затронуты. У режима «Только код региона» таких рисков нет."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản Mỹ đầy đủ còn thay đổi khu vực bán hàng. Nếu hậu tố bán hàng không khớp với phần cứng, hệ thống có thể xây dựng lại toàn bộ bộ nhớ đệm cấu hình thiết bị theo giá trị gốc khi khởi động lại, và thay đổi này cùng mọi thay đổi trước đó sẽ bị mất. Hai SIM của máy Trung Quốc cũng có thể bị ảnh hưởng. Chế độ chỉ mã khu vực không có các rủi ro này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完整美版會同時改銷售地區。銷售後綴與硬件不符時，系統可能在重啟時按出廠值重建整個裝置配置快取，本次及以往改動會全部遺失；國行雙卡也可能受影響。僅改地區沒有這些風險。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完整美版會同時更改銷售地區。銷售後綴與硬體不符時，系統可能在重新啟動時按出廠值重建整個裝置設定快取，本次及以往變更會全部遺失；國行雙卡也可能受到影響。僅改地區沒有這些風險。"
           }
         }
       }
@@ -156353,6 +156481,134 @@
         }
       }
     },
+    "The identity transaction declares fields outside the hardware identity. No system changes were made.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The identity transaction declares fields outside the hardware identity. No system changes were made."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "身份事务声明了硬件身份之外的字段。未做任何更改。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La transacción de identidad declara campos fuera de la identidad del hardware. No se realizaron cambios en el sistema."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تراکنش هویت فیلدهایی خارج از هویت سخت‌افزاری را اعلام می‌کند. هیچ تغییری در سیستم ایجاد نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID トランザクションがハードウェア ID 以外のフィールドを宣言しています。システムへの変更は行われませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID 트랜잭션이 하드웨어 ID 이외의 필드를 선언했습니다. 시스템 변경은 이루어지지 않았습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Транзакция идентичности объявляет поля вне аппаратной идентичности. Изменения в систему не вносились."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giao dịch danh tính khai báo các trường nằm ngoài danh tính phần cứng. Không có thay đổi hệ thống nào được thực hiện."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "身份事務宣告了硬件身份之外的欄位。未做任何更改。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "身分交易宣告了硬體身分之外的欄位。未做任何更改。"
+          }
+        }
+      }
+    },
+    "The identity transaction's declared value for a hardware field does not match the staged change. No system changes were made.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The identity transaction's declared value for a hardware field does not match the staged change. No system changes were made."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "身份事务为某个硬件字段声明的值与暂存改动不一致。未做任何更改。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El valor declarado por la transacción de identidad para un campo de hardware no coincide con el cambio preparado. No se realizaron cambios en el sistema."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مقدار اعلام‌شده تراکنش هویت برای یک فیلد سخت‌افزاری با تغییر آماده‌شده مطابقت ندارد. هیچ تغییری در سیستم ایجاد نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID トランザクションが宣言したハードウェアフィールドの値が、ステージングされた変更と一致しません。システムへの変更は行われませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID 트랜잭션이 선언한 하드웨어 필드 값이 준비된 변경과 일치하지 않습니다. 시스템 변경은 이루어지지 않았습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Значение поля оборудования, объявленное транзакцией идентичности, не совпадает с подготовленным изменением. Изменения в систему не вносились."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giá trị mà giao dịch danh tính khai báo cho một trường phần cứng không khớp với thay đổi đã chuẩn bị. Không có thay đổi hệ thống nào được thực hiện."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "身份事務為某個硬件欄位宣告的值與暫存改動不一致。未做任何更改。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "身分交易為某個硬體欄位宣告的值與已暫存的變更不一致。未做任何更改。"
+          }
+        }
+      }
+    },
     "The import stopped at the item limit.": {
       "localizations": {
         "en": {
@@ -157309,6 +157565,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法匯出記錄。"
+          }
+        }
+      }
+    },
+    "The model number is a hardware-identity field. One that does not match the hardware can affect identity-bound services (Face ID, iMessage and FaceTime activation) and can make the system rebuild the whole cache at restart. Apple Intelligence does not need it, so it is off by default.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The model number is a hardware-identity field. One that does not match the hardware can affect identity-bound services (Face ID, iMessage and FaceTime activation) and can make the system rebuild the whole cache at restart. Apple Intelligence does not need it, so it is off by default."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "监管型号是硬件身份字段。与硬件不符的型号可能影响按身份校验的服务（面容 ID、iMessage 与 FaceTime 激活），也可能让系统在重启时重建整个缓存。苹果智能并不需要它，因此默认关闭。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El número de modelo es un campo de identidad del hardware. Uno que no coincide con el hardware puede afectar a los servicios vinculados a la identidad (Face ID y la activación de iMessage y FaceTime) y puede hacer que el sistema reconstruya toda la caché al reiniciar. Apple Intelligence no lo necesita, por lo que está desactivado por defecto."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شماره مدل یکی از فیلدهای هویت سخت‌افزاری است. شماره‌ای که با سخت‌افزار مطابقت نداشته باشد می‌تواند بر سرویس‌های وابسته به هویت (Face ID و فعال‌سازی iMessage و FaceTime) اثر بگذارد و ممکن است باعث شود سیستم هنگام راه‌اندازی مجدد کل حافظه نهان را بازسازی کند. Apple Intelligence به آن نیازی ندارد، بنابراین به‌طور پیش‌فرض خاموش است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モデル番号はハードウェア ID のフィールドです。ハードウェアと一致しないモデル番号は、ID に紐づくサービス（Face ID、iMessage と FaceTime のアクティベーション）に影響する場合があり、再起動時にシステムがキャッシュ全体を再構築する原因にもなります。Apple Intelligence には不要なため、デフォルトではオフになっています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모델 번호는 하드웨어 ID 필드입니다. 하드웨어와 일치하지 않는 모델 번호는 ID에 연결된 서비스(Face ID, iMessage 및 FaceTime 활성화)에 영향을 줄 수 있으며, 재시작 시 시스템이 캐시 전체를 다시 빌드하게 만들 수도 있습니다. Apple Intelligence에는 필요하지 않으므로 기본값은 꺼짐입니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Номер модели — это поле аппаратной идентичности. Номер, не соответствующий оборудованию, может повлиять на службы, привязанные к идентичности (Face ID, активация iMessage и FaceTime), и может заставить систему перестроить весь кэш при перезагрузке. Apple Intelligence он не нужен, поэтому по умолчанию он отключён."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Số model là một trường danh tính phần cứng. Số model không khớp với phần cứng có thể ảnh hưởng đến các dịch vụ gắn với danh tính (Face ID, kích hoạt iMessage và FaceTime) và có thể khiến hệ thống xây dựng lại toàn bộ bộ nhớ đệm khi khởi động lại. Apple Intelligence không cần đến nó, vì vậy mặc định nó bị tắt."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "監管型號是硬件身份欄位。與硬件不符的型號可能影響按身份驗證的服務（面容 ID、iMessage 與 FaceTime 啟用），也可能令系統在重啟時重建整個快取。Apple 智能並不需要它，因此預設關閉。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "監管型號是硬體身分欄位。與硬體不符的型號可能影響依身分驗證的服務（Face ID、iMessage 與 FaceTime 啟用），也可能讓系統在重新啟動時重建整個快取。Apple Intelligence 並不需要它，因此預設關閉。"
           }
         }
       }
