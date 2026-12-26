@@ -116,5 +116,47 @@ final class IdentityArchiveTests: XCTestCase {
         let publicOnly = try Data(contentsOf: archive)
         XCTAssertThrowsError(try SigningIdentity(archive: publicOnly, password: ""))
     }
+
+    func testBareCertificateParsesMatchesIdentityAndCannotSign() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false,
+                                                attributes: [.posixPermissions: 0o700])
+        defer { try? FileManager.default.removeItem(at: dir) }
+        func generate(_ arguments: [String]) throws {
+            let tool = Process()
+            tool.currentDirectoryURL = dir
+            tool.executableURL = URL(fileURLWithPath: "/usr/bin/openssl")
+            tool.arguments = arguments
+            try tool.run()
+            tool.waitUntilExit()
+            guard tool.terminationStatus == 0 else { throw SigningFailure.invalidIdentity }
+        }
+        func makeCert(_ name: String, subject: String) throws {
+            try generate(["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+                          "-subj", subject, "-keyout", "\(name)-key.pem", "-out", "\(name).pem"])
+        }
+        try makeCert("one", subject: "/CN=Ephemeral One")
+        try makeCert("two", subject: "/CN=Ephemeral Two")
+        let archive = dir.appendingPathComponent("one.p12")
+        try generate(["pkcs12", "-export", "-in", "one.pem", "-inkey", "one-key.pem",
+                      "-out", archive.lastPathComponent, "-passout", "pass:"])
+        let identity = try SigningIdentity(archive: Data(contentsOf: archive), password: "")
+        let viewed = try SigningCertificateInfo(data: Data(contentsOf: dir.appendingPathComponent("one.pem")))
+        XCTAssertTrue(viewed.subject.contains("Ephemeral One"), viewed.subject)
+        XCTAssertFalse(viewed.issuer.isEmpty)
+        XCTAssertGreaterThan(viewed.validUntil, Date())
+        // A bare certificate has no private key: it must
+        // never present itself as signing material.
+        XCTAssertFalse(viewed.hasPrivateKey)
+        XCTAssertFalse(viewed.canSign)
+        // Matching is by exact certificate bytes: the viewed
+        // certificate matches the identity it belongs to and
+        // no other, and fingerprints use the identity format.
+        XCTAssertEqual(viewed.fingerprint, identity.fingerprint)
+        XCTAssertTrue(viewed.matches(identity))
+        let other = try SigningCertificateInfo(data: Data(contentsOf: dir.appendingPathComponent("two.pem")))
+        XCTAssertFalse(other.matches(identity))
+        XCTAssertNotEqual(other.fingerprint, viewed.fingerprint)
+    }
 }
 #endif

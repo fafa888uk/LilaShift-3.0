@@ -670,3 +670,140 @@ final class SigningVaultTests: XCTestCase {
         }
     }
 }
+
+/// Batch (ZIP / multi-file) identity import: per-item
+/// outcomes, path-traversal and size guards, and `.cer`
+/// view-only handling. ZIP fixtures are built by hand
+/// (stored entries) so the tests need no archive tool.
+final class SigningBatchImportTests: XCTestCase {
+    private func crc32(_ data: Data) -> UInt32 {
+        let table: [UInt32] = (0...255).map { seed in
+            var value = UInt32(seed)
+            for _ in 0..<8 { value = value & 1 != 0 ? 0xEDB88320 ^ (value >> 1) : value >> 1 }
+            return value
+        }
+        var crc: UInt32 = 0xFFFF_FFFF
+        for byte in data { crc = table[Int((crc ^ UInt32(byte)) & 0xFF)] ^ (crc >> 8) }
+        return crc ^ 0xFFFF_FFFF
+    }
+
+    private func storedZip(_ entries: [(String, Data)]) -> Data {
+        var out = Data()
+        var central = Data()
+        for (name, data) in entries {
+            let nameBytes = Data(name.utf8)
+            let crc = crc32(data)
+            let offset = UInt32(out.count)
+            func u16(_ v: Int) -> Data { var x = UInt16(v).littleEndian; return Data(bytes: &x, count: 2) }
+            func u32(_ v: UInt32) -> Data { var x = v.littleEndian; return Data(bytes: &x, count: 4) }
+            out += u32(0x04034B50); out += u16(20); out += u16(0); out += u16(0)
+            out += u16(0); out += u16(0); out += u32(crc)
+            out += u32(UInt32(data.count)); out += u32(UInt32(data.count))
+            out += u16(nameBytes.count); out += u16(0); out += nameBytes; out += data
+            central += u32(0x02014B50); central += u16(20); central += u16(20)
+            central += u16(0); central += u16(0); central += u16(0); central += u16(0)
+            central += u32(crc); central += u32(UInt32(data.count)); central += u32(UInt32(data.count))
+            central += u16(nameBytes.count); central += u16(0); central += u16(0)
+            central += u16(0); central += u16(0); central += u32(0); central += u32(offset)
+            central += nameBytes
+        }
+        func u16(_ v: Int) -> Data { var x = UInt16(v).littleEndian; return Data(bytes: &x, count: 2) }
+        func u32(_ v: UInt32) -> Data { var x = v.littleEndian; return Data(bytes: &x, count: 4) }
+        let cdOffset = UInt32(out.count)
+        out += central
+        out += u32(0x06054B50); out += u16(0); out += u16(0)
+        out += u16(entries.count); out += u16(entries.count)
+        out += u32(UInt32(central.count)); out += u32(cdOffset); out += u16(0)
+        return out
+    }
+
+    private func tempFile(_ data: Data, ext: String) throws -> URL {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString + "." + ext)
+        try data.write(to: url)
+        return url
+    }
+
+    private func outcome(_ batch: SigningIdentityBatch, _ name: String) -> SigningBatchOutcome? {
+        batch.items.first { $0.name == name }?.outcome
+    }
+
+    func testZipPairImportsWithPerItemReport() throws {
+        let zip = try tempFile(storedZip([
+            ("cert.p12", Data([1, 2, 3])),
+            ("dev.mobileprovision", Data([4, 5])),
+            ("notes.txt", Data([6])),
+        ]), ext: "zip")
+        defer { try? FileManager.default.removeItem(at: zip) }
+        let batch = try SigningArchive.identityBatchDetailed([zip])
+        XCTAssertEqual(batch.identity, Data([1, 2, 3]))
+        XCTAssertEqual(batch.profiles, [Data([4, 5])])
+        XCTAssertEqual(outcome(batch, "cert.p12"), .acceptedIdentity)
+        XCTAssertEqual(outcome(batch, "dev.mobileprovision"), .acceptedProfile)
+        XCTAssertEqual(outcome(batch, "notes.txt"), .rejected(.unsupportedType))
+        // The wrapper still yields the pair despite the one
+        // rejected sibling.
+        let pair = try SigningArchive.identityBatch([zip])
+        XCTAssertEqual(pair.0, Data([1, 2, 3]))
+        XCTAssertEqual(pair.1.count, 1)
+    }
+
+    func testZipTraversalEntryRejectedOthersKept() throws {
+        let zip = try tempFile(storedZip([
+            ("../evil.p12", Data([9])),
+            ("good.p12", Data([1])),
+            ("/abs.mobileprovision", Data([2])),
+        ]), ext: "zip")
+        defer { try? FileManager.default.removeItem(at: zip) }
+        let batch = try SigningArchive.identityBatchDetailed([zip])
+        XCTAssertEqual(outcome(batch, "../evil.p12"), .rejected(.unsafePath))
+        XCTAssertEqual(outcome(batch, "/abs.mobileprovision"), .rejected(.unsafePath))
+        XCTAssertEqual(batch.identity, Data([1]))
+        XCTAssertTrue(batch.profiles.isEmpty)
+    }
+
+    func testZipOversizeEntryAndDuplicateIdentityRejected() throws {
+        let zip = try tempFile(storedZip([
+            ("big.p12", Data(count: (4 << 20) + 1)),
+            ("a.p12", Data([1])),
+            ("b.pfx", Data([2])),
+        ]), ext: "zip")
+        defer { try? FileManager.default.removeItem(at: zip) }
+        let batch = try SigningArchive.identityBatchDetailed([zip])
+        XCTAssertEqual(outcome(batch, "big.p12"), .rejected(.oversize))
+        XCTAssertEqual(outcome(batch, "a.p12"), .acceptedIdentity)
+        XCTAssertEqual(outcome(batch, "b.pfx"), .rejected(.duplicateIdentity))
+        XCTAssertEqual(batch.identity, Data([1]))
+    }
+
+    func testZipCerIsViewOnlyAndNeverIdentity() throws {
+        let zip = try tempFile(storedZip([
+            ("cert.cer", Data([7, 7, 7])),
+            ("dev.provisionprofile", Data([3])),
+        ]), ext: "zip")
+        defer { try? FileManager.default.removeItem(at: zip) }
+        let batch = try SigningArchive.identityBatchDetailed([zip])
+        XCTAssertNil(batch.identity)
+        XCTAssertEqual(batch.certificates, [Data([7, 7, 7])])
+        XCTAssertEqual(outcome(batch, "cert.cer"), .acceptedCertificate)
+        XCTAssertEqual(batch.profiles.count, 1)
+        // No signable identity in the batch: the strict
+        // wrapper must still refuse by name.
+        XCTAssertThrowsError(try SigningArchive.identityBatch([zip])) {
+            XCTAssertEqual($0 as? SigningFailure, .invalidIdentity)
+        }
+    }
+
+    func testMultiFileBatchReportsEachItem() throws {
+        let p12 = try tempFile(Data([1]), ext: "p12")
+        let cer = try tempFile(Data([2]), ext: "cer")
+        let txt = try tempFile(Data([3]), ext: "txt")
+        defer { for url in [p12, cer, txt] { try? FileManager.default.removeItem(at: url) } }
+        let batch = try SigningArchive.identityBatchDetailed([p12, cer, txt])
+        XCTAssertEqual(batch.identity, Data([1]))
+        XCTAssertEqual(batch.certificates, [Data([2])])
+        XCTAssertEqual(outcome(batch, p12.lastPathComponent), .acceptedIdentity)
+        XCTAssertEqual(outcome(batch, cer.lastPathComponent), .acceptedCertificate)
+        XCTAssertEqual(outcome(batch, txt.lastPathComponent), .rejected(.unsupportedType))
+    }
+}
