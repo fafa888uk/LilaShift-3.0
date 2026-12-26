@@ -8,7 +8,10 @@ struct StoredCertificate: Sendable, Identifiable {
     let expiry: Date?
     let profiles: [SigningProfile]
     let error: String?
-    var label: String { note?.isEmpty == false ? note! : String(id.prefix(12)) }
+    var label: String {
+        if let note, !note.isEmpty { return note }
+        return String(id.prefix(12))
+    }
 }
 
 enum CertificateAction: Sendable {
@@ -907,9 +910,7 @@ actor SigningWorker {
         }
         try checkImport(fresh, deviceUDID: udid)
         let sameCertificate = existing != nil
-        let merged = sameCertificate
-            ? Self.mergedProfiles(existing: existing?.profiles ?? [], adding: profiles)
-            : profiles
+        let merged = Self.mergedProfiles(existing: existing?.profiles ?? [], adding: profiles)
         // Merged-in older profiles that expired, no longer
         // match, belong to another team or do not cover this
         // device are dropped rather than blocking the save

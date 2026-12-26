@@ -9,9 +9,43 @@
 #include <OpenSSL/provider.h>
 #include <OpenSSL/x509v3.h>
 #include <OpenSSL/err.h>
+#include <cstring>
 
 namespace {
 std::mutex serial;
+
+// Match the production subject/issuer and chain shape of Apple's
+// SecPolicyCreateiPhoneProvisioningProfileSigning. A developer leaf that
+// happens to chain to the same root is not a profile-issuing identity.
+bool hasCommonName(X509_NAME *name, const char *expected) {
+    int index = X509_NAME_get_index_by_NID(name, NID_commonName, -1);
+    if (index < 0 || X509_NAME_get_index_by_NID(name, NID_commonName, index) >= 0) return false;
+    ASN1_STRING *value = X509_NAME_ENTRY_get_data(X509_NAME_get_entry(name, index));
+    unsigned char *utf8 = nullptr;
+    int count = ASN1_STRING_to_UTF8(&utf8, value);
+    bool matches = count > 0 && (size_t)count == std::strlen(expected) &&
+                   std::memcmp(utf8, expected, (size_t)count) == 0;
+    OPENSSL_free(utf8);
+    return matches;
+}
+
+bool profileSigner(CMS_ContentInfo *cms, X509_STORE *roots) {
+    STACK_OF(X509) *signers = CMS_get0_signers(cms);
+    X509 *leaf = sk_X509_num(signers) == 1 ? sk_X509_value(signers, 0) : nullptr;
+    STACK_OF(X509) *certificates = CMS_get1_certs(cms);
+    X509_STORE_CTX *context = X509_STORE_CTX_new();
+    bool trusted = context && leaf && certificates &&
+        hasCommonName(X509_get_subject_name(leaf), "Apple iPhone OS Provisioning Profile Signing") &&
+        hasCommonName(X509_get_issuer_name(leaf), "Apple iPhone Certification Authority") &&
+        X509_STORE_CTX_init(context, roots, leaf, certificates) == 1 &&
+        X509_verify_cert(context) == 1 &&
+        sk_X509_num(X509_STORE_CTX_get0_chain(context)) == 3;
+    X509_STORE_CTX_free(context);
+    sk_X509_pop_free(certificates, X509_free);
+    sk_X509_free(signers);
+    return trusted;
+}
+
 void prepareCrypto() {
     static std::once_flag once;
     std::call_once(once, [] {
@@ -43,7 +77,7 @@ NSData *LSVerifiedProfile(NSData *raw) {
             BIO_free(input);
         }
         X509_STORE_set_purpose(roots, X509_PURPOSE_ANY);
-        if (CMS_verify(cms, nullptr, roots, nullptr, out, CMS_BINARY) == 1) {
+        if (CMS_verify(cms, nullptr, roots, nullptr, out, CMS_BINARY) == 1 && profileSigner(cms, roots)) {
             char *bytes = nullptr;
             long length = BIO_get_mem_data(out, &bytes);
             if (length > 0) result = [NSData dataWithBytes:bytes length:(NSUInteger)length];

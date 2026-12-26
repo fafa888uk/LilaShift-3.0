@@ -117,6 +117,18 @@ final class PolicyTests: XCTestCase {
         }
     }
 
+    func testRestrictedKeysAndWrongTeamAreNotWildcardGrants() {
+        var grants = allowed("*")
+        grants["com.apple.developer.team-identifier"] = "OTHER"
+        XCTAssertThrowsError(try SigningPolicy.entitlements(allowed: grants, team: team, id: "example.app"))
+        grants = allowed("*")
+        grants["com.apple.developer.icloud-container-identifiers"] = ["iCloud.example.*"]
+        XCTAssertThrowsError(try SigningPolicy.entitlements(allowed: grants, team: team, id: "example.app",
+            requested: ["com.apple.developer.icloud-container-identifiers": ["iCloud.other.app"]]))
+        XCTAssertThrowsError(try SigningPolicy.entitlements(allowed: grants, team: team, id: "example.app",
+            requested: ["keychain-access-groups": [team + "." + SigningPolicy.aurora]]))
+    }
+
     func testReinstallingSameProfileIsNotRenewal() {
         let expiry = now.addingTimeInterval(60)
         XCTAssertThrowsError(try SigningPolicy.checkRenewal(current: expiry, proposed: expiry, now: now))
@@ -684,9 +696,21 @@ final class FreeFullVariantTests: XCTestCase {
                            facts("com.random9x.app.Widget"),
                            facts("com.other.app", cert: false),
                            facts("com.expired.app", expired: true),
-                           facts("com.wild.*"), facts("*")],
+                           facts("com.wild.*"), facts("*", expired: true)],
                 now: now),
             ["com.random9x.app"])
+        // A live universal wildcard covers the original id even when
+        // unrelated explicit profiles and their extensions are present.
+        XCTAssertEqual(
+            SigningPolicy.renameCandidates(
+                mainID: glass,
+                profiles: [facts("com.random9x.app"), facts("com.random9x.app"),
+                           facts("com.random9x.app.Widget"),
+                           facts("com.other.app", cert: false),
+                           facts("com.expired.app", expired: true),
+                           facts("com.wild.*"), facts("*")],
+                now: now),
+            [])
         // A usable matching or wildcard profile signs as-is:
         // no rename is offered.
         XCTAssertEqual(
