@@ -868,6 +868,12 @@ enum FeatureCatalog {
              chineseTitle: "应用声音文件",
              chineseSubtitle: "试听、替换与恢复应用容器内的声音文件。替换前校验格式并备份原文件。",
              destination: .officialTools, symbol: "speaker.wave.2"),
+        page(id: "page.siriAISpoof", category: .advancedTools,
+             title: "Siri AI Device Identity",
+             subtitle: "Two-stage device identity for the Siri AI route: back up the original identity, stage a supported spoof target, then restore only the identity keys after the model download.",
+             chineseTitle: "Siri AI 设备身份",
+             chineseSubtitle: "Siri AI 路线的两阶段设备身份：先备份原始身份，再暂存受支持的伪装目标，模型下载完成后只恢复身份键。",
+             destination: .officialTools, symbol: "person.badge.key"),
     ] }
 
     private static func page(

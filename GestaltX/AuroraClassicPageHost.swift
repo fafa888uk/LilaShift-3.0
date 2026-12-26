@@ -216,6 +216,7 @@ struct AuroraFeatureRouteView: View {
         case .xInAppGlass: FacetToolHost(title: LilaCopy.localized("X 应用内玻璃", "X In-App Glass")) { R2XInAppGlassView() }
         case .homeOrganizer: FacetToolHost(title: LilaCopy.localized("主屏幕整理", "Home Organizer")) { R2HomeOrganizerView() }
         case .appSounds: FacetToolHost(title: LilaCopy.localized("应用声音文件", "App Sound Files")) { AuroraAppSoundPage() }
+        case .siriAISpoof: FacetToolHost(title: LilaCopy.localized("Siri AI 设备身份", "Siri AI Device Identity")) { R2SiriAISpoofView() }
         }
     }
 

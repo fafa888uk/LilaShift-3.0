@@ -76,7 +76,8 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
                     "page.acceptance", "page.safePatch", "page.structuredLog",
                     "page.sessionLog"]
         case .experimental:
-            return ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"]
+            return ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze",
+                    "page.siriAISpoof"]
         case .more:
             return ["page.personalization", "page.appearance", "extra.otaUpdateCenter",
                     "classic.about", "dash.officialTools", "dash.advanced"]
