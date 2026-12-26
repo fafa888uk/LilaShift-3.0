@@ -16,29 +16,72 @@ enum SigningArchive {
     }
 
     /// One PKCS#12 plus its profiles. Never extract signing material to disk.
+    /// Thin wrapper over `identityBatchDetailed`: the batch must
+    /// yield a signable identity or the import fails by name.
     static func identityBatch(_ urls: [URL]) throws -> (Data, [Data]) {
+        let batch = try identityBatchDetailed(urls)
+        guard let identity = batch.identity else { throw SigningFailure.invalidIdentity }
+        return (identity, batch.profiles)
+    }
+
+    /// Batch import with a per-item report. Structural problems
+    /// (too many inputs, an unreadable or oversized ZIP file, a
+    /// ZIP with too many entries) reject the whole import; a
+    /// single bad entry inside an otherwise usable batch is
+    /// rejected by name in `items` and never discards the items
+    /// that were accepted. A `.cer` entry is accepted as
+    /// view-only material: it lands in `certificates`, never in
+    /// `identity`, and can never sign.
+    static func identityBatchDetailed(_ urls: [URL]) throws -> SigningIdentityBatch {
         guard (1...25).contains(urls.count) else { throw SigningLocalError.importLimit }
-        var identity: Data?
-        var profiles: [Data] = []
+        var batch = SigningIdentityBatch()
         var total = 0
-        func append(_ data: Data, ext: String) throws {
+        func append(name: String, data: Data, ext: String) {
+            guard !data.isEmpty else {
+                batch.items.append(.init(name: name, outcome: .rejected(.unreadable)))
+                return
+            }
             total += data.count
-            guard total <= 24 << 20, !data.isEmpty else { throw SigningLocalError.importLimit }
+            guard total <= 24 << 20 else {
+                batch.items.append(.init(name: name, outcome: .rejected(.oversize)))
+                return
+            }
             switch ext {
             case "p12", "pfx":
-                guard identity == nil else { throw SigningLocalError.invalidArchive }
-                identity = data
+                guard batch.identity == nil else {
+                    batch.items.append(.init(name: name, outcome: .rejected(.duplicateIdentity)))
+                    return
+                }
+                batch.identity = data
+                batch.items.append(.init(name: name, outcome: .acceptedIdentity))
             case "mobileprovision", "provisionprofile":
-                guard profiles.count < 24 else { throw SigningLocalError.importLimit }
-                profiles.append(data)
-            default: throw SigningLocalError.invalidArchive
+                guard batch.profiles.count < 24 else {
+                    batch.items.append(.init(name: name, outcome: .rejected(.tooManyProfiles)))
+                    return
+                }
+                batch.profiles.append(data)
+                batch.items.append(.init(name: name, outcome: .acceptedProfile))
+            case "cer":
+                batch.certificates.append(data)
+                batch.items.append(.init(name: name, outcome: .acceptedCertificate))
+            default:
+                batch.items.append(.init(name: name, outcome: .rejected(.unsupportedType)))
             }
         }
         for url in urls {
             try Task.checkCancellation()
             let ext = url.pathExtension.lowercased()
             if ext != "zip" {
-                try append(read(url), ext: ext)
+                do {
+                    try append(name: url.lastPathComponent, data: read(url), ext: ext)
+                } catch {
+                    if error is CancellationError { throw error }
+                    var reason = SigningBatchRejection.unreadable
+                    if let local = error as? SigningLocalError, case .importLimit = local {
+                        reason = .oversize
+                    }
+                    batch.items.append(.init(name: url.lastPathComponent, outcome: .rejected(reason)))
+                }
                 continue
             }
             guard urls.count == 1 else { throw SigningLocalError.invalidArchive }
@@ -48,29 +91,51 @@ enum SigningArchive {
                   size > 0, size <= 24 << 20 else { throw SigningLocalError.importLimit }
             let zip = try Archive(url: url, accessMode: .read)
             var seen = Set<String>()
+            var entryCount = 0
             for entry in zip {
-                let name = try validatePath(entry.path, directory: entry.type == .directory)
-                guard seen.count < 64, seen.insert(name.lowercased()).inserted,
-                      entry.type != .symlink, entry.uncompressedSize <= 4 << 20 else {
-                    throw SigningLocalError.invalidArchive
+                entryCount += 1
+                guard entryCount <= 64 else { throw SigningLocalError.importLimit }
+                if entry.type == .directory || entry.path.hasPrefix("__MACOSX/") { continue }
+                guard let name = try? validatePath(entry.path, directory: false) else {
+                    batch.items.append(.init(name: entry.path, outcome: .rejected(.unsafePath)))
+                    continue
                 }
-                if entry.type == .directory || name.hasPrefix("__MACOSX/") { continue }
+                guard seen.insert(name.lowercased()).inserted else {
+                    batch.items.append(.init(name: name, outcome: .rejected(.duplicate)))
+                    continue
+                }
+                guard entry.type != .symlink else {
+                    batch.items.append(.init(name: name, outcome: .rejected(.unsafePath)))
+                    continue
+                }
+                guard entry.uncompressedSize <= 4 << 20 else {
+                    batch.items.append(.init(name: name, outcome: .rejected(.oversize)))
+                    continue
+                }
                 var data = Data()
-                let crc = try zip.extract(entry, bufferSize: 65536) { chunk in
-                    try Task.checkCancellation()
-                    guard data.count + chunk.count <= entry.uncompressedSize else {
-                        throw SigningLocalError.importLimit
+                var corrupt = false
+                do {
+                    let crc = try zip.extract(entry, bufferSize: 65536) { chunk in
+                        try Task.checkCancellation()
+                        guard data.count + chunk.count <= entry.uncompressedSize else {
+                            throw SigningLocalError.importLimit
+                        }
+                        data.append(chunk)
                     }
-                    data.append(chunk)
+                    corrupt = crc != entry.checksum || data.count != entry.uncompressedSize
+                } catch is SigningLocalError {
+                    batch.items.append(.init(name: name, outcome: .rejected(.oversize)))
+                    continue
                 }
-                guard crc == entry.checksum, data.count == entry.uncompressedSize else {
-                    throw SigningLocalError.invalidArchive
+                guard !corrupt else {
+                    batch.items.append(.init(name: name, outcome: .rejected(.corrupt)))
+                    continue
                 }
-                try append(data, ext: (name as NSString).pathExtension.lowercased())
+                append(name: name, data: data,
+                       ext: (name as NSString).pathExtension.lowercased())
             }
         }
-        guard let identity else { throw SigningFailure.invalidIdentity }
-        return (identity, profiles)
+        return batch
     }
 
     static func validatePath(_ name: String, directory: Bool) throws -> String {
@@ -207,5 +272,46 @@ enum SigningArchive {
         let check = try DVTIPAPackageInspector.inspect(output)
         guard !check.isFairPlayEncrypted, check.version == receipt.version, check.build == receipt.build,
               check.bundleID == bundleID else { throw SigningLocalError.invalidArchive }
+    }
+}
+
+/// Why one entry of a batch import was not accepted. Each
+/// reason is reported to the user by name; a rejection never
+/// masquerades as a generic unknown error.
+enum SigningBatchRejection: Equatable {
+    case unsafePath
+    case duplicate
+    case duplicateIdentity
+    case unsupportedType
+    case oversize
+    case unreadable
+    case corrupt
+    case tooManyProfiles
+}
+
+enum SigningBatchOutcome: Equatable {
+    case acceptedIdentity
+    case acceptedProfile
+    /// A bare `.cer`: parsed later for display and matching
+    /// only. It has no private key and can never sign.
+    case acceptedCertificate
+    case rejected(SigningBatchRejection)
+}
+
+struct SigningBatchItem: Equatable {
+    let name: String
+    let outcome: SigningBatchOutcome
+}
+
+/// Result of `SigningArchive.identityBatchDetailed`. Accepted
+/// items stay accepted even when siblings were rejected.
+struct SigningIdentityBatch {
+    var identity: Data?
+    var profiles: [Data] = []
+    /// Raw `.cer` payloads (DER or PEM), view-only.
+    var certificates: [Data] = []
+    var items: [SigningBatchItem] = []
+    var rejectedItems: [SigningBatchItem] {
+        items.filter { if case .rejected = $0.outcome { return true }; return false }
     }
 }

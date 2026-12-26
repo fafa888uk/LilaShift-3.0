@@ -1040,6 +1040,37 @@ struct SigningView: View {
         for (kind, url) in singles { handlePick(kind: kind, urls: [url]) }
     }
 
+    /// Per-item outcome of a batch (ZIP or multi-select)
+    /// import: accepted items stay accepted, and every skipped
+    /// file is named with its specific reason instead of a
+    /// generic failure.
+    private func batchReport(_ batch: SigningIdentityBatch) -> String {
+        var lines: [String] = []
+        if batch.identity == nil && batch.certificates.isEmpty {
+            lines.append(signingDescription(SigningFailure.invalidIdentity))
+        }
+        if !batch.certificates.isEmpty {
+            lines.append(signCopy("包含 .cer 证书，仅用于查看与匹配，没有私钥，不能签名，也不会被保存为签名资料。",
+                                  "The batch contains a .cer certificate for viewing and matching only: no private key, cannot sign, never saved as signing material."))
+        }
+        for item in batch.rejectedItems {
+            guard case .rejected(let reason) = item.outcome else { continue }
+            let text: String
+            switch reason {
+            case .unsafePath: text = signCopy("路径不安全", "unsafe path")
+            case .duplicate: text = signCopy("重复文件", "duplicate entry")
+            case .duplicateIdentity: text = signCopy("已有一份证书包，多余的证书包未导入", "a certificate archive is already in the batch")
+            case .unsupportedType: text = signCopy("文件类型不支持", "unsupported file type")
+            case .oversize: text = signCopy("文件过大", "file too large")
+            case .unreadable: text = signCopy("文件为空或无法读取", "empty or unreadable file")
+            case .corrupt: text = signCopy("文件损坏（校验不一致）", "corrupt file (checksum mismatch)")
+            case .tooManyProfiles: text = signCopy("描述文件数量超限", "too many profiles")
+            }
+            lines.append(signCopy("已跳过 \(item.name)：\(text)。", "Skipped \(item.name): \(text)."))
+        }
+        return lines.joined(separator: "\n")
+    }
+
     private func handlePick(kind: SigningIntake, urls: [URL]) {
         do {
             guard let first = urls.first else {
@@ -1051,18 +1082,22 @@ struct SigningView: View {
                 importGeneration = generation
                 Task {
                     do {
-                        let pair = try await Task.detached(priority: .userInitiated) {
-                            try SigningArchive.identityBatch(urls)
+                        let batch = try await Task.detached(priority: .userInitiated) {
+                            try SigningArchive.identityBatchDetailed(urls)
                         }.value
                         guard importGeneration == generation else { return }
-                        archive = pair.0
-                        profiles = pair.1
+                        archive = batch.identity
+                        profiles = batch.profiles
                         lastProfileAdded = profiles.count
                         password = ""
                         identityExpiry = nil
-                        certificateInfo = nil
-                        problem = ""
-                        validateIdentity()
+                        // A `.cer` riding along in the batch is
+                        // shown for viewing and matching only;
+                        // it is never stored as signing material.
+                        certificateInfo = batch.certificates.lazy
+                            .compactMap { try? SigningCertificateInfo(data: $0) }.first
+                        problem = batchReport(batch)
+                        if batch.identity != nil { validateIdentity() }
                     } catch {
                         if generation == importGeneration { problem = signingDescription(error) }
                     }
@@ -1305,6 +1340,13 @@ struct SigningView: View {
                 LabeledContent(signCopy("颁发者", "Issuer"), value: certificateInfo.issuer)
                 LabeledContent(signCopy("证书到期日", "Certificate expires"),
                                value: certificateInfo.validUntil.formatted(date: .abbreviated, time: .omitted))
+                LabeledContent(signCopy("证书指纹", "Certificate fingerprint"),
+                               value: String(certificateInfo.fingerprint.prefix(16)) + "…")
+                if center.overview.certificates.contains(where: { $0.id == certificateInfo.fingerprint }) {
+                    Text(signCopy("与已保存的一张证书一致：对应的 .p12/.pfx 证书包已在本机，那份资料可以签名。",
+                                  "Matches a saved certificate: its .p12/.pfx archive is on this device and that material can sign."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
                 Text(signCopy("该 .cer 只有公钥证书、没有私钥，只能查看，不能签名，也不会被保存为签名资料。",
                               "This .cer holds only the public certificate, no private key. It can be viewed but cannot sign and is not saved as signing material."))
                     .font(.footnote).foregroundStyle(.secondary)

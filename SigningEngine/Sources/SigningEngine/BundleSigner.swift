@@ -41,6 +41,26 @@ public struct SigningCertificateInfo: Sendable, Equatable {
     public let der: Data
     public var hasPrivateKey: Bool { false }
     public var canSign: Bool { false }
+    /// SHA-256 of the DER encoding, in the same format as
+    /// `SigningIdentity.fingerprint`, so a viewed certificate
+    /// can be compared against stored signing material.
+    public var fingerprint: String {
+        SHA256.hash(data: der).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// True when this viewed certificate is the very
+    /// certificate inside a signable identity. Matching is an
+    /// aid for pairing material; it never makes this
+    /// certificate itself signable.
+    public func matches(_ identity: SigningIdentity) -> Bool {
+        der == identity.certificate
+    }
+
+    /// True when a profile lists this certificate among its
+    /// developer certificates.
+    public func matches(profile: SigningProfile) -> Bool {
+        profile.certificates.contains(der)
+    }
 
     public init(data: Data) throws {
         guard !data.isEmpty, data.count <= 1 << 20,
