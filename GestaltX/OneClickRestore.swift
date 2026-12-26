@@ -20,6 +20,28 @@ import UIKit
 /// stores, the document RestoreEngine under its write lease), and
 /// every item reports its own outcome: one failure never stops or
 /// fakes the others.
+/// Lock-protected progress sink for the restore scan: the scan
+/// runs on a detached worker (WorkDeadline) while the page lives
+/// on the main actor, so section names cross through this box.
+/// The scan reports the section it is ABOUT to run, which is
+/// what makes the page's progress label immediate instead of a
+/// silent spinner (2026-12-26 restore-speed pass).
+final class OneClickRestoreProgress: @unchecked Sendable {
+    private let lock = NSLock()
+    private var handler: ((String) -> Void)?
+    func set(_ handler: @escaping (String) -> Void) {
+        lock.lock()
+        self.handler = handler
+        lock.unlock()
+    }
+    func report(_ section: String) {
+        lock.lock()
+        let handler = self.handler
+        lock.unlock()
+        handler?(section)
+    }
+}
+
 enum OneClickRestoreEngine {
     struct Pending: Identifiable, Equatable {
         let id: String
@@ -66,10 +88,31 @@ enum OneClickRestoreEngine {
     // launch artwork are scanned by the view through their own
     // asynchronous owners)
 
-    static func scanSync() -> (pending: [Pending], notes: [String]) {
+    static func scanSync(
+        progress: OneClickRestoreProgress? = nil
+    ) -> (pending: [Pending], notes: [String]) {
         Hotd0g.consumeSavedTokens()
         var pending: [Pending] = []
         var notes: [String] = []
+        // Per-section timing (2026-12-26 restore-speed pass):
+        // every section reports its name to the page BEFORE it
+        // runs (immediate progress feedback, no silent spinner)
+        // and its elapsed milliseconds to the log when it ends,
+        // so a slow section is identifiable from the log instead
+        // of being an anonymous hang. Wall-clock per section,
+        // measured with Date() around the section body on the
+        // scan's own worker; the page's 45-second overall
+        // deadline still applies on top.
+        var sectionStarted = Date()
+        func beginSection(_ name: String) {
+            progress?.report(name)
+            sectionStarted = Date()
+        }
+        func endSection(_ name: String) {
+            let ms = Int(Date().timeIntervalSince(sectionStarted) * 1000)
+            log("scan section \(name): \(ms) ms")
+        }
+        beginSection(LilaCopy.localized("本地备份登记", "Local backup records"))
         // Segmented budget (60000017): the heavy sections below
         // (AppGlass batch check, CarPlay) get a soft deadline.
         // Past it, the section is left out with a note — the
@@ -127,10 +170,13 @@ enum OneClickRestoreEngine {
                                    units: 1))
         }
 
+        endSection("local records")
+
         // Cooperative cancellation between sections (60000017):
         // return what has been inventoried so far rather than
         // starting another heavy section for a dead caller.
         if Task.isCancelled { return (pending, notes) }
+        beginSection(LilaCopy.localized("应用液态玻璃", "App Liquid Glass"))
         let glassEntries: [AppGlassBatchEntry]
         if heavySectionExpired() {
             glassEntries = []
@@ -154,7 +200,9 @@ enum OneClickRestoreEngine {
             notes.append(LilaCopy.localized("应用液态玻璃状态读取失败，本次未纳入；可在应用液态玻璃页逐个还原。",
                                             "App Liquid Glass status could not be read and is not included; restore per app on its page."))
         }
+        endSection("appGlass")
 
+        beginSection(LilaCopy.localized("微信实验室等其余项目", "WeChat Lab and the remaining items"))
         if let statuses = try? WeChatLabStore.statuses() {
             let backed = statuses.values.filter { $0.hasBackup }.count
             if backed > 0 {
@@ -175,27 +223,44 @@ enum OneClickRestoreEngine {
                                    units: 1))
         }
 
-        switch SystemTweaksStore.thermalState.0 {
-        case true:
-            pending.append(Pending(id: "thermal", title: title(for: "thermal"),
-                                   detail: LilaCopy.localized("当前温控处于移除状态，将删掉紫序写入的键恢复默认（与系统调整页关闭开关同一口径）。",
-                                                              "Thermal removal is on; the key LilaShift wrote is removed, same as turning the switch off on its page."),
-                                   units: 1))
-        case nil:
+        // Thermal / OTA (2026-12-26 restore-correctness pass):
+        // these two used to be listed as "delete the keys LilaShift
+        // wrote" and restored exactly that way, discarding the
+        // original values SystemTweaksStore.apply() recorded on
+        // first write (audit item 8). They are now listed — and
+        // restored — by recorded original: listed when the switch
+        // is on OR a recorded original differs from the current
+        // value, and the detail says which path the restore will
+        // take (write back originals, or the no-backup fallback).
+        if SystemTweaksStore.thermalState.0 == nil
+            && !SystemTweaksStore.hasThermalOriginal {
             notes.append(LilaCopy.localized("温控当前状态读不到，本次未纳入；请到系统调整页确认。",
                                             "The thermal state could not be read and is not included; check System Adjust."))
-        default: break
-        }
-        switch SystemTweaksStore.otaState.0 {
-        case true:
-            pending.append(Pending(id: "otaBlock", title: title(for: "otaBlock"),
-                                   detail: LilaCopy.localized("当前禁止升级处于开启状态，将删掉紫序写入的 7 个键恢复默认（与系统调整页关闭开关同一口径）。",
-                                                              "The update block is on; its 7 keys are removed, same as turning the switch off on its page."),
+        } else if SystemTweaksStore.thermalNeedsRestore
+                    || (SystemTweaksStore.hasThermalOriginal
+                        && SystemTweaksStore.thermalState.0 == nil) {
+            pending.append(Pending(id: "thermal", title: title(for: "thermal"),
+                                   detail: SystemTweaksStore.hasThermalOriginal
+                                       ? LilaCopy.localized("将写回紫序首次修改前记录的原值（原文件不存在时按记录删除紫序新建的文件）并回读校验。",
+                                                            "Writes back the original recorded before LilaShift's first change (removing a file LilaShift created when the record says it did not exist), verified by read-back.")
+                                       : LilaCopy.localized("没有原值备份记录，将删除紫序写入的键恢复默认（兜底方式，结果会如实标注）。",
+                                                            "No recorded original exists; the key LilaShift wrote is removed instead (fallback, reported as such)."),
                                    units: 1))
-        case nil:
+        }
+        if SystemTweaksStore.otaState.0 == nil
+            && !SystemTweaksStore.hasOTAOriginal {
             notes.append(LilaCopy.localized("禁止升级当前状态读不到，本次未纳入；请到系统调整页确认。",
                                             "The update-block state could not be read and is not included; check System Adjust."))
-        default: break
+        } else if SystemTweaksStore.otaNeedsRestore
+                    || (SystemTweaksStore.hasOTAOriginal
+                        && SystemTweaksStore.otaState.0 == nil) {
+            pending.append(Pending(id: "otaBlock", title: title(for: "otaBlock"),
+                                   detail: SystemTweaksStore.hasOTAOriginal
+                                       ? LilaCopy.localized("将逐个文件写回紫序首次修改前记录的 7 个键原值并回读校验；只成功一部分会如实报告。",
+                                                            "Writes back the 7 keys' recorded originals per file, verified by read-back; a partial result is reported as partial.")
+                                       : LilaCopy.localized("没有原值备份记录，将删除紫序写入的 7 个键恢复默认（兜底方式，结果会如实标注）。",
+                                                            "No recorded original exists; the 7 keys LilaShift wrote are removed instead (fallback, reported as such)."),
+                                   units: 1))
         }
 
         if let duoCount = duoRecordedCount() {
@@ -217,6 +282,8 @@ enum OneClickRestoreEngine {
                                    units: 1))
         }
 
+        endSection("wechatLab + light sections")
+
         // Bounded CarPlay check (60000017): the inventory scan
         // used to embed a FULL CarPlayWallpaperStore.scan() —
         // i.e. a second complete container discovery at the end
@@ -226,6 +293,7 @@ enum OneClickRestoreEngine {
         // already-located cache directory; the restore itself
         // re-locates through the store's own scan.
         if Task.isCancelled { return (pending, notes) }
+        beginSection(LilaCopy.localized("CarPlay 壁纸", "CarPlay Wallpaper"))
         if heavySectionExpired() {
             notes.append(LilaCopy.localized("CarPlay 壁纸状态读取超时，本次未纳入；可在 CarPlay 壁纸页单独还原。",
                                             "CarPlay wallpaper status reading timed out and is not included; restore on the CarPlay Wallpaper page."))
@@ -239,6 +307,9 @@ enum OneClickRestoreEngine {
                                        units: replaced))
             }
         }
+        endSection("carPlay")
+        log("scan total: \(Int(Date().timeIntervalSince(scanStarted) * 1000)) ms, "
+            + "\(pending.count) pending, \(notes.count) notes")
 
         return (pending, notes)
     }
@@ -322,14 +393,28 @@ enum OneClickRestoreEngine {
                 return Outcome(id: id, title: title, state: .restored,
                                detail: LilaCopy.localized("通话录音提示音已恢复为原文件。", "Call recording tone restored."))
             case "appGlass":
-                let ready = Set(AppGlassBatch.checkAll().filter {
-                    $0.status?.accounts.contains(where: { $0.hasBackup }) == true
-                }.map(\.targetID))
+                // Single pass (2026-12-26 restore-speed pass):
+                // this used to run checkAll() first and then
+                // restoreAll(), which itself re-checks every app
+                // — three full container passes at run time.
+                // restoreAll already decides per app from its own
+                // pre-restore status; its no-backup entries come
+                // back with the skip note and are counted as
+                // skipped here, not failures.
                 var restored = 0
+                var skippedNoBackup = 0
                 var failures: [String] = []
-                for entry in AppGlassBatch.restoreAll() where ready.contains(entry.targetID) {
+                for entry in AppGlassBatch.restoreAll() {
                     let name = AppGlassCatalog.all.first { $0.id == entry.targetID }?.name ?? entry.targetID
-                    if entry.errorMessage == nil { restored += 1 } else { failures.append("\(name): \(entry.errorMessage ?? "")") }
+                    if let message = entry.errorMessage {
+                        if message.contains("没有备份") || message.contains("No backup") {
+                            skippedNoBackup += 1
+                        } else {
+                            failures.append("\(name): \(message)")
+                        }
+                    } else {
+                        restored += 1
+                    }
                 }
                 if !failures.isEmpty {
                     return Outcome(id: id, title: title, state: .failed,
@@ -337,7 +422,10 @@ enum OneClickRestoreEngine {
                                                               "Restored \(restored) apps; failures: \(failures.joined(separator: "; "))"))
                 }
                 return Outcome(id: id, title: title, state: restored > 0 ? .restored : .skipped,
-                               detail: LilaCopy.localized("已把 \(restored) 个应用的液态玻璃开关写回原值。", "Restored Liquid Glass switches for \(restored) apps."))
+                               detail: restored > 0
+                                   ? LilaCopy.localized("已把 \(restored) 个应用的液态玻璃开关写回原值\(skippedNoBackup > 0 ? "；\(skippedNoBackup) 个应用没有备份未动" : "")。",
+                                                        "Restored Liquid Glass switches for \(restored) apps\(skippedNoBackup > 0 ? "; \(skippedNoBackup) apps had no backup and were left alone" : "").")
+                                   : LilaCopy.localized("没有可还原的应用液态玻璃备份。", "No App Liquid Glass backups to restore."))
             case "wechatLab":
                 let count = try WeChatLabStore.restoreAll()
                 return Outcome(id: id, title: title, state: count > 0 ? .restored : .skipped,
@@ -349,13 +437,42 @@ enum OneClickRestoreEngine {
                 return Outcome(id: id, title: title, state: .restored,
                                detail: LilaCopy.localized("密码键盘主题已还原。", "Passcode keypad theme restored."))
             case "thermal":
-                try SystemTweaksStore.setThermalDisabled(false)
-                return Outcome(id: id, title: title, state: .restored,
-                               detail: LilaCopy.localized("温控键已删除，重启后恢复系统默认调度。", "Thermal key removed; stock scheduling returns after reboot."))
+                // Write back the recorded original (audit item
+                // 8); key deletion is only the no-backup fallback
+                // and is labelled as such in the outcome.
+                switch try SystemTweaksStore.restoreThermalOriginal() {
+                case .wroteBackOriginals:
+                    return Outcome(id: id, title: title, state: .restored,
+                                   detail: LilaCopy.localized("已写回首次记录的温控原值并回读确认，重启后生效。", "Wrote back the recorded thermal original and verified by read-back; takes effect after reboot."))
+                case .deletedKeysFallback:
+                    return Outcome(id: id, title: title, state: .restored,
+                                   detail: LilaCopy.localized("没有原值备份记录，已删除紫序写入的温控键（兜底方式），重启后恢复系统默认调度。", "No recorded original existed, so the thermal key LilaShift wrote was removed (fallback); stock scheduling returns after reboot."))
+                case .nothingToDo:
+                    return Outcome(id: id, title: title, state: .skipped,
+                                   detail: LilaCopy.localized("温控当前已是原始状态，未写入。", "Thermal is already at its original state; nothing written."))
+                }
             case "otaBlock":
-                _ = try SystemTweaksStore.setOTADisabled(false)
+                let ota = try SystemTweaksStore.restoreOTAOriginal()
+                let done = ota.restored + ota.fallback
+                if done == 0 {
+                    return Outcome(id: id, title: title, state: .skipped,
+                                   detail: LilaCopy.localized("禁止升级当前已是原始状态，未写入。", "Update block is already at its original state; nothing written."))
+                }
+                var parts: [String] = []
+                if ota.restored > 0 {
+                    parts.append(LilaCopy.localized("\(ota.restored) 个文件已写回记录的原值", "\(ota.restored) file(s) written back to their recorded originals"))
+                }
+                if ota.fallback > 0 {
+                    parts.append(LilaCopy.localized("\(ota.fallback) 个文件无原值备份、已删键兜底", "\(ota.fallback) file(s) had no recorded original and were restored by key deletion (fallback)"))
+                }
+                if ota.failed > 0 {
+                    return Outcome(id: id, title: title, state: .failed,
+                                   detail: LilaCopy.localized("部分完成：\(parts.joined(separator: "；"))；\(ota.failed) 个文件失败，请到系统调整页重试。",
+                                                              "Partial: \(parts.joined(separator: "; ")); \(ota.failed) file(s) failed — retry on the System Adjust page."))
+                }
                 return Outcome(id: id, title: title, state: .restored,
-                               detail: LilaCopy.localized("禁止升级的 7 个键已删除，软件更新恢复默认。", "Update-block keys removed; Software Update is back to default."))
+                               detail: parts.joined(separator: "；")
+                                   + LilaCopy.localized("，均已回读确认。", ", all verified by read-back."))
             case "duo":
                 guard let state = duoSavedState(), !state.originals.isEmpty else {
                     return Outcome(id: id, title: title, state: .skipped,
@@ -443,6 +560,10 @@ enum OneClickRestoreEngine {
 struct OneClickRestoreView: View {
     @EnvironmentObject private var manager: GestaltManager
     @State private var scanning = true
+    /// Current scan section, fed by the scan's progress reports
+    /// so the wait shows what is being read right now instead of
+    /// an unlabelled spinner (2026-12-26 restore-speed pass).
+    @State private var scanStage: String?
     @State private var pending: [OneClickRestoreEngine.Pending] = []
     @State private var notes: [String] = []
     @State private var mgRecord: BackupRecord?
@@ -486,7 +607,9 @@ struct OneClickRestoreView: View {
                 if scanning {
                     HStack(spacing: LilaSpacing.small) {
                         ProgressView()
-                        Text(LilaCopy.localized("正在盘点有原值备份的改动…", "Scanning for changes with recorded originals…"))
+                        Text(scanStage.map {
+                            LilaCopy.localized("正在盘点：\($0)…", "Scanning: \($0)…")
+                        } ?? LilaCopy.localized("正在盘点有原值备份的改动…", "Scanning for changes with recorded originals…"))
                             .font(.subheadline).foregroundStyle(LilaColors.muted)
                         Button(LilaCopy.localized("取消", "Cancel")) { scanTask?.cancel() }
                             .font(.subheadline)
@@ -655,17 +778,30 @@ struct OneClickRestoreView: View {
 
     private func scan() async {
         scanning = true
+        scanStage = nil
         await manager.refreshBackupIndex()
         mgRecord = manager.backups.filter { $0.isOriginalBackup }.min(by: { $0.date < $1.date })
+        // The launch-artwork inventory is independent of the
+        // synchronous stores, so it runs CONCURRENTLY with the
+        // sync scan instead of queuing behind it (2026-12-26
+        // restore-speed pass); the container lookups both sides
+        // need come from the process-wide ContainerInventory
+        // snapshot (60-second TTL), so the two passes share one
+        // discovery instead of each walking the container root.
+        async let artworkScan = OneClickRestoreEngine.scanLaunchArtwork()
         // Hard overall deadline (60000017): 45 seconds for the
         // whole inventory, on top of scanSync's own segmented
         // budget. A timeout lands as a note with empty results —
         // the page always comes back.
+        let progress = OneClickRestoreProgress()
+        progress.set { stage in
+            DispatchQueue.main.async { scanStage = stage }
+        }
         let syncResult = await WorkDeadline.run(
             stage: LilaCopy.localized("盘点有原值备份的改动",
                                       "Scanning for changes with recorded originals"),
             seconds: 45) {
-            OneClickRestoreEngine.scanSync()
+            OneClickRestoreEngine.scanSync(progress: progress)
         }
         guard !Task.isCancelled else { scanning = false; return }
         let sync: (pending: [Pending], notes: [String])
@@ -688,11 +824,12 @@ struct OneClickRestoreView: View {
                 units: 1), at: 0)
         }
         if !Task.isCancelled,
-           let artwork = await OneClickRestoreEngine.scanLaunchArtwork() {
+           let artwork = await artworkScan {
             items.append(artwork)
         }
         pending = items
         notes = sync.notes
+        scanStage = nil
         scanning = false
     }
 

@@ -265,6 +265,182 @@ enum SystemTweaksStore {
         if applied == 0, let lastError { throw lastError }
         return applied
     }
+
+    // MARK: - Original-value restore (one-click restore)
+
+    /// How restoring these two switches was carried out, so
+    /// callers report the truth instead of a blanket "restored".
+    /// apply() captures a first-write backup record per file
+    /// (SystemTweaksBackups/<name>) holding each managed key's
+    /// original value, or its recorded absence, plus whether the
+    /// file itself existed. Restore writes those recorded
+    /// originals back through the same verified apply() path.
+    /// Deleting the keys is only the fallback for installs whose
+    /// backup record is missing, and it is reported as such —
+    /// before this, restore called setXDisabled(false) and the
+    /// recorded originals were never read by any restore path,
+    /// so a key that predated LilaShift with a different value
+    /// was deleted instead of restored (full-source audit
+    /// 2026-12-26, item 8).
+    enum OriginalRestore: Equatable {
+        case wroteBackOriginals
+        case deletedKeysFallback
+        case nothingToDo
+    }
+
+    private static func backupRecord(_ name: String) -> [String: Any]? {
+        guard let data = try? Data(contentsOf: backupURL(name)),
+              let record = try? PropertyListSerialization.propertyList(
+                from: data, options: [], format: nil) as? [String: Any]
+        else { return nil }
+        return record
+    }
+
+    static var hasThermalOriginal: Bool { backupRecord("thermal.plist") != nil }
+
+    static var hasOTAOriginal: Bool {
+        (0..<otaPaths.count).contains { backupRecord("ota-\($0).plist") != nil }
+    }
+
+    /// Restore has work to do when the switch is on, or when a
+    /// recorded original differs from the current value (the key
+    /// may have been deleted on this page after LilaShift wrote
+    /// it, which still owes the original value back).
+    static var thermalNeedsRestore: Bool {
+        if thermalState.0 == true { return true }
+        guard let record = backupRecord("thermal.plist"),
+              let original = record[thermalKey] as? Bool,
+              let current = thermalState.0 else { return false }
+        return current != original
+    }
+
+    static var otaNeedsRestore: Bool {
+        if otaState.0 == true { return true }
+        for index in otaPaths.indices {
+            guard let record = backupRecord("ota-\(index).plist"),
+                  case .loaded(let plist) = readPlistResult(otaPaths[index])
+            else { continue }
+            for key in otaKeys.keys {
+                switch (record[key], plist[key]) {
+                case (nil, nil): continue
+                case let (expected as String, actual as String):
+                    if expected != actual { return true }
+                case let (expected as Bool, actual as Bool):
+                    if expected != actual { return true }
+                default: return true
+                }
+            }
+        }
+        return false
+    }
+
+    static func restoreThermalOriginal() throws -> OriginalRestore {
+        guard let record = backupRecord("thermal.plist") else {
+            guard thermalState.0 == true else { return .nothingToDo }
+            try setThermalDisabled(false)
+            return .deletedKeysFallback
+        }
+        let (path, result) = thermalRead()
+        if case .unreadable(let reason) = result {
+            throw TweakError.zh(
+                "disabled.plist 无法读取（\(reason)），已停止还原以免覆盖原厂配置。请确认签名包名与证书一致、重新导入令牌后重试。",
+                "disabled.plist unreadable; restore stopped. Check signing/token and retry.")
+        }
+        let fileExisted = (record["existed"] as? Bool) ?? false
+        if !fileExisted {
+            // The file itself was created by LilaShift's first
+            // write: the true original state is its absence.
+            // Remove it when nothing else lives in it now;
+            // otherwise just take our key back out.
+            if case .loaded(let plist) = result {
+                var dict = plist
+                dict.removeValue(forKey: thermalKey)
+                if dict.isEmpty {
+                    try Hotd0g.remove(path)
+                    return .wroteBackOriginals
+                }
+            }
+            try apply(
+                path: path, backupName: "thermal.plist",
+                changes: [thermalKey: nil],
+                unwritableHint: "disabled.plist 属于 root，本机 App 可能写不进。温控未被修改，不要相信任何“已成功”提示；可改用电脑端工具写入。")
+            return .wroteBackOriginals
+        }
+        var changes: [String: Any?] = [:]
+        // updateValue, not subscript assignment, so a recorded
+        // absence lands as an explicit delete entry.
+        changes.updateValue(record[thermalKey], forKey: thermalKey)
+        try apply(
+            path: path, backupName: "thermal.plist", changes: changes,
+            unwritableHint: "disabled.plist 属于 root，本机 App 可能写不进。温控未被修改，不要相信任何“已成功”提示；可改用电脑端工具写入。")
+        return .wroteBackOriginals
+    }
+
+    /// Per-path OTA restore. `restored` counts paths written back
+    /// from their backup record, `fallback` counts paths handled
+    /// by key deletion (no record), `failed` counts paths that
+    /// errored — a partial result is reported as partial, never
+    /// as a blanket success (audit item 8: setOTADisabled's
+    /// one-of-two-paths success used to read as full success).
+    static func restoreOTAOriginal() throws
+        -> (restored: Int, fallback: Int, failed: Int) {
+        var restored = 0
+        var fallback = 0
+        var failed = 0
+        var lastError: Error?
+        for (index, path) in otaPaths.enumerated() {
+            let name = "ota-\(index).plist"
+            guard let record = backupRecord(name) else {
+                // No record for this path: only touch it when a
+                // block value is actually present there.
+                guard case .loaded(let plist) = readPlistResult(path) else { continue }
+                let blockPresent = otaKeys.contains { key, value in
+                    switch (value, plist[key]) {
+                    case let (expected as String, actual as String): return expected == actual
+                    case let (expected as Bool, actual as Bool): return expected == actual
+                    default: return false
+                    }
+                }
+                guard blockPresent else { continue }
+                do {
+                    var changes: [String: Any?] = [:]
+                    for key in otaKeys.keys { changes.updateValue(nil, forKey: key) }
+                    try apply(
+                        path: path, backupName: name, changes: changes,
+                        unwritableHint: "MobileAsset 偏好文件不可写，禁止升级未生效。请确认访问令牌有效后重试。")
+                    fallback += 1
+                } catch {
+                    failed += 1
+                    lastError = error
+                }
+                continue
+            }
+            do {
+                var changes: [String: Any?] = [:]
+                for key in otaKeys.keys {
+                    changes.updateValue(record[key], forKey: key)
+                }
+                try apply(
+                    path: path, backupName: name, changes: changes,
+                    unwritableHint: "MobileAsset 偏好文件不可写，禁止升级未生效。请确认访问令牌有效后重试。")
+                // A file LilaShift created (recorded as not
+                // existing) that is empty again after the
+                // write-back goes away entirely.
+                if (record["existed"] as? Bool) == false,
+                   case .loaded(let after) = readPlistResult(path), after.isEmpty {
+                    try? Hotd0g.remove(path)
+                }
+                restored += 1
+            } catch {
+                failed += 1
+                lastError = error
+            }
+        }
+        if restored + fallback == 0, failed > 0, let lastError {
+            throw lastError
+        }
+        return (restored, fallback, failed)
+    }
 }
 
 struct SystemTweaksView: View {
