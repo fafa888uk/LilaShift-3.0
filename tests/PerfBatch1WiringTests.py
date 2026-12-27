@@ -76,9 +76,14 @@ class WalletThumbnailCacheWiringTests(unittest.TestCase):
         # and must fail here.
         self.assertNotIn("UIImage(data: card.thumbnailPNG", tool)
         self.assertEqual(tool.count("UIImage(data: data)"), 2)
-        self.assertLess(tool.index(".onChange(of: pickerItem)"),
-                        tool.index("UIImage(data: data)"))
+        # Each decode is preceded by its own handler marker: the
+        # library picker's button closure comes first in the
+        # file, the photo picker's onChange handler second.
         self.assertLess(tool.index("LibraryPickerButton(kind: .wallet)"),
+                        tool.index("UIImage(data: data)"))
+        self.assertLess(tool.index("UIImage(data: data)"),
+                        tool.index(".onChange(of: pickerItem)"))
+        self.assertLess(tool.index(".onChange(of: pickerItem)"),
                         tool.rindex("UIImage(data: data)"))
         self.assertIn("model.thumbnailImage(for: card)", tool)
         self.assertIn("CardThumbnail(image:", tool)
