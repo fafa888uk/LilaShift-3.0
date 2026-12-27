@@ -2,6 +2,12 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [6.1.3] - Build 60000028 · Douyin probe v6: ab_chunk deep read under the writer's GX lease
+
+- App glass (diagnostic): the Douyin read-only probe gains an ab_chunk deep read. The ported writer syncs the `Documents/infra-filestorage/ab_chunk` chunk pair alongside the sqlite rows, but every earlier probe collected that store through the legacy shim without a grant for the Documents subtree, so "not present / not readable" could not tell a missing store from an ungranted one. The probe now takes the same GX lease on the container root the writer takes, lists the chunk directory, decodes the FvS1 chunk pair (header + JSON) natively, reports the liquid-glass group and its subkey values inside the chunk, the `__metadata` sizes/status registry, and per-store modification times. The group-key check also covers the settings row, not only persistDataKey.
+- Context: on Douyin 41.6.0 (device reports against 60000027) the sqlite group values write, persist across cold starts and read back as enabled, yet the tab bar does not render the effect. This build is the diagnostic step for that gap; it writes nothing to the Douyin container.
+- Verification status: not device-verified. The probe is read-only by construction; its ab_chunk verdict on a current Douyin install is the evidence this build exists to collect.
+
 ## [6.1.2] - Build 60000027 · App glass access-channel repair: ZB stores and Meta group containers move to the GX lease channel
 
 - App glass: the JD / QQ / TikTok / Xiaohongshu stores granted access only through the legacy token shim and located containers through the LS proxy or a container-root walk. On iOS 27.0.1 with bound-bundle signing both are refused (EPERM), so those apps could not be used at all (device report against 60000026). Their backend now takes the GX lease channel first (the same four-way access dispatch the Swift stores use) and resolves containers through the GX generic resolver (launch cache / inventory hint / inode scan, identity-verified) before the proxy and root-walk routes.

@@ -1447,6 +1447,17 @@ enum AppGlassStore {
     /// settled that rocksdb is the AB data's live home and the
     /// sqlite file is a legacy copy — plus a best-effort read
     /// of Douyin's own version from its bundle container.
+    /// Probe v6 (60000028) adds the ab_chunk deep read: the
+    /// ported writer syncs the `Documents/infra-filestorage/
+    /// ab_chunk` pair alongside the sqlite rows, but every
+    /// earlier probe collected that store through the Hotd0g
+    /// shim, which only ever held grants for Library/AWEStorage
+    /// — so its "not present / not readable" verdict could not
+    /// tell a missing store from an ungranted one. v6 takes
+    /// the same GX lease on the container root the writer
+    /// takes, lists and decodes the FvS1 chunk pair natively,
+    /// and group-checks the settings row as well as
+    /// persistDataKey.
     static func probeDouyin() throws -> String {
         let containers = try containers(for: AppGlassCatalog.douyin.bundleID)
         guard !containers.isEmpty else {
@@ -1462,6 +1473,7 @@ enum AppGlassStore {
             lines.append("")
             lines.append("container tag: \(tag(for: container))")
             totalHits += probeDouyinStorage(container: container, lines: &lines)
+            totalHits += probeDouyinABChunkV6(container: container, lines: &lines)
             totalHits += probeDouyinPreferences(container: container, lines: &lines)
         }
         lines.append("")
@@ -2156,6 +2168,15 @@ enum AppGlassStore {
                     // model on Douyin evidence.
                     hits += probeDouyinGroupConfig(dict, lines: &lines)
                 }
+                if rowKey == "aweme.snssdk.com.v1.settings" {
+                    // Probe v6: the writer syncs the group in
+                    // the settings row too, but C7 only ever
+                    // group-checked persistDataKey — a stale
+                    // group here would be invisible. Same check,
+                    // settings label.
+                    hits += probeDouyinGroupConfig(
+                        dict, label: "settings root", lines: &lines)
+                }
             } else {
                 lines.append("    decode: FAILED (\(douyinDecodeStage(data)))")
             }
@@ -2223,9 +2244,10 @@ enum AppGlassStore {
     /// 1 when the group key is present at all — the evidence
     /// this check exists to collect — else 0.
     private static func probeDouyinGroupConfig(
-        _ dict: NSDictionary, lines: inout [String]
+        _ dict: NSDictionary, label: String = "persistDataKey root",
+        lines: inout [String]
     ) -> Int {
-        lines.append("    [group-key check (C7) in persistDataKey root]")
+        lines.append("    [group-key check (C7) in \(label)]")
         guard let raw = dict[douyinGroupKey] else {
             lines.append("      group \(douyinGroupKey): ABSENT")
             lines.append("      candidate \(douyinCandidateKey): not reached (no group) [observe-only, C8]")
@@ -2252,6 +2274,193 @@ enum AppGlassStore {
             lines.append("      candidate \(douyinCandidateKey): absent in group [observe-only, C8]")
         }
         return 1
+    }
+
+    // MARK: - Douyin probe v6: ab_chunk under the writer's own lease
+
+    /// Chunk file the ported writer syncs inside
+    /// `Documents/infra-filestorage/ab_chunk/regular` (the
+    /// Libra groupData copy), and its metadata sibling.
+    private static let douyinChunkFileName =
+        "com.aweme.TTKLibraCommonManager.groupData.chunk"
+    private static let douyinChunkMetaName = "__metadata"
+
+    /// Decode one FvS1 chunk file: 8-byte head
+    /// {0x46 0x76 0x53 0x31, 1, 0, 0, 0}, a little-endian
+    /// payload length, then a JSON dictionary — the same
+    /// framing TikTokCodec.chunkObject validates on the
+    /// writer side, re-implemented here so the probe stays
+    /// self-contained.
+    private static func probeFvS1Decode(_ data: Data) -> NSDictionary? {
+        let head: [UInt8] = [0x46, 0x76, 0x53, 0x31, 1, 0, 0, 0]
+        guard data.count >= 12, data.count <= 64 * 1024 * 1024 else { return nil }
+        let bytes = [UInt8](data)
+        guard Array(bytes[0..<8]) == head else { return nil }
+        let size = Int(bytes[8]) | Int(bytes[9]) << 8
+            | Int(bytes[10]) << 16 | Int(bytes[11]) << 24
+        guard size == data.count - 12 else { return nil }
+        let object = try? JSONSerialization.jsonObject(
+            with: data.subdata(in: 12..<data.count))
+        return object as? NSDictionary
+    }
+
+    /// Depth-first search for the liquid-glass group key in
+    /// a decoded chunk dictionary. Returns the dotted path
+    /// and the group dictionary when found.
+    private static func probeFindGroup(
+        _ dict: NSDictionary, path: String, depth: Int
+    ) -> (path: String, group: NSDictionary)? {
+        if let raw = dict[douyinGroupKey] as? NSDictionary {
+            return (path + douyinGroupKey, raw)
+        }
+        guard depth < 4 else { return nil }
+        for (key, value) in dict {
+            guard let key = key as? String,
+                  let nested = value as? NSDictionary else { continue }
+            if let found = probeFindGroup(
+                nested, path: path + key + ".", depth: depth + 1) {
+                return found
+            }
+        }
+        return nil
+    }
+
+    /// Probe v6: read the ab_chunk store the way the writer
+    /// reaches it — GX lease on the container root, plain
+    /// FileManager underneath — and decode the chunk pair.
+    /// Earlier probes collected this store through the
+    /// Hotd0g shim without a grant for the Documents
+    /// subtree, so "not present / not readable" could not
+    /// distinguish a missing store from an ungranted one.
+    /// Returns 1 when the glass group is found in a chunk.
+    private static func probeDouyinABChunkV6(
+        container: String, lines: inout [String]
+    ) -> Int {
+        lines.append("[ab_chunk deep probe (v6)]")
+        let handle = GXCustomizationAccess.acquirePath(container)
+        if handle == Int64.max {
+            lines.append("  container lease: covered by saved token (no live lease)")
+        } else if handle >= 0 {
+            lines.append("  container lease: acquired via GX")
+        } else {
+            lines.append("  container lease: FAILED (handle \(handle)); "
+                + "ab_chunk verdict unavailable")
+            return 0
+        }
+        defer {
+            if handle > 0, handle != Int64.max {
+                worse_query_release(handle)
+            }
+        }
+        let fm = FileManager.default
+        let chunkRoot = container + "/Documents/infra-filestorage/ab_chunk"
+        let regular = chunkRoot + "/regular"
+        func describe(_ label: String, _ path: String) {
+            var isDirectory: ObjCBool = false
+            guard fm.fileExists(atPath: path, isDirectory: &isDirectory) else {
+                lines.append("  \(label): ABSENT")
+                return
+            }
+            if isDirectory.boolValue {
+                let names = (try? fm.contentsOfDirectory(atPath: path)) ?? []
+                lines.append("  \(label): directory, \(names.count) entries")
+            } else if let attributes = try? fm.attributesOfItem(atPath: path) {
+                let size = (attributes[.size] as? NSNumber)?.intValue ?? -1
+                let mtime = attributes[.modificationDate] as? Date
+                lines.append("  \(label): file, \(size) bytes, mtime "
+                    + (mtime.map { probeTimestampFormatter.string(from: $0) }
+                        ?? "unknown"))
+            }
+        }
+        describe("Documents/infra-filestorage/ab_chunk", chunkRoot)
+        describe("ab_chunk/regular", regular)
+        var regularNames: [String] = []
+        var regularIsDirectory: ObjCBool = false
+        if fm.fileExists(atPath: regular, isDirectory: &regularIsDirectory),
+           regularIsDirectory.boolValue {
+            regularNames = ((try? fm.contentsOfDirectory(atPath: regular))
+                ?? []).sorted()
+            for name in regularNames {
+                describe("regular/\(name)", regular + "/" + name)
+            }
+        }
+        var hits = 0
+        for name in regularNames {
+            let path = regular + "/" + name
+            guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)),
+                  data.count <= probeV4FileCap else {
+                lines.append("  decode \(name): unreadable or over cap")
+                continue
+            }
+            let occurrences = probeOccurrenceCount(data, Data("ttk_tabbar".utf8))
+            guard let object = probeFvS1Decode(data) else {
+                lines.append("  decode \(name): not an FvS1 JSON chunk "
+                    + "(ttk_tabbar raw occurrences: \(occurrences))")
+                continue
+            }
+            let topKeys = (object.allKeys as? [String] ?? []).sorted()
+            lines.append("  decode \(name): FvS1 JSON, "
+                + "\(topKeys.count) top-level key(s)")
+            if name == douyinChunkMetaName {
+                if let status = object["status"] {
+                    lines.append("    status: "
+                        + probeGlassValueDescription(status))
+                }
+                if let sizes = object["sizes"] as? NSDictionary {
+                    for entry in (sizes.allKeys as? [String] ?? []).sorted() {
+                        lines.append("    sizes[\(entry)]: "
+                            + probeGlassValueDescription(sizes[entry]))
+                    }
+                }
+                if let keys = object["keys"] as? [Any] {
+                    lines.append("    keys: \(keys.count) registered")
+                }
+                continue
+            }
+            lines.append("    ttk_tabbar raw occurrences: \(occurrences)")
+            if let found = probeFindGroup(object, path: "", depth: 0) {
+                hits += 1
+                let group = found.group
+                let subkeys = (group.allKeys as? [String] ?? []).sorted()
+                lines.append("    group found at \(found.path): "
+                    + "\(subkeys.count) subkey(s)")
+                for key in subkeys {
+                    lines.append("      \(key): "
+                        + probeGlassValueDescription(group[key]))
+                }
+                for key in douyinGroupSubkeys where group[key] == nil {
+                    lines.append("      \(key): absent (expected glass subkey)")
+                }
+                if let candidate = group[douyinCandidateKey] {
+                    lines.append("      candidate \(douyinCandidateKey): present: "
+                        + probeGlassValueDescription(candidate)
+                        + " [observe-only, C8]")
+                } else {
+                    lines.append("      candidate \(douyinCandidateKey): "
+                        + "absent in group [observe-only, C8]")
+                }
+            } else {
+                lines.append("    group \(douyinGroupKey): ABSENT in this chunk")
+            }
+        }
+        // Which store did Douyin touch most recently? The
+        // launch-maintained store is the one it reads.
+        func mtimeOf(_ path: String) -> Date? {
+            (try? fm.attributesOfItem(atPath: path))?[.modificationDate] as? Date
+        }
+        let sqlitePath = container + "/Library/AWEStorage/UnifyStorage.sqlite"
+        let mtimePairs: [(String, Date?)] = [
+            ("UnifyStorage.sqlite", mtimeOf(sqlitePath)),
+            ("UnifyStorage.sqlite-wal", mtimeOf(sqlitePath + "-wal")),
+            ("ab_chunk chunk", mtimeOf(regular + "/" + douyinChunkFileName)),
+            ("ab_chunk __metadata", mtimeOf(regular + "/" + douyinChunkMetaName)),
+        ]
+        for (label, date) in mtimePairs {
+            lines.append("  mtime \(label): "
+                + (date.map { probeTimestampFormatter.string(from: $0) }
+                    ?? "unavailable"))
+        }
+        return hits
     }
 
     /// Probe v3 item 1: one glass key's current value + type.
