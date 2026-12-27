@@ -24,6 +24,11 @@ enum AppGlassSupport: Equatable, Sendable {
     /// Verified key/path on record; writer not implemented yet.
     /// The UI shows the facts and no toggle.
     case catalogOnly
+    /// Investigated to the end and proven not achievable through
+    /// local writes (server-side assignment). The UI shows the
+    /// verdict and no toggle; the writer code stays in tree for
+    /// re-checking after the target app changes.
+    case unavailable
 }
 
 struct AppGlassTarget: Identifiable, Equatable, Sendable {
@@ -54,8 +59,8 @@ enum AppGlassCatalog {
 
     static let douyin = AppGlassTarget(
         id: "douyin", name: "Douyin", bundleID: "com.ss.iphone.ugc.Aweme",
-        symbol: "music.note", support: .writable,
-        keySummary: "ttk_tabbar_liquid_glass_config (ttk_tabbar_liquid_glass_enabled + 1 subkey, sqlite route) · 30-key flat set (rocksdb route)",
+        symbol: "music.note", support: .unavailable,
+        keySummary: "ttk_tabbar_liquid_glass_config (3 subkeys, sqlite route) · 30-key flat set (rocksdb route)",
         pathSummary: "Library/AWEStorage/UnifyStorage.sqlite · UNIFYTABLE (com.aweme.AWEStorage.foundation) · Library/AWEStorage/rocksdb")
 
     static let tiktok = AppGlassTarget(

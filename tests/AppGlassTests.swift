@@ -289,7 +289,11 @@ final class AppGlassTests: XCTestCase {
         XCTAssertEqual(Set(AppGlassStore.douyinGlassKeys).count, 30)
         XCTAssertTrue(AppGlassStore.douyinGlassKeys.contains(AppGlassStore.douyinMasterKey))
         XCTAssertEqual(AppGlassStore.douyinStorageRows.count, 4)
-        XCTAssertEqual(AppGlassCatalog.douyin.support, .writable)
+        // Douyin was closed as .unavailable on 2026-12-28: the
+        // 41.6 tab-bar glass decision is server-assigned and no
+        // local write (group keys, flat keys, offline launch)
+        // changes the rendered UI on any probed device.
+        XCTAssertEqual(AppGlassCatalog.douyin.support, .unavailable)
     }
 
     // The legacy flat-key patch block (douyinPatchBlock) was

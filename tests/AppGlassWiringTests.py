@@ -73,7 +73,11 @@ class AppGlassWiringTests(unittest.TestCase):
                        "AppGlassMMKV"):
             self.assertIn(needle, writers)
         catalog = (APPGLASS / "AppGlassCatalog.swift").read_text(encoding="utf-8")
-        self.assertEqual(catalog.count("support: .writable"), 17)
+        # 16 writable since 2026-12-28: Douyin closed as
+        # .unavailable (41.6 glass is server-assigned; local
+        # writes proven ineffective on multiple devices).
+        self.assertEqual(catalog.count("support: .writable"), 16)
+        self.assertEqual(catalog.count("support: .unavailable"), 1)
         store = (APPGLASS / "AppGlassStore.swift").read_text(encoding="utf-8")
         # QQ switch key is created for discovered UINs, not only
         # flipped when it already exists.
