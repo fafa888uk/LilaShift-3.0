@@ -2,9 +2,9 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
-## [6.1.5] - Build 60000030 · Taobao glass white-dot variant (standalone test build)
+## [6.1.6] - Build 60000031 · Taobao glass badge/icon variant (standalone test build)
 
-- App glass (Taobao): white-dot experiment — the enable set deviates from upstream on two layout keys (`enablePreserveSystemTabbarContainer`, `enableSystemTabBarStackedLayout` now "false") to test whether the stray white disc at the tab bar's top-center edge (present upstream as well) is misplaced by the preserved container or the stacked layout. Off/restore values unchanged.
+- App glass (Taobao): badge/icon experiment — under the upstream key set the message badge renders as a blank white disc; build 60000030 (both layout keys "false") restored the badge but the selected (home) tab's icon stopped rendering. This build deviates from upstream on ONE layout key only (`enablePreserveSystemTabbarContainer` now "false"; `enableSystemTabBarStackedLayout` back to the stock "true") to test whether the container key alone owns the badge fix and the stacked-layout key owns the selected-tab icon. Off/restore values unchanged.
 - Scope: standalone test build on top of formal 60000027 containing only this Taobao change — no Douyin-line or other-branch content, not merged. It merges only after the device check passes.
 - Verification status: not device-verified; this build exists to test the Taobao variant on a real device.
 
