@@ -1,0 +1,45 @@
+{
+  "document": {
+    "copy": [
+      {
+        "key": "libraryIntro",
+        "locale": "zh-Hans",
+        "value": "本地素材库（热更新测试已生效：本段文字由 Live Update 下发）"
+      },
+      {
+        "key": "libraryIntro",
+        "locale": "en",
+        "value": "Local library (Live Update test active: this text was delivered by Live Update)"
+      }
+    ],
+    "items": [
+      {
+        "detail": "这是通过签名热更新通道下发的第一条测试资源。能看到这条，说明清单验签、下载与应用全链路已打通。玻璃键集等功能数据本版仍内置在应用中。",
+        "id": "live-update-beta-1",
+        "kind": "tutorial",
+        "title": "Live Update 通道测试"
+      }
+    ],
+    "schema": 1,
+    "ui": {
+      "radius": 26,
+      "spacing": 18,
+      "rimPercent": 35,
+      "quickMS": 150,
+      "pageMS": 250
+    }
+  },
+  "release": {
+    "action": "publish",
+    "channel": "beta",
+    "device": "phone",
+    "maxApp": "6.2.99",
+    "maxOS": "27.4.0",
+    "minApp": "6.2.0",
+    "minOS": "26.0.0",
+    "notes": "First Live Update test revision (beta channel only): marks the library intro copy and adds one tutorial item so the end-to-end pull/verify/apply path can be device-tested. No appearance parameters are changed.",
+    "rollout": 100,
+    "sequence": 1,
+    "variant": "full"
+  }
+}
