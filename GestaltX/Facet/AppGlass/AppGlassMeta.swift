@@ -19,9 +19,11 @@
 //    mobileconfig/mc_overrides.json, group 102680 param 176 —
 //    floating tab-bar INTERACTIONS only, not full glass; the
 //    catalog summary says so.
-//  Group containers are found by scanning the shared AppGroup
-//  root and matching the metadata identifier, the same identity
-//  rule as data containers; exactly one match is required.
+//  Group containers are resolved through GXCustomizationAccess
+//  (LaunchServices cache, lease + identity verified) since
+//  60000027; the shared AppGroup root scan with metadata
+//  matching remains as fallback. Exactly one match is required
+//  on the fallback path.
 //  Writes merge through the ported structs, verify by read-back
 //  and roll back on mismatch; restore merges the first-write
 //  baseline parameter back (other groups keep their current
@@ -35,7 +37,23 @@ extension AppGlassStore {
 
     private static let appGroupRoot = "/private/var/mobile/Containers/Shared/AppGroup"
 
-    static func groupContainer(groupID: String, appName: String) throws -> String {
+    static func groupContainer(groupID: String, bundleID: String,
+                               appName: String) throws -> String {
+        // GX first (60000027): verified group containers come
+        // from the LaunchServices cache, lease- and identity-
+        // checked inside GXCustomizationAccess. The AppGroup
+        // root belongs to no app, so the plain grant + listing
+        // below comes back empty on device (the same failure
+        // AppGroupBrowser's P1-5 note documents); it remains
+        // only as the fallback when the GX cache has no record
+        // for this app.
+        #if os(iOS) && !targetEnvironment(simulator)
+        let verified = GXCustomizationAccess.applicationGroupContainers(for: bundleID)
+        if let path = verified[groupID] {
+            try? Hotd0g.grant(path)
+            return path
+        }
+        #endif
         do { try Hotd0g.grant(appGroupRoot) } catch {
             if !Hotd0g.hasTokenCoverage(for: appGroupRoot) && !Hotd0g.isUnsandboxed {
                 throw accessError(underlying: error, target: appGroupRoot)
@@ -126,6 +144,7 @@ extension AppGlassStore {
 
     private static func facebookGroup() throws -> String {
         try groupContainer(groupID: "group.com.facebook.Facebook",
+                           bundleID: "com.facebook.katana",
                            appName: L("Facebook"))
     }
 
@@ -214,6 +233,7 @@ extension AppGlassStore {
 
     static func instagramStatus() throws -> AppGlassStatus {
         let group = try groupContainer(groupID: "group.com.burbn.instagram",
+                                       bundleID: "com.burbn.instagram",
                                        appName: L("Instagram"))
         let accounts = instagramAccounts(group: group)
         guard !accounts.isEmpty else {
@@ -239,6 +259,7 @@ extension AppGlassStore {
 
     static func setInstagramEnabled(_ enabled: Bool) throws -> AppGlassStatus {
         let group = try groupContainer(groupID: "group.com.burbn.instagram",
+                                       bundleID: "com.burbn.instagram",
                                        appName: L("Instagram"))
         let accounts = instagramAccounts(group: group)
         guard !accounts.isEmpty else {
@@ -257,6 +278,7 @@ extension AppGlassStore {
 
     static func restoreInstagram() throws -> AppGlassStatus {
         let group = try groupContainer(groupID: "group.com.burbn.instagram",
+                                       bundleID: "com.burbn.instagram",
                                        appName: L("Instagram"))
         guard hasSnapshot(appID: "instagram", container: group) else {
             throw AppGlassError.noBackup(L("Instagram"))
@@ -279,6 +301,7 @@ extension AppGlassStore {
 
     private static func messengerGroup() throws -> String {
         try groupContainer(groupID: "group.com.facebook.Messenger",
+                           bundleID: "com.facebook.Messenger",
                            appName: L("Messenger"))
     }
 
