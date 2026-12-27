@@ -2,6 +2,12 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [6.1.5] - Build 60000030 · Taobao glass white-dot variant (standalone test build)
+
+- App glass (Taobao): white-dot experiment — the enable set deviates from upstream on two layout keys (`enablePreserveSystemTabbarContainer`, `enableSystemTabBarStackedLayout` now "false") to test whether the stray white disc at the tab bar's top-center edge (present upstream as well) is misplaced by the preserved container or the stacked layout. Off/restore values unchanged.
+- Scope: standalone test build on top of formal 60000027 containing only this Taobao change — no Douyin-line or other-branch content, not merged. It merges only after the device check passes.
+- Verification status: not device-verified; this build exists to test the Taobao variant on a real device.
+
 ## [6.1.2] - Build 60000027 · App glass access-channel repair: ZB stores and Meta group containers move to the GX lease channel
 
 - App glass: the JD / QQ / TikTok / Xiaohongshu stores granted access only through the legacy token shim and located containers through the LS proxy or a container-root walk. On iOS 27.0.1 with bound-bundle signing both are refused (EPERM), so those apps could not be used at all (device report against 60000026). Their backend now takes the GX lease channel first (the same four-way access dispatch the Swift stores use) and resolves containers through the GX generic resolver (launch cache / inventory hint / inode scan, identity-verified) before the proxy and root-walk routes.
