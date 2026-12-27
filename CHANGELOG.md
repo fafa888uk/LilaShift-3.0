@@ -2,6 +2,12 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [6.1.5] - Build 60000030 · Taobao glass white-dot variant; Douyin closed as unavailable
+
+- App glass (Taobao): white-dot experiment — the enable set deviates from upstream on two layout keys (`enablePreserveSystemTabbarContainer`, `enableSystemTabBarStackedLayout` now "false") to test whether the stray white disc at the tab bar's top-center edge (present upstream as well) is misplaced by the preserved container or the stacked layout. Off/restore values unchanged.
+- App glass (Douyin): closed as unavailable. After the 60000029 device checks — the written group of three subkeys read back true, surviving server sync and cold starts, with no rendered effect even on an offline launch — the Douyin card no longer offers a toggle: on Douyin 41.6 the tab-bar glass is assigned server-side per account. The writer code stays in tree for re-checking after a Douyin update.
+- Verification status: not device-verified; this build exists to test the Taobao variant on a real device.
+
 ## [6.1.4] - Build 60000029 · Douyin glass: candidate subkey promoted into the written set
 
 - App glass (Douyin): the nested group writer now also writes the candidate subkey `ttk_tabbar_liquid_glass_full_bar_background_tabs` (attested on the TikTok side, correction C8), inserting it into the group archive when absent. Enable sets it with the two existing subkeys; restore follows the first-write baseline per key, so a baseline without the key removes it again.

@@ -280,12 +280,19 @@ extension AppGlassStore {
 
 extension AppGlassStore {
     private static var taobaoOn: [String: String] {
+        // 60000030 white-dot experiment: the upstream key set
+        // renders a stray white disc at the tab bar's top-center
+        // edge (present upstream as well). The two layout keys
+        // below deviate from upstream (both "false" instead of
+        // "true") to test whether the preserved container or the
+        // stacked layout is what misplaces that overlay element.
+        // The OFF set keeps the stock values untouched.
         ["DeprecatedSystemTabV2": "false",
          "enableFoldableCustomTabBar": "false",
          "enableIPadCustomTabBar": "false",
          "enableLiquidGlassOverlayTouchPriority": "true",
-         "enablePreserveSystemTabbarContainer": "true",
-         "enableSystemTabBarStackedLayout": "true"]
+         "enablePreserveSystemTabbarContainer": "false",
+         "enableSystemTabBarStackedLayout": "false"]
     }
     private static var taobaoOff: [String: String] {
         ["DeprecatedSystemTabV2": "true",
