@@ -1,18 +1,18 @@
 {
   "schemaVersion": 2,
-  "version": "6.1.2",
-  "buildNumber": 60000027,
+  "version": "6.1.5",
+  "buildNumber": 60000030,
   "channel": "stable",
-  "releaseDate": "2026-12-27T11:43:24Z",
+  "releaseDate": "2026-12-27T19:07:43Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
-      "紫序 LilaShift 6.1.2 正式版 · 60000027\n\n应用玻璃通道修复版。京东、QQ、TikTok、小红书：此前只走老式令牌授权、容器靠代理或遍历根目录定位，在 iOS 27.0.1 绑定包名签名下被系统拒绝，表现为未取得文件访问权限或无反应；本版改走与微信、淘宝相同的 GX 租约通道，容器先经通用解析（启动缓存／清单提示／inode 扫描，均带身份核对）定位。抖音：清单未命中后补上同一道通用解析，不再直接撞根目录权限拒绝。Facebook、Instagram、Messenger：分组容器改走已验的分组容器解析，根扫描降为兜底。大众点评、YouTube 经复查本来就经共享包装层授权，随本次迁移走新通道。其余应用（微信、淘宝、哔哩哔哩、哔哩哔哩国际、微博、X、企业微信）通道原本可用，未改动；淘宝已在真机写入成功。17 个应用已逐个全链路审计。另修复一个重复文件扫描测试的偶发竞速（仅测试代码）。\n\n说明：本版已通过全部 2115 项自动化测试；各应用玻璃的实际界面效果尚未完成真机逐个验证，升级后如遇异常请反馈应用名与现象，可回退 6.1.1（60000026）。"
+      "紫序 LilaShift 6.1.5 正式版 · 60000030\n\n淘宝应用玻璃角标修复版，只改这一处，其余内容与 6.1.2 完全相同。淘宝消息角标此前渲染异常，只显示为一个空白的白色圆点，位置还偏离了消息图标；本版调整淘宝玻璃启用键集中的两颗布局键，角标恢复正常显示（橙色数字、位置归位），已在真机验证通过。本版已通过全部 2115 项自动化测试。\n\n已知事项：淘宝停在「首页」时，底栏第一个图标暂不显示（可正常点按，功能不受影响），该现象自淘宝玻璃移植以来一直存在，正在继续排查；抖音 41.6.0 的底栏玻璃由抖音服务端按账号下发，本地写入无法使其生效，目前不可用，待抖音改版后重新评估。其余应用玻璃效果与 6.1.2 相同，仍在逐项点验中；如遇异常请反馈应用名与现象，可回退 6.1.2（60000027）。"
     ],
     "en": [
-      "LilaShift 6.1.2 Stable · 60000027\n\nApp glass access-channel repair. JD, QQ, TikTok and Xiaohongshu previously granted access only through the legacy token shim and located containers through the LS proxy or a container-root walk; on iOS 27.0.1 with bound-bundle signing both routes are refused. They now take the GX lease channel first (the same channel WeChat and Taobao use) and resolve containers through the verified generic resolver. Douyin gains the same resolver step; Facebook, Instagram and Messenger resolve their shared group container through verified group containers instead of a root scan. Dianping and YouTube already granted through the shared container wrapper, which now rides the new channel too. All 17 glass apps were audited end to end. Also fixes a timing race in a duplicate-scan test (test code only).\n\nNote: all 2115 automated tests pass; per-app glass effects have not yet been verified on device one by one. If anything misbehaves, report the app and symptom; rollback to 6.1.1 (60000026) is available."
+      "LilaShift 6.1.5 Stable · 60000030\n\nTaobao app-glass badge fix; this is the only change, everything else is identical to 6.1.2. The Taobao message badge previously rendered as a blank white disc in the wrong position. This build adjusts two layout keys in the Taobao glass enable set; the badge renders correctly again (orange count, correct position), verified on a real device. All 2115 automated tests pass.\n\nKnown issues: on Taobao's home tab, the first tab icon is currently not rendered (still tappable, function unaffected); this has been present since the Taobao glass port and is under investigation. Douyin 41.6.0's tab-bar glass is assigned server-side per account, so local settings cannot enable it; currently unavailable pending a Douyin app update. Other glass apps are unchanged from 6.1.2 and still being verified one by one; rollback to 6.1.2 (60000027) is available."
     ]
   },
   "rolloutPercentage": 100,
@@ -20,10 +20,10 @@
   "resourceManifestURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
   "bundleIdentifier": "com.fafa.lilashift.aurora",
   "status": "published",
-  "sequence": 27,
+  "sequence": 28,
   "variant": "full",
-  "fileSize": 36970922,
-  "sha256": "fb41fa2649c1a7193fe524eba578c2ea2477e12dd96ac171bac38287480c2d42",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.1.2-60000027/LilaShift_Full_6.1.2_60000027_resign.ipa",
-  "signature": "gruztuVoUv06GqOkPYnP7ATgsOh4g0WU07b0BHz2MOdNNNBlaJXWt3dkdoV9bj16umrThyrclom3LL40Zf6CDg=="
+  "fileSize": 36971055,
+  "sha256": "17670c1d11a9b0b4ef417255e122d0dd53fe5019126f136e2f863b6e246a6d2c",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.1.5-60000030/LilaShift_Full_6.1.5_60000030_resign.ipa",
+  "signature": "yh/GvkMGNPAd8e5e9ZhMkZadP3avXCWBFiIyRuzdR5O0Dlq02TcPsk10LN/hvtZfwABcu5z6yF0MGFcEvAAoBw=="
 }
