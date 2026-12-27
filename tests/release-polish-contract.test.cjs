@@ -21,7 +21,11 @@ test('Native glass panels turn opaque in reduce-transparency and lightweight mod
   assert.match(aurora, /\.nativeGlassPanel\(/);
   const native = source('GestaltX/NativeDesignTokens.swift');
   assert.match(native, /opaqueSurfaces\(reduceTransparency: reduceTransparency,\s+lightweight: lightweight\)/);
-  assert.match(native, /if opaque \{\s+shape\.fill\(NativeDesign\.glassOpaque\)/);
+  // 6.2.0: the condition gained a second trigger — a Live
+  // Update material of .solid takes the same opaque path. The
+  // original Reduce Transparency / lightweight trigger and the
+  // glassOpaque fill are unchanged.
+  assert.match(native, /if opaque \|\| live\.material == \.solid \{\s+shape\.fill\(NativeDesign\.glassOpaque\)/);
   // Baseline is the shipped, device-accepted 58000050 code
   // (commit d988c26, CURRENT_PROJECT_VERSION 58000050): the
   // standard panel uses the translucent gradient introduced in
