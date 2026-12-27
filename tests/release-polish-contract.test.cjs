@@ -36,7 +36,7 @@ test('Native glass panels turn opaque in reduce-transparency and lightweight mod
   const panel = native.slice(native.indexOf('private struct NativeGlassPanel:'),
                              native.indexOf('extension View {', native.indexOf('private struct NativeGlassPanel:')))
                       .replace(/\/\/[^\n]*/g, '').replace(/\s+/g, ' ');
-  assert.match(panel, /if opaque \{ shape\.fill\(NativeDesign\.glassOpaque\) \} else \{ shape\.fill\(LinearGradient\( colors: \[NativeDesign\.glass, NativeDesign\.glassClear\], startPoint: \.top, endPoint: \.bottom\)\) \}/);
+  assert.match(panel, /if opaque \|\| live\.material == \.solid \{ shape\.fill\(NativeDesign\.glassOpaque\) \} else \{ shape\.fill\(LinearGradient\( colors: \[NativeDesign\.glass, NativeDesign\.glassClear\], startPoint: \.top, endPoint: \.bottom\)\) \}/);
   assert.doesNotMatch(panel, /\.ultraThinMaterial/);
   // Baseline alphas are 0.72 / 0.50 (d988c26). The 0.94 / 0.90
   // values previously pinned here were the 65-line near-opaque
