@@ -2,6 +2,15 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [6.1.2] - Build 60000027 · App glass access-channel repair: ZB stores and Meta group containers move to the GX lease channel
+
+- App glass: the JD / QQ / TikTok / Xiaohongshu stores granted access only through the legacy token shim and located containers through the LS proxy or a container-root walk. On iOS 27.0.1 with bound-bundle signing both are refused (EPERM), so those apps could not be used at all (device report against 60000026). Their backend now takes the GX lease channel first (the same four-way access dispatch the Swift stores use) and resolves containers through the GX generic resolver (launch cache / inventory hint / inode scan, identity-verified) before the proxy and root-walk routes.
+- App glass: Douyin container resolution gains the same GX resolver step between the inventory lookup and the container-root walk, so an inventory miss no longer ends at the root EPERM.
+- App glass: Facebook / Instagram / Messenger located their shared group container by granting and listing the AppGroup root as the main path; that listing is denied on device. They now resolve through GX verified group containers first, with the root scan kept as fallback.
+- Dianping / YouTube were re-audited: their entries already grant through the shared ZB container wrapper, which now rides the GX channel as well; no change was needed.
+- All 17 glass apps were audited end to end (writer, container resolution, grant channel, file targets); the remaining known failure mode is per-app target-file drift after third-party app updates, which only device checks can settle.
+- Verification status: not device-verified. Automated suites are green in CI; per-app glass effects (JD/QQ/TikTok/Xiaohongshu/Douyin/Facebook/Instagram/Messenger first) still require on-device confirmation.
+
 ## [6.1.1] - Build 60000026 · Stability repair pass: VPN background drops, staging fixes, privacy export, honest states
 
 - VPN: the tunnel's network-change detection now includes interface names, so a real network change actually triggers core recovery instead of leaving a connected-but-dead session; pending resets are cancelled when the network drops and re-checked before they run; session-generation guards stop a late stop task from killing a freshly reconnected tunnel, and a manual stop can no longer be overridden by a late "connected" callback. A new on-device diagnostic timeline (local only, capped, no IPs, domains, configs or secrets) records why a tunnel stopped.
