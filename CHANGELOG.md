@@ -2,6 +2,12 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [6.1.4] - Build 60000029 · Douyin glass: candidate subkey promoted into the written set
+
+- App glass (Douyin): the nested group writer now also writes the candidate subkey `ttk_tabbar_liquid_glass_full_bar_background_tabs` (attested on the TikTok side, correction C8), inserting it into the group archive when absent. Enable sets it with the two existing subkeys; restore follows the first-write baseline per key, so a baseline without the key removes it again.
+- Evidence: probe v6 (60000028) on two devices (iOS 27.0.1 / 27.3.1, Douyin 41.6.0) proved the `Documents/infra-filestorage/ab_chunk` store absent — the TikTok chunk route does not exist on this Douyin build — while the two-key group write persists across cold starts and reads back enabled, yet the tab bar renders no effect. This subkey is the last untested file-side landing point; the probe now reports it as part of the written set.
+- Verification status: not device-verified. Whether writing this subkey changes the rendered UI is exactly what this build exists to test; if it does not, the remaining explanation is server-side experiment assignment on Douyin 41.6, which no file write can reach.
+
 ## [6.1.3] - Build 60000028 · Douyin probe v6: ab_chunk deep read under the writer's GX lease
 
 - App glass (diagnostic): the Douyin read-only probe gains an ab_chunk deep read. The ported writer syncs the `Documents/infra-filestorage/ab_chunk` chunk pair alongside the sqlite rows, but every earlier probe collected that store through the legacy shim without a grant for the Documents subtree, so "not present / not readable" could not tell a missing store from an ungranted one. The probe now takes the same GX lease on the container root the writer takes, lists the chunk directory, decodes the FvS1 chunk pair (header + JSON) natively, reports the liquid-glass group and its subkey values inside the chunk, the `__metadata` sizes/status registry, and per-store modification times. The group-key check also covers the settings row, not only persistDataKey.

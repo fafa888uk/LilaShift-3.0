@@ -6,7 +6,7 @@
 //  的 Sources/TikTokGlassStore.swift：
 //    * 同一个 SQLite 事务内同步 groupData、persistDataKey 与 settings 三条记录；
 //    * 同步 Documents/infra-filestorage/ab_chunk/regular 下的 chunk 与 __metadata；
-//    * 归档支持 bplist00 与 ttzip 01 + Zstandard 双封装，仅改两个玻璃布尔键；
+//    * 归档支持 bplist00 与 ttzip 01 + Zstandard 双封装，仅改三个玻璃布尔键；
 //    * 首次基线 + 每次事务备份，失败回滚并校验。
 //  旧版本遗留的 Backups/TikTok/*.orig 备份仍可在没有新基线时用于还原清理。
 //
@@ -30,7 +30,7 @@
 //  （douyin-native-opensource-20261226.md 第四节），对上游的
 //  TikTok 口径作四项校正：
 //    C1 键模型不变：仍只改各归档嵌套组
-//       ttk_tabbar_liquid_glass_config 的 2 个布尔子键
+//       ttk_tabbar_liquid_glass_config 的 3 个布尔子键
 //       （TikTokCodec 实现，本次未动）；
 //    C2 落点按存在性同步：persistDataKey 必写必可解析（缺失
 //       才停手）；groupData / settings / ab_chunk 缺失不再

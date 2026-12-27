@@ -212,7 +212,7 @@ class ProjectVersionTests(unittest.TestCase):
 
     def test_read_real_project_version(self):
         # Deliberately independent of the three sources under test.
-        expected = ("6.1.3", 60000028)
+        expected = ("6.1.4", 60000029)
         self.assertEqual(pr.read_project_version(), expected)
         candidate = json.loads((ROOT / "Configuration/AuroraCandidate.json").read_text(encoding="utf-8"))
         self.assertEqual((candidate["version"], candidate["build"], candidate["channel"]),

@@ -295,8 +295,9 @@ final class AppGlassTests: XCTestCase {
     // The legacy flat-key patch block (douyinPatchBlock) was
     // retired with the 2026-12-26 group-key correction (C1):
     // the sqlite route writes only through the ported
-    // ZBTikTokStore, which patches the nested group's two
-    // boolean subkeys. The constants below pin that model so
+    // ZBTikTokStore, which patches the nested group's boolean
+    // subkeys (two at the port; the C8 candidate joined the
+    // written set in 60000029). The constants below pin that model so
     // the flat table cannot quietly become a write path again.
     func testDouyinGroupKeyModel() {
         XCTAssertEqual(AppGlassStore.douyinGroupKey,
@@ -304,6 +305,7 @@ final class AppGlassTests: XCTestCase {
         XCTAssertEqual(AppGlassStore.douyinGroupSubkeys, [
             "ttk_tabbar_liquid_glass_enabled",
             "ttk_tabbar_non_fullscreen_liquid_glass_enabled",
+            "ttk_tabbar_liquid_glass_full_bar_background_tabs",
         ])
         XCTAssertEqual(AppGlassStore.douyinCandidateKey,
                        "ttk_tabbar_liquid_glass_full_bar_background_tabs")

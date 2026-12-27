@@ -13,7 +13,15 @@
 
 static NSString *const TKGroup = @"ttk_tabbar_liquid_glass_config";
 static NSArray *TKKeys(void) {
-    return @[@"ttk_tabbar_liquid_glass_enabled", @"ttk_tabbar_non_fullscreen_liquid_glass_enabled"];
+    // 2026-12-27（60000029）：候选子键 full_bar_background_tabs 由只观察
+    // 提升为写入集第三键。两台真机（iOS 27.0.1 / 27.3.1、抖音 41.6.0）
+    // 探查 v6 定案：ab_chunk 目录不存在、组内双键已写对且冷启动保留
+    // 但界面无效果，该候选键是文件侧最后一个未试落点。状态读取的
+    // main / nonFullscreen 仍只取前两键；还原路径按基线逐键处理，
+    // 基线没有该键时删除，与原有两键语义一致。
+    return @[@"ttk_tabbar_liquid_glass_enabled",
+             @"ttk_tabbar_non_fullscreen_liquid_glass_enabled",
+             @"ttk_tabbar_liquid_glass_full_bar_background_tabs"];
 }
 static id TKFail(NSError **error, NSString *message) {
     if (error) *error = [NSError errorWithDomain:@"TikTokCodec" code:1

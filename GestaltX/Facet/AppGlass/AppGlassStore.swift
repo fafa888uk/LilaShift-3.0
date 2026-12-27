@@ -2239,8 +2239,8 @@ enum AppGlassStore {
     /// Probe v5 (C7): does Douyin's persistDataKey root
     /// dictionary carry the nested liquid-glass group, and in
     /// what shape? Reports presence, every subkey with its
-    /// value type, the two expected boolean subkeys, and the
-    /// C8 candidate key (observe-only, never written). Returns
+    /// value type, the expected boolean subkeys, and the
+    /// C8 candidate key (in the written set since 60000029). Returns
     /// 1 when the group key is present at all — the evidence
     /// this check exists to collect — else 0.
     private static func probeDouyinGroupConfig(
@@ -2250,7 +2250,7 @@ enum AppGlassStore {
         lines.append("    [group-key check (C7) in \(label)]")
         guard let raw = dict[douyinGroupKey] else {
             lines.append("      group \(douyinGroupKey): ABSENT")
-            lines.append("      candidate \(douyinCandidateKey): not reached (no group) [observe-only, C8]")
+            lines.append("      candidate \(douyinCandidateKey): not reached (no group) [C8]")
             return 0
         }
         guard let group = raw as? NSDictionary else {
@@ -2264,14 +2264,14 @@ enum AppGlassStore {
         for key in subkeys {
             lines.append("        \(key): \(probeGlassValueDescription(group[key]))")
         }
-        for key in douyinGroupSubkeys where group[key] == nil {
+        for key in douyinGroupSubkeys where group[key] == nil && key != douyinCandidateKey {
             lines.append("        \(key): absent (expected glass subkey)")
         }
         if let candidate = group[douyinCandidateKey] {
             lines.append("      candidate \(douyinCandidateKey): present in group: "
-                + probeGlassValueDescription(candidate) + " [observe-only, C8]")
+                + probeGlassValueDescription(candidate) + " [C8, written set since 60000029]")
         } else {
-            lines.append("      candidate \(douyinCandidateKey): absent in group [observe-only, C8]")
+            lines.append("      candidate \(douyinCandidateKey): absent in group [C8]")
         }
         return 1
     }
@@ -2428,16 +2428,16 @@ enum AppGlassStore {
                     lines.append("      \(key): "
                         + probeGlassValueDescription(group[key]))
                 }
-                for key in douyinGroupSubkeys where group[key] == nil {
+                for key in douyinGroupSubkeys where group[key] == nil && key != douyinCandidateKey {
                     lines.append("      \(key): absent (expected glass subkey)")
                 }
                 if let candidate = group[douyinCandidateKey] {
                     lines.append("      candidate \(douyinCandidateKey): present: "
                         + probeGlassValueDescription(candidate)
-                        + " [observe-only, C8]")
+                        + " [C8, written set since 60000029]")
                 } else {
                     lines.append("      candidate \(douyinCandidateKey): "
-                        + "absent in group [observe-only, C8]")
+                        + "absent in group [C8]")
                 }
             } else {
                 lines.append("    group \(douyinGroupKey): ABSENT in this chunk")

@@ -13,7 +13,7 @@
 //  (douyin-native-opensource-20261226.md, C1/C2), the sqlite
 //  route writes exclusively through the ported
 //  GlassForSlabs/GlassAssistant writer (Upstream/ZBTikTokStore):
-//  it patches only the two boolean subkeys of the nested
+//  it patches only the boolean subkeys of the nested
 //  `ttk_tabbar_liquid_glass_config` group inside each archive —
 //  the shape the reader actually reads, per GlassAssistant's
 //  real-device findings — with persistDataKey mandatory and the
@@ -65,15 +65,25 @@ extension AppGlassStore {
     /// The nested experiment group the Aweme reader reads its
     /// tab-bar liquid-glass configuration from (GlassAssistant
     /// real-device finding; correction C1). The ported writer
-    /// patches its two boolean subkeys in each archive.
+    /// patches its boolean subkeys in each archive: the first
+    /// two since the port, the third since 60000029 (below).
     static let douyinGroupKey = "ttk_tabbar_liquid_glass_config"
     static let douyinGroupSubkeys = [
         "ttk_tabbar_liquid_glass_enabled",
         "ttk_tabbar_non_fullscreen_liquid_glass_enabled",
+        "ttk_tabbar_liquid_glass_full_bar_background_tabs",
     ]
 
-    /// Candidate group subkey attested on the TikTok side
-    /// (correction C8): observe only, never written.
+    /// Group subkey attested on the TikTok side (correction
+    /// C8). Observe-only through 60000028; promoted into the
+    /// written set in 60000029 after probe v6 on two devices
+    /// (iOS 27.0.1 / 27.3.1, Douyin 41.6.0) proved the
+    /// ab_chunk store absent and the two-key group write
+    /// retained across cold starts yet without rendered
+    /// effect — this key is the last untested file-side
+    /// landing point. It stays a separate constant because
+    /// the probe reports it individually. Whether writing it
+    /// changes the rendered UI is still device-unverified.
     static let douyinCandidateKey =
         "ttk_tabbar_liquid_glass_full_bar_background_tabs"
 
