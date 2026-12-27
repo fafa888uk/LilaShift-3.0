@@ -8897,6 +8897,134 @@
         }
       }
     },
+    "Accessibility": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accessibility"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "辅助功能"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accesibilidad"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دسترسی‌پذیری"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセシビリティ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "손쉬운 사용"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Универсальный доступ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trợ năng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輔助使用"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輔助使用"
+          }
+        }
+      }
+    },
+    "Accessory developer mode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accessory developer mode"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配件开发者模式"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo de desarrollador de accesorios"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حالت توسعه‌دهنده لوازم جانبی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセサリデベロッパモード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "액세서리 개발자 모드"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Режим разработчика аксессуаров"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chế độ nhà phát triển phụ kiện"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配件開發者模式"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配件開發者模式"
+          }
+        }
+      }
+    },
     "Across the selected set": {
       "localizations": {
         "en": {
@@ -12033,6 +12161,390 @@
         }
       }
     },
+    "Alternate Camera UI layout": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alternate Camera UI layout"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相机备用界面布局"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diseño alternativo de la interfaz de Cámara"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "چیدمان جایگزین رابط کاربری دوربین"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラ UI の代替レイアウト"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대체 카메라 UI 레이아웃"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Альтернативная компоновка интерфейса Камеры"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bố cục giao diện Camera thay thế"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相機備用介面佈局"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相機備用介面佈局"
+          }
+        }
+      }
+    },
+    "Always show Dual Capture PIP indicator": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always show Dual Capture PIP indicator"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始终显示双摄同录 PIP 指示器"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar siempre el indicador PIP de Captura dual"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمایش همیشگی نشانگر تصویر در تصویر ضبط دوگانه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デュアルキャプチャ PIP インジケータを常に表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "듀얼 캡처 PIP 표시기 항상 표시"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всегда показывать индикатор PIP двойной съёмки"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luôn hiện chỉ báo PIP Quay kép"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始終顯示雙攝同錄 PIP 指示器"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始終顯示雙攝同錄 PIP 指示器"
+          }
+        }
+      }
+    },
+    "Always show focus distance": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always show focus distance"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始终显示对焦距离"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar siempre la distancia de enfoque"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمایش همیشگی فاصله فوکوس"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォーカス距離を常に表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "초점 거리 항상 표시"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всегда показывать дистанцию фокусировки"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luôn hiện khoảng cách lấy nét"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始終顯示對焦距離"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始終顯示對焦距離"
+          }
+        }
+      }
+    },
+    "Always show lens aperture": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always show lens aperture"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始终显示镜头光圈"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar siempre la apertura del objetivo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمایش همیشگی دیافراگم لنز"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レンズの絞りを常に表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "렌즈 조리개 항상 표시"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всегда показывать диафрагму объектива"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luôn hiện khẩu độ ống kính"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始終顯示鏡頭光圈"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始終顯示鏡頭光圈"
+          }
+        }
+      }
+    },
+    "Always show shutter speed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always show shutter speed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始终显示快门速度"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar siempre la velocidad de obturación"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمایش همیشگی سرعت شاتر"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シャッター速度を常に表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "셔터 속도 항상 표시"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всегда показывать выдержку"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luôn hiện tốc độ màn trập"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始終顯示快門速度"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始終顯示快門速度"
+          }
+        }
+      }
+    },
+    "Always show white balance": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always show white balance"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始终显示白平衡"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar siempre el balance de blancos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمایش همیشگی تراز سفیدی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホワイトバランスを常に表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화이트 밸런스 항상 표시"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всегда показывать баланс белого"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luôn hiện cân bằng trắng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始終顯示白平衡"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始終顯示白平衡"
+          }
+        }
+      }
+    },
     "Always-Listening Hey Siri": {
       "localizations": {
         "en": {
@@ -12861,6 +13373,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "動畫檔案"
+          }
+        }
+      }
+    },
+    "Announce all silent pastes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Announce all silent pastes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有静默粘贴都弹出提示"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anunciar todos los pegados silenciosos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اعلام همه چسباندن‌های بی‌صدا"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サイレントペーストをすべて通知"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "조용한 붙여넣기 모두 알리기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Объявлять обо всех тихих вставках"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thông báo mọi lần dán thầm lặng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有靜默貼上都彈出提示"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有靜默貼上都彈出提示"
           }
         }
       }
@@ -17857,6 +18433,70 @@
         }
       }
     },
+    "AssistiveTouch bubble mode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AssistiveTouch bubble mode"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "辅助触控气泡模式"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo burbuja de AssistiveTouch"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حالت حبابی AssistiveTouch"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AssistiveTouch のバブルモード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AssistiveTouch 버블 모드"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Режим пузыря AssistiveTouch"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chế độ bong bóng AssistiveTouch"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輔助觸控氣泡模式"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輔助觸控氣泡模式"
+          }
+        }
+      }
+    },
     "Audio Intelligence": {
       "localizations": {
         "en": {
@@ -18941,6 +19581,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "解鎖後自動恢復"
+          }
+        }
+      }
+    },
+    "Auto Smart Framing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto Smart Framing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动智能取景"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encuadre inteligente automático"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کادربندی هوشمند خودکار"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動スマートフレーミング"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자동 스마트 프레이밍"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Автоматическое умное кадрирование"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khung hình thông minh tự động"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動智能取景"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動智慧取景"
           }
         }
       }
@@ -23297,6 +24001,134 @@
         }
       }
     },
+    "Boosts drum and percussion tactile feedback in Music Haptics.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boosts drum and percussion tactile feedback in Music Haptics."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "增强音乐触感中鼓与打击乐的触感反馈。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refuerza la respuesta táctil de tambores y percusión en Vibración musical."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازخورد لمسی درام و سازهای کوبه‌ای را در لمس موسیقی تقویت می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ミュージックの触覚フィードバックでドラムとパーカッションの触覚を強化します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "음악 햅틱에서 드럼과 타악기의 촉각 피드백을 강화합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Усиливает тактильную отдачу барабанов и перкуссии в музыкальной тактильной отдаче."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tăng cường phản hồi xúc giác của trống và bộ gõ trong Cảm ứng âm nhạc."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "增強音樂觸感中鼓與打擊樂的觸感反饋。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "增強音樂觸感中鼓與打擊樂的觸感反饋。"
+          }
+        }
+      }
+    },
+    "Boosts vocal tactile feedback in Music Haptics.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boosts vocal tactile feedback in Music Haptics."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "增强音乐触感中的人声触感反馈。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refuerza la respuesta táctil de la voz en Vibración musical."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازخورد لمسی آواز را در لمس موسیقی تقویت می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ミュージックの触覚フィードバックでボーカルの触覚を強化します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "음악 햅틱에서 보컬의 촉각 피드백을 강화합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Усиливает тактильную отдачу вокала в музыкальной тактильной отдаче."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tăng cường phản hồi xúc giác của giọng hát trong Cảm ứng âm nhạc."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "增強音樂觸感中的人聲觸感反饋。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "增強音樂觸感中的人聲觸感反饋。"
+          }
+        }
+      }
+    },
     "Boot & Shutdown Chime": {
       "localizations": {
         "en": {
@@ -24957,6 +25789,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "直接整合的程式碼"
+          }
+        }
+      }
+    },
+    "C2PA provenance capture": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C2PA provenance capture"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C2PA 来源信息拍摄"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Captura de procedencia C2PA"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ثبت منشأ C2PA"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C2PA 来歴キャプチャ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C2PA 출처 캡처"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Съёмка с метаданными происхождения C2PA"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chụp kèm thông tin nguồn gốc C2PA"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C2PA 來源資訊拍攝"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C2PA 來源資訊拍攝"
           }
         }
       }
@@ -27009,6 +27905,70 @@
         }
       }
     },
+    "Camera": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相机"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cámara"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دوربین"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "카메라"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Камера"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相機"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相機"
+          }
+        }
+      }
+    },
     "Camera Adjust": {
       "localizations": {
         "en": {
@@ -27133,6 +28093,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "相機控制"
+          }
+        }
+      }
+    },
+    "Camera Features": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera Features"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相机功能"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funciones de la cámara"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قابلیت‌های دوربین"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラの機能"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "카메라 기능"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Функции камеры"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tính năng Camera"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相機功能"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相機功能"
           }
         }
       }
@@ -35521,6 +36545,70 @@
         }
       }
     },
+    "Cinematic audio mixing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cinematic audio mixing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "电影感音频混音"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mezcla de audio cinematográfico"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "میکس صدای سینمایی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シネマティックオーディオミックス"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시네마틱 오디오 믹싱"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кинематографичное сведение звука"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trộn âm thanh điện ảnh"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電影感音訊混音"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電影感音訊混音"
+          }
+        }
+      }
+    },
     "Circle Layout": {
       "localizations": {
         "en": {
@@ -36925,6 +38013,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在清除全部角標…"
+          }
+        }
+      }
+    },
+    "Clipboard": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipboard"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪贴板"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portapapeles"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کلیپ‌بورد"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリップボード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "클립보드"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Буфер обмена"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bảng nhớ tạm"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪貼簿"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪貼簿"
           }
         }
       }
@@ -45633,6 +46785,70 @@
         }
       }
     },
+    "Date & Time": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date & Time"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日期与时间"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fecha y hora"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تاریخ و زمان"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日付と時刻"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "날짜와 시간"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дата и время"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngày và giờ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日期與時間"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日期與時間"
+          }
+        }
+      }
+    },
     "Day Variant": {
       "localizations": {
         "en": {
@@ -47805,6 +49021,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "檢測依據"
+          }
+        }
+      }
+    },
+    "Developer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Developer"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开发者"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desarrollador"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "توسعه‌دهنده"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デベロッパ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "개발자"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разработчик"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhà phát triển"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開發者"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開發者"
           }
         }
       }
@@ -51201,6 +52481,70 @@
         }
       }
     },
+    "Disable Universal Clipboard only": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disable Universal Clipboard only"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅停用通用剪贴板"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivar solo el Portapapeles universal"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فقط غیرفعال کردن کلیپ‌بورد همگانی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ユニバーサルクリップボードのみを無効化"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "유니버설 클립보드만 비활성화"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отключить только универсальный буфер обмена"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ tắt Bảng nhớ tạm đa năng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅停用通用剪貼簿"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅停用通用剪貼簿"
+          }
+        }
+      }
+    },
     "Disable WAPI": {
       "localizations": {
         "en": {
@@ -51325,6 +52669,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "關閉桌布視差"
+          }
+        }
+      }
+    },
+    "Disables audio capture when recording video in Camera.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disables audio capture when recording video in Camera."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在相机录制视频时停用音频采集。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactiva la captura de audio al grabar video en Cámara."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنگام ضبط ویدیو در دوربین، ضبط صدا را غیرفعال می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラでビデオを録画する際の音声収録を無効にします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "카메라로 동영상을 녹화할 때 오디오 캡처를 비활성화합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отключает захват звука при записи видео в Камере."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tắt thu âm thanh khi quay video trong Camera."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在相機錄製影片時停用音訊擷取。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在相機錄製影片時停用音訊擷取。"
           }
         }
       }
@@ -52481,6 +53889,70 @@
         }
       }
     },
+    "Don’t lock after a crash": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don’t lock after a crash"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "崩溃后不锁定"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No bloquear tras un fallo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل نکردن پس از خرابی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラッシュ後にロックしない"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "충돌 후 잠그지 않기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не блокировать после сбоя"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không khóa sau khi gặp sự cố"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "崩潰後不鎖定"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "崩潰後不鎖定"
+          }
+        }
+      }
+    },
     "Douyin": {
       "localizations": {
         "en": {
@@ -52861,6 +54333,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "拖動圖片調整位置，雙指縮放調整範圍。"
+          }
+        }
+      }
+    },
+    "Draws the red/green engineering indicators during Lock Screen authentication.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draws the red/green engineering indicators during Lock Screen authentication."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在锁屏认证时绘制红/绿工程指示标记。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dibuja los indicadores de ingeniería rojos y verdes durante la autenticación en la pantalla de bloqueo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنگام احراز هویت در صفحه قفل، نشانگرهای مهندسی قرمز/سبز را رسم می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック画面の認証中に赤/緑のエンジニアリングインジケータを描画します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠금 화면 인증 중에 빨간색/초록색 엔지니어링 표시기를 그립니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отображает красные/зелёные инженерные индикаторы во время аутентификации на экране блокировки."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vẽ các chỉ báo kỹ thuật đỏ/xanh lục trong lúc xác thực trên Màn hình khóa."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在鎖定畫面認證時繪製紅/綠工程指示標記。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在鎖定畫面認證時繪製紅/綠工程指示標記。"
+          }
+        }
+      }
+    },
+    "Dual front & rear video": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dual front & rear video"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前后双摄同录"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video dual delantero y trasero"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ویدیوی همزمان جلو و عقب"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前面＆背面デュアルビデオ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전후면 듀얼 동영상"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Одновременное видео с фронтальной и основной камер"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quay kép trước & sau"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前後雙攝同錄"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前後雙攝同錄"
           }
         }
       }
@@ -54141,6 +55741,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "符合條件"
+          }
+        }
+      }
+    },
+    "Embeds tamper-evident C2PA authenticity metadata into captured photos.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Embeds tamper-evident C2PA authenticity metadata into captured photos."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将防篡改的 C2PA 真实性元数据嵌入所拍照片。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incrusta metadatos de autenticidad C2PA a prueba de manipulaciones en las fotos capturadas."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فراداده اصالت C2PA مقاوم در برابر دستکاری را در عکس‌های گرفته‌شده جاسازی می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改ざん検出可能な C2PA 真正性メタデータを撮影した写真に埋め込みます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "변조 방지 C2PA 진위 메타데이터를 촬영한 사진에 삽입합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Встраивает в снятые фотографии защищённые от подделки метаданные подлинности C2PA."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhúng siêu dữ liệu xác thực C2PA chống giả mạo vào ảnh đã chụp."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將防篡改的 C2PA 真實性元數據嵌入所拍照片。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將防篡改的 C2PA 真實性中繼資料嵌入所拍照片。"
           }
         }
       }
@@ -55549,6 +57213,710 @@
           "stringUnit": {
             "state": "translated",
             "value": "已啟用"
+          }
+        }
+      }
+    },
+    "Enables Center Stage / Smart Framing capability on older models.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enables Center Stage / Smart Framing capability on older models."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在旧机型上启用人物居中 / 智能取景能力。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa la capacidad de Encuadre centrado / Encuadre inteligente en modelos anteriores."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قابلیت Center Stage / کادربندی هوشمند را در مدل‌های قدیمی‌تر فعال می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧モデルでセンターステージ / スマートフレーミング機能を有効にします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 모델에서 센터 스테이지 / 스마트 프레이밍 기능을 활성화합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включает возможности «В центре внимания» / умного кадрирования на старых моделях."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật khả năng Sân khấu trung tâm / Khung hình thông minh trên các mẫu máy cũ hơn."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在舊機型上啟用人物置中 / 智能取景能力。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在舊機型上啟用人物置中 / 智慧取景能力。"
+          }
+        }
+      }
+    },
+    "Enables Cinematic audio capture capability on older models.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enables Cinematic audio capture capability on older models."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在旧机型上启用电影感音频采集能力。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa la capacidad de captura de audio cinematográfico en modelos anteriores."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قابلیت ضبط صدای سینمایی را در مدل‌های قدیمی‌تر فعال می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧モデルでシネマティックオーディオ収録機能を有効にします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 모델에서 시네마틱 오디오 캡처 기능을 활성화합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включает возможность кинематографичной записи звука на старых моделях."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật khả năng thu âm thanh điện ảnh trên các mẫu máy cũ hơn."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在舊機型上啟用電影感音訊擷取能力。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在舊機型上啟用電影感音訊擷取能力。"
+          }
+        }
+      }
+    },
+    "Enables Night mode on Ultra Wide and Telephoto lenses on older models.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enables Night mode on Ultra Wide and Telephoto lenses on older models."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在旧机型上为超广角与长焦镜头启用夜景模式。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa el modo Noche en los objetivos ultra gran angular y teleobjetivo en modelos anteriores."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حالت شب را برای لنزهای فوق عریض و تله‌فوتو در مدل‌های قدیمی‌تر فعال می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧モデルで超広角と望遠レンズのナイトモードを有効にします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 모델에서 울트라 와이드 및 망원 렌즈의 야간 모드를 활성화합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включает ночной режим для сверхширокоугольного и телеобъектива на старых моделях."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật Chế độ Ban đêm cho ống kính Siêu rộng và Tele trên các mẫu máy cũ hơn."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在舊機型上為超廣角與長焦鏡頭啟用夜間模式。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在舊機型上為超廣角與長焦鏡頭啟用夜間模式。"
+          }
+        }
+      }
+    },
+    "Enables Safari’s built-in automatic dark appearance for light websites (iOS 27+).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enables Safari’s built-in automatic dark appearance for light websites (iOS 27+)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "为浅色网站启用 Safari 内置的自动深色外观 (iOS 27+)。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa la apariencia oscura automática integrada de Safari para sitios web claros (iOS 27+)."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ظاهر تیره خودکار داخلی Safari را برای وب‌سایت‌های روشن فعال می‌کند (iOS 27+)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明るい Web サイト向けに Safari 内蔵の自動ダーク外観を有効にします (iOS 27 以降)。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "밝은 웹 사이트에 Safari 내장 자동 다크 모드 외관을 활성화합니다(iOS 27 이상)."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включает встроенное автоматическое тёмное оформление Safari для светлых веб-сайтов (iOS 27+)."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật giao diện tối tự động tích hợp của Safari cho các trang web sáng (iOS 27+)."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "為淺色網站啟用 Safari 內置的自動深色外觀 (iOS 27+)。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "為淺色網站啟用 Safari 內置的自動深色外觀 (iOS 27+)。"
+          }
+        }
+      }
+    },
+    "Enables TrueVideo capture capability on older models.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enables TrueVideo capture capability on older models."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在旧机型上启用 TrueVideo 拍摄能力。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa la capacidad de captura TrueVideo en modelos anteriores."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قابلیت ضبط TrueVideo را در مدل‌های قدیمی‌تر فعال می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧モデルで TrueVideo キャプチャ機能を有効にします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 모델에서 TrueVideo 캡처 기능을 활성화합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включает возможность съёмки TrueVideo на старых моделях."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật khả năng quay TrueVideo trên các mẫu máy cũ hơn."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在舊機型上啟用 TrueVideo 拍攝能力。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在舊機型上啟用 TrueVideo 拍攝能力。"
+          }
+        }
+      }
+    },
+    "Enables automatic Smart Framing adjustment on older models.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enables automatic Smart Framing adjustment on older models."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在旧机型上启用智能取景自动调整。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa el ajuste automático de Encuadre inteligente en modelos anteriores."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تنظیم خودکار کادربندی هوشمند را در مدل‌های قدیمی‌تر فعال می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧モデルでスマートフレーミングの自動調整を有効にします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 모델에서 스마트 프레이밍 자동 조정을 활성화합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включает автоматическую настройку умного кадрирования на старых моделях."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật tự động điều chỉnh Khung hình thông minh trên các mẫu máy cũ hơn."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在舊機型上啟用智能取景自動調整。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在舊機型上啟用智慧取景自動調整。"
+          }
+        }
+      }
+    },
+    "Enables simultaneous front and rear video recording in Camera.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enables simultaneous front and rear video recording in Camera."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许在相机中同时录制前置与后置视频。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permite grabar video simultáneamente con las cámaras delantera y trasera en Cámara."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ضبط همزمان ویدیو با دوربین جلو و عقب را در دوربین فعال می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラで前面と背面の同時ビデオ録画を有効にします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "카메라에서 전면과 후면 동영상을 동시에 녹화할 수 있게 합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включает одновременную запись видео с фронтальной и основной камер в Камере."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cho phép quay video đồng thời bằng camera trước và sau trong Camera."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允許在相機中同時錄製前置與後置影片。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允許在相機中同時錄製前置與後置影片。"
+          }
+        }
+      }
+    },
+    "Enables the accessory developer options.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enables the accessory developer options."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启用配件开发者选项。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa las opciones de desarrollador de accesorios."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "گزینه‌های توسعه‌دهنده لوازم جانبی را فعال می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセサリの開発者向けオプションを有効にします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "액세서리 개발자 옵션을 활성화합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включает параметры разработчика аксессуаров."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật các tùy chọn nhà phát triển phụ kiện."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟用配件開發者選項。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟用配件開發者選項。"
+          }
+        }
+      }
+    },
+    "Enables the floating bubble interaction style for AssistiveTouch.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enables the floating bubble interaction style for AssistiveTouch."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "为辅助触控启用悬浮气泡交互样式。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa el estilo de interacción de burbuja flotante para AssistiveTouch."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سبک تعامل حباب شناور را برای AssistiveTouch فعال می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AssistiveTouch にフローティングバブルの操作スタイルを有効にします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AssistiveTouch에 떠다니는 버블 상호작용 스타일을 활성화합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включает стиль взаимодействия с плавающим пузырём для AssistiveTouch."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật kiểu tương tác bong bóng nổi cho AssistiveTouch."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "為輔助觸控啟用懸浮氣泡互動樣式。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "為輔助觸控啟用懸浮氣泡互動樣式。"
+          }
+        }
+      }
+    },
+    "Enables the iOS 27 Personal Photographer guided capture mode.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enables the iOS 27 Personal Photographer guided capture mode."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启用 iOS 27 的个人摄影师引导拍摄模式。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa el modo de captura guiada Fotógrafo personal de iOS 27."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حالت عکاسی هدایت‌شده عکاس شخصی iOS 27 را فعال می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 27 のパーソナルフォトグラファー撮影ガイドモードを有効にします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 27의 퍼스널 포토그래퍼 가이드 촬영 모드를 활성화합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включает режим съёмки с подсказками «Персональный фотограф» в iOS 27."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật chế độ chụp có hướng dẫn Nhiếp ảnh gia cá nhân của iOS 27."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟用 iOS 27 的個人攝影師引導拍攝模式。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟用 iOS 27 的個人攝影師引導拍攝模式。"
+          }
+        }
+      }
+    },
+    "Enables top-bar capture indicators in the Camera viewfinder.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enables top-bar capture indicators in the Camera viewfinder."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在相机取景器顶栏启用拍摄指示器。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa los indicadores de captura de la barra superior en el visor de Cámara."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نشانگرهای ثبت در نوار بالایی منظره‌یاب دوربین را فعال می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラのファインダー上部バーに撮影インジケータを有効にします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "카메라 뷰파인더 상단 막대에서 촬영 표시기를 활성화합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включает индикаторы съёмки в верхней панели видоискателя Камеры."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật chỉ báo chụp ở thanh trên cùng của kính ngắm Camera."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在相機觀景窗頂欄啟用拍攝指示器。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在相機觀景窗頂欄啟用拍攝指示器。"
           }
         }
       }
@@ -60737,6 +63105,70 @@
         }
       }
     },
+    "External display high refresh rate & VRR": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "External display high refresh rate & VRR"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外接显示器高刷新率与 VRR"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alta frecuencia de actualización y VRR en pantalla externa"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نرخ نوسازی بالا و VRR برای نمایشگر خارجی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外部ディスプレイの高リフレッシュレートと VRR"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "외장 디스플레이 고주사율 및 VRR"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Высокая частота обновления и VRR для внешнего дисплея"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tốc độ làm mới cao & VRR cho màn hình ngoài"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外接顯示器高更新率與 VRR"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外接顯示器高更新率與 VRR"
+          }
+        }
+      }
+    },
     "FAQ": {
       "localizations": {
         "en": {
@@ -63553,6 +65985,134 @@
         }
       }
     },
+    "Forces the Metal performance overlay on apps that render with Metal.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forces the Metal performance overlay on apps that render with Metal."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对使用 Metal 渲染的应用强制开启 Metal 性能叠加层。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuerza la superposición de rendimiento de Metal en las apps que renderizan con Metal."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پوشش عملکرد Metal را در برنامه‌هایی که با Metal رندر می‌شوند به‌زور فعال می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal でレンダリングする App に Metal パフォーマンスオーバーレイを強制表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal로 렌더링하는 앱에 Metal 성능 오버레이를 강제로 표시합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Принудительно включает оверлей производительности Metal в приложениях, использующих рендеринг Metal."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buộc bật lớp phủ hiệu năng Metal trên các app kết xuất bằng Metal."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "對使用 Metal 渲染的 App 強制開啟 Metal 效能疊加層。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "對使用 Metal 渲染的 App 強制開啟 Metal 效能疊加層。"
+          }
+        }
+      }
+    },
+    "Forces the top paste banner even for silently allowed background reads.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forces the top paste banner even for silently allowed background reads."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即使是被静默允许的后台读取，也强制显示顶部粘贴横幅。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuerza el banner superior de pegado incluso para lecturas en segundo plano permitidas silenciosamente."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حتی برای خواندن‌های پس‌زمینه‌ای که بی‌صدا مجاز شده‌اند، بنر چسباندن در بالا را به‌زور نمایش می‌دهد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サイレントに許可されたバックグラウンド読み取りでも、上部のペーストバナーを強制表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "조용히 허용된 백그라운드 읽기에 대해서도 상단 붙여넣기 배너를 강제로 표시합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Принудительно показывает верхний баннер вставки даже для тихо разрешённых фоновых чтений."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buộc hiện biểu ngữ dán ở trên cùng ngay cả với các lần đọc nền được cho phép thầm lặng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即使是被靜默允許的背景讀取，也強制顯示頂部貼上橫幅。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即使是被靜默允許的背景讀取，也強制顯示頂部貼上橫幅。"
+          }
+        }
+      }
+    },
     "Format": {
       "localizations": {
         "en": {
@@ -64125,6 +66685,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "時鐘秒針凍結"
+          }
+        }
+      }
+    },
+    "Freeze the Clock icon second hand": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeze the Clock icon second hand"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定格时钟图标秒针"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Congelar la manecilla de segundos del icono de Reloj"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متوقف کردن عقربه ثانیه‌شمار نماد ساعت"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時計アイコンの秒針を固定"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시계 아이콘 초침 고정"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заморозить секундную стрелку значка «Часы»"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đóng băng kim giây của biểu tượng Đồng hồ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定格時鐘圖示秒針"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定格時鐘圖示秒針"
           }
         }
       }
@@ -66753,6 +69377,70 @@
         }
       }
     },
+    "Hide Back Tap confirmation banner": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide Back Tap confirmation banner"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏轻点背面确认横幅"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar el banner de confirmación de Tocar atrás"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پنهان کردن بنر تأیید ضربه به پشت"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "背面タップの確認バナーを非表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "뒷면 탭 확인 배너 가리기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрыть баннер подтверждения касания задней панели"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn biểu ngữ xác nhận Chạm vào mặt sau"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏輕點背面確認橫幅"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏輕點背面確認橫幅"
+          }
+        }
+      }
+    },
     "Hide Bluetooth": {
       "localizations": {
         "en": {
@@ -67325,6 +70013,390 @@
           "stringUnit": {
             "state": "translated",
             "value": "隱藏 VPN 圖示"
+          }
+        }
+      }
+    },
+    "Hide low power alerts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide low power alerts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏低电量提醒"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar los avisos de batería baja"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پنهان کردن هشدارهای کمبود شارژ"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "低電力アラートを非表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저전력 알림 가리기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрыть предупреждения о низком заряде"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn cảnh báo pin yếu"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏低電量提醒"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏低電量提醒"
+          }
+        }
+      }
+    },
+    "Hide the Dynamic Island UI": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide the Dynamic Island UI"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏灵动岛界面"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar la interfaz de Dynamic Island"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پنهان کردن رابط کاربری Dynamic Island"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dynamic Island の UI を非表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dynamic Island UI 가리기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрыть интерфейс Dynamic Island"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn giao diện Dynamic Island"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏動態島介面"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏動態島介面"
+          }
+        }
+      }
+    },
+    "Hide the back-to-app breadcrumb": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide the back-to-app breadcrumb"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏「返回上一个应用」面包屑提示"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar el aviso de retorno a la app anterior"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پنهان کردن نشان بازگشت به برنامه قبلی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前の App に戻るパンくず表示を非表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 앱으로 돌아가기 표시 가리기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрыть подсказку возврата к предыдущему приложению"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn dấu vết quay lại app trước"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏「返回上一個 App」麵包屑提示"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏「返回上一個 App」麵包屑提示"
+          }
+        }
+      }
+    },
+    "Hide the charging banner": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide the charging banner"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏充电横幅"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar el banner de carga"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پنهان کردن بنر شارژ"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電バナーを非表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "충전 배너 가리기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрыть баннер зарядки"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn biểu ngữ sạc"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏充電橫幅"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏充電橫幅"
+          }
+        }
+      }
+    },
+    "Hides the low-battery prompts. It does not turn on Low Power Mode.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hides the low-battery prompts. It does not turn on Low Power Mode."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏电量不足提示，不会打开低电量模式。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oculta los avisos de batería baja. No activa el modo de bajo consumo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هشدارهای کمبود باتری را پنهان می‌کند. حالت کم‌مصرف را فعال نمی‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バッテリー残量低下の通知を非表示にします。低電力モードはオンになりません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "배터리 부족 알림을 가립니다. 저전력 모드가 켜지지는 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрывает предупреждения о низком заряде батареи. Режим энергосбережения при этом не включается."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn lời nhắc pin yếu. Không bật Chế độ nguồn điện thấp."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏電量不足提示，不會開啟低耗電模式。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏電量不足提示，不會開啟低耗電模式。"
+          }
+        }
+      }
+    },
+    "Hides the on-screen charging notice. Charging itself is unchanged.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hides the on-screen charging notice. Charging itself is unchanged."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏屏幕上的充电提示，充电本身不受影响。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oculta el aviso de carga en pantalla. La carga en sí no cambia."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اعلان شارژ روی صفحه را پنهان می‌کند. خود شارژ شدن تغییری نمی‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面上の充電通知を非表示にします。充電そのものは変わりません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면의 충전 알림을 가립니다. 충전 자체는 변경되지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрывает уведомление о зарядке на экране. Сама зарядка не меняется."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn thông báo sạc trên màn hình. Việc sạc không thay đổi."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏螢幕上的充電提示，充電本身不受影響。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏螢幕上的充電提示，充電本身不受影響。"
           }
         }
       }
@@ -74369,6 +77441,454 @@
         }
       }
     },
+    "Keeps the device unlocked after a SpringBoard crash instead of returning to the Lock Screen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeps the device unlocked after a SpringBoard crash instead of returning to the Lock Screen."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpringBoard 崩溃后保持设备解锁，不再回到锁定屏幕。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantiene el dispositivo desbloqueado tras un fallo de SpringBoard en lugar de volver a la pantalla de bloqueo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پس از خرابی SpringBoard، دستگاه را به‌جای بازگشت به صفحه قفل، باز نگه می‌دارد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpringBoard がクラッシュしても、ロック画面に戻らずデバイスのロック解除状態を維持します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpringBoard가 충돌한 뒤 잠금 화면으로 돌아가는 대신 기기의 잠금 해제 상태를 유지합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраняет устройство разблокированным после сбоя SpringBoard вместо возврата к экрану блокировки."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ thiết bị ở trạng thái mở khóa sau khi SpringBoard gặp sự cố thay vì quay lại Màn hình khóa."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpringBoard 崩潰後保持設備解鎖，不再回到鎖定畫面。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpringBoard 崩潰後保持裝置解鎖，不再回到鎖定畫面。"
+          }
+        }
+      }
+    },
+    "Keeps the front camera PIP status indicator visible in the viewfinder.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeps the front camera PIP status indicator visible in the viewfinder."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在取景器中持续显示前置摄像头的 PIP 状态指示。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantiene visible el indicador de estado PIP de la cámara frontal en el visor."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نشانگر وضعیت تصویر در تصویر دوربین جلو را در منظره‌یاب قابل مشاهده نگه می‌دارد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファインダーに前面カメラの PIP 状態インジケータを常に表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "뷰파인더에 전면 카메라 PIP 상태 표시기를 계속 표시합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраняет отображение индикатора состояния PIP фронтальной камеры в видоискателе."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ chỉ báo trạng thái PIP của camera trước luôn hiện trong kính ngắm."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在觀景窗中持續顯示前置相機的 PIP 狀態指示。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在觀景窗中持續顯示前置相機的 PIP 狀態指示。"
+          }
+        }
+      }
+    },
+    "Keeps the live exposure duration visible in the viewfinder.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeps the live exposure duration visible in the viewfinder."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在取景器中持续显示实时曝光时长。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantiene visible la duración de exposición en vivo en el visor."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مدت نوردهی زنده را در منظره‌یاب قابل مشاهده نگه می‌دارد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファインダーにライブ露出時間を常に表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "뷰파인더에 실시간 노출 시간을 계속 표시합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраняет отображение текущего времени экспозиции в видоискателе."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ thời gian phơi sáng trực tiếp luôn hiện trong kính ngắm."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在觀景窗中持續顯示即時曝光時長。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在觀景窗中持續顯示即時曝光時長。"
+          }
+        }
+      }
+    },
+    "Keeps the live manual focus position indicator visible in the viewfinder.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeps the live manual focus position indicator visible in the viewfinder."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在取景器中持续显示实时手动对焦位置指示。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantiene visible el indicador de posición de enfoque manual en vivo en el visor."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نشانگر موقعیت فوکوس دستی زنده را در منظره‌یاب قابل مشاهده نگه می‌دارد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファインダーにライブのマニュアルフォーカス位置インジケータを常に表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "뷰파인더에 실시간 수동 초점 위치 표시기를 계속 표시합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраняет отображение индикатора текущего положения ручной фокусировки в видоискателе."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ chỉ báo vị trí lấy nét thủ công trực tiếp luôn hiện trong kính ngắm."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在觀景窗中持續顯示即時手動對焦位置指示。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在觀景窗中持續顯示即時手動對焦位置指示。"
+          }
+        }
+      }
+    },
+    "Keeps the live physical aperture readout visible in the viewfinder.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeps the live physical aperture readout visible in the viewfinder."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在取景器中持续显示实时物理光圈读数。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantiene visible la lectura de apertura física en vivo en el visor."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خوانش دیافراگم فیزیکی زنده را در منظره‌یاب قابل مشاهده نگه می‌دارد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファインダーにライブの物理絞り値を常に表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "뷰파인더에 실시간 물리 조리개 값을 계속 표시합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраняет отображение текущего значения физической диафрагмы в видоискателе."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ số đọc khẩu độ vật lý trực tiếp luôn hiện trong kính ngắm."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在觀景窗中持續顯示即時物理光圈讀數。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在觀景窗中持續顯示即時物理光圈讀數。"
+          }
+        }
+      }
+    },
+    "Keeps the live white balance visible in the viewfinder.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeps the live white balance visible in the viewfinder."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在取景器中持续显示实时白平衡。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantiene visible el balance de blancos en vivo en el visor."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تراز سفیدی زنده را در منظره‌یاب قابل مشاهده نگه می‌دارد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファインダーにライブホワイトバランスを常に表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "뷰파인더에 실시간 화이트 밸런스를 계속 표시합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраняет отображение текущего баланса белого в видоискателе."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ cân bằng trắng trực tiếp luôn hiện trong kính ngắm."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在觀景窗中持續顯示即時白平衡。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在觀景窗中持續顯示即時白平衡。"
+          }
+        }
+      }
+    },
+    "Keeps the screen from auto-dimming and locking while connected to power.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeps the screen from auto-dimming and locking while connected to power."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接入电源时，屏幕不会自动变暗和锁定。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evita que la pantalla se atenúe y se bloquee automáticamente mientras está conectada a la corriente."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنگام اتصال به برق، از کم‌نور شدن و قفل شدن خودکار صفحه جلوگیری می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電源に接続している間、画面が自動で暗くなったりロックされたりしないようにします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전원에 연결되어 있는 동안 화면이 자동으로 어두워지거나 잠기지 않게 합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не даёт экрану автоматически затемняться и блокироваться при подключении к питанию."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ màn hình không tự mờ và tự khóa khi đang cắm sạc."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接入電源時，螢幕不會自動變暗和鎖定。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接入電源時，螢幕不會自動變暗和鎖定。"
+          }
+        }
+      }
+    },
     "Kernel panic / watchdog restart": {
       "localizations": {
         "en": {
@@ -77697,6 +81217,70 @@
         }
       }
     },
+    "Live histogram": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live histogram"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时直方图"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Histograma en vivo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هیستوگرام زنده"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライブヒストグラム"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실시간 히스토그램"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Гистограмма в реальном времени"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biểu đồ tần suất trực tiếp"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即時直方圖"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即時直方圖"
+          }
+        }
+      }
+    },
     "Live probe agrees with the staged value.": {
       "localizations": {
         "en": {
@@ -80061,6 +83645,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "鎖定 BundleLinks？"
+          }
+        }
+      }
+    },
+    "Lock Screen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock Screen"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁定屏幕"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pantalla de bloqueo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صفحه قفل"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック画面"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠금 화면"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экран блокировки"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Màn hình khóa"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖定畫面"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖定畫面"
           }
         }
       }
@@ -84353,6 +88001,70 @@
         }
       }
     },
+    "Metal performance HUD": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal performance HUD"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal 性能 HUD"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HUD de rendimiento de Metal"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HUD عملکرد Metal"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal パフォーマンス HUD"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal 성능 HUD"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HUD производительности Metal"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HUD hiệu năng Metal"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal 效能 HUD"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal 效能 HUD"
+          }
+        }
+      }
+    },
     "Min": {
       "localizations": {
         "en": {
@@ -87617,6 +91329,198 @@
         }
       }
     },
+    "Music Haptics enhanced percussion": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Haptics enhanced percussion"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音乐触感打击乐增强"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Percusión mejorada en Vibración musical"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تقویت سازهای کوبه‌ای در لمس موسیقی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ミュージックの触覚フィードバック: パーカッション強化"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "음악 햅틱 타악기 강화"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Усиленная перкуссия в музыкальной тактильной отдаче"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tăng cường bộ gõ trong Cảm ứng âm nhạc"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音樂觸感打擊樂增強"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音樂觸感打擊樂增強"
+          }
+        }
+      }
+    },
+    "Music Haptics enhanced vocals": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Haptics enhanced vocals"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音乐触感人声增强"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voz mejorada en Vibración musical"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تقویت آواز در لمس موسیقی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ミュージックの触覚フィードバック: ボーカル強化"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "음악 햅틱 보컬 강화"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Усиленный вокал в музыкальной тактильной отдаче"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tăng cường giọng hát trong Cảm ứng âm nhạc"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音樂觸感人聲增強"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音樂觸感人聲增強"
+          }
+        }
+      }
+    },
+    "Mute video recording audio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mute video recording audio"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "视频录制静音"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silenciar el audio de la grabación de video"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بی‌صدا کردن صدای ضبط ویدیو"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ビデオ録画の音声をミュート"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "동영상 녹화 오디오 음소거"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отключить звук при записи видео"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tắt tiếng khi quay video"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "影片錄製靜音"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "影片錄製靜音"
+          }
+        }
+      }
+    },
     "My Device": {
       "localizations": {
         "en": {
@@ -89789,6 +93693,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "夜間版"
+          }
+        }
+      }
+    },
+    "Night starburst mitigation": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Night starburst mitigation"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "夜间星芒减弱"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reducción del efecto estrella nocturno"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کاهش برق ستاره‌ای شبانه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "夜間のスターバースト軽減"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "야간 스타버스트 완화"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Снижение ночных звёздных бликов"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giảm lóa sao ban đêm"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "夜間星芒減弱"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "夜間星芒減弱"
           }
         }
       }
@@ -100353,6 +104321,70 @@
         }
       }
     },
+    "On a device with a Dynamic Island, screenshots keep showing it even with no Live Activity.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On a device with a Dynamic Island, screenshots keep showing it even with no Live Activity."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在配备灵动岛的设备上，即使没有实时活动，截屏中也会保留显示灵动岛。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En un dispositivo con Dynamic Island, las capturas de pantalla lo siguen mostrando aunque no haya ninguna actividad en directo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در دستگاه‌های دارای Dynamic Island، اسکرین‌شات‌ها حتی بدون Live Activity نیز آن را نمایش می‌دهند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dynamic Island を搭載したデバイスでは、ライブアクティビティがなくてもスクリーンショットに Dynamic Island が表示され続けます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dynamic Island가 있는 기기에서는 실시간 현황이 없어도 스크린샷에 Dynamic Island가 계속 표시됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На устройстве с Dynamic Island он продолжает отображаться на снимках экрана даже без активных событий Live Activity."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trên thiết bị có Dynamic Island, ảnh chụp màn hình vẫn hiện Dynamic Island ngay cả khi không có Hoạt động trực tiếp."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在配備動態島的設備上，即使沒有即時動態，截圖中也會保留顯示動態島。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在配備動態島的裝置上，即使沒有即時動態，截圖中也會保留顯示動態島。"
+          }
+        }
+      }
+    },
     "On by default: without the lock, WeChat rewrites the switch on its next refresh. If WeChat ignores the switch while locked, turn this off and try again.": {
       "localizations": {
         "en": {
@@ -103613,6 +107645,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "方向"
+          }
+        }
+      }
+    },
+    "Orientation guide overlay": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orientation guide overlay"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "方向参考线叠加"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Superposición de guía de orientación"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پوشش راهنمای جهت‌گیری"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "向きガイドのオーバーレイ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "방향 가이드 오버레이"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Наложение направляющих ориентации"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lớp phủ hướng dẫn hướng máy"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "方向參考線疊加"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "方向參考線疊加"
           }
         }
       }
@@ -107713,6 +111809,70 @@
         }
       }
     },
+    "Personal Photographer mode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personal Photographer mode"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "个人摄影师模式"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo Fotógrafo personal"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حالت عکاس شخصی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パーソナルフォトグラファーモード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "퍼스널 포토그래퍼 모드"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Режим персонального фотографа"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chế độ Nhiếp ảnh gia cá nhân"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "個人攝影師模式"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "個人攝影師模式"
+          }
+        }
+      }
+    },
     "Personal Translator": {
       "localizations": {
         "en": {
@@ -109441,6 +113601,134 @@
         }
       }
     },
+    "Play sound on paste": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play sound on paste"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "粘贴时播放声音"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproducir sonido al pegar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پخش صدا هنگام چسباندن"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペースト時にサウンドを再生"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "붙여넣을 때 소리 재생"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Воспроизводить звук при вставке"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phát âm thanh khi dán"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "貼上時播放聲音"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "貼上時播放聲音"
+          }
+        }
+      }
+    },
+    "Plays a system alert sound whenever an app reads or pastes from the clipboard.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plays a system alert sound whenever an app reads or pastes from the clipboard."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每当应用从剪贴板读取或粘贴时，播放系统提示音。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproduce un sonido de alerta del sistema cada vez que una app lee o pega desde el portapapeles."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هر بار که برنامه‌ای از کلیپ‌بورد می‌خواند یا می‌چسباند، صدای هشدار سیستم را پخش می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App がクリップボードから読み取りまたはペーストするたびに、システムのアラート音を再生します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱이 클립보드에서 읽거나 붙여넣을 때마다 시스템 경고음을 재생합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Воспроизводит системный звук предупреждения каждый раз, когда приложение читает из буфера обмена или вставляет из него."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phát âm thanh cảnh báo hệ thống mỗi khi app đọc hoặc dán từ bảng nhớ tạm."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每當 App 從剪貼簿讀取或貼上時，播放系統提示音。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每當 App 從剪貼簿讀取或貼上時，播放系統提示音。"
+          }
+        }
+      }
+    },
     "Plugin Injection": {
       "localizations": {
         "en": {
@@ -110461,6 +114749,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在準備匯出…"
+          }
+        }
+      }
+    },
+    "Preserve all Camera settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preserve all Camera settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留所有相机设置"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conservar todos los ajustes de Cámara"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حفظ همه تنظیمات دوربین"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラ設定をすべて保持"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 카메라 설정 유지"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранять все настройки Камеры"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ nguyên mọi cài đặt Camera"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留所有相機設定"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留所有相機設定"
           }
         }
       }
@@ -117953,6 +122305,70 @@
         }
       }
     },
+    "Reduces bright point-light starburst glare in night photos.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduces bright point-light starburst glare in night photos."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "减少夜间照片中明亮点光源的星芒眩光。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduce el resplandor en estrella de las luces puntuales brillantes en las fotos nocturnas."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "درخشش ستاره‌ای منابع نور نقطه‌ای روشن را در عکس‌های شبانه کاهش می‌دهد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "夜間写真で明るい点光源のスターバーストグレアを軽減します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "야간 사진에서 밝은 점광원의 스타버스트 눈부심을 줄입니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уменьшает звёздные блики от ярких точечных источников света на ночных фотографиях."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giảm lóa dạng sao từ các nguồn sáng điểm mạnh trong ảnh đêm."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "減少夜間照片中明亮點光源的星芒眩光。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "減少夜間照片中明亮點光源的星芒眩光。"
+          }
+        }
+      }
+    },
     "Refresh": {
       "localizations": {
         "en": {
@@ -119617,6 +124033,70 @@
         }
       }
     },
+    "Remembers all Camera modes, controls, and parameters across launches.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remembers all Camera modes, controls, and parameters across launches."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记住所有相机模式、控制项与参数，下次打开时保留。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recuerda todos los modos, controles y parámetros de Cámara entre aperturas."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "همه حالت‌ها، کنترل‌ها و پارامترهای دوربین را در اجراهای بعدی به خاطر می‌سپارد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラのすべてのモード、コントロール、パラメータを起動をまたいで記憶します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 카메라 모드, 제어 항목 및 매개변수를 실행 간에 기억합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запоминает все режимы, элементы управления и параметры Камеры между запусками."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi nhớ mọi chế độ, điều khiển và thông số Camera qua các lần mở."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記住所有相機模式、控制項與參數，下次開啟時保留。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記住所有相機模式、控制項與參數，下次開啟時保留。"
+          }
+        }
+      }
+    },
     "Remove": {
       "localizations": {
         "en": {
@@ -119997,6 +124477,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "請從方案中移除硬體識別欄位。"
+          }
+        }
+      }
+    },
+    "Removes Safari’s 500-tab limit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removes Safari’s 500-tab limit."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除 Safari 的 500 个标签页上限。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elimina el límite de 500 pestañas de Safari."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محدودیت ۵۰۰ زبانه Safari را حذف می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari のタブ上限 (500) を撤廃します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari의 탭 500개 제한을 제거합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Снимает ограничение Safari в 500 вкладок."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa giới hạn 500 tab của Safari."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除 Safari 的 500 個標籤頁上限。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除 Safari 的 500 個標籤頁上限。"
+          }
+        }
+      }
+    },
+    "Removes the top-left “back to …” chip after following a link into another app.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removes the top-left “back to …” chip after following a link into another app."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除点开链接跳到其他应用后，左上角出现的「返回 …」小标记。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elimina la etiqueta «volver a …» de la esquina superior izquierda tras seguir un enlace a otra app."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پس از دنبال کردن پیوند به برنامه‌ای دیگر، برچسب «بازگشت به …» در گوشه بالا-چپ را حذف می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リンクをタップして別の App に移動した後に左上に表示される「… に戻る」チップを削除します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "링크를 따라 다른 앱으로 이동한 뒤 왼쪽 상단에 표시되는 '…(으)로 돌아가기' 칩을 제거합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удаляет метку «назад к …» в левом верхнем углу после перехода по ссылке в другое приложение."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa nhãn “quay lại …” ở góc trên bên trái sau khi đi theo liên kết sang app khác."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除點開連結跳到其他 App 後，左上角出現的「返回 …」小標記。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除點開連結跳到其他 App 後，左上角出現的「返回 …」小標記。"
           }
         }
       }
@@ -120445,6 +125053,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "替換左上角顯示的返回 App 麵包屑。"
+          }
+        }
+      }
+    },
+    "Replaces the status-bar clock area with the system build number.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replaces the status-bar clock area with the system build number."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将状态栏的时钟区域替换为系统构建版本号。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reemplaza el área del reloj de la barra de estado por el número de compilación del sistema."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ناحیه ساعت نوار وضعیت را با شماره ساخت سیستم جایگزین می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ステータスバーの時計領域をシステムのビルド番号に置き換えます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "상태 막대의 시계 영역을 시스템 빌드 번호로 바꿉니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заменяет область часов в строке состояния номером сборки системы."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thay vùng đồng hồ trên thanh trạng thái bằng số bản dựng của hệ thống."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將狀態列的時鐘區域替換為系統建置編號。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將狀態列的時鐘區域替換為系統建置編號。"
           }
         }
       }
@@ -128833,6 +133505,70 @@
         }
       }
     },
+    "Safari": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari"
+          }
+        }
+      }
+    },
     "Safari Bookmarks": {
       "localizations": {
         "en": {
@@ -128893,6 +133629,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "Safari 書籤"
+          }
+        }
+      }
+    },
+    "Safari automatic dark mode for web pages": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari automatic dark mode for web pages"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari 网页自动深色模式"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo oscuro automático de Safari para páginas web"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حالت تیره خودکار Safari برای صفحات وب"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web ページ向け Safari 自動ダークモード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "웹 페이지용 Safari 자동 다크 모드"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Автоматический тёмный режим Safari для веб-страниц"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chế độ tối tự động của Safari cho trang web"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari 網頁自動深色模式"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari 網頁自動深色模式"
           }
         }
       }
@@ -134785,6 +139585,70 @@
         }
       }
     },
+    "Sets AppleICUTimeFormatStrings so system time displays seconds. Force-restart after applying.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sets AppleICUTimeFormatStrings so system time displays seconds. Force-restart after applying."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置 AppleICUTimeFormatStrings，使系统时间显示秒数。应用后需强制重启。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajusta AppleICUTimeFormatStrings para que la hora del sistema muestre los segundos. Fuerza el reinicio tras aplicar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AppleICUTimeFormatStrings را تنظیم می‌کند تا ساعت سیستم ثانیه را نمایش دهد. پس از اعمال، راه‌اندازی مجدد اجباری لازم است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AppleICUTimeFormatStrings を設定し、システム時刻に秒を表示します。適用後は強制再起動が必要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AppleICUTimeFormatStrings를 설정하여 시스템 시간에 초가 표시되게 합니다. 적용 후 강제 재시동이 필요합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настраивает AppleICUTimeFormatStrings, чтобы системное время отображало секунды. После применения требуется принудительная перезагрузка."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đặt AppleICUTimeFormatStrings để giờ hệ thống hiển thị giây. Cần khởi động lại bắt buộc sau khi áp dụng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定 AppleICUTimeFormatStrings，使系統時間顯示秒數。套用後需強制重新啟動。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定 AppleICUTimeFormatStrings，使系統時間顯示秒數。套用後需強制重新啟動。"
+          }
+        }
+      }
+    },
     "Share": {
       "localizations": {
         "en": {
@@ -136001,6 +140865,70 @@
         }
       }
     },
+    "Show Dynamic Island in screenshots": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Dynamic Island in screenshots"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在截图中显示灵动岛"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar Dynamic Island en las capturas de pantalla"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمایش Dynamic Island در اسکرین‌شات‌ها"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スクリーンショットに Dynamic Island を表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스크린샷에 Dynamic Island 표시"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывать Dynamic Island на снимках экрана"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện Dynamic Island trong ảnh chụp màn hình"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在截圖中顯示動態島"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在截圖中顯示動態島"
+          }
+        }
+      }
+    },
     "Show Less": {
       "localizations": {
         "en": {
@@ -136125,6 +141053,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "顯示前置檢查"
+          }
+        }
+      }
+    },
+    "Show authentication debug lines": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show authentication debug lines"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示认证调试线条"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar líneas de depuración de autenticación"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمایش خطوط اشکال‌زدایی احراز هویت"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "認証デバッグラインを表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "인증 디버그 줄 표시"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывать отладочные линии аутентификации"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện dòng gỡ lỗi xác thực"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示認證偵錯線條"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示認證偵錯線條"
+          }
+        }
+      }
+    },
+    "Show build number in the status bar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show build number in the status bar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在状态栏显示构建版本号"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar el número de compilación en la barra de estado"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمایش شماره ساخت در نوار وضعیت"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ステータスバーにビルド番号を表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "상태 막대에 빌드 번호 표시"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывать номер сборки в строке состояния"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện số bản dựng trên thanh trạng thái"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在狀態列顯示建置編號"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在狀態列顯示建置編號"
           }
         }
       }
@@ -136385,6 +141441,134 @@
         }
       }
     },
+    "Show seconds in system time (HH:mm:ss)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show seconds in system time (HH:mm:ss)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统时间显示秒 (HH:mm:ss)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar los segundos en la hora del sistema (HH:mm:ss)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمایش ثانیه در ساعت سیستم (HH:mm:ss)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システム時刻に秒を表示 (HH:mm:ss)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 시간에 초 표시 (HH:mm:ss)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывать секунды в системном времени (HH:mm:ss)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện giây trong giờ hệ thống (HH:mm:ss)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統時間顯示秒 (HH:mm:ss)"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統時間顯示秒 (HH:mm:ss)"
+          }
+        }
+      }
+    },
+    "Show supervision text on Lock Screen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show supervision text on Lock Screen"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在锁屏显示监督文字"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar el texto de supervisión en la pantalla de bloqueo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمایش متن نظارت در صفحه قفل"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック画面に監視テキストを表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠금 화면에 감독 텍스트 표시"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывать текст надзора на экране блокировки"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện văn bản giám sát trên Màn hình khóa"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在鎖定畫面顯示監管文字"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在鎖定畫面顯示監管文字"
+          }
+        }
+      }
+    },
     "Show the Action Button settings page.": {
       "localizations": {
         "en": {
@@ -136637,6 +141821,262 @@
           "stringUnit": {
             "state": "translated",
             "value": "顯示值"
+          }
+        }
+      }
+    },
+    "Shows a corner framing preview window when zoomed in.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows a corner framing preview window when zoomed in."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放大变焦时，在角落显示构图预览窗口。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra una ventana de vista previa de encuadre en una esquina al hacer zoom."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنگام زوم کردن، پنجره پیش‌نمایش کادربندی را در گوشه نمایش می‌دهد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ズーム時に隅にフレーミングプレビューウィンドウを表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확대하면 모서리에 프레이밍 미리보기 창을 표시합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "При увеличении показывает в углу окно предпросмотра кадрирования."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện cửa sổ xem trước bố cục ở góc khi thu phóng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放大變焦時，在角落顯示構圖預覽視窗。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放大變焦時，在角落顯示構圖預覽視窗。"
+          }
+        }
+      }
+    },
+    "Shows a real-time luminance/color histogram in the Camera viewfinder.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows a real-time luminance/color histogram in the Camera viewfinder."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在相机取景器中显示实时亮度/颜色直方图。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra un histograma de luminancia/color en tiempo real en el visor de Cámara."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هیستوگرام روشنایی/رنگ بلادرنگ را در منظره‌یاب دوربین نمایش می‌دهد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラのファインダーにリアルタイムの輝度/色ヒストグラムを表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "카메라 뷰파인더에 실시간 밝기/색상 히스토그램을 표시합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывает гистограмму яркости/цвета в реальном времени в видоискателе Камеры."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện biểu đồ tần suất độ sáng/màu theo thời gian thực trong kính ngắm Camera."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在相機觀景窗中顯示即時亮度/顏色直方圖。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在相機觀景窗中顯示即時亮度/顏色直方圖。"
+          }
+        }
+      }
+    },
+    "Shows the Camera orientation overlay guide.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows the Camera orientation overlay guide."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示相机方向参考线叠加层。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra la guía superpuesta de orientación de Cámara."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "راهنمای پوششی جهت‌گیری دوربین را نمایش می‌دهد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラの向きガイドオーバーレイを表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "카메라 방향 가이드 오버레이를 표시합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывает наложенные направляющие ориентации Камеры."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện lớp phủ hướng dẫn hướng của Camera."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示相機方向參考線疊加層。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示相機方向參考線疊加層。"
+          }
+        }
+      }
+    },
+    "Shows the device-supervision line on the Lock Screen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows the device-supervision line on the Lock Screen."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在锁定屏幕上显示设备监督文字行。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra la línea de supervisión del dispositivo en la pantalla de bloqueo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خط نظارت بر دستگاه را در صفحه قفل نمایش می‌دهد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック画面にデバイス監視のテキスト行を表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠금 화면에 기기 감독 문구를 표시합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывает строку о надзоре за устройством на экране блокировки."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện dòng giám sát thiết bị trên Màn hình khóa."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在鎖定畫面上顯示設備監管文字行。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在鎖定畫面上顯示裝置監管文字行。"
           }
         }
       }
@@ -137469,6 +142909,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "模擬已通過"
+          }
+        }
+      }
+    },
+    "Single shot on timer (no 10-burst)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Single shot on timer (no 10-burst)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定时拍照单张 (不连拍 10 张)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una sola foto con temporizador (sin ráfaga de 10)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تک‌عکس با تایمر (بدون پشت‌سرهم ۱۰ تایی)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タイマーで単写 (10 連写なし)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "타이머 단사 (10연사 없음)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Один снимок по таймеру (без серии из 10)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chụp đơn bằng hẹn giờ (không chụp liên tiếp 10 tấm)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定時拍照單張 (不連拍 10 張)"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定時拍照單張 (不連拍 10 張)"
           }
         }
       }
@@ -139005,6 +144509,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "智慧型故障診斷"
+          }
+        }
+      }
+    },
+    "Smart Framing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smart Framing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智能取景"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encuadre inteligente"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کادربندی هوشمند"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スマートフレーミング"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스마트 프레이밍"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Умное кадрирование"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khung hình thông minh"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智能取景"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智慧取景"
           }
         }
       }
@@ -143169,6 +148737,70 @@
         }
       }
     },
+    "Stay awake while charging": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stay awake while charging"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充电时保持唤醒"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantener activo durante la carga"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بیدار ماندن هنگام شارژ"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電中はスリープしない"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "충전 중 깨어 있기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не засыпать во время зарядки"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ màn hình sáng khi sạc"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電時保持喚醒"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充電時保持喚醒"
+          }
+        }
+      }
+    },
     "Step %@ failed on %@: %@": {
       "localizations": {
         "en": {
@@ -143869,6 +149501,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "已停止——見下方說明。"
+          }
+        }
+      }
+    },
+    "Stops cross-device clipboard sync while keeping Handoff enabled.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stops cross-device clipboard sync while keeping Handoff enabled."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止跨设备剪贴板同步，同时保持接力开启。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detiene la sincronización del portapapeles entre dispositivos manteniendo Handoff activado."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "همگام‌سازی کلیپ‌بورد میان دستگاه‌ها را متوقف می‌کند و Handoff را فعال نگه می‌دارد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handoff を有効のまま、デバイス間のクリップボード同期を停止します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handoff는 켠 채로 기기 간 클립보드 동기화를 중단합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Останавливает синхронизацию буфера обмена между устройствами, оставляя Handoff включённым."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dừng đồng bộ bảng nhớ tạm giữa các thiết bị trong khi vẫn bật Handoff."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止跨設備剪貼簿同步，同時保持接續互通開啟。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止跨裝置剪貼簿同步，同時保持接續互通開啟。"
+          }
+        }
+      }
+    },
+    "Stops the live second hand on the Clock app icon.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stops the live second hand on the Clock app icon."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止「时钟」应用图标上实时转动的秒针。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detiene la manecilla de segundos en vivo del icono de la app Reloj."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عقربه ثانیه‌شمار زنده روی نماد برنامه ساعت را متوقف می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時計 App のアイコンで動く秒針を停止します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시계 앱 아이콘의 실시간 초침을 멈춥니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Останавливает живую секундную стрелку на значке приложения «Часы»."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dừng kim giây trực tiếp trên biểu tượng app Đồng hồ."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止「時鐘」App 圖示上即時轉動的秒針。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止「時鐘」App 圖示上即時轉動的秒針。"
           }
         }
       }
@@ -145085,6 +150845,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "支援：iOS 27.3 beta 1 及更早版本（早於 24C5049d 的組建）。"
+          }
+        }
+      }
+    },
+    "Suppresses the software Dynamic Island while using the device. The physical cutout stays.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suppresses the software Dynamic Island while using the device. The physical cutout stays."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用设备时隐藏软件层面的灵动岛，物理开孔保持不变。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suprime el Dynamic Island por software mientras usas el dispositivo. El recorte físico permanece."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنگام استفاده از دستگاه، Dynamic Island نرم‌افزاری را پنهان می‌کند. بریدگی فیزیکی باقی می‌ماند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デバイスの使用中、ソフトウェアの Dynamic Island を非表示にします。物理的な切り欠きはそのまま残ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기기를 사용하는 동안 소프트웨어 Dynamic Island를 숨깁니다. 물리적 컷아웃은 그대로 유지됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрывает программный Dynamic Island при использовании устройства. Физический вырез остаётся."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn Dynamic Island phần mềm trong khi dùng thiết bị. Phần khuyết vật lý vẫn giữ nguyên."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用設備時隱藏軟體層面的動態島，物理開孔保持不變。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用裝置時隱藏軟體層面的動態島，物理開孔保持不變。"
+          }
+        }
+      }
+    },
+    "Suppresses the top notification banner when triggering Back Tap.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suppresses the top notification banner when triggering Back Tap."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "触发轻点背面时，不再显示顶部通知横幅。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suprime el banner de notificación superior al activar Tocar atrás."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنگام فعال شدن ضربه به پشت، بنر اعلان بالایی را نمایش نمی‌دهد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "背面タップをトリガーしたときに上部の通知バナーを表示しません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "뒷면 탭을 실행할 때 상단 알림 배너를 표시하지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подавляет верхний баннер уведомлений при срабатывании касания задней панели."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không hiện biểu ngữ thông báo ở trên cùng khi kích hoạt Chạm vào mặt sau."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "觸發輕點背面時，不再顯示頂部通知橫幅。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "觸發輕點背面時，不再顯示頂部通知橫幅。"
           }
         }
       }
@@ -146945,6 +152833,70 @@
         }
       }
     },
+    "Takes a single photo instead of a 10-photo burst when using the self-timer.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Takes a single photo instead of a 10-photo burst when using the self-timer."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用自拍定时时只拍一张，而不是连拍 10 张。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hace una sola foto en lugar de una ráfaga de 10 al usar el temporizador."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنگام استفاده از تایمر سلفی، به‌جای پشت‌سرهم ۱۰ عکس، فقط یک عکس می‌گیرد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セルフタイマー使用時に 10 連写ではなく 1 枚だけ撮影します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "셀프 타이머 사용 시 10연사 대신 한 장만 촬영합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "При использовании автоспуска делает один снимок вместо серии из 10 фотографий."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi dùng hẹn giờ tự chụp, chỉ chụp một tấm thay vì liên tiếp 10 tấm."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用自拍計時時只拍一張，而不是連拍 10 張。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用自拍計時時只拍一張，而不是連拍 10 張。"
+          }
+        }
+      }
+    },
     "Taobao": {
       "localizations": {
         "en": {
@@ -148285,6 +154237,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "Telegram 更新頻道"
+          }
+        }
+      }
+    },
+    "Telephoto zoom PIP": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telephoto zoom PIP"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "长焦变焦 PIP"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIP con zoom telefoto"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تصویر در تصویر زوم تله‌فوتو"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "望遠ズーム PIP"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "망원 줌 PIP"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIP при телезуме"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIP thu phóng tele"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "長焦變焦 PIP"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "長焦變焦 PIP"
           }
         }
       }
@@ -173953,6 +179969,70 @@
         }
       }
     },
+    "TrueVideo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TrueVideo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TrueVideo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TrueVideo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TrueVideo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TrueVideo"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TrueVideo"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TrueVideo"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TrueVideo"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TrueVideo"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TrueVideo"
+          }
+        }
+      }
+    },
     "Trusted backup": {
       "localizations": {
         "en": {
@@ -174781,6 +180861,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "烏克蘭語"
+          }
+        }
+      }
+    },
+    "Ultra Wide & Telephoto Night mode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ultra Wide & Telephoto Night mode"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超广角与长焦夜景模式"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo Noche en ultra gran angular y teleobjetivo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حالت شب فوق عریض و تله‌فوتو"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超広角＆望遠のナイトモード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "울트라 와이드 및 망원 야간 모드"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ночной режим для сверхширокоугольной и телефотокамеры"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chế độ Ban đêm cho Ống kính siêu rộng & Tele"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超廣角與長焦夜間模式"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超廣角與長焦夜間模式"
           }
         }
       }
@@ -176001,6 +182145,70 @@
         }
       }
     },
+    "Unlimited Safari tabs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlimited Safari tabs"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari 标签页无上限"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pestañas de Safari ilimitadas"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "زبانه‌های نامحدود Safari"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari のタブを無制限に"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari 탭 무제한"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Неограниченные вкладки Safari"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không giới hạn tab Safari"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari 標籤頁無上限"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari 標籤頁無上限"
+          }
+        }
+      }
+    },
     "Unlock": {
       "localizations": {
         "en": {
@@ -176317,6 +182525,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "未鎖定"
+          }
+        }
+      }
+    },
+    "Unlocks high refresh rate and Variable Refresh Rate (VRR) on external USB-C displays.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlocks high refresh rate and Variable Refresh Rate (VRR) on external USB-C displays."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "为外接 USB-C 显示器解锁高刷新率与可变刷新率 (VRR)。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desbloquea la alta frecuencia de actualización y la frecuencia de actualización variable (VRR) en pantallas externas USB-C."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نرخ نوسازی بالا و نرخ نوسازی متغیر (VRR) را در نمایشگرهای خارجی USB-C فعال می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外部 USB-C ディスプレイで高リフレッシュレートと可変リフレッシュレート (VRR) を有効にします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "외장 USB-C 디스플레이에서 고주사율과 가변 주사율(VRR)을 활성화합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включает высокую частоту обновления и переменную частоту обновления (VRR) на внешних дисплеях USB-C."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở khóa tốc độ làm mới cao và Tốc độ làm mới biến thiên (VRR) trên màn hình USB-C ngoài."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "為外接 USB-C 顯示器解鎖高更新率與可變更新率 (VRR)。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "為外接 USB-C 顯示器解鎖高更新率與可變更新率 (VRR)。"
           }
         }
       }
@@ -178113,6 +184385,70 @@
         }
       }
     },
+    "Uses the alternate iPhone layout in Camera.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uses the alternate iPhone layout in Camera."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在相机中使用备用 iPhone 布局。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa el diseño alternativo de iPhone en Cámara."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "از چیدمان جایگزین آیفون در دوربین استفاده می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラで代替の iPhone レイアウトを使用します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "카메라에서 대체 iPhone 레이아웃을 사용합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Использует альтернативную компоновку iPhone в Камере."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dùng bố cục iPhone thay thế trong Camera."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在相機中使用備用 iPhone 佈局。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在相機中使用備用 iPhone 佈局。"
+          }
+        }
+      }
+    },
     "Usually, changing the region code is enough. There is no need to change Sales Region.": {
       "localizations": {
         "en": {
@@ -179389,6 +185725,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "查看網路出口、QUIC 與 TLS 連線檢查結果。"
+          }
+        }
+      }
+    },
+    "Viewfinder pro indicators": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viewfinder pro indicators"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取景器专业指示器"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indicadores profesionales del visor"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نشانگرهای حرفه‌ای منظره‌یاب"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファインダーのプロ向けインジケータ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "뷰파인더 프로 표시기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Профессиональные индикаторы видоискателя"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ báo chuyên nghiệp trong kính ngắm"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "觀景窗專業指示器"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "觀景窗專業指示器"
           }
         }
       }

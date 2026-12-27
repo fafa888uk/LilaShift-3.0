@@ -3183,6 +3183,106 @@ The system does not tell apps the device's standalone capability, which line is 
 Whether the system accepted a binding, and whether the current network is NR, NSA or LTE, can only be confirmed on the device after a restart — in Settings, and with your carrier for plan questions.	系统是否接受了绑定、当前网络是 NR、NSA 还是 LTE，只能在重启后在设备上确认——在设置中查看，套餐问题向运营商核实。
 Standalone 5G: the CMHK, CTM and NonPublicNetwork profiles carry the system's Standalone 5G switch. With one of them bound, the switch can appear under Settings → Cellular → Voice & Data after a restart; whether it does is decided by the system, and this page cannot confirm it.	独立 5G：CMHK、CTM 和 NonPublicNetwork 配置带有系统的独立 5G 开关。绑定其中之一后，重启后开关可能出现在设置 → 蜂窝网络 → 语音与数据中；是否出现由系统决定，本页无法确认。
 5. If the Standalone 5G switch does not appear, the system did not accept the binding: restore the default binding for that slot and restart again. Your carrier can confirm whether your plan includes standalone 5G and whether your area has standalone coverage.	5. 如果独立 5G 开关没有出现，说明系统没有接受这次绑定：为这张卡恢复默认绑定后再次重启。你的套餐是否开通独立 5G、所在地区是否有独立 5G 覆盖，可向运营商核实。
+Accessibility	辅助功能
+Accessory developer mode	配件开发者模式
+Alternate Camera UI layout	相机备用界面布局
+Always show Dual Capture PIP indicator	始终显示双摄同录 PIP 指示器
+Always show focus distance	始终显示对焦距离
+Always show lens aperture	始终显示镜头光圈
+Always show shutter speed	始终显示快门速度
+Always show white balance	始终显示白平衡
+Announce all silent pastes	所有静默粘贴都弹出提示
+AssistiveTouch bubble mode	辅助触控气泡模式
+Auto Smart Framing	自动智能取景
+Boosts drum and percussion tactile feedback in Music Haptics.	增强音乐触感中鼓与打击乐的触感反馈。
+Boosts vocal tactile feedback in Music Haptics.	增强音乐触感中的人声触感反馈。
+C2PA provenance capture	C2PA 来源信息拍摄
+Camera	相机
+Camera Features	相机功能
+Cinematic audio mixing	电影感音频混音
+Clipboard	剪贴板
+Date & Time	日期与时间
+Developer	开发者
+Disable Universal Clipboard only	仅停用通用剪贴板
+Disables audio capture when recording video in Camera.	在相机录制视频时停用音频采集。
+Don’t lock after a crash	崩溃后不锁定
+Draws the red/green engineering indicators during Lock Screen authentication.	在锁屏认证时绘制红/绿工程指示标记。
+Dual front & rear video	前后双摄同录
+Embeds tamper-evident C2PA authenticity metadata into captured photos.	将防篡改的 C2PA 真实性元数据嵌入所拍照片。
+Enables Center Stage / Smart Framing capability on older models.	在旧机型上启用人物居中 / 智能取景能力。
+Enables Cinematic audio capture capability on older models.	在旧机型上启用电影感音频采集能力。
+Enables Night mode on Ultra Wide and Telephoto lenses on older models.	在旧机型上为超广角与长焦镜头启用夜景模式。
+Enables Safari’s built-in automatic dark appearance for light websites (iOS 27+).	为浅色网站启用 Safari 内置的自动深色外观 (iOS 27+)。
+Enables TrueVideo capture capability on older models.	在旧机型上启用 TrueVideo 拍摄能力。
+Enables automatic Smart Framing adjustment on older models.	在旧机型上启用智能取景自动调整。
+Enables simultaneous front and rear video recording in Camera.	允许在相机中同时录制前置与后置视频。
+Enables the accessory developer options.	启用配件开发者选项。
+Enables the floating bubble interaction style for AssistiveTouch.	为辅助触控启用悬浮气泡交互样式。
+Enables the iOS 27 Personal Photographer guided capture mode.	启用 iOS 27 的个人摄影师引导拍摄模式。
+Enables top-bar capture indicators in the Camera viewfinder.	在相机取景器顶栏启用拍摄指示器。
+External display high refresh rate & VRR	外接显示器高刷新率与 VRR
+Forces the Metal performance overlay on apps that render with Metal.	对使用 Metal 渲染的应用强制开启 Metal 性能叠加层。
+Forces the top paste banner even for silently allowed background reads.	即使是被静默允许的后台读取，也强制显示顶部粘贴横幅。
+Freeze the Clock icon second hand	定格时钟图标秒针
+Hide Back Tap confirmation banner	隐藏轻点背面确认横幅
+Hide low power alerts	隐藏低电量提醒
+Hide the Dynamic Island UI	隐藏灵动岛界面
+Hide the back-to-app breadcrumb	隐藏「返回上一个应用」面包屑提示
+Hide the charging banner	隐藏充电横幅
+Hides the low-battery prompts. It does not turn on Low Power Mode.	隐藏电量不足提示，不会打开低电量模式。
+Hides the on-screen charging notice. Charging itself is unchanged.	隐藏屏幕上的充电提示，充电本身不受影响。
+Keeps the device unlocked after a SpringBoard crash instead of returning to the Lock Screen.	SpringBoard 崩溃后保持设备解锁，不再回到锁定屏幕。
+Keeps the front camera PIP status indicator visible in the viewfinder.	在取景器中持续显示前置摄像头的 PIP 状态指示。
+Keeps the live exposure duration visible in the viewfinder.	在取景器中持续显示实时曝光时长。
+Keeps the live manual focus position indicator visible in the viewfinder.	在取景器中持续显示实时手动对焦位置指示。
+Keeps the live physical aperture readout visible in the viewfinder.	在取景器中持续显示实时物理光圈读数。
+Keeps the live white balance visible in the viewfinder.	在取景器中持续显示实时白平衡。
+Keeps the screen from auto-dimming and locking while connected to power.	接入电源时，屏幕不会自动变暗和锁定。
+Live histogram	实时直方图
+Lock Screen	锁定屏幕
+Metal performance HUD	Metal 性能 HUD
+Music Haptics enhanced percussion	音乐触感打击乐增强
+Music Haptics enhanced vocals	音乐触感人声增强
+Mute video recording audio	视频录制静音
+Night starburst mitigation	夜间星芒减弱
+On a device with a Dynamic Island, screenshots keep showing it even with no Live Activity.	在配备灵动岛的设备上，即使没有实时活动，截屏中也会保留显示灵动岛。
+Orientation guide overlay	方向参考线叠加
+Personal Photographer mode	个人摄影师模式
+Play sound on paste	粘贴时播放声音
+Plays a system alert sound whenever an app reads or pastes from the clipboard.	每当应用从剪贴板读取或粘贴时，播放系统提示音。
+Preserve all Camera settings	保留所有相机设置
+Reduces bright point-light starburst glare in night photos.	减少夜间照片中明亮点光源的星芒眩光。
+Remembers all Camera modes, controls, and parameters across launches.	记住所有相机模式、控制项与参数，下次打开时保留。
+Removes Safari’s 500-tab limit.	移除 Safari 的 500 个标签页上限。
+Removes the top-left “back to …” chip after following a link into another app.	移除点开链接跳到其他应用后，左上角出现的「返回 …」小标记。
+Replaces the status-bar clock area with the system build number.	将状态栏的时钟区域替换为系统构建版本号。
+Safari	Safari
+Safari automatic dark mode for web pages	Safari 网页自动深色模式
+Sets AppleICUTimeFormatStrings so system time displays seconds. Force-restart after applying.	设置 AppleICUTimeFormatStrings，使系统时间显示秒数。应用后需强制重启。
+Show Dynamic Island in screenshots	在截图中显示灵动岛
+Show authentication debug lines	显示认证调试线条
+Show build number in the status bar	在状态栏显示构建版本号
+Show seconds in system time (HH:mm:ss)	系统时间显示秒 (HH:mm:ss)
+Show supervision text on Lock Screen	在锁屏显示监督文字
+Shows a corner framing preview window when zoomed in.	放大变焦时，在角落显示构图预览窗口。
+Shows a real-time luminance/color histogram in the Camera viewfinder.	在相机取景器中显示实时亮度/颜色直方图。
+Shows the Camera orientation overlay guide.	显示相机方向参考线叠加层。
+Shows the device-supervision line on the Lock Screen.	在锁定屏幕上显示设备监督文字行。
+Single shot on timer (no 10-burst)	定时拍照单张 (不连拍 10 张)
+Smart Framing	智能取景
+Stay awake while charging	充电时保持唤醒
+Stops cross-device clipboard sync while keeping Handoff enabled.	停止跨设备剪贴板同步，同时保持接力开启。
+Stops the live second hand on the Clock app icon.	停止「时钟」应用图标上实时转动的秒针。
+Suppresses the software Dynamic Island while using the device. The physical cutout stays.	使用设备时隐藏软件层面的灵动岛，物理开孔保持不变。
+Suppresses the top notification banner when triggering Back Tap.	触发轻点背面时，不再显示顶部通知横幅。
+Takes a single photo instead of a 10-photo burst when using the self-timer.	使用自拍定时时只拍一张，而不是连拍 10 张。
+Telephoto zoom PIP	长焦变焦 PIP
+TrueVideo	TrueVideo
+Ultra Wide & Telephoto Night mode	超广角与长焦夜景模式
+Unlimited Safari tabs	Safari 标签页无上限
+Unlocks high refresh rate and Variable Refresh Rate (VRR) on external USB-C displays.	为外接 USB-C 显示器解锁高刷新率与可变刷新率 (VRR)。
+Uses the alternate iPhone layout in Camera.	在相机中使用备用 iPhone 布局。
+Viewfinder pro indicators	取景器专业指示器
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():
