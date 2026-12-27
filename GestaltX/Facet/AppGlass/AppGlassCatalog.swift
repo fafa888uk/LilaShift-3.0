@@ -60,7 +60,7 @@ enum AppGlassCatalog {
     static let douyin = AppGlassTarget(
         id: "douyin", name: "Douyin", bundleID: "com.ss.iphone.ugc.Aweme",
         symbol: "music.note", support: .unavailable,
-        keySummary: "ttk_tabbar_liquid_glass_config (3 subkeys, sqlite route) · 30-key flat set (rocksdb route)",
+        keySummary: "ttk_tabbar_liquid_glass_config (ttk_tabbar_liquid_glass_enabled + 2 subkeys, sqlite route) · 30-key flat set (rocksdb route)",
         pathSummary: "Library/AWEStorage/UnifyStorage.sqlite · UNIFYTABLE (com.aweme.AWEStorage.foundation) · Library/AWEStorage/rocksdb")
 
     static let tiktok = AppGlassTarget(
