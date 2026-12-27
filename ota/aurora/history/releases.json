@@ -1,6 +1,24 @@
 {
   "releases": [
     {
+      "version": "6.1.8",
+      "buildNumber": 60000033,
+      "channel": "stable",
+      "variant": "full",
+      "releaseDate": "2026-12-27T21:32:08Z",
+      "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.1.8-60000033/LilaShift_Full_6.1.8_60000033_resign.ipa",
+      "fileSize": 37070764,
+      "sha256": "d6ff1541e1a07b588d42ee2c60e166e7d5500bf86899d6717e85168951688759",
+      "changelog": {
+        "zh": [
+          "紫序 LilaShift 6.1.8 正式版 · 60000033\n\n合并更新版，含三处改动：①淘宝角标改用单键组合——60000030 的角标修复在两颗布局键上脱离上游写法，本版收窄为一颗（保留容器键关闭，60000031 单键包已隔离确认角标修复由它决定；叠层布局恢复上游原值，两颗都改时选中态的首页图标不显示）；②SpringBoard 调整页中文化补全——该页此前有 100 条文字（46 条开关标题、46 条说明、8 个分组名）只能显示英文，现已全部补齐简体/繁体中文及全部发行语言；③抖音玻璃标注为不可用——多台设备实测证明抖音 41.6.0 的底栏玻璃由抖音服务端按账号下发、本地写入无法生效，卡片已改为不可用说明并去掉开关，待抖音改版后重新评估。本版已通过全部 2115 项自动化测试。\n\n已知事项：淘宝单键组合与调整页中文化随本版推送、待真机复核（角标修复本体已在 60000030 真机验证）；其余应用玻璃效果与 6.1.5 相同，仍在逐项点验中；如遇异常请反馈应用名与现象，可回退 6.1.5（60000030）。"
+        ],
+        "en": [
+          "LilaShift 6.1.8 Stable · 60000033\n\nCombined update with three changes: (1) Taobao badge fix narrowed to a single-key deviation — 60000030 changed two layout keys; this build keeps only the preserved-container key off (isolated by the 60000031 single-key build as the key that owns the badge fix) and restores the stacked layout to stock (with both keys changed, the selected home tab icon was not rendered). (2) SpringBoard tweaks page localization completed — 100 strings (46 tweak titles, 46 descriptions, 8 section names) previously showed English only; all are now translated for every shipped language, including Simplified and Traditional Chinese. (3) Douyin glass marked unavailable — multi-device probes proved Douyin 41.6.0's tab-bar glass is assigned per account by Douyin's servers and local writes have no effect; the card now says so and offers no switch, pending a Douyin app update. All 2115 automated tests pass.\n\nKnown issues: the Taobao single-key set and the tweaks-page localization ship with this build pending device re-check (the badge fix itself was device-verified in 60000030); other glass apps are unchanged from 6.1.5 and still being verified one by one; rollback to 6.1.5 (60000030) is available."
+        ]
+      }
+    },
+    {
       "version": "6.1.5",
       "buildNumber": 60000030,
       "channel": "stable",
