@@ -1,6 +1,24 @@
 {
   "releases": [
     {
+      "version": "6.1.1",
+      "buildNumber": 60000026,
+      "channel": "stable",
+      "variant": "full",
+      "releaseDate": "2026-12-27T02:24:43Z",
+      "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.1.1-60000026/LilaShift_Full_6.1.1_60000026_resign.ipa",
+      "fileSize": 36970871,
+      "sha256": "e0cff87100ac190e348d1bcc3cb74c6be090def6c470c08a953daaf15d671323",
+      "changelog": {
+        "zh": [
+          "紫序 LilaShift 6.1.1 正式版 · 60000026\n\n稳定性修复版。VPN：修复挂后台十几分钟自动断开的一组根因（切换 Wi-Fi 时网络变化检测失效、断网后遗留的延迟重置在恢复后误触发、旧连接的结束回调误杀新连接、手动断开后迟到的已连接回调把按需连接重新拉起），新增本地连接诊断时间轴（只存本机、不记录 IP 与域名）。独立 5G：改为正向识别，只有确切识别为中国移动的卡才推荐对应解锁文件，联通、电信、广电、境外卡或读取失败时如实说明，每张卡单独显示依据，不再一键批量误改。应用玻璃：17 个应用的开关状态改为如实读取，读不到显示「未知」，抖音三处误判已修复，写入后状态标注「已写入 · 待验证」。AI 与设备身份：修复设置暂存假成功、实际未写入的问题（部分 AI 设置无效果的原因之一）；旧版本未完成记录新增处置流程；身份备份改为三态如实报告；变更身份后 Face ID 的风险提示与恢复路径完善；区域自动化与 OTA 拦截页的同类假暂存一并修复。iMessage/FaceTime：风险提示齐全，恢复陷阱已修复。其他：导出数据脱敏加强、录音导出回读验证、重复文件报告不再静默截断、网络环境检测只有确定结论才计分、sing-box 版本声明同步为 1.14.11；三轮审计确认的 13 项缺陷已全部修复。\n\n说明：本版已通过全部 2115 项自动化测试；VPN 长连接（2 小时／整夜）、Face ID 实际可用性、独立 5G 驻留、17 个应用玻璃的实际界面效果等需要真机长时间使用的项目尚未完成真机验证。如遇问题，可回退上一正式版 6.1.0 / 60000025。"
+        ],
+        "en": [
+          "[6.1.1 stable 60000026] Stability release. VPN: fixed a set of root causes behind background disconnects (network-change detection missing Wi-Fi-to-Wi-Fi switches, a stale delayed reset firing after recovery, an old session teardown killing the new session, a late connected callback re-arming on-demand after manual disconnect); added a local connection diagnostic timeline (on-device only, no IPs or domains). Standalone 5G: positive identification only - the carrier unlock file is recommended solely for positively identified China Mobile SIMs; all other carriers or read failures are reported honestly per card. App glass: state for all 17 apps is read truthfully (unknown when unreadable), three Douyin misreads fixed, written state labelled written-pending-verification. AI and identity: fixed staged settings that reported success without writing (one cause of AI settings having no effect); added a disposal flow for legacy incomplete records; three-state truthful identity backup reporting; completed Face ID risk notices and recovery paths; the same staged-write flaw in region automation and the OTA intercept page fixed. iMessage/FaceTime: risk notices complete, restore trap fixed. Also: stricter export de-identification, verified recording exports, complete duplicate-file reports, stricter network-check scoring, sing-box declaration synced to 1.14.11; all 13 audit-confirmed defects fixed. Note: all 2115 automated tests pass; items needing long real-device use (VPN long connections, Face ID, 5G SA camping, actual glass UI effect) are not yet device-verified. Rollback to 6.1.0 / 60000025 is available."
+        ]
+      }
+    },
+    {
       "version": "6.1.0",
       "buildNumber": 60000025,
       "channel": "stable",
