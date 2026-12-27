@@ -2,11 +2,12 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
-## [6.1.7] - Build 60000032 · SpringBoard tweaks localization (standalone test build)
+## [6.1.8] - Build 60000033 · Taobao single-key badge set, SpringBoard localization, Douyin marked unavailable
 
+- App glass (Taobao): the badge fix shipped in 60000030 deviated from upstream on two layout keys; this build narrows it to one — `enablePreserveSystemTabbarContainer` stays "false" (isolated by the 60000031 single-key build as the key that owns the badge fix), `enableSystemTabBarStackedLayout` returns to the stock "true" (with both keys "false" the selected home tab's icon was not rendered).
 - Localization: the SpringBoard tweaks page was showing raw English for 100 strings (46 tweak titles, 46 tweak descriptions, 8 section names) because they had never been added to the string catalog. All 100 are now in the catalog with full translations for every shipped language (including Simplified and Traditional Chinese).
-- Scope: standalone test build on top of formal 6.1.5 (60000030); the only change is the localization completion above. The Taobao glass enable set is identical to formal 60000030.
-- Verification status: not device-verified; this build exists to check the localized page on a real device.
+- App glass (Douyin): marked unavailable. Multi-device probes proved Douyin 41.6.0's tab-bar glass is assigned per account by Douyin's servers and no local write takes effect (including offline cold starts); the card now says so and offers no switch, and batch check/restore skip it. Re-evaluate after a Douyin app update.
+- Scope: formal release on top of 6.1.5 (60000030) containing exactly the three changes above.
 
 ## [6.1.2] - Build 60000027 · App glass access-channel repair: ZB stores and Meta group containers move to the GX lease channel
 

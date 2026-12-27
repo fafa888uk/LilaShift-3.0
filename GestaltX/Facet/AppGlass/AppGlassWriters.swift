@@ -280,21 +280,22 @@ extension AppGlassStore {
 
 extension AppGlassStore {
     private static var taobaoOn: [String: String] {
-        // 60000030 white-dot experiment (standalone test build,
-        // based on formal 60000027, nothing else included): the
-        // upstream key set renders a stray white disc at the tab
-        // bar's top-center edge (present upstream as well). The
-        // two layout keys below deviate from upstream (both
-        // "false" instead of "true") to test whether the
-        // preserved container or the stacked layout is what
-        // misplaces that overlay element. The OFF set keeps the
-        // stock values untouched.
+        // Taobao badge fix (formal 60000030, device-verified):
+        // under the upstream key set the message badge renders as
+        // a blank white disc, displaced from the message tab.
+        // 60000033 narrows the deviation from upstream to ONE key
+        // — the preserved container stays "false" (it owns the
+        // badge fix, isolated by the 60000031 single-key build),
+        // while the stacked layout returns to the stock "true"
+        // (the both-false 60000030 set left the selected home
+        // tab's icon unrendered). The OFF set keeps the stock
+        // values untouched.
         ["DeprecatedSystemTabV2": "false",
          "enableFoldableCustomTabBar": "false",
          "enableIPadCustomTabBar": "false",
          "enableLiquidGlassOverlayTouchPriority": "true",
          "enablePreserveSystemTabbarContainer": "false",
-         "enableSystemTabBarStackedLayout": "false"]
+         "enableSystemTabBarStackedLayout": "true"]
     }
     private static var taobaoOff: [String: String] {
         ["DeprecatedSystemTabV2": "true",
