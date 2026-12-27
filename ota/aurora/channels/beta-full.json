@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "sequence": 9,
+  "sequence": 10,
   "version": "6.1.0",
   "buildNumber": 60000025,
   "channel": "beta",
@@ -8,9 +8,9 @@
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
   "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.1.0-60000025/LilaShift_Full_6.1.0_60000025_resign.ipa",
-  "fileSize": 36768984,
-  "sha256": "8e1717baa14428cdc90704fb9dc41bddfa23281396c1f1dbd6ddeeea267f07e6",
-  "signature": "aV72E47bNLk9FKsA5ozqNgSvc4H2YRgVvi9dhxAltiFrlC848DtIIYMeXHqhD/KAPqWDLUiCerhwuUEJttGmBg==",
+  "fileSize": 36768846,
+  "sha256": "b7ef52b3823ebec99bffff216e13a5761735d63b750f3df18a4fc54b73a1e981",
+  "signature": "0sQukQKfDSFBeFkE3n4XtKSGmn0Od0UJwgTtFu2Zfoooky+D2CG0NlSWVYOSHOQUizRDM9DVtqiG2nBQTqthDQ==",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
