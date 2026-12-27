@@ -31,10 +31,14 @@ final class AppGlassTests: XCTestCase {
         XCTAssertEqual(AppGlassCatalog.qq.support, .writable)
         XCTAssertEqual(
             AppGlassCatalog.all.filter { $0.support == .writable }.map(\.id),
-            ["wechat", "douyin", "tiktok", "qq", "taobao",
+            ["wechat", "tiktok", "qq", "taobao",
              "jd", "xhs", "bilibili", "bilibiliIntl", "weibo",
              "x", "wecom", "dianping", "facebook", "instagram",
              "messenger", "youtube"])
+        // Douyin stays in the catalog but is .unavailable since
+        // 60000033 (server-assigned glass), so it leaves the
+        // writable list above.
+        XCTAssertEqual(AppGlassCatalog.douyin.support, .unavailable)
         XCTAssertEqual(Set(AppGlassCatalog.all.map(\.id)).count,
                        AppGlassCatalog.all.count)
     }

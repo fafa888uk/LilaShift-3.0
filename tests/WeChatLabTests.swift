@@ -81,10 +81,15 @@ final class WeChatLabTests: XCTestCase {
 }
 
 final class AppGlassBatchTests: XCTestCase {
-    func testBatchTargetsIncludeDouyin() {
+    func testBatchTargetsExcludeUnavailableDouyin() {
+        // Since 60000033 Douyin is .unavailable (its tab-bar glass
+        // is assigned per account by Douyin's servers; local writes
+        // were proven ineffective on multiple devices), so batch
+        // check/restore must skip it.
         let ids = AppGlassBatch.targets.map(\.id)
-        XCTAssertTrue(ids.contains(AppGlassCatalog.douyin.id))
-        XCTAssertEqual(ids, ["wechat", "douyin", "tiktok", "qq", "taobao",
+        XCTAssertEqual(AppGlassCatalog.douyin.support, .unavailable)
+        XCTAssertFalse(ids.contains(AppGlassCatalog.douyin.id))
+        XCTAssertEqual(ids, ["wechat", "tiktok", "qq", "taobao",
                              "jd", "xhs", "bilibili", "bilibiliIntl", "weibo",
                              "x", "wecom", "dianping", "facebook", "instagram",
                              "messenger", "youtube"])
