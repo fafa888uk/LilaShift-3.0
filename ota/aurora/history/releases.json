@@ -1,6 +1,24 @@
 {
   "releases": [
     {
+      "version": "6.1.5",
+      "buildNumber": 60000030,
+      "channel": "stable",
+      "variant": "full",
+      "releaseDate": "2026-12-27T19:07:43Z",
+      "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.1.5-60000030/LilaShift_Full_6.1.5_60000030_resign.ipa",
+      "fileSize": 36971055,
+      "sha256": "17670c1d11a9b0b4ef417255e122d0dd53fe5019126f136e2f863b6e246a6d2c",
+      "changelog": {
+        "zh": [
+          "紫序 LilaShift 6.1.5 正式版 · 60000030\n\n淘宝应用玻璃角标修复版，只改这一处，其余内容与 6.1.2 完全相同。淘宝消息角标此前渲染异常，只显示为一个空白的白色圆点，位置还偏离了消息图标；本版调整淘宝玻璃启用键集中的两颗布局键，角标恢复正常显示（橙色数字、位置归位），已在真机验证通过。本版已通过全部 2115 项自动化测试。\n\n已知事项：淘宝停在「首页」时，底栏第一个图标暂不显示（可正常点按，功能不受影响），该现象自淘宝玻璃移植以来一直存在，正在继续排查；抖音 41.6.0 的底栏玻璃由抖音服务端按账号下发，本地写入无法使其生效，目前不可用，待抖音改版后重新评估。其余应用玻璃效果与 6.1.2 相同，仍在逐项点验中；如遇异常请反馈应用名与现象，可回退 6.1.2（60000027）。"
+        ],
+        "en": [
+          "LilaShift 6.1.5 Stable · 60000030\n\nTaobao app-glass badge fix; this is the only change, everything else is identical to 6.1.2. The Taobao message badge previously rendered as a blank white disc in the wrong position. This build adjusts two layout keys in the Taobao glass enable set; the badge renders correctly again (orange count, correct position), verified on a real device. All 2115 automated tests pass.\n\nKnown issues: on Taobao's home tab, the first tab icon is currently not rendered (still tappable, function unaffected); this has been present since the Taobao glass port and is under investigation. Douyin 41.6.0's tab-bar glass is assigned server-side per account, so local settings cannot enable it; currently unavailable pending a Douyin app update. Other glass apps are unchanged from 6.1.2 and still being verified one by one; rollback to 6.1.2 (60000027) is available."
+        ]
+      }
+    },
+    {
       "version": "6.1.2",
       "buildNumber": 60000027,
       "channel": "stable",
