@@ -394,6 +394,12 @@ struct AppGlassView: View {
                                 .textSelection(.enabled)
                         }
                     }
+                } else if target.support == .unavailable {
+                    Text(LilaCopy.localized(
+                        "抖音的底栏玻璃由抖音服务端按账号下发，本地写入开不了：已在多台设备实测，配置全部写满并回读无误，冷启动、断网启动都无效果。此项已终止，抖音改版后再重新评估。",
+                        "Douyin's tab-bar glass is handed out by Douyin's servers per account and cannot be switched on locally: verified on several devices — every writable value set and read back correctly, with no effect on cold start or even offline. This item is closed and will be re-checked when Douyin ships a new version."))
+                        .font(.footnote)
+                        .foregroundStyle(LilaColors.muted)
                 } else {
                     Text(L("Catalogued with its verified switch; the writer for this app is not in LilaShift yet, so there is no toggle here."))
                         .font(.footnote)
@@ -408,6 +414,10 @@ struct AppGlassView: View {
     private func statusBadge(for target: AppGlassTarget) -> some View {
         if model.busyID == target.id {
             ProgressView()
+        } else if target.support == .unavailable {
+            Text(LilaCopy.localized("不可用", "Unavailable"))
+                .font(.caption.bold())
+                .foregroundStyle(LilaColors.muted)
         } else if target.support == .catalogOnly {
             Text(L("Catalogued"))
                 .font(.caption.bold())
