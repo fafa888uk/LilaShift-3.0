@@ -18,6 +18,7 @@ struct OTAResourceCenterView: View {
 
     var body: some View {
         List {
+            LiveSections()
             actionsSection
             resourcesSection
             historySection

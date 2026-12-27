@@ -21,6 +21,7 @@ private func sbText(_ chinese: String, _ english: String) -> String {
 struct FunSpringBoardView: View {
     @StateObject private var model = SpringBoardModel()
     @State private var confirmsRestore = false
+    @State private var confirmsApply = false
 
     /// Tweaks this page shows: catalog-available, minus internal-only.
     private var shownTweaks: [SBTweak] {
@@ -90,9 +91,16 @@ struct FunSpringBoardView: View {
                     ForEach(shownTweaks.filter { $0.group == group }) { tweak in
                         Toggle(isOn: Binding(
                             get: { model.state[tweak.key] ?? false },
-                            set: { model.state[tweak.key] = $0 })) {
+                            set: { value in
+                                model.state[tweak.key] = value
+                                LilaHaptics.selection()
+                            })) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(L(tweak.titleKey))
+                                if model.hasChange(tweak.key) {
+                                    Label(sbText("待应用","Pending"), systemImage: "circle.dashed")
+                                        .font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                                }
                                 Text(L(tweak.detailKey))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
@@ -105,8 +113,7 @@ struct FunSpringBoardView: View {
 
             Section {
                 Button {
-                    let domains = shownDomains
-                    Task { await model.apply(domains: domains) }
+                    confirmsApply = true
                 } label: {
                     Label(sbText("应用改动", "Apply changes"), systemImage: "checkmark.circle")
                 }
@@ -145,6 +152,16 @@ struct FunSpringBoardView: View {
         .navigationTitle(sbText("SpringBoard 调整", "SpringBoard Tweaks"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await model.load() }
+        .confirmationDialog(sbText("备份原值并应用这些改动？","Back up originals and apply these changes?"),
+                            isPresented: $confirmsApply, titleVisibility: .visible) {
+            Button(sbText("确认写入","Confirm write")) {
+                guard !model.busy, model.loaded, dirty else { return }
+                let domains = shownDomains
+                Task { await model.apply(domains: domains) }
+            }
+        } message: {
+            Text(shownTweaks.filter { model.hasChange($0.key) }.map { L($0.titleKey) }.joined(separator: " · "))
+        }
         .confirmationDialog(sbText("还原原偏好？", "Restore original preferences?"),
                             isPresented: $confirmsRestore, titleVisibility: .visible) {
             Button(sbText("确认还原", "Restore"), role: .destructive) {

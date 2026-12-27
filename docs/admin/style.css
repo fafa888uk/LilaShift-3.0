@@ -85,3 +85,11 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 0.92em; }
 }
 a { color: var(--brand); }
 footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 20px 28px; }
+
+.live label,.live output{display:block;margin:12px 0;overflow-wrap:anywhere}
+.live input,.live select,.live textarea{display:block;width:100%;max-width:100%;font:inherit;box-sizing:border-box;padding:.55rem;border:1px solid #a694c3;background:transparent;color:inherit;border-radius:10px}
+.live textarea{font:14px/1.5 ui-monospace,monospace}
+.live output{white-space:pre-line}
+.live button{min-height:44px;margin:4px;background:#6842a1;border:none;color:white;border-radius:12px;padding:0 14px;cursor:pointer}
+.live img,.live audio{max-width:100%}
+.live figure{margin:0;overflow-wrap:anywhere}

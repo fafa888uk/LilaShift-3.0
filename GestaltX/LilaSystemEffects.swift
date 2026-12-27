@@ -38,6 +38,10 @@ extension EnvironmentValues {
 @MainActor
 struct LilaSystemEffects: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.liveStyle) private var appearance
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @AppStorage(MotionPreferences.lightKey) private var manualLight = false
+    @AppStorage(MotionPreferences.presetKey) private var preset = "inherit"
     @State private var lightweight = LilaEffectsPolicy.currentLightweightSetting()
 
     private var systemChanges: AnyPublisher<Notification, Never> {
@@ -50,7 +54,15 @@ struct LilaSystemEffects: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .environment(\.lilaLightweightEffects, lightweight)
+            .environment(\.lilaLightweightEffects, lightweight || manualLight || preset == "minimal" ||
+                         (preset == "inherit" && appearance.preset == .minimal))
+            .onChange(of: appearance, initial: true) { _, value in MotionPreferences.use(value) }
+            .transaction { transaction in
+                if reduce || manualLight || lightweight || preset == "minimal" ||
+                    (preset == "inherit" && appearance.preset == .minimal) {
+                    transaction.animation = nil
+                }
+            }
             .onReceive(systemChanges) { _ in refresh() }
             .onChange(of: scenePhase, initial: true) { _, phase in
                 if phase == .active { refresh() }

@@ -1,0 +1,43 @@
+name: Signed Live Update data
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Reviewed channel-sequence-sha256 from the offline preview
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: live-release
+  cancel-in-progress: false
+jobs:
+  preflight:
+    if: github.ref == 'refs/heads/main' && github.ref_protected
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node --test tests/live-update.test.mjs
+      - run: node scripts/live-release.mjs Configuration/LiveDraft.json
+  publish:
+    needs: preflight
+    runs-on: ubuntu-latest
+    environment: live-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Sign reviewed static data only
+        env:
+          LIVE_KEY_PEM: ${{ secrets.LIVE_KEY_PEM }}
+          LIVE_CONFIRM: ${{ inputs.confirm }}
+        run: node scripts/live-release.mjs Configuration/LiveDraft.json --sign
+      - name: Commit data for separate Pages deployment
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- ota/live
+          git commit -m 'Publish reviewed resource revision [skip ci]'
+          git push origin HEAD:refs/heads/main

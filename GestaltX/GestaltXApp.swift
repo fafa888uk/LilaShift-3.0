@@ -73,6 +73,7 @@ struct GestaltXApp: App {
                 // RTL languages mirror correctly. (License text keeps
                 // its own explicit LTR scope in LicenseTextView.)
                 .modifier(LilaSystemEffects())
+                .modifier(LiveLifecycle())
                 .environmentObject(autoRestore)
                 .task { autoRestore.appBecameActive() }
                 .onChange(of: scenePhase) { _, phase in

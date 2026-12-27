@@ -293,7 +293,7 @@ extension View {
 /// interactions. Callers must pass nil when Reduce Motion is on —
 /// the Aurora components below already do.
 enum LilaAnimation {
-    static var cardExpand: Animation { .spring(response: 0.35, dampingFraction: 0.85) }
+    static var cardExpand: Animation { .spring(duration: MotionPreferences.page, bounce: MotionPreferences.bounce) }
     static var standard: Animation { LilaMotion.standard }
     static var quick: Animation { LilaMotion.quick }
     static let fade: AnyTransition = LilaTransition.fade
@@ -303,6 +303,7 @@ enum LilaAnimation {
 
 /// The Aurora card: a floating frosted-glass panel (Native).
 struct LilaGlassCard<Content: View>: View {
+    @Environment(\.liveStyle) private var live
     let cornerRadius: CGFloat
     let tint: Color?
     let content: Content
@@ -316,8 +317,9 @@ struct LilaGlassCard<Content: View>: View {
 
     var body: some View {
         content
-            .padding(NativeDesign.panelPadding)
-            .nativeGlassPanel(cornerRadius: cornerRadius)
+            .padding(live.spacing.map { CGFloat($0) } ?? NativeDesign.panelPadding)
+            .nativeGlassPanel(cornerRadius: cornerRadius == LilaSpacing.cardRadius
+                ? (live.radius.map { CGFloat($0) } ?? cornerRadius) : cornerRadius)
     }
 }
 
@@ -592,6 +594,9 @@ struct LilaDiagnosticCard: View {
 /// button. Used instead of a second, divergent searchable style on
 /// Aurora pages; keyboard-safe inside a scroll view header.
 struct LilaSearchBar: View {
+    @FocusState private var editing: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lilaLightweightEffects) private var light
     @Binding var text: String
     let prompt: String
 
@@ -600,6 +605,7 @@ struct LilaSearchBar: View {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(NativeDesign.ink2)
             TextField(prompt, text: $text)
+                .focused($editing)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
             if !text.isEmpty {
@@ -609,12 +615,17 @@ struct LilaSearchBar: View {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(.secondary)
                 }
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
                 .accessibilityLabel(AL("Clear Search"))
             }
         }
         .padding(.horizontal, LilaSpacing.medium)
         .frame(minHeight: LilaSpacing.minTapTarget)
         .nativeGlassPanel(cornerRadius: LilaSpacing.minTapTarget / 2)
+        .padding(.vertical, editing ? 4 : 0)
+        .animation(reduceMotion || light ? nil : LilaMotion.quick, value: editing)
+        .animation(reduceMotion || light ? nil : LilaMotion.quick, value: text.isEmpty)
     }
 }
 
@@ -801,5 +812,37 @@ struct LilaSectionHeader: View {
             .foregroundStyle(NativeDesign.ink2)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Operational outcomes are independent from a feature's registry availability.
+enum LilaOperationState {
+    case unchecked, available, unsupported, permissionDenied, running
+    case written, verified, partial, failed, restored
+
+    static func batch(success: Int, failed: Int, restored: Bool) -> Self {
+        if failed > 0 { return success > 0 ? .partial : .failed }
+        if success == 0 { return .unchecked }
+        return restored ? .restored : .available
+    }
+
+    @MainActor func record(_ id: String) {
+        let result: (String, LilaFeatureStatus)
+        switch self {
+        case .unchecked: result = (AL("Not Checked"), .notChecked)
+        case .available: result = (LilaCopy.localized("已检测","Checked"), .available)
+        case .unsupported: result = (AL("Incompatible"), .incompatible)
+        case .permissionDenied: result = (LilaCopy.localized("权限不足","Permission required"), .needsVerification)
+        case .running: result = (LilaCopy.localized("处理中","In progress"), .needsVerification)
+        case .written: result = (LilaCopy.localized("已写入，待验证","Written, unverified"), .needsVerification)
+        case .verified: result = (LilaCopy.localized("已验证生效","Verified effective"), .enabled)
+        case .partial: result = (LilaCopy.localized("部分成功","Partially completed"), .needsVerification)
+        case .failed: result = (AL("Failed"), .failed)
+        case .restored: result = (LilaCopy.localized("已恢复配置，效果待验证","Configuration restored, effect unverified"), .needsVerification)
+        }
+        FeatureReadings.shared.record(id, result.0, result.1)
+        if self == .failed { LilaHaptics.error() }
+        if self == .partial { LilaHaptics.warning() }
+        if self == .verified { LilaHaptics.success() }
     }
 }

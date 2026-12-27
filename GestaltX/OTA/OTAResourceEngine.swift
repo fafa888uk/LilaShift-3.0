@@ -91,6 +91,9 @@ actor OTAResourceEngine {
     }
 
     /// 某资源的专属目录。
+    // Legacy resources remain in their own namespace and never become Live UI data.
+    private func accepts(_ id: String) -> Bool { OTAResourceCategory(rawValue: id) != nil }
+
     private func directory(for id: String) -> URL {
         store.resourcesDirectory.appendingPathComponent(id, isDirectory: true)
     }
@@ -103,12 +106,13 @@ actor OTAResourceEngine {
 
     /// 读取某资源当前的同步记录，无记录或损坏时返回 nil。
     func record(for id: String) -> OTAResourceSyncRecord? {
-        guard let data = try? Data(contentsOf: recordURL(for: id)) else { return nil }
+        guard accepts(id), let data = try? Data(contentsOf: recordURL(for: id)) else { return nil }
         return try? JSONDecoder().decode(OTAResourceSyncRecord.self, from: data)
     }
 
     /// 某资源当前生效文件的地址；current.json 不存在时返回 nil。
     func localFileURL(for id: String) -> URL? {
+        guard accepts(id) else { return nil }
         let url = currentURL(for: id)
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
@@ -116,11 +120,11 @@ actor OTAResourceEngine {
     /// 判断条目是否需要更新：客户端版本低于条目要求时永不更新；
     /// 无本地记录时需要更新；版本号更高或摘要不同时需要更新。
     func needsUpdate(_ entry: OTAResourceEntry, clientVersion: OTASemanticVersion) -> Bool {
-        if let minimum = OTASemanticVersion(entry.minimumClientVersion), clientVersion < minimum {
-            return false
-        }
+        guard entry.id == entry.category.rawValue, entry.version > 0,
+              let minimum = OTASemanticVersion(entry.minimumClientVersion), clientVersion >= minimum
+        else { return false }
         guard let existing = record(for: entry.id) else { return true }
-        return entry.version > existing.version || entry.sha256.lowercased() != existing.sha256.lowercased()
+        return entry.version > existing.version
     }
 
     /// 按索引同步全部资源：仅处理需要更新的条目，逐个下载、
@@ -130,12 +134,18 @@ actor OTAResourceEngine {
               clientVersion: OTASemanticVersion) async -> [(entry: OTAResourceEntry, success: Bool, message: String)] {
         var results: [(entry: OTAResourceEntry, success: Bool, message: String)] = []
         for entry in index.resources where needsUpdate(entry, clientVersion: clientVersion) {
-            guard let url = URL(string: entry.url) else {
+            let expected = OTAConfig.baseURL.appending(path: "resources/" + entry.category.rawValue + ".json")
+            guard entry.url == expected.absoluteString, let url = URL(string: entry.url),
+                  (1...Int64(LiveContract.maxBytes)).contains(entry.fileSize) else {
                 results.append((entry, false, LilaCopy.localized("资源地址无效", "Invalid resource URL")))
                 continue
             }
             do {
-                let data = try await client.fetchData(url)
+                try Task.checkCancellation()
+                let response = try await LiveTransport.fetch(url, limit: Int(entry.fileSize), cached: nil,
+                    wifiOnly: store.wifiOnlyDownloads) { _ in }
+                let data = response.data
+                guard (try JSONSerialization.jsonObject(with: data)) is [String: Any] else { throw LiveFailure.invalid }
                 if Int64(data.count) != entry.fileSize {
                     results.append((entry, false, LilaCopy.localized("资源大小与索引不一致", "Resource size does not match the index")))
                     continue
@@ -157,7 +167,8 @@ actor OTAResourceEngine {
     /// 先写临时文件，若已有 current.json 则连同其记录一并转存为 previous，
     /// 再把临时文件原子替换为 current.json，最后写新记录并追加同步历史。
     func apply(entry: OTAResourceEntry, data: Data) throws {
-        guard OTASHA256.hexDigest(data) == entry.sha256.lowercased() else {
+        guard entry.id == entry.category.rawValue, Int64(data.count) == entry.fileSize,
+              OTASHA256.hexDigest(data) == entry.sha256.lowercased() else {
             throw OTAError.resourceCorrupted(LilaCopy.localized("资源 ", "Resource ") + entry.id + LilaCopy.localized(" 校验值不一致", " checksum mismatch"))
         }
         let manager = FileManager.default
@@ -203,6 +214,7 @@ actor OTAResourceEngine {
 
     /// 回滚某资源：把 previous.json 与其记录恢复为当前版本。
     func rollback(id: String) throws {
+        guard accepts(id) else { throw LiveFailure.invalid }
         let manager = FileManager.default
         let previous = previousURL(for: id)
         guard manager.fileExists(atPath: previous.path) else {
@@ -232,6 +244,7 @@ actor OTAResourceEngine {
     /// 复制为当前文件并清除同步记录；否则删除当前文件与记录，
     /// 表示回退到代码内置默认内容。
     func restoreDefault(id: String) throws {
+        guard accepts(id) else { throw LiveFailure.invalid }
         let manager = FileManager.default
         let directory = directory(for: id)
         let current = currentURL(for: id)

@@ -27,6 +27,24 @@ final class AppGlassModel: ObservableObject {
     @Published var probeReport: String?
     @Published private(set) var batchReport: String?
     @Published private(set) var batchBusy = false
+    @Published private(set) var completed = 0
+    @Published private(set) var builds: [String: String] = [:]
+    private var batchToken = UUID()
+
+    func readCachedBuilds() async {
+        let result = await Task.detached(priority: .utility) { () -> [String: String] in
+            let generations = SharedApplicationInventory.shared.cachedGenerations()
+            var found: [String: String] = [:]
+            for app in AppGlassCatalog.all {
+                guard let parts = generations[app.bundleID]?.components(separatedBy: "|"),
+                      parts.count == 3, !parts[1].isEmpty, parts[1].count <= 32,
+                      parts[1].allSatisfy({ $0.isNumber || $0 == "." }) else { continue }
+                found[app.id] = parts[1]
+            }
+            return found
+        }.value
+        if !Task.isCancelled { builds = result }
+    }
 
     /// Batch status over every writable app.
     func batchCheck() { runBatch(restore: false) }
@@ -38,6 +56,16 @@ final class AppGlassModel: ObservableObject {
     private func runBatch(restore: Bool) {
         guard busyID == nil, !batchBusy else { return }
         batchBusy = true
+        completed = 0
+        batchReport = nil
+        let token = UUID()
+        batchToken = token
+        let report: @Sendable (Int) -> Void = { [weak self] count in
+            Task { @MainActor in
+                guard let self, self.batchToken == token, self.batchBusy else { return }
+                self.completed = max(self.completed, count)
+            }
+        }
         Task {
             // Deadline (60000017): a batch pass over every app
             // was nine full container walks before the shared
@@ -46,7 +74,7 @@ final class AppGlassModel: ObservableObject {
             let entriesResult = await WorkDeadline.run(
                 stage: LilaCopy.localized("批量检查应用液态玻璃", "Batch-checking App Liquid Glass"),
                 seconds: 90) {
-                restore ? AppGlassBatch.restoreAll() : AppGlassBatch.checkAll()
+                restore ? AppGlassBatch.restoreAll(progress: report) : AppGlassBatch.checkAll(progress: report)
             }
             batchBusy = false
             guard case .success(let entries) = entriesResult else {
@@ -55,6 +83,10 @@ final class AppGlassModel: ObservableObject {
                 }
                 return
             }
+            completed = entries.count
+            let result = LilaOperationState.batch(success: entries.filter(\.succeeded).count,
+                                                   failed: entries.filter(\.failed).count, restored: restore)
+            result.record("page.appGlass")
             for entry in entries {
                 if let status = entry.status { statuses[entry.targetID] = status }
             }
@@ -285,7 +317,10 @@ struct AppGlassView: View {
         .background(LilaAuroraBackground())
         .navigationTitle(LilaCopy.localized("应用液态玻璃", "App Liquid Glass"))
         .navigationBarTitleDisplayMode(.inline)
-        .task { model.check(AppGlassCatalog.wechat) }
+        .task {
+            if model.status(for: AppGlassCatalog.wechat) == nil { model.check(AppGlassCatalog.wechat) }
+            await model.readCachedBuilds()
+        }
         .alert(L("LilaShift"), isPresented: Binding(
             get: { model.alertMessage != nil },
             set: { if !$0 { model.alertMessage = nil } }
@@ -344,6 +379,10 @@ struct AppGlassView: View {
                         Text(L(target.name))
                             .font(.headline)
                             .foregroundStyle(LilaColors.ink)
+                        if let build = model.builds[target.id] {
+                            Text(LilaCopy.localized("上次检测构建号","Last observed build") + " · " + build)
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                         Text(target.bundleID)
                             .font(.caption)
                             .foregroundStyle(LilaColors.muted)
@@ -553,7 +592,11 @@ struct AppGlassView: View {
                 }
                 .font(.subheadline)
                 .disabled(model.busyID != nil || model.batchBusy)
-                if model.batchBusy { ProgressView() }
+                if model.batchBusy {
+                    ProgressView(value: Double(model.completed), total: Double(AppGlassBatch.targets.count)) {
+                        Text(verbatim: "\(model.completed) / \(AppGlassBatch.targets.count)")
+                    }
+                }
                 if let report = model.batchReport {
                     Text(report)
                         .font(.caption.monospaced())

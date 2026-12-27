@@ -127,7 +127,8 @@ struct WallpaperCatalogEntry: Codable, Identifiable, Equatable, Sendable {
     var id: String { url }
 
     var packURL: URL? {
-        guard let parsed = URL(string: url), parsed.scheme == "https" else { return nil }
+        guard let parsed = URL(string: url), parsed.scheme == "https", parsed.host != nil,
+              parsed.user == nil, parsed.password == nil else { return nil }
         return parsed
     }
 }
@@ -188,7 +189,8 @@ enum WallpaperCatalogSource {
             throw CustomizationFailure(chinese: "目录条目过多（上限 500），未载入。",
                                        english: "Catalog has too many entries (max 500); not loaded.")
         }
-        return entries.filter { $0.packURL != nil && !$0.name.isEmpty }
+        var seen = Set<String>()
+        return entries.filter { $0.packURL != nil && !$0.name.isEmpty && seen.insert($0.id).inserted }
     }
 
     static func fetchCatalog() async throws -> [WallpaperCatalogEntry] {
@@ -198,22 +200,23 @@ enum WallpaperCatalogSource {
         }
         let url = try validatedSourceURL(sourceURLText)
         let data: Data
-        let response: URLResponse
         do {
-            (data, response) = try await URLSession.shared.data(from: url)
+            let temp = try await BoundedDownloader.shared.download(url, maximum: 2*1024*1024,
+                budget: .sizeBased(maximum: 2*1024*1024)) {
+                    $0.scheme == "https" && $0.host != nil && $0.user == nil && $0.password == nil
+                }
+            defer { try? FileManager.default.removeItem(at: temp) }
+            try Task.checkCancellation()
+            data = try Data(contentsOf: temp)
+        } catch BoundedDownloadError.httpStatus(let http) {
+            throw CustomizationFailure(chinese: "目录源返回 HTTP \(http.statusCode)，未载入。请确认地址可用。",
+                                       english: "Catalog returned HTTP \(http.statusCode).")
+        } catch BoundedDownloadError.tooLarge {
+            throw CustomizationFailure(chinese: "目录文件过大或为空。", english: "Catalog is too large or empty.")
         } catch {
             throw CustomizationFailure(
                 chinese: "联网失败：\(error.localizedDescription)",
                 english: "Network request failed: \(error.localizedDescription)")
-        }
-        guard let http = response as? HTTPURLResponse else {
-            throw CustomizationFailure(chinese: "目录源没有返回有效的 HTTP 响应，未载入。",
-                                       english: "Catalog source returned no valid HTTP response; not loaded.")
-        }
-        guard http.statusCode == 200 else {
-            throw CustomizationFailure(
-                chinese: "目录源返回 HTTP \(http.statusCode)，未载入。请确认地址可用。",
-                english: "Catalog source returned HTTP \(http.statusCode); not loaded. Check the URL.")
         }
         guard data.count <= 2 * 1024 * 1024 else {
             throw CustomizationFailure(chinese: "目录文件过大（超过 2 MB），未载入。",
@@ -244,12 +247,13 @@ enum WallpaperCatalogSource {
             throw CustomizationFailure(chinese: "该条目的壁纸地址无效（须为 https），未下载。",
                                        english: "This entry's pack URL is invalid (https required); nothing downloaded.")
         }
-        let (data, response) = try await URLSession.shared.data(from: packURL)
-        guard let http = response as? HTTPURLResponse, http.statusCode == 200,
-              !data.isEmpty, data.count <= CamloTendiesInspector.sourceByteLimit else {
-            throw CustomizationFailure(chinese: "壁纸包下载异常或过大，未保存。",
-                                       english: "Pack download failed or is too large; not saved.")
-        }
+        let maxBytes = Int64(CamloTendiesInspector.sourceByteLimit)
+        let temp = try await BoundedDownloader.shared.download(packURL, maximum: maxBytes,
+            budget: .sizeBased(maximum: maxBytes)) {
+                $0.scheme == "https" && $0.host != nil && $0.user == nil && $0.password == nil
+            }
+        defer { try? FileManager.default.removeItem(at: temp) }
+        try Task.checkCancellation()
         let folder = FileManager.default.urls(for: .documentDirectory,
                                               in: .userDomainMask)[0]
             .appendingPathComponent("WallpaperCatalogDownloads", isDirectory: true)
@@ -259,8 +263,8 @@ enum WallpaperCatalogSource {
             .components(separatedBy: CharacterSet.alphanumerics.inverted)
             .filter { !$0.isEmpty }.joined(separator: "-")
         let fileURL = folder.appendingPathComponent(
-            (safeName.isEmpty ? "wallpaper" : safeName) + ".tendies")
-        try data.write(to: fileURL, options: .atomic)
+            String((safeName.isEmpty ? "wallpaper" : safeName).prefix(42)) + "-" + UUID().uuidString + ".tendies")
+        try FileManager.default.copyItem(at: temp, to: fileURL)
         do {
             let report = try CamloTendiesInspector.inspect(url: fileURL)
             guard !report.hasUnsafePaths else {
@@ -269,8 +273,10 @@ enum WallpaperCatalogSource {
                     chinese: "壁纸包含不安全路径，已删除且未导入。",
                     english: "Pack contains unsafe paths; deleted and not imported.")
             }
+            try Task.checkCancellation()
             return (fileURL, report)
         } catch let failure as CustomizationFailure {
+            try? FileManager.default.removeItem(at: fileURL)
             throw failure
         } catch {
             try? FileManager.default.removeItem(at: fileURL)

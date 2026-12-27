@@ -197,6 +197,13 @@ final class WallpaperLibraryModel: ObservableObject {
         }
     }
 
+    func importLibrary(_ item: LiveResource, category: WallpaperCategory) async {
+        guard let data = item.file, item.kind == .wallpaper else { return }
+        await process(LilaCopy.localized("正在导入壁纸","Importing wallpaper")) { [self] in
+            try await saveImage(data, name: item.title, category: category)
+        }
+    }
+
     func importPhoto(_ item: PhotosPickerItem, category: WallpaperCategory) async {
         await process(LilaCopy.localized("正在读取所选照片", "Reading the selected photo")) { [self] in
             guard let transfer = try await item.loadTransferable(type: WallpaperPhotoTransfer.self) else {
@@ -424,6 +431,9 @@ struct WallpaperLibraryView: View {
     @State private var showsPhotos = false
     @State private var showsFilePicker = false
     @State private var importCategory: WallpaperCategory = .other
+    @Namespace private var transition
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lilaLightweightEffects) private var lightweight
     @State private var selectedEntryID: UUID?
 
     private var columns: [GridItem] {
@@ -473,7 +483,9 @@ struct WallpaperLibraryView: View {
                     : LilaCopy.localized("搜索名称、分类或格式", "Search names, categories or formats"))
         .scrollDismissesKeyboard(.interactively)
         .lilaRefreshRateHint()
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { libraryMenu } }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { libraryMenu }
+        }
         .refreshable { await model.load() }
         .task { await model.load() }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -503,6 +515,8 @@ struct WallpaperLibraryView: View {
                     }
             }
             .interactiveDismissDisabled(model.busy)
+            .modifier(ArtworkTransition(id: entry.id, namespace: transition,
+                                        enabled: !reduceMotion && !lightweight))
         }
         .lilaMessageToast(message: $model.message)
     }
@@ -603,6 +617,9 @@ struct WallpaperLibraryView: View {
 
     private var libraryMenu: some View {
         Menu {
+            LibraryPickerButton(kind: .wallpaper) { item in
+                    Task { await model.importLibrary(item, category: importCategory) }
+                }
             Button { Task { await model.load() } } label: {
                 Label(LilaCopy.localized("刷新作品", "Refresh creations"), systemImage: "arrow.clockwise")
             }
@@ -762,7 +779,8 @@ struct WallpaperLibraryView: View {
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .matchedTransitionSource(id: entry.id, in: transition)
+            .buttonStyle(LilaCardPressStyle())
             .accessibilityLabel("\(entry.name), \(entry.category.title), \(entry.resolutionText), \(entry.format.displayName)")
             .accessibilityIdentifier("studio-open.\(entry.id)")
             HStack(spacing: LilaSpacing.xSmall) {
@@ -782,6 +800,7 @@ struct WallpaperLibraryView: View {
                         .frame(minWidth: LilaSpacing.minTapTarget, minHeight: LilaSpacing.minTapTarget)
                 }
                 .disabled(model.busy)
+                .onChange(of: entry.isFavorite) { _, _ in LilaHaptics.selection() }
                 .accessibilityLabel(entry.isFavorite
                     ? LilaCopy.localized("取消收藏", "Unfavorite") + " " + entry.name
                     : LilaCopy.localized("收藏", "Favorite") + " " + entry.name)
@@ -798,6 +817,16 @@ struct WallpaperLibraryView: View {
 
 /// Per-appearance image retention: a row can stay drawn during cache
 /// eviction, and scrolling it back in starts a new cancellable demand.
+private struct ArtworkTransition: ViewModifier {
+    let id: UUID
+    let namespace: Namespace.ID
+    let enabled: Bool
+    @ViewBuilder func body(content: Content) -> some View {
+        if enabled { content.navigationTransition(.zoom(sourceID: id, in: namespace)) }
+        else { content }
+    }
+}
+
 private struct WallpaperLibraryPreviewImage<Content: View>: View {
     let model: WallpaperLibraryModel
     let entry: WallpaperLibraryEntry

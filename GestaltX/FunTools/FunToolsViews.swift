@@ -85,6 +85,11 @@ struct FunRingtoneView: View {
     var body: some View {
         FunPage(title: ft("系统铃声导入", "System Ringtone Import")) {
             Section {
+                NavigationLink {
+                    LiveLibraryView(filter: .ringtone)
+                } label: {
+                    Label(ft("资源库与试听","Library and playback"), systemImage: "waveform")
+                }
                 TextField(ft("铃声名称", "Ringtone name"), text: $name)
                 Button {
                     picking = true

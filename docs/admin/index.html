@@ -58,15 +58,41 @@
     <p>审计记录不来自本页，而来自 GitHub 本身：<a href="https://github.com/fafa888uk/LilaShift-3.0/actions" target="_blank" rel="noopener">Actions 运行记录</a>（谁、何时、运行了哪个工作流、输入是什么）与 <a href="https://github.com/fafa888uk/LilaShift-3.0/commits/main/ota" target="_blank" rel="noopener">ota/ 目录提交历史</a>（每次数据变更的提交者与差异）。两者互相印证，无法在本页篡改。</p>
   </section>
 
-  <section class="card danger">
-    <h2>临时 Token 模式（不推荐）</h2>
-    <p><strong>默认请使用上面的工作流方式，不要在这里粘贴 Token。</strong>本页代码不保存任何 Token：下方输入框的内容只存在于当前页面内存，可用于向 GitHub API 做一次身份核对（<code>GET /user</code>），页面关闭或点「清除」后立即消失；不会写入 localStorage、Cookie 或任何文件。即便如此，在网页中粘贴长期 Token 仍有泄露风险；如确需使用，请使用有效期短、权限最小（仅本仓库）的细粒度 Token，用完立即在 GitHub 上撤销。</p>
-    <div class="token-row">
-      <input id="tokenInput" type="password" autocomplete="off" placeholder="临时粘贴 Token（仅内存）">
-      <button id="tokenCheck" type="button">核对身份</button>
-      <button id="tokenClear" type="button">清除</button>
+  <section class="card live">
+    <h2>Live Update · 资源草稿</h2>
+    <p>仅处理公开静态资源。请勿选择证书、密钥或私人文件。预览和导出均在本机完成。正式签名需要受保护的发布工作流审批。</p>
+    <div class="grid">
+      <label>通道<select id="lane"><option>stable</option><option>beta</option><option>nightly</option></select></label>
+      <label>发布序号<input type="number" min="1" max="2147483647" id="sequence" value="1"></label>
+      <label>操作<select id="action"><option value="publish">发布</option><option value="pause">暂停整个通道</option><option value="withdraw">撤回整个通道</option><option value="rollback">以新序号回滚</option></select></label>
+      <label>灰度 %<select id="rollout"><option>5</option><option>10</option><option>25</option><option>50</option><option>100</option></select></label>
+      <label>设备<select id="device"><option>any</option><option>phone</option><option>pad</option></select></label>
+      <label>包型<select id="variant"><option>any</option><option>free</option><option>full</option></select></label>
+      <label>最低客户端<input id="minApp" value="6.2.0"></label><label>最高客户端<input id="maxApp" value="6.2.99"></label>
+      <label>最低系统<input id="minOS" value="26.0.0"></label><label>最高系统<input id="maxOS" value="27.4.0"></label>
     </div>
-    <p id="tokenResult" class="muted"></p>
+    <label>本次更新说明<input id="notes" maxlength="768"></label>
+    <h3>外观、动效与本地化</h3>
+    <p>可编辑 JSON。外观字段可留空，使用内置值。<a href="live.schema.json">查看字段白名单和范围</a></p>
+    <label>外观参数<textarea id="ui" rows="3">{}</textarea></label>
+    <label>多语言文案<textarea id="copy" rows="3">[]</textarea></label>
+    <h3>资源与兼容性</h3>
+    <div class="grid">
+      <label>分类<select id="kind"></select></label>
+      <label>资源 ID<input id="resource-id" maxlength="64"></label>
+      <label>标题<input id="resource-title" maxlength="128"></label>
+      <label>说明或静态模板<input id="detail" maxlength="1024"></label>
+      <label>媒体文件<input type="file" id="asset" accept=".jpg,.jpeg,.png,.wav"></label>
+    </div>
+    <button id="append">加入资源</button>
+    <label>资源列表<textarea id="items" rows="5">[]</textarea></label>
+    <button id="check-live">校验并预览</button> <button id="save-live">导出草稿</button>
+    <button id="health">检查通道签名与资源健康</button>
+    <label>已签名历史<select id="past"></select></label><button id="restore-live">读取为回滚草稿</button>
+    <output id="live-result" role="status"></output><div id="live-preview" class="grid"></div>
+    <p>提交审核后的草稿至 Configuration/LiveDraft.json。由维护者在
+    <a href="https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/live-resources.yml" rel="noopener">签名工作流</a>
+    核对内容摘要。发布记录见工作流运行历史与仓库提交。原生版本仍走原有流程。</p>
   </section>
 </main>
 
@@ -74,5 +100,6 @@
   <p>LilaShift 紫序 · OTA Admin Center · 数据来源：同站 <code>ota/</code> 目录（GitHub Pages）· 本页为纯静态文件，无构建步骤。</p>
 </footer>
 <script src="app.js"></script>
+<script type="module" src="live-editor.mjs"></script>
 </body>
 </html>

@@ -17,6 +17,12 @@ final class WallpaperCatalogModel: ObservableObject {
     @Published var sourceEnabled = WallpaperCatalogSource.isEnabled
     @Published var sourceURLText = WallpaperCatalogSource.sourceURLText
     @Published private(set) var downloadedURL: URL?
+    @Published private(set) var queue: [WallpaperCatalogEntry] = []
+    @Published private(set) var failed: [WallpaperCatalogEntry] = []
+    @Published private(set) var completed = 0
+    private var transfer: Task<Void, Never>?
+
+    func cancel() { transfer?.cancel() }
 
     func refreshInstalled() {
         run { try InstalledWallpaperInventory.list() } apply: { self.installed = $0 }
@@ -55,6 +61,8 @@ final class WallpaperCatalogModel: ObservableObject {
         Task {
             do {
                 entries = try await WallpaperCatalogSource.fetchCatalog()
+                failed = []
+                completed = 0
             } catch {
                 alertMessage = LilaCopy.localized("载入失败：", "Load failed: ")
                     + error.localizedDescription
@@ -64,20 +72,28 @@ final class WallpaperCatalogModel: ObservableObject {
     }
 
     func download(_ entry: WallpaperCatalogEntry) {
-        guard !busy else { return }
+        guard !busy || !queue.isEmpty, !queue.contains(entry), queue.count < 12 else { return }
+        failed.removeAll { $0.id == entry.id }
+        queue.append(entry)
+        guard transfer == nil else { return }
         busy = true
-        Task {
-            do {
-                let result = try await WallpaperCatalogSource.downloadPack(entry)
-                downloadedURL = result.url
-                alertMessage = LilaCopy.localized(
-                    "已下载并校验通过（\(result.report.entryCount) 个条目），已保存为 \(result.url.lastPathComponent)。到壁纸工坊/个性化里导入该文件应用。",
-                    "Downloaded and validated (\(result.report.entryCount) entries), saved as \(result.url.lastPathComponent). Import it from the wallpaper studio to apply.")
-            } catch {
-                alertMessage = LilaCopy.localized("下载失败：", "Download failed: ")
-                    + error.localizedDescription
+        transfer = Task {
+            defer { queue = []; busy = false; transfer = nil }
+            while let next = queue.first, !Task.isCancelled {
+                do {
+                    let result = try await WallpaperCatalogSource.downloadPack(next)
+                    downloadedURL = result.url
+                    completed += 1
+                } catch {
+                    if !Task.isCancelled { failed.append(next) }
+                }
+                queue.removeFirst()
             }
-            busy = false
+            if !Task.isCancelled {
+                alertMessage = LilaCopy.localized("已校验保存，需在壁纸工坊中另行导入。失败项可重试。",
+                                                  "Verified downloads need separate studio import. Retry failed items.")
+                    + " ✓ \(completed) · ! \(failed.count)"
+            }
         }
     }
 
@@ -121,6 +137,7 @@ struct WallpaperCatalogView: View {
                                             "Wallpaper Catalog & Installed"))
         .navigationBarTitleDisplayMode(.inline)
         .task { model.refreshInstalled() }
+        .onDisappear { model.cancel() }
         .alert(L("LilaShift"), isPresented: Binding(
             get: { model.alertMessage != nil },
             set: { if !$0 { model.alertMessage = nil } }
@@ -230,6 +247,10 @@ struct WallpaperCatalogView: View {
             VStack(alignment: .leading, spacing: LilaSpacing.medium) {
                 Text(LilaCopy.localized("目录条目", "Catalog Entries"))
                     .font(.headline).foregroundStyle(LilaColors.ink)
+                if let first = model.queue.first {
+                    Text(first.name + " · " + String(model.queue.count))
+                    Button(LilaCopy.localized("取消下载队列","Cancel queue")) { model.cancel() }
+                }
                 ForEach(model.entries) { entry in
                     HStack(alignment: .firstTextBaseline) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -243,12 +264,12 @@ struct WallpaperCatalogView: View {
                             }
                         }
                         Spacer()
-                        Button(LilaCopy.localized("下载并校验", "Download & verify")) {
+                        Button(model.failed.contains(entry) ? L("Retry") : LilaCopy.localized("下载并校验", "Download & verify")) {
                             model.download(entry)
                         }
                         .buttonStyle(.bordered)
                         .font(.caption)
-                        .disabled(model.busy)
+                        .disabled((model.busy && model.queue.isEmpty) || model.queue.contains(entry) || model.queue.count >= 12)
                     }
                 }
             }

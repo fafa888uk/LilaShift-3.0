@@ -1,0 +1,2048 @@
+{
+  "tabs": [
+    "home",
+    "tools",
+    "network",
+    "studio",
+    "profile"
+  ],
+  "aliases": {
+    "dash.dvtLocation": "page.dvtLocation",
+    "classic.backups": "page.backups",
+    "extra.nodeSubscription": "extra.networkHub",
+    "extra.studio": "page.wallpaperStudio"
+  },
+  "features": [
+    {
+      "id": "page.lilaIntelligence",
+      "category": "tools",
+      "routeID": "diagnostics",
+      "destination": "DiagnosticPage.lilaIntelligence",
+      "visible": true
+    },
+    {
+      "id": "page.safePatch",
+      "category": "tools",
+      "routeID": "diagnostics",
+      "destination": "DocumentPageID.safePatch",
+      "visible": true
+    },
+    {
+      "id": "page.healthScore",
+      "category": "tools",
+      "routeID": "diagnostics",
+      "destination": "DiagnosticPage.healthScore",
+      "visible": true
+    },
+    {
+      "id": "page.dependencyAnalyzer",
+      "category": "tools",
+      "routeID": "diagnostics",
+      "destination": "DiagnosticPage.dependencyAnalyzer",
+      "visible": true
+    },
+    {
+      "id": "page.deviceFingerprint",
+      "category": "tools",
+      "routeID": "diagnostics",
+      "destination": "DocumentPageID.deviceFingerprint",
+      "visible": true
+    },
+    {
+      "id": "page.acceptance",
+      "category": "tools",
+      "routeID": "diagnostics",
+      "destination": "DocumentPageID.acceptance",
+      "visible": true
+    },
+    {
+      "id": "page.faultDiagnosis",
+      "category": "tools",
+      "routeID": "diagnostics",
+      "destination": "DiagnosticPage.faultDiagnosis",
+      "visible": true
+    },
+    {
+      "id": "page.diagnosticsExpansion",
+      "category": "tools",
+      "routeID": "diagnostics",
+      "destination": "DiagnosticPage.diagnosticsExpansion",
+      "visible": true
+    },
+    {
+      "id": "page.deviceDiagnostics",
+      "category": "tools",
+      "routeID": "diagnostics",
+      "destination": "DiagnosticPage.deviceDiagnostics",
+      "visible": true
+    },
+    {
+      "id": "page.structuredLog",
+      "category": "tools",
+      "routeID": "diagnostics",
+      "destination": "DiagnosticPage.structuredLog",
+      "visible": true
+    },
+    {
+      "id": "page.ipaAudit",
+      "category": "tools",
+      "routeID": "diagnostics",
+      "destination": "ipaAudit",
+      "visible": true
+    },
+    {
+      "id": "page.networkProbe",
+      "category": "home",
+      "routeID": "diagnostics",
+      "destination": "DiagnosticPage.networkProbe",
+      "visible": true
+    },
+    {
+      "id": "page.reportLens",
+      "category": "tools",
+      "routeID": "diagnostics",
+      "destination": "DiagnosticPage.reportLens",
+      "visible": true
+    },
+    {
+      "id": "page.faultTranslator",
+      "category": "tools",
+      "routeID": "diagnostics",
+      "destination": "DiagnosticPage.faultTranslator",
+      "visible": true
+    },
+    {
+      "id": "page.egressProbe",
+      "category": "network",
+      "routeID": "diagnostics",
+      "destination": "DiagnosticPage.egressProbe",
+      "visible": true
+    },
+    {
+      "id": "page.restoreIntelligence",
+      "category": "profile",
+      "routeID": "restore",
+      "destination": "DocumentPageID.restoreIntelligence",
+      "visible": true
+    },
+    {
+      "id": "page.backups",
+      "category": "profile",
+      "routeID": "restore",
+      "destination": "DocumentPageID.backups",
+      "visible": true
+    },
+    {
+      "id": "page.modifiedValues",
+      "category": "profile",
+      "routeID": "unlock",
+      "destination": "DocumentPageID.modifiedValues",
+      "visible": true
+    },
+    {
+      "id": "page.personalization",
+      "category": "profile",
+      "routeID": "presets",
+      "destination": "DocumentPageID.personalization",
+      "visible": true
+    },
+    {
+      "id": "page.launchArtwork",
+      "category": "home",
+      "routeID": "advanced",
+      "destination": "DocumentPageID.launchArtwork",
+      "visible": true
+    },
+    {
+      "id": "page.fileBrowser",
+      "category": "tools",
+      "routeID": "advanced",
+      "destination": "DocumentPageID.fileBrowser",
+      "visible": true
+    },
+    {
+      "id": "page.adLock",
+      "category": "tools",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.adLock",
+      "visible": true
+    },
+    {
+      "id": "page.esimWizard",
+      "category": "tools",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.esimWizard",
+      "visible": true
+    },
+    {
+      "id": "page.carrier5G",
+      "category": "tools",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.carrier5G",
+      "visible": true
+    },
+    {
+      "id": "page.brightnessWrite",
+      "category": "studio",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.brightnessWrite",
+      "visible": true
+    },
+    {
+      "id": "page.intelligenceReport",
+      "category": "tools",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.intelligenceReport",
+      "visible": true
+    },
+    {
+      "id": "page.resourceMonitor",
+      "category": "tools",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.resourceMonitor",
+      "visible": true
+    },
+    {
+      "id": "page.liveCharts",
+      "category": "tools",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.liveCharts",
+      "visible": true
+    },
+    {
+      "id": "page.networkCheck",
+      "category": "network",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.networkCheck",
+      "visible": true
+    },
+    {
+      "id": "page.wallpaperStudio",
+      "category": "studio",
+      "routeID": "officialTools",
+      "destination": "CreativePage.wallpaperStudio",
+      "visible": true
+    },
+    {
+      "id": "page.camloMorph",
+      "category": "studio",
+      "routeID": "officialTools",
+      "destination": "CreativePage.camloMorph",
+      "visible": true
+    },
+    {
+      "id": "page.camloParallax",
+      "category": "studio",
+      "routeID": "officialTools",
+      "destination": "CreativePage.camloParallax",
+      "visible": true
+    },
+    {
+      "id": "page.camloCutout",
+      "category": "studio",
+      "routeID": "officialTools",
+      "destination": "CreativePage.camloCutout",
+      "visible": true
+    },
+    {
+      "id": "page.camloParticles",
+      "category": "studio",
+      "routeID": "officialTools",
+      "destination": "CreativePage.camloParticles",
+      "visible": true
+    },
+    {
+      "id": "page.camloVideo",
+      "category": "studio",
+      "routeID": "officialTools",
+      "destination": "CreativePage.camloVideo",
+      "visible": true
+    },
+    {
+      "id": "page.camloDayNight",
+      "category": "studio",
+      "routeID": "officialTools",
+      "destination": "CreativePage.camloDayNight",
+      "visible": true
+    },
+    {
+      "id": "page.camloPreview",
+      "category": "studio",
+      "routeID": "officialTools",
+      "destination": "CreativePage.camloPreview",
+      "visible": true
+    },
+    {
+      "id": "page.camloInstalled",
+      "category": "studio",
+      "routeID": "officialTools",
+      "destination": "CreativePage.camloInstalled",
+      "visible": true
+    },
+    {
+      "id": "page.camloXray",
+      "category": "studio",
+      "routeID": "officialTools",
+      "destination": "CreativePage.camloXray",
+      "visible": true
+    },
+    {
+      "id": "page.plistWorkspace",
+      "category": "tools",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.plistWorkspace",
+      "visible": true
+    },
+    {
+      "id": "page.sessionLog",
+      "category": "tools",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.sessionLog",
+      "visible": true
+    },
+    {
+      "id": "page.appearance",
+      "category": "profile",
+      "routeID": "officialTools",
+      "destination": "settings",
+      "visible": true
+    },
+    {
+      "id": "page.facetStatusBar",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.facetStatusBar",
+      "visible": true
+    },
+    {
+      "id": "page.facetIconTheme",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.facetIconTheme",
+      "visible": true
+    },
+    {
+      "id": "page.facetBadges",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.facetBadges",
+      "visible": true
+    },
+    {
+      "id": "page.facetWalletCard",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.facetWalletCard",
+      "visible": true
+    },
+    {
+      "id": "page.facetRespring",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.facetRespring",
+      "visible": true
+    },
+    {
+      "id": "page.appGlass",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.appGlass",
+      "visible": true
+    },
+    {
+      "id": "page.liquidGlassCustom",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.liquidGlassCustom",
+      "visible": true
+    },
+    {
+      "id": "page.wechatLab",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.wechatLab",
+      "visible": true
+    },
+    {
+      "id": "page.batteryPower",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.batteryPower",
+      "visible": true
+    },
+    {
+      "id": "page.wallpaperCatalog",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.wallpaperCatalog",
+      "visible": true
+    },
+    {
+      "id": "page.funRingtone",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.funRingtone",
+      "visible": true
+    },
+    {
+      "id": "page.funContainers",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.funContainers",
+      "visible": true
+    },
+    {
+      "id": "page.funCacheClean",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.funCacheClean",
+      "visible": true
+    },
+    {
+      "id": "page.funCameraPro",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.funCameraPro",
+      "visible": true
+    },
+    {
+      "id": "page.funMetalHUD",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.funMetalHUD",
+      "visible": true
+    },
+    {
+      "id": "page.funClockFreeze",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.funClockFreeze",
+      "visible": true
+    },
+    {
+      "id": "page.funDataMigration",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.funDataMigration",
+      "visible": true
+    },
+    {
+      "id": "page.funDuplicates",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.funDuplicates",
+      "visible": true
+    },
+    {
+      "id": "page.funWiFiShare",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.funWiFiShare",
+      "visible": true
+    },
+    {
+      "id": "page.funCallTone",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.funCallTone",
+      "visible": true
+    },
+    {
+      "id": "page.funSpringBoard",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.funSpringBoard",
+      "visible": true
+    },
+    {
+      "id": "page.funHomeLayout",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.funHomeLayout",
+      "visible": true
+    },
+    {
+      "id": "page.funFontInstaller",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.funFontInstaller",
+      "visible": true
+    },
+    {
+      "id": "page.duoAdaptation",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.duoAdaptation",
+      "visible": true
+    },
+    {
+      "id": "page.facetBackups",
+      "category": "tools",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.facetBackups",
+      "visible": true
+    },
+    {
+      "id": "page.oneClickRestore",
+      "category": "tools",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.oneClickRestore",
+      "visible": true
+    },
+    {
+      "id": "page.globalRefresh",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.globalRefresh",
+      "visible": true
+    },
+    {
+      "id": "page.customResolution",
+      "category": "tools",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.customResolution",
+      "visible": true
+    },
+    {
+      "id": "page.stageManager",
+      "category": "tools",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.stageManager",
+      "visible": true
+    },
+    {
+      "id": "page.systemTweaks",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.systemTweaks",
+      "visible": true
+    },
+    {
+      "id": "page.signingHealth",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.signingHealth",
+      "visible": true
+    },
+    {
+      "id": "page.autoRestore",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.autoRestore",
+      "visible": true
+    },
+    {
+      "id": "page.shortcutsActions",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.shortcutsActions",
+      "visible": true
+    },
+    {
+      "id": "page.siriLLM",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.siriLLM",
+      "visible": true
+    },
+    {
+      "id": "page.healthCenter",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.healthCenter",
+      "visible": true
+    },
+    {
+      "id": "page.systemAdjust",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.systemAdjust",
+      "visible": true
+    },
+    {
+      "id": "page.pluginInject",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.pluginInject",
+      "visible": true
+    },
+    {
+      "id": "page.appSourceStore",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.appSourceStore",
+      "visible": true
+    },
+    {
+      "id": "page.carPlayWallpaper",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.carPlayWallpaper",
+      "visible": true
+    },
+    {
+      "id": "page.dvtLocation",
+      "category": "home",
+      "routeID": "dvtLocation",
+      "destination": "dvt",
+      "visible": true
+    },
+    {
+      "id": "page.passcodeTheme",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.passcodeTheme",
+      "visible": true
+    },
+    {
+      "id": "page.dialerTheme",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.dialerTheme",
+      "visible": true
+    },
+    {
+      "id": "page.homePreset",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.homePreset",
+      "visible": true
+    },
+    {
+      "id": "page.iconThemeRepo",
+      "category": "home",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.iconThemeRepo",
+      "visible": true
+    },
+    {
+      "id": "page.sideloadUpdates",
+      "category": "tools",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.sideloadUpdates",
+      "visible": true
+    },
+    {
+      "id": "page.probeMode",
+      "category": "tools",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.probeMode",
+      "visible": true
+    },
+    {
+      "id": "page.posterBoard",
+      "category": "studio",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.posterBoard",
+      "visible": true
+    },
+    {
+      "id": "page.profilesTool",
+      "category": "tools",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.profilesTool",
+      "visible": true
+    },
+    {
+      "id": "page.otaBlock",
+      "category": "tools",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.otaBlock",
+      "visible": true
+    },
+    {
+      "id": "page.screenTime",
+      "category": "tools",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.screenTime",
+      "visible": true
+    },
+    {
+      "id": "page.airDrop",
+      "category": "tools",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.airDrop",
+      "visible": true
+    },
+    {
+      "id": "page.uiKitKeys",
+      "category": "tools",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.uiKitKeys",
+      "visible": true
+    },
+    {
+      "id": "page.systemApps",
+      "category": "tools",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.systemApps",
+      "visible": true
+    },
+    {
+      "id": "page.xInAppGlass",
+      "category": "tools",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.xInAppGlass",
+      "visible": true
+    },
+    {
+      "id": "page.homeOrganizer",
+      "category": "studio",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.homeOrganizer",
+      "visible": true
+    },
+    {
+      "id": "page.appSounds",
+      "category": "studio",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.appSounds",
+      "visible": true
+    },
+    {
+      "id": "page.siriAISpoof",
+      "category": "tools",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.siriAISpoof",
+      "visible": true
+    },
+    {
+      "id": "page.watchGestalt",
+      "category": "tools",
+      "routeID": "officialTools",
+      "destination": "OfficialPage.watchGestalt",
+      "visible": true
+    },
+    {
+      "id": "dash.unlock",
+      "category": "tools",
+      "routeID": "unlock",
+      "destination": "dashboard.unlock",
+      "visible": true
+    },
+    {
+      "id": "dash.aiOnly",
+      "category": "home",
+      "routeID": "aiOnly",
+      "destination": "dashboard.aiOnly",
+      "visible": true
+    },
+    {
+      "id": "dash.siriAIMode",
+      "category": "tools",
+      "routeID": "siriAIMode",
+      "destination": "dashboard.siriAIMode",
+      "visible": true
+    },
+    {
+      "id": "dash.esimRegion",
+      "category": "home",
+      "routeID": "esimRegion",
+      "destination": "dashboard.esimRegion",
+      "visible": true
+    },
+    {
+      "id": "dash.diagnostics",
+      "category": "tools",
+      "routeID": "diagnostics",
+      "destination": "dashboard.diagnostics",
+      "visible": true
+    },
+    {
+      "id": "dash.restore",
+      "category": "profile",
+      "routeID": "restore",
+      "destination": "dashboard.restore",
+      "visible": true
+    },
+    {
+      "id": "dash.presets",
+      "category": "profile",
+      "routeID": "presets",
+      "destination": "dashboard.presets",
+      "visible": true
+    },
+    {
+      "id": "dash.advanced",
+      "category": "tools",
+      "routeID": "advanced",
+      "destination": "dashboard.advanced",
+      "visible": true
+    },
+    {
+      "id": "dash.officialTools",
+      "category": "tools",
+      "routeID": "officialTools",
+      "destination": "dashboard.officialTools",
+      "visible": true
+    },
+    {
+      "id": "dash.dvtLocation",
+      "category": "tools",
+      "routeID": "dvtLocation",
+      "destination": "dvt",
+      "visible": false
+    },
+    {
+      "id": "classic.fields",
+      "category": "tools",
+      "routeID": "classic:fields",
+      "destination": "fields",
+      "visible": true
+    },
+    {
+      "id": "classic.backups",
+      "category": "profile",
+      "routeID": "classic:backups",
+      "destination": "DocumentPageID.backups",
+      "visible": false
+    },
+    {
+      "id": "classic.about",
+      "category": "profile",
+      "routeID": "classic:about",
+      "destination": "about",
+      "visible": true
+    },
+    {
+      "id": "extra.networkHub",
+      "category": "network",
+      "routeID": "aurora:networkHub",
+      "destination": "networkHub",
+      "visible": true
+    },
+    {
+      "id": "extra.nodeSubscription",
+      "category": "network",
+      "routeID": "aurora:networkHub",
+      "destination": "networkHub",
+      "visible": false
+    },
+    {
+      "id": "extra.otaUpdateCenter",
+      "category": "profile",
+      "routeID": "aurora:otaUpdateCenter",
+      "destination": "softwareUpdate",
+      "visible": true
+    },
+    {
+      "id": "home.signing",
+      "category": "home",
+      "routeID": "aurora:signing",
+      "destination": "signing",
+      "visible": true
+    },
+    {
+      "id": "page.beautify",
+      "category": "home",
+      "routeID": "aurora:beautify",
+      "destination": "beautify",
+      "visible": true
+    },
+    {
+      "id": "extra.studio",
+      "category": "studio",
+      "routeID": "officialTools",
+      "destination": "CreativePage.wallpaperStudio",
+      "visible": false
+    }
+  ],
+  "catalog": [
+    [
+      "page.lilaIntelligence",
+      "deviceDiagnostics",
+      "diagnostics"
+    ],
+    [
+      "page.safePatch",
+      "deviceDiagnostics",
+      "diagnostics"
+    ],
+    [
+      "page.healthScore",
+      "deviceDiagnostics",
+      "diagnostics"
+    ],
+    [
+      "page.dependencyAnalyzer",
+      "deviceDiagnostics",
+      "diagnostics"
+    ],
+    [
+      "page.deviceFingerprint",
+      "deviceDiagnostics",
+      "diagnostics"
+    ],
+    [
+      "page.acceptance",
+      "deviceDiagnostics",
+      "diagnostics"
+    ],
+    [
+      "page.faultDiagnosis",
+      "deviceDiagnostics",
+      "diagnostics"
+    ],
+    [
+      "page.diagnosticsExpansion",
+      "deviceDiagnostics",
+      "diagnostics"
+    ],
+    [
+      "page.deviceDiagnostics",
+      "deviceDiagnostics",
+      "diagnostics"
+    ],
+    [
+      "page.structuredLog",
+      "deviceDiagnostics",
+      "diagnostics"
+    ],
+    [
+      "page.ipaAudit",
+      "deviceDiagnostics",
+      "diagnostics"
+    ],
+    [
+      "page.networkProbe",
+      "deviceDiagnostics",
+      "diagnostics"
+    ],
+    [
+      "page.reportLens",
+      "deviceDiagnostics",
+      "diagnostics"
+    ],
+    [
+      "page.faultTranslator",
+      "deviceDiagnostics",
+      "diagnostics"
+    ],
+    [
+      "page.egressProbe",
+      "deviceDiagnostics",
+      "diagnostics"
+    ],
+    [
+      "page.restoreIntelligence",
+      "backupRestore",
+      "restore"
+    ],
+    [
+      "page.backups",
+      "backupRestore",
+      "restore"
+    ],
+    [
+      "page.modifiedValues",
+      "modifiedRecords",
+      "unlock"
+    ],
+    [
+      "page.personalization",
+      "personalization",
+      "presets"
+    ],
+    [
+      "page.launchArtwork",
+      "launchArtwork",
+      "advanced"
+    ],
+    [
+      "page.fileBrowser",
+      "advancedTools",
+      "advanced"
+    ],
+    [
+      "page.adLock",
+      "advancedTools",
+      "officialTools"
+    ],
+    [
+      "page.esimWizard",
+      "esimRegion",
+      "officialTools"
+    ],
+    [
+      "page.carrier5G",
+      "systemSettings",
+      "officialTools"
+    ],
+    [
+      "page.brightnessWrite",
+      "screenLock",
+      "officialTools"
+    ],
+    [
+      "page.intelligenceReport",
+      "deviceDiagnostics",
+      "officialTools"
+    ],
+    [
+      "page.resourceMonitor",
+      "deviceDiagnostics",
+      "officialTools"
+    ],
+    [
+      "page.liveCharts",
+      "deviceDiagnostics",
+      "officialTools"
+    ],
+    [
+      "page.networkCheck",
+      "deviceDiagnostics",
+      "officialTools"
+    ],
+    [
+      "page.wallpaperStudio",
+      "launchArtwork",
+      "officialTools"
+    ],
+    [
+      "page.camloMorph",
+      "launchArtwork",
+      "officialTools"
+    ],
+    [
+      "page.camloParallax",
+      "launchArtwork",
+      "officialTools"
+    ],
+    [
+      "page.camloCutout",
+      "launchArtwork",
+      "officialTools"
+    ],
+    [
+      "page.camloParticles",
+      "launchArtwork",
+      "officialTools"
+    ],
+    [
+      "page.camloVideo",
+      "launchArtwork",
+      "officialTools"
+    ],
+    [
+      "page.camloDayNight",
+      "launchArtwork",
+      "officialTools"
+    ],
+    [
+      "page.camloPreview",
+      "launchArtwork",
+      "officialTools"
+    ],
+    [
+      "page.camloInstalled",
+      "launchArtwork",
+      "officialTools"
+    ],
+    [
+      "page.camloXray",
+      "launchArtwork",
+      "officialTools"
+    ],
+    [
+      "page.plistWorkspace",
+      "advancedTools",
+      "officialTools"
+    ],
+    [
+      "page.sessionLog",
+      "advancedTools",
+      "officialTools"
+    ],
+    [
+      "page.appearance",
+      "screenLock",
+      "officialTools"
+    ],
+    [
+      "page.facetStatusBar",
+      "personalization",
+      "officialTools"
+    ],
+    [
+      "page.facetIconTheme",
+      "personalization",
+      "officialTools"
+    ],
+    [
+      "page.facetBadges",
+      "personalization",
+      "officialTools"
+    ],
+    [
+      "page.facetWalletCard",
+      "personalization",
+      "officialTools"
+    ],
+    [
+      "page.facetRespring",
+      "personalization",
+      "officialTools"
+    ],
+    [
+      "page.appGlass",
+      "personalization",
+      "officialTools"
+    ],
+    [
+      "page.liquidGlassCustom",
+      "personalization",
+      "officialTools"
+    ],
+    [
+      "page.wechatLab",
+      "personalization",
+      "officialTools"
+    ],
+    [
+      "page.batteryPower",
+      "deviceDiagnostics",
+      "officialTools"
+    ],
+    [
+      "page.wallpaperCatalog",
+      "launchArtwork",
+      "officialTools"
+    ],
+    [
+      "page.funRingtone",
+      "personalization",
+      "officialTools"
+    ],
+    [
+      "page.funContainers",
+      "advancedTools",
+      "officialTools"
+    ],
+    [
+      "page.funCacheClean",
+      "deviceDiagnostics",
+      "officialTools"
+    ],
+    [
+      "page.funCameraPro",
+      "personalization",
+      "officialTools"
+    ],
+    [
+      "page.funMetalHUD",
+      "advancedTools",
+      "officialTools"
+    ],
+    [
+      "page.funClockFreeze",
+      "personalization",
+      "officialTools"
+    ],
+    [
+      "page.funDataMigration",
+      "backupRestore",
+      "officialTools"
+    ],
+    [
+      "page.funDuplicates",
+      "advancedTools",
+      "officialTools"
+    ],
+    [
+      "page.funWiFiShare",
+      "advancedTools",
+      "officialTools"
+    ],
+    [
+      "page.funCallTone",
+      "personalization",
+      "officialTools"
+    ],
+    [
+      "page.funSpringBoard",
+      "personalization",
+      "officialTools"
+    ],
+    [
+      "page.funHomeLayout",
+      "backupRestore",
+      "officialTools"
+    ],
+    [
+      "page.funFontInstaller",
+      "personalization",
+      "officialTools"
+    ],
+    [
+      "page.duoAdaptation",
+      "personalization",
+      "officialTools"
+    ],
+    [
+      "page.facetBackups",
+      "backupRestore",
+      "officialTools"
+    ],
+    [
+      "page.oneClickRestore",
+      "backupRestore",
+      "officialTools"
+    ],
+    [
+      "page.globalRefresh",
+      "advancedTools",
+      "officialTools"
+    ],
+    [
+      "page.customResolution",
+      "advancedTools",
+      "officialTools"
+    ],
+    [
+      "page.stageManager",
+      "advancedTools",
+      "officialTools"
+    ],
+    [
+      "page.systemTweaks",
+      "advancedTools",
+      "officialTools"
+    ],
+    [
+      "page.signingHealth",
+      "advancedTools",
+      "officialTools"
+    ],
+    [
+      "page.autoRestore",
+      "advancedTools",
+      "officialTools"
+    ],
+    [
+      "page.shortcutsActions",
+      "advancedTools",
+      "officialTools"
+    ],
+    [
+      "page.siriLLM",
+      "advancedTools",
+      "officialTools"
+    ],
+    [
+      "page.healthCenter",
+      "deviceDiagnostics",
+      "officialTools"
+    ],
+    [
+      "page.systemAdjust",
+      "personalization",
+      "officialTools"
+    ],
+    [
+      "page.pluginInject",
+      "advancedTools",
+      "officialTools"
+    ],
+    [
+      "page.appSourceStore",
+      "advancedTools",
+      "officialTools"
+    ],
+    [
+      "page.carPlayWallpaper",
+      "personalization",
+      "officialTools"
+    ],
+    [
+      "page.dvtLocation",
+      "advancedTools",
+      "dvtLocation"
+    ],
+    [
+      "page.passcodeTheme",
+      "personalization",
+      "officialTools"
+    ],
+    [
+      "page.dialerTheme",
+      "personalization",
+      "officialTools"
+    ],
+    [
+      "page.homePreset",
+      "personalization",
+      "officialTools"
+    ],
+    [
+      "page.iconThemeRepo",
+      "personalization",
+      "officialTools"
+    ],
+    [
+      "page.sideloadUpdates",
+      "advancedTools",
+      "officialTools"
+    ],
+    [
+      "page.probeMode",
+      "advancedTools",
+      "officialTools"
+    ],
+    [
+      "page.posterBoard",
+      "launchArtwork",
+      "officialTools"
+    ],
+    [
+      "page.profilesTool",
+      "advancedTools",
+      "officialTools"
+    ],
+    [
+      "page.otaBlock",
+      "advancedTools",
+      "officialTools"
+    ],
+    [
+      "page.screenTime",
+      "advancedTools",
+      "officialTools"
+    ],
+    [
+      "page.airDrop",
+      "advancedTools",
+      "officialTools"
+    ],
+    [
+      "page.uiKitKeys",
+      "advancedTools",
+      "officialTools"
+    ],
+    [
+      "page.systemApps",
+      "advancedTools",
+      "officialTools"
+    ],
+    [
+      "page.xInAppGlass",
+      "advancedTools",
+      "officialTools"
+    ],
+    [
+      "page.homeOrganizer",
+      "personalization",
+      "officialTools"
+    ],
+    [
+      "page.appSounds",
+      "personalization",
+      "officialTools"
+    ],
+    [
+      "page.siriAISpoof",
+      "advancedTools",
+      "officialTools"
+    ],
+    [
+      "page.watchGestalt",
+      "deviceDiagnostics",
+      "officialTools"
+    ]
+  ],
+  "home": [
+    [
+      "common",
+      [
+        "dash.aiOnly",
+        "dash.esimRegion",
+        "home.signing",
+        "page.backups",
+        "page.networkProbe",
+        "page.beautify",
+        "page.globalRefresh",
+        "page.appGlass",
+        "page.carrier5G",
+        "page.funCacheClean",
+        "page.customResolution",
+        "page.stageManager"
+      ]
+    ],
+    [
+      "signing",
+      [
+        "page.appSourceStore",
+        "page.signingHealth",
+        "page.pluginInject",
+        "page.ipaAudit",
+        "page.sideloadUpdates"
+      ]
+    ],
+    [
+      "device",
+      [
+        "page.esimWizard",
+        "page.dvtLocation",
+        "page.healthCenter",
+        "page.batteryPower"
+      ]
+    ],
+    [
+      "network",
+      [
+        "extra.networkHub",
+        "page.networkCheck",
+        "page.egressProbe"
+      ]
+    ],
+    [
+      "beauty",
+      [
+        "page.facetIconTheme",
+        "page.facetWalletCard",
+        "page.wallpaperStudio",
+        "page.wallpaperCatalog",
+        "page.liquidGlassCustom",
+        "page.facetStatusBar",
+        "page.facetBadges",
+        "page.passcodeTheme",
+        "page.dialerTheme",
+        "page.homePreset",
+        "page.iconThemeRepo",
+        "page.funHomeLayout",
+        "page.funFontInstaller",
+        "page.launchArtwork",
+        "page.carPlayWallpaper"
+      ]
+    ],
+    [
+      "files",
+      [
+        "page.adLock",
+        "page.fileBrowser",
+        "page.funContainers",
+        "page.funDuplicates",
+        "page.funDataMigration",
+        "page.funWiFiShare"
+      ]
+    ],
+    [
+      "system",
+      [
+        "page.systemAdjust",
+        "page.duoAdaptation",
+        "page.systemTweaks",
+        "page.funSpringBoard",
+        "page.facetRespring"
+      ]
+    ],
+    [
+      "automation",
+      [
+        "page.autoRestore",
+        "page.shortcutsActions",
+        "page.siriLLM"
+      ]
+    ],
+    [
+      "enhance",
+      [
+        "page.wechatLab",
+        "page.funCallTone",
+        "page.funRingtone"
+      ]
+    ],
+    [
+      "experimental",
+      [
+        "page.funCameraPro",
+        "page.funMetalHUD",
+        "page.funClockFreeze"
+      ]
+    ]
+  ],
+  "quick": [
+    "dash.aiOnly",
+    "dash.esimRegion",
+    "extra.networkHub",
+    "page.appGlass",
+    "page.duoAdaptation",
+    "page.networkProbe",
+    "page.funCacheClean",
+    "page.dvtLocation",
+    "page.facetStatusBar",
+    "page.wallpaperStudio",
+    "page.autoRestore",
+    "page.siriLLM"
+  ],
+  "tools": [
+    [
+      "system",
+      [
+        "dash.aiOnly",
+        "dash.esimRegion",
+        "page.esimWizard",
+        "page.carrier5G",
+        "dash.unlock",
+        "page.systemAdjust",
+        "page.globalRefresh",
+        "page.customResolution",
+        "page.duoAdaptation",
+        "page.stageManager",
+        "dash.siriAIMode",
+        "page.lilaIntelligence",
+        "dash.presets",
+        "page.systemTweaks",
+        "page.funSpringBoard",
+        "page.facetRespring",
+        "page.brightnessWrite",
+        "classic.fields",
+        "page.profilesTool",
+        "page.otaBlock",
+        "page.screenTime",
+        "page.airDrop",
+        "page.uiKitKeys",
+        "page.systemApps",
+        "page.xInAppGlass"
+      ]
+    ],
+    [
+      "backup",
+      [
+        "page.backups",
+        "page.facetBackups",
+        "page.oneClickRestore",
+        "page.modifiedValues",
+        "page.restoreIntelligence",
+        "dash.restore"
+      ]
+    ],
+    [
+      "signing",
+      [
+        "page.appSourceStore",
+        "home.signing",
+        "page.signingHealth",
+        "page.pluginInject",
+        "page.ipaAudit",
+        "page.sideloadUpdates"
+      ]
+    ],
+    [
+      "network",
+      [
+        "page.networkProbe",
+        "extra.networkHub",
+        "page.networkCheck",
+        "page.egressProbe",
+        "page.dvtLocation"
+      ]
+    ],
+    [
+      "device",
+      [
+        "page.deviceDiagnostics",
+        "page.healthCenter",
+        "page.batteryPower",
+        "page.healthScore",
+        "page.deviceFingerprint",
+        "page.resourceMonitor",
+        "page.liveCharts",
+        "page.intelligenceReport",
+        "page.watchGestalt"
+      ]
+    ],
+    [
+      "automation",
+      [
+        "page.autoRestore",
+        "page.shortcutsActions",
+        "page.siriLLM"
+      ]
+    ],
+    [
+      "apps",
+      [
+        "page.appGlass",
+        "page.wechatLab",
+        "page.adLock",
+        "page.funCallTone",
+        "page.funRingtone"
+      ]
+    ],
+    [
+      "personalization",
+      [
+        "page.beautify",
+        "page.liquidGlassCustom",
+        "page.facetStatusBar",
+        "page.facetIconTheme",
+        "page.facetBadges",
+        "page.facetWalletCard",
+        "page.passcodeTheme",
+        "page.dialerTheme",
+        "page.homePreset",
+        "page.iconThemeRepo",
+        "page.funHomeLayout",
+        "page.funFontInstaller",
+        "page.homeOrganizer",
+        "page.appSounds"
+      ]
+    ],
+    [
+      "creative",
+      [
+        "page.wallpaperStudio",
+        "page.wallpaperCatalog",
+        "page.launchArtwork",
+        "page.carPlayWallpaper",
+        "page.camloMorph",
+        "page.camloParallax",
+        "page.camloCutout",
+        "page.camloParticles",
+        "page.camloVideo",
+        "page.camloDayNight",
+        "page.camloPreview",
+        "page.camloInstalled",
+        "page.camloXray",
+        "page.posterBoard"
+      ]
+    ],
+    [
+      "files",
+      [
+        "page.fileBrowser",
+        "page.funCacheClean",
+        "page.funContainers",
+        "page.funDuplicates",
+        "page.funDataMigration",
+        "page.funWiFiShare",
+        "page.plistWorkspace"
+      ]
+    ],
+    [
+      "diagnostics",
+      [
+        "dash.diagnostics",
+        "page.faultDiagnosis",
+        "page.faultTranslator",
+        "page.diagnosticsExpansion",
+        "page.reportLens",
+        "page.dependencyAnalyzer",
+        "page.acceptance",
+        "page.safePatch",
+        "page.structuredLog",
+        "page.sessionLog"
+      ]
+    ],
+    [
+      "experimental",
+      [
+        "page.funCameraPro",
+        "page.funMetalHUD",
+        "page.funClockFreeze",
+        "page.probeMode",
+        "page.siriAISpoof"
+      ]
+    ],
+    [
+      "more",
+      [
+        "page.personalization",
+        "page.appearance",
+        "extra.otaUpdateCenter",
+        "classic.about",
+        "dash.officialTools",
+        "dash.advanced"
+      ]
+    ]
+  ],
+  "defaultOrder": [
+    "dash.aiOnly",
+    "dash.esimRegion",
+    "page.esimWizard",
+    "page.carrier5G",
+    "dash.unlock",
+    "page.systemAdjust",
+    "page.globalRefresh",
+    "page.customResolution",
+    "page.duoAdaptation",
+    "page.stageManager",
+    "dash.siriAIMode",
+    "page.lilaIntelligence",
+    "dash.presets",
+    "page.systemTweaks",
+    "page.funSpringBoard",
+    "page.facetRespring",
+    "page.brightnessWrite",
+    "classic.fields",
+    "page.profilesTool",
+    "page.otaBlock",
+    "page.screenTime",
+    "page.airDrop",
+    "page.uiKitKeys",
+    "page.systemApps",
+    "page.xInAppGlass",
+    "page.backups",
+    "page.facetBackups",
+    "page.oneClickRestore",
+    "page.modifiedValues",
+    "page.restoreIntelligence",
+    "dash.restore",
+    "page.appSourceStore",
+    "home.signing",
+    "page.signingHealth",
+    "page.pluginInject",
+    "page.ipaAudit",
+    "page.sideloadUpdates",
+    "page.networkProbe",
+    "extra.networkHub",
+    "page.networkCheck",
+    "page.egressProbe",
+    "page.dvtLocation",
+    "page.deviceDiagnostics",
+    "page.healthCenter",
+    "page.batteryPower",
+    "page.healthScore",
+    "page.deviceFingerprint",
+    "page.resourceMonitor",
+    "page.liveCharts",
+    "page.intelligenceReport",
+    "page.watchGestalt",
+    "page.autoRestore",
+    "page.shortcutsActions",
+    "page.siriLLM",
+    "page.appGlass",
+    "page.wechatLab",
+    "page.adLock",
+    "page.funCallTone",
+    "page.funRingtone",
+    "page.beautify",
+    "page.liquidGlassCustom",
+    "page.facetStatusBar",
+    "page.facetIconTheme",
+    "page.facetBadges",
+    "page.facetWalletCard",
+    "page.passcodeTheme",
+    "page.dialerTheme",
+    "page.homePreset",
+    "page.iconThemeRepo",
+    "page.funHomeLayout",
+    "page.funFontInstaller",
+    "page.homeOrganizer",
+    "page.appSounds",
+    "page.wallpaperStudio",
+    "page.wallpaperCatalog",
+    "page.launchArtwork",
+    "page.carPlayWallpaper",
+    "page.camloMorph",
+    "page.camloParallax",
+    "page.camloCutout",
+    "page.camloParticles",
+    "page.camloVideo",
+    "page.camloDayNight",
+    "page.camloPreview",
+    "page.camloInstalled",
+    "page.camloXray",
+    "page.posterBoard",
+    "page.fileBrowser",
+    "page.funCacheClean",
+    "page.funContainers",
+    "page.funDuplicates",
+    "page.funDataMigration",
+    "page.funWiFiShare",
+    "page.plistWorkspace",
+    "dash.diagnostics",
+    "page.faultDiagnosis",
+    "page.faultTranslator",
+    "page.diagnosticsExpansion",
+    "page.reportLens",
+    "page.dependencyAnalyzer",
+    "page.acceptance",
+    "page.safePatch",
+    "page.structuredLog",
+    "page.sessionLog",
+    "page.funCameraPro",
+    "page.funMetalHUD",
+    "page.funClockFreeze",
+    "page.probeMode",
+    "page.siriAISpoof",
+    "page.personalization",
+    "page.appearance",
+    "extra.otaUpdateCenter",
+    "classic.about",
+    "dash.officialTools",
+    "dash.advanced"
+  ],
+  "beauty": [
+    [
+      "oneTap",
+      [
+        [
+          "beauty.appGlass",
+          "page.appGlass"
+        ],
+        [
+          "beauty.liquidGlassCustom",
+          "page.liquidGlassCustom"
+        ],
+        [
+          "beauty.duoAdaptation",
+          "page.duoAdaptation"
+        ],
+        [
+          "beauty.globalRefresh",
+          "page.globalRefresh"
+        ],
+        [
+          "beauty.liquidGlass",
+          "dash.advanced"
+        ]
+      ]
+    ],
+    [
+      "statusBarHome",
+      [
+        [
+          "beauty.facetStatusBar",
+          "page.facetStatusBar"
+        ],
+        [
+          "beauty.facetIconTheme",
+          "page.facetIconTheme"
+        ],
+        [
+          "beauty.facetBadges",
+          "page.facetBadges"
+        ],
+        [
+          "beauty.homePreset",
+          "page.homePreset"
+        ],
+        [
+          "beauty.iconThemeRepo",
+          "page.iconThemeRepo"
+        ],
+        [
+          "beauty.funHomeLayout",
+          "page.funHomeLayout"
+        ],
+        [
+          "beauty.facetRespring",
+          "page.facetRespring"
+        ],
+        [
+          "beauty.funClockFreeze",
+          "page.funClockFreeze"
+        ]
+      ]
+    ],
+    [
+      "lockScreen",
+      [
+        [
+          "beauty.passcodeTheme",
+          "page.passcodeTheme"
+        ],
+        [
+          "beauty.dialerTheme",
+          "page.dialerTheme"
+        ],
+        [
+          "beauty.lockScreenText",
+          "dash.advanced"
+        ],
+        [
+          "beauty.dynamicIsland",
+          "dash.advanced"
+        ],
+        [
+          "beauty.aod",
+          "dash.advanced"
+        ],
+        [
+          "beauty.aodVibrancy",
+          "dash.advanced"
+        ],
+        [
+          "beauty.aodHighLuminance",
+          "dash.advanced"
+        ],
+        [
+          "beauty.aodFlipbook",
+          "dash.advanced"
+        ],
+        [
+          "beauty.parallax",
+          "dash.advanced"
+        ],
+        [
+          "beauty.hdrPhotoDisplay",
+          "dash.advanced"
+        ]
+      ]
+    ],
+    [
+      "wallpaper",
+      [
+        [
+          "beauty.wallpaperStudio",
+          "page.wallpaperStudio"
+        ],
+        [
+          "beauty.camloMorph",
+          "page.camloMorph"
+        ],
+        [
+          "beauty.camloParallax",
+          "page.camloParallax"
+        ],
+        [
+          "beauty.camloCutout",
+          "page.camloCutout"
+        ],
+        [
+          "beauty.camloParticles",
+          "page.camloParticles"
+        ],
+        [
+          "beauty.camloDayNight",
+          "page.camloDayNight"
+        ],
+        [
+          "beauty.camloVideo",
+          "page.camloVideo"
+        ],
+        [
+          "beauty.camloInstalled",
+          "page.camloInstalled"
+        ],
+        [
+          "beauty.carPlayWallpaper",
+          "page.carPlayWallpaper"
+        ],
+        [
+          "beauty.launchArtwork",
+          "page.launchArtwork"
+        ]
+      ]
+    ],
+    [
+      "soundFont",
+      [
+        [
+          "beauty.funRingtone",
+          "page.funRingtone"
+        ],
+        [
+          "beauty.funCallTone",
+          "page.funCallTone"
+        ],
+        [
+          "beauty.bootChime",
+          "dash.advanced"
+        ],
+        [
+          "beauty.funFontInstaller",
+          "page.funFontInstaller"
+        ]
+      ]
+    ],
+    [
+      "systemExperiment",
+      [
+        [
+          "beauty.funSpringBoard",
+          "page.funSpringBoard"
+        ],
+        [
+          "beauty.funCameraPro",
+          "page.funCameraPro"
+        ],
+        [
+          "beauty.facetWalletCard",
+          "page.facetWalletCard"
+        ],
+        [
+          "beauty.facetBackups",
+          "page.facetBackups"
+        ]
+      ]
+    ]
+  ],
+  "appGlass": [
+    [
+      "wechat",
+      "com.tencent.xin"
+    ],
+    [
+      "qq",
+      "com.tencent.mqq"
+    ],
+    [
+      "douyin",
+      "com.ss.iphone.ugc.Aweme"
+    ],
+    [
+      "tiktok",
+      "com.zhiliaoapp.musically"
+    ],
+    [
+      "taobao",
+      "com.taobao.taobao4iphone"
+    ],
+    [
+      "xhs",
+      "com.xingin.discover"
+    ],
+    [
+      "bilibili",
+      "tv.danmaku.bilianime"
+    ],
+    [
+      "bilibiliIntl",
+      "com.bilibili.inter"
+    ],
+    [
+      "weibo",
+      "com.sina.weibo"
+    ],
+    [
+      "x",
+      "com.atebits.Tweetie2"
+    ],
+    [
+      "dianping",
+      "com.dianping.dpscope"
+    ],
+    [
+      "jd",
+      "com.360buy.jdmobile"
+    ],
+    [
+      "facebook",
+      "com.facebook.Facebook"
+    ],
+    [
+      "instagram",
+      "com.burbn.instagram"
+    ],
+    [
+      "messenger",
+      "com.facebook.Messenger"
+    ],
+    [
+      "wecom",
+      "com.tencent.ww"
+    ],
+    [
+      "youtube",
+      "com.google.ios.youtube"
+    ]
+  ],
+  "guards": {
+    "PresetCatalog": "e122ed7d56f49d2dd06c69f95b24db14eac2c72ddf1ec228a1ca873a825d6d9c",
+    "HomeSorting": "d7e70d6c404e6bf814312f147eb9e06e984dae8c8b120dbbe774665f15980f62",
+    "AuroraDestination": "e1d4cf9429d480983ec5966d3966f4f6db46575ff273d807298f955b76020034",
+    "Facet/AppGlass/AppGlassCatalog": "569f62e25ace1aabdbd6a9d38f4d2bc7f5ea762e8310fa8f93032aeee6937219"
+  }
+}

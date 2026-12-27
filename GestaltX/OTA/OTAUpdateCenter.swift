@@ -84,6 +84,7 @@ final class OTAUpdateCenter: ObservableObject {
         didSet {
             store.channel = channel
             guard oldValue != channel else { return }
+            if self === Self.shared { LiveCenter.shared.changeChannel() }
             latestManifest = nil
             updateStatus = nil
             lastError = nil
@@ -566,6 +567,11 @@ final class OTAUpdateCenter: ObservableObject {
     // MARK: - 资源同步
 
     /// 刷新资源索引与本地同步记录、历史（索引抓取失败静默）。
+    func liveRevocations() async -> Set<String> {
+        let revoked = await client.latestRevocations
+        return Set(revoked?.revokedKeyIDs ?? [])
+    }
+
     func refreshResources() async {
         if let index = try? await client.fetchResourceIndex() {
             resourceIndex = index
@@ -669,9 +675,9 @@ final class OTAUpdateCenter: ObservableObject {
                                         using: nil) { task in
             let refreshTask = Task { @MainActor in
                 let center = OTAUpdateCenter.shared
-                guard center.store.autoCheckEnabled else { return true }
-                await center.checkForUpdates()
-                if center.store.autoCheckEnabled { OTAUpdateCenter.scheduleBackgroundRefresh() }
+                if center.store.autoCheckEnabled { await center.checkForUpdates() }
+                await LiveCenter.shared.scheduled()
+                OTAUpdateCenter.scheduleBackgroundRefresh()
                 return !Task.isCancelled && center.lastError == nil
             }
             task.expirationHandler = {
@@ -686,7 +692,7 @@ final class OTAUpdateCenter: ObservableObject {
 
     /// 提交下一次后台刷新请求（最早 1 小时后）。
     static func scheduleBackgroundRefresh() {
-        guard shared.store.autoCheckEnabled else { return }
+        guard shared.store.autoCheckEnabled || LiveCenter.shared.automatic else { return }
         let request = BGAppRefreshTaskRequest(identifier: OTAConfig.backgroundRefreshIdentifier)
         request.earliestBeginDate = Date(timeIntervalSinceNow: 3600)
         try? BGTaskScheduler.shared.submit(request)
@@ -694,8 +700,8 @@ final class OTAUpdateCenter: ObservableObject {
 
     /// 应用启动入口：以分离任务异步检查更新，不阻塞启动流程。
     static func handleLaunch() {
-        guard shared.store.autoCheckEnabled else { return }
         scheduleBackgroundRefresh()
+        guard shared.store.autoCheckEnabled else { return }
         Task {
             await OTAUpdateCenter.shared.checkForUpdates()
         }

@@ -235,7 +235,13 @@ actor OTAClient {
 
     /// 抓取资源索引。
     func fetchResourceIndex() async throws -> OTAResourceIndex {
-        try await fetchJSON(OTAConfig.resourcesIndexURL)
+        let response = try await LiveTransport.fetch(OTAConfig.resourcesIndexURL, limit: 65536,
+            cached: nil, wifiOnly: store.wifiOnlyDownloads) { _ in }
+        let index = try JSONDecoder().decode(OTAResourceIndex.self, from: response.data)
+        guard index.schemaVersion == 1, index.resources.count <= OTAResourceCategory.allCases.count,
+              Set(index.resources.map(\.id)).count == index.resources.count,
+              index.resources.allSatisfy({ $0.id == $0.category.rawValue }) else { throw LiveFailure.invalid }
+        return index
     }
 
     /// 抓取撤销版本列表，并同步其中的撤销密钥名单。

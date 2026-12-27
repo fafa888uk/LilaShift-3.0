@@ -5,12 +5,14 @@
 //
 
 import SwiftUI
+import ImageIO
 import PhotosUI
 import UIKit
 
 struct IconThemeTool: View {
     @EnvironmentObject private var model: IconThemeModel
     @EnvironmentObject private var app: FacetModuleModel
+    @State private var iconImages: [UUID: UIImage] = [:]
     @State private var showEditor = false
     @State private var confirmRestoreAll = false
 
@@ -26,10 +28,22 @@ struct IconThemeTool: View {
             }
 
             if !model.records.isEmpty {
+                Section(LilaCopy.localized("桌面预览", "Home screen preview")) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 64))]) {
+                        ForEach(model.records) { item in
+                            VStack {
+                                let data = iconImages[item.id]
+                                IconThumb(image: data)
+                                Text(data == nil ? LilaCopy.localized("缺少图标","Missing icon") : item.title)
+                                    .font(.caption).lineLimit(2)
+                            }
+                        }
+                    }
+                }
                 Section(L("Themed Icons")) {
                     ForEach(model.records) { rec in
                         HStack(spacing: 12) {
-                            IconThumb(data: IconThemeStore.shared.thumbnailData(for: rec))
+                            IconThumb(image: iconImages[rec.id])
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(rec.title)
                                     .font(.body.weight(.medium))
@@ -75,6 +89,21 @@ struct IconThemeTool: View {
         .navigationTitle(L("Custom App Icons"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await model.refreshApps() }
+        .task(id: model.records) {
+            let rows = model.records
+            let images = await Task.detached(priority: .utility) {
+                var values: [UUID: UIImage] = [:]
+                for record in rows.prefix(256) {
+                    if let data = IconThemeStore.shared.thumbnailData(for: record),
+                       let src = CGImageSourceCreateWithData(data as CFData, nil),
+                       let image = LiveResource.thumbnail(src, edge: 132) {
+                        values[record.id] = UIImage(cgImage: image)
+                    }
+                }
+                return values
+            }.value
+            if !Task.isCancelled { iconImages = images }
+        }
         .sheet(isPresented: $showEditor) {
             IconThemeEditorSheet(homeApps: model.homeApps) { bundleID, title, png, hideOriginal in
                 Task { await model.apply(bundleID: bundleID, title: title, iconPNG: png, hideOriginal: hideOriginal) }
@@ -116,13 +145,13 @@ struct IconThemeTool: View {
 }
 
 private struct IconThumb: View {
-    let data: Data?
+    let image: UIImage?
 
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 11, style: .continuous)
                 .fill(Color(uiColor: .secondarySystemFill))
-            if let data, let image = UIImage(data: data) {
+            if let image {
                 Image(uiImage: image).resizable().scaledToFill()
             } else {
                 Image(systemName: "app").foregroundStyle(.secondary)
@@ -187,6 +216,14 @@ private struct IconThemeEditorSheet: View {
                 }
 
                 Section {
+                    LibraryPickerButton(kind: .icon) { item in
+                            guard let data = item.file, let image = UIImage(data: data) else { return }
+                            normalized = image
+                            zoom = 1
+                            lastZoom = 1
+                            offset = .zero
+                            lastOffset = .zero
+                        }
                     if let img = normalized {
                         HStack {
                             Spacer()

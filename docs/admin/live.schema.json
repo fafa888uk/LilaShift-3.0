@@ -1,0 +1,432 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "document": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": 1
+        },
+        "ui": {
+          "type": "object",
+          "properties": {
+            "accent": {
+              "type": "string",
+              "enum": [
+                "lavender",
+                "lilac",
+                "iris"
+              ]
+            },
+            "canvas": {
+              "type": "string",
+              "enum": [
+                "native",
+                "mist"
+              ]
+            },
+            "material": {
+              "type": "string",
+              "enum": [
+                "native",
+                "solid"
+              ]
+            },
+            "radius": {
+              "type": "integer",
+              "minimum": 22,
+              "maximum": 30
+            },
+            "spacing": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 20
+            },
+            "rimPercent": {
+              "type": "integer",
+              "minimum": 25,
+              "maximum": 45
+            },
+            "quickMS": {
+              "type": "integer",
+              "minimum": 120,
+              "maximum": 180
+            },
+            "pageMS": {
+              "type": "integer",
+              "minimum": 240,
+              "maximum": 320
+            },
+            "preset": {
+              "type": "string",
+              "enum": [
+                "natural",
+                "soft",
+                "fast",
+                "minimal"
+              ]
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "copy": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "enum": [
+                  "libraryIntro",
+                  "wallpaperIntro",
+                  "walletIntro",
+                  "updateIntro"
+                ]
+              },
+              "locale": {
+                "type": "string",
+                "enum": [
+                  "zh-Hans",
+                  "zh-Hant",
+                  "en",
+                  "ja",
+                  "ko",
+                  "es",
+                  "vi",
+                  "ru",
+                  "fa"
+                ]
+              },
+              "value": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              }
+            },
+            "required": [
+              "key",
+              "locale",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 36
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "detail": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "wallpaper",
+                  "icon",
+                  "wallet",
+                  "ringtone",
+                  "dialer",
+                  "lock",
+                  "artwork",
+                  "network",
+                  "dns",
+                  "compatibility",
+                  "recommendation",
+                  "status",
+                  "announcement",
+                  "issue",
+                  "tutorial"
+                ]
+              },
+              "format": {
+                "type": "string",
+                "enum": [
+                  "png",
+                  "jpg",
+                  "wav"
+                ]
+              },
+              "file": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4194304
+              },
+              "sha256": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "detail",
+              "kind"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 128
+        }
+      },
+      "required": [
+        "schema",
+        "ui",
+        "copy",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "manifest": {
+      "type": "object",
+      "properties": {
+        "channel": {
+          "type": "string",
+          "enum": [
+            "stable",
+            "beta",
+            "nightly"
+          ]
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "publish",
+            "pause",
+            "withdraw",
+            "rollback"
+          ]
+        },
+        "minApp": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 17,
+          "pattern": "^(0|[1-9][0-9]{0,3})(\\.(0|[1-9][0-9]{0,3})){2}$"
+        },
+        "maxApp": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 17,
+          "pattern": "^(0|[1-9][0-9]{0,3})(\\.(0|[1-9][0-9]{0,3})){2}$"
+        },
+        "minOS": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 17,
+          "pattern": "^(0|[1-9][0-9]{0,3})(\\.(0|[1-9][0-9]{0,3})){2}$"
+        },
+        "maxOS": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 17,
+          "pattern": "^(0|[1-9][0-9]{0,3})(\\.(0|[1-9][0-9]{0,3})){2}$"
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "any",
+            "free",
+            "full"
+          ]
+        },
+        "device": {
+          "type": "string",
+          "enum": [
+            "any",
+            "phone",
+            "pad"
+          ]
+        },
+        "rollout": {
+          "type": "integer",
+          "enum": [
+            5,
+            10,
+            25,
+            50,
+            100
+          ]
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 768
+        },
+        "schema": {
+          "const": 1
+        },
+        "product": {
+          "const": "LilaShift.live"
+        },
+        "keyID": {
+          "const": "ota-2026-01"
+        },
+        "publishedAt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"
+        },
+        "sha256": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8388608
+        }
+      },
+      "required": [
+        "channel",
+        "sequence",
+        "action",
+        "minApp",
+        "maxApp",
+        "minOS",
+        "maxOS",
+        "variant",
+        "device",
+        "rollout",
+        "notes",
+        "schema",
+        "product",
+        "keyID",
+        "publishedAt",
+        "sha256",
+        "bytes"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "properties": {
+    "release": {
+      "type": "object",
+      "properties": {
+        "channel": {
+          "type": "string",
+          "enum": [
+            "stable",
+            "beta",
+            "nightly"
+          ]
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "publish",
+            "pause",
+            "withdraw",
+            "rollback"
+          ]
+        },
+        "minApp": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 17,
+          "pattern": "^(0|[1-9][0-9]{0,3})(\\.(0|[1-9][0-9]{0,3})){2}$"
+        },
+        "maxApp": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 17,
+          "pattern": "^(0|[1-9][0-9]{0,3})(\\.(0|[1-9][0-9]{0,3})){2}$"
+        },
+        "minOS": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 17,
+          "pattern": "^(0|[1-9][0-9]{0,3})(\\.(0|[1-9][0-9]{0,3})){2}$"
+        },
+        "maxOS": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 17,
+          "pattern": "^(0|[1-9][0-9]{0,3})(\\.(0|[1-9][0-9]{0,3})){2}$"
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "any",
+            "free",
+            "full"
+          ]
+        },
+        "device": {
+          "type": "string",
+          "enum": [
+            "any",
+            "phone",
+            "pad"
+          ]
+        },
+        "rollout": {
+          "type": "integer",
+          "enum": [
+            5,
+            10,
+            25,
+            50,
+            100
+          ]
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 768
+        }
+      },
+      "required": [
+        "channel",
+        "sequence",
+        "action",
+        "minApp",
+        "maxApp",
+        "minOS",
+        "maxOS",
+        "variant",
+        "device",
+        "rollout",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "document": {
+      "$ref": "#/$defs/document"
+    }
+  },
+  "required": [
+    "release",
+    "document"
+  ],
+  "additionalProperties": false
+}

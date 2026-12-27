@@ -10,8 +10,7 @@ var FALLBACK_BASE = "https://fafa888uk.github.io/LilaShift-3.0/ota/";
 var CANDIDATE_BASES = ["../../ota/", FALLBACK_BASE];
 var activeBase = null;
 
-/* 临时 Token 只保存在这个内存变量中，绝不持久化。 */
-var memoryToken = null;
+
 
 function el(id) { return document.getElementById(id); }
 function esc(s) {
@@ -139,34 +138,7 @@ function renderOps() {
   }).join("");
 }
 
-/* 临时 Token：仅内存保存，用于一次 GET /user 身份核对。 */
-function setupToken() {
-  el("tokenCheck").addEventListener("click", function () {
-    var v = el("tokenInput").value.trim();
-    if (!v) { el("tokenResult").textContent = "请先粘贴 Token。"; return; }
-    memoryToken = v;
-    el("tokenInput").value = "";
-    el("tokenResult").textContent = "正在核对…";
-    fetch("https://api.github.com/user", {
-      headers: { "Authorization": "Bearer " + memoryToken, "Accept": "application/vnd.github+json" }
-    }).then(function (r) {
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.json();
-    }).then(function (u) {
-      el("tokenResult").textContent = "核对成功：当前 Token 对应 GitHub 账号 " + u.login + "。Token 仍只保存在本页内存中，关闭页面即消失。";
-    }).catch(function (e) {
-      el("tokenResult").textContent = "核对失败：" + e.message + "（Token 无效或网络问题）。已保留在内存中的副本可点「清除」删除。";
-    });
-  });
-  el("tokenClear").addEventListener("click", function () {
-    memoryToken = null;
-    el("tokenInput").value = "";
-    el("tokenResult").textContent = "已清除内存中的 Token。";
-  });
-}
-
 renderOps();
-setupToken();
 detectBase().then(loadOverview).catch(function () {
   el("baseInfo").textContent = "无法读取 OTA 数据：候选基址（../../ota/ 与官方 Pages 地址）均不可达。请确认 GitHub Pages 已启用且 ota/ 已部署。";
   el("connBadge").textContent = "连接失败";

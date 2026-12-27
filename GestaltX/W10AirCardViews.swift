@@ -270,6 +270,15 @@ struct W10PasscodeThemeView: View {
                     Label(L("Choose Photo"), systemImage: "photo")
                 }
                 .accessibilityIdentifier("samae-passcode.choose-photo")
+                LibraryPickerButton(kind: .lock) { item in
+                        guard let bytes = item.file, let image = UIImage(data: bytes) else { return }
+                        source = SourceImage(value: image)
+                        importedKeys = [:]
+                        importedPreview = nil
+                        importedCount = nil
+                        zoom = 1
+                        status = nil
+                    }
                 Picker(L("Slice Mode"), selection: $mode) {
                     Text(L("Poster Layout")).tag(W10AirCard.PasscodeSliceMode.poster)
                     Text(L("Circle Layout")).tag(W10AirCard.PasscodeSliceMode.individual)
@@ -391,6 +400,7 @@ struct W10PasscodeThemeView: View {
             let image = source.value
             let sliceMode = mode
             let sliceZoom = zoom
+            do { try await Task.sleep(for: .milliseconds(90)) } catch { return }
             let rendered = await Task.detached(priority: .userInitiated) {
                 let tiles = W10AirCard.slicePoster(
                     image, zoom: sliceZoom, circles: sliceMode == .individual)

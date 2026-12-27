@@ -5,11 +5,32 @@
 //
 
 import SwiftUI
+import Combine
 import PhotosUI
 import UIKit
 import UniformTypeIdentifiers
 
+/// Serializes Wallet UI requests across navigation, including the quiet rescan
+/// awaited inside apply/restore. Never import any model via the pushed environment.
+@MainActor
+private final class WalletArtworkGate: ObservableObject {
+    static let shared = WalletArtworkGate()
+    @Published private(set) var active = false
+
+    func run(_ work: @MainActor () async -> Void) async {
+        guard !active else { return }
+        active = true
+        defer { active = false }
+        await work()
+    }
+}
+
 struct WalletCardTool: View {
+    @ObservedObject private var gate = WalletArtworkGate.shared
+    private var uniqueCards: [WalletCard] {
+        var seen = Set<String>()
+        return model.cards.filter { seen.insert($0.id).inserted }
+    }
     @EnvironmentObject private var model: FacetWalletModel
 
     var body: some View {
@@ -17,7 +38,7 @@ struct WalletCardTool: View {
             if let error = model.errorText {
                 Section {
                     Text(error).font(.callout).foregroundStyle(.secondary)
-                    Button(L("Retry")) { Task { await model.rescan() } }
+                    Button(L("Retry")) { Task { await gate.run { await model.rescan() } } }
                 } header: {
                     Label(L("Not connected"), systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.orange)
@@ -26,7 +47,7 @@ struct WalletCardTool: View {
 
             if !model.cards.isEmpty {
                 Section {
-                    ForEach(model.cards) { card in
+                    ForEach(uniqueCards) { card in
                         NavigationLink {
                             // The model is passed explicitly, NOT via
                             // @EnvironmentObject: FacetToolHost injects the
@@ -54,17 +75,17 @@ struct WalletCardTool: View {
         }
         .task {
             if model.cards.isEmpty && model.errorText == nil && !model.busy {
-                await model.rescan()
+                await gate.run { await model.rescan() }
             }
         }
         .navigationTitle(L("Wallet Card Face"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button { Task { await model.rescan() } } label: {
+                Button { Task { await gate.run { await model.rescan() } } } label: {
                     Image(systemName: "arrow.clockwise")
                 }
-                .disabled(model.busy)
+                .disabled(model.busy || gate.active)
             }
         }
         .overlay { if model.busy { BusyOverlay(title: model.busyTitle, log: model.log) } }
@@ -90,11 +111,18 @@ struct CardDetailView: View {
     // because pushed destinations do not inherit the tool page's
     // injected environment objects.
     @ObservedObject var model: FacetWalletModel
+    @ObservedObject private var gate = WalletArtworkGate.shared
     @State private var pickerItem: PhotosPickerItem?
     @State private var showPicker = false
     @State private var pickedImage: IdentifiableImage?
     @State private var pendingRestore: BackupEntry?
     @State private var showFullPreview = false
+    @State private var loadingArtwork = false
+    @State private var previewTask: Task<Void, Never>?
+    @AppStorage("LilaShift.wallet.favoriteDesigns") private var favorites = ""
+    @State private var onlyFavorites = false
+    @State private var comparing = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var fullArtwork: UIImage?
     @State private var showSkinImport = false
     @State private var exportDocument: WalletSkinDocument?
@@ -125,7 +153,9 @@ struct CardDetailView: View {
                     ZStack {
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
                             .fill(Color(uiColor: .secondarySystemFill))
-                        if let image = model.thumbnailImage(for: card) {
+                        if let image = comparing
+                            ? originalBackup.flatMap({ model.backupThumbnailImage(for: $0) })
+                            : model.thumbnailImage(for: card) {
                             Image(uiImage: image)
                                 .resizable()
                                 .scaledToFill()
@@ -141,27 +171,40 @@ struct CardDetailView: View {
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
                             .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
                     )
+                    .animation(reduceMotion ? nil : LilaMotion.quick, value: comparing)
+                    .modifier(LilaArtworkTilt(enabled: true))
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                     Button {
-                        Task {
-                            fullArtwork = await model.loadFullArtwork(for: card)
+                        guard !loadingArtwork else { return }
+                        loadingArtwork = true
+                        previewTask = Task {
+                            defer { loadingArtwork = false }
+                            let image = await model.loadFullArtwork(for: card)
+                            guard !Task.isCancelled, self.card != nil else { return }
+                            fullArtwork = image
                             showFullPreview = true
                         }
                     } label: {
                         Label(LilaCopy.localized("全尺寸预览", "Full-Size Preview"),
                               systemImage: "arrow.up.left.and.arrow.down.right")
                     }
-                    .disabled(model.busy)
+                    .disabled(model.busy || gate.active || loadingArtwork)
+                    if loadingArtwork { ProgressView() }
                 }
 
                 Section {
+                    LibraryPickerButton(kind: .wallet) { entry in
+                            if let data = entry.file, let image = UIImage(data: data) {
+                                pickedImage = IdentifiableImage(image: image)
+                            }
+                        }.disabled(model.busy || gate.active)
                     Button {
                         showPicker = true
                     } label: {
                         Label(L("Change Card Face"), systemImage: "photo.on.rectangle")
                     }
-                    .disabled(model.busy)
+                    .disabled(model.busy || gate.active)
 
                     Button {
                         showSkinImport = true
@@ -169,7 +212,7 @@ struct CardDetailView: View {
                         Label(LilaCopy.localized("导入皮肤包（.json）", "Import Skin Pack (.json)"),
                               systemImage: "square.and.arrow.down")
                     }
-                    .disabled(model.busy)
+                    .disabled(model.busy || gate.active)
 
                     Button {
                         Task {
@@ -186,26 +229,32 @@ struct CardDetailView: View {
                         Label(LilaCopy.localized("导出当前卡面为皮肤包", "Export Current Face as Skin Pack"),
                               systemImage: "square.and.arrow.up")
                     }
-                    .disabled(model.busy)
+                    .disabled(model.busy || gate.active)
 
                     if let original = originalBackup {
+                        if original.thumbnailPNG != nil {
+                            Toggle(LilaCopy.localized("对比最早备份","Compare earliest backup"), isOn: $comparing)
+                        }
                         Button(role: .destructive) {
                             pendingRestore = original
                         } label: {
                             Label(L("Restore Original Card Face"), systemImage: "arrow.uturn.backward")
                         }
-                        .disabled(model.busy)
+                        .disabled(model.busy || gate.active)
                     }
                 }
 
                 Section {
-                    ForEach(WalletSkinGallery.categories) { category in
+                    Toggle(LilaCopy.localized("只看收藏模板","Favorite designs only"), isOn: $onlyFavorites)
+                    ForEach(WalletSkinGallery.categories.filter { group in
+                        !onlyFavorites || group.designs.contains { LilaUsageStore.decode(favorites).contains($0.id) }
+                    }) { category in
                         VStack(alignment: .leading, spacing: 8) {
                             Text(LilaCopy.localized(category.nameZH, category.nameEN))
                                 .font(.subheadline.weight(.medium))
                             ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(spacing: 10) {
-                                    ForEach(category.designs) { design in
+                                LazyHStack(spacing: 10) {
+                                    ForEach(category.designs.filter { !onlyFavorites || LilaUsageStore.decode(favorites).contains($0.id) }) { design in
                                         Button {
                                             pickedImage = IdentifiableImage(
                                                 image: WalletSkinGallery.render(design))
@@ -217,7 +266,20 @@ struct CardDetailView: View {
                                                     .foregroundStyle(.secondary)
                                             }
                                         }
-                                        .buttonStyle(.plain)
+                                        .buttonStyle(LilaCardPressStyle())
+                                        .contextMenu {
+                                            Button {
+                                                var ids = LilaUsageStore.decode(favorites)
+                                                if ids.contains(design.id) { ids.removeAll { $0 == design.id } }
+                                                else { ids.append(design.id) }
+                                                favorites = LilaUsageStore.encode(ids)
+                                                LilaHaptics.selection()
+                                            } label: {
+                                                let saved = LilaUsageStore.decode(favorites).contains(design.id)
+                                                Label(saved ? LilaCopy.localized("取消收藏","Unfavorite") : LilaCopy.localized("收藏","Favorite"),
+                                                      systemImage: saved ? "star.slash" : "star")
+                                            }
+                                        }
                                     }
                                 }
                                 .padding(.vertical, 2)
@@ -266,7 +328,7 @@ struct CardDetailView: View {
                                         .foregroundStyle(.blue)
                                 }
                             }
-                            .disabled(model.busy)
+                            .disabled(model.busy || gate.active)
                         }
                     }
                 }
@@ -279,12 +341,15 @@ struct CardDetailView: View {
                 }
             }
         }
+        .disabled(gate.active)
         .navigationTitle(card?.displayName ?? L("Card"))
         .navigationBarTitleDisplayMode(.inline)
         // Stage marker: if opening a card ever dies again, the
         // session log shows whether the detail page was reached
         // at all (compare with the scan lines CardStore writes).
-        .task { FacetLog.shared.append("[wallet] detail open \(cardID)") }
+        .task { FacetLog.shared.append("[wallet] detail open") }
+        .onDisappear { previewTask?.cancel() }
+        .onChange(of: showFullPreview) { _, visible in if !visible { fullArtwork = nil } }
         .photosPicker(isPresented: $showPicker, selection: $pickerItem, matching: .images)
         .onChange(of: pickerItem) { item in
             guard let item else { return }
@@ -304,10 +369,12 @@ struct CardDetailView: View {
             if let card {
                 SkinPreviewSheet(card: card, image: payload.image) { png, applyAll in
                     Task {
+                        await gate.run {
                         if applyAll {
                             await model.applyToAll(pngData: png)
                         } else {
                             await model.apply(pngData: png, to: card)
+                        }
                         }
                     }
                 }
@@ -365,7 +432,7 @@ struct CardDetailView: View {
             Button(L("Restore"), role: .destructive) {
                 if let entry = pendingRestore {
                     pendingRestore = nil
-                    Task { await model.restore(entry) }
+                    Task { await gate.run { await model.restore(entry) } }
                 }
             }
             Button(L("Cancel"), role: .cancel) { pendingRestore = nil }

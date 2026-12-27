@@ -13,7 +13,7 @@ import UIKit
 enum NativeDesign {
     // MARK: Colors (light / dark per DESIGN.md §2)
 
-    private static func adaptive(light: UInt32, dark: UInt32, alpha: CGFloat = 1,
+    static func adaptive(light: UInt32, dark: UInt32, alpha: CGFloat = 1,
                                  darkAlpha: CGFloat? = nil) -> Color {
         Color(uiColor: UIColor { traits in
             let isDark = traits.userInterfaceStyle == .dark
@@ -107,6 +107,17 @@ enum NativeDesign {
 /// the canvas itself never moves, so no edge can show.
 /// Never flat, never a photo.
 struct NativeBackdrop: View {
+    @Environment(\.liveStyle) private var live
+    @Environment(\.lilaLightweightEffects) private var light
+    @Environment(\.accessibilityReduceTransparency) private var solid
+    private var glow: Color {
+        switch live.accent {
+        case .lavender: return NativeDesign.adaptive(light: 0xD6C3FA, dark: 0xA990DA)
+        case .lilac: return NativeDesign.adaptive(light: 0xE2CEF8, dark: 0xC3A4D8)
+        case .iris: return NativeDesign.adaptive(light: 0xC4C1FA, dark: 0xA29AE0)
+        case nil: return NativeDesign.glow
+        }
+    }
     // Restored to the device-accepted 58000050 backdrop in
     // 60000009 (audit M2): canvas + one mist wash + one warm
     // glow. The 65-line run had grown the stack to six layers
@@ -116,15 +127,19 @@ struct NativeBackdrop: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack {
-                NativeDesign.canvas
+                if live.canvas == .mist {
+                    NativeDesign.adaptive(light: 0xF7F5FC, dark: 0x100E15)
+                } else { NativeDesign.canvas }
+                if !solid && !light {
                 LinearGradient(colors: [NativeDesign.mist.opacity(0.9), NativeDesign.mist.opacity(0)],
                                startPoint: .top, endPoint: .bottom)
                     .frame(height: 330)
                     .frame(maxHeight: .infinity, alignment: .top)
-                RadialGradient(colors: [NativeDesign.glow.opacity(0.34), NativeDesign.glow.opacity(0)],
+                RadialGradient(colors: [glow.opacity(0.34), glow.opacity(0)],
                                center: .center, startRadius: 0, endRadius: 250)
                     .frame(width: 500, height: 500)
                     .position(x: proxy.size.width * 0.92, y: 85)
+                }
             }
         }
         .ignoresSafeArea()
@@ -135,6 +150,7 @@ struct NativeBackdrop: View {
 /// Floating frosted-glass panel: translucent fill over blur, a
 /// half-point top-lit rim, and the one soft wide shadow.
 private struct NativeGlassPanel: ViewModifier {
+    @Environment(\.liveStyle) private var live
     let cornerRadius: CGFloat
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.lilaLightweightEffects) private var lightweight
@@ -164,7 +180,7 @@ private struct NativeGlassPanel: ViewModifier {
         // depend on them.
         return content
             .background {
-                if opaque {
+                if opaque || live.material == .solid {
                     shape.fill(NativeDesign.glassOpaque)
                 } else {
                     shape.fill(LinearGradient(
@@ -173,7 +189,7 @@ private struct NativeGlassPanel: ViewModifier {
                 }
             }
             .overlay(shape.stroke(
-                LinearGradient(colors: [NativeDesign.rim, NativeDesign.rim.opacity(0.35)],
+                LinearGradient(colors: [NativeDesign.rim, NativeDesign.rim.opacity(Double(live.rimPercent ?? 35) / 100)],
                                startPoint: .top, endPoint: .bottom),
                 lineWidth: 0.5).allowsHitTesting(false))
             // Small radius: a 30pt shadow on every card caused
@@ -224,7 +240,7 @@ struct NativePrimaryButtonStyle: ButtonStyle {
             .brightness(configuration.isPressed ? -0.03 : 0)
             .animation(animate ? LilaMotion.press : nil, value: configuration.isPressed)
             .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, newValue in
-                newValue && !lightweight
+                newValue && !lightweight && MotionPreferences.feedback
             }
     }
 }
@@ -246,7 +262,7 @@ struct NativeSecondaryButtonStyle: ButtonStyle {
             .brightness(configuration.isPressed ? -0.03 : 0)
             .animation(animate ? LilaMotion.press : nil, value: configuration.isPressed)
             .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, pressed in
-                pressed && !lightweight
+                pressed && !lightweight && MotionPreferences.feedback
             }
     }
 }

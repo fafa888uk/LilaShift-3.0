@@ -428,7 +428,8 @@ private struct DialerKeypadButton: View {
                 Text(key.keyNumber).font(.caption).foregroundStyle(.secondary)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(LilaCardPressStyle())
+        .accessibilityLabel(key.keyNumber)
     }
 }
 
@@ -439,6 +440,11 @@ struct DialerSkinView: View {
     /// system appearance — without it, the dark keypad set could not
     /// be viewed or edited at all.
     @State private var showDarkKeypads = false
+    @State private var comparing = false
+    @State private var confirmApply = false
+    @State private var confirmRestore = false
+    @State private var libraryKey = DialerSkin.KeypadID.one
+    @State private var otherDraft: [DialerSkin.KeypadID: Data] = [:]
     @State private var container: URL?
     @State private var current: [DialerSkin.KeypadID: Data] = [:]
     @State private var replacements: [DialerSkin.KeypadID: Data] = [:]
@@ -467,12 +473,41 @@ struct DialerSkinView: View {
                         Text(L("Dark")).tag(true)
                     }
                     .pickerStyle(.segmented)
-                    .onChange(of: showDarkKeypads) { _, _ in load() }
+                    .disabled(isBusy)
+                    .onChange(of: showDarkKeypads) { _, _ in
+                        let old = replacements
+                        replacements = otherDraft
+                        otherDraft = old
+                        load()
+                    }
+                    DisclosureGroup(LilaCopy.localized("素材与草稿","Assets and drafts")) {
+                        Picker(LilaCopy.localized("目标按键","Target key"), selection: $libraryKey) {
+                            ForEach(DialerSkin.KeypadID.allCases, id: \.self) { key in
+                                Text(key.keyNumber).tag(key)
+                            }
+                        }
+                        LibraryPickerButton(kind: .dialer) { entry in
+                            guard let data = entry.file else { return }
+                            let key = libraryKey, crop = circle
+                            isBusy = true
+                            Task {
+                                let result = await Task.detached {
+                                    DialerSkin.resize(data, to: CGSize(width: 250, height: 250), circle: crop)
+                                }.value
+                                replacements[key] = result
+                                isBusy = false
+                            }
+                        }
+                        Toggle(LilaCopy.localized("对比原图","Show originals"), isOn: $comparing)
+                        Button(LilaCopy.localized("保存当前草稿","Save draft")) { persistDraft(read: false) }
+                            .disabled(replacements.isEmpty)
+                        Button(LilaCopy.localized("读取已存草稿","Load saved draft")) { persistDraft(read: true) }
+                    }.disabled(isBusy)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 88), spacing: GlassTokens.gridSpacing)], spacing: GlassTokens.gridSpacing) {
                         ForEach(DialerSkin.KeypadID.allCases, id: \.self) { key in
                             DialerKeypadButton(
                                 key: key,
-                                data: replacements[key] ?? current[key],
+                                data: comparing ? current[key] : (replacements[key] ?? current[key]),
                                 circle: circle
                             ) {
                                 pickingKey = key
@@ -481,10 +516,10 @@ struct DialerSkinView: View {
                         }
                     }
                     HStack {
-                        Button(L("Apply")) { apply() }
+                        Button(L("Apply")) { confirmApply = true }
                             .buttonStyle(GlassPrimaryButtonStyle())
-                            .disabled(replacements.isEmpty || isBusy)
-                        Button(L("Restore Originals")) { restore() }
+                            .disabled(replacements.isEmpty || isBusy || comparing)
+                        Button(L("Restore Originals")) { confirmRestore = true }
                             .buttonStyle(GlassPrimaryButtonStyle())
                             .disabled(isBusy)
                         Button(L("Import Theme")) { importingTheme = true }
@@ -503,6 +538,14 @@ struct DialerSkinView: View {
             .padding()
         }
         .background(GlassBackground())
+        .confirmationDialog(LilaCopy.localized("备份并写入按键图片？","Back up and write keypad images?"),
+                            isPresented: $confirmApply, titleVisibility: .visible) {
+            Button(L("Apply")) { if !isBusy { apply() } }
+        }
+        .confirmationDialog(LilaCopy.localized("从备份还原按键图片？","Restore keypad images from backups?"),
+                            isPresented: $confirmRestore, titleVisibility: .visible) {
+            Button(L("Restore Originals"), role: .destructive) { if !isBusy { restore() } }
+        }
         .navigationTitle(LilaCopy.localized("拨号键盘主题", "Dialer Keypad Theme"))
         .navigationBarTitleDisplayMode(.large)
         .photosPicker(isPresented: $showsPicker, selection: $pickerItem, matching: .images, preferredItemEncoding: .compatible)
@@ -584,6 +627,37 @@ struct DialerSkinView: View {
         .task { load() }
     }
 
+    private func persistDraft(read: Bool) {
+        guard !isBusy else { return }
+        isBusy = true
+        let draft = replacements
+        let path = URL.applicationSupportDirectory.appending(path: showDarkKeypads ? "DialerDark.plist" : "DialerLight.plist")
+        Task {
+            defer { isBusy = false }
+            do {
+                let saved = try await Task.detached(priority: .utility) { () throws -> [DialerSkin.KeypadID: Data] in
+                    if !read {
+                        try PropertyListEncoder().encode(Dictionary(uniqueKeysWithValues:
+                            draft.map { ($0.key.rawValue, $0.value) })).write(to: path, options: .atomic)
+                        return draft
+                    }
+                    let data = try Data(contentsOf: path, options: .mappedIfSafe)
+                    guard data.count <= 8*1024*1024 else { throw LiveFailure.invalid }
+                    let dict = try PropertyListDecoder().decode([String: Data].self, from: data)
+                    var images: [DialerSkin.KeypadID: Data] = [:]
+                    for (name, bytes) in dict {
+                        guard let key = DialerSkin.KeypadID(rawValue: name),
+                              LiveResource.source(bytes, format: .png) != nil else { throw LiveFailure.invalid }
+                        images[key] = bytes
+                    }
+                    return images
+                }.value
+                replacements = saved
+                message = LilaCopy.localized("草稿已就绪，未写入系统","Draft ready. System unchanged.")
+            } catch { message = LilaCopy.localized("草稿不可用","Draft unavailable") }
+        }
+    }
+
     private func load() {
         isBusy = true
         let dark = showDarkKeypads
@@ -613,6 +687,9 @@ struct DialerSkinView: View {
                 await MainActor.run {
                     current = keys ?? [:]
                     replacements = [:]
+                    LilaOperationState.batch(success: result.applied, failed: result.failed, restored: false)
+                        .record("page.dialerTheme")
+                    if result.applied > 0 && result.failed == 0 { LilaOperationState.written.record("page.dialerTheme") }
                     message = result.failed == 0
                         ? L("Dialer skin applied. Toggle the appearance or restart the device to see it.")
                         : L("Dialer skin applied with some invalid images skipped.")

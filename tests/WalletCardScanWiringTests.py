@@ -76,7 +76,8 @@ class WalletCardUpstreamPortTests(unittest.TestCase):
 
     def test_detail_open_leaves_stage_marker(self):
         tool = read(WALLETTOOL)
-        self.assertIn('[wallet] detail open \\(cardID)', tool)
+        self.assertIn('[wallet] detail open', tool)
+        self.assertNotIn('[wallet] detail open \\(cardID)', tool)
 
     def test_swift_upstream_behavior_tests_exist(self):
         swift = read(ROOT / "tests" / "SandboxTokenAutoImportTests.swift")

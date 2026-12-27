@@ -1531,3 +1531,93 @@ final class OTAVariantTests: XCTestCase {
             freePackage, against: try manifest(nil, "Aurora", for: freePackage)))
     }
 }
+
+private actor LiveFixtureServer: LiveFetching {
+    private var files: [String: Data] = [:]
+    func offer(_ path: String, _ data: Data?) { files[path] = data }
+    func get(_ url: URL, limit: Int, cached: LiveTransport.Response?, wifiOnly: Bool,
+             progress: @Sendable (Int) async -> Void) async throws -> LiveTransport.Response {
+        guard let bytes = files[url.lastPathComponent] else { throw LiveFailure.transport }
+        guard bytes.count <= limit else { throw LiveFailure.invalid }
+        await progress(bytes.count)
+        return LiveTransport.Response(data: bytes, etag: nil)
+    }
+}
+
+final class LiveRepositoryTests: XCTestCase {
+    private let target = LiveTarget(channel: .beta, version: .init(major: 6, minor: 2, patch: 0),
+        system: .init(major: 26, minor: 1, patch: 0), device: "phone", variant: "full",
+        installID: "test-install", wifiOnly: true)
+    private let signingKey = Curve25519.Signing.PrivateKey()
+
+    private func release(_ sequence: Int, _ data: Data, action: LiveManifest.Action = .publish) throws -> Data {
+        let manifest = LiveManifest(schema: 1, sequence: sequence, bytes: data.count, rollout: 100,
+            product: "LilaShift.live", keyID: OTAConfig.currentKeyID, sha256: OTASHA256.hexDigest(data),
+            notes: "Test", publishedAt: "2026-12-28T00:00:00Z", channel: .beta, action: action,
+            minApp: "6.2.0", maxApp: "6.2.10", minOS: "26.0.0", maxOS: "27.4.0",
+            device: .phone, variant: .full)
+        let bytes = try JSONEncoder().encode(manifest)
+        let signature = try signingKey.signature(for: bytes)
+        return try JSONEncoder().encode(LiveEnvelope(manifest: bytes, signature: signature.base64EncodedString()))
+    }
+
+    func testStrictSchemaAndPaths() {
+        for body in [
+            #"{"schema":1,"ui":{"route":".."},"copy":[],"items":[]}"#,
+            #"{"schema":1,"ui":{"spacing":55},"copy":[],"items":[]}"#,
+            #"{"schema":1,"ui":{},"copy":[],"items":[{"id":"../x","title":"x","detail":"x","kind":"dns"}]}"#,
+            #"{"schema":1,"ui":{},"copy":[],"items":[],"command":"x"}"#
+        ] {
+            XCTAssertThrowsError(try LiveDocument.checked(Data(body.utf8)))
+        }
+    }
+
+    func testInterruptionReplayOfflineCorruptionAndRecovery() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let server = LiveFixtureServer()
+        let publicKey = OTAPublicKey(keyID: OTAConfig.currentKeyID,
+            base64: signingKey.publicKey.rawRepresentation.base64EncodedString(), revoked: false)
+        let engine = LiveRepository(root: folder, keys: [publicKey], transport: server)
+        func run(_ op: LiveRepository.Operation) async throws -> LiveSnapshot {
+            try await engine.run(op, target: target, revoked: []) { _,_ in }
+        }
+        let a = Data(#"{"schema":1,"ui":{"radius":24},"copy":[],"items":[]}"#.utf8)
+        let b = Data(#"{"schema":1,"ui":{"radius":28},"copy":[],"items":[]}"#.utf8)
+        let initial = try release(7, a)
+        let keyA = OTASHA256.hexDigest(a)+".json", keyB = OTASHA256.hexDigest(b)+".json"
+        await server.offer("beta.json", initial)
+        await server.offer(keyA, a)
+        var result = try await run(.check)
+        XCTAssertTrue(result.staged)
+        XCTAssertNil(result.active)
+        result = try await run(.apply)
+        XCTAssertEqual(result.document?.ui.radius, 24)
+        await server.offer("beta.json", try release(8, b))
+        await server.offer(keyB, Data(b.dropLast()))
+        do { _ = try await run(.check); XCTFail("Truncated payload accepted") } catch {}
+        await server.offer("beta.json", nil)
+        do { _ = try await run(.check); XCTFail("Offline fetch succeeded") } catch {}
+        result = try await run(.load)
+        XCTAssertEqual(result.active?.sequence, 7)
+        await server.offer("beta.json", initial)
+        do { _ = try await run(.check); XCTFail("Replay accepted") } catch LiveFailure.stale {}
+        await server.offer("beta.json", try release(9, b))
+        await server.offer(keyB, b)
+        _ = try await run(.check)
+        result = try await run(.apply)
+        XCTAssertEqual(result.active?.sequence, 9)
+        try Data("bad".utf8).write(to: folder.appending(path: "beta/"+keyB), options: .atomic)
+        result = try await run(.load)
+        XCTAssertEqual(result.active?.sequence, 7)
+        XCTAssertEqual(result.latest?.sequence, 9)
+        result = try await run(.reset)
+        XCTAssertNil(result.active)
+        result = try await run(.check)
+        XCTAssertFalse(result.staged)
+        await server.offer("beta.json", try release(10, a, action: .rollback))
+        _ = try await run(.check)
+        result = try await run(.apply)
+        XCTAssertEqual(result.active?.sequence, 10)
+    }
+}

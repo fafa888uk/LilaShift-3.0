@@ -118,8 +118,9 @@ enum AppGlassBatch {
     }
 
     /// Check every writable app; failures are per-app entries.
-    static func checkAll() -> [AppGlassBatchEntry] {
-        targets.map { target in
+    static func checkAll(progress: @Sendable (Int) -> Void = { _ in }) -> [AppGlassBatchEntry] {
+        targets.enumerated().map { index, target in
+            defer { progress(index + 1) }
             do {
                 return AppGlassBatchEntry(targetID: target.id,
                                           status: try status(for: target),
@@ -134,8 +135,9 @@ enum AppGlassBatch {
     /// Restore every writable app that has a backup. Apps with
     /// no backup are reported as skipped (not failures, not
     /// successes); other errors are per-app failures.
-    static func restoreAll() -> [AppGlassBatchEntry] {
-        targets.map { target in
+    static func restoreAll(progress: @Sendable (Int) -> Void = { _ in }) -> [AppGlassBatchEntry] {
+        targets.enumerated().map { index, target in
+            defer { progress(index + 1) }
             do {
                 let before = try status(for: target)
                 guard before.accounts.contains(where: { $0.hasBackup }) else {

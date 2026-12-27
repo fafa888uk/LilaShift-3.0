@@ -6,11 +6,37 @@
 import SwiftUI
 
 struct StatusBarTool: View {
+    @State private var expanded = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lilaLightweightEffects) private var light
     @EnvironmentObject private var model: StatusBarModel
     @EnvironmentObject private var app: FacetModuleModel
 
     var body: some View {
         List {
+            Section {
+                HStack {
+                    VStack(alignment: .leading) {
+                        Text(model.config.carrierOn ? model.config.carrier : L("Carrier name"))
+                        if model.config.secondaryCarrierOn { Text(model.config.secondaryCarrier) }
+                    }.font(.caption.weight(.medium)).lineLimit(2).minimumScaleFactor(0.8)
+                    Spacer(minLength: 4)
+                    Button { expanded.toggle() } label: {
+                        Capsule().fill(.black).frame(maxWidth: expanded ? 198 : 112)
+                            .frame(height: expanded ? 68 : 33)
+                            .overlay { if expanded { Image(systemName: "waveform").foregroundStyle(.white) } }
+                            .frame(minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(LilaCopy.localized("切换灵动岛预览","Toggle island preview"))
+                    .animation(reduceMotion || light ? nil : LilaAnimation.cardExpand, value: expanded)
+                    Spacer(minLength: 4)
+                    Image(systemName: "wifi")
+                    Image(systemName: "battery.75percent")
+                }
+            } footer: {
+                Text(LilaCopy.localized("仅为布局预览。点按黑色区域展开，实际外观取决于机型与系统。","Layout preview only. Tap the island to expand. Device and OS determine the actual result."))
+            }
             Section {
                 Toggle(L("Carrier name"), isOn: $model.config.carrierOn)
                 if model.config.carrierOn {
@@ -134,6 +160,7 @@ struct StatusBarTool: View {
                 }
             }
         }
+        .scrollDismissesKeyboard(.interactively)
         .navigationTitle(L("Status Bar"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

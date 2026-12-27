@@ -45,13 +45,13 @@ enum LilaMotion {
     static let parallaxMaxBucket = 8
     static let parallaxPerBucket: CGFloat = 4.5
 
-    static var quick: Animation { .easeOut(duration: quickDuration) }
-    static var standard: Animation { .easeInOut(duration: standardDuration) }
-    static var slow: Animation { .easeInOut(duration: slowDuration) }
+    static var quick: Animation { .easeOut(duration: MotionPreferences.quick) }
+    static var standard: Animation { .easeInOut(duration: MotionPreferences.page) }
+    static var slow: Animation { .easeInOut(duration: min(slowDuration, MotionPreferences.page * 1.2)) }
     /// Press down fast, settle back with a hint of spring.
-    static var press: Animation { .spring(response: 0.28, dampingFraction: 0.82) }
+    static var press: Animation { .spring(duration: MotionPreferences.quick, bounce: MotionPreferences.bounce) }
     /// List entrance: a soft spring rise, no overshoot past rest.
-    static var entrance: Animation { .spring(response: 0.5, dampingFraction: 0.88) }
+    static var entrance: Animation { .spring(duration: MotionPreferences.page, bounce: MotionPreferences.bounce * 0.6) }
 
     /// Stagger delay for the item at `index`, clamped so items
     /// past the first screenful do not wait on the whole list.
@@ -134,6 +134,7 @@ enum LilaHaptics {
     }
 
     private static func runOnMain(_ work: @escaping () -> Void) {
+        guard MotionPreferences.feedback else { return }
         if Thread.isMainThread {
             work()
         } else {
@@ -170,7 +171,7 @@ struct LilaCardPressStyle: ButtonStyle {
             .brightness(configuration.isPressed ? -0.02 : 0)
             .animation(animate ? LilaMotion.press : nil, value: configuration.isPressed)
             .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, pressed in
-                pressed && !lightweight
+                pressed && !lightweight && MotionPreferences.feedback
             }
     }
 }
@@ -196,7 +197,7 @@ struct LilaRowPressStyle: ButtonStyle {
             .opacity(configuration.isPressed ? 0.85 : 1)
             .animation(animate ? LilaMotion.quick : nil, value: configuration.isPressed)
             .sensoryFeedback(.selection, trigger: configuration.isPressed) { _, pressed in
-                pressed && !lightweight
+                pressed && !lightweight && MotionPreferences.feedback
             }
     }
 }
@@ -337,5 +338,90 @@ extension View {
 
     func lilaScrollFade() -> some View {
         modifier(LilaScrollFadeModifier())
+    }
+}
+
+enum MotionPreferences {
+    static let presetKey = "LilaShift.motion.preset"
+    static let rateKey = "LilaShift.motion.rate"
+    static let lightKey = "LilaShift.motion.light"
+    static let feedbackKey = "LilaShift.motion.feedback"
+    private static let defaults = UserDefaults.standard
+    private static let styleKey = "LilaShift.motion.approvedStyle"
+    static func use(_ style: LiveStyle) {
+        defaults.set(try? JSONEncoder().encode(style), forKey: styleKey)
+    }
+    private static var style: LiveStyle {
+        guard defaults.string(forKey: presetKey) == nil || defaults.string(forKey: presetKey) == "inherit",
+              let data = defaults.data(forKey: styleKey),
+              let result = try? JSONDecoder().decode(LiveStyle.self, from: data),
+              (try? result.validate()) != nil else { return LiveStyle() }
+        return result
+    }
+    static var preset: LivePreset {
+        defaults.string(forKey: presetKey).flatMap(LivePreset.init(rawValue:)) ?? style.preset ?? .natural
+    }
+    static var feedback: Bool {
+        (defaults.object(forKey: feedbackKey) as? Bool ?? true) &&
+            !defaults.bool(forKey: lightKey) && !LilaEffectsPolicy.currentLightweightSetting()
+    }
+    private static var rate: Double {
+        min(1.5, max(0.75, defaults.object(forKey: rateKey) as? Double ?? 1))
+    }
+    private static func duration(_ micro: Bool) -> TimeInterval {
+        if defaults.bool(forKey: lightKey) { return 0 }
+        switch preset {
+        case .minimal: return 0
+        case .soft: return (micro ? 0.18 : 0.32) / rate
+        case .fast: return (micro ? 0.12 : 0.24) / rate
+        case .natural: return Double(micro ? (style.quickMS ?? 150) : (style.pageMS ?? 250)) / 1000 / rate
+        }
+    }
+    static var quick: TimeInterval { duration(true) }
+    static var page: TimeInterval { duration(false) }
+    static var bounce: Double { preset == .soft ? 0.06 : 0.12 }
+}
+
+struct LilaMotionSettings: View {
+    @AppStorage(MotionPreferences.presetKey) private var preset = "inherit"
+    @AppStorage(MotionPreferences.rateKey) private var rate = 1.0
+    @AppStorage(MotionPreferences.feedbackKey) private var feedback = true
+    @AppStorage(MotionPreferences.lightKey) private var light = false
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    var body: some View {
+        Section {
+            Picker(LilaCopy.localized("动效风格","Motion"), selection: $preset) {
+                Text(LilaCopy.localized("跟随外观","Use appearance default")).tag("inherit")
+                ForEach(LivePreset.allCases, id: \.self) { item in Text(item.label).tag(item.rawValue) }
+            }
+            Toggle(LilaCopy.localized("触觉反馈","Haptic feedback"), isOn: $feedback)
+            Toggle(LilaCopy.localized("低功耗模式","Low power mode"), isOn: $light)
+            LabeledContent(LilaCopy.localized("动画倍率","Animation speed"), value: String(format: "%.2f×",rate))
+            Slider(value: $rate, in: 0.75...1.5, step: 0.05)
+                .accessibilityLabel(LilaCopy.localized("动画倍率","Animation speed"))
+                .accessibilityValue(String(format: "%.2f×",rate))
+                .disabled(reduce || light || preset == "minimal")
+        } header: {
+            Text(verbatim: "LilaShift Motion")
+        } footer: {
+            Text(LilaCopy.localized("系统减弱动态效果和低电量模式优先。","System Reduce Motion and Low Power Mode take priority."))
+        }
+    }
+}
+
+struct LilaArtworkTilt: ViewModifier {
+    let enabled: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.lilaLightweightEffects) private var light
+    @GestureState private var tilt = 0.0
+    @ViewBuilder func body(content: Content) -> some View {
+        if enabled && !reduce && !light {
+            content
+                .rotation3DEffect(.degrees(tilt), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
+                .animation(tilt == 0 ? LilaMotion.press : nil, value: tilt)
+                .simultaneousGesture(DragGesture(minimumDistance: 8).updating($tilt) { value, state, _ in
+                    state = min(5, max(-5, Double(value.translation.width) / 18))
+                })
+        } else { content }
     }
 }

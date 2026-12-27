@@ -237,6 +237,7 @@ struct AuroraProductTabs: View {
             .tag(LilaCategory.profile)
         }
         .tabBarMinimizeBehavior(.never)
+        .onChange(of: navigation.selectedTab) { _, _ in LilaHaptics.selection() }
         .environment(\.usesAuroraCatalogRoutes, true)
         .environment(\.auroraOpenNetworkHub, {
             navigation.openExternalNetwork(.init(featureID: ExternalNetworkRoute.featureID))
@@ -699,6 +700,7 @@ struct AuroraSettingsView: View {
                 }
                 LilaAppLanguageSettingsRow()
             }
+            LilaMotionSettings()
         }
         .background(LilaAuroraBackground())
         .scrollContentBackground(.hidden)

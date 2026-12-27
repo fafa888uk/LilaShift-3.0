@@ -318,6 +318,8 @@ final class SpringBoardModel: ObservableObject {
 
     var dirty: Bool { state != baseline }
 
+    func hasChange(_ key: String) -> Bool { loaded && state[key] != baseline[key] }
+
     func isDirty(for domains: Set<PlistDomain>) -> Bool {
         SBCatalog.availableTweaks(for: domains).contains { state[$0.key] != baseline[$0.key] }
     }
