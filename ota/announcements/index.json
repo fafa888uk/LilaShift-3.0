@@ -19,6 +19,20 @@
       "enabled": true
     },
     {
+      "id": "release-6.1.1-60000026-20261227",
+      "type": "release",
+      "severity": "info",
+      "title": {
+        "zh": "正式版更新：6.1.1（Build 60000026）",
+        "en": "Stable update: 6.1.1 (Build 60000026)"
+      },
+      "body": {
+        "zh": "紫序 LilaShift 6.1.1 正式版 · 60000026\n\n稳定性修复版：重点修复 VPN 挂后台十几分钟自动断开的一组根因；独立 5G 改为正向识别、不再误推荐；17 个应用玻璃状态改为如实读取；修复 AI 设置暂存假成功导致不生效的问题；三轮审计确认的 13 项缺陷全部修复。本版已通过全部 2115 项自动化测试；需要真机长时间使用的项目（VPN 长连接、Face ID、5G 驻留、玻璃实际效果）尚未完成真机验证。完整说明见软件内更新页。如遇问题可回退 6.1.0 / 60000025。",
+        "en": "LilaShift 6.1.1 stable · 60000026. Stability release: fixes a set of root causes behind VPN background disconnects; Standalone 5G now uses positive identification only; app-glass state for 17 apps is read truthfully; fixed staged AI settings that reported success without writing; all 13 audit-confirmed defects fixed. All 2115 automated tests pass; items needing long real-device use are not yet device-verified. See the in-app update page for details. Rollback to 6.1.0 / 60000025 is available."
+      },
+      "enabled": true
+    },
+    {
       "id": "release-6.1.0-60000025-20261226",
       "type": "release",
       "severity": "info",
@@ -30,7 +44,7 @@
         "zh": "紫序 LilaShift 6.1.0 正式版 · 60000025\n\n本版内容：网络环境检测与端点检查修复（不再无限转圈、上下文变化自动重试）；多任务小窗改为一键开启/还原的简洁页；主屏幕整理可从工具搜索「桌面」找到；新增「老机型 AI 实验开启」（老机型伪装 iPhone 15 Pro 强开苹果智能，实验功能）；强开苹果智能相关修复（完整美版型号改为独立开关默认关、设备身份页补 iMessage/FaceTime 风险提示、恢复改为按备份还原）；独立 5G 在读不到运营商配置时提前说明并置灰；虚拟定位页 VPN 卡片重排（状态置顶、提供方一屏选择）。\n\n说明：本版未经真机验证即按要求转正式版，老机型 AI 等新功能属实验性质，请按页面提示谨慎使用。如遇问题，可回退上一正式版 6.0.0 / 60000014。",
         "en": "[6.1.0 stable 60000025] Fixed network environment detection and endpoint checks (no more endless spinning, auto-retry on context change); Multitasking Window simplified to one-tap enable/restore; Home Screen organizer findable by searching 'desktop' in Tools; new Experimental AI Enable for older models (spoof iPhone 15 Pro to force-enable Apple Intelligence, experimental); related fixes (full US model as separate switch default off, iMessage/FaceTime risk notice, restore from backup); Standalone 5G explains early and is greyed out when carrier config is unreadable; Virtual Location VPN card reordered. Note: this build was promoted to stable on request without real-device verification; new features such as Experimental AI for older models are experimental, use with caution. Rollback to 6.0.0 / 60000014 is available."
       },
-      "enabled": true
+      "enabled": false
     },
     {
       "id": "release-6.0.0-60000014-20261225",
