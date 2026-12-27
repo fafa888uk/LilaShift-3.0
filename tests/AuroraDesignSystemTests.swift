@@ -107,6 +107,19 @@ final class AuroraDesignSystemTests: XCTestCase {
         XCTAssertNil(health.serviceAnswered)
     }
 
+    func testToastDismissDelayIsFiniteAndScalesWithLength() {
+        // Short results get the base delay (spec: roughly 3–4 seconds).
+        XCTAssertEqual(LilaToastTiming.dismissDelay(characterCount: 0),
+                       LilaToastTiming.minimumDismissDelay)
+        XCTAssertEqual(LilaToastTiming.dismissDelay(characterCount: 30),
+                       LilaToastTiming.minimumDismissDelay)
+        // Longer copy earns reading time, always capped.
+        XCTAssertEqual(LilaToastTiming.dismissDelay(characterCount: 130), 9.5, accuracy: 0.001)
+        XCTAssertEqual(LilaToastTiming.dismissDelay(characterCount: 100_000),
+                       LilaToastTiming.maximumDismissDelay)
+        XCTAssertGreaterThanOrEqual(LilaToastTiming.swipeDismissThreshold, 44)
+    }
+
     func testBottomFeedbackFitsEachContainerAndFollowsKeyboardAndRotation() {
         XCTAssertEqual(LilaLayout.noticeHeight(container: 820, top: 60, bottom: 100), 264)
         XCTAssertEqual(LilaLayout.noticeHeight(container: 820, top: 60, bottom: 320), 176)

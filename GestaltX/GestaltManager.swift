@@ -855,6 +855,10 @@ final class GestaltManager: ObservableObject {
     /// has happened yet. Read-path state only.
     @Published private(set) var lastReadAt: Date?
     @Published var message: String?
+    /// The last completed write outcome ("Write verified…" / local
+    /// save), kept after the transient toast dismisses itself so the
+    /// Modified Values card can show the result as a static line.
+    @Published private(set) var lastVerifiedWriteMessage: String?
     @Published var needsRestart = false
     @Published var choices: [String: PresetChoice] = [:]
     @Published var regionID = "keep"
@@ -2246,6 +2250,7 @@ final class GestaltManager: ObservableObject {
                 message = L(result.source == .device
                             ? "Write verified. Some features require a device restart."
                             : "Local changes saved. Export the plist to keep a copy.")
+                lastVerifiedWriteMessage = message
             }
             snapshot = result
             working = before.rebasingPendingEdits(pending, onto: result.document, excluding: [], preservingCacheData: false)
@@ -2824,6 +2829,7 @@ final class GestaltManager: ObservableObject {
             message = L(result.source == .device
                         ? (changedCacheOption ? "Write verified. Some features require a device restart." : "Write verified. Some features require a device restart.")
                         : "Local changes saved. Export the plist to keep a copy.")
+            lastVerifiedWriteMessage = message
             log(L(status)); await reloadBackups()
         } catch { failed(error); await reloadBackups() }
     }

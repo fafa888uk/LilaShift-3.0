@@ -947,6 +947,18 @@ struct ModifiedValuesCard: View {
                     }
                 }
 
+                // Static write-outcome line: the result of the last
+                // verified write stays readable here after the
+                // transient toast at the bottom of the screen has
+                // dismissed itself, instead of existing only inside
+                // a banner floating over this card's rows.
+                if let writeOutcome = model.lastVerifiedWriteMessage {
+                    Label(writeOutcome, systemImage: "checkmark.circle.fill")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
                 switch model.modifiedValuesReport {
                 case .noDocument:
                     Text(L("Read the device first to see modified values."))

@@ -633,48 +633,125 @@ struct LilaToast: Equatable, Sendable {
     }
 }
 
-/// Document messages are untyped and can include failures. Keep them
-/// until explicitly dismissed rather than guessing severity from copy.
-/// A blocked or hidden host must never consume another host's message.
+/// Auto-dismiss timing for the message toast. A short result gets the
+/// base delay; longer copy earns reading time at roughly 16 characters
+/// per second, capped so a message never lingers. Pure and pinned by
+/// tests so the toast cannot quietly become permanent again.
+enum LilaToastTiming {
+    static let minimumDismissDelay: TimeInterval = 3.5
+    static let maximumDismissDelay: TimeInterval = 10
+    static let swipeDismissThreshold: CGFloat = 48
+
+    static func dismissDelay(characterCount: Int) -> TimeInterval {
+        let extraCharacters = max(0, characterCount - 30)
+        return min(maximumDismissDelay,
+                   minimumDismissDelay + Double(extraCharacters) * 0.06)
+    }
+}
+
+/// Document messages are untyped and can include failures. They float
+/// as a solid bar over the bottom safe area — never as a translucent
+/// panel parked over the content they describe (2026-12-27 device
+/// report: the old glass banner sat on top of the Modified Values
+/// rows, both layers unreadable, until manually dismissed). The bar
+/// dismisses itself on `LilaToastTiming`, can be closed with a 44pt
+/// target or a downward swipe, and is an overlay, so showing or
+/// hiding it never shifts the page layout. Write outcomes that must
+/// outlive the toast are also kept as a static line by the caller
+/// (see `ModifiedValuesCard`). A blocked or hidden host must never
+/// consume another host's message: while blocked the message stays
+/// set and its dismiss timer does not run.
 struct LilaMessageToastModifier: ViewModifier {
     @Binding var message: String?
     var blocked = false
     @State private var maximumHeight = LilaSpacing.minTapTarget
+    @State private var dragOffset: CGFloat = 0
+
+    private var isVisible: Bool { message != nil && !blocked }
 
     func body(content: Content) -> some View {
         content
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if let message, !blocked {
-                    HStack(alignment: .top, spacing: LilaSpacing.small) {
-                        ViewThatFits(in: .vertical) {
-                            noticeText(message)
-                            ScrollView { noticeText(message) }
-                                .id(message)
-                        }
-                        .frame(maxHeight: maximumHeight)
-                        Button {
-                            self.message = nil
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .frame(width: LilaSpacing.minTapTarget, height: LilaSpacing.minTapTarget)
-                        }
-                        .accessibilityLabel(LilaCopy.localized("关闭提示", "Dismiss message"))
-                    }
-                    .padding(.leading, LilaSpacing.medium)
-                    .padding(.trailing, LilaSpacing.xSmall)
-                    .foregroundStyle(LilaColors.ink)
-                    .nativeGlassPanel(cornerRadius: NativeDesign.radiusPanel)
-                    .padding(.horizontal, LilaSpacing.medium)
-                    .padding(.vertical, LilaSpacing.small)
-                    .lilaContentWidth()
-                    .transition(LilaAnimation.fade)
+            .overlay(alignment: .bottom) {
+                if isVisible, let message {
+                    toastBar(message)
+                        .padding(.horizontal, LilaSpacing.medium)
+                        .safeAreaPadding(.bottom, LilaSpacing.small)
+                        .lilaContentWidth()
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
+            .animation(LilaAnimation.standard, value: isVisible)
             // Observe only the outer container, not row frames or scroll offset.
             .onGeometryChange(for: CGFloat.self) { proxy in
                 LilaLayout.noticeHeight(container: proxy.size.height, top: proxy.safeAreaInsets.top,
                                         bottom: proxy.safeAreaInsets.bottom)
             } action: { maximumHeight = $0 }
+            .task(id: isVisible ? message : nil) {
+                guard isVisible, let current = message else { return }
+                do {
+                    try await Task.sleep(for: .seconds(
+                        LilaToastTiming.dismissDelay(characterCount: current.count)))
+                } catch { return }
+                guard !Task.isCancelled, message == current else { return }
+                dismiss()
+            }
+            .onChange(of: message) { _, _ in dragOffset = 0 }
+    }
+
+    private func toastBar(_ message: String) -> some View {
+        HStack(alignment: .top, spacing: LilaSpacing.small) {
+            ViewThatFits(in: .vertical) {
+                noticeText(message)
+                ScrollView { noticeText(message) }
+                    .id(message)
+            }
+            .frame(maxHeight: maximumHeight)
+            Button {
+                dismiss()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(LilaColors.ink)
+                    .frame(width: 28, height: 28)
+                    .background(NativeDesign.well, in: Circle())
+                    .frame(width: LilaSpacing.minTapTarget, height: LilaSpacing.minTapTarget)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(LilaCopy.localized("关闭提示", "Dismiss message"))
+        }
+        .padding(.leading, LilaSpacing.medium)
+        .padding(.trailing, LilaSpacing.xSmall)
+        .foregroundStyle(LilaColors.ink)
+        // Solid surface, not the translucent glass panel: the bar
+        // floats over scrolling content, so the text beneath must
+        // never bleed through and compete with the message.
+        .background {
+            RoundedRectangle(cornerRadius: NativeDesign.radiusPanel, style: .continuous)
+                .fill(NativeDesign.glassOpaque)
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: NativeDesign.radiusPanel, style: .continuous)
+                .stroke(NativeDesign.rim, lineWidth: 0.5)
+                .allowsHitTesting(false)
+        }
+        .shadow(color: Color(red: 0x11 / 255, green: 0x11 / 255, blue: 0x13 / 255).opacity(0.20),
+                radius: 16, y: 8)
+        .offset(y: dragOffset)
+        .opacity(1 - min(Double(dragOffset) / 160, 0.6))
+        .gesture(
+            DragGesture(minimumDistance: 6)
+                .onChanged { dragOffset = max(0, $0.translation.height) }
+                .onEnded { value in
+                    if value.translation.height > LilaToastTiming.swipeDismissThreshold {
+                        dismiss()
+                    } else {
+                        withAnimation(LilaAnimation.standard) { dragOffset = 0 }
+                    }
+                })
+    }
+
+    private func dismiss() {
+        withAnimation(LilaAnimation.standard) { message = nil }
     }
 
     private func noticeText(_ value: String) -> some View {
