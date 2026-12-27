@@ -60,16 +60,26 @@ class WalletThumbnailCacheWiringTests(unittest.TestCase):
     def test_wallet_bodies_never_decode(self):
         tool = read(WALLET_TOOL)
         # No view in the wallet tool decodes thumbnail bytes in
-        # its body any more. The single remaining "UIImage(data:"
-        # decode is the photo picker's onChange handler, restored
-        # verbatim from upstream Facet v0.2.3 by the wallet port
-        # (58000063): it decodes a user-picked photo once in an
-        # event handler, not thumbnail bytes in a render body,
-        # and the wallet line's upstream fidelity wins that spot.
+        # its body any more. The remaining "UIImage(data:" decodes
+        # live in event handlers only, each decoding a user-picked
+        # item once on selection, never thumbnail bytes in a
+        # render body:
+        #   1. the photo picker's onChange handler, restored
+        #      verbatim from upstream Facet v0.2.3 by the wallet
+        #      port (58000063); the wallet line's upstream
+        #      fidelity wins that spot.
+        #   2. the local-library picker's selection handler
+        #      (LibraryPickerButton, 6.2.0), which decodes the
+        #      picked library entry's file once.
+        # A third decode, or any decode of stored thumbnail
+        # bytes, reintroduces the historical wallet crash/jank
+        # and must fail here.
         self.assertNotIn("UIImage(data: card.thumbnailPNG", tool)
-        self.assertEqual(tool.count("UIImage(data: data)"), 1)
+        self.assertEqual(tool.count("UIImage(data: data)"), 2)
         self.assertLess(tool.index(".onChange(of: pickerItem)"),
                         tool.index("UIImage(data: data)"))
+        self.assertLess(tool.index("LibraryPickerButton(kind: .wallet)"),
+                        tool.rindex("UIImage(data: data)"))
         self.assertIn("model.thumbnailImage(for: card)", tool)
         self.assertIn("CardThumbnail(image:", tool)
 
