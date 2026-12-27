@@ -423,6 +423,15 @@ final class FunDuplicateScanTests: XCTestCase {
         XCTAssertFalse(report.hasStaleEntries())
         // Same size, different content after the scan.
         try Data(repeating: 0x31, count: 2048).write(to: urlB)
+        // Pin the rewritten file's modification date clearly past
+        // the scan snapshot: on fast hardware the scan and the
+        // rewrite can land inside the staleness check's 1 ms
+        // tolerance, which made this assertion a timing race
+        // (build #91, 2026-12-27). Content verification below is
+        // hash-based and unaffected by the date.
+        try FileManager.default.setAttributes(
+            [.modificationDate: Date().addingTimeInterval(10)],
+            ofItemAtPath: urlB.path)
         XCTAssertTrue(report.hasStaleEntries())
         let group = report.groups[0]
         XCTAssertTrue(FunDuplicates.verifyForDeletion(path: urlA.path, group: group))
