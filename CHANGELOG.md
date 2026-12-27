@@ -2,11 +2,11 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
-## [6.1.5] - Build 60000030 · Taobao glass white-dot variant (standalone test build)
+## [6.1.7] - Build 60000032 · SpringBoard tweaks localization (standalone test build)
 
-- App glass (Taobao): white-dot experiment — the enable set deviates from upstream on two layout keys (`enablePreserveSystemTabbarContainer`, `enableSystemTabBarStackedLayout` now "false") to test whether the stray white disc at the tab bar's top-center edge (present upstream as well) is misplaced by the preserved container or the stacked layout. Off/restore values unchanged.
-- Scope: standalone test build on top of formal 60000027 containing only this Taobao change — no Douyin-line or other-branch content, not merged. It merges only after the device check passes.
-- Verification status: not device-verified; this build exists to test the Taobao variant on a real device.
+- Localization: the SpringBoard tweaks page was showing raw English for 100 strings (46 tweak titles, 46 tweak descriptions, 8 section names) because they had never been added to the string catalog. All 100 are now in the catalog with full translations for every shipped language (including Simplified and Traditional Chinese).
+- Scope: standalone test build on top of formal 6.1.5 (60000030); the only change is the localization completion above. The Taobao glass enable set is identical to formal 60000030.
+- Verification status: not device-verified; this build exists to check the localized page on a real device.
 
 ## [6.1.2] - Build 60000027 · App glass access-channel repair: ZB stores and Meta group containers move to the GX lease channel
 
