@@ -142,7 +142,7 @@ final class MGDatabaseTests: XCTestCase {
     }
 
     func testSearch() {
-        XCTAssertEqual(MGDatabase.search("").count, 77)
+        XCTAssertEqual(MGDatabase.search("").count, 82)
         let island = MGDatabase.search("DynamicIsland")
         XCTAssertEqual(island.map(\.keyID), ["DeviceSupportsDynamicIsland"])
         let siri = MGDatabase.search("SiriMode")
