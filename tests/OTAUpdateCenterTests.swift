@@ -1536,7 +1536,7 @@ private actor LiveFixtureServer: LiveFetching {
     private var files: [String: Data] = [:]
     func offer(_ path: String, _ data: Data?) { files[path] = data }
     func get(_ url: URL, limit: Int, cached: LiveTransport.Response?, wifiOnly: Bool,
-             progress: @Sendable (Int) async -> Void) async throws -> LiveTransport.Response {
+             progress: nonisolated(nonsending) @Sendable (Int) async -> Void) async throws -> LiveTransport.Response {
         guard let bytes = files[url.lastPathComponent] else { throw LiveFailure.transport }
         guard bytes.count <= limit else { throw LiveFailure.invalid }
         await progress(bytes.count)
