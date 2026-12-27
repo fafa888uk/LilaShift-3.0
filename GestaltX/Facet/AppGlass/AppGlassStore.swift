@@ -203,6 +203,20 @@ enum AppGlassStore {
             containerCache[bundleID] = (Date(), manifestPaths)
             return manifestPaths
         }
+        // GX generic resolution before the root walk (60000027):
+        // when the inventory snapshot misses an app, the GX
+        // resolver still finds its container through the launch
+        // cache, an inventory hint, or the inode scan — each
+        // verified by lease + container identity, none of which
+        // needs the container root. The root grant below is
+        // refused with EPERM on iOS 27.0.1 (60000026 device
+        // report, Douyin probe), so the walk is now the last
+        // resort instead of the second step.
+        if let resolved = GXCustomizationAccess.resolveDataContainer(for: bundleID) {
+            try? Hotd0g.grant(resolved)
+            containerCache[bundleID] = (Date(), [resolved])
+            return [resolved]
+        }
         do {
             try Hotd0g.grant(containersRoot)
         } catch {

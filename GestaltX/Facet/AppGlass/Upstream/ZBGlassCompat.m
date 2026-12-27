@@ -23,6 +23,16 @@
 //    four routes), then falls back to the container-tree scan
 //    with upstream's 20-second budget. The container_query and
 //    inode-scan routes remain unported.
+//  - Channel migration (60000027): the header above was only
+//    half true — the adapter never actually called the owned
+//    GXCustomizationAccess channel, it only used hd_grant_path.
+//    On iOS 27.0.1 with bound-bundle signing the shim grant is
+//    refused (EPERM) while the GX lease channel works (proven
+//    on device by the Swift-side stores), so grantAccess now
+//    tries the GX lease first and containerForBundle tries
+//    GX resolveDataContainer (cache / inventory hint / inode
+//    scan with identity verification) before the LS-proxy and
+//    root-walk routes.
 //  - ZBDebugLog: upstream appends to Documents/zb_debug.log; here
 //    it is a no-op — the ported stores surface their diagnostics
 //    through the caller-provided log string instead.
@@ -30,6 +40,8 @@
 
 #import "ZBGlassCompat.h"
 #import "../../Access/Hotd0gShim.h"
+#import "../../../GXCustomizationAccess.h"
+#import "../../../worse_query.h"
 #import <CommonCrypto/CommonDigest.h>
 #import <sys/stat.h>
 #import <fcntl.h>
@@ -328,6 +340,15 @@ NSString *ZBTimestamp(void) {
 
 - (int64_t)grantAccess:(NSString *)path {
     if (!path.length) return -1;
+    // GX 租约通道优先（60000027 通道迁移）：acquirePath 是全
+    // App 共用的四路分发（令牌覆盖／MG 令牌／用户所选路线／
+    // 自动 hotd0g→worse_query），Swift 侧 store 在真机上已
+    // 证明此通道可用；ZB 此前只用 hd_grant_path，在 iOS
+    // 27.0.1 绑定包名签名下被 EPERM 拒（京东真机回报）。
+    // 成功时返回 GX 句柄本身作 token，releaseAccess 据此
+    // 释放；shim 成功仍返回 0（进程内持有，无逐次释放）。
+    int64_t lease = [GXCustomizationAccess acquirePath:path];
+    if (lease >= 0) return lease;
     NSDictionary *r = hd_grant_path(path);
     if ([r[@"ok"] boolValue]) return 0;
     // shim 报告失败但路径已可访问（已被导入令牌覆盖、或本进程
@@ -345,7 +366,12 @@ NSString *ZBTimestamp(void) {
 }
 
 - (void)releaseAccess:(int64_t)handle {
-    (void)handle; // shim 扩展在进程内持有，无逐次释放语义（见头文件注记）
+    // GX 句柄（>0）经 worse_query_release 释放——与
+    // GXCustomizationAccess 自身 acquire/release 的配对方式
+    // 一致；令牌哨兵句柄在 worse_query_release 内部自动忽略。
+    // 0 是 shim／直通成功，扩展在进程内持有，无逐次释放语义。
+    // GX 句柄恰为 0 时跳过释放，等同进程内持有，无害。
+    if (handle > 0) worse_query_release(handle);
 }
 
 - (nullable NSString *)fastContainerForBundle:(NSString *)bundleID log:(NSMutableString *)log {
@@ -394,6 +420,14 @@ NSString *ZBTimestamp(void) {
         if (lstat(cached.fileSystemRepresentation, &st) == 0) return cached;
         [_containerCache removeObjectForKey:bundleID];
     }
+    // GX 通用解析优先（60000027 通道迁移）：缓存／清单提示／
+    // inode 扫描＋租约身份核对，全程不依赖 LS 代理与根目录
+    // 遍历——后两者在受限客户端＋新系统上都可能失效。
+    NSString *gx = [GXCustomizationAccess resolveDataContainerForIdentifier:bundleID];
+    if (gx.length) {
+        _containerCache[bundleID] = gx;
+        return gx;
+    }
     NSString *fast = [self lsContainerForBundle:bundleID];
     if (fast.length) {
         _containerCache[bundleID] = fast;
@@ -420,16 +454,19 @@ NSString *ZBTimestamp(void) {
         }
         if (![NSUUID.alloc initWithUUIDString:entry]) continue;
         NSString *container = [root stringByAppendingPathComponent:entry];
-        if ([self grantAccess:container] < 0) continue;
+        int64_t token = [self grantAccess:container];
+        if (token < 0) continue;
         NSString *metaPath = [container stringByAppendingPathComponent:
                               @".com.apple.mobile_container_manager.metadata.plist"];
         NSData *metaData = [NSData dataWithContentsOfFile:metaPath];
-        if (!metaData) continue;
+        if (!metaData) { [self releaseAccess:token]; continue; }
         id meta = [NSPropertyListSerialization propertyListWithData:metaData
                                                             options:NSPropertyListImmutable
                                                              format:NULL error:nil];
-        if (![meta isKindOfClass:NSDictionary.class]) continue;
-        if ([meta[@"MCMMetadataIdentifier"] isEqual:bundleID]) {
+        if (![meta isKindOfClass:NSDictionary.class]) { [self releaseAccess:token]; continue; }
+        BOOL match = [meta[@"MCMMetadataIdentifier"] isEqual:bundleID];
+        [self releaseAccess:token];
+        if (match) {
             _containerCache[bundleID] = container;
             return container;
         }
