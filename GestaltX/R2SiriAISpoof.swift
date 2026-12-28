@@ -402,6 +402,7 @@ struct R2SiriAISpoofView: View {
     @EnvironmentObject private var gestalt: GestaltManager
     @State private var target: R2SpoofTarget = .iphone15Pro
     @State private var mode: R2SpoofMode = .full
+    @State private var modeTouched = false
     @State private var status: String?
     @State private var busy = false
     @State private var confirmsSpoof = false
@@ -410,6 +411,40 @@ struct R2SiriAISpoofView: View {
     private var detected: String? { R2SiriAISpoof.detectedProductType(in: extra) }
     private var provenDetected: String? { R2SiriAISpoof.verifiedDetectedProductType(in: extra) }
     private var support: R2SupportedDevice? { detected.flatMap { R2DeviceSupportTable.entry(forProductType: $0) } }
+    /// The mode this device should start from: hardware that is
+    /// already on the supported table only needs the capability
+    /// keys (Face ID untouched); anything older needs the full
+    /// identity spoof to have a real chance at the models. The
+    /// light mode is never the recommendation — it stays a manual
+    /// choice. Nil until the real model has been read.
+    private var recommendedMode: R2SpoofMode? {
+        guard detected != nil else { return nil }
+        return support != nil ? .capabilityOnly : .full
+    }
+    private var recommendationText: String? {
+        guard let recommendedMode, let detected else { return nil }
+        switch recommendedMode {
+        case .capabilityOnly:
+            return LilaCopy.localized(
+                "为你推荐：这台 \(detected) 本身就支持 Apple Intelligence，只是被地区或资格挡住，用「仅能力」就行，面容不受影响。已默认停在这一档，你也可以自己改。",
+                "Recommended: this \(detected) supports Apple Intelligence natively and is only region- or eligibility-locked, so Capability only is enough and Face ID is unaffected. It is preselected; you can still change it.")
+        case .full:
+            return LilaCopy.localized(
+                "为你推荐：这台 \(detected) 不在原生支持名单内，用「完整伪装」下载模型的成功率最高。已默认停在这一档，你也可以自己改。",
+                "Recommended: this \(detected) is not on the native support list, so Full spoof gives the best chance of downloading the models. It is preselected; you can still change it.")
+        case .identityLight:
+            return nil
+        }
+    }
+    private var modeSelection: Binding<R2SpoofMode> {
+        Binding(get: { mode }, set: { mode = $0; modeTouched = true })
+    }
+    /// Follow the recommendation until the user picks a mode
+    /// themselves; after that their choice is never overridden.
+    private func applyRecommendation() {
+        guard !modeTouched, let recommendedMode else { return }
+        mode = recommendedMode
+    }
     private var spoofed: Bool { R2SiriAISpoof.isSpoofed(in: extra) }
     private var backupStatus: R2IdentityBackupStatus { R2IdentityBackupStore.status() }
     private var backup: R2IdentityBackup? {
@@ -567,11 +602,17 @@ struct R2SiriAISpoofView: View {
             }
 
             Section {
-                Picker(LilaCopy.localized("伪装方式", "Spoof mode"), selection: $mode) {
+                if let recommendationText {
+                    Label(recommendationText, systemImage: "sparkles")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                Picker(LilaCopy.localized("伪装方式", "Spoof mode"), selection: modeSelection) {
                     ForEach(R2SpoofMode.allCases) { item in
                         Text(item.label).tag(item)
                     }
                 }
+                .onAppear { applyRecommendation() }
+                .onChange(of: detected) { _, _ in applyRecommendation() }
                 Text(mode.note).font(.footnote).foregroundStyle(.secondary)
                 if mode.touchesIdentity {
                     Picker(LilaCopy.localized("伪装目标", "Spoof target"), selection: $target) {
