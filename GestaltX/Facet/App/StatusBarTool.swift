@@ -82,8 +82,6 @@ struct StatusBarTool: View {
                 }
             } header: {
                 Text(L("Carrier"))
-            } footer: {
-                Text(L("Override the cellular name shown in the status bar. The second SIM only appears on a dual-SIM device."))
             }
 
             Section {
@@ -99,8 +97,6 @@ struct StatusBarTool: View {
                     TextField(L("Breadcrumb text"), text: $model.config.breadcrumb)
                         .textInputAutocapitalization(.never)
                 }
-            } footer: {
-                Text(L("Replaces the back-to-app breadcrumb shown at the top left."))
             }
 
             Section {

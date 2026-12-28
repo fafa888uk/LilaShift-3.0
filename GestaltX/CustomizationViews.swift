@@ -218,7 +218,7 @@ struct WallpapersView: View {
         List {
             Section {
                 Button { showsImport = true } label: { Label(L("Import Wallpaper"), systemImage: "square.and.arrow.down") }
-            } footer: { Text(L("Import a .tendies or .zip wallpaper pack. You can also share it to LilaShift.")) }
+            }
             if model.packs.isEmpty {
                 Section { ContentUnavailableView(L("No Wallpapers"), systemImage: "photo.on.rectangle.angled") }
             } else {

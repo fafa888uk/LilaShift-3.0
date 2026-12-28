@@ -1028,10 +1028,6 @@ struct R2SiriAISpoofView: View {
                 }
             } header: {
                 Text(LilaCopy.localized("两阶段身份", "Two-Stage Identity"))
-            } footer: {
-                Text(LilaCopy.localized(
-                    "第一阶段写入伪装组键与 Siri 模式；中国区设备会同批把地区码暂存为 \(R2SiriAISpoof.unlockRegionCode) 并把原值记入身份备份。第二阶段只还原三条身份键，保留伪装组开关、Siri 模式与地区码（资格判定要靠它们持续成立）。改动先暂存，点下方「应用」才写入。",
-                    "Stage one writes the spoof group keys and the Siri mode; on a China-region device it also stages the region code to \(R2SiriAISpoof.unlockRegionCode) in the same batch and records the original in the identity backup. Stage two restores only the three identity keys and keeps the group flag, the Siri mode and the region code (eligibility depends on them staying in place). Changes are staged first; Apply below writes them."))
             }
 
             Section {

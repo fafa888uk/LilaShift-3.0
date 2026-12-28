@@ -896,7 +896,7 @@ enum AppGlassStore {
     private static func qqUpstreamInspect() -> ZBResult {
         let log = NSMutableString()
         let r = ZBQQStore.inspect(withLog: log)
-        FacetLog.shared.append("[qq-upstream] inspect\n\(log)")
+        FacetLog.shared.append("[qq-writer] inspect\n\(log)")
         return r
     }
 
@@ -1037,10 +1037,10 @@ enum AppGlassStore {
         if qqUpstreamInspect().ok {
             let log = NSMutableString()
             let r = ZBQQStore.setEnabled(enabled, log: log)
-            FacetLog.shared.append("[qq-upstream] setEnabled(\(enabled))\n\(log)")
+            FacetLog.shared.append("[qq-writer] setEnabled(\(enabled))\n\(log)")
             guard r.ok else {
                 throw AppGlassError.writeStageFailed(
-                    app: "QQ", stage: "upstream writer", detail: r.message)
+                    app: "QQ", stage: "writer", detail: r.message)
             }
             return try qqStatus()
         }
@@ -1244,7 +1244,7 @@ enum AppGlassStore {
     static func restoreQQ() throws -> AppGlassStatus {
         let log = NSMutableString()
         let r = ZBQQStore.restoreLog(log)
-        FacetLog.shared.append("[qq-upstream] restore\n\(log)")
+        FacetLog.shared.append("[qq-writer] restore\n\(log)")
         if r.ok { return try qqStatus() }
         return try restoreQQLegacy()
     }

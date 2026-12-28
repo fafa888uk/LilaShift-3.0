@@ -1035,7 +1035,7 @@ These favorites belong to a different device.	这些收藏属于另一台设备�
 These favorites use a newer format this version cannot read.	这些收藏使用了此版本无法读取的新格式。
 This combination is a plan only. It is not connected to staging or applying.	此组合仅为计划，未连接暂存或套用。
 Unknown preset: %@	未知预设：%@
-Upstream	上游
+Known cases	已知案例
 iPad hardware	iPad 硬件
 %d of 32 characters	%d / 32 个字符
 %lld files	%lld 个文件

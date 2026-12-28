@@ -137,9 +137,6 @@ struct PluginInjectView: View {
             } header: {
                 Text(piText("插件库（\(records.count)）",
                             "Plugin library (\(records.count))"))
-            } footer: {
-                Text(piText("停用的插件不会出现在签名页的注入选项里。弱链接注入指用 LC_LOAD_WEAK_DYLIB 加载：插件加载失败时宿主应用仍能打开，适合不确定兼容性的插件。主程序 Mach-O 表头没有空隙的 IPA 无法注入，签名时会明确报错、不会产出损坏的包。",
-                            "Disabled plugins do not appear in the signing page's injection options. Weak-link injection loads via LC_LOAD_WEAK_DYLIB so the host still launches if the plugin fails to load. An IPA whose main executable has no Mach-O header slack cannot be injected; signing fails with a clear message instead of producing a corrupt package."))
             }
         }
         .lilaPageBackground()

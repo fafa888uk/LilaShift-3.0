@@ -203,8 +203,6 @@ struct CamloMorphView: View {
                         Label(L("Choose AOD Image"), systemImage: "moon.stars")
                     }
                 }
-            } footer: {
-                Text(L("Pick two or three images to build the morph."))
             }
             .disabled(isRendering || request != nil)
 
@@ -250,8 +248,6 @@ struct CamloMorphView: View {
                 }
                 .disabled(frames.count < 2 || request != nil || isRendering)
                 if let status { Text(status).foregroundStyle(.secondary) }
-            } footer: {
-                Text(L("Exports one scrubbed frame as a static PNG. The AOD frame, when set, stands in for Sleep at the start of the scrub."))
             }
         }
         .navigationTitle(L("上滑变身工坊"))
@@ -379,8 +375,6 @@ struct CamloParallaxView: View {
                         imageVersion = UUID()
                     }
                 }
-            } footer: {
-                Text(L("Use a JPG, PNG, or HEIC background and an optional PNG with transparency. Images stay on this device."))
             }
             .disabled(isRendering || request != nil)
 
@@ -413,8 +407,6 @@ struct CamloParallaxView: View {
                 }
                 .disabled(background == nil || request != nil || isRendering)
                 if let status { Text(status).foregroundStyle(.secondary) }
-            } footer: {
-                Text(L("Exports a static 1080 × 1920 PNG at the current depth and shift. It does not set your wallpaper."))
             }
         }
         .navigationTitle(L("裸眼3D视差"))

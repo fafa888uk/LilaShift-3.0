@@ -246,10 +246,6 @@ struct SamaeHomePresetView: View {
                 .accessibilityIdentifier("samae-preset.save")
             } header: {
                 Text(samaeText("新建预设", "New Preset"))
-            } footer: {
-                Text(samaeText(
-                    "整套保存：桌面布局 + 当前自定义图标主题（含图标文件本身）。不含小组件、空位、大图标模式，也不含锁屏/拨号主题。切换前会自动保存当前桌面，切换失败会恢复切换前状态。",
-                    "Saves the whole set: home-screen layout + the applied custom-icon theme (including the icon files themselves). Widgets, empty slots, large-icon mode, and passcode/dialer themes are not included. Switching auto-saves the current desktop first and rolls back on failure."))
             }
 
             Section {
@@ -531,10 +527,6 @@ struct SamaeIconThemeRepoView: View {
                 }
             } header: {
                 Text(samaeText("在线图标主题源", "Online Icon Theme Source"))
-            } footer: {
-                Text(samaeText(
-                    "主题源格式为 JSON 列表 + 以 Bundle ID 命名的图标 zip，可换成自己的 https 地址。只应用本机桌面上已有的应用；时钟与日历默认跳过（活图标）。主题版权归作者，列表里标注来源作者。",
-                    "Source format: a JSON list plus bundle-ID-named icon zips; replace it with your own https URL. Only apps already on this home screen are themed; Clock and Calendar are skipped (live icons). Artwork copyright stays with its creators; authors are credited in the list."))
             }
 
             Section {
@@ -548,10 +540,6 @@ struct SamaeIconThemeRepoView: View {
                 .disabled(busy || loading)
             } header: {
                 Text(samaeText("本地文件夹导入", "Folder Import"))
-            } footer: {
-                Text(samaeText(
-                    "选一个装满 PNG 的文件夹，文件名须为「Bundle ID.png」（如 com.apple.mobilesafari.png），可放在子文件夹里。导入后与在线主题走同一套应用流程：未安装的应用跳过，时钟与日历默认跳过。",
-                    "Pick a folder of PNGs named \"Bundle ID.png\" (for example com.apple.mobilesafari.png); subfolders are scanned too. Imported icons use the same apply flow as online themes: apps that are not installed are skipped, and Clock and Calendar are skipped by default."))
             }
 
             if !saved.isEmpty {

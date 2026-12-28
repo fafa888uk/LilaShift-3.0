@@ -384,10 +384,6 @@ struct R2XInAppGlassView: View {
                     Text(LilaCopy.localized("应用内液态玻璃重构", "In-App Liquid Glass Redesign"))
                 }
                 .disabled(model.busy || !model.available)
-            } footer: {
-                Text(LilaCopy.localized(
-                    "这一项改的是 X 应用内部的功能开关归档与持久化门闩，是 App 自己咨询的开关；与玻璃目录里写实验归档键的 X 容器玻璃是不同层，两者分开注册、互不替代。找不到账号配置时如实显示不可用。",
-                    "This flips the feature-switch override archive and persisted gate inside the X app itself — the switch the app consults. It is a different layer from the X container glass in the glass catalog, which writes experiment archive keys; the two are registered separately and neither replaces the other. When no account config is found, the page says so."))
             }
             if !model.available {
                 Section {

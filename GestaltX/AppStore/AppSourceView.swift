@@ -172,10 +172,6 @@ struct AppSourceView: View {
             }
         } header: {
             Text(LilaCopy.localized("自动更新", "Auto-Update"))
-        } footer: {
-            Text(LilaCopy.localized(
-                "签名到期前 2 天起检查源：有新版就下载、重签并安装新版，没有新版就续签当前版本。后台运行时间由 iOS 决定，打开紫序也会立即检查。自动更新依赖签名页的自动续签，开启时会一并打开。",
-                "From 2 days before expiry the source is checked: a newer version is downloaded, re-signed and installed; otherwise the current version is renewed. iOS decides background timing; opening LilaShift checks immediately. This relies on auto-renewal on the Signing page and turns it on too."))
         }
     }
 

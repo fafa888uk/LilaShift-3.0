@@ -14,14 +14,14 @@ English | [简体中文](CHANGELOG_ZH-CN.md)
 - Copy: the model-download note now points to the self-check when downloads have finished but Siri still does not respond, instead of suggesting to keep waiting for downloads.
 - No other behavior changes; everything else is identical to 6.2.0 (60000034).
 
-## [6.2.0] - Build 60000034 · Live Update engine, local library, guarded appearance controls (candidate)
+## [6.2.0] - Build 60000034 · Live Update engine, local library, guarded appearance controls
 
 - Live Update: a signed, data-only resource update engine. Resource manifests are Ed25519-signed and SHA-256 checked, with strict schema validation, anti-replay sequence checks, downgrade rejection, client compatibility gating, staged rollout and one-tap rollback / restore-to-built-in. It carries data only (appearance parameters, intro copy, media and text resources) — native code still ships in full IPA updates. Appearance parameters delivered this way stay off until the user opts in. The Live channel opens with this version; a first test manifest is published on the beta channel only.
 - Local library: card faces and other artwork can be picked from an in-app local library in addition to the photo picker.
 - App glass: batch check/restore report per-app progress; installed app build numbers are shown from the local inventory cache.
 - Appearance controls: additional guards on appearance-related tools; motion and design-token refinements.
 - Scope note: app-glass key sets remain built into the app in this version (they are not yet served through Live Update). Douyin glass remains marked unavailable.
-- Verification status: candidate build for device testing; not a formal release.
+- Verification status: formal release. The seven new features shipped without per-item device verification; follow-up fixes land in 6.2.1 and later.
 
 
 ## [6.1.8] - Build 60000033 · Taobao single-key badge set, SpringBoard localization, Douyin marked unavailable

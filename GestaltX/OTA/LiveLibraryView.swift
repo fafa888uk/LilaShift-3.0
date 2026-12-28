@@ -287,8 +287,6 @@ struct LiveLibraryView: View {
                 Button(LilaCopy.localized("清理缩略图缓存","Clear thumbnail cache")) {
                     Task { await LiveShelf.shared.clear(); feedback = LilaCopy.localized("缓存已清理","Cache cleared") }
                 }
-            } footer: {
-                Text(LilaCopy.localized("图片按当前分类导入，默认归入壁纸。逐项预览后加入方案，选择会保留。导入和导出不会写入系统。","Choose a category before importing images. The default is wallpaper. Preview each item to save it to your draft. Import and export leave system settings untouched."))
             }
         }
         .navigationTitle(LilaCopy.localized("美化资源库","Resource library"))

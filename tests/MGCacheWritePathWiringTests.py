@@ -44,7 +44,6 @@ DOCUMENT = ROOT / "GestaltX" / "GestaltDocument.swift"
 ESIM = ROOT / "GestaltX" / "ESIMWizard.swift"
 RESTORE = ROOT / "GestaltX" / "RestoreEngine.swift"
 BEAUTIFY = ROOT / "GestaltX" / "BeautifyCenter.swift"
-EXPERIMENT = ROOT / "GestaltX" / "Splork" / "MGCacheExperiment.swift"
 BRIDGING = ROOT / "GestaltX" / "GestaltX-Bridging-Header.h"
 GXMG_M = ROOT / "GestaltX" / "Splork" / "GXMGTokenAccess.m"
 CATALOG = ROOT / "GestaltX" / "Localizable.xcstrings"
@@ -254,15 +253,11 @@ class MGCacheWritePathWiringTests(unittest.TestCase):
         self.assertNotIn('#import "Splork/CacheTokenAccess.h"', bridging)
         self.assertIn('#import "Splork/GXMGTokenAccess.h"', bridging)
 
-    def test_experiment_page_is_diagnostics_through_the_gx_layer(self):
-        experiment = read(EXPERIMENT)
-        self.assertNotIn("hd_cache_", experiment)
-        self.assertIn("DeviceAccessProvider.liveAccessAvailable", experiment)
-        self.assertIn("GXMGTokenAccess.diagnostics()", experiment)
-        self.assertIn("GXEntitlementsReader.signedAppGroups()", experiment)
-        # Diagnostics only: the page performs no cache writes.
-        self.assertNotIn("commit(", experiment)
-        self.assertNotIn("GestaltManager.apply", experiment)
+    # The splork diagnostics page (MGCacheExperiment.swift) was an
+    # orphan — no navigation path reached it — and was deleted in
+    # the 2026-12-29 audit batch 5; its wiring pin is retired with
+    # it. The bridging-retirement pin above still guarantees no
+    # Swift file calls hd_cache_* directly.
 
     # -- acquire route order (60000005 doctrine) ------------------
 

@@ -197,10 +197,6 @@ struct R2ScreenTimeView: View {
                     Text(LilaCopy.localized("停用屏幕使用时间", "Disable Screen Time"))
                 }
                 .disabled(model.busy)
-            } footer: {
-                Text(LilaCopy.localized(
-                    "把屏幕使用时间代理的偏好文件移开备份，代理下次启动时无法加载偏好、保持停用；恢复时原样放回。状态以磁盘回读为准。",
-                    "Moves the Screen Time agent preference files aside into a backup, so the agent cannot load its preferences on the next boot and stays inactive. Restore puts them back unchanged. State is read back from disk."))
             }
         }
         .navigationTitle(LilaCopy.localized("屏幕使用时间", "Screen Time"))

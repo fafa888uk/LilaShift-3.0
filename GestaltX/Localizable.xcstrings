@@ -183553,66 +183553,66 @@
         }
       }
     },
-    "Upstream": {
+    "Known cases": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Upstream"
+            "value": "Known cases"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "上游"
+            "value": "已知案例"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Upstream"
+            "value": "Casos conocidos"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "بالادست"
+            "value": "موارد شناخته‌شده"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "上流"
+            "value": "既知の事例"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "업스트림"
+            "value": "알려진 사례"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Апстрим"
+            "value": "Известные случаи"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thượng nguồn"
+            "value": "Trường hợp đã biết"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "上游"
+            "value": "已知案例"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "上游"
+            "value": "已知案例"
           }
         }
       }

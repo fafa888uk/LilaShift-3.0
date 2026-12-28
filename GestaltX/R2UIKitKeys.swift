@@ -423,10 +423,6 @@ struct R2UIKitKeysView: View {
                 Button(LilaCopy.localized("载入该作用域", "Load This Scope")) { model.applyScopeFromText() }
                     .disabled(model.busy)
                 LabeledContent(LilaCopy.localized("当前作用域", "Current scope"), value: model.scope.label)
-            } footer: {
-                Text(LilaCopy.localized(
-                    "全局作用所有 App；系统 App 写共享偏好域；第三方 App 写其数据容器内的偏好文件。逐键标注以当前作用域为准。",
-                    "Global affects every app; system apps write the shared preference domain; third-party apps write the preference file inside their data container. Each key applies to the current scope."))
             }
             Section {
                 ForEach(visibleKeys) { item in

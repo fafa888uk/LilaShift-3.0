@@ -308,9 +308,6 @@ struct SigningView: View {
             }
         } header: {
             Text(signCopy("其他应用", "Other apps"))
-        } footer: {
-            Text(signCopy("仅导入有权签名的未加密应用。主程序和每个扩展都要有标识符匹配的描述文件；证书绑定包名与 IPA 不一致时可开启改包名重签，把主程序与扩展包名改成证书绑定包名加原后缀。安装成功后 IPA 保存在本机并记录有效期，开启自动续签后到期前自动重签安装并通知结果；续签必须延长有效期，否则明确失败。安装后请打开应用验证。",
-                          "Import only unencrypted apps you are authorized to sign. Each app and extension needs a matching profile; when the certificate is bound to a different identifier, Rename bundle ID when signing rewrites the app and extension identifiers to the bound identifier plus their original suffix. After a verified install the IPA is kept on this device with its expiry; with auto-renewal on it is re-signed before expiry and the result notified. Renewal must extend validity or it fails clearly. Open the installed app to verify."))
         }
     }
 
@@ -737,9 +734,6 @@ struct SigningView: View {
             .accessibilityIdentifier("signing-capability")
         } header: {
             Text(signCopy("续签中心", "Renewal centre"))
-        } footer: {
-            Text(signCopy("提醒策略：到期前 \(center.reminderLeadDays) 天首次提醒，前 2 天起在系统允许的后台时段或返回前台时尝试自动续签，前 1 天重要提醒。续签只有在重新打开后回读到有效期延长才算成功；提交安装不算。管理证书与 Apple ID 在下方分区。",
-                          "Reminders: first alert \(center.reminderLeadDays) days before expiry, auto-renewal attempts from 2 days out when iOS grants background time or you reopen the app, important alert 1 day out. Renewal counts as successful only when reopening reads back an extended expiry; submitting the install does not. Manage certificates and Apple ID below."))
         }
     }
 

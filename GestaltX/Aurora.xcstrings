@@ -5289,41 +5289,6 @@
         }
       }
     },
-    "The OTA update center is in development (5.3.0). Check GitHub Releases for the latest build.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OTA 更新中心正在开发中（5.3.0）。最新版本请查看 GitHub Releases。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OTA 更新中心正在開發中（5.3.0）。最新版本請查看 GitHub Releases。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The OTA update center is in development (5.3.0). Check GitHub Releases for the latest build."
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OTA 更新中心正在開發中（5.3.0）。最新版本請查看 GitHub Releases。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OTA 更新中心正在開發中（5.3.0）。最新版本請查看 GitHub Releases。"
-          }
-        }
-      }
-    },
     "The full feature page lives in the classic interface in this build. Switching keeps all of your data and settings.": {
       "extractionState": "manual",
       "localizations": {

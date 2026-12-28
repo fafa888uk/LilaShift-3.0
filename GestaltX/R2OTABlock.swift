@@ -116,10 +116,6 @@ struct R2OTABlockView: View {
                 .disabled(model.busy)
             } header: {
                 Text(LilaCopy.localized("偏好层", "Preference Layer"))
-            } footer: {
-                Text(LilaCopy.localized(
-                    "在两个系统更新偏好域写入查询开关。恢复时写入显式开启值而不是删键，避免系统缓存把旧的关闭值刷回来。",
-                    "Writes the query switch in both software-update preference domains. Restoring writes an explicit on value instead of deleting the key, so the system cache cannot flush the old off value back."))
             }
 
             Section {

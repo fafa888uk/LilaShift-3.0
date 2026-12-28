@@ -152,8 +152,6 @@ struct CacheCleanSections: View {
                 }
             } header: {
                 Text(L("System logs"))
-            } footer: {
-                Text(L("Everything under Library/Logs, crash reports included. Same material, wider sweep."))
             }
 
             Section {
@@ -184,8 +182,6 @@ struct CacheCleanSections: View {
                 }
             } header: {
                 Text(L("Extension & group containers"))
-            } footer: {
-                Text(L("App-extension (PluginKitPlugin) and shared group (AppGroup) containers, measured with the same Caches + tmp rule as apps."))
             }
         }
         .confirmationDialog(L("Clean this app's cache?"),

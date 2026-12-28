@@ -830,7 +830,7 @@ extension AppGlassStore {
     private static func xhsUpstreamInspect() -> ZBResult {
         let log = NSMutableString()
         let r = ZBXHSStore.inspect(withLog: log)
-        FacetLog.shared.append("[xhs-upstream] inspect\n\(log)")
+        FacetLog.shared.append("[xhs-writer] inspect\n\(log)")
         return r
     }
 
@@ -869,10 +869,10 @@ extension AppGlassStore {
             let log = NSMutableString()
             let r = enabled ? ZBXHSStore.applyMode(1, log: log)
                             : ZBXHSStore.disableLog(log)
-            FacetLog.shared.append("[xhs-upstream] setEnabled(\(enabled))\n\(log)")
+            FacetLog.shared.append("[xhs-writer] setEnabled(\(enabled))\n\(log)")
             guard r.ok else {
                 throw AppGlassError.writeStageFailed(
-                    app: L("Xiaohongshu"), stage: "upstream writer",
+                    app: L("Xiaohongshu"), stage: "writer",
                     detail: r.message)
             }
             return try xhsStatus()
@@ -899,10 +899,10 @@ extension AppGlassStore {
         defer { XHSTransactionStore.finishTransaction() }
         let log = NSMutableString()
         let r = ZBXHSStore.applyMode(mode, log: log)
-        FacetLog.shared.append("[xhs-upstream] setProfileMode(\(mode))\n\(log)")
+        FacetLog.shared.append("[xhs-writer] setProfileMode(\(mode))\n\(log)")
         guard r.ok else {
             throw AppGlassError.writeStageFailed(
-                app: L("Xiaohongshu"), stage: "upstream writer",
+                app: L("Xiaohongshu"), stage: "writer",
                 detail: r.message)
         }
         return try xhsStatus()
@@ -982,7 +982,7 @@ extension AppGlassStore {
     static func restoreXHS() throws -> AppGlassStatus {
         let log = NSMutableString()
         let r = ZBXHSStore.restoreLog(log)
-        FacetLog.shared.append("[xhs-upstream] restore\n\(log)")
+        FacetLog.shared.append("[xhs-writer] restore\n\(log)")
         if r.ok { return try xhsStatus() }
         return try restoreXHSLegacy()
     }

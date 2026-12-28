@@ -697,10 +697,6 @@ struct AutoRestoreView: View {
                 if let vpn = engine.vpnStatus {
                     Text(vpn).font(.subheadline).foregroundStyle(LilaColors.muted)
                 }
-            } footer: {
-                Text(LilaCopy.localized(
-                    "触发方式：重启后打开紫序（首页、其他页或点小组件/通知返回）才会执行，同一次开机自动执行一次，完成才算数，中途退出下次打开可继续。iOS 不允许解锁后静默自启，后台运行也由系统限制；跳到其他应用后须返回紫序才能继续下一步。紫序自身 VPN 可开按需连接、小火箭可在其设置开「始终开启」，这两条由系统自动连接，不依赖本序列。",
-                    "Runs when LilaShift is opened after a reboot (Home, any other tab, or via widget/notification), once per boot, and only a finished sequence counts; leaving midway resumes on the next open. iOS does not allow silent auto-launch after unlock and limits background execution; after jumping to another app you must return to LilaShift for the next step. LilaShift VPN on-demand and Shadowrocket Always On connect at system level without this sequence."))
             }
             if let session = engine.session {
                 Section(LilaCopy.localized("本次恢复进度", "This Restore Run")) {

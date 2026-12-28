@@ -40,10 +40,6 @@ struct ShortcutsActionsView: View {
                         "Returns expiry times and remaining time for LilaShift and every recorded sideloaded app, soonest first; feed it into a notification or a condition."))
             } header: {
                 Text(LilaCopy.localized("四个动作", "The four actions"))
-            } footer: {
-                Text(LilaCopy.localized(
-                    "在「快捷指令」应用里新建快捷指令，添加动作时搜索「紫序」即可找到这四个动作；也可以长按主屏幕紫序图标或对 Siri 说动作名称运行。动作在后台运行，不打开紫序界面。",
-                    "In the Shortcuts app, create a shortcut and search for LilaShift when adding actions; or long-press the LilaShift icon, or ask Siri by action name. Actions run in the background without opening the LilaShift interface."))
             }
 
             Section {
@@ -88,10 +84,6 @@ struct ShortcutsActionsView: View {
                 }
             } header: {
                 Text(LilaCopy.localized("在本页试运行", "Try it here"))
-            } footer: {
-                Text(LilaCopy.localized(
-                    "试运行走与快捷指令动作完全相同的代码路径，结果文案与动作返回一致。刷新全部侧载应用不在本页试运行，避免误触重签；请在快捷指令里运行，或到签名页手动续签。",
-                    "Try-it runs the exact code path the Shortcuts actions use, with the same result wording. Refresh-all is not offered here to avoid accidental re-signing; run it from Shortcuts or renew manually on the Signing page."))
             }
 
             Section {

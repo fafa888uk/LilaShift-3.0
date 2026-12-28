@@ -244,8 +244,6 @@ struct LiveSections: View {
                 .disabled(live.busy)
         } header: {
             Text(verbatim: "Live Update")
-        } footer: {
-            Text(live.snapshot?.document?.message(.updateIntro) ?? LilaCopy.localized("数据更新无需重新安装。原生功能仍需安装新 IPA。", "Data updates require no reinstall. Native changes need a new IPA."))
         }
         .confirmationDialog(LilaCopy.localized("请先完成编辑或写入操作，再切换资源。", "Finish editing or writing before changing resources."),
                             isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),

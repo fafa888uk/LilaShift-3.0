@@ -371,9 +371,6 @@ struct R2ProfilesView: View {
                 }
             } header: {
                 Text(LilaCopy.localized("锁屏脚注", "Lock Screen Footnote"))
-            } footer: {
-                Text(LilaCopy.localized("脚注显示在锁屏底部；清空文字并保存即清除脚注。",
-                                        "The footnote appears at the bottom of the Lock Screen. Save empty text to clear it."))
             }
         }
         .navigationTitle(LilaCopy.localized("描述文件开关", "Profile Switches"))
