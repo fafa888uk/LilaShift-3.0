@@ -40,6 +40,36 @@ final class AppSourceStoreTests: XCTestCase {
         XCTAssertFalse(AppSourceCenter(defaults: defaults).autoUpdateActive(renewalEnabled: true))
     }
 
+    @MainActor
+    func testFirstLaunchSeedsDefaultSources() throws {
+        let name = "source-seed-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let center = AppSourceCenter(defaults: defaults)
+        XCTAssertEqual(center.subscriptions.map(\.url.absoluteString),
+                       AppSourceCenter.defaultSourceURLs)
+        // The seed is persisted, so a reopen sees the same list
+        // as a saved list, not as a fresh seed.
+        let reopened = AppSourceCenter(defaults: defaults)
+        XCTAssertEqual(reopened.subscriptions.map(\.url.absoluteString),
+                       AppSourceCenter.defaultSourceURLs)
+    }
+
+    @MainActor
+    func testDeletedDefaultSourcesAreNotReseeded() throws {
+        let name = "source-seed-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let center = AppSourceCenter(defaults: defaults)
+        XCTAssertFalse(center.subscriptions.isEmpty)
+        for subscription in center.subscriptions {
+            center.removeSource(subscription)
+        }
+        XCTAssertTrue(center.subscriptions.isEmpty)
+        let reopened = AppSourceCenter(defaults: defaults)
+        XCTAssertTrue(reopened.subscriptions.isEmpty)
+    }
+
     private func parse(_ json: String) throws -> AppSourceCatalog {
         try AppSourceFormat.parse(Data(json.utf8))
     }

@@ -379,10 +379,25 @@ final class AppSourceCenter: ObservableObject {
 
     private var autoUpdateRunning = false
 
+    /// Sources seeded on first launch so the store does not open
+    /// empty. Official project sources and one team-curated list
+    /// only — no cracked-app libraries. Every entry was fetched
+    /// and parsed successfully when this list was last revised
+    /// (2026-12-28).
+    static let defaultSourceURLs: [String] = [
+        "https://apps.altstore.io",
+        "https://apps.sidestore.io",
+        "https://community-apps.sidestore.io/sidecommunity.json",
+        "https://alt.getutm.app",
+        "https://provenance-emu.com/apps.json",
+        "https://altstore.oatmealdome.me",
+    ]
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         autoUpdateRequested = defaults.bool(forKey: Self.autoUpdateKey)
-        if let data = defaults.data(forKey: Self.subscriptionsKey),
+        let savedSubscriptions = defaults.data(forKey: Self.subscriptionsKey)
+        if let data = savedSubscriptions,
            let decoded = try? JSONDecoder().decode([AppSourceSubscription].self, from: data) {
             subscriptions = decoded.map { sub in
                 var sub = sub
@@ -391,12 +406,21 @@ final class AppSourceCenter: ObservableObject {
                 }
                 return sub
             }
+        } else if savedSubscriptions == nil {
+            // Nothing was ever saved: first launch. Seed the
+            // built-in defaults and persist them, so from here on
+            // the saved list is authoritative — a default the user
+            // deletes is never re-added.
+            subscriptions = Self.defaultSourceURLs.compactMap { text in
+                AppSourceFormat.validatedSourceURL(text).map { AppSourceSubscription(url: $0) }
+            }
         }
         if let data = defaults.data(forKey: Self.linksKey),
            let decoded = try? JSONDecoder().decode(
                [String: AppSourceInstalledLink].self, from: data) {
             links = decoded
         }
+        if savedSubscriptions == nil { persist() }
     }
 
     private func persist() {
