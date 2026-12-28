@@ -17,8 +17,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLE = "com.fafa.lilashift.aurora"
-VERSION = "6.2.0"
-BUILD = "60000034"
+VERSION = "6.2.1"
+BUILD = "60000035"
 
 
 def load_script(name):
