@@ -43,7 +43,11 @@ enum SharedFileKind: String, CaseIterable, Codable, Sendable {
 
     var byteLimit: Int {
         switch self {
-        case .ipa: 1 << 30
+        // Matches the signing centre's IPA import budget
+        // (SigningArchive.maxIPAFileBytes) so a package the main
+        // app would accept is not refused while staging or
+        // claiming it through the routed inbox.
+        case .ipa: 2 << 30
         case .certificate, .profile, .teamKey: 4 * 1024 * 1024
         case .gpx: 32 * 1024 * 1024
         case .network: SharedNetworkInbox.maxBytes

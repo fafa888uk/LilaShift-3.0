@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import SigningEngine
 import XCTest
+import ZIPFoundation
 @testable import GestaltX
 
 final class SigningArchiveTests: XCTestCase {
@@ -564,5 +565,74 @@ final class SigningArchiveTests: XCTestCase {
         let payload = SigningMaterial(archive: Data([1]), password: "ephemeral-test-input", profiles: [], team: nil)
         XCTAssertThrowsError(try payload.identity())
         XCTAssertNil(UserDefaults.standard.string(forKey: "aurora.signing.password"))
+    }
+
+    /// The import budget must fit a large legitimate package:
+    /// the old per-entry ceiling (512 MiB uncompressed) rejected
+    /// real 600 MB-class IPAs whose largest single entry passes
+    /// it, and the routed inbox must not re-impose a smaller cap
+    /// on a package the signing centre would accept.
+    func testImportSizeBudgetFitsLargePackages() {
+        XCTAssertEqual(SigningArchive.maxIPAFileBytes, 2 << 30)
+        XCTAssertGreaterThanOrEqual(SigningArchive.maxIPAEntryBytes, 2 << 30)
+        XCTAssertGreaterThanOrEqual(SigningArchive.maxIPATotalBytes, 4 << 30)
+        XCTAssertEqual(SharedFileKind.ipa.byteLimit, SigningArchive.maxIPAFileBytes)
+    }
+
+    /// A single entry larger than the old 512 MiB per-entry cap
+    /// (here 600 MiB of zeros, deflated to almost nothing in the
+    /// fixture) must extract cleanly: the extractor streams in
+    /// chunks, so entry size bounds disk, not memory.
+    func testExtractAcceptsEntryAboveOldPerEntryCap() throws {
+        var machO = Data()
+        func appendLE(_ value: UInt32) {
+            var v = value.littleEndian
+            withUnsafeBytes(of: &v) { machO.append(contentsOf: $0) }
+        }
+        appendLE(0xfeed_facf) // MH_MAGIC_64
+        appendLE(0x0100_000c) // CPU_TYPE_ARM64
+        appendLE(0)
+        appendLE(2) // MH_EXECUTE
+        appendLE(1) // ncmds
+        appendLE(24) // sizeofcmds
+        appendLE(0)
+        appendLE(0) // reserved
+        appendLE(0x2c) // LC_ENCRYPTION_INFO_64
+        appendLE(24)
+        appendLE(0) // cryptoff
+        appendLE(16) // cryptsize
+        appendLE(0) // cryptid: unencrypted
+        appendLE(0) // pad
+        let infoData = try PropertyListSerialization.data(
+            fromPropertyList: ["CFBundleIdentifier": "com.example.bigapp",
+                               "CFBundleExecutable": "TestApp"],
+            format: .xml, options: 0)
+
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory
+            .appendingPathComponent("lilashift-big-import-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+        let ipa = root.appendingPathComponent("big.ipa")
+        let bigSize = 600 << 20
+        let archive = try Archive(url: ipa, accessMode: .create)
+        for (path, data) in [("Payload/TestApp.app/Info.plist", infoData),
+                             ("Payload/TestApp.app/TestApp", machO)] {
+            try archive.addEntry(with: path, type: .file,
+                                 uncompressedSize: Int64(data.count)) { position, size in
+                data.subdata(in: Int(position)..<Int(position) + size)
+            }
+        }
+        try archive.addEntry(with: "Payload/TestApp.app/bigasset.bin", type: .file,
+                             uncompressedSize: Int64(bigSize)) { _, size in
+            Data(count: size)
+        }
+
+        let staging = root.appendingPathComponent("staging", isDirectory: true)
+        try fm.createDirectory(at: staging, withIntermediateDirectories: true)
+        let app = try SigningArchive.extract(ipa, in: staging)
+        XCTAssertEqual(app.lastPathComponent, "TestApp.app")
+        let extracted = app.appendingPathComponent("bigasset.bin")
+        XCTAssertEqual(try extracted.resourceValues(forKeys: [.fileSizeKey]).fileSize, bigSize)
     }
 }

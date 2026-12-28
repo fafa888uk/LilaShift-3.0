@@ -178,13 +178,7 @@ enum DVTIPAPackageInspector {
               !executable.isEmpty else {
             throw DVTInstallError.invalidPackage("info-plist-missing-keys")
         }
-        let executableData = try entryData(archive, appPrefix + "/" + executable)
-        let reports: [IPAAuditMachOReport]
-        do {
-            reports = try IPAAuditMachOParser.parse(executableData)
-        } catch {
-            throw DVTInstallError.invalidPackage("executable-not-macho")
-        }
+        let reports = try executableReports(archive, appPrefix + "/" + executable)
         return DVTIPAPackageInfo(
             bundleID: bundleID,
             version: info["CFBundleShortVersionString"] as? String,
@@ -203,6 +197,56 @@ enum DVTIPAPackageInspector {
             throw DVTInstallError.invalidPackage("entry-extract-failed")
         }
         return data
+    }
+
+    /// Parse the main executable without holding it in memory:
+    /// the executable of a large app can run to hundreds of
+    /// megabytes, so stream the entry to a scratch file in
+    /// chunks and hand the parser a memory-mapped view, the
+    /// same pattern the archive verifier uses for executables.
+    private static func executableReports(_ archive: Archive, _ path: String) throws -> [IPAAuditMachOReport] {
+        guard let entry = archive[path], entry.type == .file else {
+            throw DVTInstallError.invalidPackage("missing-entry")
+        }
+        let scratch = FileManager.default.temporaryDirectory
+            .appendingPathComponent("IPAInspect-\(UUID().uuidString)", isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        } catch {
+            throw DVTInstallError.invalidPackage("entry-extract-failed")
+        }
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let file = scratch.appendingPathComponent("executable")
+        do {
+            guard FileManager.default.createFile(atPath: file.path, contents: nil) else {
+                throw DVTInstallError.invalidPackage("entry-extract-failed")
+            }
+            let handle = try FileHandle(forWritingTo: file)
+            do {
+                _ = try archive.extract(entry, bufferSize: 65536) { chunk in
+                    try handle.write(contentsOf: chunk)
+                }
+                try handle.close()
+            } catch {
+                try? handle.close()
+                throw error
+            }
+        } catch let error as DVTInstallError {
+            throw error
+        } catch {
+            throw DVTInstallError.invalidPackage("entry-extract-failed")
+        }
+        let data: Data
+        do {
+            data = try Data(contentsOf: file, options: .mappedIfSafe)
+        } catch {
+            throw DVTInstallError.invalidPackage("entry-extract-failed")
+        }
+        do {
+            return try IPAAuditMachOParser.parse(data)
+        } catch {
+            throw DVTInstallError.invalidPackage("executable-not-macho")
+        }
     }
 }
 

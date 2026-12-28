@@ -1077,7 +1077,7 @@ actor SigningWorker {
         let staging = try workDirectory()
         defer { try? fm.removeItem(at: staging) }
         guard let bytes = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey]).fileSize,
-              bytes > 0, bytes <= 1 << 30 else { throw SigningLocalError.importLimit }
+              bytes > 0, bytes <= SigningArchive.maxIPAFileBytes else { throw SigningLocalError.importLimit }
         let copy = staging.appendingPathComponent("import.ipa")
         try fm.copyItem(at: url, to: copy)
         _ = try SigningArchive.extract(copy, in: staging)

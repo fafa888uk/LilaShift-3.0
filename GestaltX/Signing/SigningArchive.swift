@@ -4,6 +4,17 @@ import SigningEngine
 import ZIPFoundation
 
 enum SigningArchive {
+    /// Import size budget for one IPA. The package file may reach
+    /// 2 GiB, a single entry 2 GiB uncompressed, and the whole
+    /// payload 4 GiB: a large legitimate app (a 600 MB game IPA
+    /// whose main executable alone passes 512 MiB uncompressed)
+    /// imports, while a zip bomb still hits a hard ceiling.
+    /// Extraction streams in chunks, so these ceilings bound disk
+    /// use, not memory.
+    static let maxIPAFileBytes = 2 << 30
+    static let maxIPAEntryBytes: UInt64 = 2 << 30
+    static let maxIPATotalBytes: UInt64 = 4 << 30
+
     static func read(_ input: URL, limit: Int = 4 << 20) throws -> Data {
         let scoped = input.startAccessingSecurityScopedResource()
         defer { if scoped { input.stopAccessingSecurityScopedResource() } }
@@ -32,18 +43,18 @@ enum SigningArchive {
         defer { if scoped { input.stopAccessingSecurityScopedResource() } }
         let fm = FileManager.default
         guard let size = try input.resourceValues(forKeys: [.fileSizeKey]).fileSize,
-              size > 0, size <= 1 << 30 else { throw SigningLocalError.importLimit }
+              size > 0, size <= maxIPAFileBytes else { throw SigningLocalError.importLimit }
         let archive = try Archive(url: input, accessMode: .read)
         var count = 0, total: UInt64 = 0
         var apps = Set<String>(), seen = Set<String>()
         for item in archive {
             try Task.checkCancellation()
             count += 1
-            guard count <= 40_000, item.type != .symlink, item.uncompressedSize <= 512 << 20 else {
+            guard count <= 40_000, item.type != .symlink, item.uncompressedSize <= maxIPAEntryBytes else {
                 throw SigningLocalError.importLimit
             }
             total += UInt64(item.uncompressedSize)
-            guard total <= 2 << 30 else { throw SigningLocalError.importLimit }
+            guard total <= maxIPATotalBytes else { throw SigningLocalError.importLimit }
             let name = try validatePath(item.path, directory: item.type == .directory)
             guard seen.insert(name.precomposedStringWithCanonicalMapping.lowercased()).inserted else {
                 throw SigningLocalError.invalidArchive
