@@ -60,6 +60,29 @@ private struct ChinaUnlockRegionModeRow: View {
     }
 }
 
+/// The dedicated rule set for the unlock wizard's model
+/// download step: Apple's service domains go through the VPN,
+/// everything else stays direct, so only the model download
+/// leaves the country — the user's other traffic is untouched.
+/// Coverage note: the suffix rules cover every *.apple.com
+/// host (activation, MobileAsset and update servers alike)
+/// plus Apple's content/compute domains that live outside
+/// apple.com. Whether that covers 100% of the real download
+/// endpoints can only be proven on a device mid-download; the
+/// wizard copy never promises more than "model traffic goes
+/// through the VPN".
+enum AIDownloadRules {
+    static let text = """
+    DOMAIN-SUFFIX,apple.com,PROXY
+    DOMAIN-SUFFIX,aaplimg.com,PROXY
+    DOMAIN-SUFFIX,cdn-apple.com,PROXY
+    DOMAIN-SUFFIX,apple-cloudcompute.com,PROXY
+    DOMAIN-SUFFIX,icloud.com,PROXY
+    DOMAIN-SUFFIX,icloud-content.com,PROXY
+    FINAL,DIRECT
+    """
+}
+
 struct ChinaUnlockCard: View {
     let onReviewChanges: () -> Void
     @EnvironmentObject private var model: GestaltManager
@@ -70,6 +93,7 @@ struct ChinaUnlockCard: View {
     @State private var includeESIM = true
     @State private var includeRegion = true
     @State private var aiSelection: Set<String> = ChinaUnlock.recommendedAIIDs
+    @State private var wizardNodeID: UUID?
 
     private var regionForced: Bool {
         !aiSelection.isEmpty && !model.isNativeAppleIntelligence
@@ -171,6 +195,11 @@ struct ChinaUnlockCard: View {
                 Text(L("Read the device before choosing a preset."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+            }
+
+            if showDownloadWizard {
+                Divider()
+                downloadWizard
             }
         }
             .padding(GlassTokens.cardPadding)
@@ -315,6 +344,104 @@ struct ChinaUnlockCard: View {
                                        "Wake Siri by voice alone, hands-free; costs battery and keeps the microphone listening — turn it on only if you want that."))
         default:
             return (LilaCopy.localized("按需开启", "As needed"), .orange, "")
+        }
+    }
+
+    // MARK: Download wizard (steps two and three)
+
+    /// The wizard appears once the unlock is actually in effect
+    /// on the read-back device state and nothing is staged: that
+    /// is the "applied and restarted" moment, which is exactly
+    /// when the customer needs the VPN step next.
+    private var showDownloadWizard: Bool {
+        model.hasDocument && model.isChinaUnlockedInPreview
+            && model.stagedChinaUnlockSelection.isEmpty && model.changeCount == 0
+    }
+
+    private var downloadWizard: some View {
+        let hub = NetworkHubSession.shared
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "arrow.down.circle.fill")
+                    .foregroundStyle(Color.gestaltAccent)
+                Text(LilaCopy.localized("第二步：连 VPN 下载模型", "Step 2: Connect the VPN and download the models"))
+                    .font(.subheadline.weight(.semibold))
+            }
+            Text(LilaCopy.localized("解锁已经生效。连上 VPN 后，去系统设置打开 Apple Intelligence，模型会自动下载。只有苹果下载模型的流量走 VPN，其他流量直连，不影响正常上网。下不动的时候关掉 Wi-Fi、改用数据流量再试。",
+                                    "The unlock is in effect. With the VPN connected, open Apple Intelligence in Settings and the models download automatically. Only Apple's model-download traffic goes through the VPN; everything else stays direct. If the download stalls, turn Wi-Fi off and retry on cellular."))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            if hub.tunnel.state == .connected {
+                Label(LilaCopy.localized("VPN 已连接，可以去系统设置看下载进度了。", "VPN is connected — check the download progress in Settings."), systemImage: "checkmark.circle.fill")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.green)
+                Text(LilaCopy.localized("下完后回伪装页恢复原始身份（用过伪装的话），面容会回来，AI 保留。最后回到这里断开 VPN。",
+                                        "When the download finishes, restore the original identity on the spoof page (if you spoofed): Face ID comes back and AI stays. Then disconnect the VPN here."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Button(LilaCopy.localized("下载完成，断开 VPN", "Done downloading — disconnect VPN")) {
+                    hub.tunnel.stop()
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.gestaltAccent)
+                .frame(maxWidth: .infinity)
+            } else if hub.tunnel.state == .connecting || hub.tunnel.busy {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text(LilaCopy.localized("正在连接…", "Connecting…"))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                if hub.model.nodes.isEmpty {
+                    Text(LilaCopy.localized("还没有可用节点：先到「网络」页导入订阅或选一个节点，再回到这里连接。内置免费订阅的节点也能用。",
+                                            "No node is available yet: import a subscription or pick a node on the Network page first, then come back here to connect. The built-in free subscription's nodes work too."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Picker(LilaCopy.localized("下载节点", "Download node"), selection: Binding(
+                        get: { wizardNodeID ?? hub.model.nodes.first?.id },
+                        set: { wizardNodeID = $0 }
+                    )) {
+                        ForEach(hub.model.nodes) { node in
+                            Text(node.displayName).tag(Optional(node.id))
+                        }
+                    }
+                    Button(LilaCopy.localized("连接 VPN 并开始下载", "Connect VPN and start downloading")) {
+                        connectAIDownloadVPN()
+                    }
+                    .buttonStyle(GlassPrimaryButtonStyle())
+                }
+                if let error = hub.tunnel.error, !error.isEmpty {
+                    Text(error)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
+                if hub.tunnel.state == .unsupported {
+                    Text(LilaCopy.localized("这个安装包没有 VPN 隧道权限，连不了 VPN；请用带隧道权限的签名包安装紫序。",
+                                            "This install has no VPN tunnel entitlement and cannot connect; install LilaShift with a build signed for the tunnel entitlement."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .onAppear {
+            hub.model.open()
+            Task { await hub.tunnel.load() }
+        }
+    }
+
+    private func connectAIDownloadVPN() {
+        let hub = NetworkHubSession.shared
+        guard let node = hub.model.nodes.first(where: { $0.id == wizardNodeID })
+            ?? hub.model.nodes.first else { return }
+        let settings = HubTunnelSessionSettings(mode: .rules, nodeID: node.id)
+        Task {
+            await hub.tunnel.start(
+                settings: settings, node: node, automaticNodes: [],
+                rules: AIDownloadRules.text, filter: HubDNSFilter(),
+                presetFreeSubscriptionNodeIDs: hub.model.library.presetFreeSubscriptionNodeIDs)
         }
     }
 }

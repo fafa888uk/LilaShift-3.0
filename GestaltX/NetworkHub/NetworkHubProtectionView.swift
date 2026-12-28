@@ -17,6 +17,19 @@ struct NetworkHubEntry: Equatable {
     }
 }
 
+/// The one Network Hub model + tunnel controller pair for the
+/// whole app. The network tab's root used to own them privately;
+/// the unlock wizard (on another tab) needs the same pair, so a
+/// connection the wizard starts is the connection the hub page
+/// shows, and vice versa.
+@MainActor
+final class NetworkHubSession {
+    static let shared = NetworkHubSession()
+    let model = NetworkHubModel()
+    let tunnel = NetworkHubTunnelController()
+    private init() {}
+}
+
 struct NetworkHubProtectedRoot: View {
     var rootRequest = 0
     var isSelected = true
@@ -26,8 +39,8 @@ struct NetworkHubProtectedRoot: View {
     @AppStorage("LilaShift.NetworkHub.pendingRestore.v1") private var pendingRestore = false
     @State private var pathTouched = false
     @State private var consumedRequest = 0
-    @State private var model = NetworkHubModel()
-    @State private var tunnel = NetworkHubTunnelController()
+    private var model: NetworkHubModel { NetworkHubSession.shared.model }
+    private var tunnel: NetworkHubTunnelController { NetworkHubSession.shared.tunnel }
     @State private var hasOpened = false
     @AppStorage(LilaUsageStore.recentKey) private var recentRaw = ""
     @AppStorage("LilaShift.NetworkHub.LockEnabled") private var required = false
