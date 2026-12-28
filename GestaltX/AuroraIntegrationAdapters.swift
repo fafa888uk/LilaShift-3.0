@@ -14,6 +14,17 @@ final class AppDocumentSession: ObservableObject {
         let document = GestaltManager()
         let diagnostics = HomeDiagnosticsCache()
         let preparation = AppDocumentSessionPreparation()
+
+        init() {
+            // Drop the Keychain anchor on first launch (audit
+            // P3-1): `ensureInstallID` had no caller, so an
+            // install that never staged a spoof left no anchor
+            // at all and could never be recognised after a
+            // reinstall. The app session is the one production
+            // construction point; test managers never pass
+            // through here.
+            _ = DeviceAnchor.ensureInstallID()
+        }
     }
 
     @MainActor private var storage: State?

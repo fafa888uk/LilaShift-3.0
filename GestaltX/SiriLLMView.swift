@@ -15,16 +15,22 @@ import Security
 /// a live connection test against the chosen relay.
 enum SiriLLMKeychain {
     private static let service = "com.fafa.lilashift.siri-llm"
-    static func save(_ value: String) {
+    /// Saves the relay key and verifies it by reading it back.
+    /// The SecItemAdd result used to be discarded, so a failed
+    /// write (Keychain locked / unavailable) still left the page
+    /// implying the key was stored (audit P1-2, same class).
+    @discardableResult
+    static func save(_ value: String) -> Bool {
         let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
                                     kSecAttrService as String: service,
                                     kSecAttrAccount as String: "relay-key"]
         SecItemDelete(query as CFDictionary)
-        guard !value.isEmpty else { return }
+        guard !value.isEmpty else { return load().isEmpty }
         var add = query
         add[kSecValueData as String] = Data(value.utf8)
         add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        SecItemAdd(add as CFDictionary, nil)
+        guard SecItemAdd(add as CFDictionary, nil) == errSecSuccess else { return false }
+        return load() == value
     }
     static func load() -> String {
         let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
@@ -64,7 +70,12 @@ struct SiriLLMView: View {
                 TextField(LilaCopy.localized("中转接口地址", "Relay base URL"), text: $baseURL)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                 SecureField(LilaCopy.localized("中转密钥", "Relay API key"), text: $apiKey)
-                    .onChange(of: apiKey) { _, value in SiriLLMKeychain.save(value) }
+                    .onChange(of: apiKey) { _, value in
+                        if !SiriLLMKeychain.save(value) {
+                            status = LilaCopy.localized("密钥保存到钥匙串失败（钥匙串当前不可用），请重试。",
+                                                        "Saving the key to the Keychain failed (Keychain unavailable); please retry.")
+                        }
+                    }
                 Button(testing ? LilaCopy.localized("测试中…", "Testing…") : LilaCopy.localized("测试连接", "Test connection")) { test() }
                     .disabled(testing)
                 if !status.isEmpty { Text(status).font(.footnote) }

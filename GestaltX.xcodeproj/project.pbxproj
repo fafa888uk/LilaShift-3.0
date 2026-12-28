@@ -56,6 +56,7 @@
 		02C5E4EF7460DFFE11C3FA69 /* CacheRebuildTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EBCCBD1888BE2BA8CD6F85F /* CacheRebuildTests.swift */; };
 		237D1ABF7D3F78B87BBDDB1B /* CapabilityCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20C236554FA3AD8BCA374921 /* CapabilityCatalogTests.swift */; };
 		7FD9AD2E6482EF06833FEA78 /* ChinaUnlockTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E8016D5B0D4921E64D7BC2F /* ChinaUnlockTests.swift */; };
+		6106EFA28B5E14D5491FE098 /* AuditBatch2Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C610D8C1056EE50CDED2470 /* AuditBatch2Tests.swift */; };
 		6C407DCE76B8245A159F9415 /* CompatibilityStatusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86F5431B26DFF0D1FA085404 /* CompatibilityStatusTests.swift */; };
 		4F557480BC517E0F4F78D6C2 /* CoordinatedPlistReadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BC4553D067311B36C320B28 /* CoordinatedPlistReadTests.swift */; };
 		36535752BA012F1E5EFE0F55 /* CustomizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12185137674B4FA98FC82D25 /* CustomizationTests.swift */; };
@@ -294,6 +295,7 @@
 		4EBCCBD1888BE2BA8CD6F85F /* CacheRebuildTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CacheRebuildTests.swift; sourceTree = "<group>"; };
 		20C236554FA3AD8BCA374921 /* CapabilityCatalogTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CapabilityCatalogTests.swift; sourceTree = "<group>"; };
 		0E8016D5B0D4921E64D7BC2F /* ChinaUnlockTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ChinaUnlockTests.swift; sourceTree = "<group>"; };
+		3C610D8C1056EE50CDED2470 /* AuditBatch2Tests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AuditBatch2Tests.swift; sourceTree = "<group>"; };
 		86F5431B26DFF0D1FA085404 /* CompatibilityStatusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CompatibilityStatusTests.swift; sourceTree = "<group>"; };
 		1BC4553D067311B36C320B28 /* CoordinatedPlistReadTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CoordinatedPlistReadTests.swift; sourceTree = "<group>"; };
 		12185137674B4FA98FC82D25 /* CustomizationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CustomizationTests.swift; sourceTree = "<group>"; };
@@ -609,6 +611,7 @@
 				0AE408A86EAD4DD49E418D64 /* ProxyRuleInjectorTests.swift */,
 				E22BB7CCC0D3E07AF74B9167 /* FaceIDRecoveryTests.swift */,
 				0E8016D5B0D4921E64D7BC2F /* ChinaUnlockTests.swift */,
+				3C610D8C1056EE50CDED2470 /* AuditBatch2Tests.swift */,
 				86F5431B26DFF0D1FA085404 /* CompatibilityStatusTests.swift */,
 				1BC4553D067311B36C320B28 /* CoordinatedPlistReadTests.swift */,
 				12185137674B4FA98FC82D25 /* CustomizationTests.swift */,
@@ -971,6 +974,7 @@
 				02C5E4EF7460DFFE11C3FA69 /* CacheRebuildTests.swift in Sources */,
 				237D1ABF7D3F78B87BBDDB1B /* CapabilityCatalogTests.swift in Sources */,
 				7FD9AD2E6482EF06833FEA78 /* ChinaUnlockTests.swift in Sources */,
+				6106EFA28B5E14D5491FE098 /* AuditBatch2Tests.swift in Sources */,
 				BBA05970E2FF2F8E76001184 /* CompatibilityMatrixTests.swift in Sources */,
 				6C407DCE76B8245A159F9415 /* CompatibilityStatusTests.swift in Sources */,
 				4F557480BC517E0F4F78D6C2 /* CoordinatedPlistReadTests.swift in Sources */,

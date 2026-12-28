@@ -318,6 +318,36 @@ enum R2SiriAISpoof {
         return (original: currentValue, staged: unlockRegionCode)
     }
 
+    /// The field-clearing a mode (re)stage must perform first
+    /// (audit P2-3): identity keys the chosen mode does NOT
+    /// write go back to the backup's recorded originals (or are
+    /// removed when originally absent), and the region code
+    /// goes back to its recorded original when this stage does
+    /// not stage it. Pure and detection-key-free — the diff is
+    /// computed against the backup, so it holds even when the
+    /// read-only detection key is missing and `isSpoofed`
+    /// cannot fire.
+    static func stageClearing(backup: R2IdentityBackup, current: [String: Any],
+                              writeSet: Set<String>, regionStaged: Bool)
+        -> (fields: [(key: String, value: String)], removals: [String]) {
+        var fields: [(key: String, value: String)] = []
+        var removals: [String] = []
+        for key in identityKeys where !writeSet.contains(key) {
+            if let original = backup.valuesJSON[key] {
+                if (current[key] as? String) != original {
+                    fields.append((key: key, value: original))
+                }
+            } else if backup.absentKeys.contains(key), current[key] != nil {
+                removals.append(key)
+            }
+        }
+        if !regionStaged, let regionOriginal = backup.regionCodeOriginal,
+           (current[regionCodeKey] as? String) != regionOriginal {
+            fields.append((key: regionCodeKey, value: regionOriginal))
+        }
+        return (fields, removals)
+    }
+
     /// Spoofed = the identity key names a spoof target while the
     /// read-only detection key names a different real device.
     static func isSpoofed(in extra: [String: Any]?) -> Bool {
@@ -469,10 +499,15 @@ struct R2IdentityBackup: Codable, Equatable {
     /// predates this record). Stage two deliberately does NOT
     /// restore it — the region code belongs to the kept set,
     /// alongside the group flag and the Siri mode, because
-    /// eligibility needs it to keep holding. The original stays
-    /// on record here so the full-document and one-click restore
-    /// paths, which diff against their own originals, can still
-    /// find what the device started from.
+    /// eligibility needs it to keep holding. No restore path
+    /// reads this field back today (audit P2-10): the one-click
+    /// full-table restore writes back its own first-read
+    /// snapshot, which already contains the region code as first
+    /// read; when no such snapshot exists, nothing writes this
+    /// value back, and the one-click page discloses the kept set
+    /// instead of implying otherwise. The field stays on record
+    /// as the authoritative note of what the device started
+    /// from, for a future consumer or manual recovery.
     let regionCodeOriginal: String?
 
     /// A copy of this record with the region-code original
@@ -571,11 +606,18 @@ enum R2IdentityBackupStore {
         try data.write(to: url, options: [.atomic])
     }
 
-    static func save(from extra: [String: Any], regionCodeOriginal: String? = nil) throws {
+    /// Saves to the app's own backup file and mirrors the
+    /// record into the Keychain anchor (the sandbox copy dies
+    /// with the app, the mirror survives a reinstall). Returns
+    /// whether the mirror verifiably landed: false means the
+    /// file is saved but a reinstall would NOT recover it, and
+    /// the caller must say so — the page used to report the
+    /// backup as saved either way (audit P1-2).
+    @discardableResult
+    static func save(from extra: [String: Any], regionCodeOriginal: String? = nil) throws -> Bool {
         try save(from: extra, regionCodeOriginal: regionCodeOriginal, to: fileURL)
-        // Mirror into the Keychain anchor: the sandbox copy dies
-        // with the app, the mirror survives a reinstall.
-        if let record = load() { DeviceAnchor.mirrorIdentityBackup(record) }
+        guard let record = load() else { return false }
+        return DeviceAnchor.mirrorIdentityBackup(record)
     }
 
     /// Attaches a region-code original to an existing backup
@@ -599,9 +641,15 @@ enum R2IdentityBackupStore {
         }
     }
 
-    static func attachRegionCodeOriginal(_ value: String) throws {
+    /// Attaches the region-code original to the app's own
+    /// backup file and re-mirrors; returns whether the updated
+    /// record verifiably landed in the Keychain mirror (see
+    /// `save(from:regionCodeOriginal:)`).
+    @discardableResult
+    static func attachRegionCodeOriginal(_ value: String) throws -> Bool {
         try attachRegionCodeOriginal(value, to: fileURL)
-        if let record = load() { DeviceAnchor.mirrorIdentityBackup(record) }
+        guard let record = load() else { return false }
+        return DeviceAnchor.mirrorIdentityBackup(record)
     }
 
     static func clear() {
@@ -647,21 +695,30 @@ struct R2SiriAISpoofView: View {
     /// identity spoof to have a real chance at the models. The
     /// light mode is never the recommendation — it stays a manual
     /// choice. Nil until the real model has been read.
+    ///
+    /// The recommendation anchors ONLY on the read-only-key
+    /// product type (`provenDetected`, audit P3-5): the display
+    /// fallback reads the WRITABLE identity key, so on an
+    /// already-spoofed device it would report the spoof target
+    /// as the device's own model and recommend capability-only
+    /// with a "this device supports AI natively" claim. When the
+    /// read-only key cannot be read, no recommendation is shown
+    /// at all rather than one built on a writable value.
     private var recommendedMode: R2SpoofMode? {
-        guard detected != nil else { return nil }
-        return support != nil ? .capabilityOnly : .full
+        guard let provenDetected else { return nil }
+        return R2DeviceSupportTable.entry(forProductType: provenDetected) != nil ? .capabilityOnly : .full
     }
     private var recommendationText: String? {
-        guard let recommendedMode, let detected else { return nil }
+        guard let recommendedMode, let provenDetected else { return nil }
         switch recommendedMode {
         case .capabilityOnly:
             return LilaCopy.localized(
-                "为你推荐：这台 \(detected) 本身就支持 Apple Intelligence，只是被地区或资格挡住，用「仅能力」就行，面容不受影响。已默认停在这一档，你也可以自己改。",
-                "Recommended: this \(detected) supports Apple Intelligence natively and is only region- or eligibility-locked, so Capability only is enough and Face ID is unaffected. It is preselected; you can still change it.")
+                "为你推荐：这台 \(provenDetected) 本身就支持 Apple Intelligence，只是被地区或资格挡住，用「仅能力」就行，面容不受影响。已默认停在这一档，你也可以自己改。",
+                "Recommended: this \(provenDetected) supports Apple Intelligence natively and is only region- or eligibility-locked, so Capability only is enough and Face ID is unaffected. It is preselected; you can still change it.")
         case .full:
             return LilaCopy.localized(
-                "为你推荐：这台 \(detected) 不在原生支持名单内，用「完整伪装」下载模型的成功率最高。已默认停在这一档，你也可以自己改。",
-                "Recommended: this \(detected) is not on the native support list, so Full spoof gives the best chance of downloading the models. It is preselected; you can still change it.")
+                "为你推荐：这台 \(provenDetected) 不在原生支持名单内，用「完整伪装」下载模型的成功率最高。已默认停在这一档，你也可以自己改。",
+                "Recommended: this \(provenDetected) is not on the native support list, so Full spoof gives the best chance of downloading the models. It is preselected; you can still change it.")
         case .identityLight:
             return nil
         }
@@ -680,6 +737,15 @@ struct R2SiriAISpoofView: View {
     private var backup: R2IdentityBackup? {
         guard case .loaded(let record) = backupStatus else { return nil }
         return record
+    }
+    /// The sandbox backup exists but its Keychain mirror does
+    /// not (or holds an older record): the mirror write failed
+    /// silently at save time in older builds, so this is checked
+    /// live instead of assumed. A missing mirror means deleting
+    /// the app loses the only recovery copy.
+    private var mirrorMissing: Bool {
+        guard let backup else { return false }
+        return DeviceAnchor.mirroredIdentityBackup() != backup
     }
     /// The read-only eligibility self-check rows, evaluated
     /// from the current document and the device locale.
@@ -829,10 +895,31 @@ struct R2SiriAISpoofView: View {
                     case .missing:
                         Text(LilaCopy.localized("无", "None")).font(.callout)
                     case .loaded:
-                        Text(LilaCopy.localized("已保存", "Saved")).font(.callout)
+                        if mirrorMissing {
+                            Text(LilaCopy.localized("已保存（钥匙串镜像缺失）", "Saved (Keychain mirror missing)"))
+                                .font(.callout).foregroundStyle(.orange)
+                        } else {
+                            Text(LilaCopy.localized("已保存", "Saved")).font(.callout)
+                        }
                     case .unreadable:
                         Text(LilaCopy.localized("已保存，但无法读取", "Saved, but cannot be read"))
                             .font(.callout).foregroundStyle(.orange)
+                    }
+                }
+                if mirrorMissing, let backup {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(LilaCopy.localized(
+                            "这份备份只存在于紫序的文件里，钥匙串镜像不在——删掉紫序重装就再也找不回来。现在补存一份镜像：",
+                            "This backup exists only in LilaShift's files; its Keychain mirror is not there, so deleting the app would lose it for good. Save the mirror now:"))
+                            .font(.footnote).foregroundStyle(.orange)
+                        Button(LilaCopy.localized("补存钥匙串镜像", "Save the Keychain Mirror")) {
+                            if DeviceAnchor.mirrorIdentityBackup(backup) {
+                                status = LilaCopy.localized("钥匙串镜像已补存并回读确认。", "Keychain mirror saved and verified by read-back.")
+                            } else {
+                                status = LilaCopy.localized("钥匙串镜像补存失败（钥匙串当前不可用），删掉紫序前请再试。", "Saving the Keychain mirror failed (the Keychain is unavailable right now); retry before deleting LilaShift.")
+                            }
+                        }
+                        .font(.callout)
                     }
                 }
             } header: {
@@ -877,7 +964,7 @@ struct R2SiriAISpoofView: View {
                     }
                 }
                 .onAppear { applyRecommendation() }
-                .onChange(of: detected) { _, _ in applyRecommendation() }
+                .onChange(of: provenDetected) { _, _ in applyRecommendation() }
                 Text(mode.note).font(.footnote).foregroundStyle(.secondary)
                 if mode.touchesIdentity {
                     Picker(LilaCopy.localized("伪装目标", "Spoof target"), selection: $target) {
@@ -908,6 +995,30 @@ struct R2SiriAISpoofView: View {
                 .disabled(busy || !gestalt.hasDocument || backup == nil || restoreBlocker != nil)
                 if backup != nil, let restoreBlocker {
                     Text(restoreBlocker).font(.footnote).foregroundStyle(.secondary)
+                }
+                if spoofed && backup == nil {
+                    // Spoofed with NO identity backup on this page
+                    // (sandbox file gone and no Keychain mirror):
+                    // stage two has nothing to restore from, and
+                    // the page used to leave the user at a dead
+                    // disabled button. Point at the one remaining
+                    // verified path — the full-table restore from
+                    // the first-read original backup, whose
+                    // snapshot holds the identity keys as first
+                    // read (stability audit #4 supplement).
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(LilaCopy.localized(
+                            "设备已是伪装状态，但本页的原始身份备份不在（文件丢失、钥匙串也没有镜像），本页恢复不了身份，也不要再暂存新的伪装。还有一条恢复路径：用紫序首次读取时留下的原始备份整表恢复设备参数——身份键就在那份备份里，按它恢复即可回到原始身份。",
+                            "The device is spoofed, but this page's original identity backup is gone (no file and no Keychain mirror), so this page cannot restore the identity — and do not stage a new spoof. One recovery path remains: restore the device parameters in full from the first-read original backup. The identity keys are in that backup, and restoring it returns the original identity."))
+                            .font(.footnote).foregroundStyle(.orange)
+                        NavigationLink {
+                            OneClickRestoreView()
+                        } label: {
+                            Label(LilaCopy.localized("去一键还原（整表恢复设备参数）", "Open One-Click Restore (full device-parameter restore)"),
+                                  systemImage: "arrow.uturn.backward.circle")
+                        }
+                        .font(.callout)
+                    }
                 }
                 if mode == .capabilityOnly {
                     Text(LilaCopy.localized(
@@ -948,7 +1059,19 @@ struct R2SiriAISpoofView: View {
             }
         }
         .navigationTitle(LilaCopy.localized("Siri AI 设备身份", "Siri AI Device Identity"))
-        .onAppear { R2IdentityBackupStore.recoverMirrorIfNeeded() }
+        .onAppear {
+            // The mirror recovery used to discard its result, so
+            // a successful recovery (and a failed one) were both
+            // invisible. Report a recovery in the status line;
+            // a failure needs no line — the backup row above
+            // already shows "None" and the restore path refuses
+            // with its reason.
+            if R2IdentityBackupStore.recoverMirrorIfNeeded(), status == nil {
+                status = LilaCopy.localized(
+                    "已从钥匙串镜像恢复原始身份备份（删 App 之前保存的那份），第二阶段恢复可以照常使用。",
+                    "Recovered the original identity backup from its Keychain mirror (the copy saved before the app was deleted); stage-two restore works as usual.")
+            }
+        }
         .confirmationDialog(
             mode == .capabilityOnly
                 ? LilaCopy.localized("确认暂存仅能力开启？", "Stage the capability-only enable?")
@@ -992,6 +1115,12 @@ struct R2SiriAISpoofView: View {
             // The identity backup exists to make identity writes
             // recoverable; a mode that writes no identity key
             // neither needs nor creates one.
+            // Whether the Keychain mirror of the backup verifiably
+            // landed; surfaced in the status line when it did not
+            // (audit P1-2 — the sandbox file alone does not
+            // survive a reinstall, and "saved" must not claim it
+            // does).
+            var mirrorFailed = false
             if mode.touchesIdentity {
                 var existing: R2IdentityBackup?
                 switch R2IdentityBackupStore.status() {
@@ -1021,12 +1150,62 @@ struct R2SiriAISpoofView: View {
                     // the original this stage is about to replace,
                     // in the one slot reserved for it.
                     if let region, existing.regionCodeOriginal == nil {
-                        try R2IdentityBackupStore.attachRegionCodeOriginal(region.original)
+                        mirrorFailed = !(try R2IdentityBackupStore.attachRegionCodeOriginal(region.original))
                     }
                 } else {
-                    try R2IdentityBackupStore.save(from: extra, regionCodeOriginal: region?.original)
+                    mirrorFailed = !(try R2IdentityBackupStore.save(from: extra, regionCodeOriginal: region?.original))
                 }
             }
+            // Clear the field before staging the chosen mode
+            // (audit P2-3): staging used to only ever ADD the
+            // selected mode's keys, so staging Full and then
+            // switching to Light in the same session left the
+            // board/CPU spoof values staged under a status line
+            // that claimed a light spoof. Any identity key the
+            // chosen mode does not write is first restored to the
+            // backup's recorded original (or removed when it was
+            // originally absent); the region code likewise goes
+            // back to its recorded original when this stage does
+            // not stage it. The diff is computed against the
+            // BACKUP, not against `isSpoofed`, so the clearing
+            // works even when the read-only detection key is
+            // missing and the page's spoofed flag cannot fire —
+            // this function does not rely on the page's disabled
+            // state for its safety.
+            if let anchor = R2IdentityBackupStore.load() {
+                let writeSet: Set<String>
+                switch mode {
+                case .full:
+                    writeSet = [R2SiriAISpoof.groupFlagKey, R2SiriAISpoof.productTypeKey,
+                                R2SiriAISpoof.hardwareModelKey, R2SiriAISpoof.cpuModelKey,
+                                R2SiriAISpoof.siriModeKey]
+                case .identityLight:
+                    writeSet = [R2SiriAISpoof.groupFlagKey, R2SiriAISpoof.productTypeKey,
+                                R2SiriAISpoof.siriModeKey]
+                case .capabilityOnly:
+                    writeSet = [R2SiriAISpoof.groupFlagKey, R2SiriAISpoof.siriModeKey]
+                }
+                let clearing = R2SiriAISpoof.stageClearing(
+                    backup: anchor, current: extra, writeSet: writeSet, regionStaged: region != nil)
+                let clearFields: [(key: String, kind: PlistValueKind, text: String)] =
+                    clearing.fields.map { (key: $0.key, kind: .string, text: $0.value) }
+                let clearRemovals = clearing.removals
+                if !clearFields.isEmpty || !clearRemovals.isEmpty {
+                    try stageAtomically(fields: clearFields, removals: clearRemovals) { staged in
+                        for field in clearFields {
+                            guard (staged[field.key] as? String) == field.text else {
+                                throw R2SiriAISpoof.Failure.stagingVerificationFailed
+                            }
+                        }
+                        for key in clearRemovals where staged[key] != nil {
+                            throw R2SiriAISpoof.Failure.stagingVerificationFailed
+                        }
+                    }
+                }
+            }
+            let mirrorNote = mirrorFailed ? " " + LilaCopy.localized(
+                "警告：身份备份文件已保存，但钥匙串镜像保存失败——删掉紫序重装将无法找回这份备份，请勿删除紫序。",
+                "Warning: the identity backup file is saved, but its Keychain mirror failed to save — deleting LilaShift would lose the only recovery copy. Do not delete the app.") : ""
             // The AI group flag is a Boolean in the main preset and
             // in every readback: stage a real Boolean `true`, never
             // the integer 1 this page used before (type discipline,
@@ -1069,7 +1248,7 @@ struct R2SiriAISpoofView: View {
                 }
                 status = LilaCopy.localized(
                     "伪装已暂存（原始身份已备份）。点「应用」写入并重启，等待模型下载完成后再回来恢复身份。",
-                    "Spoof staged (original identity backed up). Apply, restart, let the models download, then come back and restore the identity.") + regionNote
+                    "Spoof staged (original identity backed up). Apply, restart, let the models download, then come back and restore the identity.") + regionNote + mirrorNote
             case .identityLight:
                 var lightFields: [(key: String, kind: PlistValueKind, text: String)] = [
                     flagField,
@@ -1092,7 +1271,7 @@ struct R2SiriAISpoofView: View {
                 }
                 status = LilaCopy.localized(
                     "轻伪装已暂存（原始身份已备份）。点「应用」写入并重启，等待模型下载完成后再回来恢复身份。",
-                    "Light spoof staged (original identity backed up). Apply, restart, let the models download, then come back and restore the identity.") + regionNote
+                    "Light spoof staged (original identity backed up). Apply, restart, let the models download, then come back and restore the identity.") + regionNote + mirrorNote
             case .capabilityOnly:
                 try stageAtomically(fields: [flagField, siriField], removals: []) { staged in
                     guard (staged[R2SiriAISpoof.groupFlagKey] as? NSNumber)?.boolValue == true,
@@ -1102,7 +1281,7 @@ struct R2SiriAISpoofView: View {
                 }
                 status = LilaCopy.localized(
                     "仅能力已暂存（未改动设备身份）。点「应用」写入并重启，然后在系统设置里开启 Apple Intelligence。",
-                    "Capability staged (device identity untouched). Apply, restart, then turn on Apple Intelligence in Settings.")
+                    "Capability staged (device identity untouched). Apply, restart, then turn on Apple Intelligence in Settings.") + mirrorNote
             }
         } catch {
             status = error.localizedDescription

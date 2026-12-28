@@ -407,18 +407,23 @@ enum OneClickRestoreEngine {
                                    ? LilaCopy.localized("已写回 \(restored) 个 UIKit 偏好键的原值并回读确认。", "Wrote back \(restored) UIKit preference keys and verified by read-back.")
                                    : LilaCopy.localized("没有可还原的 UIKit 键。", "No UIKit keys to restore."))
             case "posterBoard":
-                let missing = try PosterBoardStore.restoreAll()
-                if !missing.isEmpty {
+                let result = try PosterBoardStore.restoreAll()
+                if !result.failedDeletions.isEmpty {
                     return Outcome(id: id, title: title, state: .failed,
-                                   detail: LilaCopy.localized("已删除紫序安装的描述文件，但安装前的基线有 \(missing.count) 项缺失：\(missing.joined(separator: "；"))",
-                                                              "Removed LilaShift's descriptors, but \(missing.count) pre-install baseline items are missing: \(missing.joined(separator: "; "))"))
+                                   detail: LilaCopy.localized("以下描述文件删除后回读仍在，未能移除：\(result.failedDeletions.joined(separator: "；"))。它们仍留在追踪清单里，可到锁屏与动态壁纸页重试。",
+                                                              "These descriptors are still present after deletion and could not be removed: \(result.failedDeletions.joined(separator: "; ")). They remain in the tracking list; retry on the Lock Screen & Live Wallpapers page."))
+                }
+                if !result.missingBaseline.isEmpty {
+                    return Outcome(id: id, title: title, state: .failed,
+                                   detail: LilaCopy.localized("已删除紫序安装的描述文件，但安装前的基线有 \(result.missingBaseline.count) 项缺失：\(result.missingBaseline.joined(separator: "；"))",
+                                                              "Removed LilaShift's descriptors, but \(result.missingBaseline.count) pre-install baseline items are missing: \(result.missingBaseline.joined(separator: "; "))"))
                 }
                 return Outcome(id: id, title: title, state: .restored,
-                               detail: LilaCopy.localized("已删除紫序安装的锁屏／动态壁纸描述文件，基线校验完好。", "Removed LilaShift's lock-screen / live-wallpaper descriptors; baseline verified intact."))
+                               detail: LilaCopy.localized("已删除紫序安装的锁屏／动态壁纸描述文件并逐项回读确认，基线校验完好。", "Removed LilaShift's lock-screen / live-wallpaper descriptors, each verified by read-back; baseline verified intact."))
             case "screenTime":
                 try R2ScreenTimeStore.restore()
                 return Outcome(id: id, title: title, state: .restored,
-                               detail: LilaCopy.localized("屏幕使用时间代理文件已按备份写回原位。", "Screen Time agent files written back from the backup."))
+                               detail: LilaCopy.localized("屏幕使用时间代理文件已按备份写回原位并逐个回读校验。", "Screen Time agent files written back from the backup, each verified by read-back."))
             case "statusBar":
                 try StatusBarStore.shared.restore(log: log)
                 return Outcome(id: id, title: title, state: .restored,
@@ -669,6 +674,8 @@ struct OneClickRestoreView: View {
          LilaCopy.localized("保存在系统 VPN 偏好里，请到网络中心断开并删除，或在系统设置里移除。", "Stored in the system VPN preferences; disconnect and remove it in Network Hub, or remove it in Settings.")),
         (LilaCopy.localized("缓存清理 / 重复文件删除", "Cache Cleaning / Duplicate Removal"),
          LilaCopy.localized("属于删除类操作，被删内容没有原值可以写回。", "Deletions have no original value to write back.")),
+        (LilaCopy.localized("伪装保留集（地区码 / AI 组开关 / Siri 模式）", "Spoof Kept Set (Region Code / AI Group Flag / Siri Mode)"),
+         LilaCopy.localized("Siri AI 伪装的第二阶段按设计只还原三条身份键，地区码、AI 组开关与 Siri 模式保留不还原（资格判定要靠它们持续成立）。地区码原值只记在伪装页的身份备份里：本页的设备参数整表恢复写回的是首次读取快照（其中已含当时的地区码）；没有整表备份时，本页不会单独写回地区码，请到 Siri AI 设备身份页按其说明处理。", "Stage two of the Siri AI spoof restores only the three identity keys by design; the region code, AI group flag and Siri mode are kept (eligibility depends on them staying in place). The region-code original is recorded only in the spoof page's identity backup: this page's full-table device-parameter restore writes back the first-read snapshot (which already contains the region code as first read); without that snapshot, this page does not write the region code back on its own — see the Siri AI Device Identity page.")),
     ]
 
     var body: some View {
@@ -899,7 +906,19 @@ struct OneClickRestoreView: View {
             items.append(artwork)
         }
         pending = items
-        notes = sync.notes
+        var allNotes = sync.notes
+        if mgRecord == nil {
+            // The device-parameters row is the broadest item on
+            // this page (region, unlock, AI keys all live in it)
+            // and it used to vanish silently when no first-read
+            // original backup exists (audit P2-11). Disclose the
+            // absence instead of letting the page imply a full
+            // restore.
+            allNotes.append(LilaCopy.localized(
+                "未找到首次原始备份，设备参数本次不还原：一键解锁、地区、AI 等设备参数改动不在本次范围内，请到各自页面处理。",
+                "No first-read original backup was found, so device parameters are NOT restored this time: unlock, region, AI and other device-parameter changes are out of scope for this run — handle them on their own pages."))
+        }
+        notes = allNotes
         scanStage = nil
         scanning = false
     }

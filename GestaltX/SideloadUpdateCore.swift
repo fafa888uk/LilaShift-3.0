@@ -345,17 +345,24 @@ enum SideloadUpdateStorage {
 enum SideloadTokenStore {
     private static let service = "com.fafa.lilashift.sideload-updates"
 
-    static func save(_ token: String) {
+    /// Saves the token and verifies it by reading it back.
+    /// The SecItemAdd result used to be discarded while the
+    /// page reported "saved to the Keychain" unconditionally
+    /// (audit P1-2, same class).
+    @discardableResult
+    static func save(_ token: String) -> Bool {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: "github-token",
         ]
         SecItemDelete(query as CFDictionary)
-        guard !token.isEmpty else { return }
+        guard !token.isEmpty else { return load() == nil }
         var attributes = query
         attributes[kSecValueData as String] = Data(token.utf8)
-        SecItemAdd(attributes as CFDictionary, nil)
+        attributes[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        guard SecItemAdd(attributes as CFDictionary, nil) == errSecSuccess else { return false }
+        return load() == token
     }
 
     static func load() -> String? {

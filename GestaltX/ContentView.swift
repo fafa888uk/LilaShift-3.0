@@ -91,9 +91,27 @@ struct ChinaUnlockCard: View {
     // recommended position, so a first-time user can apply without
     // changing anything; the region code is forced on whenever any
     // AI item is selected, because AI will not come up without it.
-    @State private var includeESIM = true
-    @State private var includeRegion = true
-    @State private var aiSelection: Set<String> = ChinaUnlock.recommendedAIIDs
+    // The checklist is persisted (@AppStorage, audit P3-6): it
+    // used to be plain @State, so leaving the page or an app
+    // restart silently reset every switch to the recommended
+    // position and the user could apply a combination they did
+    // not choose.
+    @AppStorage("chinaUnlockChecklist.includeESIM.v1") private var includeESIM = true
+    @AppStorage("chinaUnlockChecklist.includeRegion.v1") private var includeRegion = true
+    @AppStorage("chinaUnlockChecklist.aiSelection.v1") private var aiSelectionStored =
+        ChinaUnlock.recommendedAIIDs.sorted().joined(separator: ",")
+    /// The wizard's step-three completion, recorded once when
+    /// the user disconnects after the model download (audit
+    /// P3-7) so the finished step stays visible as finished.
+    @AppStorage("chinaUnlockWizard.step3Done.v1") private var wizardStep3Done = false
+    private var aiSelection: Set<String> {
+        aiSelectionStored.isEmpty ? [] : Set(aiSelectionStored.split(separator: ",").map(String.init))
+    }
+    private func setAISelected(_ id: String, _ on: Bool) {
+        var next = aiSelection
+        if on { next.insert(id) } else { next.remove(id) }
+        aiSelectionStored = next.sorted().joined(separator: ",")
+    }
     @State private var wizardNodeID: UUID?
 
     private var regionForced: Bool {
@@ -285,10 +303,7 @@ struct ChinaUnlockCard: View {
                         note: guidance.note,
                         isOn: Binding(
                             get: { aiSelection.contains(capability.id) },
-                            set: { on in
-                                if on { aiSelection.insert(capability.id) }
-                                else { aiSelection.remove(capability.id) }
-                            }))
+                            set: { on in setAISelected(capability.id, on) }))
                 }
             }
         }
@@ -377,11 +392,23 @@ struct ChinaUnlockCard: View {
                 Label(LilaCopy.localized("VPN 已连接，可以去系统设置看下载进度了。", "VPN is connected — check the download progress in Settings."), systemImage: "checkmark.circle.fill")
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.green)
+                // Step three as its own block (audit P3-7): it
+                // used to be a sentence inside the step-two text
+                // with no heading and no completion record, so
+                // the flow just fell back to the start state when
+                // the VPN disconnected.
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(Color.gestaltAccent)
+                    Text(LilaCopy.localized("第三步：下载完成后恢复身份并断开", "Step 3: After the download, restore the identity and disconnect"))
+                        .font(.subheadline.weight(.semibold))
+                }
                 Text(LilaCopy.localized("下完后回伪装页恢复原始身份（用过伪装的话），面容会回来，AI 保留。最后回到这里断开 VPN。",
                                         "When the download finishes, restore the original identity on the spoof page (if you spoofed): Face ID comes back and AI stays. Then disconnect the VPN here."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Button(LilaCopy.localized("下载完成，断开 VPN", "Done downloading — disconnect VPN")) {
+                    wizardStep3Done = true
                     hub.tunnel.stop()
                 }
                 .font(.subheadline.weight(.semibold))
@@ -425,6 +452,13 @@ struct ChinaUnlockCard: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+            }
+            if wizardStep3Done {
+                Label(LilaCopy.localized("第三步已完成过：模型下载、恢复身份与断开 VPN 都做完了。需要重新下载时再连一次即可。",
+                                        "Step 3 was completed before: the download, the identity restore and the VPN disconnect are all done. Connect again only if you need to download once more."),
+                      systemImage: "checkmark.seal.fill")
+                    .font(.caption)
+                    .foregroundStyle(.green)
             }
         }
         .onAppear {

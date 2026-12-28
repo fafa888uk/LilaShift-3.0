@@ -489,31 +489,49 @@ enum PosterBoardStore {
         saveInstalled(installed().filter { $0.id != item.id })
     }
 
+    /// The two honest halves of a restore-all outcome: items
+    /// whose deletion could not be confirmed, and pre-existing
+    /// baseline descriptors found missing afterwards.
+    struct RestoreAllResult {
+        var failedDeletions: [String] = []
+        var missingBaseline: [String] = []
+    }
+
     /// Removes everything LilaShift installed and verifies the
     /// pre-existing baseline descriptors are still present.
-    /// Returns names of baseline descriptors that are missing
-    /// (should be empty; reported honestly when not).
-    static func restoreAll() throws -> [String] {
+    /// Each deletion is verified by read-back, exactly like
+    /// `remove(_:)`: an item whose directory is still there
+    /// stays in the installed manifest and is named in
+    /// `failedDeletions`. The old version cleared the manifest
+    /// unconditionally BEFORE the baseline check, so a failed
+    /// deletion vanished from tracking while the caller
+    /// reported the baseline as verified (audit P2-12).
+    static func restoreAll() throws -> RestoreAllResult {
         let container = try findContainer()
+        var result = RestoreAllResult()
+        var remaining: [PosterBoardInstalled] = []
         for item in installed() {
             let dir = descriptorsURL(container: container, ext: item.ext).appendingPathComponent(item.id)
             try? Hotd0g.grant(dir.path)
             if fm.fileExists(atPath: dir.path) {
                 Hotd0g.removeDirectoryRecursive(dir.path)
             }
+            if fm.fileExists(atPath: dir.path) {
+                result.failedDeletions.append(item.name)
+                remaining.append(item)
+            }
         }
-        saveInstalled([])
-        var missing: [String] = []
+        saveInstalled(remaining)
         if let baseline = loadBaseline() {
             for (ext, names) in baseline.providers {
                 let dir = descriptorsURL(container: container, ext: ext)
                 let now = Set((try? fm.contentsOfDirectory(atPath: dir.path)) ?? [])
                 for name in names where !now.contains(name) {
-                    missing.append("\(ext)/\(name)")
+                    result.missingBaseline.append("\(ext)/\(name)")
                 }
             }
         }
-        return missing
+        return result
     }
 
     // MARK: - Video wallpaper
