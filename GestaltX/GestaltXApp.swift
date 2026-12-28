@@ -6,9 +6,29 @@
 
 import Foundation
 import SwiftUI
+import UIKit
+
+/// 后台会话事件入口（SwiftUI 生命周期没有对应的钩子，
+/// 故用最小的 delegate adaptor 只接这一件事）：系统为
+/// 后台下载唤醒 App 时，把完成处理器按会话标识存入
+/// OTABackgroundCompletionRegistry，等下载器的
+/// urlSessionDidFinishEvents 取走调用；同时确保 OTA
+/// 更新中心已建立，会话重建后上一进程的在途任务才有
+/// 委托可投递、被认领。其余 App 生命周期行为仍归
+/// SwiftUI 本体，这里不做任何其他处理。
+final class LilaBackgroundEventsDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication,
+                     handleEventsForBackgroundURLSession identifier: String,
+                     completionHandler: @escaping () -> Void) {
+        OTABackgroundCompletionRegistry.store(completionHandler, for: identifier)
+        OTAUpdateCenter.handleBackgroundEvents(for: identifier)
+    }
+}
 
 @main
 struct GestaltXApp: App {
+    @UIApplicationDelegateAdaptor(LilaBackgroundEventsDelegate.self)
+    private var backgroundEventsDelegate
     // Merge (LilaShift 5.0.0): the official-API tools need two
     // app-level objects — the W8 network counter (RIPEstat traffic
     // totals, observed by W8ResourceMonitorView / NetworkCheckView)

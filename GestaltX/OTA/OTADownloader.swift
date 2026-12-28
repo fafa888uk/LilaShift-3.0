@@ -67,6 +67,29 @@ final class OTANetworkMonitor {
     }
 }
 
+// MARK: - 后台会话完成处理器登记处
+
+/// 系统唤醒 App 交付后台会话事件时，会先经
+/// `application(_:handleEventsForBackgroundURLSession:completionHandler:)`
+/// 把完成处理器交给 App；处理器必须等会话事件全部交付
+/// （`urlSessionDidFinishEvents`）后再调用，否则系统快照
+/// 会被扣住。这里按会话标识暂存，下载器在事件交付完毕
+/// 时取走调用。标识动态生成（通道+包型+策略），故按标识分桶。
+enum OTABackgroundCompletionRegistry {
+    private static let lock = NSLock()
+    private static var handlers: [String: () -> Void] = [:]
+
+    static func store(_ handler: @escaping () -> Void, for identifier: String) {
+        lock.lock(); defer { lock.unlock() }
+        handlers[identifier] = handler
+    }
+
+    static func take(for identifier: String) -> (() -> Void)? {
+        lock.lock(); defer { lock.unlock() }
+        return handlers.removeValue(forKey: identifier)
+    }
+}
+
 // MARK: - 下载器
 
 /// 安装包下载器。
@@ -82,6 +105,16 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
 
     /// 进度回调（在会话委托队列上触发，订阅方需自行切回主线程更新界面）。
     var onProgress: ((OTADownloadProgress) -> Void)?
+
+    /// 孤儿任务完成回调：进程重启后被认领的后台任务下完时，
+    /// 没有任何 continuation 在等它，文件经此交给上层按
+    /// 清单重新校验收尾（在会话委托队列上触发）。
+    var onOrphanedCompletion: ((URL) -> Void)?
+
+    /// 孤儿任务失败回调：认领的任务以错误结束（或落盘文件
+    /// 过不了已知期望值校验）时触发，上层据此把状态落回
+    /// 可续传态，而不是停在假的「下载中」。
+    var onOrphanedFailure: (() -> Void)?
 
     private let store: OTAStore
     private let channel: OTAChannel
@@ -104,6 +137,13 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
 
     private var continuation: CheckedContinuation<URL, Error>?
     private var currentTask: URLSessionDownloadTask?
+    /// 进程重启后认领的在途后台任务：它没有对应的
+    /// continuation，完成时走 onOrphanedCompletion 上交。
+    private var orphanTask: URLSessionDownloadTask?
+    /// 孤儿任务已落盘的完成文件（等 didCompleteWithError 统一上交）。
+    private var orphanFileURL: URL?
+    /// 认领时刻任务已收到的字节数，作进度速度估算的基线。
+    private var orphanBaselineBytes: Int64 = 0
     private var finishedFileURL: URL?
     private var finishError: Error?
     private var startDate: Date?
@@ -223,15 +263,22 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
         let token = generation
         pauseRequested = true
         let task = currentTask
+        let orphan = orphanTask
         lock.unlock()
-        task?.cancel(byProducingResumeData: { [weak self] data in
+        let saveResumeData: (Data?) -> Void = { [weak self] data in
             guard let self, let data else { return }
             self.locked {
                 guard self.generation == token, !self.cancelRequested else { return }
                 self.resumeData = data
                 try? data.write(to: self.resumeFileURL, options: [.atomic])
             }
-        })
+        }
+        task?.cancel(byProducingResumeData: saveResumeData)
+        // 认领的孤儿任务同样能产出续传数据：暂停语义与普通
+        // 任务一致（保存数据、取消任务），它的结束回调走
+        // 孤儿分支通知上层把阶段落到已暂停。orphanTask 不在
+        // 这里清，等 didCompleteWithError 统一收尾。
+        orphan?.cancel(byProducingResumeData: saveResumeData)
     }
 
     /// resumeData 兼容判定（任务 20261210-1541）：解析其中的后台
@@ -302,16 +349,55 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
 
     /// 取消下载并使会话失效，同时删除续传数据；
     /// 等待中的调用以 OTAError.cancelled 结束。
+    /// 已认领的孤儿任务一并取消并清掉其落盘文件：
+    /// 用户明确取消后，它的完成不得再被收尾接纳。
     func cancel() {
         lock.lock()
         cancelRequested = true
         generation = UUID()
         let task = currentTask
+        let orphan = orphanTask
+        let orphanFile = orphanFileURL
+        orphanTask = nil
+        orphanFileURL = nil
         lock.unlock()
         task?.cancel()
+        orphan?.cancel()
+        if let orphanFile { try? FileManager.default.removeItem(at: orphanFile) }
         try? FileManager.default.removeItem(at: resumeFileURL)
         lock.lock(); resumeData = nil; lock.unlock()
         completeContinuation(throwing: OTAError.cancelled)
+    }
+
+    /// 当前是否已认领一个在途的孤儿任务。上层据此避免
+    /// 在任务还跑着时另起一份重复下载：认领任务的进度与
+    /// 完成会自己驱动状态走完。
+    var hasAdoptedTask: Bool { locked { orphanTask != nil } }
+
+    /// 认领进程重启前留下的在途后台任务：按下载地址在本
+    /// 会话的任务列表里找仍在运行的那一个，登记为孤儿
+    /// 任务并沿用给定的期望大小/摘要。它的进度与完成
+    /// 回调随后会像普通任务一样到达，只是完成时没有
+    /// continuation 等待，改经 onOrphanedCompletion 上交。
+    /// 找不到（任务已结束或从未存在）时什么都不做：
+    /// 已下完的任务在会话重建时仍会补投递完成回调，
+    /// 届时由委托回调里的孤儿兜底分支接住。
+    func reclaimInFlight(matching url: URL, expectedSize: Int64, expectedSHA256: String) {
+        self.expectedSize = expectedSize
+        self.expectedSHA256 = expectedSHA256
+        self.lastDownloadURL = url
+        session.getAllTasks { [weak self] tasks in
+            guard let self else { return }
+            let match = tasks.compactMap { $0 as? URLSessionDownloadTask }
+                .first { $0.originalRequest?.url == url && $0.state == .running }
+            guard let match else { return }
+            self.locked {
+                guard self.currentTask == nil, self.orphanTask == nil else { return }
+                self.orphanTask = match
+                self.orphanBaselineBytes = match.countOfBytesReceived
+                self.startDate = Date()
+            }
+        }
     }
 
     // MARK: - continuation 管理
@@ -458,9 +544,13 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask,
                     didResumeAtOffset fileOffset: Int64, expectedTotalBytes: Int64) {
         locked {
-            guard currentTask === downloadTask else { return }
-            resumedBytes = max(0, fileOffset)
-            startDate = Date()
+            if currentTask === downloadTask {
+                resumedBytes = max(0, fileOffset)
+                startDate = Date()
+            } else if orphanTask === downloadTask {
+                orphanBaselineBytes = max(orphanBaselineBytes, max(0, fileOffset))
+                startDate = Date()
+            }
         }
     }
 
@@ -469,12 +559,13 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
                     didWriteData bytesWritten: Int64,
                     totalBytesWritten: Int64,
                     totalBytesExpectedToWrite: Int64) {
-        guard locked({ currentTask === downloadTask }) else { return }
+        let isOrphan = locked({ orphanTask === downloadTask })
+        guard locked({ currentTask === downloadTask }) || isOrphan else { return }
         let total = totalBytesExpectedToWrite > 0 ? totalBytesExpectedToWrite : expectedSize
         let fraction = total > 0 ? min(1.0, Double(totalBytesWritten) / Double(total)) : 0
         var speed: Double = 0
         var remaining: Double? = nil
-        let (start, offset) = locked { (startDate, resumedBytes) }
+        let (start, offset) = locked { (startDate, isOrphan ? orphanBaselineBytes : resumedBytes) }
         if let start {
             let elapsed = Date().timeIntervalSince(start)
             if elapsed > 0.1 {
@@ -497,12 +588,31 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
     func urlSession(_ session: URLSession,
                     downloadTask: URLSessionDownloadTask,
                     didFinishDownloadingTo location: URL) {
-        guard locked({ currentTask === downloadTask }) else { return }
+        let known = locked({ currentTask === downloadTask })
+        var isOrphan = locked({ orphanTask === downloadTask })
+        if !known, !isOrphan {
+            // 上一进程的任务在会话重建时补投递完成：本进程
+            // 还没来得及认领（getAllTasks 只认运行中的任务，
+            // 已完成的查不到）。本下载器只服务一条通道+包型
+            // 的下载，未知任务只可能是上一进程同一条线的
+            // 下载；当场认领并落盘，随后 didCompleteWithError
+            // 走孤儿分支上交，文件不随系统临时目录被清掉。
+            // 若本进程已有别的任务在飞，则不认领，避免串线。
+            isOrphan = locked {
+                guard currentTask == nil, orphanTask == nil else { return false }
+                orphanTask = downloadTask
+                orphanBaselineBytes = downloadTask.countOfBytesReceived
+                return true
+            }
+        }
+        guard known || isOrphan else { return }
         let destination = store.downloadsDirectory
             .appendingPathComponent("pending-\(UUID().uuidString).ipa")
         do {
             try FileManager.default.moveItem(at: location, to: destination)
-            lock.lock(); finishedFileURL = destination; lock.unlock()
+            lock.lock()
+            if isOrphan { orphanFileURL = destination } else { finishedFileURL = destination }
+            lock.unlock()
         } catch {
             lock.lock(); finishError = OTAError.io(LilaCopy.localized("保存下载文件失败：", "Failed to save the downloaded file: ") + error.localizedDescription); lock.unlock()
         }
@@ -510,6 +620,32 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
 
     /// 任务结束回调：统一在此恢复 continuation，保证只恢复一次。
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        // 孤儿任务（进程重启后认领、或会话重建时补投递的
+        // 上一进程任务）没有 continuation：下完的文件先按
+        // 已知期望值校验，再经 onOrphanedCompletion 交上层
+        // 按清单复验收尾；出错或校验不过则丢弃，上层保持
+        // 可续传态，用户可继续/重下，不假装完成。
+        if locked({ orphanTask === task }) {
+            lock.lock()
+            let file = orphanFileURL
+            orphanFileURL = nil
+            orphanTask = nil
+            lock.unlock()
+            guard error == nil, let file else {
+                onOrphanedFailure?()
+                return
+            }
+            if expectedSize > 0 || !expectedSHA256.isEmpty {
+                guard let valid = try? validateDownloadedFile(file) else {
+                    onOrphanedFailure?()
+                    return
+                }
+                onOrphanedCompletion?(valid)
+            } else {
+                onOrphanedCompletion?(file)
+            }
+            return
+        }
         lock.lock()
         guard currentTask === task else {
             lock.unlock()
@@ -535,5 +671,17 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
         } else {
             completeContinuation(throwing: OTAError.network(LilaCopy.localized("下载结束但未找到本地文件", "Download finished but the local file was not found")))
         }
+    }
+
+    /// 后台会话事件全部交付完毕：取走系统在唤醒时交给
+    /// App 的完成处理器并调用，释放系统快照。处理器由
+    /// App 入口的 handleEventsForBackgroundURLSession 按
+    /// 会话标识存入登记处；无登记时什么都不做。
+    func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
+        guard let identifier = session.configuration.identifier,
+              let handler = OTABackgroundCompletionRegistry.take(for: identifier) else {
+            return
+        }
+        handler()
     }
 }

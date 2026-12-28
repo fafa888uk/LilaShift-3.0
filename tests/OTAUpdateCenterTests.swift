@@ -1621,3 +1621,166 @@ final class LiveRepositoryTests: XCTestCase {
         XCTAssertEqual(result.active?.sequence, 10)
     }
 }
+
+
+// MARK: - 传输检查点：落盘往返与跨进程恢复
+
+final class OTATransferCheckpointTests: XCTestCase {
+    private var defaultsSuiteName: String!
+    private var defaults: UserDefaults!
+    private var tempDirectory: URL!
+
+    override func setUp() {
+        super.setUp()
+        defaultsSuiteName = "OTATransferCheckpointTests-\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: defaultsSuiteName)
+        tempDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("OTATransferCheckpointTests-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: tempDirectory, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() {
+        defaults?.removePersistentDomain(forName: defaultsSuiteName)
+        if let tempDirectory { try? FileManager.default.removeItem(at: tempDirectory) }
+        defaults = nil
+        tempDirectory = nil
+        super.tearDown()
+    }
+
+    private func makeStore() -> OTAStore {
+        OTAStore(defaults: defaults, baseDirectory: tempDirectory)
+    }
+
+    private func makeManifest() -> OTAReleaseManifest {
+        OTAReleaseManifest(
+            schemaVersion: 1, sequence: 1, version: "5.3.0", buildNumber: 53000001,
+            channel: .stable, releaseDate: "2026-12-02T00:00:00Z",
+            minimumIOS: "26.0", minimumSupportedVersion: "5.1.2",
+            downloadURL: "https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.3.0",
+            fileSize: 1024,
+            sha256: OTASHA256.hexDigest(Data("abc".utf8)),
+            signature: "", keyID: "ota-2026-01",
+            changelog: OTAChangelog(zh: ["测试更新"], en: ["Test update"]),
+            rolloutPercentage: 100, revoked: false,
+            resourceManifestURL: "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json")
+    }
+
+    private func makeCheckpoint(phase: String, filePath: String? = nil,
+                                paused: Bool = false) -> OTATransferCheckpoint {
+        // savedAt 用整秒固定值：JSON 往返不丢精度，相等断言才稳。
+        OTATransferCheckpoint(channel: .stable, variant: .aurora,
+                              manifest: makeManifest(), phase: phase,
+                              filePath: filePath, paused: paused,
+                              savedAt: Date(timeIntervalSince1970: 1_700_000_000))
+    }
+
+    @MainActor
+    private func makeCenter(store: OTAStore) -> OTAUpdateCenter {
+        OTAUpdateCenter(store: store, installedVariantProvider: { .aurora })
+    }
+
+    // 检查点存取往返：写入后跨实例读回逐字段一致，
+    // 通道+包型分桶互不串扰，清除只清目标桶。
+    func testTransferCheckpointStoreRoundTripAndIsolation() {
+        let store = makeStore()
+        let checkpoint = makeCheckpoint(phase: "paused", paused: true)
+        store.saveTransferCheckpoint(checkpoint)
+        XCTAssertEqual(makeStore().transferCheckpoint(channel: .stable, variant: .aurora), checkpoint)
+        XCTAssertNil(store.transferCheckpoint(channel: .beta, variant: .aurora))
+        XCTAssertNil(store.transferCheckpoint(channel: .stable, variant: .free))
+
+        var other = checkpoint
+        other.channel = .beta
+        store.saveTransferCheckpoint(other)
+        store.clearTransferCheckpoint(channel: .stable, variant: .aurora)
+        XCTAssertNil(store.transferCheckpoint(channel: .stable, variant: .aurora))
+        XCTAssertEqual(store.transferCheckpoint(channel: .beta, variant: .aurora), other)
+
+        store.clearTransferCheckpoints(channel: .beta)
+        XCTAssertNil(store.transferCheckpoint(channel: .beta, variant: .aurora))
+    }
+
+    // 阶段名映射往返：每个阶段存得进、读得回，坏名称拒绝。
+    func testTransferPhasePersistedNameRoundTrip() {
+        let phases: [OTATransferPhase] = [.idle, .checkingNetwork, .waitingForWiFi,
+                                          .downloading, .pausing, .paused, .verifying,
+                                          .completed, .failed, .cancelled, .interrupted,
+                                          .reconnecting]
+        for phase in phases {
+            XCTAssertEqual(OTATransferPhase(persistedName: phase.persistedName), phase)
+        }
+        XCTAssertNil(OTATransferPhase(persistedName: "bogus"))
+    }
+
+    // 已完成检查点：文件还在才恢复为已完成且文件地址对得上。
+    @MainActor
+    func testRestoreCompletedCheckpointWhenFileExists() throws {
+        let store = makeStore()
+        let file = tempDirectory.appendingPathComponent("done.ipa")
+        try Data("package".utf8).write(to: file)
+        store.saveTransferCheckpoint(makeCheckpoint(phase: "completed", filePath: file.path))
+        let center = makeCenter(store: store)
+        XCTAssertEqual(center.transferPhase, .completed)
+        XCTAssertEqual(center.downloadedFileURL, file)
+    }
+
+    // 已完成检查点：文件已被清掉时不复活，记录一并清除。
+    @MainActor
+    func testRestoreCompletedCheckpointDiscardsMissingFile() {
+        let store = makeStore()
+        let missing = tempDirectory.appendingPathComponent("gone.ipa")
+        store.saveTransferCheckpoint(makeCheckpoint(phase: "completed", filePath: missing.path))
+        let center = makeCenter(store: store)
+        XCTAssertEqual(center.transferPhase, .idle)
+        XCTAssertNil(center.downloadedFileURL)
+        XCTAssertNil(store.transferCheckpoint(channel: .stable, variant: .aurora))
+    }
+
+    // 传输中途的活动态：进程被打断后一律落为可继续的中断态。
+    @MainActor
+    func testRestoreInFlightCheckpointBecomesInterrupted() {
+        for phase in ["downloading", "checkingNetwork", "reconnecting", "pausing", "verifying"] {
+            let store = makeStore()
+            store.saveTransferCheckpoint(makeCheckpoint(phase: phase))
+            let center = makeCenter(store: store)
+            XCTAssertEqual(center.transferPhase, .interrupted, "phase \(phase)")
+            XCTAssertTrue(center.transferPhase.canResume)
+        }
+    }
+
+    // 暂停态原样恢复，继续按钮的语义（canResume）不丢。
+    @MainActor
+    func testRestorePausedCheckpointKeepsResumablePhase() {
+        let store = makeStore()
+        store.saveTransferCheckpoint(makeCheckpoint(phase: "paused", paused: true))
+        let center = makeCenter(store: store)
+        XCTAssertEqual(center.transferPhase, .paused)
+        XCTAssertTrue(center.transferPhase.canResume)
+    }
+
+    // 终态不跨进程复活：failed / cancelled 恢复时被丢弃并清记录。
+    @MainActor
+    func testRestoreTerminalCheckpointsAreDiscarded() {
+        for phase in ["failed", "cancelled", "idle"] {
+            let store = makeStore()
+            store.saveTransferCheckpoint(makeCheckpoint(phase: phase))
+            let center = makeCenter(store: store)
+            XCTAssertEqual(center.transferPhase, .idle, "phase \(phase)")
+            XCTAssertNil(center.downloadedFileURL)
+            XCTAssertNil(store.transferCheckpoint(channel: .stable, variant: .aurora),
+                         "phase \(phase) 的记录必须被清除")
+        }
+    }
+
+    // 被撤销的清单不恢复：记录清除，状态回空白。
+    @MainActor
+    func testRestoreRevokedManifestCheckpointIsDiscarded() {
+        let store = makeStore()
+        var checkpoint = makeCheckpoint(phase: "paused", paused: true)
+        checkpoint.manifest.revoked = true
+        store.saveTransferCheckpoint(checkpoint)
+        let center = makeCenter(store: store)
+        XCTAssertEqual(center.transferPhase, .idle)
+        XCTAssertNil(store.transferCheckpoint(channel: .stable, variant: .aurora))
+    }
+}

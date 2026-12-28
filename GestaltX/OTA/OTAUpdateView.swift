@@ -8,6 +8,9 @@ import UIKit
 struct OTAUpdateView: View {
     @ObservedObject private var center = OTAUpdateCenter.shared
     @Environment(\.sideloadDestination) private var sideloadDestination
+    @Environment(\.signingDestination) private var signingDestination
+    /// 「去签名安装」把包送进签名中心后，置真跳到签名页。
+    @State private var showSigning = false
 
     /// 更新日志语言：false 显示中文，true 显示英文。
     @State private var changelogEnglish = Bundle.main.preferredLocalizations.first?.hasPrefix("zh") != true
@@ -99,6 +102,9 @@ struct OTAUpdateView: View {
         .scrollContentBackground(.hidden)
         .background(LilaAuroraBackground())
         .navigationTitle(AL("Software Update"))
+        .navigationDestination(isPresented: $showSigning) {
+            if let signingDestination { signingDestination() }
+        }
         .task { await center.loadHistory() }
         .sheet(item: $installerPackage) { package in
             OTAShareSheet(items: [package.url])
@@ -350,6 +356,11 @@ struct OTAUpdateView: View {
 
             if let progress = center.downloadProgress, center.transferPhase == .downloading {
                 downloadProgressView(progress)
+            } else if center.transferPhase == .downloading {
+                // 阶段已是下载中但进度对象还没回来（传输刚
+                // 开始、或认领的后台任务还没报进度）：显示
+                // 不确定进度，不让整行凭空消失。
+                ProgressView(AL("Downloading…"))
             }
             if center.transferPhase == .checkingNetwork {
                 ProgressView(AL("Checking the connection…"))
@@ -417,6 +428,21 @@ struct OTAUpdateView: View {
             if let url = center.downloadedFileURL {
                 LabeledContent(AL("Downloaded File"), value: url.lastPathComponent)
             }
+            if signingDestination != nil {
+                // 主按钮：复验后把包经签名中心现成的导入入口
+                // 送进去，再跳到签名页接着签名安装；包的身份
+                // 与校验与分享路径完全同一套（packageForInstaller）。
+                Button {
+                    Task {
+                        if let url = await center.packageForInstaller() {
+                            _ = await SigningCenter.shared.importIPA(url)
+                            showSigning = true
+                        }
+                    }
+                } label: {
+                    Label(AL("Sign and Install"), systemImage: "signature")
+                }
+            }
             Button {
                 Task {
                     if let url = await center.packageForInstaller() {
@@ -426,10 +452,7 @@ struct OTAUpdateView: View {
             } label: {
                 Label(AL("Share Package"), systemImage: "square.and.arrow.up")
             }
-            Text(AL("Open the verified IPA in your signing tool. To install it as an upgrade, keep the previous app identity and use compatible signing permissions."))
-                .font(.caption)
-                .foregroundStyle(LilaColors.muted)
-            Text(AL("The download is verified. Installation is separate. Sign unsigned packages with a compatible certificate."))
+            Text(AL("The download is verified. Sign and install it with the built-in signing center, or share the package to another signing tool."))
                 .font(.caption)
                 .foregroundStyle(LilaColors.muted)
         } header: {

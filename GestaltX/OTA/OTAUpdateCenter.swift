@@ -14,6 +14,42 @@ enum OTATransferPhase: Equatable {
 
     var canResume: Bool { self == .paused || self == .waitingForWiFi || self == .interrupted }
     var allowsStart: Bool { self == .idle || self == .cancelled || self == .failed }
+
+    /// 检查点持久化用的稳定名称（与 OTATransferCheckpoint.phase 对应）。
+    var persistedName: String {
+        switch self {
+        case .idle: return "idle"
+        case .checkingNetwork: return "checkingNetwork"
+        case .waitingForWiFi: return "waitingForWiFi"
+        case .downloading: return "downloading"
+        case .pausing: return "pausing"
+        case .paused: return "paused"
+        case .verifying: return "verifying"
+        case .completed: return "completed"
+        case .failed: return "failed"
+        case .cancelled: return "cancelled"
+        case .interrupted: return "interrupted"
+        case .reconnecting: return "reconnecting"
+        }
+    }
+
+    init?(persistedName: String) {
+        switch persistedName {
+        case "idle": self = .idle
+        case "checkingNetwork": self = .checkingNetwork
+        case "waitingForWiFi": self = .waitingForWiFi
+        case "downloading": self = .downloading
+        case "pausing": self = .pausing
+        case "paused": self = .paused
+        case "verifying": self = .verifying
+        case "completed": self = .completed
+        case "failed": self = .failed
+        case "cancelled": self = .cancelled
+        case "interrupted": self = .interrupted
+        case "reconnecting": self = .reconnecting
+        default: return nil
+        }
+    }
 }
 
 /// History is an optional display index, independent of update eligibility.
@@ -33,6 +69,10 @@ final class OTAUpdateCenter: ObservableObject {
     /// 安装包下载器。
     private var transfers: [OTAChannel: OTADownloader] = [:]
     private var checkpoints: [OTAChannel: Checkpoint] = [:]
+    /// 孤儿任务下完但本通道清单尚未核对（刚启动、还没检查）
+    /// 时先扣下的完成文件；检查恢复出同一清单后立即按
+    /// 清单复验收尾，核对不上则删除，不长期占盘。
+    private var pendingOrphanFiles: [OTAChannel: URL] = [:]
 
     struct Checkpoint {
         let manifest: OTAReleaseManifest
@@ -57,9 +97,41 @@ final class OTAUpdateCenter: ObservableObject {
                                      variant: installedVariant ?? .aurora)
         instance.onProgress = { [weak self] progress in
             Task { @MainActor [weak self] in
-                guard let self, self.channel == lane, self.transferPhase == .downloading,
+                guard let self, self.channel == lane,
+                      self.transferPhase == .downloading || self.transferPhase == .interrupted,
                       self.downloadManifest?.channel == lane else { return }
+                // 认领回来的孤儿任务在恢复态下先把阶段推进到
+                // 下载中，进度才有地方落；普通下载与原来一致。
+                if self.transferPhase == .interrupted { self.transferPhase = .downloading }
                 self.downloadProgress = progress
+            }
+        }
+        instance.onOrphanedCompletion = { [weak self] file in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                await self.acceptOrphanedDownload(file, lane: lane)
+            }
+        }
+        instance.onOrphanedFailure = { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self, self.channel == lane, !self.isDownloading else { return }
+                if self.transferPhase == .pausing {
+                    // 认领态下暂停：没有 transfer() 在等结果，
+                    // 由这里把阶段落到已暂停（续传数据已由
+                    // 下载器保存，继续时走 resume）。
+                    self.hasPausedTransfer = true
+                    self.downloadProgress = nil
+                    self.transferPhase = .paused
+                    self.persistCheckpoint()
+                    return
+                }
+                guard self.transferPhase == .downloading || self.transferPhase == .interrupted
+                else { return }
+                // 认领的任务没能下完：落回可续传态并落盘，
+                // 用户回来能看到「继续」，而不是假下载中。
+                self.downloadProgress = nil
+                self.transferPhase = .interrupted
+                self.persistCheckpoint()
             }
         }
         transfers[lane] = instance
@@ -101,6 +173,8 @@ final class OTAUpdateCenter: ObservableObject {
             } else if let manifest = downloadManifest, manifest.channel == oldValue {
                 checkpoints[oldValue] = Checkpoint(manifest: manifest, phase: transferPhase,
                                                    file: downloadedFileURL, paused: hasPausedTransfer)
+                persistCheckpoint(manifest: manifest, phase: transferPhase,
+                                  file: downloadedFileURL, paused: hasPausedTransfer)
             }
             resetTransfer(to: .idle)
         }
@@ -209,6 +283,119 @@ final class OTAUpdateCenter: ObservableObject {
         self.channel = store.channel
         self.lastCheckDate = store.lastCheckDate
         self.ignoredBuilds = store.ignoredBuilds
+        restorePersistedCheckpoint()
+    }
+
+    // MARK: - 传输检查点（落盘/恢复/认领）
+
+    /// 把当前传输状态落盘。只在已有目标清单时有意义；
+    /// 终态与活动态都如实记，恢复策略在恢复端判定。
+    private func persistCheckpoint() {
+        guard let manifest = downloadManifest else { return }
+        persistCheckpoint(manifest: manifest, phase: transferPhase,
+                          file: downloadedFileURL, paused: hasPausedTransfer)
+    }
+
+    private func persistCheckpoint(manifest: OTAReleaseManifest, phase: OTATransferPhase,
+                                   file: URL?, paused: Bool) {
+        store.saveTransferCheckpoint(OTATransferCheckpoint(
+            channel: manifest.channel, variant: manifest.effectiveVariant,
+            manifest: manifest, phase: phase.persistedName,
+            filePath: file?.path, paused: paused, savedAt: Date()))
+    }
+
+    /// 清掉某通道全部包型的落盘检查点。
+    private func clearPersistedCheckpoint(for lane: OTAChannel) {
+        store.clearTransferCheckpoints(channel: lane)
+    }
+
+    /// 启动恢复：把落盘检查点接回内存状态。
+    /// 恢复策略（与需求口径一致）：
+    /// - completed：文件还在才恢复为已完成，文件没了整条作废；
+    /// - paused / waitingForWiFi：原样恢复为可继续态；
+    /// - 传输中途（downloading 等活动态）：进程是被打断的，
+    ///   一律落为 interrupted 并尝试认领后台任务——任务还在
+    ///   就接着下，只剩续传数据就等用户点继续，都没有则
+    ///   继续时整包重下，状态本身不再凭空消失；
+    /// - failed / cancelled / idle：终态不跨进程复活，清除。
+    /// 清单被撤销或与当前通道对不上时同样作废。
+    private func restorePersistedCheckpoint() {
+        guard let variant = installedVariant else { return }
+        let lane = channel
+        guard let saved = store.transferCheckpoint(channel: lane, variant: variant) else { return }
+        let manifest = saved.manifest
+        guard manifest.channel == lane, !manifest.revoked,
+              let phase = OTATransferPhase(persistedName: saved.phase) else {
+            clearPersistedCheckpoint(for: lane)
+            return
+        }
+        switch phase {
+        case .completed:
+            guard let path = saved.filePath,
+                  FileManager.default.fileExists(atPath: path) else {
+                clearPersistedCheckpoint(for: lane)
+                return
+            }
+            downloadManifest = manifest
+            downloadedFileURL = URL(fileURLWithPath: path)
+            hasPausedTransfer = false
+            transferPhase = .completed
+        case .paused, .waitingForWiFi:
+            checkpoints[lane] = Checkpoint(manifest: manifest, phase: phase,
+                                           file: nil, paused: saved.paused)
+            downloadManifest = manifest
+            hasPausedTransfer = saved.paused
+            transferPhase = phase
+        case .downloading, .checkingNetwork, .reconnecting, .pausing, .verifying:
+            checkpoints[lane] = Checkpoint(manifest: manifest, phase: .interrupted,
+                                           file: nil, paused: saved.paused)
+            downloadManifest = manifest
+            hasPausedTransfer = saved.paused
+            transferPhase = .interrupted
+            reclaimTransfer(for: manifest)
+        case .failed, .cancelled, .idle:
+            clearPersistedCheckpoint(for: lane)
+        }
+    }
+
+    /// 让本通道下载器认领上一进程留下的在途后台任务，
+    /// 并沿用清单的地址与校验标准。
+    private func reclaimTransfer(for manifest: OTAReleaseManifest) {
+        guard let url = URL(string: manifest.downloadURL) else { return }
+        downloader.reclaimInFlight(matching: url, expectedSize: manifest.fileSize,
+                                   expectedSHA256: manifest.sha256)
+    }
+
+    /// 孤儿任务下完后的收尾：文件先扣下，待本通道清单
+    /// 确认（恢复出的下载清单或刚检查到的最新清单）后按
+    /// 与正常下载完全相同的校验路径接纳；核对不上删除。
+    private func acceptOrphanedDownload(_ file: URL, lane: OTAChannel) async {
+        pendingOrphanFiles[lane] = file
+        await settleOrphanedDownload(lane: lane)
+    }
+
+    private func settleOrphanedDownload(lane: OTAChannel) async {
+        guard let file = pendingOrphanFiles[lane] else { return }
+        // 接纳必须以「刚验签过的最新清单」为准（与正常下载
+        // 的 validatePackage 守卫同一口径）：清单还没检查到
+        // 时先扣着文件，等检查完成再由 performCheck 补结算。
+        guard channel == lane,
+              let manifest = latestManifest, manifest.channel == lane,
+              downloadManifest == nil || downloadManifest == manifest else { return }
+        pendingOrphanFiles[lane] = nil
+        downloadManifest = manifest
+        do {
+            transferPhase = .verifying
+            try await acceptDownloadedPackage(file, manifest: manifest)
+            downloadProgress = nil
+            transferPhase = .completed
+            persistCheckpoint()
+        } catch {
+            try? FileManager.default.removeItem(at: file)
+            transferPhase = .interrupted
+            lastError = AL("Download interrupted. Check your connection and try again.")
+            persistCheckpoint()
+        }
     }
 
     // MARK: - 检查更新
@@ -309,12 +496,20 @@ final class OTAUpdateCenter: ObservableObject {
                 hasPausedTransfer = saved.paused
                 transferPhase = saved.phase
                 downloadedFileURL = saved.file
+                if saved.phase == .interrupted {
+                    // 跨进程恢复出的中断态：后台任务可能还在，
+                    // 让下载器认领，进度与完成都有人接。
+                    reclaimTransfer(for: manifest)
+                }
             } else {
                 transfers[channel]?.cancel()
+                clearPersistedCheckpoint(for: channel)
             }
         }
         store.recordCheckNow()
         lastCheckDate = store.lastCheckDate
+        // 孤儿文件若先于本次检查到达，现在清单已确认，补结算。
+        await settleOrphanedDownload(lane: channel)
 
         Task { await refreshSupplementaryData() }
     }
@@ -427,6 +622,7 @@ final class OTAUpdateCenter: ObservableObject {
         store.wifiOnlyDownloads = enabled
         if isDownloading || transferPhase.canResume { cancelDownload() }
         checkpoints = checkpoints.filter { $0.value.phase == .completed }
+        if transferPhase != .completed { clearPersistedCheckpoint(for: channel) }
         for instance in transfers.values { instance.applyPolicyChange() }
     }
 
@@ -443,6 +639,20 @@ final class OTAUpdateCenter: ObservableObject {
 
     func resumeDownload() async {
         guard transferPhase.canResume else { return }
+        // 跨进程恢复出的可继续态可能还没有本进程的清单：
+        // 先强制检查一次，检查的恢复逻辑会把清单与检查点
+        // 对齐（清单变了则旧传输会被取消，不盲目续错包）。
+        if latestManifest == nil || downloadManifest == nil {
+            await checkForUpdates(force: true)
+        }
+        guard transferPhase.canResume, downloadManifest != nil else { return }
+        // 后台任务已被认领且还在跑：不再另起一份下载，
+        // 阶段推进到下载中，等它的进度/完成回调收尾。
+        if downloader.hasAdoptedTask {
+            transferPhase = .downloading
+            persistCheckpoint()
+            return
+        }
         await transfer(resuming: hasPausedTransfer)
     }
 
@@ -462,6 +672,7 @@ final class OTAUpdateCenter: ObservableObject {
             guard token == transferID else { return }
             guard available else {
                 transferPhase = .waitingForWiFi
+                persistCheckpoint()
                 return
             }
         }
@@ -469,6 +680,7 @@ final class OTAUpdateCenter: ObservableObject {
         if !resuming { downloadProgress = nil }
         transferPhase = .downloading
         hasPausedTransfer = false
+        persistCheckpoint()
         do {
             let file: URL
             if resuming {
@@ -486,20 +698,24 @@ final class OTAUpdateCenter: ObservableObject {
             guard token == transferID else { return }
             downloadProgress = nil
             transferPhase = .completed
+            persistCheckpoint()
         } catch {
             guard token == transferID else { return }
             if transferPhase == .pausing, case .cancelled? = error as? OTAError {
                 hasPausedTransfer = true
                 transferPhase = .paused
+                persistCheckpoint()
                 return
             }
             downloadProgress = nil
             if case .network(_)? = error as? OTAError {
                 transferPhase = .interrupted
                 lastError = AL("Download interrupted. Check your connection and try again.")
+                persistCheckpoint()
                 return
             }
             transferPhase = .failed
+            clearPersistedCheckpoint(for: manifest.channel)
             lastError = (error as? OTAError)?.errorDescription ?? AL("The update operation could not be completed.")
         }
     }
@@ -512,6 +728,10 @@ final class OTAUpdateCenter: ObservableObject {
 
     func cancelDownload() {
         checkpoints[channel] = nil
+        if let pending = pendingOrphanFiles.removeValue(forKey: channel) {
+            try? FileManager.default.removeItem(at: pending)
+        }
+        clearPersistedCheckpoint(for: channel)
         transfers[channel]?.cancel()
         resetTransfer(to: downloadManifest == nil ? .idle : .cancelled)
     }
@@ -696,6 +916,18 @@ final class OTAUpdateCenter: ObservableObject {
         let request = BGAppRefreshTaskRequest(identifier: OTAConfig.backgroundRefreshIdentifier)
         request.earliestBeginDate = Date(timeIntervalSinceNow: 3600)
         try? BGTaskScheduler.shared.submit(request)
+    }
+
+    /// 系统因后台下载事件唤醒 App 时由 App 入口调用：
+    /// 确保共享中心与当前通道下载器已建立——后台会话只有
+    /// 被重建，其上一进程任务的完成回调才有委托可投递，
+    /// 检查点恢复出的孤儿任务也才认领得上。其他通道的
+    /// 会话不在此处重建：下载只发生在当前通道上，切换
+    /// 通道时旧传输已被取消，不会有别通道的在途任务。
+    static func handleBackgroundEvents(for identifier: String) {
+        Task { @MainActor in
+            _ = OTAUpdateCenter.shared.downloader
+        }
     }
 
     /// 应用启动入口：以分离任务异步检查更新，不阻塞启动流程。
