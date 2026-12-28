@@ -1,18 +1,18 @@
 {
   "schemaVersion": 2,
-  "version": "6.1.8",
-  "buildNumber": 60000033,
+  "version": "6.2.0",
+  "buildNumber": 60000034,
   "channel": "stable",
-  "releaseDate": "2026-12-27T21:32:08Z",
+  "releaseDate": "2026-12-28T03:00:03Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
-      "紫序 LilaShift 6.1.8 正式版 · 60000033\n\n合并更新版，含三处改动：①淘宝角标改用单键组合——60000030 的角标修复在两颗布局键上脱离上游写法，本版收窄为一颗（保留容器键关闭，60000031 单键包已隔离确认角标修复由它决定；叠层布局恢复上游原值，两颗都改时选中态的首页图标不显示）；②SpringBoard 调整页中文化补全——该页此前有 100 条文字（46 条开关标题、46 条说明、8 个分组名）只能显示英文，现已全部补齐简体/繁体中文及全部发行语言；③抖音玻璃标注为不可用——多台设备实测证明抖音 41.6.0 的底栏玻璃由抖音服务端按账号下发、本地写入无法生效，卡片已改为不可用说明并去掉开关，待抖音改版后重新评估。本版已通过全部 2115 项自动化测试。\n\n已知事项：淘宝单键组合与调整页中文化随本版推送、待真机复核（角标修复本体已在 60000030 真机验证）；其余应用玻璃效果与 6.1.5 相同，仍在逐项点验中；如遇异常请反馈应用名与现象，可回退 6.1.5（60000030）。"
+      "紫序 LilaShift 6.2.0 正式版 · 60000034\n\n功能更新版：①软件源第一次打开自带 6 个官方源（AltStore、SideStore 官方与精选、UTM、Provenance、DolphiniOS），不想要的删掉就行，不会自己恢复；②伪装页三种方式自选（完整伪装／轻伪装／仅能力保面容），并按你的真实机型自动推荐、默认停在推荐档；③一键解锁改成清单模式——每一项都有开关、大白话说明和推荐标签，默认按推荐摆好，可以只选几项暂存；④解锁向导第二、三步——解锁完重启回来，同一张卡选个节点就能连 VPN 下载模型，专用分流只有苹果服务的流量走 VPN，其他流量直连，下完断开即可；⑤删了紫序重装回来能认人——伪装的原始身份备份存在系统钥匙串里，打开伪装页自动找回，备份页也有重装识别名单（备份文件本体仍在软件里、随删随没，页面已写明）；⑥一键还原补齐——以前漏掉的 UIKit 偏好键已补上原值记录并纳入一键，锁屏与动态壁纸、屏幕使用时间也纳入，实在不能一键的都在页面上写清了原因和去处；⑦新增资源热更新引擎，首期内容随后推送（玻璃键集暂不在内）。本版已通过全部 2120 项自动化测试。\n\n已知事项：本版新功能均待真机逐项复核；向导分流按苹果服务域名走 VPN，完整覆盖待真机下载时实证；如遇异常请反馈功能名与现象，可回退 6.1.8（60000033）。"
     ],
     "en": [
-      "LilaShift 6.1.8 Stable · 60000033\n\nCombined update with three changes: (1) Taobao badge fix narrowed to a single-key deviation — 60000030 changed two layout keys; this build keeps only the preserved-container key off (isolated by the 60000031 single-key build as the key that owns the badge fix) and restores the stacked layout to stock (with both keys changed, the selected home tab icon was not rendered). (2) SpringBoard tweaks page localization completed — 100 strings (46 tweak titles, 46 descriptions, 8 section names) previously showed English only; all are now translated for every shipped language, including Simplified and Traditional Chinese. (3) Douyin glass marked unavailable — multi-device probes proved Douyin 41.6.0's tab-bar glass is assigned per account by Douyin's servers and local writes have no effect; the card now says so and offers no switch, pending a Douyin app update. All 2115 automated tests pass.\n\nKnown issues: the Taobao single-key set and the tweaks-page localization ship with this build pending device re-check (the badge fix itself was device-verified in 60000030); other glass apps are unchanged from 6.1.5 and still being verified one by one; rollback to 6.1.5 (60000030) is available."
+      "LilaShift 6.2.0 Stable · 60000034\n\nFeature update: (1) Six official app sources are built in on first launch (AltStore, SideStore official and community picks, UTM, Provenance, DolphiniOS); deleted sources never come back. (2) The spoof page offers three modes (Full / Light / Capability-only, which keeps Face ID) and recommends one from your real detected model, preselected until you change it. (3) One-Tap Unlock is now a beginner checklist: every item has its own switch, a plain-language note and a recommendation tag, starts at the recommended positions, and can stage just a subset. (4) Unlock wizard steps two and three: after the unlock and a restart, the same card connects the VPN with a dedicated rule set (only Apple service traffic goes through the VPN) to download the models, then disconnects. (5) Reinstall recognition: the spoof identity backup lives in the system Keychain and is recovered automatically after a reinstall, and the Backups page lists what the device had (backup files themselves still live in the app and are removed with it, as the page states). (6) One-click restore completed: UIKit preference keys now record originals and are included, lock-screen/live wallpapers and Screen Time are included, and anything that cannot be one-click is disclosed on the page with its reason and restore location. (7) A new Live Update resource engine; first content follows (the glass key set is not included yet). All 2120 automated tests pass.\n\nKnown issues: this build's new features are pending per-item device verification; the wizard routes Apple service domains through the VPN and full endpoint coverage can only be proven during a real device download. Report the feature name and symptom if anything misbehaves; rollback to 6.1.8 (60000033) is available."
     ]
   },
   "rolloutPercentage": 100,
@@ -20,10 +20,10 @@
   "resourceManifestURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
   "bundleIdentifier": "com.fafa.lilashift.aurora",
   "status": "published",
-  "sequence": 29,
+  "sequence": 30,
   "variant": "full",
-  "fileSize": 37070764,
-  "sha256": "d6ff1541e1a07b588d42ee2c60e166e7d5500bf86899d6717e85168951688759",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.1.8-60000033/LilaShift_Full_6.1.8_60000033_resign.ipa",
-  "signature": "P33cesuFET8/PYxHEUaoJIBKpneKSITUpv/vPyPcM99CldSR3P1q+A+vrTxr1cIKaJW/o211hymiOw+P7L35Bw=="
+  "fileSize": 37515342,
+  "sha256": "d31c2521860d7942ca343a04d368b1c23dc85b564afc9ad35f2de61f3efe9a34",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.2.0-60000034/LilaShift_Full_6.2.0_60000034_resign.ipa",
+  "signature": "0ZsWcmkBafFE4wI8awxOdv7xvn0ia+jcW36RhrZr/yxxhdz7/ho3wG5O4vVQOcKutLkDLYV9r2xwIaJm1BOQBg=="
 }
