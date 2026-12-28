@@ -2,6 +2,13 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [6.2.1] - Build 60000035 · Siri eligibility fix for device-identity spoofing
+
+- Spoof flow: staging a spoofed identity now also stages the region code (LL) in the same batch when the current region code is CH, with the original value recorded in the identity backup and kept (like the group switch and Siri mode) when the identity is restored. Previously the spoof page never touched the region code, while Siri's eligibility verdict hard-requires a non-CH region code, so a spoof-only flow could never pass: Siri stayed on "updating" and ignored voice input with no hint why.
+- Spoof page: new read-only Siri eligibility self-check section. It shows the current region code, the device language, the AI group-switch value and type, and a Siri-language check item, each judged against the eligibility gates, so a failing gate is visible instead of silent.
+- Copy: the model-download note now points to the self-check when downloads have finished but Siri still does not respond, instead of suggesting to keep waiting for downloads.
+- No other behavior changes; everything else is identical to 6.2.0 (60000034).
+
 ## [6.2.0] - Build 60000034 · Live Update engine, local library, guarded appearance controls (candidate)
 
 - Live Update: a signed, data-only resource update engine. Resource manifests are Ed25519-signed and SHA-256 checked, with strict schema validation, anti-replay sequence checks, downgrade rejection, client compatibility gating, staged rollout and one-tap rollback / restore-to-built-in. It carries data only (appearance parameters, intro copy, media and text resources) — native code still ships in full IPA updates. Appearance parameters delivered this way stay off until the user opts in. The Live channel opens with this version; a first test manifest is published on the beta channel only.
