@@ -202,4 +202,118 @@ final class R2IdentityBackupStoreTests: XCTestCase {
         XCTAssertFalse(R2SiriAISpoof.backup(record, matchesCurrentIdentityIn: reappeared),
                        "A key recorded as absent that is present again makes the backup stale")
     }
+
+    // MARK: - F1: region code staged with the identity modes
+
+    func testRegionStageOnlyForChinaRegionInIdentityModes() {
+        // A China region code is the one value the eligibility
+        // region input rejects: identity modes stage the unlock
+        // region code and report the original for the backup.
+        let full = R2SiriAISpoof.regionStage(currentValue: "CH", mode: .full)
+        XCTAssertEqual(full?.original, "CH")
+        XCTAssertEqual(full?.staged, "LL")
+        XCTAssertEqual(full?.staged, R2SiriAISpoof.unlockRegionCode)
+        let light = R2SiriAISpoof.regionStage(currentValue: "CH", mode: .identityLight)
+        XCTAssertEqual(light?.original, "CH")
+        XCTAssertEqual(light?.staged, "LL")
+        // The staged value is the China Unlock's own US-preset
+        // code, not a second hard-coded copy.
+        XCTAssertEqual(R2SiriAISpoof.unlockRegionCode,
+                       RegionPreset.all.first { $0.id == ChinaUnlock.regionCodeID }?.code)
+    }
+
+    func testRegionStageLeavesNonChinaAndCapabilityOnlyUntouched() {
+        // Already on the unlock code, another region, or no
+        // readable value: nothing is staged and nothing recorded.
+        XCTAssertNil(R2SiriAISpoof.regionStage(currentValue: "LL", mode: .full))
+        XCTAssertNil(R2SiriAISpoof.regionStage(currentValue: "ZA", mode: .full))
+        XCTAssertNil(R2SiriAISpoof.regionStage(currentValue: nil, mode: .full))
+        // The capability-only route never writes the region code;
+        // its region story belongs to the China Unlock.
+        XCTAssertNil(R2SiriAISpoof.regionStage(currentValue: "CH", mode: .capabilityOnly))
+        XCTAssertTrue(R2SiriAISpoof.isChinaRegionCode("CH"))
+        XCTAssertFalse(R2SiriAISpoof.isChinaRegionCode("LL"))
+        XCTAssertFalse(R2SiriAISpoof.isChinaRegionCode(nil))
+    }
+
+    func testSaveRecordsRegionCodeOriginal() throws {
+        try R2IdentityBackupStore.save(from: originalExtra(), regionCodeOriginal: "CH", to: fileURL)
+        guard case .loaded(let record) = R2IdentityBackupStore.status(at: fileURL) else {
+            return XCTFail("A saved backup must load back")
+        }
+        XCTAssertEqual(record.regionCodeOriginal, "CH",
+                       "The region original staged away is readable from the backup")
+    }
+
+    func testSaveWithoutRegionStageRecordsNoRegionOriginal() throws {
+        try R2IdentityBackupStore.save(from: originalExtra(), to: fileURL)
+        guard case .loaded(let record) = R2IdentityBackupStore.status(at: fileURL) else {
+            return XCTFail("A saved backup must load back")
+        }
+        XCTAssertNil(record.regionCodeOriginal)
+    }
+
+    func testBackupWrittenBeforeTheRegionRecordStillLoads() throws {
+        // A backup file from an older build has no
+        // regionCodeOriginal key at all; it must still decode,
+        // with the slot reading as empty.
+        try R2IdentityBackupStore.save(from: originalExtra(), to: fileURL)
+        let data = try Data(contentsOf: fileURL)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        json.removeValue(forKey: "regionCodeOriginal")
+        try JSONSerialization.data(withJSONObject: json).write(to: fileURL)
+        guard case .loaded(let record) = R2IdentityBackupStore.status(at: fileURL) else {
+            return XCTFail("A pre-region-record backup must still load")
+        }
+        XCTAssertNil(record.regionCodeOriginal)
+        XCTAssertEqual(record.detectedProductType, "iPhone15,4")
+    }
+
+    func testAttachRegionCodeOriginalFillsOnlyTheEmptySlot() throws {
+        try R2IdentityBackupStore.save(from: originalExtra(), to: fileURL)
+        guard case .loaded(let before) = R2IdentityBackupStore.status(at: fileURL) else {
+            return XCTFail("A saved backup must load back")
+        }
+        try R2IdentityBackupStore.attachRegionCodeOriginal("CH", to: fileURL)
+        guard case .loaded(let filled) = R2IdentityBackupStore.status(at: fileURL) else {
+            return XCTFail("A saved backup must load back")
+        }
+        XCTAssertEqual(filled.regionCodeOriginal, "CH")
+        XCTAssertEqual(filled.valuesJSON, before.valuesJSON,
+                       "Attaching touches nothing but the region slot")
+        XCTAssertEqual(filled.absentKeys, before.absentKeys)
+        XCTAssertEqual(filled.detectedProductType, "iPhone15,4")
+        // A second attach never replaces the recorded original.
+        try R2IdentityBackupStore.attachRegionCodeOriginal("XX", to: fileURL)
+        guard case .loaded(let after) = R2IdentityBackupStore.status(at: fileURL) else {
+            return XCTFail("A saved backup must load back")
+        }
+        XCTAssertEqual(after.regionCodeOriginal, "CH")
+    }
+
+    func testAttachRegionCodeOriginalRefusesMissingAndUnreadable() throws {
+        XCTAssertThrowsError(try R2IdentityBackupStore.attachRegionCodeOriginal("CH", to: fileURL)) { error in
+            XCTAssertEqual(error as? R2SiriAISpoof.Failure, .missingOriginalIdentityBackup)
+        }
+        let garbage = Data("not a backup".utf8)
+        try garbage.write(to: fileURL)
+        XCTAssertThrowsError(try R2IdentityBackupStore.attachRegionCodeOriginal("CH", to: fileURL)) { error in
+            XCTAssertEqual(error as? R2SiriAISpoof.Failure, .backupUnreadable)
+        }
+        XCTAssertEqual(try Data(contentsOf: fileURL), garbage,
+                       "A corrupted backup is preserved, never silently replaced")
+    }
+
+    func testRegionCodeIsNotPartOfTheStageTwoRestoreSet() {
+        // Stage two restores exactly the identity keys; the
+        // region code belongs to the kept set (group flag, Siri
+        // mode), so it must never appear in the restore list —
+        // and its original lives only in the backup record.
+        XCTAssertEqual(Set(R2SiriAISpoof.identityKeys),
+                       Set([R2SiriAISpoof.productTypeKey, R2SiriAISpoof.hardwareModelKey,
+                            R2SiriAISpoof.cpuModelKey]))
+        XCTAssertFalse(R2SiriAISpoof.identityKeys.contains(R2SiriAISpoof.regionCodeKey))
+        XCTAssertFalse(R2SiriAISpoof.recordedIdentityKeys.contains(R2SiriAISpoof.regionCodeKey))
+        XCTAssertEqual(R2SiriAISpoof.regionCodeKey, GestaltKeys.regionCode)
+    }
 }

@@ -166,6 +166,13 @@ enum R2SiriAISpoof {
     static let cpuModelKey = GestaltKeys.cpu
     static let modelNumberKey = GestaltKeys.modelNumber
     static let siriModeKey = GestaltKeys.siriMode
+    static let regionCodeKey = GestaltKeys.regionCode
+    /// The region code the China Unlock stages for its US preset
+    /// ("LL"), read from the same RegionPreset entry the unlock
+    /// uses so this page and the unlock can never drift apart.
+    static var unlockRegionCode: String {
+        RegionPreset.all.first { $0.id == ChinaUnlock.regionCodeID }?.code ?? "LL"
+    }
     /// The identity keys the two-stage restore touches — and the
     /// only keys it touches.
     static let identityKeys = [productTypeKey, hardwareModelKey, cpuModelKey]
@@ -281,6 +288,36 @@ enum R2SiriAISpoof {
         return true
     }
 
+    /// Whether a RegionCode value marks a China-region device —
+    /// the value GREYMATTER's region input rejects outright
+    /// (the unlock's own readiness check treats "LL" as the
+    /// eligible counterpart).
+    static func isChinaRegionCode(_ value: String?) -> Bool { value == "CH" }
+
+    /// The region-code write stage one performs alongside the
+    /// identity keys. GREYMATTER's eligibility answer is computed
+    /// from real inputs and a China region code fails it no
+    /// matter what the identity keys say — and this page never
+    /// used to write the region code at all, so a user who only
+    /// walked the spoof flow kept CH and could never become
+    /// eligible, with nothing on the page saying why. Identity
+    /// modes therefore stage the unlock region code in the same
+    /// batch when — and only when — the current value marks a
+    /// China device; the original is recorded in the identity
+    /// backup (see `R2IdentityBackup.regionCodeOriginal`). Any
+    /// other current value (already LL, another region, absent)
+    /// leaves the key completely untouched: nothing staged,
+    /// nothing recorded. The capability-only mode never stages
+    /// it — that route's region story belongs to the China
+    /// Unlock. Stage two deliberately does not restore it (see
+    /// the backup field's note).
+    static func regionStage(currentValue: String?, mode: R2SpoofMode)
+        -> (original: String, staged: String)? {
+        guard mode.touchesIdentity, isChinaRegionCode(currentValue),
+              let currentValue else { return nil }
+        return (original: currentValue, staged: unlockRegionCode)
+    }
+
     /// Spoofed = the identity key names a spoof target while the
     /// read-only detection key names a different real device.
     static func isSpoofed(in extra: [String: Any]?) -> Bool {
@@ -302,6 +339,28 @@ struct R2IdentityBackup: Codable, Equatable {
     /// encoded as JSON-compatible structures).
     let valuesJSON: [String: String]
     let absentKeys: [String]
+    /// The RegionCode original recorded when stage one staged
+    /// the region code in the same batch (nil when it did not:
+    /// the device was not on a China region code, or the backup
+    /// predates this record). Stage two deliberately does NOT
+    /// restore it — the region code belongs to the kept set,
+    /// alongside the group flag and the Siri mode, because
+    /// eligibility needs it to keep holding. The original stays
+    /// on record here so the full-document and one-click restore
+    /// paths, which diff against their own originals, can still
+    /// find what the device started from.
+    let regionCodeOriginal: String?
+
+    /// A copy of this record with the region-code original
+    /// attached. Used when a backup written before stage one
+    /// staged the region code (or by an older build) anchors a
+    /// stage that stages it now; only ever fills the empty slot.
+    func recordingRegionCodeOriginal(_ value: String) -> R2IdentityBackup {
+        R2IdentityBackup(purpose: purpose, savedAt: savedAt,
+                         detectedProductType: detectedProductType,
+                         valuesJSON: valuesJSON, absentKeys: absentKeys,
+                         regionCodeOriginal: value)
+    }
 }
 
 /// The three states of the identity backup file. `load()`
@@ -340,7 +399,7 @@ enum R2IdentityBackupStore {
         return record
     }
 
-    static func save(from extra: [String: Any], to url: URL) throws {
+    static func save(from extra: [String: Any], regionCodeOriginal: String? = nil, to url: URL) throws {
         // The backup anchors every later restore, so it may only
         // be created from a proven original identity, and only
         // where no earlier backup stands: an existing backup —
@@ -380,17 +439,44 @@ enum R2IdentityBackupStore {
         }
         let record = R2IdentityBackup(
             purpose: R2SiriAISpoof.backupPurpose, savedAt: Date(),
-            detectedProductType: detected, valuesJSON: values, absentKeys: absent)
+            detectedProductType: detected, valuesJSON: values, absentKeys: absent,
+            regionCodeOriginal: regionCodeOriginal)
         let dir = url.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let data = try JSONEncoder().encode(record)
         try data.write(to: url, options: [.atomic])
     }
 
-    static func save(from extra: [String: Any]) throws {
-        try save(from: extra, to: fileURL)
+    static func save(from extra: [String: Any], regionCodeOriginal: String? = nil) throws {
+        try save(from: extra, regionCodeOriginal: regionCodeOriginal, to: fileURL)
         // Mirror into the Keychain anchor: the sandbox copy dies
         // with the app, the mirror survives a reinstall.
+        if let record = load() { DeviceAnchor.mirrorIdentityBackup(record) }
+    }
+
+    /// Attaches a region-code original to an existing backup
+    /// whose record does not carry one yet — a backup written
+    /// before stage one staged the region code, or by an older
+    /// build, that now anchors a stage which does. The identity
+    /// record itself is never altered: this only fills the one
+    /// empty slot, an existing regionCodeOriginal is never
+    /// replaced, and an unreadable backup is refused and
+    /// preserved, exactly like `save`.
+    static func attachRegionCodeOriginal(_ value: String, to url: URL) throws {
+        switch status(at: url) {
+        case .unreadable:
+            throw R2SiriAISpoof.Failure.backupUnreadable
+        case .missing:
+            throw R2SiriAISpoof.Failure.missingOriginalIdentityBackup
+        case .loaded(let record):
+            guard record.regionCodeOriginal == nil else { return }
+            let data = try JSONEncoder().encode(record.recordingRegionCodeOriginal(value))
+            try data.write(to: url, options: [.atomic])
+        }
+    }
+
+    static func attachRegionCodeOriginal(_ value: String) throws {
+        try attachRegionCodeOriginal(value, to: fileURL)
         if let record = load() { DeviceAnchor.mirrorIdentityBackup(record) }
     }
 
@@ -674,8 +760,8 @@ struct R2SiriAISpoofView: View {
                 Text(LilaCopy.localized("两阶段身份", "Two-Stage Identity"))
             } footer: {
                 Text(LilaCopy.localized(
-                    "第一阶段写入伪装组键与 Siri 模式；第二阶段只还原三条身份键，保留伪装组开关与 Siri 模式。改动先暂存，点下方「应用」才写入。",
-                    "Stage one writes the spoof group keys and the Siri mode. Stage two restores only the three identity keys and keeps the group flag and Siri mode. Changes are staged first; Apply below writes them."))
+                    "第一阶段写入伪装组键与 Siri 模式；中国区设备会同批把地区码暂存为 \(R2SiriAISpoof.unlockRegionCode) 并把原值记入身份备份。第二阶段只还原三条身份键，保留伪装组开关、Siri 模式与地区码（资格判定要靠它们持续成立）。改动先暂存，点下方「应用」才写入。",
+                    "Stage one writes the spoof group keys and the Siri mode; on a China-region device it also stages the region code to \(R2SiriAISpoof.unlockRegionCode) in the same batch and records the original in the identity backup. Stage two restores only the three identity keys and keeps the group flag, the Siri mode and the region code (eligibility depends on them staying in place). Changes are staged first; Apply below writes them."))
             }
 
             Section {
@@ -734,6 +820,12 @@ struct R2SiriAISpoofView: View {
             // the flow against it would record the FILE's identity
             // into the device flow's backup slot.
             guard gestalt.sourceIsDevice else { throw R2SiriAISpoof.Failure.localDocument }
+            // The region-code write that rides along with the
+            // identity modes (nil when the key stays untouched):
+            // a China region code fails the eligibility region
+            // input no matter what the identity keys say.
+            let region = R2SiriAISpoof.regionStage(
+                currentValue: extra[R2SiriAISpoof.regionCodeKey] as? String, mode: mode)
             // The identity backup exists to make identity writes
             // recoverable; a mode that writes no identity key
             // neither needs nor creates one.
@@ -761,8 +853,15 @@ struct R2SiriAISpoofView: View {
                             throw R2SiriAISpoof.Failure.staleBackup
                         }
                     }
+                    // The backup predates the region write (or was
+                    // saved when the region needed none): record
+                    // the original this stage is about to replace,
+                    // in the one slot reserved for it.
+                    if let region, existing.regionCodeOriginal == nil {
+                        try R2IdentityBackupStore.attachRegionCodeOriginal(region.original)
+                    }
                 } else {
-                    try R2IdentityBackupStore.save(from: extra)
+                    try R2IdentityBackupStore.save(from: extra, regionCodeOriginal: region?.original)
                 }
             }
             // The AI group flag is a Boolean in the main preset and
@@ -771,18 +870,32 @@ struct R2SiriAISpoofView: View {
             // AI-KEYS-REPORT §2.2 — fixed 2026-12-26).
             let flagField = (key: R2SiriAISpoof.groupFlagKey, kind: PlistValueKind.boolean, text: "true")
             let siriField = (key: R2SiriAISpoof.siriModeKey, kind: PlistValueKind.integer, text: "2")
+            // Said once in the status line whenever stage one
+            // also staged the region code, so the extra write is
+            // never a silent surprise.
+            let regionNote = region == nil ? "" : " " + LilaCopy.localized(
+                "地区码已一并暂存为 \(R2SiriAISpoof.unlockRegionCode)（原值已记入身份备份）；资格判定要求地区码不是中国区，恢复身份时保留不还原。",
+                "The region code was staged to \(R2SiriAISpoof.unlockRegionCode) with it (original recorded in the identity backup); eligibility requires a non-China region code, so restoring the identity keeps it.")
             switch mode {
             case .full:
-                try stageAtomically(fields: [
+                var fullFields: [(key: String, kind: PlistValueKind, text: String)] = [
                     flagField,
                     (key: R2SiriAISpoof.productTypeKey, kind: .string, text: target.productType),
                     (key: R2SiriAISpoof.hardwareModelKey, kind: .string, text: target.hardwareModel),
                     (key: R2SiriAISpoof.cpuModelKey, kind: .string, text: target.cpuModel),
                     siriField,
-                ], removals: []) { staged in
+                ]
+                if let region {
+                    fullFields.append((key: R2SiriAISpoof.regionCodeKey, kind: .string, text: region.staged))
+                }
+                try stageAtomically(fields: fullFields, removals: []) { staged in
                     // Read-back: the staged preview must actually
                     // carry the target values before the page may
                     // report the spoof as staged.
+                    if let region,
+                       (staged[R2SiriAISpoof.regionCodeKey] as? String) != region.staged {
+                        throw R2SiriAISpoof.Failure.stagingVerificationFailed
+                    }
                     guard (staged[R2SiriAISpoof.productTypeKey] as? String) == target.productType,
                           (staged[R2SiriAISpoof.hardwareModelKey] as? String) == target.hardwareModel,
                           (staged[R2SiriAISpoof.cpuModelKey] as? String) == target.cpuModel,
@@ -793,13 +906,21 @@ struct R2SiriAISpoofView: View {
                 }
                 status = LilaCopy.localized(
                     "伪装已暂存（原始身份已备份）。点「应用」写入并重启，等待模型下载完成后再回来恢复身份。",
-                    "Spoof staged (original identity backed up). Apply, restart, let the models download, then come back and restore the identity.")
+                    "Spoof staged (original identity backed up). Apply, restart, let the models download, then come back and restore the identity.") + regionNote
             case .identityLight:
-                try stageAtomically(fields: [
+                var lightFields: [(key: String, kind: PlistValueKind, text: String)] = [
                     flagField,
                     (key: R2SiriAISpoof.productTypeKey, kind: .string, text: target.productType),
                     siriField,
-                ], removals: []) { staged in
+                ]
+                if let region {
+                    lightFields.append((key: R2SiriAISpoof.regionCodeKey, kind: .string, text: region.staged))
+                }
+                try stageAtomically(fields: lightFields, removals: []) { staged in
+                    if let region,
+                       (staged[R2SiriAISpoof.regionCodeKey] as? String) != region.staged {
+                        throw R2SiriAISpoof.Failure.stagingVerificationFailed
+                    }
                     guard (staged[R2SiriAISpoof.productTypeKey] as? String) == target.productType,
                           (staged[R2SiriAISpoof.groupFlagKey] as? NSNumber)?.boolValue == true,
                           (staged[R2SiriAISpoof.siriModeKey] as? NSNumber)?.int64Value == 2 else {
@@ -808,7 +929,7 @@ struct R2SiriAISpoofView: View {
                 }
                 status = LilaCopy.localized(
                     "轻伪装已暂存（原始身份已备份）。点「应用」写入并重启，等待模型下载完成后再回来恢复身份。",
-                    "Light spoof staged (original identity backed up). Apply, restart, let the models download, then come back and restore the identity.")
+                    "Light spoof staged (original identity backed up). Apply, restart, let the models download, then come back and restore the identity.") + regionNote
             case .capabilityOnly:
                 try stageAtomically(fields: [flagField, siriField], removals: []) { staged in
                     guard (staged[R2SiriAISpoof.groupFlagKey] as? NSNumber)?.boolValue == true,
@@ -859,6 +980,13 @@ struct R2SiriAISpoofView: View {
                (extra[R2SiriAISpoof.modelNumberKey] as? String) != recordedModel {
                 throw R2SiriAISpoof.Failure.identityMismatch
             }
+            // The region code is deliberately NOT part of this
+            // restore: like the group flag and the Siri mode it
+            // belongs to the kept set, because eligibility needs
+            // it to keep holding after the identity comes back.
+            // Its original is only recorded in the backup
+            // (regionCodeOriginal) for the full-document and
+            // one-click restore paths.
             // Pre-validate the whole restore before staging any
             // of it: every identity key must be accounted for —
             // a key with neither a recorded value nor an absent
