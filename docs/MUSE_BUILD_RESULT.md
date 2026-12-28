@@ -49,9 +49,9 @@
 ## 验证证据
 
 - 本地 Python 守卫套件：589 项全绿（每次提交前跑）。
-- Codemagic 完整验证（lilashift-ios，M4）：（待本轮结果回填）
-- Codemagic 打包（lilashift-ios-package）：（待回填）
-- 拆包验收：（待回填：版本/构建号/扩展/权限/本地化键数/SHA256）
+- Codemagic 完整验证（lilashift-ios，M4）：#104（头 9dde8563）XCTest 2120 条全过（逻辑 2104 + UI 16，0 失败，TEST SUCCEEDED）；唯一失败步骤为 Export signed candidate 未配苹果签名材料（长期缺口，历次正式版验证相同）。过程：#101/#102 为编译错误（类型名、缺 import），#103 为 1 条快照比对失败（小白清单新界面，已核对渲染并回填参考图），均已修复。
+- Codemagic 打包（lilashift-ios-package，M4）：#43 success（头 9dde8563）。
+- 拆包验收（2026-12-28）：LilaShift_Full_6.2.0_60000034_resign.ipa，37,515,342 字节，SHA-256 d31c2521860d7942ca343a04d368b1c23dc85b564afc9ad35f2de61f3efe9a34；Info.plist 6.2.0 / 60000034 / com.fafa.lilashift.aurora / 最低 iOS 26.0；扩展 GestaltXShare + LilaShiftPacketTunnel 均在包内；zh-Hans 3281 键（与 6.1.8 相同——本版新文案走 LilaCopy 编译进二进制，已逐条验在包内，中英双语）。
 
 ## 未验证 / 待真机
 
