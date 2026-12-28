@@ -314,7 +314,7 @@ enum OneClickRestoreEngine {
         // Screen Time: disable() moves the agent plists aside
         // with a safety backup; restore() puts them back. It was
         // neither covered nor disclosed here before.
-        if R2ScreenTime.isDisabled {
+        if R2ScreenTimeStore.isDisabled {
             pending.append(Pending(id: "screenTime", title: title(for: "screenTime"),
                                    detail: LilaCopy.localized("屏幕使用时间的代理文件当前被移走停用，将按备份写回原位并校验。",
                                                               "The Screen Time agent files are currently moved aside (disabled); they are written back from the backup and verified."),
@@ -416,7 +416,7 @@ enum OneClickRestoreEngine {
                 return Outcome(id: id, title: title, state: .restored,
                                detail: LilaCopy.localized("已删除紫序安装的锁屏／动态壁纸描述文件，基线校验完好。", "Removed LilaShift's lock-screen / live-wallpaper descriptors; baseline verified intact."))
             case "screenTime":
-                try R2ScreenTime.restore()
+                try R2ScreenTimeStore.restore()
                 return Outcome(id: id, title: title, state: .restored,
                                detail: LilaCopy.localized("屏幕使用时间代理文件已按备份写回原位。", "Screen Time agent files written back from the backup."))
             case "statusBar":
