@@ -401,6 +401,25 @@ struct R2SiriAISpoofView: View {
         return nil
     }
 
+    /// Why the stage button is inert, for the two cases the
+    /// blocker text does not cover: no live document has been
+    /// read yet (the button just looks dead — the post-erase
+    /// "tap does nothing" report), and the device is already
+    /// spoofed (staging again is meaningless by design).
+    private var stageHint: String? {
+        if !gestalt.hasDocument {
+            return LilaCopy.localized(
+                "先点页面底部「读取设备数据」，读到实时设备文档后才能暂存伪装。",
+                "Read the device data first (the Read Device Data button at the bottom); staging needs the live device document.")
+        }
+        if spoofed {
+            return LilaCopy.localized(
+                "设备已是伪装状态。模型下载完成后，用第二阶段恢复原始身份。",
+                "The device is already spoofed. After the model download finishes, restore the original identity with stage two.")
+        }
+        return nil
+    }
+
     /// Why restoring must not start, computed up front on the
     /// same checks `restoreIdentity()` re-runs at submit time.
     private var restoreBlocker: String? {
@@ -518,6 +537,9 @@ struct R2SiriAISpoofView: View {
                 if let stageBlocker {
                     Text(stageBlocker).font(.footnote).foregroundStyle(.secondary)
                 }
+                if stageBlocker == nil, let stageHint {
+                    Text(stageHint).font(.footnote).foregroundStyle(.secondary)
+                }
                 Button(LilaCopy.localized("恢复原始身份（第二阶段）", "Restore Original Identity (Stage Two)")) {
                     restoreIdentity()
                 }
@@ -531,6 +553,15 @@ struct R2SiriAISpoofView: View {
                 Text(LilaCopy.localized(
                     "第一阶段写入伪装组键与 Siri 模式；第二阶段只还原三条身份键，保留伪装组开关与 Siri 模式。改动先暂存，点下方「应用」才写入。",
                     "Stage one writes the spoof group keys and the Siri mode. Stage two restores only the three identity keys and keeps the group flag and Siri mode. Changes are staged first; Apply below writes them."))
+            }
+
+            Section {
+                Text(LilaCopy.localized(
+                    "应用伪装并重启后，在系统设置里开启 Apple Intelligence 并等待模型下载。下载建议开 VPN、用数据流量（不要用 Wi-Fi），并保持插电；下载完成前不要恢复身份。长按电源键出现 Siri 光晕但说话没反应，是模型还没下完的正常状态。下载完成后回本页恢复原始身份，面容随之恢复，AI 保留。",
+                    "After applying the spoof and restarting, turn on Apple Intelligence in Settings and let the models download. Download over a VPN on cellular data (not Wi-Fi) and stay plugged in; do not restore the identity before the download finishes. The Siri glow appearing while Siri does not answer is normal until the models are ready. Once the download completes, restore the original identity here — Face ID comes back and AI stays."))
+                    .font(.footnote).foregroundStyle(.secondary)
+            } header: {
+                Text(LilaCopy.localized("模型下载提示", "Model Download Notes"))
             }
 
             if gestalt.hasDocument {
