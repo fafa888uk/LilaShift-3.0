@@ -584,3 +584,34 @@ enum DialerSkin {
         return matched
     }
 }
+
+/// Persistence for the dialer editor's draft, kept as a plist in
+/// the app's own Application Support folder. The file IO lives
+/// here, not in the view: module boundaries keep direct file
+/// reads out of view files (ModuleBoundaryTests), and the load
+/// path validates the size cap and every image before the
+/// editor may stage anything from it.
+enum DialerDraftStore {
+    static func fileURL(dark: Bool) -> URL {
+        URL.applicationSupportDirectory
+            .appending(path: dark ? "DialerDark.plist" : "DialerLight.plist")
+    }
+
+    static func save(_ images: [DialerSkin.KeypadID: Data], dark: Bool) throws {
+        let dict = Dictionary(uniqueKeysWithValues: images.map { ($0.key.rawValue, $0.value) })
+        try PropertyListEncoder().encode(dict).write(to: fileURL(dark: dark), options: .atomic)
+    }
+
+    static func load(dark: Bool) throws -> [DialerSkin.KeypadID: Data] {
+        let data = try Data(contentsOf: fileURL(dark: dark), options: .mappedIfSafe)
+        guard data.count <= 8 * 1024 * 1024 else { throw LiveFailure.invalid }
+        let dict = try PropertyListDecoder().decode([String: Data].self, from: data)
+        var images: [DialerSkin.KeypadID: Data] = [:]
+        for (name, bytes) in dict {
+            guard let key = DialerSkin.KeypadID(rawValue: name),
+                  LiveResource.source(bytes, format: .png) != nil else { throw LiveFailure.invalid }
+            images[key] = bytes
+        }
+        return images
+    }
+}

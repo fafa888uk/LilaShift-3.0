@@ -631,26 +631,16 @@ struct DialerSkinView: View {
         guard !isBusy else { return }
         isBusy = true
         let draft = replacements
-        let path = URL.applicationSupportDirectory.appending(path: showDarkKeypads ? "DialerDark.plist" : "DialerLight.plist")
+        let dark = showDarkKeypads
         Task {
             defer { isBusy = false }
             do {
                 let saved = try await Task.detached(priority: .utility) { () throws -> [DialerSkin.KeypadID: Data] in
                     if !read {
-                        try PropertyListEncoder().encode(Dictionary(uniqueKeysWithValues:
-                            draft.map { ($0.key.rawValue, $0.value) })).write(to: path, options: .atomic)
+                        try DialerDraftStore.save(draft, dark: dark)
                         return draft
                     }
-                    let data = try Data(contentsOf: path, options: .mappedIfSafe)
-                    guard data.count <= 8*1024*1024 else { throw LiveFailure.invalid }
-                    let dict = try PropertyListDecoder().decode([String: Data].self, from: data)
-                    var images: [DialerSkin.KeypadID: Data] = [:]
-                    for (name, bytes) in dict {
-                        guard let key = DialerSkin.KeypadID(rawValue: name),
-                              LiveResource.source(bytes, format: .png) != nil else { throw LiveFailure.invalid }
-                        images[key] = bytes
-                    }
-                    return images
+                    return try DialerDraftStore.load(dark: dark)
                 }.value
                 replacements = saved
                 message = LilaCopy.localized("草稿已就绪，未写入系统","Draft ready. System unchanged.")
