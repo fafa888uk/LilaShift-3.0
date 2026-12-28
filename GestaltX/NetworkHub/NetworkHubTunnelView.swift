@@ -7,6 +7,7 @@ import Observation
 import Security
 import SwiftUI
 import UniformTypeIdentifiers
+import os
 
 struct HubTrafficSample: Identifiable {
     let id = UUID()

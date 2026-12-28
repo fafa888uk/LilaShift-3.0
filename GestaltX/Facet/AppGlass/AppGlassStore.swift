@@ -23,6 +23,7 @@
 
 import Foundation
 import SQLite3
+import os
 
 enum AppGlassError: LocalizedError {
     case containerNotFound(String)

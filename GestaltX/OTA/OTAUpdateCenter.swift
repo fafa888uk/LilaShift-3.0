@@ -354,7 +354,8 @@ final class OTAUpdateCenter: ObservableObject {
     /// 恢复策略（与需求口径一致）：
     /// - completed：文件还在才恢复为已完成，文件没了整条作废；
     /// - paused / waitingForWiFi：原样恢复为可继续态；
-    /// - 传输中途（downloading 等活动态）：进程是被打断的，
+    /// - 传输中途（downloading 等活动态，以及上次已落为
+    ///   interrupted 的检查点）：进程是被打断的，
     ///   一律落为 interrupted 并尝试认领后台任务——任务还在
     ///   就接着下，只剩续传数据就等用户点继续，都没有则
     ///   继续时整包重下，状态本身不再凭空消失；
@@ -387,7 +388,7 @@ final class OTAUpdateCenter: ObservableObject {
             downloadManifest = manifest
             hasPausedTransfer = saved.paused
             transferPhase = phase
-        case .downloading, .checkingNetwork, .reconnecting, .pausing, .verifying:
+        case .downloading, .checkingNetwork, .reconnecting, .pausing, .verifying, .interrupted:
             checkpoints[lane] = Checkpoint(manifest: manifest, phase: .interrupted,
                                            file: nil, paused: saved.paused)
             downloadManifest = manifest

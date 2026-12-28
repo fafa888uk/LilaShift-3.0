@@ -15,6 +15,7 @@
 //
 
 import Foundation
+import os
 
 // MARK: - MMKV v3 codec
 
