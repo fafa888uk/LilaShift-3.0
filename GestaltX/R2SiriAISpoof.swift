@@ -389,10 +389,30 @@ enum R2IdentityBackupStore {
 
     static func save(from extra: [String: Any]) throws {
         try save(from: extra, to: fileURL)
+        // Mirror into the Keychain anchor: the sandbox copy dies
+        // with the app, the mirror survives a reinstall.
+        if let record = load() { DeviceAnchor.mirrorIdentityBackup(record) }
     }
 
     static func clear() {
         try? FileManager.default.removeItem(at: fileURL)
+        DeviceAnchor.clearIdentityMirror()
+    }
+
+    /// After a reinstall the sandbox copy is gone but the
+    /// Keychain mirror survives; write it back so every existing
+    /// reader (stage gates, stage-two restore) sees the backup
+    /// again. Returns true when a mirror was recovered. An
+    /// unreadable sandbox file is never overwritten.
+    @discardableResult
+    static func recoverMirrorIfNeeded() -> Bool {
+        guard case .missing = status() else { return false }
+        guard let mirror = DeviceAnchor.mirroredIdentityBackup() else { return false }
+        let dir = fileURL.deletingLastPathComponent()
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        guard let data = try? JSONEncoder().encode(mirror),
+              (try? data.write(to: fileURL, options: [.atomic])) != nil else { return false }
+        return load() == mirror
     }
 }
 
@@ -679,6 +699,7 @@ struct R2SiriAISpoofView: View {
             }
         }
         .navigationTitle(LilaCopy.localized("Siri AI 设备身份", "Siri AI Device Identity"))
+        .onAppear { R2IdentityBackupStore.recoverMirrorIfNeeded() }
         .confirmationDialog(
             mode == .capabilityOnly
                 ? LilaCopy.localized("确认暂存仅能力开启？", "Stage the capability-only enable?")
