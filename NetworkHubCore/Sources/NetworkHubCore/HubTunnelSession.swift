@@ -54,6 +54,24 @@ public struct HubTunnelSessionSettings: Codable, Equatable, Sendable {
         return copy
     }
 
+    /// Switch mode and node, preserving every other connection
+    /// choice — DNS transport, direct/proxy DNS providers and
+    /// rule sources included. The unlock wizard connects through
+    /// this: it needs rules mode on one chosen node, but it must
+    /// never reset what the user saved on the Network page back
+    /// to defaults, which is what building a fresh settings
+    /// value did (audit P2-5). `start` remembers the settings it
+    /// connects with, so a default-built value silently became
+    /// the user's saved configuration.
+    public func replacingModeAndNode(_ mode: HubTunnelMode, _ nodeID: UUID?) -> Self {
+        var copy = self
+        copy.mode = mode
+        copy.nodeID = nodeID
+        copy.automatic = false
+        copy.candidateIDs = []
+        return copy
+    }
+
     /// Switch the automatic candidate set, preserving every other
     /// connection choice including automatic selection itself.
     public func replacingCandidates(_ ids: [UUID]) -> Self {

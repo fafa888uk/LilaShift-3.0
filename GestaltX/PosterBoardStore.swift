@@ -216,9 +216,43 @@ enum PosterBoardStore {
         (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
     }
 
-    /// Unzips a pack into a fresh temp folder after checking the
-    /// ZIP signature and every entry path (no absolute paths, no
-    /// `..`, bounded entry count and total size).
+    /// Running budget for one pack extraction, counted in
+    /// ACTUAL bytes and entries as they land (audit stability
+    /// #10). Kept as a small value type so the accounting is
+    /// testable without an archive.
+    struct ExtractionBudget {
+        let maxFiles: Int
+        let maxBytes: UInt64
+        private(set) var files = 0
+        private(set) var bytes: UInt64 = 0
+
+        /// Admits one more entry; false when the entry count
+        /// would cross the cap.
+        mutating func beginEntry() -> Bool {
+            files += 1
+            return files <= maxFiles
+        }
+
+        /// Admits one extracted chunk; false when the running
+        /// total would cross the cap.
+        mutating func addBytes(_ count: Int) -> Bool {
+            bytes += UInt64(count)
+            return bytes <= maxBytes
+        }
+    }
+
+    private struct ExtractionBudgetExceeded: Error {}
+
+    /// Unzips a pack into a fresh temp folder. Entry types and
+    /// paths are validated up front (no absolute paths, no
+    /// `..`, no symlinks — the same entry-type discipline as
+    /// SigningArchive), then every file is streamed out entry
+    /// by entry while the ACTUAL bytes are counted against
+    /// the caps: the old code pre-checked only the sizes the
+    /// ZIP directory declares and then let `unzipItem` write
+    /// unchecked, so a pack lying about its sizes could write
+    /// far past them (audit stability #10). Any failure
+    /// removes the staging folder.
     private static func unzip(_ url: URL) throws -> URL {
         guard let data = try? Data(contentsOf: url), data.count >= 4,
               data.count <= maxPackBytes, data[0] == 0x50, data[1] == 0x4B else {
@@ -229,13 +263,17 @@ enum PosterBoardStore {
             throw PosterBoardError.zh("壁纸包打不开，未导入。", "The wallpaper pack could not be opened; nothing imported.")
         }
         var count = 0
-        var total: UInt64 = 0
+        var declaredTotal: UInt64 = 0
         for entry in archive {
             count += 1
-            total += entry.uncompressedSize
-            guard count <= maxPackFiles, total <= UInt64(maxPackBytes) else {
+            declaredTotal += entry.uncompressedSize
+            guard count <= maxPackFiles, declaredTotal <= UInt64(maxPackBytes) else {
                 throw PosterBoardError.zh("壁纸包文件过多或过大，已拒绝导入。",
                                           "The wallpaper pack holds too many or too large files; import refused.")
+            }
+            guard entry.type == .file || entry.type == .directory else {
+                throw PosterBoardError.zh("壁纸包含不支持的条目类型（符号链接等），已拒绝导入。",
+                                          "The wallpaper pack contains an unsupported entry type (such as a symlink); import refused.")
             }
             let path = entry.path
             guard !path.hasPrefix("/"), !path.contains("\\"),
@@ -246,7 +284,44 @@ enum PosterBoardStore {
         }
         let dest = fm.temporaryDirectory.appendingPathComponent("poster-\(UUID().uuidString)", isDirectory: true)
         try fm.createDirectory(at: dest, withIntermediateDirectories: true)
-        do { try fm.unzipItem(at: url, to: dest) } catch {
+        do {
+            var budget = ExtractionBudget(maxFiles: maxPackFiles, maxBytes: UInt64(maxPackBytes))
+            for entry in archive {
+                guard budget.beginEntry() else {
+                    throw PosterBoardError.zh("壁纸包文件过多或过大，已拒绝导入。",
+                                              "The wallpaper pack holds too many or too large files; import refused.")
+                }
+                let destination = dest.appendingPathComponent(entry.path)
+                if entry.type == .directory {
+                    try fm.createDirectory(at: destination, withIntermediateDirectories: true)
+                    continue
+                }
+                try fm.createDirectory(at: destination.deletingLastPathComponent(),
+                                       withIntermediateDirectories: true)
+                guard fm.createFile(atPath: destination.path, contents: nil) else {
+                    throw PosterBoardError.zh("壁纸包解压失败，未导入。", "The wallpaper pack failed to extract; nothing imported.")
+                }
+                let stream = try FileHandle(forWritingTo: destination)
+                var written: UInt64 = 0
+                let crc = try archive.extract(entry, bufferSize: 65536) { chunk in
+                    guard budget.addBytes(chunk.count) else { throw ExtractionBudgetExceeded() }
+                    written += UInt64(chunk.count)
+                    try stream.write(contentsOf: chunk)
+                }
+                try stream.close()
+                guard crc == entry.checksum, written == entry.uncompressedSize else {
+                    throw PosterBoardError.zh("壁纸包解压失败，未导入。", "The wallpaper pack failed to extract; nothing imported.")
+                }
+            }
+        } catch let error as PosterBoardError {
+            try? fm.removeItem(at: dest)
+            throw error
+        } catch is ExtractionBudgetExceeded {
+            try? fm.removeItem(at: dest)
+            throw PosterBoardError.zh("壁纸包文件过多或过大，已拒绝导入。",
+                                      "The wallpaper pack holds too many or too large files; import refused.")
+        } catch {
+            try? fm.removeItem(at: dest)
             throw PosterBoardError.zh("壁纸包解压失败，未导入。", "The wallpaper pack failed to extract; nothing imported.")
         }
         return dest

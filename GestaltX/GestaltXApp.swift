@@ -25,6 +25,38 @@ final class LilaBackgroundEventsDelegate: NSObject, UIApplicationDelegate {
     }
 }
 
+/// 启动时清扫本应用自己的陈旧临时目录（审计 stability
+/// #6）：签名（Signing-）、插件包（PluginZip-）与安装检查
+/// （IPAInspect-）的暂存目录此前只靠同进程的 defer 删除，
+/// 进程被杀/崩溃后整包解压残留（可达 GB 级）会一直滞留
+/// 到系统回收。只删带这些前缀、且超过 24 小时没动过的
+/// 目录——正在用与刚建的绝不碰；阈值取保守值，清扫在
+/// 后台队列做，不挡启动。
+private enum LilaTempDirectorySweep {
+    private static var didRun = false
+    private static let prefixes = ["Signing-", "PluginZip-", "IPAInspect-"]
+    private static let maxAge: TimeInterval = 24 * 3600
+
+    static func run() {
+        guard !didRun else { return }
+        didRun = true
+        let root = FileManager.default.temporaryDirectory
+        let cutoff = Date().addingTimeInterval(-maxAge)
+        DispatchQueue.global(qos: .utility).async {
+            let manager = FileManager.default
+            guard let items = try? manager.contentsOfDirectory(
+                at: root, includingPropertiesForKeys: [.contentModificationDateKey]) else { return }
+            for item in items
+            where prefixes.contains(where: { item.lastPathComponent.hasPrefix($0) }) {
+                guard let modified = try? item.resourceValues(
+                    forKeys: [.contentModificationDateKey]).contentModificationDate,
+                      modified < cutoff else { continue }
+                try? manager.removeItem(at: item)
+            }
+        }
+    }
+}
+
 @main
 struct GestaltXApp: App {
     @UIApplicationDelegateAdaptor(LilaBackgroundEventsDelegate.self)
@@ -79,6 +111,7 @@ struct GestaltXApp: App {
         SideloadCenter.register()
         OTAUpdateCenter.registerBackgroundTasks()
         OTAUpdateCenter.handleLaunch()
+        LilaTempDirectorySweep.run()
     }
 
     var body: some Scene {

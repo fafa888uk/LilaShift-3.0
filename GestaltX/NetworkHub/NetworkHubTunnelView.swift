@@ -103,6 +103,34 @@ enum HubRuleSourceKeychain {
     }
 }
 
+/// Which surface started the connection whose configuration is
+/// saved in the system VPN profile. The unlock wizard's profile
+/// is a temporary download configuration (only Apple's model
+/// traffic proxied); the Network page must be able to tell it
+/// apart from a configuration the user built for daily use, or
+/// the wizard's leftovers look like the user's own VPN setup
+/// (audit P2-6). The marker rides in the profile's
+/// providerConfiguration under our own key; the extension only
+/// reads the keys it knows and ignores this one.
+enum HubConnectionOrigin: String, Sendable {
+    case networkHub
+    case unlockWizard
+
+    static let providerConfigurationKey = "LilaShift.connectionOrigin"
+
+    /// Reads the marker from a saved profile's
+    /// providerConfiguration. Anything missing or unrecognised
+    /// is a Network Hub configuration — every profile written
+    /// before the marker existed was one.
+    static func read(from providerConfiguration: [String: Any]?) -> HubConnectionOrigin {
+        guard let raw = providerConfiguration?[providerConfigurationKey] as? String,
+              let origin = HubConnectionOrigin(rawValue: raw) else {
+            return .networkHub
+        }
+        return origin
+    }
+}
+
 @MainActor @Observable
 final class NetworkHubTunnelController {
     var status: NEVPNStatus = .invalid
@@ -137,6 +165,19 @@ final class NetworkHubTunnelController {
     /// Cleared when the tunnel reports disconnected, so a failed switch
     /// never keeps presenting the old configuration as connected.
     private(set) var activeSettings: HubTunnelSessionSettings?
+    /// Which surface the saved profile belongs to, read back from
+    /// the profile itself on every load and set on every start.
+    /// Unlike `activeSettings` this survives disconnect: the
+    /// wizard's leftover profile is exactly what the Network page
+    /// banner needs to surface after the wizard is long gone.
+    private(set) var activeOrigin: HubConnectionOrigin = .networkHub
+
+    /// A wizard-origin profile is currently saved in system
+    /// preferences (connected or not): the Network page shows
+    /// its banner with a one-tap disconnect-and-restore.
+    var hasWizardConfiguration: Bool {
+        activeOrigin == .unlockWizard && (managerPresent ?? false)
+    }
     private var gate = HubOperationGate()
     /// Monotonic lifecycle counter: every connect attempt and every
     /// manual stop advances it. Deferred work (the auto-reconnect
@@ -297,6 +338,8 @@ final class NetworkHubTunnelController {
                 ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == identifier
             }
             manager = matches.first
+            activeOrigin = HubConnectionOrigin.read(
+                from: (manager?.protocolConfiguration as? NETunnelProviderProtocol)?.providerConfiguration)
             // Re-signed installs accumulate duplicate profiles with
             // the same provider identifier. The app drives the first
             // match while Settings displays the one the user selected,
@@ -319,6 +362,16 @@ final class NetworkHubTunnelController {
             self.error = hubText("无法读取 VPN 设置，状态未知。请检查签名和 VPN 权限。",
                                  "VPN settings could not be read; the state is unknown. Check the signature and VPN capability.")
         }
+    }
+
+    /// Appended to a start failure when the compensating
+    /// rollback of the shared configuration could not be
+    /// confirmed (audit P2-15): the container may hold an
+    /// incomplete configuration, and the user is told so
+    /// instead of hearing the previous state was kept.
+    private var rollbackUnconfirmedNote: String {
+        hubText("另外，旧配置的回滚未确认，共享容器中可能留有未完成的配置；如后续连接异常，请先断开一次再重连。",
+                " Also, rolling back the previous configuration could not be confirmed; an incomplete configuration may remain in the shared container. If later connections misbehave, disconnect once and reconnect.")
     }
 
     var statusText: String {
@@ -370,7 +423,8 @@ final class NetworkHubTunnelController {
 
     func start(
         settings newSettings: HubTunnelSessionSettings, node: HubNode?, automaticNodes: [HubNode],
-        rules: String, filter: HubDNSFilter, presetFreeSubscriptionNodeIDs: Set<UUID> = []
+        rules: String, filter: HubDNSFilter, presetFreeSubscriptionNodeIDs: Set<UUID> = [],
+        origin: HubConnectionOrigin = .networkHub
     ) async {
         guard !busy else { return }
         guard let identifier = Self.providerIdentifier else {
@@ -531,6 +585,12 @@ final class NetworkHubTunnelController {
             case .exceedsGeneratedLimit, .sharedContainerUnavailable:
                 persistenceGeneration = nil
             }
+            // The origin marker rides along in every delivery
+            // form so any later load can tell whose profile this
+            // is (audit P2-6); the extension ignores unknown keys.
+            var profileConfiguration = proto.providerConfiguration ?? [:]
+            profileConfiguration[HubConnectionOrigin.providerConfigurationKey] = origin.rawValue
+            proto.providerConfiguration = profileConfiguration
             manager.protocolConfiguration = proto
             manager.localizedDescription = "LilaShift Network Hub"
             manager.isEnabled = true
@@ -547,17 +607,19 @@ final class NetworkHubTunnelController {
                 try await manager.saveToPreferences()
                 try await manager.loadFromPreferences()
             } catch {
-                SharedTunnelConfiguration.rollback(published)
+                let rolledBack = SharedTunnelConfiguration.rollback(published)
                 publication = nil
                 lastAttemptFailed = true
                 managerPresent = self.manager != nil
                 updateStatus()
                 self.error = hubText("VPN 设置保存失败，未启动连接。请检查描述文件中的网络扩展权限后重试。",
                                 "VPN settings could not be saved, so the connection was not started. Check the Network Extension entitlement in the provisioning profiles, then retry.")
+                    + (rolledBack ? "" : rollbackUnconfirmedNote)
                 return
             }
             managerPresent = true
             loadFailed = false
+            activeOrigin = origin
             guard gate.isCurrent(token) else {
                 SharedTunnelConfiguration.rollback(published)
                 publication = nil
@@ -592,13 +654,14 @@ final class NetworkHubTunnelController {
             updateStatus()
             await waitForOutcome(token: token)
         } catch {
-            SharedTunnelConfiguration.rollback(published)
+            let rolledBack = SharedTunnelConfiguration.rollback(published)
             publication = nil
             activeSettings = nil
             lastAttemptFailed = true
             updateStatus()
             self.error = hubText("iOS 未能启动 VPN。请检查描述文件中获授权的网络扩展权限。",
                                  "iOS could not start the VPN. Check the Network Extension entitlement in the provisioning profiles.")
+                + (rolledBack ? "" : rollbackUnconfirmedNote)
         }
     }
 
@@ -608,7 +671,12 @@ final class NetworkHubTunnelController {
     /// revive. Also runs when a slow tunnel connects after
     /// waitForOutcome gave up waiting.
     private func enableAutoReconnectIfNeeded() {
-        guard let manager, let generation = persistenceGeneration,
+        // The wizard's configuration is a temporary download
+        // profile: it must never arm on-demand, or iOS would
+        // keep reviving the "Apple downloads only" rules long
+        // after the wizard was left behind (audit P2-6).
+        guard activeOrigin != .unlockWizard,
+              let manager, let generation = persistenceGeneration,
               !manager.isOnDemandEnabled,
               !enablingAutoReconnect,
               autoReconnectAttemptedGeneration != generation else {
@@ -682,7 +750,7 @@ final class NetworkHubTunnelController {
                     fields: ["stage": "outcome"])
                 activeSettings = nil
                 lastAttemptFailed = true
-                SharedTunnelConfiguration.rollback(publication)
+                let rolledBack = SharedTunnelConfiguration.rollback(publication)
                 publication = nil
                 var disableFailed = false
                 if let manager {
@@ -701,6 +769,7 @@ final class NetworkHubTunnelController {
                         ? hubText("另外，自动重连关闭保存失败，系统仍可能尝试自动重连；请在系统设置中关闭该 VPN 的按需连接。",
                                   " Also, saving auto-reconnect off failed and the system may still try to reconnect; turn off on-demand for this VPN in system settings.")
                         : "")
+                    + (rolledBack ? "" : rollbackUnconfirmedNote)
                 return
             }
             try? await Task.sleep(for: .milliseconds(200))
@@ -965,6 +1034,9 @@ struct NetworkHubTunnelView: View {
 
     var body: some View {
         Form {
+            if tunnel.hasWizardConfiguration {
+                wizardConfigurationSection
+            }
             if Self.providerIsEmbedded {
                 connectionSection
                 priorityRulesSection
@@ -1048,6 +1120,25 @@ struct NetworkHubTunnelView: View {
                 do { try await Task.sleep(for: .seconds(2)) }
                 catch { return }
             }
+        }
+    }
+
+    /// The saved profile is the unlock wizard's temporary
+    /// download configuration (audit P2-6): say so plainly and
+    /// offer the one-tap way back. Disconnect here disarms
+    /// on-demand, stops the tunnel and clears the shared
+    /// configuration — the same recovery the wizard's third
+    /// step performs — and the next connection from this page
+    /// saves a Network Hub profile again.
+    @ViewBuilder private var wizardConfigurationSection: some View {
+        Section(hubText("解锁向导的临时配置", "Unlock wizard's temporary configuration")) {
+            Label(hubText("当前保存的 VPN 配置来自解锁向导，是给苹果下载模型用的临时规则（只有苹果下载流量走代理），不是你在本页保存的日常配置。",
+                          "The saved VPN configuration comes from the unlock wizard: temporary rules for Apple's model downloads (only Apple's download traffic is proxied), not the everyday configuration you save on this page."),
+                  systemImage: "exclamationmark.triangle")
+            Button(hubText("断开并恢复", "Disconnect and restore"), systemImage: "stop.circle") {
+                tunnel.stop()
+            }
+            .disabled(tunnel.busy)
         }
     }
 
@@ -1825,19 +1916,47 @@ enum SharedTunnelConfiguration {
     }
 
     /// Restore the pointer that preceded a failed start and remove
-    /// the failed generation file.
-    static func rollback(_ publication: Publication?) {
-        guard let publication else { return }
+    /// the failed generation file. Returns whether every step
+    /// landed: a rollback that itself fails leaves the container
+    /// between two configurations, which must never stay silent
+    /// (audit P2-15) — failures are logged here, and callers on
+    /// an error-surfacing path append the unconfirmed-rollback
+    /// note to what the user is told.
+    @discardableResult
+    static func rollback(_ publication: Publication?) -> Bool {
+        guard let publication else { return true }
         let containerURL = publication.container
         let pointerURL = containerURL.appendingPathComponent(
             HubTunnelConfigurationManifest.pointerFileName)
+        var landed = true
         if let previous = publication.previousPointer {
-            try? write(previous, to: pointerURL)
+            do { try write(previous, to: pointerURL) }
+            catch {
+                landed = false
+                LilaLog.io.error("tunnel rollback: restoring the previous configuration pointer failed: \(error.localizedDescription, privacy: .public)")
+            }
         } else {
-            try? FileManager.default.removeItem(at: pointerURL)
+            do { try FileManager.default.removeItem(at: pointerURL) }
+            catch let error as NSError where error.domain == NSCocoaErrorDomain
+                && error.code == NSFileNoSuchFileError {
+                // No pointer existed before this publication and
+                // none exists now: the pre-start state is reached.
+            } catch {
+                landed = false
+                LilaLog.io.error("tunnel rollback: removing the configuration pointer failed: \(error.localizedDescription, privacy: .public)")
+            }
         }
-        try? FileManager.default.removeItem(
-            at: containerURL.appendingPathComponent(publication.manifest.fileName))
+        do {
+            try FileManager.default.removeItem(
+                at: containerURL.appendingPathComponent(publication.manifest.fileName))
+        } catch let error as NSError where error.domain == NSCocoaErrorDomain
+            && error.code == NSFileNoSuchFileError {
+            // The generation file never landed; nothing to remove.
+        } catch {
+            landed = false
+            LilaLog.io.error("tunnel rollback: removing the failed generation file failed: \(error.localizedDescription, privacy: .public)")
+        }
+        return landed
     }
 
     /// After a successful start, remove generation files the current

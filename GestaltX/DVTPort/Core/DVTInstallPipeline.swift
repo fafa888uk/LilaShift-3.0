@@ -186,17 +186,53 @@ enum DVTIPAPackageInspector {
             isFairPlayEncrypted: reports.contains { $0.isFairPlayEncrypted })
     }
 
+    /// Hard cap for the one entry read into memory whole
+    /// (the app Info.plist), aligned with the signing
+    /// pipeline's Info.plist limit (SigningArchive: 2 MiB).
+    /// This path used to accumulate the entry with no bound
+    /// at all (audit stability #3): a package whose plist
+    /// entry inflates to hundreds of megabytes would exhaust
+    /// memory before any inspection verdict existed.
+    static let maxInfoPlistBytes = 2 << 20
+
     private static func entryData(_ archive: Archive, _ path: String) throws -> Data {
         guard let entry = archive[path], entry.type == .file else {
             throw DVTInstallError.invalidPackage("missing-entry")
         }
+        // The declared size is only a claim, so it is checked
+        // first AND the actual bytes are counted as they land:
+        // an entry that inflates past the cap aborts the
+        // extraction mid-stream instead of after the fact.
+        guard entry.uncompressedSize <= UInt64(maxInfoPlistBytes) else {
+            throw DVTInstallError.invalidPackage("info-plist-too-large")
+        }
         var data = Data()
+        data.reserveCapacity(Int(entry.uncompressedSize))
         do {
-            _ = try archive.extract(entry) { chunk in data.append(chunk) }
+            let crc = try archive.extract(entry) { chunk in
+                try appendBounded(&data, chunk)
+            }
+            guard crc == entry.checksum, data.count == Int(entry.uncompressedSize) else {
+                throw DVTInstallError.invalidPackage("entry-extract-failed")
+            }
+        } catch let error as DVTInstallError {
+            throw error
         } catch {
             throw DVTInstallError.invalidPackage("entry-extract-failed")
         }
         return data
+    }
+
+    /// The accumulation guard behind `entryData`, kept pure so
+    /// the cap is testable without an archive: appending a
+    /// chunk that would cross the limit throws and leaves the
+    /// buffer untouched.
+    static func appendBounded(_ data: inout Data, _ chunk: Data,
+                              limit: Int = maxInfoPlistBytes) throws {
+        guard data.count + chunk.count <= limit else {
+            throw DVTInstallError.invalidPackage("info-plist-too-large")
+        }
+        data.append(chunk)
     }
 
     /// Parse the main executable without holding it in memory:

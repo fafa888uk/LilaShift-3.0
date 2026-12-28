@@ -3897,6 +3897,41 @@
         }
       }
     },
+    "Disconnect and restore": {
+          "extractionState": "manual",
+          "localizations": {
+                "zh-Hans": {
+                      "stringUnit": {
+                            "state": "translated",
+                            "value": "断开并恢复"
+                      }
+                },
+                "zh-Hant": {
+                      "stringUnit": {
+                            "state": "translated",
+                            "value": "斷開並恢復"
+                      }
+                },
+                "zh-Hant-TW": {
+                      "stringUnit": {
+                            "state": "translated",
+                            "value": "斷開並恢復"
+                      }
+                },
+                "zh-Hant-HK": {
+                      "stringUnit": {
+                            "state": "translated",
+                            "value": "斷開並恢復"
+                      }
+                },
+                "en": {
+                      "stringUnit": {
+                            "state": "translated",
+                            "value": "Disconnect and restore"
+                      }
+                }
+          }
+    },
     "Disconnected": {
       "extractionState": "manual",
       "localizations": {
@@ -12533,6 +12568,41 @@
         }
       }
     },
+    "The saved VPN configuration comes from the unlock wizard: temporary rules for Apple's model downloads (only Apple's download traffic is proxied), not the everyday configuration you save on this page.": {
+          "extractionState": "manual",
+          "localizations": {
+                "zh-Hans": {
+                      "stringUnit": {
+                            "state": "translated",
+                            "value": "当前保存的 VPN 配置来自解锁向导：是给苹果模型下载用的临时规则（只有苹果的下载流量走代理），不是你在本页保存的日常配置。"
+                      }
+                },
+                "zh-Hant": {
+                      "stringUnit": {
+                            "state": "translated",
+                            "value": "目前儲存的 VPN 配置來自解鎖向導：是給蘋果模型下載用的臨時規則（只有蘋果的下載流量走代理），不是你在本頁儲存的日常配置。"
+                      }
+                },
+                "zh-Hant-TW": {
+                      "stringUnit": {
+                            "state": "translated",
+                            "value": "目前儲存的 VPN 配置來自解鎖向導：是給蘋果模型下載用的臨時規則（只有蘋果的下載流量走代理），不是你在本頁儲存的日常配置。"
+                      }
+                },
+                "zh-Hant-HK": {
+                      "stringUnit": {
+                            "state": "translated",
+                            "value": "目前儲存的 VPN 配置來自解鎖向導：是給蘋果模型下載用的臨時規則（只有蘋果的下載流量走代理），不是你在本頁儲存的日常配置。"
+                      }
+                },
+                "en": {
+                      "stringUnit": {
+                            "state": "translated",
+                            "value": "The saved VPN configuration comes from the unlock wizard: temporary rules for Apple's model downloads (only Apple's download traffic is proxied), not the everyday configuration you save on this page."
+                      }
+                }
+          }
+    },
     "The subscription format is invalid.": {
       "extractionState": "manual",
       "localizations": {
@@ -13443,6 +13513,41 @@
           }
         }
       }
+    },
+    "Unlock wizard's temporary configuration": {
+          "extractionState": "manual",
+          "localizations": {
+                "zh-Hans": {
+                      "stringUnit": {
+                            "state": "translated",
+                            "value": "解锁向导的临时配置"
+                      }
+                },
+                "zh-Hant": {
+                      "stringUnit": {
+                            "state": "translated",
+                            "value": "解鎖向導的臨時配置"
+                      }
+                },
+                "zh-Hant-TW": {
+                      "stringUnit": {
+                            "state": "translated",
+                            "value": "解鎖向導的臨時配置"
+                      }
+                },
+                "zh-Hant-HK": {
+                      "stringUnit": {
+                            "state": "translated",
+                            "value": "解鎖向導的臨時配置"
+                      }
+                },
+                "en": {
+                      "stringUnit": {
+                            "state": "translated",
+                            "value": "Unlock wizard's temporary configuration"
+                      }
+                }
+          }
     },
     "Unreachable": {
       "extractionState": "manual",
@@ -16210,6 +16315,41 @@
           }
         }
       }
+    },
+    " Also, rolling back the previous configuration could not be confirmed; an incomplete configuration may remain in the shared container. If later connections misbehave, disconnect once and reconnect.": {
+          "extractionState": "manual",
+          "localizations": {
+                "zh-Hans": {
+                      "stringUnit": {
+                            "state": "translated",
+                            "value": "另外，旧配置的回滚未确认，共享容器中可能留有未完成的配置；如后续连接异常，请先断开一次再重连。"
+                      }
+                },
+                "zh-Hant": {
+                      "stringUnit": {
+                            "state": "translated",
+                            "value": "另外，舊配置的回滾未確認，共享容器中可能留有未完成的配置；如後續連接異常，請先斷開一次再重連。"
+                      }
+                },
+                "zh-Hant-TW": {
+                      "stringUnit": {
+                            "state": "translated",
+                            "value": "另外，舊配置的回滾未確認，共享容器中可能留有未完成的配置；如後續連接異常，請先斷開一次再重連。"
+                      }
+                },
+                "zh-Hant-HK": {
+                      "stringUnit": {
+                            "state": "translated",
+                            "value": "另外，舊配置的回滾未確認，共享容器中可能留有未完成的配置；如後續連接異常，請先斷開一次再重連。"
+                      }
+                },
+                "en": {
+                      "stringUnit": {
+                            "state": "translated",
+                            "value": " Also, rolling back the previous configuration could not be confirmed; an incomplete configuration may remain in the shared container. If later connections misbehave, disconnect once and reconnect."
+                      }
+                }
+          }
     },
     " Also, saving auto-reconnect off failed and the system may still try to reconnect; turn off on-demand for this VPN in system settings.": {
       "extractionState": "manual",

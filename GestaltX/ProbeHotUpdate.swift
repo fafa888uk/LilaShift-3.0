@@ -8,12 +8,16 @@ import Foundation
 /// schemes, announcements and icon URLs can all be updated from a remote
 /// JSON document. Decoding is tolerant per field: a malformed field falls
 /// back to the previous (or built-in fallback) value instead of failing
-/// the whole document. The remote source is this project's own hosting;
-/// the URL below is a placeholder that must be pointed at the real
-/// published file before release.
+/// the whole document. The remote source is this project's own hosting.
+///
+/// The file at the URL below is NOT published yet (audit P2-8):
+/// every fetch 404s. Until it goes live, refresh is manual-only
+/// (the probe page's "检查热更新" button) and its failure copy
+/// says plainly that the remote config is not online, instead
+/// of firing an automatic request on every page visit.
 enum ProbeRemoteConfig {
-    /// TODO(configure): publish the probe config at this project-owned
-    /// URL and keep the placeholder domain in sync with the site.
+    /// Project-owned URL; the config file itself is not
+    /// published yet — see the note above.
     static let remoteURL = URL(string: "https://fafa888.uk/probe/config.json")
 
     struct Group: Codable, Sendable {
@@ -157,7 +161,7 @@ final class ProbeHotUpdateStore: ObservableObject {
             request.timeoutInterval = 20
             let (data, response) = try await URLSession.shared.data(for: request)
             guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
-                status = LilaCopy.localized("远程配置不可用，继续使用当前配置", "Remote config unavailable; keeping the current config")
+                status = LilaCopy.localized("远程配置未上线，继续使用内置配置", "Remote config is not published yet; keeping the built-in config")
                 return
             }
             let decoded = try JSONDecoder().decode(ProbeRemoteConfig.Config.self, from: data)
@@ -172,7 +176,7 @@ final class ProbeHotUpdateStore: ObservableObject {
             status = LilaCopy.localized("远程配置 v\(config.version)", "Remote config v\(config.version)")
         } catch {
             if error is CancellationError { return }
-            status = LilaCopy.localized("远程配置不可用，继续使用当前配置", "Remote config unavailable; keeping the current config")
+            status = LilaCopy.localized("远程配置未上线，继续使用内置配置", "Remote config is not published yet; keeping the built-in config")
         }
     }
 

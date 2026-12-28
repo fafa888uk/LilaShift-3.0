@@ -34,6 +34,12 @@ final class OTAStore: @unchecked Sendable {
     var downloadsDirectory: URL
     /// 资源目录：存放热更新资源的各版本文件。
     var resourcesDirectory: URL
+    /// 已校验完成包的保管目录（Application Support 下的
+    /// LilaShiftOTA/Verified）。下载目录在 Caches 里，系统
+    /// 存储压力下可被清掉——一个已经下完并校验通过的包
+    /// 会凭空消失（审计 stability #5）；校验通过的包在
+    /// 接纳时移入这里保管，直到被安装或被新版本取代。
+    var verifiedDirectory: URL
 
     /// 指定偏好存储与缓存根目录；`baseDirectory` 为 nil 时
     /// 使用系统 Caches 目录下的 LilaShiftOTA 子目录。
@@ -41,16 +47,23 @@ final class OTAStore: @unchecked Sendable {
         self.defaults = defaults
         if let baseDirectory {
             cacheRoot = baseDirectory
+            verifiedDirectory = baseDirectory.appendingPathComponent("Verified", isDirectory: true)
         } else if let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first {
             cacheRoot = caches.appendingPathComponent("LilaShiftOTA", isDirectory: true)
+            if let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
+                verifiedDirectory = support.appendingPathComponent("LilaShiftOTA/Verified", isDirectory: true)
+            } else {
+                verifiedDirectory = cacheRoot.appendingPathComponent("Verified", isDirectory: true)
+            }
         } else {
             cacheRoot = FileManager.default.temporaryDirectory.appendingPathComponent("LilaShiftOTA", isDirectory: true)
+            verifiedDirectory = cacheRoot.appendingPathComponent("Verified", isDirectory: true)
         }
         downloadsDirectory = cacheRoot.appendingPathComponent("Downloads", isDirectory: true)
         resourcesDirectory = cacheRoot.appendingPathComponent("Resources", isDirectory: true)
         // 初始化即建好目录树，后续读写不再重复处理建目录错误。
         let manager = FileManager.default
-        for directory in [cacheRoot, downloadsDirectory, resourcesDirectory, httpCacheDirectory] {
+        for directory in [cacheRoot, downloadsDirectory, resourcesDirectory, httpCacheDirectory, verifiedDirectory] {
             try? manager.createDirectory(at: directory, withIntermediateDirectories: true)
         }
     }
@@ -249,12 +262,25 @@ final class OTAStore: @unchecked Sendable {
 
     // MARK: - 安装标识
 
-    /// 本机安装标识：首次访问时生成 UUID 并持久化，
-    /// 用于灰度分桶与功能开关分桶，同一安装内保持稳定。
+    /// 本机安装标识，用于灰度分桶与功能开关分桶。身份以
+    /// DeviceAnchor（钥匙串）的稳定 ID 为准（审计
+    /// stability #7）：它删 App 重装后仍在，与认人锚点对
+    /// 「是不是同一台老设备」的结论一致；UserDefaults 里
+    /// 的值降级为它的缓存与锚点不可用时的回退。首次建立
+    /// 锚点时把已有的 defaults 值种进去，老安装的分桶
+    /// 身份不因这次迁移而轮换。
     var installID: String {
         lock.lock(); defer { lock.unlock() }
-        if let existing = defaults.string(forKey: Keys.installID), !existing.isEmpty {
-            return existing
+        let cached = defaults.string(forKey: Keys.installID)
+        let anchored = DeviceAnchor.ensureInstallID(seedingWith: cached)
+        if !anchored.isEmpty {
+            if cached != anchored {
+                defaults.set(anchored, forKey: Keys.installID)
+            }
+            return anchored
+        }
+        if let cached, !cached.isEmpty {
+            return cached
         }
         let generated = UUID().uuidString
         defaults.set(generated, forKey: Keys.installID)
@@ -413,7 +439,9 @@ final class OTAStore: @unchecked Sendable {
     }
 
     /// 删除下载目录中超过指定天数的 .ipa 与 .tmp 残留文件。
-    func cleanupDownloads(olderThanDays days: Int) {
+    /// `excluding` 中的路径（仍被传输检查点引用的文件）无论
+    /// 多旧都不删——清理的是残留，不是用户下好的包。
+    func cleanupDownloads(olderThanDays days: Int, excluding: Set<String> = []) {
         let manager = FileManager.default
         guard let items = try? manager.contentsOfDirectory(at: downloadsDirectory,
                                                            includingPropertiesForKeys: [.contentModificationDateKey]) else {
@@ -423,10 +451,46 @@ final class OTAStore: @unchecked Sendable {
         for item in items {
             let ext = item.pathExtension.lowercased()
             guard ext == "ipa" || ext == "tmp" else { continue }
+            guard !excluding.contains(item.path) else { continue }
             guard let modified = try? item.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
                   modified < cutoff else { continue }
             try? manager.removeItem(at: item)
         }
+    }
+
+    /// 清扫无主的 pending-*.ipa（审计 stability #5）：下载
+    /// 完成的文件先以 pending-<UUID>.ipa 落在下载目录，校验
+    /// 接纳后会移入保管目录；进程若在接纳前死掉，文件就成
+    /// 了没人认领的残留（约 37 MB 一份）。仍被任一传输检查
+    /// 点引用的、以及修改时间在 `olderThan` 之内的（可能
+    /// 正是本次启动要结算的孤儿下载）都不动。
+    func sweepOrphanedPendingDownloads(referencedPaths: Set<String>,
+                                       olderThan age: TimeInterval,
+                                       now: Date = Date()) {
+        let manager = FileManager.default
+        guard let items = try? manager.contentsOfDirectory(at: downloadsDirectory,
+                                                           includingPropertiesForKeys: [.contentModificationDateKey]) else {
+            return
+        }
+        let cutoff = now.addingTimeInterval(-age)
+        for item in items {
+            guard Self.isOrphanedPending(path: item.path,
+                                         modified: try? item.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+                                         referencedPaths: referencedPaths,
+                                         cutoff: cutoff) else { continue }
+            try? manager.removeItem(at: item)
+        }
+    }
+
+    /// 无主判定，纯函数便于单测：名字是 pending-*.ipa、
+    /// 不在引用集合里、修改时间早于截止点，三者同时成立。
+    static func isOrphanedPending(path: String, modified: Date?,
+                                  referencedPaths: Set<String>, cutoff: Date) -> Bool {
+        let name = (path as NSString).lastPathComponent
+        guard name.hasPrefix("pending-"), name.hasSuffix(".ipa") else { return false }
+        guard !referencedPaths.contains(path) else { return false }
+        guard let modified else { return false }
+        return modified < cutoff
     }
 }
 

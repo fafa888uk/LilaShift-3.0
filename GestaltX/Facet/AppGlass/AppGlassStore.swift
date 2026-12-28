@@ -561,9 +561,10 @@ enum AppGlassStore {
                 throw AppGlassError.verificationFailed(WeChatExptEngine.keyCacheName)
             }
         } catch {
-            try? Hotd0g.write(cache.keyPath, cache.keyData)
-            try? Hotd0g.write(cache.itemPath, cache.itemData)
-            throw error
+            throw rollbackOutcomeError(
+                error,
+                originals: [(cache.keyPath, cache.keyData), (cache.itemPath, cache.itemData)],
+                context: "wechat-cache")
         }
     }
 
@@ -711,13 +712,21 @@ enum AppGlassStore {
                         throw AppGlassError.underlying(problems.joined(separator: "; "))
                     }
                 } catch {
-                    // Roll back from the whole-file backup.
+                    // Roll back from the whole-file backup. A
+                    // backup that cannot even be read means the
+                    // rollback cannot run at all — that is an
+                    // unconfirmed rollback too (audit P2-15),
+                    // not a silent one.
                     if let backupKey = try? Data(contentsOf: backup.appendingPathComponent("exptappkey.cache")),
                        let backupItem = try? Data(contentsOf: backup.appendingPathComponent("exptappitem.cache")) {
-                        try? Hotd0g.write(files.keyPath, backupKey)
-                        try? Hotd0g.write(files.itemPath, backupItem)
+                        throw rollbackOutcomeError(
+                            error,
+                            originals: [(files.keyPath, backupKey), (files.itemPath, backupItem)],
+                            context: "wechat-insert")
                     }
-                    throw error
+                    LilaLog.io.error("appglass rollback failed context=wechat-insert error=backup unreadable")
+                    throw AppGlassError.underlying(
+                        error.localizedDescription + "\n" + rollbackUnconfirmedNote)
                 }
                 if lockAfterInsert { setWeChatLocked(dir: dir, locked: true) }
                 inserted += 1
@@ -1367,34 +1376,39 @@ enum AppGlassStore {
                 throw AppGlassError.verificationFailed("com.tencent.mqq.plist")
             }
         } catch let error as AppGlassError {
-            try? Hotd0g.write(plist.path, plist.data)
+            let outcome = rollbackOutcomeError(
+                error, originals: [(plist.path, plist.data)], context: "qq")
             restoreLock()
-            throw error
+            throw outcome
         } catch {
             // Roll back to the pre-write bytes (still unlocked),
             // then restore the original lock state.
-            try? Hotd0g.write(plist.path, plist.data)
+            let rolledBack = rollbackOriginals([(plist.path, plist.data)], context: "qq")
             restoreLock()
             let text = error.localizedDescription
+            let failure: Error
             if let hotd0gError = error as? Hotd0gError,
                case .access = hotd0gError {
                 // Every tier through FacetAccessTier (60000009,
                 // F-10 — same fix as the grant stage above).
-                throw accessError(underlying: error, target: plist.path)
+                failure = accessError(underlying: error, target: plist.path)
+            } else {
+                // Show the real stage and underlying reason instead
+                // of guessing "token invalid" from permission text:
+                // after grant + unlock, a permission failure can
+                // also mean QQ still holds the file or the token
+                // does not cover this container, and the screenshot
+                // of this line is what tells them apart.
+                failure = AppGlassError.writeStageFailed(
+                    app: "QQ",
+                    stage: isPermissionDeniedText(text)
+                        ? LilaCopy.localized("打开配置文件（权限被拒）",
+                                             "open prefs file (permission denied)")
+                        : LilaCopy.localized("写入配置文件", "write prefs file"),
+                    detail: text)
             }
-            // Show the real stage and underlying reason instead
-            // of guessing "token invalid" from permission text:
-            // after grant + unlock, a permission failure can
-            // also mean QQ still holds the file or the token
-            // does not cover this container, and the screenshot
-            // of this line is what tells them apart.
-            throw AppGlassError.writeStageFailed(
-                app: "QQ",
-                stage: isPermissionDeniedText(text)
-                    ? LilaCopy.localized("打开配置文件（权限被拒）",
-                                         "open prefs file (permission denied)")
-                    : LilaCopy.localized("写入配置文件", "write prefs file"),
-                detail: text)
+            throw rolledBack ? failure : AppGlassError.underlying(
+                failure.localizedDescription + "\n" + rollbackUnconfirmedNote)
         }
         restoreLock()
     }

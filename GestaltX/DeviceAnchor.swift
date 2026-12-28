@@ -112,10 +112,29 @@ enum DeviceAnchor {
 
     /// The stable install ID, creating the anchor on first use.
     static func ensureInstallID() -> String {
-        if let record = loadRecord() { return record.installID }
-        var id = ""
-        mutate { record in id = record.installID }
-        return id
+        ensureInstallID(seedingWith: nil)
+    }
+
+    /// The stable install ID, creating the anchor on first
+    /// use. When no anchor exists yet, a non-empty `seed`
+    /// becomes the anchor's ID instead of a fresh UUID: the
+    /// OTA store seeds it with the install ID it previously
+    /// kept in UserDefaults, so the rollout identity does not
+    /// rotate across the migration (audit stability #7) and
+    /// the two stores stop disagreeing about whether this is
+    /// the same device. An existing anchor always wins — the
+    /// seed only ever applies to a first creation, under the
+    /// lock, so a concurrent creator cannot be overwritten.
+    /// Returns the would-be ID even when the Keychain write
+    /// itself fails, matching the previous behaviour; the
+    /// record simply is not there to survive a reinstall then.
+    static func ensureInstallID(seedingWith seed: String?) -> String {
+        lock.lock(); defer { lock.unlock() }
+        if let record = loadRecordUnlocked() { return record.installID }
+        var record = Record(installID: UUID().uuidString, createdAt: Date(), identityBackup: nil)
+        if let seed, !seed.isEmpty { record.installID = seed }
+        _ = storeRecord(record)
+        return record.installID
     }
 
     /// Mirrors the identity backup into the anchor and verifies

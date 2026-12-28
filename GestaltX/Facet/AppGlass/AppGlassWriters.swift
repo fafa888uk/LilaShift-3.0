@@ -254,9 +254,60 @@ extension AppGlassStore {
                 }
             }
         } catch {
-            for (path, bytes) in originals { try? Hotd0g.write(path, bytes) }
-            throw error
+            throw rollbackOutcomeError(error, originals: originals, context: "writeVerified")
         }
+    }
+
+    /// The note appended to an error when its compensating
+    /// rollback could not be confirmed (audit P2-15).
+    static var rollbackUnconfirmedNote: String {
+        LilaCopy.localized(
+            "回滚未确认：原文件可能未完全恢复，文件可能处于中间状态。请重新打开目标应用检查，或在本页执行「恢复」。",
+            "Rollback unconfirmed: the original files may not have been fully restored and may be in an intermediate state. Reopen the target app to check, or run Restore on this page.")
+    }
+
+    /// Write originals back after a failed apply, returning
+    /// whether every file landed. A rollback write that fails
+    /// is logged with its context (audit P2-15): the target
+    /// file may be left in an intermediate state, which must
+    /// never stay silent.
+    @discardableResult
+    static func rollbackOriginals(_ originals: [(String, Data)], context: String) -> Bool {
+        var allLanded = true
+        for (path, bytes) in originals {
+            do {
+                try Hotd0g.write(path, bytes)
+            } catch {
+                allLanded = false
+                LilaLog.io.error("appglass rollback failed context=\(context, privacy: .public) error=\(error.localizedDescription, privacy: .public)")
+            }
+        }
+        return allLanded
+    }
+
+    /// The error to throw for a failed operation whose rollback
+    /// was attempted: the original error when the rollback
+    /// landed; otherwise an error whose text keeps the original
+    /// reason and adds the unconfirmed-rollback note.
+    static func rollbackOutcomeError(_ error: Error, originals: [(String, Data)],
+                                     context: String) -> Error {
+        guard !rollbackOriginals(originals, context: context) else { return error }
+        return AppGlassError.underlying(
+            error.localizedDescription + "\n" + rollbackUnconfirmedNote)
+    }
+
+    /// The error for a read-back verification failure: the
+    /// standard verification error when the rollback landed;
+    /// when it did not, a text that does NOT claim the
+    /// originals were restored.
+    static func verificationError(detail: String, originals: [(String, Data)],
+                                  context: String) -> Error {
+        guard !rollbackOriginals(originals, context: context) else {
+            return AppGlassError.verificationFailed(detail)
+        }
+        return AppGlassError.underlying(LilaCopy.localized(
+            "回读校验不一致，且\(rollbackUnconfirmedNote)（\(detail)）",
+            "Read-back verification did not match, and the rollback is unconfirmed: the original files may not have been fully restored and may be in an intermediate state (\(detail)). Reopen the target app to check, or run Restore on this page."))
     }
 
     static func singleStatus(container: String, isOn: Bool, appID: String,
@@ -628,8 +679,8 @@ extension AppGlassStore {
         try writeVerified([(path, out)], originals: [(path, original)])
         let check = biliState(out, model: model)
         guard check.0, check.1 == enabled, !enabled || check.2 else {
-            try? Hotd0g.write(path, original)
-            throw AppGlassError.verificationFailed("dd_core_data.plist")
+            throw verificationError(detail: "dd_core_data.plist",
+                                    originals: [(path, original)], context: "bilibili")
         }
         return try biliStatus(appID: appID, bundleID: bundleID, appName: appName)
     }
@@ -1128,8 +1179,8 @@ extension AppGlassStore {
         try writeVerified(outputs, originals: originals)
         let status = try weiboStatus()
         guard status.anyOn == enabled else {
-            for (path, bytes) in originals { try? Hotd0g.write(path, bytes) }
-            throw AppGlassError.verificationFailed("WBAB2Configuration")
+            throw verificationError(detail: "WBAB2Configuration",
+                                    originals: originals, context: "weibo")
         }
         if enabled {
             for file in context.files { try? Hotd0g.setLocked(file.path, true) }
@@ -1217,8 +1268,8 @@ extension AppGlassStore {
         try writeVerified(outputs, originals: originals)
         let status = try xStatus()
         guard status.accounts.allSatisfy({ $0.isOn == enabled }) else {
-            for (path, bytes) in originals { try? Hotd0g.write(path, bytes) }
-            throw AppGlassError.verificationFailed("TFSFeatureSwitches")
+            throw verificationError(detail: "TFSFeatureSwitches",
+                                    originals: originals, context: "x")
         }
         return status
     }
@@ -1377,9 +1428,9 @@ extension AppGlassStore {
                           originals: [(kv.dataPath, kv.data), (kv.metaPath, kv.meta)])
         let status = try weComStatus()
         guard status.anyOn == enabled else {
-            try? Hotd0g.write(kv.dataPath, kv.data)
-            try? Hotd0g.write(kv.metaPath, kv.meta)
-            throw AppGlassError.verificationFailed("mmkv.default")
+            throw verificationError(detail: "mmkv.default",
+                                    originals: [(kv.dataPath, kv.data), (kv.metaPath, kv.meta)],
+                                    context: "wecom")
         }
         return status
     }

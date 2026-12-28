@@ -299,6 +299,26 @@ final class OTAUpdateCenter: ObservableObject {
         self.lastCheckDate = store.lastCheckDate
         self.ignoredBuilds = store.ignoredBuilds
         restorePersistedCheckpoint()
+        performStartupHousekeeping()
+    }
+
+    /// 启动清扫（审计 stability #5）：清掉无主的
+    /// pending-*.ipa 残留，并真正跑一次按天清理——
+    /// cleanupDownloads 此前定义了却无人调用。仍被任一
+    /// 传输检查点引用的文件一律保留：那是用户下好等着
+    /// 安装的包，不是残留。
+    private func performStartupHousekeeping() {
+        var referenced = Set<String>()
+        for lane in OTAChannel.allCases {
+            for variant in OTAPackageVariant.allCases {
+                if let path = store.transferCheckpoint(channel: lane, variant: variant)?.filePath {
+                    referenced.insert(path)
+                }
+            }
+        }
+        store.sweepOrphanedPendingDownloads(referencedPaths: referenced,
+                                            olderThan: 24 * 3600)
+        store.cleanupDownloads(olderThanDays: 7, excluding: referenced)
     }
 
     // MARK: - 传输检查点（落盘/恢复/认领）
@@ -773,8 +793,29 @@ final class OTAUpdateCenter: ObservableObject {
             try? FileManager.default.removeItem(at: file)
             throw error
         }
-        downloadedFileURL = file
+        downloadedFileURL = relocateVerifiedPackage(file, manifest: manifest)
         lastError = nil
+    }
+
+    /// 把校验通过的包从 Caches 下载目录移入保管目录
+    /// （Application Support）：Caches 在系统存储压力下
+    /// 会被清掉，下完并校验好的包不能跟着凭空消失（审计
+    /// stability #5）。移动失败不丢包——原地保留照常交付，
+    /// 调用方随后落盘的检查点记下的仍是有效路径。
+    private func relocateVerifiedPackage(_ file: URL, manifest: OTAReleaseManifest) -> URL {
+        let name = "LilaShift-\(manifest.version)-\(manifest.buildNumber)-\(manifest.effectiveVariant.rawValue).ipa"
+        let destination = store.verifiedDirectory.appendingPathComponent(name)
+        guard file.standardizedFileURL != destination.standardizedFileURL else { return file }
+        do {
+            try FileManager.default.createDirectory(at: store.verifiedDirectory, withIntermediateDirectories: true)
+            if FileManager.default.fileExists(atPath: destination.path) {
+                try FileManager.default.removeItem(at: destination)
+            }
+            try FileManager.default.moveItem(at: file, to: destination)
+            return destination
+        } catch {
+            return file
+        }
     }
 
     /// 「去签名安装」专用：全链复验通过后（packageForInstaller
