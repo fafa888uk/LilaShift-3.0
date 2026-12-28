@@ -108,7 +108,11 @@ class LegacyAIExperimentWiringTests(unittest.TestCase):
 
     def test_r2_group_flag_boolean_and_warnings(self):
         r2 = read("GestaltX/R2SiriAISpoof.swift")
-        self.assertIn("groupFlagKey, kind: .boolean", r2)
+        # The flag field is declared once and shared by all
+        # three spoof modes; the invariant is unchanged — the
+        # group flag stages as a Boolean, never an integer.
+        self.assertIn("groupFlagKey, kind: PlistValueKind.boolean", r2)
+        self.assertNotIn("groupFlagKey, kind: PlistValueKind.integer", r2)
         self.assertNotIn("groupFlagKey, kind: .integer", r2)
         # The warning copy names the identity-bound services the
         # diagnosis found at risk, not only Face ID and dictation.

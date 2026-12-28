@@ -114,6 +114,51 @@ enum R2SpoofTarget: String, CaseIterable, Identifiable {
     }
 }
 
+/// How much of the device identity a stage-one pass rewrites.
+/// The customer picks the trade-off; every mode keeps the same
+/// group flag and Siri mode, they differ only in identity keys.
+enum R2SpoofMode: String, CaseIterable, Identifiable {
+    /// Group flag + product type + board + CPU + Siri mode.
+    /// The proven route for genuinely unsupported hardware.
+    case full
+    /// Group flag + product type + Siri mode; board and CPU
+    /// stay real. Fewer writes, same class of side effects.
+    case identityLight
+    /// Group flag + Siri mode only; no identity key is touched,
+    /// so Face ID and dictation are unaffected — but hardware
+    /// the servers deem unsupported may never get the models.
+    case capabilityOnly
+
+    var id: String { rawValue }
+    var touchesIdentity: Bool { self != .capabilityOnly }
+    var label: String {
+        switch self {
+        case .full:
+            return LilaCopy.localized("完整伪装（机型+主板+CPU）", "Full spoof (model + board + CPU)")
+        case .identityLight:
+            return LilaCopy.localized("轻伪装（仅机型）", "Light spoof (model only)")
+        case .capabilityOnly:
+            return LilaCopy.localized("仅能力（不改身份，保面容）", "Capability only (no identity change, keeps Face ID)")
+        }
+    }
+    var note: String {
+        switch self {
+        case .full:
+            return LilaCopy.localized(
+                "老机型下载模型的成功率最高；伪装期间面容与听写暂停，模型下完后用第二阶段恢复身份即恢复。",
+                "Best chance of downloading the models on old hardware; Face ID and dictation pause while spoofed and return after the stage-two restore.")
+        case .identityLight:
+            return LilaCopy.localized(
+                "只改机型键，主板与 CPU 保持真实。改动更少，但公开记录里只改机型键同样会让面容失效，下载成功率也低于完整伪装。",
+                "Changes only the model key; board and CPU stay real. Fewer writes, but published reports show the model key alone also breaks Face ID, and downloads succeed less often than with the full spoof.")
+        case .capabilityOnly:
+            return LilaCopy.localized(
+                "完全不改设备身份，面容与听写不受影响。适合硬件本身够格、只被地区或资格挡住的机器；老机型可能下不动模型。",
+                "Leaves the device identity untouched, so Face ID and dictation are unaffected. Suits hardware that is capable but region- or eligibility-locked; old models may never receive the models.")
+        }
+    }
+}
+
 enum R2SiriAISpoof {
     static let groupFlagKey = "A62OafQ85EJAiiqKn4agtg"
     static let productTypeKey = GestaltKeys.productType
@@ -356,6 +401,7 @@ enum R2IdentityBackupStore {
 struct R2SiriAISpoofView: View {
     @EnvironmentObject private var gestalt: GestaltManager
     @State private var target: R2SpoofTarget = .iphone15Pro
+    @State private var mode: R2SpoofMode = .full
     @State private var status: String?
     @State private var busy = false
     @State private var confirmsSpoof = false
@@ -385,10 +431,12 @@ struct R2SiriAISpoofView: View {
                 "当前打开的是本地文件，不是实时设备文档；本页流程只对设备文档生效。",
                 "A local file is open, not the live device document; this flow only applies to the device document.")
         }
-        if case .unreadable = backupStatus {
+        // The identity backup only gates modes that touch the
+        // identity; the capability-only mode never reads it.
+        if mode.touchesIdentity, case .unreadable = backupStatus {
             return R2SiriAISpoof.Failure.backupUnreadable.errorDescription
         }
-        if !spoofed, gestalt.hasDocument {
+        if mode.touchesIdentity, !spoofed, gestalt.hasDocument {
             if let backup {
                 if !R2SiriAISpoof.backup(backup, matchesCurrentIdentityIn: extra ?? [:]) {
                     return R2SiriAISpoof.Failure.staleBackup.errorDescription
@@ -519,12 +567,20 @@ struct R2SiriAISpoofView: View {
             }
 
             Section {
-                Picker(LilaCopy.localized("伪装目标", "Spoof target"), selection: $target) {
-                    ForEach(R2SpoofTarget.allCases) { item in
+                Picker(LilaCopy.localized("伪装方式", "Spoof mode"), selection: $mode) {
+                    ForEach(R2SpoofMode.allCases) { item in
                         Text(item.label).tag(item)
                     }
                 }
-                if target == .ipadMiniA17Pro {
+                Text(mode.note).font(.footnote).foregroundStyle(.secondary)
+                if mode.touchesIdentity {
+                    Picker(LilaCopy.localized("伪装目标", "Spoof target"), selection: $target) {
+                        ForEach(R2SpoofTarget.allCases) { item in
+                            Text(item.label).tag(item)
+                        }
+                    }
+                }
+                if mode.touchesIdentity, target == .ipadMiniA17Pro {
                     Text(LilaCopy.localized(
                         "强警告：iPad 身份没有手机号注册路径。在 iPhone 上选它，iMessage 必然无法用手机号激活，信息与电话类功能也会异常。老机型强开请用 iPhone 身份或 AI 页的「老机型 AI 实验开启」。",
                         "Strong warning: an iPad identity has no phone-number registration path. Choosing it on an iPhone makes iMessage impossible to activate with the phone number, and Messages/telephony features will misbehave. For an older iPhone, use the iPhone identity or the AI page's Legacy-Device AI Experiment."))
@@ -546,6 +602,12 @@ struct R2SiriAISpoofView: View {
                 .disabled(busy || !gestalt.hasDocument || backup == nil || restoreBlocker != nil)
                 if backup != nil, let restoreBlocker {
                     Text(restoreBlocker).font(.footnote).foregroundStyle(.secondary)
+                }
+                if mode == .capabilityOnly {
+                    Text(LilaCopy.localized(
+                        "「仅能力」模式没有改动身份，无需恢复。",
+                        "Capability-only mode never changes the identity, so there is nothing to restore."))
+                        .font(.footnote).foregroundStyle(.secondary)
                 }
             } header: {
                 Text(LilaCopy.localized("两阶段身份", "Two-Stage Identity"))
@@ -577,13 +639,19 @@ struct R2SiriAISpoofView: View {
         }
         .navigationTitle(LilaCopy.localized("Siri AI 设备身份", "Siri AI Device Identity"))
         .confirmationDialog(
-            LilaCopy.localized("确认暂存设备身份伪装？", "Stage the device identity spoof?"),
+            mode == .capabilityOnly
+                ? LilaCopy.localized("确认暂存仅能力开启？", "Stage the capability-only enable?")
+                : LilaCopy.localized("确认暂存设备身份伪装？", "Stage the device identity spoof?"),
             isPresented: $confirmsSpoof, titleVisibility: .visible
         ) {
             Button(LilaCopy.localized("暂存伪装", "Stage Spoof")) { stageSpoof() }
             Button(LilaCopy.localized("取消", "Cancel"), role: .cancel) {}
         } message: {
-            Text(target == .ipadMiniA17Pro
+            Text(mode == .capabilityOnly
+                 ? LilaCopy.localized(
+                    "仅能力模式只写入 AI 组开关与 Siri 模式，不改设备身份，面容与听写不受影响。硬件不够格的机器可能下不动模型，届时再改用完整伪装。",
+                    "Capability-only mode writes just the AI group flag and the Siri mode; the device identity is untouched, so Face ID and dictation are unaffected. Hardware the servers deem unsupported may never receive the models — switch to the full spoof then.")
+                 : target == .ipadMiniA17Pro
                  ? LilaCopy.localized(
                     "伪装期间 Face ID 与听写可能失效。iPad 身份没有手机号注册路径，iMessage 必然无法用手机号激活。原始身份会先备份，模型下载完成后用第二阶段恢复。",
                     "Face ID and dictation may stop working while spoofed. An iPad identity has no phone-number registration path, so iMessage cannot activate with the phone number. The original identity is backed up first; restore it with stage two after the model download.")
@@ -604,57 +672,92 @@ struct R2SiriAISpoofView: View {
             // the flow against it would record the FILE's identity
             // into the device flow's backup slot.
             guard gestalt.sourceIsDevice else { throw R2SiriAISpoof.Failure.localDocument }
-            var existing: R2IdentityBackup?
-            switch R2IdentityBackupStore.status() {
-            case .unreadable:
-                throw R2SiriAISpoof.Failure.backupUnreadable
-            case .loaded(let record):
-                existing = record
-            case .missing:
-                existing = nil
-            }
-            if spoofed && existing == nil {
-                throw R2SiriAISpoof.Failure.missingOriginalIdentityBackup
-            }
-            if let existing {
-                // A saved backup anchors the spoof only while it
-                // still describes the identity now in the
-                // document. While spoofed, the document holds the
-                // target's values by design, so the comparison
-                // only applies to an unspoofed document.
-                if !spoofed {
-                    guard R2SiriAISpoof.backup(existing, matchesCurrentIdentityIn: extra) else {
-                        throw R2SiriAISpoof.Failure.staleBackup
-                    }
+            // The identity backup exists to make identity writes
+            // recoverable; a mode that writes no identity key
+            // neither needs nor creates one.
+            if mode.touchesIdentity {
+                var existing: R2IdentityBackup?
+                switch R2IdentityBackupStore.status() {
+                case .unreadable:
+                    throw R2SiriAISpoof.Failure.backupUnreadable
+                case .loaded(let record):
+                    existing = record
+                case .missing:
+                    existing = nil
                 }
-            } else {
-                try R2IdentityBackupStore.save(from: extra)
+                if spoofed && existing == nil {
+                    throw R2SiriAISpoof.Failure.missingOriginalIdentityBackup
+                }
+                if let existing {
+                    // A saved backup anchors the spoof only while it
+                    // still describes the identity now in the
+                    // document. While spoofed, the document holds the
+                    // target's values by design, so the comparison
+                    // only applies to an unspoofed document.
+                    if !spoofed {
+                        guard R2SiriAISpoof.backup(existing, matchesCurrentIdentityIn: extra) else {
+                            throw R2SiriAISpoof.Failure.staleBackup
+                        }
+                    }
+                } else {
+                    try R2IdentityBackupStore.save(from: extra)
+                }
             }
             // The AI group flag is a Boolean in the main preset and
             // in every readback: stage a real Boolean `true`, never
             // the integer 1 this page used before (type discipline,
             // AI-KEYS-REPORT §2.2 — fixed 2026-12-26).
-            try stageAtomically(fields: [
-                (key: R2SiriAISpoof.groupFlagKey, kind: .boolean, text: "true"),
-                (key: R2SiriAISpoof.productTypeKey, kind: .string, text: target.productType),
-                (key: R2SiriAISpoof.hardwareModelKey, kind: .string, text: target.hardwareModel),
-                (key: R2SiriAISpoof.cpuModelKey, kind: .string, text: target.cpuModel),
-                (key: R2SiriAISpoof.siriModeKey, kind: .integer, text: "2"),
-            ], removals: []) { staged in
-                // Read-back: the staged preview must actually
-                // carry the target values before the page may
-                // report the spoof as staged.
-                guard (staged[R2SiriAISpoof.productTypeKey] as? String) == target.productType,
-                      (staged[R2SiriAISpoof.hardwareModelKey] as? String) == target.hardwareModel,
-                      (staged[R2SiriAISpoof.cpuModelKey] as? String) == target.cpuModel,
-                      (staged[R2SiriAISpoof.groupFlagKey] as? NSNumber)?.boolValue == true,
-                      (staged[R2SiriAISpoof.siriModeKey] as? NSNumber)?.int64Value == 2 else {
-                    throw R2SiriAISpoof.Failure.stagingVerificationFailed
+            let flagField = (key: R2SiriAISpoof.groupFlagKey, kind: PlistValueKind.boolean, text: "true")
+            let siriField = (key: R2SiriAISpoof.siriModeKey, kind: PlistValueKind.integer, text: "2")
+            switch mode {
+            case .full:
+                try stageAtomically(fields: [
+                    flagField,
+                    (key: R2SiriAISpoof.productTypeKey, kind: .string, text: target.productType),
+                    (key: R2SiriAISpoof.hardwareModelKey, kind: .string, text: target.hardwareModel),
+                    (key: R2SiriAISpoof.cpuModelKey, kind: .string, text: target.cpuModel),
+                    siriField,
+                ], removals: []) { staged in
+                    // Read-back: the staged preview must actually
+                    // carry the target values before the page may
+                    // report the spoof as staged.
+                    guard (staged[R2SiriAISpoof.productTypeKey] as? String) == target.productType,
+                          (staged[R2SiriAISpoof.hardwareModelKey] as? String) == target.hardwareModel,
+                          (staged[R2SiriAISpoof.cpuModelKey] as? String) == target.cpuModel,
+                          (staged[R2SiriAISpoof.groupFlagKey] as? NSNumber)?.boolValue == true,
+                          (staged[R2SiriAISpoof.siriModeKey] as? NSNumber)?.int64Value == 2 else {
+                        throw R2SiriAISpoof.Failure.stagingVerificationFailed
+                    }
                 }
+                status = LilaCopy.localized(
+                    "伪装已暂存（原始身份已备份）。点「应用」写入并重启，等待模型下载完成后再回来恢复身份。",
+                    "Spoof staged (original identity backed up). Apply, restart, let the models download, then come back and restore the identity.")
+            case .identityLight:
+                try stageAtomically(fields: [
+                    flagField,
+                    (key: R2SiriAISpoof.productTypeKey, kind: .string, text: target.productType),
+                    siriField,
+                ], removals: []) { staged in
+                    guard (staged[R2SiriAISpoof.productTypeKey] as? String) == target.productType,
+                          (staged[R2SiriAISpoof.groupFlagKey] as? NSNumber)?.boolValue == true,
+                          (staged[R2SiriAISpoof.siriModeKey] as? NSNumber)?.int64Value == 2 else {
+                        throw R2SiriAISpoof.Failure.stagingVerificationFailed
+                    }
+                }
+                status = LilaCopy.localized(
+                    "轻伪装已暂存（原始身份已备份）。点「应用」写入并重启，等待模型下载完成后再回来恢复身份。",
+                    "Light spoof staged (original identity backed up). Apply, restart, let the models download, then come back and restore the identity.")
+            case .capabilityOnly:
+                try stageAtomically(fields: [flagField, siriField], removals: []) { staged in
+                    guard (staged[R2SiriAISpoof.groupFlagKey] as? NSNumber)?.boolValue == true,
+                          (staged[R2SiriAISpoof.siriModeKey] as? NSNumber)?.int64Value == 2 else {
+                        throw R2SiriAISpoof.Failure.stagingVerificationFailed
+                    }
+                }
+                status = LilaCopy.localized(
+                    "仅能力已暂存（未改动设备身份）。点「应用」写入并重启，然后在系统设置里开启 Apple Intelligence。",
+                    "Capability staged (device identity untouched). Apply, restart, then turn on Apple Intelligence in Settings.")
             }
-            status = LilaCopy.localized(
-                "伪装已暂存（原始身份已备份）。点「应用」写入并重启，等待模型下载完成后再回来恢复身份。",
-                "Spoof staged (original identity backed up). Apply, restart, let the models download, then come back and restore the identity.")
         } catch {
             status = error.localizedDescription
         }
