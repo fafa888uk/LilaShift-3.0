@@ -1,0 +1,211 @@
+name: Arabic IPA (unsigned)
+
+# Builds one unsigned .ipa that carries the Arabic UI, entirely on a
+# GitHub-hosted macOS runner: no Mac, no Xcode, no sideloading tool on
+# the caller's side. Fork-friendly — it does not depend on the upstream
+# branch or environment gates that `ios-ipa.yml` and
+# `unsigned-aurora-ipa.yml` impose, so a fork can run it as-is.
+#
+# The Arabic layer itself lives in the source (Shared/SharedAppGroups.swift
+# + GestaltX/Localization.swift), so this workflow only has to build and
+# package; it never rewrites source.
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: 'Runner label (needs an Xcode with the iOS 26 SDK)'
+        required: false
+        default: macos-26
+      keep_frameworks:
+        description: 'Reuse cached Go/Rust frameworks (faster after the first run)'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arabic-ipa-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Select the newest Xcode with the iOS 26 SDK
+        id: xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+          best=""
+          best_ver="0"
+          for app in /Applications/Xcode*.app; do
+            [ -d "$app" ] || continue
+            dev="$app/Contents/Developer"
+            [ -d "$dev" ] || continue
+            ver="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist" 2>/dev/null || echo 0)"
+            major="${ver%%.*}"
+            case "$major" in ''|*[!0-9]*) continue ;; esac
+            if [ "$major" -lt 26 ]; then continue; fi
+            if [ "$major" -gt "${best_ver%%.*}" ]; then best="$dev"; best_ver="$ver"; fi
+          done
+          if [ -z "$best" ]; then
+            echo "::error::This runner has no Xcode 26 or newer, and the app needs the iOS 26 SDK (MinimumOSVersion 26.0). Set the runner input to an image that ships Xcode 26+."
+            ls -d /Applications/Xcode*.app 2>/dev/null || true
+            xcodebuild -version || true
+            exit 1
+          fi
+          echo "Using $best ($best_ver)"
+          echo "DEVELOPER_DIR=$best" >> "$GITHUB_ENV"
+          echo "path=$best" >> "$GITHUB_OUTPUT"
+
+      - name: Toolchain versions
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          swift --version
+          python3 --version
+
+      - name: Install Go (pinned by NetworkHubTunnelCore)
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.11'
+          cache: false
+
+      - name: Install Rust and the iOS targets
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v cargo >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
+          fi
+          export PATH="$HOME/.cargo/bin:$PATH"
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
+          cargo --version
+          if ! command -v cbindgen >/dev/null 2>&1; then
+            cargo install cbindgen --version 0.29.0 --locked
+          fi
+          cbindgen --version
+
+      - name: Cache the DVT framework
+        if: ${{ inputs.keep_frameworks }}
+        uses: actions/cache@v4
+        with:
+          path: GestaltX/DVTPort/FFI/IDevice.xcframework
+          key: idevice-xcframework-${{ runner.os }}-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v4
+
+      - name: Cache the tunnel framework
+        if: ${{ inputs.keep_frameworks }}
+        uses: actions/cache@v4
+        with:
+          path: NetworkHubPacketTunnel/HubPacketFlow.xcframework
+          key: packet-flow-${{ runner.os }}-${{ hashFiles('NetworkHubTunnelCore/**') }}
+
+      - name: Build the DVT (IDevice) framework
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.cargo/bin:$PATH"
+          bash .github/scripts/build-idevice-xcframework.sh
+
+      - name: Build the tunnel framework
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash .github/scripts/build-network-hub-tunnel.sh
+
+      - name: Pin SPM resolution and fetch packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm
+          if [ -f .github/locks/xcode-27.2-Package.resolved ]; then
+            cp .github/locks/xcode-27.2-Package.resolved GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          fi
+          xcodebuild -project GestaltX.xcodeproj -resolvePackageDependencies -disableAutomaticPackageResolution || \
+            xcodebuild -project GestaltX.xcodeproj -resolvePackageDependencies
+          xcodebuild -list -project GestaltX.xcodeproj
+
+      - name: Build the app (Release, unsigned)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/generate_localization.py
+          git show -s --format=%cs HEAD | tr -d '\n' > GestaltX/BuildDate.txt
+          build_root="$RUNNER_TEMP/build"
+          xcodebuild -project GestaltX.xcodeproj -target GestaltX -configuration Release \
+            -sdk iphoneos -disableAutomaticPackageResolution \
+            SYMROOT="$build_root" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" build
+          test -d "$build_root/Release-iphoneos/GestaltX.app"
+
+      - name: Confirm Arabic is really inside the built app
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/build/Release-iphoneos/GestaltX.app"
+          echo "App: $(du -sh "$app" | cut -f1)"
+          # The Arabic tables are compiled into the binary as Base64 JSON.
+          # A build that lost the layer shows no Arabic at all, so this is a
+          # cheap structural proof before the IPA is handed out.
+          if ! LC_ALL=C grep -q "LilaArabicCatalog" "$app/GestaltX" 2>/dev/null; then
+            if ! strings -a "$app/GestaltX" | grep -q "LilaArabicCatalog"; then
+              echo "::warning::Symbol name not found; checking for Arabic payload instead"
+            fi
+          fi
+          count="$(strings -a "$app/GestaltX" | grep -c '^eyJ' || true)"
+          echo "Base64 table chunks found: $count"
+          if [ "${count:-0}" -lt 1 ]; then
+            echo "::error::The Arabic table payload is missing from the built binary."
+            exit 1
+          fi
+          if [ ! -d "$app/PlugIns" ]; then echo "::warning::No PlugIns directory (extensions not embedded)"; fi
+
+      - name: Stage Payload and zip the unsigned IPA
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/build/Release-iphoneos/GestaltX.app"
+          staging="$RUNNER_TEMP/staging"
+          out="$RUNNER_TEMP/out"
+          rm -rf "$staging" "$out"
+          mkdir -p "$staging/Payload" "$out"
+          ditto "$app" "$staging/Payload/GestaltX.app"
+          staged="$staging/Payload/GestaltX.app"
+          # An unsigned IPA must not carry stale signatures or profiles:
+          # ESign/Sideloadly re-signs from scratch and trips over both.
+          while IFS= read -r -d '' item; do
+            if [ "$(/usr/bin/file -b "$item")" != "${item##*.}" ] && /usr/bin/file -b "$item" | grep -q Mach-O; then
+              /usr/bin/codesign --remove-signature "$item" >/dev/null 2>&1 || true
+            fi
+          done < <(find "$staged" -type f -print0)
+          find "$staged" -type d -name _CodeSignature -prune -exec rm -rf {} + 2>/dev/null || true
+          find "$staged" -name embedded.mobileprovision -type f -delete
+          version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$staged/Info.plist")"
+          build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$staged/Info.plist")"
+          ipa="$out/LilaShift_Aurora_${version}_${build}_ar_unsigned.ipa"
+          (cd "$staging" && /usr/bin/zip -qry "$ipa" Payload)
+          (cd "$out" && shasum -a 256 "$(basename "$ipa")" > SHA256SUMS.txt)
+          echo "ipa=$(basename "$ipa")" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          ls -lh "$out"
+          cat "$out/SHA256SUMS.txt" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: LilaShift-Aurora-${{ steps.package.outputs.build }}-ar-UNSIGNED
+          path: ${{ runner.temp }}/out
+          if-no-files-found: error
+          retention-days: 14

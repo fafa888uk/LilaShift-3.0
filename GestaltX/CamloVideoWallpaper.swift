@@ -40,9 +40,7 @@ enum CamloVideoWallpaperFailure: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .unsupportedFrameRate(let rate):
-            return LilaCopy.localized(
-                "帧率只支持 12 / 18 / 24 FPS，当前是 \(rate) FPS，未生成。",
-                "Only 12 / 18 / 24 FPS are supported; \(rate) FPS was refused, nothing was generated.")
+            return LilaCopy.localized(LilaCopy.format("帧率只支持 12 / 18 / 24 FPS，当前是 %@ FPS，未生成。", "Only 12 / 18 / 24 FPS are supported; %@ FPS was refused, nothing was generated.", [rate]))
         case .overBudget(let frames, let maximum, let rate, let duration):
             return LilaCopy.localized(
                 String(format: "超出帧预算：%.1f 秒 × %d FPS 需要 %d 帧，上限 %d 帧，未生成。请降低帧率或缩短视频。",
@@ -58,17 +56,13 @@ enum CamloVideoWallpaperFailure: LocalizedError, Equatable {
                 "读不到这个视频的真实时长，未生成。",
                 "The real duration of this video could not be read. Nothing was generated.")
         case .frameExtractionFailed(let index):
-            return LilaCopy.localized(
-                "第 \(index + 1) 帧抽取失败，未生成壁纸包。",
-                "Frame \(index + 1) could not be extracted; no wallpaper package was generated.")
+            return LilaCopy.localized(LilaCopy.format("第 %@ 帧抽取失败，未生成壁纸包。", "Frame %@ could not be extracted; no wallpaper package was generated.", [index + 1]))
         case .renderFailed:
             return LilaCopy.localized(
                 "帧画面渲染或 JPEG 编码失败，未生成壁纸包。",
                 "A frame could not be rendered or JPEG-encoded; no wallpaper package was generated.")
         case .packageFailed(let detail):
-            return LilaCopy.localized(
-                "壁纸包打包失败，未生成：\(detail)",
-                "Packaging the wallpaper failed; nothing was generated: \(detail)")
+            return LilaCopy.localized(LilaCopy.format("壁纸包打包失败，未生成：%@", "Packaging the wallpaper failed; nothing was generated: %@", [detail]))
         }
     }
 }
@@ -619,9 +613,7 @@ enum CamloVideoWallpaper {
             let descriptors = try WallpaperPackages.descriptors(in: root)
             guard descriptors.count == 1, descriptors[0].1 == .collections else {
                 throw CamloVideoWallpaperFailure.packageFailed(
-                    LilaCopy.localized(
-                        "生成包未被识别为 CollectionsPoster 描述符（识别到 \(descriptors.count) 个）。",
-                        "The generated package was not classified as one CollectionsPoster descriptor (found \(descriptors.count))."))
+                    LilaCopy.localized(LilaCopy.format("生成包未被识别为 CollectionsPoster 描述符（识别到 %@ 个）。", "The generated package was not classified as one CollectionsPoster descriptor (found %@).", [descriptors.count])))
             }
         } catch let failure as CamloVideoWallpaperFailure {
             throw failure

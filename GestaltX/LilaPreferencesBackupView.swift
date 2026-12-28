@@ -147,9 +147,7 @@ struct LilaPreferencesBackupView: View {
 
         if let pending {
             Section {
-                Text(LilaCopy.localized(
-                    "上次恢复在完成前被中断（\(pending.created.formatted(date: .abbreviated, time: .standard))）。当前偏好可能只恢复了一部分，恢复前的备份已保留。",
-                    "The last restore was interrupted before it finished (\(pending.created.formatted(date: .abbreviated, time: .standard))). Preferences may be only partly restored; the pre-restore backup was kept."))
+                Text(LilaCopy.localized(LilaCopy.format("上次恢复在完成前被中断（%@）。当前偏好可能只恢复了一部分，恢复前的备份已保留。", "The last restore was interrupted before it finished (%@). Preferences may be only partly restored; the pre-restore backup was kept.", [pending.created.formatted(date: .abbreviated, time: .standard)])))
                     .foregroundStyle(LilaColors.error)
                 actionRow(LilaCopy.localized("预览恢复到中断前", "Preview restoring the pre-interruption state"),
                           "arrow.counterclockwise") { start(.reviewPending) }

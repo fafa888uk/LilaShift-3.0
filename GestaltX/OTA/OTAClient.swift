@@ -195,9 +195,7 @@ actor OTAClient {
             throw OTAError.invalidManifest(LilaCopy.localized("通道清单与请求通道不一致", "The channel manifest does not match the requested channel"))
         }
         guard let resolved = manifest.resolvedForInstalled(installedVariant) else {
-            throw OTAError.variantMismatch(LilaCopy.localized(
-                "服务器提供的更新包是 \(manifest.effectiveVariant.displayName) 包，当前安装的是 \(installedVariant.displayName) 包，已拦截，不会下载错误包型。",
-                "The server offered a \(manifest.effectiveVariant.displayName) package but the installed package is \(installedVariant.displayName). It was blocked; nothing will be downloaded."))
+            throw OTAError.variantMismatch(LilaCopy.localized(LilaCopy.format("服务器提供的更新包是 %@ 包，当前安装的是 %@ 包，已拦截，不会下载错误包型。", "The server offered a %@ package but the installed package is %@. It was blocked; nothing will be downloaded.", [manifest.effectiveVariant.displayName, installedVariant.displayName])))
         }
         try await verifyReleaseSignature(manifest)
         try acceptVerifiedSequence(manifest.sequence,

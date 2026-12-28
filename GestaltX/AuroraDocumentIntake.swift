@@ -473,9 +473,7 @@ struct AuroraDocumentIntake: ViewModifier {
                 let queuedKind = SharedFileKind.classify(name: entry.name)
                 guard queuedKind == .mobileGestaltPlist else {
                     inbox.reject(entry)
-                    return .rejected(LilaCopy.localized(
-                        "已收到 \(entry.name)，但它不是 MobileGestalt plist，未送入校验。请重新分享一次，紫序会按文件类型送到对应页面（IPA/证书/描述文件→应用签名，GPX→虚拟定位，订阅配置→网络中心）。",
-                        "Received \(entry.name), but it is not a MobileGestalt plist, so it was not sent to verification. Share it again and LilaShift will route it by type (IPA/certificate/profile to App Signing, GPX to Virtual Location, network configuration to Network Hub)."))
+                    return .rejected(LilaCopy.localized(LilaCopy.format("已收到 %@，但它不是 MobileGestalt plist，未送入校验。请重新分享一次，紫序会按文件类型送到对应页面（IPA/证书/描述文件→应用签名，GPX→虚拟定位，订阅配置→网络中心）。", "Received %@, but it is not a MobileGestalt plist, so it was not sent to verification. Share it again and LilaShift will route it by type (IPA/certificate/profile to App Signing, GPX to Virtual Location, network configuration to Network Hub).", [entry.name])))
                 }
                 switch await model.prepareSharedPlist(entry, from: inbox) {
                 case .ready(let offer): return .ready(.plist(offer))

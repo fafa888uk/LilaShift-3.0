@@ -732,9 +732,8 @@ struct FunDeleteReport: Sendable {
     var freedBytes: Int64 = 0
     var failed: [String] = []
     var summary: String {
-        LilaCopy.localized("已删除 \(deleted) 个文件，释放 \(FunToolsPaths.bytes(freedBytes))",
-                           "Deleted \(deleted) files, freed \(FunToolsPaths.bytes(freedBytes))")
-            + (failed.isEmpty ? "" : LilaCopy.localized("，\(failed.count) 个失败", ", \(failed.count) failed"))
+        LilaCopy.localized(LilaCopy.format("已删除 %@ 个文件，释放 %@", "Deleted %@ files, freed %@", [deleted, FunToolsPaths.bytes(freedBytes)]))
+            + (failed.isEmpty ? "" : LilaCopy.localized(LilaCopy.format("，%@ 个失败", ", %@ failed", [failed.count])))
     }
 }
 

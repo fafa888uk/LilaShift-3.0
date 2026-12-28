@@ -43,6 +43,7 @@ enum LilaLanguage {
         ("zh-Hans", "简体中文"), ("zh-Hant", "繁體中文"), ("en", "English"),
         ("ja", "日本語"), ("ko", "한국어"), ("es", "Español"),
         ("vi", "Tiếng Việt"), ("ru", "Русский"), ("fa", "فارسی"),
+        ("ar", "العربية"),
     ]
     static var options: [(code: String, title: String)] {
         [("system", localized("Follow System", table: "W11Appearance"))] + languages
@@ -80,13 +81,9 @@ enum LilaLanguage {
             locale.localizedString(forIdentifier: $0) ?? $0
         } ?? "—"
         if manual {
-            return LilaCopy.localized(
-                "当前：\(title) · 来源：手动选择 · 系统首选：\(systemFirst)",
-                "Current: \(title) · Source: manual · System first: \(systemFirst)")
+            return LilaCopy.localized(LilaCopy.format("当前：%@ · 来源：手动选择 · 系统首选：%@", "Current: %@ · Source: manual · System first: %@", [title, systemFirst]))
         }
-        return LilaCopy.localized(
-            "当前：\(title) · 来源：跟随系统 · 系统首选：\(systemFirst)",
-            "Current: \(title) · Source: system · System first: \(systemFirst)")
+        return LilaCopy.localized(LilaCopy.format("当前：%@ · 来源：跟随系统 · 系统首选：%@", "Current: %@ · Source: system · System first: %@", [title, systemFirst]))
     }
     /// Resolve a key in any shipped table for the selected language.
     static func localized(_ key: String, table: String? = nil) -> String {
@@ -110,6 +107,12 @@ enum LilaCopy {
 
     static func localized(_ chinese: String, _ english: String) -> String {
         let selection = language
+        // Arabic has no Chinese intermediate: the English source string
+        // is the key in the Arabic table, so the same pair of arguments
+        // serves every language instead of leaning on the Chinese copy.
+        if selection.hasPrefix("ar"), let arabic = LilaArabicCatalog.text(english, table: "LilaCopy") {
+            return arabic
+        }
         guard selection.hasPrefix("zh") else { return english }
         guard selection == "zh-Hant" else { return chinese }
         let key = chinese as NSString
@@ -117,6 +120,37 @@ enum LilaCopy {
         let text = chinese.applyingTransform(StringTransform("Hans-Hant"), reverse: false) ?? chinese
         traditionalStrings.setObject(text as NSString, forKey: key, cost: chinese.utf8.count + text.utf8.count)
         return text
+    }
+
+    /// Copy that carries runtime values. `%@` marks a value slot in both
+    /// source strings, so the Arabic template can order the sentence
+    /// freely while the slots keep their original order. Sentences that
+    /// used string interpolation in place produced text the tables can
+    /// never match (the value is baked in before the lookup), which is
+    /// why those sentences stayed English in every earlier build.
+    static func format(_ chinese: String, _ english: String, _ values: [Any]) -> String {
+        fill(localized(chinese, english), values)
+    }
+
+    /// Substitutes `%@` slots in order. A missing value leaves the slot
+    /// visible rather than crashing, and surplus values are ignored.
+    private static func fill(_ template: String, _ values: [Any]) -> String {
+        guard template.contains("%@") else { return template }
+        var out = ""
+        var rest = Substring(template)
+        var index = 0
+        while let range = rest.range(of: "%@") {
+            out += rest[..<range.lowerBound]
+            if index < values.count {
+                out += String(describing: values[index])
+                index += 1
+            } else {
+                out += "%@"
+            }
+            rest = rest[range.upperBound...]
+        }
+        out += rest
+        return out
     }
 }
 

@@ -1278,6 +1278,7 @@ final class NetworkHubModel {
 nonisolated func hubText(_ chinese: String, _ english: String, localizationKey: String? = nil) -> String {
     let language = LilaLanguage.selected
     if language.hasPrefix("zh-Hant") { return hubLocalized(localizationKey ?? english) }
+    if language.hasPrefix("ar") { return LilaArabicCatalog.text(localizationKey ?? english, table: "NetworkHub") ?? english }
     return language.hasPrefix("zh") ? chinese : english
 }
 

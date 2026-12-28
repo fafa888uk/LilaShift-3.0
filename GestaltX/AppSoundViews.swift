@@ -388,9 +388,7 @@ private struct AppSoundEditor: View {
             Button(L("Cancel"), role: .cancel) {}
             Button(L("Apply")) { Task { await model.apply(app) } }
         } message: {
-            Text(LilaCopy.localized(
-                "将用所选音频替换 \(entry.path) 当前内容；首次替换前的原始音频会保留备份。若预览后文件已变化，将停止并要求重新读取。",
-                "The selected audio will replace the current \(entry.path); the original from before the first replacement stays backed up. If the file changed after the preview, this stops and asks you to read again."))
+            Text(LilaCopy.localized(LilaCopy.format("将用所选音频替换 %@ 当前内容；首次替换前的原始音频会保留备份。若预览后文件已变化，将停止并要求重新读取。", "The selected audio will replace the current %@; the original from before the first replacement stays backed up. If the file changed after the preview, this stops and asks you to read again.", [entry.path])))
         }
         .alert(L("Restore Original Audio"), isPresented: $confirmsRestore) {
             Button(L("Cancel"), role: .cancel) {}
@@ -399,13 +397,9 @@ private struct AppSoundEditor: View {
             // State the real outcome for this selection, and the
             // conflict rule, before the user confirms.
             if model.selection?.restoreRemovesFile == true {
-                Text(LilaCopy.localized(
-                    "\(entry.path) 是紫序新增的文件，原本不存在；恢复将移除它。若预览后文件已变化，将停止并要求重新读取，不会覆盖新修改。",
-                    "\(entry.path) was added by LilaShift and did not originally exist; restoring removes it. If the file changed after the preview, this stops and asks you to read again instead of overwriting the newer change."))
+                Text(LilaCopy.localized(LilaCopy.format("%@ 是紫序新增的文件，原本不存在；恢复将移除它。若预览后文件已变化，将停止并要求重新读取，不会覆盖新修改。", "%@ was added by LilaShift and did not originally exist; restoring removes it. If the file changed after the preview, this stops and asks you to read again instead of overwriting the newer change.", [entry.path])))
             } else {
-                Text(LilaCopy.localized(
-                    "将用备份的原始音频覆盖 \(entry.path) 当前内容。若预览后文件已变化，将停止并要求重新读取，不会覆盖新修改。",
-                    "The backed-up original will overwrite the current \(entry.path). If the file changed after the preview, this stops and asks you to read again instead of overwriting the newer change."))
+                Text(LilaCopy.localized(LilaCopy.format("将用备份的原始音频覆盖 %@ 当前内容。若预览后文件已变化，将停止并要求重新读取，不会覆盖新修改。", "The backed-up original will overwrite the current %@. If the file changed after the preview, this stops and asks you to read again instead of overwriting the newer change.", [entry.path])))
             }
         }
         .lilaMessageToast(message: $model.message)

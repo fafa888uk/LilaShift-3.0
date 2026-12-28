@@ -547,7 +547,7 @@ struct WallpaperLibraryView: View {
                     Button { showsAllTools.toggle() } label: {
                         Label(
                             showsAllTools ? LilaCopy.localized("收起", "Show less")
-                                : LilaCopy.localized("全部 \(matches.count) 项", "All \(matches.count) tools"),
+                                : LilaCopy.localized(LilaCopy.format("全部 %@ 项", "All %@ tools", [matches.count])),
                             systemImage: showsAllTools ? "chevron.up" : "chevron.down"
                         )
                         .font(.subheadline.weight(.medium))
@@ -686,8 +686,7 @@ struct WallpaperLibraryView: View {
         if let failure = model.loadFailure {
             issue(LilaCopy.localized("暂时无法读取作品库", "Could not open the library"), detail: failure)
         } else if model.unreadableCount > 0 {
-            issue(LilaCopy.localized("有 \(model.unreadableCount) 项无法读取",
-                                     "Unreadable items: \(model.unreadableCount)"),
+            issue(LilaCopy.localized(LilaCopy.format("有 %@ 项无法读取", "Unreadable items: %@", [model.unreadableCount])),
                   detail: LilaCopy.localized("原文件已保留，可重新读取。", "The files were kept. You can retry."))
         } else if !model.hasLoaded {
             ProgressView(LilaCopy.localized("正在读取作品", "Loading creations"))

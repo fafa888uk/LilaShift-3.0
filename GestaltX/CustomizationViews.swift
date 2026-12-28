@@ -92,9 +92,7 @@ final class CustomizationModel: ObservableObject {
         await run {
             let result = try await store.verifyWallpaper(pack.id)
             try await reload()
-            message = LilaCopy.localized(
-                "核验完成：\(result.verified)/\(result.total) 项完整，缺失 \(result.missing) 项，已修改 \(result.changed) 项。",
-                "Verified: \(result.verified)/\(result.total) complete, \(result.missing) missing, \(result.changed) changed.")
+            message = LilaCopy.localized(LilaCopy.format("核验完成：%@/%@ 项完整，缺失 %@ 项，已修改 %@ 项。", "Verified: %@/%@ complete, %@ missing, %@ changed.", [result.verified, result.total, result.missing, result.changed]))
         }
     }
     func revertWallpaper(_ pack: WallpaperPack) async {
@@ -203,9 +201,7 @@ struct WallpapersView: View {
         case .applying:
             return (LilaCopy.localized("应用中", "Applying"), "arrow.triangle.2.circlepath", .orange)
         case .partiallyApplied:
-            return (LilaCopy.localized(
-                "部分完成 \(pack.committedInstallations)/\(pack.expectedInstallations ?? pack.installations.count)",
-                "Partially applied \(pack.committedInstallations)/\(pack.expectedInstallations ?? pack.installations.count)"),
+            return (LilaCopy.localized(LilaCopy.format("部分完成 %@/%@", "Partially applied %@/%@", [pack.committedInstallations, pack.expectedInstallations ?? pack.installations.count])),
                 "exclamationmark.triangle.fill", .orange)
         case .applied:
             return (L("Applied"), "checkmark.circle.fill", .green)
@@ -321,9 +317,7 @@ struct WallpapersView: View {
             Button(L("Apply")) { if let pack = pendingApply { Task { await model.applyWallpaper(pack) } }; pendingApply = nil }
         } message: {
             if let pack = pendingApply, pack.installState != .notStarted {
-                Text(LilaCopy.localized(
-                    "将从中断处继续：已完成 \(pack.committedInstallations)/\(pack.expectedInstallations ?? pack.installations.count) 项，剩余项会逐项复制并校验，已有内容不会被覆盖。",
-                    "This resumes where applying stopped: \(pack.committedInstallations)/\(pack.expectedInstallations ?? pack.installations.count) done. Remaining items are copied and verified one by one; existing content is not overwritten."))
+                Text(LilaCopy.localized(LilaCopy.format("将从中断处继续：已完成 %@/%@ 项，剩余项会逐项复制并校验，已有内容不会被覆盖。", "This resumes where applying stopped: %@/%@ done. Remaining items are copied and verified one by one; existing content is not overwritten.", [pack.committedInstallations, pack.expectedInstallations ?? pack.installations.count])))
             } else {
                 Text(L("This adds new wallpapers without replacing your existing ones."))
             }
@@ -336,9 +330,7 @@ struct WallpapersView: View {
                 pendingRevert = nil
             }
         } message: {
-            Text(LilaCopy.localized(
-                "只移除紫序跟踪安装的 \(pendingRevert?.installations.count ?? 0) 项；后来新增的内容和其他壁纸会保留。导入包不会被删除。",
-                "Only the \(pendingRevert?.installations.count ?? 0) tracked item(s) LilaShift installed are removed; content added later and other wallpapers are kept. The imported pack is not deleted."))
+            Text(LilaCopy.localized(LilaCopy.format("只移除紫序跟踪安装的 %@ 项；后来新增的内容和其他壁纸会保留。导入包不会被删除。", "Only the %@ tracked item(s) LilaShift installed are removed; content added later and other wallpapers are kept. The imported pack is not deleted.", [pendingRevert?.installations.count ?? 0])))
         }
         .alert(L("Delete the imported wallpaper pack?"), isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } })) {
             Button(L("Cancel"), role: .cancel) { pendingDelete = nil }

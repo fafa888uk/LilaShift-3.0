@@ -118,9 +118,7 @@ struct DVTMapView: View {
                 }
             }
             if viewModel.motionMode == .route, viewModel.previewIsPartial {
-                Text(LilaCopy.localized(
-                    "轨迹段较多，地图只显示前 \(RouteGeometry.maximumMapSegments) 段。距离和导出保留全部轨迹段。",
-                    "Only the first \(RouteGeometry.maximumMapSegments) segments are drawn. Distance and export include all segments."))
+                Text(LilaCopy.localized(LilaCopy.format("轨迹段较多，地图只显示前 %@ 段。距离和导出保留全部轨迹段。", "Only the first %@ segments are drawn. Distance and export include all segments.", [RouteGeometry.maximumMapSegments])))
                     .font(.footnote).foregroundStyle(.secondary)
             }
             if viewModel.motionMode == .route, viewModel.routePoints.count > 1, viewModel.previewDistance == 0 {

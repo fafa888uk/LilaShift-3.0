@@ -184,7 +184,7 @@ final class FunWiFiServer: ObservableObject {
                  body: Data(indexHTML().utf8))
         case ("POST", "/upload"):
             if let name = saveUpload(request) {
-                lastEvent = LilaCopy.localized("已收到文件：\(name)", "Received file: \(name)")
+                lastEvent = LilaCopy.localized(LilaCopy.format("已收到文件：%@", "Received file: %@", [name]))
                 send(connection, status: "200 OK", type: "text/html; charset=utf-8",
                      body: Data(indexHTML(note: name).utf8))
             } else {

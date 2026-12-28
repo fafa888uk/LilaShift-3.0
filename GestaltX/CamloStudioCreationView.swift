@@ -409,9 +409,7 @@ struct CamloVideoView: View {
                     Text(screen.screenClass)
                 }
                 if info != nil && !withinBudget {
-                    Text(LilaCopy.localized(
-                        "超出帧预算：需要 \(neededFrames) 帧，上限 \(CamloVideoBudget.maximumFrames) 帧。请降低帧率或缩短视频，未生成。",
-                        "Over the frame budget: \(neededFrames) frames needed, cap is \(CamloVideoBudget.maximumFrames). Lower the frame rate or shorten the clip; nothing was generated."))
+                    Text(LilaCopy.localized(LilaCopy.format("超出帧预算：需要 %@ 帧，上限 %@ 帧。请降低帧率或缩短视频，未生成。", "Over the frame budget: %@ frames needed, cap is %@. Lower the frame rate or shorten the clip; nothing was generated.", [neededFrames, CamloVideoBudget.maximumFrames])))
                         .foregroundStyle(.red)
                 }
             }
@@ -542,18 +540,14 @@ struct CamloVideoView: View {
                     let packs = try await store.applyWallpaper(packID)
                     let state = packs.first { $0.id == packID }?.installState
                     if state == .applied {
-                        status = LilaCopy.localized(
-                            "已生成 \(package.frameCount) 帧视频壁纸并加入壁纸画廊。请到系统「设置 > 墙纸」里选择它；紫序没有直接把它设为锁屏。若画廊里没出现，重启设备后再看。",
-                            "Generated a \(package.frameCount)-frame video wallpaper and added it to the wallpaper gallery. Pick it in Settings > Wallpaper; LilaShift did not set it as your Lock Screen. If it does not appear, restart the device.")
+                        status = LilaCopy.localized(LilaCopy.format("已生成 %@ 帧视频壁纸并加入壁纸画廊。请到系统「设置 > 墙纸」里选择它；紫序没有直接把它设为锁屏。若画廊里没出现，重启设备后再看。", "Generated a %@-frame video wallpaper and added it to the wallpaper gallery. Pick it in Settings > Wallpaper; LilaShift did not set it as your Lock Screen. If it does not appear, restart the device.", [package.frameCount]))
                     } else {
                         status = LilaCopy.localized(
                             "已生成并导入紫序壁纸库，但加入画廊未完成（状态未确认）。可在壁纸库里继续完成或核验；尚未设为锁屏。",
                             "Generated and imported into the LilaShift library, but adding it to the gallery did not finish (state unconfirmed). Continue or verify it in the wallpaper library; it is not set as your Lock Screen.")
                     }
                 } catch {
-                    status = LilaCopy.localized(
-                        "已生成并导入紫序壁纸库，但加入画廊失败：\(error.localizedDescription) 可在壁纸库里重试应用；尚未设为锁屏。",
-                        "Generated and imported into the LilaShift library, but adding it to the gallery failed: \(error.localizedDescription) Retry applying it in the wallpaper library; it is not set as your Lock Screen.")
+                    status = LilaCopy.localized(LilaCopy.format("已生成并导入紫序壁纸库，但加入画廊失败：%@ 可在壁纸库里重试应用；尚未设为锁屏。", "Generated and imported into the LilaShift library, but adding it to the gallery failed: %@ Retry applying it in the wallpaper library; it is not set as your Lock Screen.", [error.localizedDescription]))
                 }
             } catch {
                 status = error.localizedDescription
