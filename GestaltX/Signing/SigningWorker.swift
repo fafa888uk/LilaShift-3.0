@@ -1120,10 +1120,11 @@ actor SigningWorker {
         guard SigningPolicy.validID(info.bundleID), !info.isFairPlayEncrypted, let version = info.version, let build = info.build else {
             throw SigningLocalError.invalidArchive
         }
-        guard info.bundleID != Bundle.main.bundleIdentifier && !SigningPolicy.requiredIDs.contains(info.bundleID) else {
+        if info.bundleID == Bundle.main.bundleIdentifier || SigningPolicy.requiredIDs.contains(info.bundleID) {
             // 自家包守卫：放行条件只有移交凭据，绝不以
             // bundle ID 本身为条件——没有凭据（普通手动
-            // 导入、应用源、侧载追踪）照旧拒绝。
+            // 导入、应用源、侧载追踪）照旧拒绝；验签通过
+            // 后继续走下面同一条提交管线。
             guard let handoff else { throw SigningLocalError.useRenewal }
             try verifyOTAUpdateHandoff(handoff, file: copy, app: app, bundleID: info.bundleID)
         }
