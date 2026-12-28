@@ -928,6 +928,10 @@ struct R2SiriAISpoofView: View {
                     "应用伪装并重启后，在系统设置里开启 Apple Intelligence 并等待模型下载。下载建议开 VPN、用数据流量（不要用 Wi-Fi），并保持插电；下载完成前不要恢复身份。长按电源键出现 Siri 光晕但说话没反应，是模型还没下完的正常状态。下载完成后回本页恢复原始身份，面容随之恢复，AI 保留。",
                     "After applying the spoof and restarting, turn on Apple Intelligence in Settings and let the models download. Download over a VPN on cellular data (not Wi-Fi) and stay plugged in; do not restore the identity before the download finishes. The Siri glow appearing while Siri does not answer is normal until the models are ready. Once the download completes, restore the original identity here — Face ID comes back and AI stays."))
                     .font(.footnote).foregroundStyle(.secondary)
+                Text(LilaCopy.localized(
+                    "如果模型已经下载完成，Siri 却仍显示「更新中」或说话没反应，就不是下载问题了：先看本页上方的「Siri 资格自检」，逐项核对地区码与语言（设备语言和 Siri 语言都要是 English (US)），不要只等下载。",
+                    "If the models have finished downloading but Siri still shows Updating or does not answer, it is no longer a download problem: check the Siri Eligibility Self-Check above on this page, item by item — region code and languages (the device language and the Siri language must both be English (US)) — instead of just waiting on the download."))
+                    .font(.footnote).foregroundStyle(.secondary)
             } header: {
                 Text(LilaCopy.localized("模型下载提示", "Model Download Notes"))
             }
