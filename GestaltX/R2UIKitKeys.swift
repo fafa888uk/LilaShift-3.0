@@ -122,10 +122,22 @@ enum R2UIKitStore {
     /// its cached copy back; returns whether the final read-back
     /// matches the intended bytes.
     @discardableResult
-    static func apply(scope: R2UIKitScope, set: [String: Any], remove: Set<String>) throws -> Bool {
+    static func apply(scope: R2UIKitScope, set: [String: Any], remove: Set<String>,
+                      recordingOriginals: Bool = true) throws -> Bool {
         let (path, grant) = resolve(scope)
         try Hotd0g.grant(grant)
         let url = URL(fileURLWithPath: path)
+        if recordingOriginals {
+            // Record the pre-write values first (record-once):
+            // without them this write could never be undone.
+            var current: [String: Any] = [:]
+            if let data = try StoredFile.readIfPresent(url), !data.isEmpty,
+               let parsed = try? StoredFile.dictionary(data, at: url) {
+                current = parsed
+            }
+            R2UIKitOriginals.record(scope: scope, current: current,
+                                    keys: Set(set.keys).union(remove))
+        }
 
         func mergedData() throws -> Data {
             var dict: [String: Any] = [:]
@@ -154,6 +166,129 @@ enum R2UIKitStore {
             if round < 5 { Thread.sleep(forTimeInterval: 0.35) }
         }
         return landed
+    }
+}
+
+/// Original values for UIKit preference keys, recorded the first
+/// time `R2UIKitStore.apply` touches a key. This writer
+/// historically recorded nothing, which made its changes the
+/// only ones in the app no restore flow could undo. Recording is
+/// record-once: a later write never replaces the first recorded
+/// original. Restore writes the originals back through the same
+/// apply funnel (which verifies by read-back) and drops each
+/// record only after its write lands.
+enum R2UIKitOriginals {
+    struct Entry: Codable, Equatable {
+        var scopeID: String
+        var key: String
+        /// Base64 of the key's original plist value; nil when the
+        /// key was absent before the first write.
+        var valueBase64: String?
+    }
+
+    private static var fileURL: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("LilaShift", isDirectory: true)
+            .appendingPathComponent("R2UIKitOriginals.json")
+    }
+
+    static func scopeID(_ scope: R2UIKitScope) -> String {
+        switch scope {
+        case .global: return "global"
+        case .domain(let id): return "domain:" + id.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+    }
+
+    static func scope(fromID id: String) -> R2UIKitScope? {
+        if id == "global" { return .global }
+        if id.hasPrefix("domain:") { return .domain(String(id.dropFirst("domain:".count))) }
+        return nil
+    }
+
+    private static func load() -> [Entry] {
+        guard let data = try? Data(contentsOf: fileURL),
+              let entries = try? JSONDecoder().decode([Entry].self, from: data) else { return [] }
+        return entries
+    }
+
+    private static func save(_ entries: [Entry]) {
+        let dir = fileURL.deletingLastPathComponent()
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        if let data = try? JSONEncoder().encode(entries) {
+            try? data.write(to: fileURL, options: [.atomic])
+        }
+    }
+
+    static var recordedCount: Int { load().count }
+
+    /// Record the pre-write values of `keys` in `current` for any
+    /// key not already recorded for this scope. A key whose value
+    /// cannot be encoded is skipped entirely — recording it as
+    /// absent would make restore delete a key that had a value.
+    static func record(scope: R2UIKitScope, current: [String: Any], keys: Set<String>) {
+        guard !keys.isEmpty else { return }
+        var entries = load()
+        let sid = scopeID(scope)
+        var changed = false
+        for key in keys where !entries.contains(where: { $0.scopeID == sid && $0.key == key }) {
+            if let value = current[key] {
+                guard let data = try? PropertyListSerialization.data(
+                    fromPropertyList: value, format: .binary, options: 0) else { continue }
+                entries.append(Entry(scopeID: sid, key: key, valueBase64: data.base64EncodedString()))
+            } else {
+                entries.append(Entry(scopeID: sid, key: key, valueBase64: nil))
+            }
+            changed = true
+        }
+        if changed { save(entries) }
+    }
+
+    /// Writes every recorded original back, grouped by scope.
+    /// Returns how many keys were restored and which scopes or
+    /// keys failed. Records are dropped only for keys whose
+    /// write-back verified.
+    static func restoreAll() -> (restored: Int, failures: [String]) {
+        var entries = load()
+        guard !entries.isEmpty else { return (0, []) }
+        var restored = 0
+        var failures: [String] = []
+        var done = Set<String>()
+        for (sid, group) in Dictionary(grouping: entries, by: \.scopeID) {
+            guard let scope = scope(fromID: sid) else {
+                failures.append(sid)
+                continue
+            }
+            var set: [String: Any] = [:]
+            var remove = Set<String>()
+            for entry in group {
+                if let base64 = entry.valueBase64 {
+                    if let data = Data(base64Encoded: base64),
+                       let value = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) {
+                        set[entry.key] = value
+                    } else {
+                        failures.append("\(sid) \(entry.key)")
+                    }
+                } else {
+                    remove.insert(entry.key)
+                }
+            }
+            guard !set.isEmpty || !remove.isEmpty else { continue }
+            do {
+                if try R2UIKitStore.apply(scope: scope, set: set, remove: remove, recordingOriginals: false) {
+                    restored += set.count + remove.count
+                    for entry in group where set[entry.key] != nil || remove.contains(entry.key) {
+                        done.insert(sid + "|" + entry.key)
+                    }
+                } else {
+                    failures.append(sid)
+                }
+            } catch {
+                failures.append("\(sid): \(error.localizedDescription)")
+            }
+        }
+        entries.removeAll { done.contains($0.scopeID + "|" + $0.key) }
+        save(entries)
+        return (restored, failures)
     }
 }
 

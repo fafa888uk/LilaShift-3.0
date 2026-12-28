@@ -63,6 +63,9 @@ enum OneClickRestoreEngine {
         switch id {
         case "deviceParams": return LilaCopy.localized("设备参数", "Device Parameters")
         case "prefs": return LilaCopy.localized("系统偏好与开关", "System Preferences & Switches")
+        case "uikitKeys": return LilaCopy.localized("UIKit 偏好键", "UIKit Preference Keys")
+        case "posterBoard": return LilaCopy.localized("锁屏与动态壁纸", "Lock Screen & Live Wallpapers")
+        case "screenTime": return LilaCopy.localized("屏幕使用时间", "Screen Time")
         case "statusBar": return LilaCopy.localized("状态栏", "Status Bar")
         case "badges": return LilaCopy.localized("应用角标", "App Badges")
         case "walletCards": return LilaCopy.localized("钱包卡面", "Wallet Card Faces")
@@ -282,6 +285,42 @@ enum OneClickRestoreEngine {
                                    units: 1))
         }
 
+        // UIKit keys (2026-12-28 restore-coverage pass): this
+        // writer used to record no originals at all, so its
+        // changes were the only ones no restore could undo. It
+        // records first-write originals now; list what is on
+        // record. (Changes made before the recording existed
+        // have no original and cannot be listed — the page's
+        // coverage note says originals are the precondition.)
+        let uikitCount = R2UIKitOriginals.recordedCount
+        if uikitCount > 0 {
+            pending.append(Pending(id: "uikitKeys", title: title(for: "uikitKeys"),
+                                   detail: LilaCopy.localized("已记录原值的 \(uikitCount) 个 UIKit 偏好键（全局／系统 App／单应用三种作用域），将逐个写回原值并回读校验；原本不存在的键按记录删除。",
+                                                              "\(uikitCount) UIKit preference keys with recorded originals (global / system-app / per-app scopes); each is written back and verified by read-back, and keys that were originally absent are removed."),
+                                   units: uikitCount))
+        }
+
+        // PosterBoard (lock-screen / live wallpapers): the store
+        // records a baseline before installing and has a full
+        // restoreAll, but was never wired into this page.
+        let posterInstalled = PosterBoardStore.installed()
+        if !posterInstalled.isEmpty {
+            pending.append(Pending(id: "posterBoard", title: title(for: "posterBoard"),
+                                   detail: LilaCopy.localized("已安装 \(posterInstalled.count) 个锁屏／动态壁纸描述文件，将全部删除并校验安装前的基线完好。",
+                                                              "\(posterInstalled.count) installed lock-screen / live-wallpaper descriptors; all are removed and the pre-install baseline is verified intact."),
+                                   units: posterInstalled.count))
+        }
+
+        // Screen Time: disable() moves the agent plists aside
+        // with a safety backup; restore() puts them back. It was
+        // neither covered nor disclosed here before.
+        if R2ScreenTime.isDisabled {
+            pending.append(Pending(id: "screenTime", title: title(for: "screenTime"),
+                                   detail: LilaCopy.localized("屏幕使用时间的代理文件当前被移走停用，将按备份写回原位并校验。",
+                                                              "The Screen Time agent files are currently moved aside (disabled); they are written back from the backup and verified."),
+                                   units: 1))
+        }
+
         endSection("wechatLab + light sections")
 
         // Bounded CarPlay check (60000017): the inventory scan
@@ -356,6 +395,30 @@ enum OneClickRestoreEngine {
                                detail: count > 0
                                    ? LilaCopy.localized("已写回 \(count) 个偏好键的原值并逐项回读确认。", "Wrote back \(count) preference keys and verified each by read-back.")
                                    : LilaCopy.localized("没有可还原的偏好键。", "No preference keys to restore."))
+            case "uikitKeys":
+                let (restored, failures) = R2UIKitOriginals.restoreAll()
+                if !failures.isEmpty {
+                    return Outcome(id: id, title: title, state: .failed,
+                                   detail: LilaCopy.localized("已写回 \(restored) 个 UIKit 键的原值；失败：\(failures.joined(separator: "；"))",
+                                                              "Wrote back \(restored) UIKit keys; failures: \(failures.joined(separator: "; "))"))
+                }
+                return Outcome(id: id, title: title, state: restored > 0 ? .restored : .skipped,
+                               detail: restored > 0
+                                   ? LilaCopy.localized("已写回 \(restored) 个 UIKit 偏好键的原值并回读确认。", "Wrote back \(restored) UIKit preference keys and verified by read-back.")
+                                   : LilaCopy.localized("没有可还原的 UIKit 键。", "No UIKit keys to restore."))
+            case "posterBoard":
+                let missing = try PosterBoardStore.restoreAll()
+                if !missing.isEmpty {
+                    return Outcome(id: id, title: title, state: .failed,
+                                   detail: LilaCopy.localized("已删除紫序安装的描述文件，但安装前的基线有 \(missing.count) 项缺失：\(missing.joined(separator: "；"))",
+                                                              "Removed LilaShift's descriptors, but \(missing.count) pre-install baseline items are missing: \(missing.joined(separator: "; "))"))
+                }
+                return Outcome(id: id, title: title, state: .restored,
+                               detail: LilaCopy.localized("已删除紫序安装的锁屏／动态壁纸描述文件，基线校验完好。", "Removed LilaShift's lock-screen / live-wallpaper descriptors; baseline verified intact."))
+            case "screenTime":
+                try R2ScreenTime.restore()
+                return Outcome(id: id, title: title, state: .restored,
+                               detail: LilaCopy.localized("屏幕使用时间代理文件已按备份写回原位。", "Screen Time agent files written back from the backup."))
             case "statusBar":
                 try StatusBarStore.shared.restore(log: log)
                 return Outcome(id: id, title: title, state: .restored,
@@ -587,7 +650,7 @@ struct OneClickRestoreView: View {
     /// one-click pass covers them.
     private static let uncovered: [(String, String)] = [
         (LilaCopy.localized("开屏广告锁", "Splash-Ad Lock"),
-         LilaCopy.localized("按应用逐个锁定、没有全局登记，请到开屏广告锁页按应用解锁。", "Locked per app with no global registry; unlock per app on the Splash-Ad Lock page.")),
+         LilaCopy.localized("按应用逐个锁定、没有全局登记，请到开屏广告锁页按应用解锁。注意：解锁只恢复文件权限，被清空的广告配置内容不写回，靠应用自己重建。", "Locked per app with no global registry; unlock per app on the Splash-Ad Lock page. Note: unlocking restores file permissions only — the cleared ad-config content is not written back and is rebuilt by the app itself.")),
         (LilaCopy.localized("应用声音", "App Sounds"),
          LilaCopy.localized("按应用逐条替换，原值在各应用自己的记录里，请到应用声音页逐个还原。", "Replaced per app with originals in each app's own records; restore per app on the App Sounds page.")),
         (LilaCopy.localized("壁纸包", "Wallpaper Packs"),
@@ -596,6 +659,14 @@ struct OneClickRestoreView: View {
          LilaCopy.localized("有多个命名槽位，需要人工选定，请到桌面布局页选槽位还原。", "Named slots need a manual choice; restore on the Home Layout page.")),
         (LilaCopy.localized("安全补丁", "Safe Patch"),
          LilaCopy.localized("有自己的快照一致性校验流程，请在其页面内还原。", "Has its own snapshot-verified flow; restore on its page.")),
+        (LilaCopy.localized("小红书玻璃附加项", "Xiaohongshu Glass Extras"),
+         LilaCopy.localized("有自己的基线快照与合并还原，请到小红书玻璃页还原。", "Has its own baseline snapshot and merge restore; restore on the Xiaohongshu Glass page.")),
+        (LilaCopy.localized("描述文件开关 / 锁屏脚注", "Profile Switches / Lock-Screen Footnote"),
+         LilaCopy.localized("原值备份在各自的记录里，请到描述文件工具与系统设置页分别还原。", "Originals are kept in their own records; restore on the Profiles tool and System Settings pages.")),
+        (LilaCopy.localized("字体安装", "Font Installation"),
+         LilaCopy.localized("注册是纯新增、不覆盖系统字体，请到字体页注销。", "Registration only adds fonts and never overwrites system fonts; unregister on the Fonts page.")),
+        (LilaCopy.localized("网络中心 VPN 配置", "Network Hub VPN Configuration"),
+         LilaCopy.localized("保存在系统 VPN 偏好里，请到网络中心断开并删除，或在系统设置里移除。", "Stored in the system VPN preferences; disconnect and remove it in Network Hub, or remove it in Settings.")),
         (LilaCopy.localized("缓存清理 / 重复文件删除", "Cache Cleaning / Duplicate Removal"),
          LilaCopy.localized("属于删除类操作，被删内容没有原值可以写回。", "Deletions have no original value to write back.")),
     ]
@@ -882,11 +953,10 @@ struct OneClickRestoreView: View {
         }
         // Dialer keeps no registry: always probe it during a run.
         // Its execution no longer re-runs any discovery: the
-        // phone container lookup is a single bounded call.
-        let dialer = await runItem("dialer")
-        if dialer.state != .skipped || pending.contains(where: { $0.id == "dialer" }) {
-            outcomes.append(dialer)
-        }
+        // phone container lookup is a single bounded call. The
+        // outcome is always reported — including "nothing found"
+        // — so the run's results never silently omit it.
+        outcomes.append(await runItem("dialer"))
         if pending.contains(where: { $0.id == "launchArtwork" }) {
             if Task.isCancelled {
                 outcomes.append(Outcome(
