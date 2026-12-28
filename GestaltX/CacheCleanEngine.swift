@@ -112,7 +112,27 @@ enum CacheCleanPolicy {
         "saved application state", "database", "databases",
         "splashboard", "metadata", "com.apple.nsurlsessiond",
         "webkit",
+        // Media stores (WQFiles v0.9.94 media protection):
+        // camera rolls and the media library database are
+        // user data, not cache. Photo deletion belongs to the
+        // Photos library, which also keeps thumbnails in sync;
+        // deleting these directories directly would orphan
+        // thumbnails and lose originals.
+        "dcim", "photodata", "itunes_control",
     ]
+
+    /// Selectable minimum-size thresholds (in MB) for the
+    /// storage-analysis list (WQFiles v0.9.95): an app whose
+    /// measured cleanable total is below the selected
+    /// threshold is hidden from the list, and a hidden app is
+    /// never offered a Clean action — small apps cannot be
+    /// wiped by accident and the list stays focused on the
+    /// apps that actually hold space. 0 disables the filter.
+    static let minimumSizeOptionsMB: [Int64] = [0, 1, 10, 50, 100, 500]
+
+    static func passesMinimumSize(totalBytes: Int64, minimumMB: Int64) -> Bool {
+        minimumMB <= 0 || totalBytes >= minimumMB * 1024 * 1024
+    }
 
     /// Absolute prefixes outside any app container that are
     /// refused outright: the system data container is

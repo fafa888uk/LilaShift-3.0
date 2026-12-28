@@ -95,6 +95,25 @@ class CacheCleanWiringTests(unittest.TestCase):
         self.assertIn("confirmationDialog", view)
         self.assertIn("Freed %@ (verified by read-back).", view)
 
+    def test_media_directories_are_never_touched(self):
+        # WQFiles v0.9.94 media protection: camera roll and
+        # media-library stores are user data, not cache.
+        engine = read(ENGINE)
+        for token in ("dcim", "photodata", "itunes_control"):
+            self.assertIn(f'"{token}"', engine)
+
+    def test_minimum_size_filter(self):
+        # WQFiles v0.9.95: apps below the selected size
+        # threshold are hidden and never offered for cleaning.
+        engine = read(ENGINE)
+        self.assertIn("minimumSizeOptionsMB: [Int64] = [0, 1, 10, 50, 100, 500]",
+                      engine)
+        self.assertIn("static func passesMinimumSize", engine)
+        view = read(VIEW)
+        self.assertIn("Hide apps smaller than", view)
+        self.assertIn("passesMinimumSize", view)
+        self.assertIn("hiddenByMinimumSize", view)
+
     def test_page_wiring_unchanged_host(self):
         self.assertIn('page(id: "page.funCacheClean"', read(CATALOG))
         self.assertIn("case .funCacheClean: FacetToolHost", read(HOST))

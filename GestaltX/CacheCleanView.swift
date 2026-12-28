@@ -48,6 +48,10 @@ struct CacheCleanSections: View {
     @State private var otherMessages: [String: String] = [:]
     @State private var hasScannedOther = false
     @State private var pendingOtherClean: CacheCleanEngine.OtherContainer?
+    /// Minimum-size filter (MB) for the app list; persisted
+    /// across launches. Apps below the threshold are hidden
+    /// and cannot be cleaned from this page.
+    @AppStorage("cacheCleanMinimumSizeMB") private var minimumSizeMB = 0
 
     init() {
         self.osBuild = SystemDeviceIdentitySource().osBuild
@@ -58,9 +62,24 @@ struct CacheCleanSections: View {
     }
 
     private var rankedApps: [W6CrossAppTarget] {
-        apps.filter { measured[$0.bundleID] != nil }.sorted {
+        apps.filter { app in
+            guard measured[app.bundleID] != nil else { return false }
+            return CacheCleanPolicy.passesMinimumSize(
+                totalBytes: total(of: app), minimumMB: Int64(minimumSizeMB))
+        }.sorted {
             total(of: $0) > total(of: $1)
         }
+    }
+
+    /// Measured apps currently hidden by the minimum-size
+    /// filter (shown as a count so the filter never looks
+    /// like lost scan results).
+    private var hiddenByMinimumSize: Int {
+        apps.filter { app in
+            measured[app.bundleID] != nil
+                && !CacheCleanPolicy.passesMinimumSize(
+                    totalBytes: total(of: app), minimumMB: Int64(minimumSizeMB))
+        }.count
     }
 
     private var totalCleanable: Int64 {
@@ -104,6 +123,17 @@ struct CacheCleanSections: View {
                         Text(String(format: L("%d apps were skipped because their containers could not be located (the container-resolution channel is restricted on this iOS version); they were not measured."),
                                     skippedNoContainer))
                             .font(.caption).foregroundStyle(.orange)
+                    }
+                    Picker(L("Hide apps smaller than"), selection: $minimumSizeMB) {
+                        ForEach(CacheCleanPolicy.minimumSizeOptionsMB, id: \.self) { option in
+                            Text(option == 0 ? L("Off")
+                                 : Self.byteText(option * 1024 * 1024)).tag(Int(option))
+                        }
+                    }
+                    if minimumSizeMB > 0 && hiddenByMinimumSize > 0 {
+                        Text(String(format: L("%d apps are hidden by the size filter and will not be cleaned."),
+                                    hiddenByMinimumSize))
+                            .font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 ForEach(rankedApps) { app in
