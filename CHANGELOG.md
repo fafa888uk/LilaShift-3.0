@@ -2,6 +2,11 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [6.2.2] - Build 60000036 · Fix large IPA imports failing in App Signing
+
+- App Signing: importing a large IPA (for example a several-hundred-MB package forwarded from WeChat or another app) could fail with a misleading "file is empty or exceeds the import limit" error. The import size budget is now raised across the board — the whole package may be up to 2 GiB, a single entry up to 2 GiB, and the total extracted size up to 4 GiB. Large files are streamed to disk and verified in chunks instead of being held in memory, and the main executable is now read through memory mapping, lowering peak memory use during inspection.
+- No other behavior changes; everything else is identical to 6.2.1 (60000035).
+
 ## [6.2.1] - Build 60000035 · Siri eligibility fix for device-identity spoofing
 
 - Spoof flow: staging a spoofed identity now also stages the region code (LL) in the same batch when the current region code is CH, with the original value recorded in the identity backup and kept (like the group switch and Siri mode) when the identity is restored. Previously the spoof page never touched the region code, while Siri's eligibility verdict hard-requires a non-CH region code, so a spoof-only flow could never pass: Siri stayed on "updating" and ignored voice input with no hint why.
