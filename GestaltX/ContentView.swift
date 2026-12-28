@@ -3,6 +3,7 @@
 // Shared feature cards; the application window is hosted only by AuroraRootView.
 import SwiftUI
 import UniformTypeIdentifiers
+import NetworkHubCore
 
 /// Region write mode selector shared by the China Unlock and China
 /// eSIM Unlock cards: region-code-only is the default and the
