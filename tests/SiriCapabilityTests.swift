@@ -317,3 +317,72 @@ final class R2IdentityBackupStoreTests: XCTestCase {
         XCTAssertEqual(R2SiriAISpoof.regionCodeKey, GestaltKeys.regionCode)
     }
 }
+
+final class R2EligibilityCheckTests: XCTestCase {
+    private func item(_ id: String, in items: [R2EligibilityCheckItem]) -> R2EligibilityCheckItem {
+        items.first { $0.id == id }!
+    }
+
+    func testRegionCodeVerdicts() {
+        let china = R2EligibilityCheck.evaluate(regionCode: "CH", deviceLanguage: "en-US", groupFlag: nil)
+        XCTAssertEqual(item("regionCode", in: china).verdict, .fail,
+                       "A China region code can never pass the eligibility region input")
+        XCTAssertEqual(item("regionCode", in: china).valueText, "CH")
+        let unlocked = R2EligibilityCheck.evaluate(regionCode: "LL", deviceLanguage: "en-US", groupFlag: nil)
+        XCTAssertEqual(item("regionCode", in: unlocked).verdict, .pass)
+        XCTAssertEqual(item("regionCode", in: unlocked).valueText, "LL")
+        let other = R2EligibilityCheck.evaluate(regionCode: "ZA", deviceLanguage: "en-US", groupFlag: nil)
+        XCTAssertEqual(item("regionCode", in: other).verdict, .pass,
+                       "Any non-China region passes this input")
+    }
+
+    func testDeviceLanguageVerdicts() {
+        let us = R2EligibilityCheck.evaluate(regionCode: "LL", deviceLanguage: "en-US", groupFlag: nil)
+        XCTAssertEqual(item("deviceLanguage", in: us).verdict, .pass)
+        let chinese = R2EligibilityCheck.evaluate(regionCode: "LL", deviceLanguage: "zh-Hans", groupFlag: nil)
+        XCTAssertEqual(item("deviceLanguage", in: chinese).verdict, .fail,
+                       "A Chinese device language cannot pass the eligibility language input")
+        let india = R2EligibilityCheck.evaluate(regionCode: "LL", deviceLanguage: "en-IN", groupFlag: nil)
+        XCTAssertEqual(item("deviceLanguage", in: india).verdict, .fail,
+                       "en-IN is explicitly rejected by the gate even though it is English")
+        let british = R2EligibilityCheck.evaluate(regionCode: "LL", deviceLanguage: "en-GB", groupFlag: nil)
+        XCTAssertEqual(item("deviceLanguage", in: british).verdict, .fail,
+                       "The gate requires equivalence with en-US, not just English")
+    }
+
+    func testGroupFlagShowsValueAndTypeWithoutAVerdict() {
+        let boolean = R2EligibilityCheck.evaluate(
+            regionCode: "LL", deviceLanguage: "en-US", groupFlag: NSNumber(value: true))
+        let flagItem = item("groupFlag", in: boolean)
+        XCTAssertEqual(flagItem.verdict, .note,
+                       "The flag's type effect is unproven: shown, never judged")
+        XCTAssertEqual(flagItem.valueText, "true (Boolean)")
+
+        let integer = R2EligibilityCheck.evaluate(
+            regionCode: "LL", deviceLanguage: "en-US", groupFlag: NSNumber(value: 1))
+        XCTAssertEqual(item("groupFlag", in: integer).verdict, .note)
+        XCTAssertEqual(item("groupFlag", in: integer).valueText, "1 (Integer)")
+
+        let absent = R2EligibilityCheck.evaluate(regionCode: "LL", deviceLanguage: "en-US", groupFlag: nil)
+        XCTAssertEqual(item("groupFlag", in: absent).verdict, .note)
+        XCTAssertEqual(item("groupFlag", in: absent).valueText, "—")
+    }
+
+    func testSiriLanguageIsAlwaysAManualCheckItem() {
+        // No reliable in-app read exists: the row must never
+        // dress itself up as a measured value or a verdict.
+        let items = R2EligibilityCheck.evaluate(regionCode: "CH", deviceLanguage: "zh-Hans", groupFlag: nil)
+        let siri = item("siriLanguage", in: items)
+        XCTAssertEqual(siri.verdict, .note)
+        XCTAssertEqual(siri.valueText, "—")
+        XCTAssertTrue(siri.noteEN.contains("English (US)"))
+    }
+
+    func testUnreadableInputsClaimNoVerdict() {
+        let items = R2EligibilityCheck.evaluate(regionCode: nil, deviceLanguage: nil, groupFlag: nil)
+        XCTAssertEqual(items.map(\.id), ["regionCode", "deviceLanguage", "groupFlag", "siriLanguage"],
+                       "The self-check always shows the same four rows in order")
+        XCTAssertEqual(item("regionCode", in: items).verdict, .note)
+        XCTAssertEqual(item("deviceLanguage", in: items).verdict, .note)
+    }
+}

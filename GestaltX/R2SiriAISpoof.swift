@@ -329,6 +329,130 @@ enum R2SiriAISpoof {
     }
 }
 
+// MARK: - Eligibility self-check (read-only)
+
+/// The verdict one eligibility input gets in the self-check.
+enum R2EligibilityVerdict: Equatable, Sendable {
+    /// The value as read satisfies the gate.
+    case pass
+    /// The value as read cannot satisfy the gate.
+    case fail
+    /// Shown for reference only — no verdict is claimed (the
+    /// value cannot be read, or its effect is unproven).
+    case note
+}
+
+/// One row of the eligibility self-check. All wording is
+/// computed by `R2EligibilityCheck.evaluate`, so the evaluation
+/// stays a pure, testable function of the current values.
+struct R2EligibilityCheckItem: Equatable, Identifiable {
+    let id: String
+    let verdict: R2EligibilityVerdict
+    /// The current value as read, for display ("CH", "en-US",
+    /// "true (Boolean)"); "—" when there is nothing to show.
+    let valueText: String
+    let titleZH: String
+    let titleEN: String
+    let noteZH: String
+    let noteEN: String
+    var title: String { LilaCopy.localized(titleZH, titleEN) }
+    var note: String { LilaCopy.localized(noteZH, noteEN) }
+}
+
+enum R2EligibilityCheck {
+    /// The device language the eligibility language input
+    /// accepts: it must equal en-US (en-IN and en-SG are
+    /// explicitly rejected by the gate).
+    static let requiredDeviceLanguage = "en-US"
+
+    /// Pure evaluation of the eligibility inputs, in display
+    /// order. The Siri language cannot be read back reliably
+    /// from inside the app, so it always comes back as a manual
+    /// check item — never as a fabricated reading.
+    static func evaluate(regionCode: String?,
+                         deviceLanguage: String?,
+                         groupFlag: Any?) -> [R2EligibilityCheckItem] {
+        var items: [R2EligibilityCheckItem] = []
+
+        // Region code: the gate rejects a China region outright.
+        if let regionCode {
+            if R2SiriAISpoof.isChinaRegionCode(regionCode) {
+                items.append(R2EligibilityCheckItem(
+                    id: "regionCode", verdict: .fail, valueText: regionCode,
+                    titleZH: "地区码", titleEN: "Region code",
+                    noteZH: "地区码是中国区（CH）时，Siri 资格判定必不过。第一阶段暂存伪装时会同批把地区码改成 \(R2SiriAISpoof.unlockRegionCode)；也可以先用一键解锁把地区码改掉。",
+                    noteEN: "With a China region code (CH) the Siri eligibility check can never pass. Stage one of the spoof now stages the region code to \(R2SiriAISpoof.unlockRegionCode) in the same batch; the one-tap unlock changes it too."))
+            } else {
+                items.append(R2EligibilityCheckItem(
+                    id: "regionCode", verdict: .pass, valueText: regionCode,
+                    titleZH: "地区码", titleEN: "Region code",
+                    noteZH: "地区码不是中国区，这一关过。",
+                    noteEN: "The region code is not a China region; this gate passes."))
+            }
+        } else {
+            items.append(R2EligibilityCheckItem(
+                id: "regionCode", verdict: .note, valueText: "—",
+                titleZH: "地区码", titleEN: "Region code",
+                noteZH: "没有读到地区码，无法判定。先读取设备数据。",
+                noteEN: "No region code could be read, so no verdict is possible. Read the device data first."))
+        }
+
+        // Device language: must equal en-US.
+        if let deviceLanguage {
+            if deviceLanguage == requiredDeviceLanguage {
+                items.append(R2EligibilityCheckItem(
+                    id: "deviceLanguage", verdict: .pass, valueText: deviceLanguage,
+                    titleZH: "设备语言", titleEN: "Device language",
+                    noteZH: "设备语言是 English (US)，这一关过。",
+                    noteEN: "The device language is English (US); this gate passes."))
+            } else {
+                items.append(R2EligibilityCheckItem(
+                    id: "deviceLanguage", verdict: .fail, valueText: deviceLanguage,
+                    titleZH: "设备语言", titleEN: "Device language",
+                    noteZH: "资格判定要求设备语言为 English (US)：到系统设置 → 通用 → 语言与地区，把 English (US) 排到第一位。",
+                    noteEN: "Eligibility requires the device language to be English (US): in Settings → General → Language & Region, put English (US) first."))
+            }
+        } else {
+            items.append(R2EligibilityCheckItem(
+                id: "deviceLanguage", verdict: .note, valueText: "—",
+                titleZH: "设备语言", titleEN: "Device language",
+                noteZH: "没有读到设备语言，无法判定。",
+                noteEN: "No device language could be read, so no verdict is possible."))
+        }
+
+        // Group flag: displayed exactly as read — value AND
+        // type — but never judged. Published recipes write the
+        // integer 1; whether the type matters to any consumer
+        // is unproven, so this row is a reference for the
+        // comparison, not a verdict.
+        if let groupFlag {
+            let kind = PlistValueKind.detect(groupFlag)
+            items.append(R2EligibilityCheckItem(
+                id: "groupFlag", verdict: .note,
+                valueText: "\(kind.text(for: groupFlag)) (\(kind.rawValue))",
+                titleZH: "AI 组开关", titleEN: "AI group flag",
+                noteZH: "公开配方把这个开关写成整数 1（Integer）。这里只如实显示现值与类型供对照：类型对资格有没有影响还没有定论，本页不改它、也不下判定。",
+                noteEN: "Published recipes write this flag as the integer 1 (Integer). This row only shows the current value and type as read, for comparison: whether the type affects eligibility is unproven, so this page neither changes it nor judges it."))
+        } else {
+            items.append(R2EligibilityCheckItem(
+                id: "groupFlag", verdict: .note, valueText: "—",
+                titleZH: "AI 组开关", titleEN: "AI group flag",
+                noteZH: "文档里读不到这个开关（尚未开启，或还没有读取设备数据）。公开配方把它写成整数 1；本页只显示现值与类型供对照，不下判定。",
+                noteEN: "This flag could not be read in the document (not enabled yet, or the device data has not been read). Published recipes write it as the integer 1; this row only shows the value and type for comparison and claims no verdict."))
+        }
+
+        // Siri language: no reliable in-app read exists, so the
+        // row is a manual check with the exact place to verify.
+        items.append(R2EligibilityCheckItem(
+            id: "siriLanguage", verdict: .note, valueText: "—",
+            titleZH: "Siri 语言", titleEN: "Siri language",
+            noteZH: "App 读不到 Siri 语言的可靠现值，请自己核对：系统设置 → Apple Intelligence 与 Siri → 语言，必须是 English (US)，否则 Siri 会一直停在「更新中」、说话没反应。",
+            noteEN: "The app cannot read the Siri language back reliably — check it yourself: Settings → Apple Intelligence & Siri → Language must be English (US), otherwise Siri stays on Updating and does not answer."))
+
+        return items
+    }
+}
+
 // MARK: - Identity backup store
 
 struct R2IdentityBackup: Codable, Equatable {
@@ -557,6 +681,14 @@ struct R2SiriAISpoofView: View {
         guard case .loaded(let record) = backupStatus else { return nil }
         return record
     }
+    /// The read-only eligibility self-check rows, evaluated
+    /// from the current document and the device locale.
+    private var eligibilityItems: [R2EligibilityCheckItem] {
+        R2EligibilityCheck.evaluate(
+            regionCode: extra?[R2SiriAISpoof.regionCodeKey] as? String,
+            deviceLanguage: Locale.preferredLanguages.first,
+            groupFlag: extra?[R2SiriAISpoof.groupFlagKey])
+    }
     /// A locally opened file is edited as a file: its contents
     /// are not the device's live state, and the two-stage device
     /// identity flow (including its backup store) must not run
@@ -705,6 +837,33 @@ struct R2SiriAISpoofView: View {
                 }
             } header: {
                 Text(LilaCopy.localized("设备状态", "Device State"))
+            }
+
+            Section {
+                ForEach(eligibilityItems) { item in
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack {
+                            switch item.verdict {
+                            case .pass:
+                                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                            case .fail:
+                                Image(systemName: "xmark.circle.fill").foregroundStyle(.red)
+                            case .note:
+                                Image(systemName: "info.circle").foregroundStyle(.secondary)
+                            }
+                            Text(item.title).font(.callout)
+                            Spacer()
+                            Text(item.valueText).font(.callout.monospaced()).foregroundStyle(.secondary)
+                        }
+                        Text(item.note).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+            } header: {
+                Text(LilaCopy.localized("Siri 资格自检（只读）", "Siri Eligibility Self-Check (Read-Only)"))
+            } footer: {
+                Text(LilaCopy.localized(
+                    "资格判定由系统按上面这些真实输入计算，缺一不可。模型下载完成只说明资源到位；资格不过时 Siri 仍会停在「更新中」、说话没反应。",
+                    "Eligibility is computed by the system from these real inputs, and every one of them has to hold. A finished model download only means the resources arrived; while eligibility fails, Siri stays on Updating and does not answer."))
             }
 
             Section {
