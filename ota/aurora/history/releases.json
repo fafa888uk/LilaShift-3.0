@@ -1,6 +1,24 @@
 {
   "releases": [
     {
+      "version": "6.2.0",
+      "buildNumber": 60000034,
+      "channel": "stable",
+      "variant": "full",
+      "releaseDate": "2026-12-28T03:00:03Z",
+      "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.2.0-60000034/LilaShift_Full_6.2.0_60000034_resign.ipa",
+      "fileSize": 37515342,
+      "sha256": "d31c2521860d7942ca343a04d368b1c23dc85b564afc9ad35f2de61f3efe9a34",
+      "changelog": {
+        "zh": [
+          "紫序 LilaShift 6.2.0 正式版 · 60000034\n\n功能更新版：①软件源第一次打开自带 6 个官方源（AltStore、SideStore 官方与精选、UTM、Provenance、DolphiniOS），不想要的删掉就行，不会自己恢复；②伪装页三种方式自选（完整伪装／轻伪装／仅能力保面容），并按你的真实机型自动推荐、默认停在推荐档；③一键解锁改成清单模式——每一项都有开关、大白话说明和推荐标签，默认按推荐摆好，可以只选几项暂存；④解锁向导第二、三步——解锁完重启回来，同一张卡选个节点就能连 VPN 下载模型，专用分流只有苹果服务的流量走 VPN，其他流量直连，下完断开即可；⑤删了紫序重装回来能认人——伪装的原始身份备份存在系统钥匙串里，打开伪装页自动找回，备份页也有重装识别名单（备份文件本体仍在软件里、随删随没，页面已写明）；⑥一键还原补齐——以前漏掉的 UIKit 偏好键已补上原值记录并纳入一键，锁屏与动态壁纸、屏幕使用时间也纳入，实在不能一键的都在页面上写清了原因和去处；⑦新增资源热更新引擎，首期内容随后推送（玻璃键集暂不在内）。本版已通过全部 2120 项自动化测试。\n\n已知事项：本版新功能均待真机逐项复核；向导分流按苹果服务域名走 VPN，完整覆盖待真机下载时实证；如遇异常请反馈功能名与现象，可回退 6.1.8（60000033）。"
+        ],
+        "en": [
+          "LilaShift 6.2.0 Stable · 60000034\n\nFeature update: (1) Six official app sources are built in on first launch (AltStore, SideStore official and community picks, UTM, Provenance, DolphiniOS); deleted sources never come back. (2) The spoof page offers three modes (Full / Light / Capability-only, which keeps Face ID) and recommends one from your real detected model, preselected until you change it. (3) One-Tap Unlock is now a beginner checklist: every item has its own switch, a plain-language note and a recommendation tag, starts at the recommended positions, and can stage just a subset. (4) Unlock wizard steps two and three: after the unlock and a restart, the same card connects the VPN with a dedicated rule set (only Apple service traffic goes through the VPN) to download the models, then disconnects. (5) Reinstall recognition: the spoof identity backup lives in the system Keychain and is recovered automatically after a reinstall, and the Backups page lists what the device had (backup files themselves still live in the app and are removed with it, as the page states). (6) One-click restore completed: UIKit preference keys now record originals and are included, lock-screen/live wallpapers and Screen Time are included, and anything that cannot be one-click is disclosed on the page with its reason and restore location. (7) A new Live Update resource engine; first content follows (the glass key set is not included yet). All 2120 automated tests pass.\n\nKnown issues: this build's new features are pending per-item device verification; the wizard routes Apple service domains through the VPN and full endpoint coverage can only be proven during a real device download. Report the feature name and symptom if anything misbehaves; rollback to 6.1.8 (60000033) is available."
+        ]
+      }
+    },
+    {
       "version": "6.1.8",
       "buildNumber": 60000033,
       "channel": "stable",
