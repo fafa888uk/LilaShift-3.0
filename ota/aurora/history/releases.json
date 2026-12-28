@@ -1,6 +1,24 @@
 {
   "releases": [
     {
+      "version": "6.2.1",
+      "buildNumber": 60000035,
+      "channel": "stable",
+      "variant": "full",
+      "releaseDate": "2026-12-28T16:56:43Z",
+      "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.2.1-60000035/LilaShift_Full_6.2.1_60000035_resign.ipa",
+      "fileSize": 37526953,
+      "sha256": "f92c886977c01fa9a7e28733d23a90ea8d2c66e564642693ab35a008a58bf845",
+      "changelog": {
+        "zh": [
+          "紫序 LilaShift 6.2.1 正式版 · 60000035\n\n修复版，只修 Siri 资格这一件事：①伪装同批处理地区码——以前伪装只改设备身份、不动地区码，而 Siri 的资格校验有一道硬门槛，地区码是中国区就过不去；只走伪装的用户资格永远算不过，表现就是 Siri 一直显示「更新中」、长按说话没有反应。现在开启伪装时，地区码还是中国区的会同一批自动改成 LL（美国），不用再单独去改；还原身份时地区码保留，原始值记在身份备份里。②伪装页新增「Siri 资格自检」（只读）：地区码、设备语言、AI 组开关现值与类型逐项列出，按资格门槛标明过没过，Siri 语言列为去系统设置核对的一项，卡在哪一眼就能看到。③文案纠偏：模型下载完成后 Siri 仍无反应时，页面提示先看自检区，不再一律说还没下完。本版已通过全部 2133 项自动化测试。\n\n已知事项：Siri 修复的真机端到端效果待按自检指引确认（设备语言与 Siri 语言需为 English (US)，资格判定才会通过）；如遇异常请反馈功能名与现象，可回退 6.2.0（60000034）。"
+        ],
+        "en": [
+          "LilaShift 6.2.1 Stable · 60000035\n\nFix release, focused on Siri eligibility: (1) The spoof flow now stages the region code in the same batch. Previously spoofing changed only the device identity and never the region code, while Siri's eligibility verdict hard-requires a non-China region code, so a spoof-only flow could never pass: Siri stayed on \"updating\" and ignored voice input. Now, if the region code is still CH when spoofing starts, it is staged to LL in the same batch; it is kept when the identity is restored, with the original value recorded in the identity backup. (2) The spoof page gains a read-only Siri eligibility self-check: region code, device language, and the AI group-switch value and type are listed and judged against the eligibility gates, with the Siri language as a check-it-in-Settings item, so a failing gate is visible instead of silent. (3) Copy fix: when downloads have finished but Siri still does not respond, the page now points to the self-check instead of suggesting to keep waiting. All 2133 automated tests pass.\n\nKnown issues: on-device end-to-end Siri recovery is pending confirmation by following the self-check (the device language and Siri language must be English (US) for the eligibility verdict to pass). Report the feature name and symptom if anything misbehaves; rollback to 6.2.0 (60000034) is available."
+        ]
+      }
+    },
+    {
       "version": "6.2.0",
       "buildNumber": 60000034,
       "channel": "stable",
