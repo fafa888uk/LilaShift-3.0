@@ -170,6 +170,55 @@ final class ChinaUnlockTests: XCTestCase {
     }
 
     @MainActor
+    func testChinaUnlockSubsetSelectionStagesOnlyChosenParts() throws {
+        ChinaUnlockRegionMode.stored = .regionCodeOnly
+        let original = try Self.fixture()
+        let data = try original.encoded()
+        let snapshot = DocumentSnapshot(data: data, document: original, source: .local, name: "fixture")
+        let manager = GestaltManager()
+        manager.loadSnapshotForTests(snapshot)
+
+        // Region code only: eSIM flags stay restricted, and the
+        // derived staged selection reports exactly that subset.
+        XCTAssert(manager.stageChinaUnlock(selection: ChinaUnlockSelection(
+            includeESIM: false, includeRegionCode: true, aiCapabilityIDs: [])))
+        XCTAssert(manager.changeCount == 1,
+                  "Region-only selection stages exactly one change, got \(manager.changeCount)")
+        guard let regionOnly = manager.preview else { throw Failure(message: "Preview exists") }
+        XCTAssert(try DeviceCacheOptions.flags(in: regionOnly) == .restricted,
+                  "eSIM flags are untouched by a region-only selection")
+        XCTAssert(regionOnly.extra[GestaltKeys.regionCode] as? String == "LL",
+                  "Region-only selection sets LL")
+        XCTAssert(manager.stagedChinaUnlockSelection == ChinaUnlockSelection(
+            includeESIM: false, includeRegionCode: true, aiCapabilityIDs: []),
+                  "Derived staged selection matches what was staged")
+        XCTAssert(!manager.isChinaUnlockStaged,
+                  "A subset does not read as the full one-tap staged state")
+
+        // eSIM only: the region code stays CH.
+        let manager2 = GestaltManager()
+        manager2.loadSnapshotForTests(snapshot)
+        XCTAssert(manager2.stageChinaUnlock(selection: ChinaUnlockSelection(
+            includeESIM: true, includeRegionCode: false, aiCapabilityIDs: [])))
+        XCTAssert(manager2.changeCount == 2,
+                  "eSIM-only selection stages exactly the two flag bytes, got \(manager2.changeCount)")
+        guard let esimOnly = manager2.preview else { throw Failure(message: "Preview exists") }
+        XCTAssert(try DeviceCacheOptions.flags(in: esimOnly) == .enabled,
+                  "eSIM-only selection enables the flags")
+        XCTAssert(esimOnly.extra[GestaltKeys.regionCode] as? String == "CH",
+                  "Region code is untouched by an eSIM-only selection")
+
+        // The recommended starting selection is the checklist's
+        // contract: eSIM + region on, five of seven AI items on.
+        XCTAssert(ChinaUnlockSelection.recommended.includeESIM
+                  && ChinaUnlockSelection.recommended.includeRegionCode)
+        XCTAssert(ChinaUnlockSelection.recommended.aiCapabilityIDs == ChinaUnlock.recommendedAIIDs)
+        XCTAssert(ChinaUnlock.recommendedAIIDs.count == 5)
+        XCTAssert(ChinaUnlockSelection(includeESIM: false, includeRegionCode: false,
+                                       aiCapabilityIDs: []).isEmpty)
+    }
+
+    @MainActor
     func testChinaUnlockNonNative() throws {
         // The region mode is a persisted user setting; pin the default
         // here so this test never inherits another run's opt-in Full US mode.

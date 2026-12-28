@@ -1219,6 +1219,20 @@ final class GestaltManager: ObservableObject {
                 || ChinaUnlock.aiCapabilityIDs.allSatisfy { (choices[$0] ?? .keep) == .enable })
     }
 
+    /// The unlock subset currently staged, derived from the staged
+    /// choices themselves — never stored, so it cannot drift from
+    /// what will actually be written. The beginner checklist stages
+    /// subsets, so the card keys its review/restore state off this
+    /// rather than the all-or-nothing `isChinaUnlockStaged`.
+    var stagedChinaUnlockSelection: ChinaUnlockSelection {
+        ChinaUnlockSelection(
+            includeESIM: cacheOptionChoice == .enable,
+            includeRegionCode: regionCodeID == ChinaUnlock.regionCodeID,
+            aiCapabilityIDs: Set(ChinaUnlock.aiCapabilityIDs.filter {
+                (choices[$0] ?? .keep) == .enable
+            }))
+    }
+
     /// Region code shown by the staged preview (`LL` once unlocked).
     var previewRegionCode: String? { preview?.extra[GestaltKeys.regionCode] as? String }
 
@@ -1915,35 +1929,60 @@ final class GestaltManager: ObservableObject {
     /// individual preset entries.
     @discardableResult
     func stageChinaUnlock() -> Bool {
+        stageChinaUnlock(selection: .full)
+    }
+
+    /// Stages a chosen subset of the one-tap unlock (the beginner
+    /// checklist's apply path). Semantics per part match the full
+    /// one-tap exactly; an excluded part is simply not staged. The
+    /// eSIM layout gate applies only when eSIM is included, so a
+    /// region+AI selection still works on a device whose eSIM cache
+    /// layout is unreadable.
+    @discardableResult
+    func stageChinaUnlock(selection: ChinaUnlockSelection) -> Bool {
         guard !isBusy else { return false }
-        if let reason = chinaUnlockESIMLayoutError {
-            message = reason
-            log(reason)
-            return false
+        if selection.includeESIM {
+            if let reason = chinaUnlockESIMLayoutError {
+                message = reason
+                log(reason)
+                return false
+            }
+            guard stageCacheOption(.enable) else { return false }
         }
-        guard stageCacheOption(.enable) else { return false }
-        regionCodeID = ChinaUnlock.regionCodeID
-        // Full US stages the sales suffix alongside the region
-        // code; the verified US model is staged only when its own
-        // switch is also on (default off — the model number is a
-        // hardware-identity field and AI does not need it).
-        // Region-code-only stages neither.
-        regionID = chinaUnlockRegionMode == .fullUS ? "US" : "keep"
-        modelID = "keep"
-        if chinaUnlockRegionMode == .fullUS, chinaUnlockIncludesUSModel, let usModel = chinaUnlockUSModelPreset {
-            modelID = usModel.id
+        if selection.includeRegionCode {
+            regionCodeID = ChinaUnlock.regionCodeID
+            // Full US stages the sales suffix alongside the region
+            // code; the verified US model is staged only when its own
+            // switch is also on (default off — the model number is a
+            // hardware-identity field and AI does not need it).
+            // Region-code-only stages neither.
+            regionID = chinaUnlockRegionMode == .fullUS ? "US" : "keep"
+            modelID = "keep"
+            if chinaUnlockRegionMode == .fullUS, chinaUnlockIncludesUSModel, let usModel = chinaUnlockUSModelPreset {
+                modelID = usModel.id
+            }
+        } else {
+            regionCodeID = "keep"
+            regionID = "keep"
+            modelID = "keep"
         }
         // Native Apple Intelligence hardware already supports the seven
         // AI presets: staging them would claim a change that is not
         // one. Skip them; the staged flag reads the skip as satisfied
         // (see `isChinaUnlockStaged`).
         if !isNativeAppleIntelligence {
-            for id in ChinaUnlock.aiCapabilityIDs { choices[id] = .enable }
+            for id in ChinaUnlock.aiCapabilityIDs where selection.aiCapabilityIDs.contains(id) {
+                choices[id] = .enable
+            }
         }
         // Complete the AI baseline: repair the two AdvAI CacheData
         // slots to their native values and fill any absent AI keys
-        // (native hardware: slots only, keys stay skipped).
-        _ = fixAIBaseline()
+        // (native hardware: slots only, keys stay skipped). Runs
+        // whenever any AI part is in play; a selection with no AI
+        // items at all leaves the baseline untouched.
+        if !selection.aiCapabilityIDs.isEmpty || isNativeAppleIntelligence {
+            _ = fixAIBaseline()
+        }
         return true
     }
 

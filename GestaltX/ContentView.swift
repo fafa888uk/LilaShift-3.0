@@ -63,6 +63,24 @@ private struct ChinaUnlockRegionModeRow: View {
 struct ChinaUnlockCard: View {
     let onReviewChanges: () -> Void
     @EnvironmentObject private var model: GestaltManager
+    // Beginner checklist state. Every switch starts at its
+    // recommended position, so a first-time user can apply without
+    // changing anything; the region code is forced on whenever any
+    // AI item is selected, because AI will not come up without it.
+    @State private var includeESIM = true
+    @State private var includeRegion = true
+    @State private var aiSelection: Set<String> = ChinaUnlock.recommendedAIIDs
+
+    private var regionForced: Bool {
+        !aiSelection.isEmpty && !model.isNativeAppleIntelligence
+    }
+
+    private var currentSelection: ChinaUnlockSelection {
+        ChinaUnlockSelection(
+            includeESIM: includeESIM,
+            includeRegionCode: includeRegion || regionForced,
+            aiCapabilityIDs: model.isNativeAppleIntelligence ? [] : aiSelection)
+    }
 
     var body: some View {
         let enabledAI = model.chinaUnlockEnabledAICapabilityIDs
@@ -99,30 +117,12 @@ struct ChinaUnlockCard: View {
 
             ChinaUnlockRegionModeRow()
 
-            DisclosureGroup {
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(ChinaUnlock.aiCapabilities) { capability in
-                        VStack(alignment: .leading, spacing: 3) {
-                            Label(
-                                L(capability.title),
-                                systemImage: enabledAI.contains(capability.id) ? "checkmark.circle.fill" : "circle"
-                            )
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(enabledAI.contains(capability.id) ? Color.green : .secondary)
-                            Text(L(capability.detail))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-                .padding(.top, 8)
-            } label: {
-                Text(L("Included AI Features"))
-                    .font(.subheadline.weight(.medium))
+            if model.hasDocument {
+                unlockChecklist
             }
 
             if model.hasDocument {
-                if model.isChinaUnlockStaged && model.changeCount > 0 {
+                if !model.stagedChinaUnlockSelection.isEmpty && model.changeCount > 0 {
                     Button(L("Review Changes")) { onReviewChanges() }
                         .buttonStyle(GlassPrimaryButtonStyle())
                     Button(L("Restore pre-unlock state")) { stageChanges(restoring: true) }
@@ -131,16 +131,27 @@ struct ChinaUnlockCard: View {
                         .frame(maxWidth: .infinity)
                         .disabled(model.isBusy)
                         .opacity(model.isBusy ? 0.5 : 1)
-                } else {
-                    let restoring = model.isChinaUnlockedInPreview
-                    Button(L(restoring ? "Restore pre-unlock state" : "One-Tap Unlock")) { stageChanges(restoring: restoring) }
+                } else if model.isChinaUnlockedInPreview {
+                    Button(L("Restore pre-unlock state")) { stageChanges(restoring: true) }
                         .buttonStyle(GlassPrimaryButtonStyle())
-                        .disabled(model.isBusy || model.previewESIMFlags == nil)
-                        .opacity(model.isBusy || model.previewESIMFlags == nil ? 0.5 : 1)
+                        .disabled(model.isBusy)
+                        .opacity(model.isBusy ? 0.5 : 1)
+                } else {
+                    Button(LilaCopy.localized("应用所选项目", "Apply Selected Items")) { stageChanges(restoring: false) }
+                        .buttonStyle(GlassPrimaryButtonStyle())
+                        .disabled(model.isBusy || currentSelection.isEmpty
+                                  || (currentSelection.includeESIM && model.previewESIMFlags == nil))
+                        .opacity(model.isBusy || currentSelection.isEmpty
+                                 || (currentSelection.includeESIM && model.previewESIMFlags == nil) ? 0.5 : 1)
                 }
 
-                if model.previewESIMFlags == nil {
+                if model.previewESIMFlags == nil && currentSelection.includeESIM {
                     Text(model.cacheLayoutError ?? L("eSIM settings are unavailable. You can still configure region and AI under Intelligence."))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                } else if model.previewESIMFlags == nil {
+                    Text(LilaCopy.localized("eSIM 这台机器读不到，已按你的选择跳过它；地区和 AI 照常。",
+                                            "eSIM cannot be read on this device and is skipped, as you chose; region and AI still apply."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } else {
@@ -195,8 +206,116 @@ struct ChinaUnlockCard: View {
     }
 
     private func stageChanges(restoring: Bool) {
-        let staged = restoring ? model.restoreChinaUnlock() : model.stageChinaUnlock()
+        let staged = restoring ? model.restoreChinaUnlock() : model.stageChinaUnlock(selection: currentSelection)
         if staged && model.changeCount > 0 { onReviewChanges() }
+    }
+
+    // MARK: Beginner checklist
+
+    private var unlockChecklist: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(LilaCopy.localized("解锁项目", "Unlock Items"))
+                    .font(.subheadline.weight(.semibold))
+                Text(LilaCopy.localized("开关已经按推荐摆好，不懂就别动，直接点下面的「应用所选项目」。",
+                                        "The switches are already at their recommended positions — if unsure, change nothing and tap Apply Selected Items below."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            checklistRow(
+                title: "eSIM",
+                tag: LilaCopy.localized("按需开启", "As needed"), tagTint: .orange,
+                note: LilaCopy.localized("国行机插外国卡、用 eSIM 才需要；不是国行可以关掉，开着也无害。",
+                                         "Only needed on a China model with a foreign SIM or eSIM; safe to leave on, fine to turn off otherwise."),
+                isOn: $includeESIM)
+
+            checklistRow(
+                title: L("Region Code"),
+                tag: LilaCopy.localized("推荐开启", "Recommended"), tagTint: .green,
+                note: regionForced
+                    ? LilaCopy.localized("开 AI 必须先改这个，已随 AI 项目自动打开。只改地区码，不改机型，双卡不受影响。",
+                                         "AI needs this first, so it turns on automatically with the AI items. Region code only — the model is untouched and dual SIM is unaffected.")
+                    : LilaCopy.localized("把地区码改成 LL。只改地区码，不改机型，双卡不受影响。",
+                                         "Sets the region code to LL. Region code only — the model is untouched and dual SIM is unaffected."),
+                isOn: regionForced ? .constant(true) : $includeRegion,
+                disabled: regionForced)
+
+            if model.isNativeAppleIntelligence {
+                Text(LilaCopy.localized("这台机器原生支持 Apple Intelligence，下面七项不用设置。",
+                                        "This device supports Apple Intelligence natively; the seven items below need no setup."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(ChinaUnlock.aiCapabilities) { capability in
+                    let guidance = Self.aiGuidance(capability.id)
+                    checklistRow(
+                        title: L(capability.title),
+                        tag: guidance.tag, tagTint: guidance.tint,
+                        note: guidance.note,
+                        isOn: Binding(
+                            get: { aiSelection.contains(capability.id) },
+                            set: { on in
+                                if on { aiSelection.insert(capability.id) }
+                                else { aiSelection.remove(capability.id) }
+                            }))
+                }
+            }
+        }
+    }
+
+    private func checklistRow(title: String, tag: String, tagTint: Color, note: String,
+                              isOn: Binding<Bool>, disabled: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 8) {
+                Text(title).font(.subheadline.weight(.medium))
+                Text(tag)
+                    .font(.caption2.weight(.semibold))
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(tagTint.opacity(0.15), in: Capsule())
+                    .foregroundStyle(tagTint)
+                Spacer()
+                Toggle("", isOn: isOn)
+                    .labelsHidden()
+                    .disabled(disabled)
+            }
+            Text(note).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private static func aiGuidance(_ id: String) -> (tag: String, tint: Color, note: String) {
+        switch id {
+        case "ai":
+            return (LilaCopy.localized("推荐开启", "Recommended"), .green,
+                    LilaCopy.localized("总开关。不开它，下面几项开了也不算数。",
+                                       "The master switch — without it, the items below do not count."))
+        case "siriAIMode":
+            return (LilaCopy.localized("推荐开启", "Recommended"), .green,
+                    LilaCopy.localized("让 Siri 用新版 AI 模式。这里不改机型身份，面容不受影响。",
+                                       "Puts Siri into the new AI mode. No identity change here, so Face ID is unaffected."))
+        case "audioIntelligence":
+            return (LilaCopy.localized("推荐开启", "Recommended"), .green,
+                    LilaCopy.localized("录音、通话里的智能摘要这类音频 AI。",
+                                       "Audio AI such as smart summaries for recordings and calls."))
+        case "personalTranslator":
+            return (LilaCopy.localized("推荐开启", "Recommended"), .green,
+                    LilaCopy.localized("个人翻译能力，翻译类功能会用到。",
+                                       "The personal translator capability that translation features rely on."))
+        case "photosCleanUp":
+            return (LilaCopy.localized("推荐开启", "Recommended"), .green,
+                    LilaCopy.localized("照片里的「清除」修图，就是把路人、杂物抹掉的那个。",
+                                       "The Photos Clean Up editor — the one that erases bystanders and clutter."))
+        case "handwritingSynthesis":
+            return (LilaCopy.localized("按需开启", "As needed"), .orange,
+                    LilaCopy.localized("手写笔迹合成，平时不用手写就不用开。",
+                                       "Handwriting synthesis; skip it if you never write by hand."))
+        case "alwaysListeningSiri":
+            return (LilaCopy.localized("默认关", "Off by default"), .secondary,
+                    LilaCopy.localized("不用动手、直接喊「嘿 Siri」也能唤醒；更耗电，也一直占着麦克风，想要再开。",
+                                       "Wake Siri by voice alone, hands-free; costs battery and keeps the microphone listening — turn it on only if you want that."))
+        default:
+            return (LilaCopy.localized("按需开启", "As needed"), .orange, "")
+        }
     }
 }
 

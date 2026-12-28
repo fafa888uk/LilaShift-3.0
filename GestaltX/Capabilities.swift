@@ -216,6 +216,35 @@ enum ChinaUnlock {
     static let aiCapabilities = aiCapabilityIDs.compactMap { id in
         Capability.all.first { $0.id == id }
     }
+    /// The AI items the beginner checklist pre-selects. The two
+    /// remaining items (handwriting synthesis, always-listening
+    /// Siri) start off: one is niche, the other trades battery and
+    /// an always-open microphone for hands-free wake.
+    static let recommendedAIIDs: Set<String> = ["ai", "siriAIMode", "audioIntelligence",
+                                                "personalTranslator", "photosCleanUp"]
+}
+
+/// The subset of the one-tap unlock that gets staged. The classic
+/// one-tap is `.full`; the beginner checklist builds a selection
+/// from its toggles, which start at the recommended positions.
+struct ChinaUnlockSelection: Equatable {
+    var includeESIM: Bool
+    var includeRegionCode: Bool
+    var aiCapabilityIDs: Set<String>
+
+    static let full = ChinaUnlockSelection(
+        includeESIM: true, includeRegionCode: true,
+        aiCapabilityIDs: Set(ChinaUnlock.aiCapabilityIDs))
+
+    /// The checklist's starting position: eSIM and region code on,
+    /// the recommended AI items on, the other two off.
+    static let recommended = ChinaUnlockSelection(
+        includeESIM: true, includeRegionCode: true,
+        aiCapabilityIDs: ChinaUnlock.recommendedAIIDs)
+
+    var isEmpty: Bool {
+        !includeESIM && !includeRegionCode && aiCapabilityIDs.isEmpty
+    }
 }
 
 /// Fail-closed model gate for model-dependent presets (P0-4).
