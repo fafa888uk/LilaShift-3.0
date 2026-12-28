@@ -164,6 +164,7 @@ func signingDescription(_ error: Error) -> String {
             return signCopy("操作已取消。", "Canceled.")
         }
         return signCopy("网络请求未完成，请检查连接。", "The network request did not complete. Check your connection.")
+    case let issue as OTAUpdateHandoffError: return issue.userMessage
     case let issue as SigningProfileError: return signingProfileDiagnosisDescription(issue)
     case let issue as SigningEnhancementError:
         return signingEnhancementDescription(issue)
@@ -1489,6 +1490,29 @@ final class SigningCenter: ObservableObject {
 
     @discardableResult
     func importIPA(_ url: URL) async -> Bool {
+        await runImport(
+            stage: signCopy("导入 IPA", "importing the IPA"),
+            next: signCopy("重新选择未加密的 IPA 后重试", "choose an unencrypted IPA and retry")) {
+            try await worker.importIPA(url)
+        }
+    }
+
+    /// OTA 官方更新包的移交导入：凭据在 worker 侧消费，
+    /// 并按续签同口径补团队/延寿/组件校验；任一失败，
+    /// 具体原因经本中心的 message 就地显示在更新页，
+    /// 不跳转、不静默。成功后更新包进待导入区，与普通
+    /// 导入在签名页的后续流程完全一致。
+    @discardableResult
+    func importOTAUpdate(url: URL, credential: OTAUpdateHandoffCredential) async -> Bool {
+        await runImport(
+            stage: signCopy("导入更新包", "importing the update package"),
+            next: signCopy("回到软件更新页重新校验下载后再试", "re-verify the download on the Software Update page and try again")) {
+            try await worker.importOTAUpdateIPA(url, credential: credential)
+        }
+    }
+
+    private func runImport(stage: String, next: String,
+                           body: () async throws -> Void) async -> Bool {
         guard !busy else {
             record(signingDescription(DVTInstallError.alreadyInProgress), failed: true)
             return false
@@ -1496,11 +1520,10 @@ final class SigningCenter: ObservableObject {
         busy = true
         defer { busy = false }
         do {
-            try await worker.importIPA(url)
+            try await body()
         } catch {
             let failure = signingFailureMessage(
-                stage: signCopy("导入 IPA", "importing the IPA"), error: error,
-                next: signCopy("重新选择未加密的 IPA 后重试", "choose an unencrypted IPA and retry"))
+                stage: stage, error: error, next: next)
             record(failure, failed: true)
             // Refresh the lists, but keep the import failure
             // as the reported result even if that read also

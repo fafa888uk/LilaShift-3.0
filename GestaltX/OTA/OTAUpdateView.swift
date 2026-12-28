@@ -11,6 +11,10 @@ struct OTAUpdateView: View {
     @Environment(\.signingDestination) private var signingDestination
     /// 「去签名安装」把包送进签名中心后，置真跳到签名页。
     @State private var showSigning = false
+    /// 签名中心状态：导入被拒时就地显示它给出的原因。
+    @ObservedObject private var signingCenter = SigningCenter.shared
+    /// 最近一次「去签名安装」的导入是否被签名中心拒绝。
+    @State private var importRejected = false
 
     /// 更新日志语言：false 显示中文，true 显示英文。
     @State private var changelogEnglish = Bundle.main.preferredLocalizations.first?.hasPrefix("zh") != true
@@ -429,18 +433,32 @@ struct OTAUpdateView: View {
                 LabeledContent(AL("Downloaded File"), value: url.lastPathComponent)
             }
             if signingDestination != nil {
-                // 主按钮：复验后把包经签名中心现成的导入入口
-                // 送进去，再跳到签名页接着签名安装；包的身份
-                // 与校验与分享路径完全同一套（packageForInstaller）。
+                // 主按钮：复验全链通过后连同一次性移交凭据
+                // 把包送进签名中心的移交入口，导入成功才跳
+                // 到签名页接着签名安装；包的身份与校验与
+                // 分享路径完全同一套（packageForInstaller）。
+                // 凭据核对或团队/延寿/组件任一校验被拒时
+                // 不跳转、不吞结果：签名中心给出的原因就地
+                // 显示在本区，用户点明了才知道为何没跳过去。
                 Button {
                     Task {
-                        if let url = await center.packageForInstaller() {
-                            _ = await SigningCenter.shared.importIPA(url)
-                            showSigning = true
+                        if let handoff = await center.packageForInstallerWithHandoff() {
+                            if await SigningCenter.shared.importOTAUpdate(
+                                url: handoff.url, credential: handoff.credential) {
+                                importRejected = false
+                                showSigning = true
+                            } else {
+                                importRejected = true
+                            }
                         }
                     }
                 } label: {
                     Label(AL("Sign and Install"), systemImage: "signature")
+                }
+                if importRejected, !signingCenter.message.isEmpty {
+                    Text(signingCenter.message)
+                        .font(.caption)
+                        .foregroundStyle(.red)
                 }
             }
             Button {

@@ -1783,4 +1783,456 @@ final class OTATransferCheckpointTests: XCTestCase {
         XCTAssertEqual(center.transferPhase, .idle)
         XCTAssertNil(store.transferCheckpoint(channel: .stable, variant: .aurora))
     }
+
+    /// 可切换的包型来源：先可识别（让 init 恢复检查点），
+    /// 检查时改为不可识别，驱动 performCheck 的失败分支。
+    private final class VariantSwitch {
+        var value: OTAPackageVariant?
+        init(_ value: OTAPackageVariant?) { self.value = value }
+    }
+
+    // O1：检查失败（包型不可识别）不得清掉已恢复的已完成
+    // 传输——阶段、文件与落盘检查点都保留，只记错误。
+    @MainActor
+    func testFailedCheckKeepsRestoredCompletedTransfer() async throws {
+        let store = makeStore()
+        let file = tempDirectory.appendingPathComponent("done.ipa")
+        try Data("package".utf8).write(to: file)
+        store.saveTransferCheckpoint(makeCheckpoint(phase: "completed", filePath: file.path))
+        let variant = VariantSwitch(.aurora)
+        let center = OTAUpdateCenter(store: store,
+                                     installedVariantProvider: { variant.value })
+        XCTAssertEqual(center.transferPhase, .completed)
+        XCTAssertEqual(center.downloadedFileURL, file)
+
+        variant.value = nil
+        await center.checkForUpdates(force: true)
+
+        XCTAssertEqual(center.transferPhase, .completed)
+        XCTAssertEqual(center.downloadedFileURL, file)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertNotNil(center.lastError)
+        XCTAssertNotNil(store.transferCheckpoint(channel: .stable, variant: .aurora))
+    }
+
+    // O1：检查失败同样不得清掉已恢复的暂停态——继续入口
+    // 与落盘检查点保留，等下一次检查成功再对齐清单。
+    @MainActor
+    func testFailedCheckKeepsRestoredPausedTransfer() async {
+        let store = makeStore()
+        store.saveTransferCheckpoint(makeCheckpoint(phase: "paused", paused: true))
+        let variant = VariantSwitch(.aurora)
+        let center = OTAUpdateCenter(store: store,
+                                     installedVariantProvider: { variant.value })
+        XCTAssertEqual(center.transferPhase, .paused)
+
+        variant.value = nil
+        await center.checkForUpdates(force: true)
+
+        XCTAssertEqual(center.transferPhase, .paused)
+        XCTAssertTrue(center.transferPhase.canResume)
+        XCTAssertNotNil(center.lastError)
+        XCTAssertNotNil(store.transferCheckpoint(channel: .stable, variant: .aurora))
+    }
+}
+
+// MARK: - 包型识别失败关闭（O2）
+
+/// detectInstalledVariant 的目录语义：PlugIns 目录本身读
+/// 不到时返回 nil（包型无从判定，检查失败关闭），只有目录
+/// 可读且确无隧道扩展时才判 Free。
+final class OTAInstalledVariantDetectionTests: XCTestCase {
+    private var tempDirectory: URL!
+
+    override func setUp() {
+        super.setUp()
+        tempDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("OTAInstalledVariantDetectionTests-\(UUID().uuidString)",
+                                    isDirectory: true)
+        try? FileManager.default.createDirectory(at: tempDirectory, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() {
+        if let tempDirectory { try? FileManager.default.removeItem(at: tempDirectory) }
+        tempDirectory = nil
+        super.tearDown()
+    }
+
+    private func makeBundle() throws -> URL {
+        let bundle = tempDirectory.appendingPathComponent("Fixture.app", isDirectory: true)
+        try FileManager.default.createDirectory(at: bundle, withIntermediateDirectories: true)
+        return bundle
+    }
+
+    // PlugIns 目录不存在：读不到 ≠ 没有扩展，必须返回 nil。
+    func testMissingPluginsDirectoryReturnsNil() throws {
+        let bundle = try makeBundle()
+        XCTAssertNil(OTAUpdateCenter.detectInstalledVariant(bundleURL: bundle))
+    }
+
+    // PlugIns 是普通文件而非目录：同样读不到，返回 nil。
+    func testPluginsPathBlockedByFileReturnsNil() throws {
+        let bundle = try makeBundle()
+        try Data("not a directory".utf8).write(
+            to: bundle.appendingPathComponent("PlugIns"))
+        XCTAssertNil(OTAUpdateCenter.detectInstalledVariant(bundleURL: bundle))
+    }
+
+    // PlugIns 可读且为空：确无隧道扩展，判 Free。
+    func testReadableEmptyPluginsReturnsFree() throws {
+        let bundle = try makeBundle()
+        try FileManager.default.createDirectory(
+            at: bundle.appendingPathComponent("PlugIns", isDirectory: true),
+            withIntermediateDirectories: true)
+        XCTAssertEqual(OTAUpdateCenter.detectInstalledVariant(bundleURL: bundle), .free)
+    }
+
+    // PlugIns 可读、只有非隧道扩展：判 Free。
+    func testReadablePluginsWithoutTunnelReturnsFree() throws {
+        let bundle = try makeBundle()
+        try FileManager.default.createDirectory(
+            at: bundle.appendingPathComponent("PlugIns/SomeShare.appex", isDirectory: true),
+            withIntermediateDirectories: true)
+        XCTAssertEqual(OTAUpdateCenter.detectInstalledVariant(bundleURL: bundle), .free)
+    }
+
+    // PlugIns 里有隧道扩展（按可执行名兜底识别）：判 Full。
+    func testReadablePluginsWithTunnelReturnsFull() throws {
+        let bundle = try makeBundle()
+        try FileManager.default.createDirectory(
+            at: bundle.appendingPathComponent("PlugIns/LilaShiftPacketTunnel.appex",
+                                               isDirectory: true),
+            withIntermediateDirectories: true)
+        XCTAssertEqual(OTAUpdateCenter.detectInstalledVariant(bundleURL: bundle), .full)
+    }
+}
+
+// MARK: - OTA → 签名中心验签移交凭据（窄例外）
+
+/// 凭据注册表语义、R2/R3 条款判定、包型组件集判定，
+/// 以及 worker 守卫在无凭据/凭据不符/包型不符/无材料
+/// 四种情形下的拒绝行为。夹具 IPA 按 DVTPort 检查器
+/// 认的极小 Mach-O 形态在内存构造，不依赖真实包。
+final class OTAUpdateHandoffTests: XCTestCase {
+    private var defaultsSuiteName: String!
+    private var defaults: UserDefaults!
+    private var tempDirectory: URL!
+
+    override func setUp() {
+        super.setUp()
+        defaultsSuiteName = "OTAUpdateHandoffTests-\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: defaultsSuiteName)
+        tempDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("OTAUpdateHandoffTests-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: tempDirectory, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() {
+        defaults?.removePersistentDomain(forName: defaultsSuiteName)
+        if let tempDirectory { try? FileManager.default.removeItem(at: tempDirectory) }
+        defaults = nil
+        tempDirectory = nil
+        super.tearDown()
+    }
+
+    private func digest(_ text: String) -> String {
+        OTASHA256.hexDigest(Data(text.utf8))
+    }
+
+    // MARK: 夹具
+
+    /// 构造自家包 IPA：主程序 Info.plist（aurora 标识）＋
+    /// 极小 Mach-O（cryptid 0）＋按 full 决定是否带隧道
+    /// 扩展的 appex Info.plist。
+    private func makeSelfIPA(full: Bool) throws -> URL {
+        let main = OTAConfig.releaseBundleIdentifier
+        var machO = Data()
+        func appendLE(_ value: UInt32) {
+            var v = value.littleEndian
+            withUnsafeBytes(of: &v) { machO.append(contentsOf: $0) }
+        }
+        appendLE(0xfeed_facf)
+        appendLE(0x0100_000c)
+        appendLE(0)
+        appendLE(2)
+        appendLE(1)
+        appendLE(24)
+        appendLE(0)
+        appendLE(0)
+        appendLE(0x2c)
+        appendLE(24)
+        appendLE(0)
+        appendLE(16)
+        appendLE(0)
+        appendLE(0)
+
+        func plist(_ info: [String: Any]) throws -> Data {
+            try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+        }
+        var entries: [(String, Data)] = [
+            ("Payload/Aurora.app/Info.plist", try plist([
+                "CFBundleIdentifier": main,
+                "CFBundleExecutable": "Aurora",
+                "CFBundleShortVersionString": "6.2.2",
+                "CFBundleVersion": "60000036",
+            ])),
+            ("Payload/Aurora.app/Aurora", machO),
+            ("Payload/Aurora.app/PlugIns/GestaltXShare.appex/Info.plist", try plist([
+                "CFBundleIdentifier": main + ".ShareExtension",
+            ])),
+        ]
+        if full {
+            entries.append(("Payload/Aurora.app/PlugIns/LilaShiftPacketTunnel.appex/Info.plist",
+                            try plist(["CFBundleIdentifier": main + ".PacketTunnel"])))
+        }
+        let url = tempDirectory.appendingPathComponent("self-\(UUID().uuidString).ipa")
+        let archive = try Archive(url: url, accessMode: .create)
+        for (path, data) in entries {
+            try archive.addEntry(with: path, type: .file,
+                                 uncompressedSize: Int64(data.count)) { position, size in
+                data.subdata(in: Int(position)..<Int(position) + size)
+            }
+        }
+        return url
+    }
+
+    // MARK: 注册表
+
+    func testHandoffCredentialConsumeAcceptsMatchingPackage() {
+        let registry = OTAUpdateHandoffRegistry()
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let credential = registry.issue(sha256: digest("pkg"), sequence: 31,
+                                        variant: .full, now: now)
+        XCTAssertEqual(credential.sha256, digest("pkg"))
+        XCTAssertEqual(credential.sequence, 31)
+        XCTAssertEqual(credential.variant, .full)
+        XCTAssertNil(registry.consume(credential, fileSHA256: digest("pkg"),
+                                      now: now.addingTimeInterval(60)))
+    }
+
+    func testHandoffCredentialRejectsWrongPackageWithoutBurning() {
+        let registry = OTAUpdateHandoffRegistry()
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let credential = registry.issue(sha256: digest("pkg"), sequence: 31,
+                                        variant: .full, now: now)
+        XCTAssertEqual(registry.consume(credential, fileSHA256: digest("other"), now: now),
+                       .packageMismatch)
+        // 对不上只是拒绝，不消费：拿对的包来仍可放行。
+        XCTAssertNil(registry.consume(credential, fileSHA256: digest("pkg"), now: now))
+    }
+
+    func testHandoffCredentialRejectsSecondUse() {
+        let registry = OTAUpdateHandoffRegistry()
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let credential = registry.issue(sha256: digest("pkg"), sequence: 31,
+                                        variant: .full, now: now)
+        XCTAssertNil(registry.consume(credential, fileSHA256: digest("pkg"), now: now))
+        XCTAssertEqual(registry.consume(credential, fileSHA256: digest("pkg"), now: now),
+                       .alreadyUsed)
+    }
+
+    func testHandoffCredentialRejectsExpired() {
+        let registry = OTAUpdateHandoffRegistry()
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let credential = registry.issue(sha256: digest("pkg"), sequence: 31,
+                                        variant: .full, now: now)
+        XCTAssertEqual(registry.consume(
+            credential, fileSHA256: digest("pkg"),
+            now: now.addingTimeInterval(OTAUpdateHandoffRegistry.validityInterval + 1)),
+            .expired)
+    }
+
+    func testHandoffCredentialRejectsUnknownAndTampered() {
+        let registry = OTAUpdateHandoffRegistry()
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let forged = OTAUpdateHandoffCredential(
+            sha256: digest("pkg"), sequence: 31, variant: .full,
+            expiresAt: now.addingTimeInterval(300))
+        XCTAssertEqual(registry.consume(forged, fileSHA256: digest("pkg"), now: now),
+                       .unknown)
+        let issued = registry.issue(sha256: digest("pkg"), sequence: 31,
+                                    variant: .full, now: now)
+        let tampered = OTAUpdateHandoffCredential(
+            token: issued.token, sha256: issued.sha256, sequence: issued.sequence + 1,
+            variant: issued.variant, expiresAt: issued.expiresAt)
+        XCTAssertEqual(registry.consume(tampered, fileSHA256: digest("pkg"), now: now),
+                       .packageMismatch)
+    }
+
+    // MARK: R2/R3 条款判定
+
+    private func profileTerms(identifier: String, team: String,
+                              expiration: Date, cert: Bool = true) -> OTAHandoffProfileTerms {
+        OTAHandoffProfileTerms(identifier: identifier, team: team,
+                               expiration: expiration, containsIdentityCertificate: cert)
+    }
+
+    func testHandoffTermsRejectTeamMismatch() {
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let main = OTAConfig.releaseBundleIdentifier
+        let components: Set<String> = [main, main + ".ShareExtension", main + ".PacketTunnel"]
+        // 没有任何描述文件：无同队材料可用。
+        XCTAssertEqual(OTAHandoffTerms.rejection(
+            profiles: [], identityValidUntil: now.addingTimeInterval(90 * 86400),
+            receiptTeam: "TEAMAAAA", receiptExpiry: now.addingTimeInterval(30 * 86400),
+            requiredComponents: components), .teamMismatch)
+        // 有描述文件但团队不同，或同队但未绑定当前证书。
+        let foreign = profileTerms(identifier: main, team: "TEAMBBBB",
+                                   expiration: now.addingTimeInterval(90 * 86400))
+        XCTAssertEqual(OTAHandoffTerms.rejection(
+            profiles: [foreign], identityValidUntil: now.addingTimeInterval(90 * 86400),
+            receiptTeam: "TEAMAAAA", receiptExpiry: now.addingTimeInterval(30 * 86400),
+            requiredComponents: components), .teamMismatch)
+        let unbound = profileTerms(identifier: main, team: "TEAMAAAA",
+                                   expiration: now.addingTimeInterval(90 * 86400), cert: false)
+        XCTAssertEqual(OTAHandoffTerms.rejection(
+            profiles: [unbound], identityValidUntil: now.addingTimeInterval(90 * 86400),
+            receiptTeam: "TEAMAAAA", receiptExpiry: now.addingTimeInterval(30 * 86400),
+            requiredComponents: components), .teamMismatch)
+    }
+
+    func testHandoffTermsRejectValidityNotExtended() {
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let main = OTAConfig.releaseBundleIdentifier
+        let components: Set<String> = [main]
+        let receiptExpiry = now.addingTimeInterval(30 * 86400)
+        // 描述文件先于收据到期：签出来只会更短。
+        let shortProfile = profileTerms(identifier: main, team: "TEAMAAAA",
+                                        expiration: now.addingTimeInterval(10 * 86400))
+        XCTAssertEqual(OTAHandoffTerms.rejection(
+            profiles: [shortProfile], identityValidUntil: now.addingTimeInterval(90 * 86400),
+            receiptTeam: "TEAMAAAA", receiptExpiry: receiptExpiry,
+            requiredComponents: components), .validityNotExtended)
+        // 描述文件够长但证书先到期：取两者更早者比，仍不过。
+        let longProfile = profileTerms(identifier: main, team: "TEAMAAAA",
+                                       expiration: now.addingTimeInterval(90 * 86400))
+        XCTAssertEqual(OTAHandoffTerms.rejection(
+            profiles: [longProfile], identityValidUntil: now.addingTimeInterval(10 * 86400),
+            receiptTeam: "TEAMAAAA", receiptExpiry: receiptExpiry,
+            requiredComponents: components), .validityNotExtended)
+    }
+
+    func testHandoffTermsRejectUncoveredComponents() {
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let main = OTAConfig.releaseBundleIdentifier
+        let expiry = now.addingTimeInterval(90 * 86400)
+        let profiles = [
+            profileTerms(identifier: main, team: "TEAMAAAA", expiration: expiry),
+            profileTerms(identifier: main + ".ShareExtension", team: "TEAMAAAA", expiration: expiry),
+        ]
+        XCTAssertEqual(OTAHandoffTerms.rejection(
+            profiles: profiles, identityValidUntil: expiry,
+            receiptTeam: "TEAMAAAA", receiptExpiry: now.addingTimeInterval(30 * 86400),
+            requiredComponents: [main, main + ".ShareExtension", main + ".PacketTunnel"]),
+            .componentsUncovered)
+    }
+
+    func testHandoffTermsAcceptsExtendingCoveringProfiles() {
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let main = OTAConfig.releaseBundleIdentifier
+        let expiry = now.addingTimeInterval(90 * 86400)
+        let components: Set<String> = [main, main + ".ShareExtension", main + ".PacketTunnel"]
+        let exact = components.map {
+            profileTerms(identifier: $0, team: "TEAMAAAA", expiration: expiry)
+        }
+        XCTAssertNil(OTAHandoffTerms.rejection(
+            profiles: exact, identityValidUntil: expiry,
+            receiptTeam: "TEAMAAAA", receiptExpiry: now.addingTimeInterval(30 * 86400),
+            requiredComponents: components))
+        // 通配描述文件按模式覆盖全部组件，同样放行。
+        let wildcard = [profileTerms(identifier: main + ".*", team: "TEAMAAAA", expiration: expiry)]
+        XCTAssertNil(OTAHandoffTerms.rejection(
+            profiles: wildcard, identityValidUntil: expiry,
+            receiptTeam: "TEAMAAAA", receiptExpiry: now.addingTimeInterval(30 * 86400),
+            requiredComponents: components))
+    }
+
+    // MARK: 包型组件集判定
+
+    func testHandoffVariantFromComponentSets() {
+        let main = OTAConfig.releaseBundleIdentifier
+        XCTAssertEqual(OTAPackageVariant.installed(
+            componentIDs: [main, main + ".ShareExtension"]), .free)
+        XCTAssertEqual(OTAPackageVariant.installed(
+            componentIDs: [main, main + ".ShareExtension", main + ".PacketTunnel"]), .full)
+        XCTAssertNil(OTAPackageVariant.installed(componentIDs: [main]))
+        XCTAssertNil(OTAPackageVariant.installed(
+            componentIDs: [main, main + ".PacketTunnel"]))
+        // 凭据包型与实际包型的接受关系：历史 Aurora 只对
+        // Full 形态成立，Free/Full 互不接受。
+        XCTAssertTrue(OTAPackageVariant.aurora.accepts(installed: .full))
+        XCTAssertTrue(OTAPackageVariant.full.accepts(installed: .full))
+        XCTAssertTrue(OTAPackageVariant.free.accepts(installed: .free))
+        XCTAssertFalse(OTAPackageVariant.full.accepts(installed: .free))
+        XCTAssertFalse(OTAPackageVariant.free.accepts(installed: .full))
+    }
+
+    // MARK: 签发时机
+
+    // 没有已下载并全链校验通过的包时，移交入口返回 nil：
+    // 凭据只在 packageForInstaller 成功之后才签发。
+    @MainActor
+    func testHandoffNotIssuedWithoutVerifiedPackage() async {
+        let store = OTAStore(defaults: defaults, baseDirectory: tempDirectory)
+        let center = OTAUpdateCenter(store: store, installedVariantProvider: { .aurora })
+        let handoff = await center.packageForInstallerWithHandoff()
+        XCTAssertNil(handoff)
+    }
+
+    // MARK: worker 守卫
+
+    func testManualImportOfSelfPackageStillHitsRenewalGuard() throws {
+        let url = try makeSelfIPA(full: true)
+        let worker = SigningWorker()
+        let before = worker.pendingImport()
+        XCTAssertThrowsError(try worker.importIPA(url)) { error in
+            guard case SigningLocalError.useRenewal = error else {
+                return XCTFail("无凭据导入自家包必须被 useRenewal 拒绝，实际为 \(error)")
+            }
+        }
+        XCTAssertEqual(worker.pendingImport(), before)
+    }
+
+    func testHandoffImportRejectsMismatchedPackage() throws {
+        let url = try makeSelfIPA(full: true)
+        let worker = SigningWorker()
+        let before = worker.pendingImport()
+        // 凭据绑的是另一个包的 SHA：与待导入文件对不上。
+        let credential = OTAUpdateHandoffRegistry.shared.issue(
+            sha256: digest("some-other-package"), sequence: 31, variant: .full)
+        XCTAssertThrowsError(try worker.importOTAUpdateIPA(url, credential: credential)) { error in
+            XCTAssertEqual(error as? OTAUpdateHandoffError, .packageMismatch)
+        }
+        XCTAssertEqual(worker.pendingImport(), before)
+    }
+
+    func testHandoffImportRejectsVariantMismatch() throws {
+        let url = try makeSelfIPA(full: true)
+        let worker = SigningWorker()
+        let before = worker.pendingImport()
+        // 凭据与文件 SHA 对得上，但凭据包型是 Free、包是
+        // Full 形态：R4 组件集核对拒绝。
+        let credential = OTAUpdateHandoffRegistry.shared.issue(
+            sha256: try OTASHA256.fileDigest(url), sequence: 31, variant: .free)
+        XCTAssertThrowsError(try worker.importOTAUpdateIPA(url, credential: credential)) { error in
+            XCTAssertEqual(error as? OTAUpdateHandoffError, .variantMismatch)
+        }
+        XCTAssertEqual(worker.pendingImport(), before)
+    }
+
+    func testHandoffImportRejectsWithoutSigningMaterial() throws {
+        // 前提：测试宿主没有已保存的签名材料（有则本例
+        // 前提不成立，跳过）。
+        try XCTSkipIf((try? SigningStorage.load()) != nil,
+                      "测试宿主已有签名材料，跳过无材料用例")
+        let url = try makeSelfIPA(full: true)
+        let worker = SigningWorker()
+        let before = worker.pendingImport()
+        let credential = OTAUpdateHandoffRegistry.shared.issue(
+            sha256: try OTASHA256.fileDigest(url), sequence: 31, variant: .full)
+        XCTAssertThrowsError(try worker.importOTAUpdateIPA(url, credential: credential)) { error in
+            XCTAssertEqual(error as? OTAUpdateHandoffError, .missingMaterial)
+        }
+        XCTAssertEqual(worker.pendingImport(), before)
+    }
 }

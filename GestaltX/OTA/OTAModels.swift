@@ -451,8 +451,12 @@ enum OTAError: Error, LocalizedError {
                 : reason
         case .httpStatus(let code):
             return String(format: AL("The update server returned HTTP %d."), code)
-        case .network:
-            return AL("The update server could not be reached.")
+        case .network(let detail):
+            // 带上底层错误摘要（构造点已本地化），不再让所有
+            // 网络失败都显示同一句无信息的话。
+            let base = AL("The update server could not be reached.")
+            let summary = detail.trimmingCharacters(in: .whitespacesAndNewlines)
+            return summary.isEmpty ? base : "\(base) (\(summary))"
         case .insufficientStorage:
             return AL("There is not enough storage.")
         case .fileTooLarge:

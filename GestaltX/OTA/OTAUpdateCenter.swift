@@ -169,7 +169,19 @@ final class OTAUpdateCenter: ObservableObject {
             lastCheckDate = store.lastCheckDate
             ignoredBuilds = store.ignoredBuilds
             if isDownloading {
-                transfers[oldValue]?.cancel()
+                // 下载中切通道：先落盘「已暂停」检查点，再让旧
+                // 通道下载器按暂停语义停（cancel 会连续传数据
+                // 一起删，pause 才保得住）。回到旧通道检查到
+                // 同一清单时检查点恢复成可继续态，接着下，
+                // 而不是整包重来。等待中的 transfer() 靠
+                // transferID 令牌守卫静默退出，不会误清检查点。
+                if let manifest = downloadManifest, manifest.channel == oldValue {
+                    checkpoints[oldValue] = Checkpoint(manifest: manifest, phase: .paused,
+                                                       file: nil, paused: true)
+                    persistCheckpoint(manifest: manifest, phase: .paused,
+                                      file: nil, paused: true)
+                }
+                transfers[oldValue]?.pause()
             } else if let manifest = downloadManifest, manifest.channel == oldValue {
                 checkpoints[oldValue] = Checkpoint(manifest: manifest, phase: transferPhase,
                                                    file: downloadedFileURL, paused: hasPausedTransfer)
@@ -255,8 +267,11 @@ final class OTAUpdateCenter: ObservableObject {
     nonisolated static func detectInstalledVariant(
         bundleURL: URL = Bundle.main.bundleURL) -> OTAPackageVariant? {
         let plugins = bundleURL.appendingPathComponent("PlugIns", isDirectory: true)
-        let appexes = (try? FileManager.default.contentsOfDirectory(
-            at: plugins, includingPropertiesForKeys: nil)) ?? []
+        // PlugIns 目录本身读不到（不存在/不可读）时包型无从
+        // 判定：返回 nil 让检查走失败关闭分支，绝不把「读
+        // 不到」当成「没有隧道扩展」误判 Free 去下错包型。
+        guard let appexes = try? FileManager.default.contentsOfDirectory(
+            at: plugins, includingPropertiesForKeys: nil) else { return nil }
         for appex in appexes where appex.pathExtension == "appex" {
             if let info = Bundle(url: appex)?.infoDictionary,
                let extensionInfo = info["NSExtension"] as? [String: Any],
@@ -458,12 +473,9 @@ final class OTAUpdateCenter: ObservableObject {
             // 包型无法识别时失败关闭：宁可不提示更新，也不
             // 猜测包型下载可能装不上的包。
             guard requestedChannel == channel else { return }
-            cancelDownload()
-            latestManifest = nil
-            updateStatus = nil
-            lastError = LilaCopy.localized(
+            failCheck(message: LilaCopy.localized(
                 "无法识别当前安装包类型（Free / Full），已暂停更新检查，避免下载错误包型。",
-                "The installed package type (Free / Full) could not be identified, so update checks are paused to avoid downloading the wrong package.")
+                "The installed package type (Free / Full) could not be identified, so update checks are paused to avoid downloading the wrong package."))
             return
         }
         let manifest: OTAReleaseManifest
@@ -472,14 +484,11 @@ final class OTAUpdateCenter: ObservableObject {
                 requestedChannel, installedVariant: installed)
         } catch {
             guard requestedChannel == channel else { return }
-            cancelDownload()
-            latestManifest = nil
-            updateStatus = nil
             FeatureReadings.shared.record("extra.otaUpdateCenter", AL("Failed"), .failed)
             if case .httpStatus(404)? = error as? OTAError {
-                lastError = AL("No update has been published to this Aurora channel.")
+                failCheck(message: AL("No update has been published to this Aurora channel."))
             } else {
-                lastError = (error as? OTAError)?.errorDescription ?? AL("The update operation could not be completed.")
+                failCheck(message: (error as? OTAError)?.errorDescription ?? AL("The update operation could not be completed."))
             }
             return
         }
@@ -726,6 +735,17 @@ final class OTAUpdateCenter: ObservableObject {
         downloader.pause()
     }
 
+    /// 检查失败的统一收尾：只清清单与状态结论并记错误，
+    /// 绝不动传输状态。已恢复或进行中的下载（落盘检查点、
+    /// 孤儿文件、续传数据）只在新清单确认变更或被撤销时
+    /// 才清除——一次网络抖动或包型识别失败，不该抹掉
+    /// 用户已经下好的包。
+    private func failCheck(message: String) {
+        latestManifest = nil
+        updateStatus = nil
+        lastError = message
+    }
+
     func cancelDownload() {
         checkpoints[channel] = nil
         if let pending = pendingOrphanFiles.removeValue(forKey: channel) {
@@ -755,6 +775,21 @@ final class OTAUpdateCenter: ObservableObject {
         }
         downloadedFileURL = file
         lastError = nil
+    }
+
+    /// 「去签名安装」专用：全链复验通过后（packageForInstaller
+    /// 内的清单验签＋撤销列表刷新＋包字节校验全部过关）才
+    /// 签发一次性移交凭据，与包地址一起交给界面层转交
+    /// 签名中心。凭据绑定清单的 SHA-256、sequence 与包型，
+    /// 5 分钟过期、消费一次即失效；分享路径只用
+    /// packageForInstaller，不签发凭据。
+    func packageForInstallerWithHandoff() async -> OTAInstallerHandoff? {
+        guard let url = await packageForInstaller(),
+              let manifest = downloadManifest else { return nil }
+        let credential = OTAUpdateHandoffRegistry.shared.issue(
+            sha256: manifest.sha256, sequence: manifest.sequence,
+            variant: manifest.effectiveVariant)
+        return OTAInstallerHandoff(url: url, credential: credential)
     }
 
     /// Check the same local bytes again before exposing the URL to the share sheet.
