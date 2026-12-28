@@ -2929,6 +2929,41 @@
         }
       }
     },
+    "Downloading…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载中…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載中…"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載中…"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載中…"
+          }
+        }
+      }
+    },
     "Enabled": {
       "extractionState": "manual",
       "localizations": {
@@ -4864,6 +4899,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "تنظیمات"
+          }
+        }
+      }
+    },
+    "Sign and Install": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign and Install"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去签名安装"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去簽名安裝"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去簽名安裝"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去簽名安裝"
           }
         }
       }
@@ -11967,6 +12037,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "系統運作時間"
+          }
+        }
+      }
+    },
+    "The download is verified. Sign and install it with the built-in signing center, or share the package to another signing tool.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The download is verified. Sign and install it with the built-in signing center, or share the package to another signing tool."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装包已校验通过。用内置签名中心签名安装，或把安装包分享给其他签名工具。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安裝套件已驗證通過。用內置簽名中心簽名安裝，或把安裝套件分享給其他簽名工具。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安裝套件已驗證通過。用內置簽名中心簽名安裝，或把安裝套件分享給其他簽名工具。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安裝套件已驗證通過。用內置簽名中心簽名安裝，或把安裝套件分享給其他簽名工具。"
           }
         }
       }

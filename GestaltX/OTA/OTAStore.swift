@@ -22,6 +22,7 @@ final class OTAStore: @unchecked Sendable {
         static let silencedAnnouncements = "ota.announcements.silenced"
         static let popupShownAnnouncements = "ota.announcements.popupShown"
         static let etagPrefix = "ota.etag."
+        static let transferCheckpointPrefix = "ota.transferCheckpoint.v1."
     }
 
     private let defaults: UserDefaults
@@ -352,6 +353,46 @@ final class OTAStore: @unchecked Sendable {
         }
     }
 
+    // MARK: - 传输检查点（跨进程恢复）
+
+    /// 下载传输检查点的持久化键：按通道+包型各存一份，
+    /// 与忽略列表 v3 的分桶口径一致，两包型互不覆盖。
+    private func transferCheckpointKey(channel: OTAChannel,
+                                       variant: OTAPackageVariant) -> String {
+        Keys.transferCheckpointPrefix + channel.rawValue + "." + variant.rawValue
+    }
+
+    /// 保存传输检查点（清单全文随存，恢复时无需先联网即可
+    /// 核对清单与续传数据是否仍匹配）。
+    func saveTransferCheckpoint(_ checkpoint: OTATransferCheckpoint) {
+        guard let data = try? JSONEncoder().encode(checkpoint) else { return }
+        defaults.set(data, forKey: transferCheckpointKey(channel: checkpoint.channel,
+                                                         variant: checkpoint.variant))
+    }
+
+    /// 读取指定通道+包型的传输检查点，无记录或解码失败返回 nil。
+    func transferCheckpoint(channel: OTAChannel,
+                            variant: OTAPackageVariant) -> OTATransferCheckpoint? {
+        guard let data = defaults.data(
+            forKey: transferCheckpointKey(channel: channel, variant: variant)) else {
+            return nil
+        }
+        return try? JSONDecoder().decode(OTATransferCheckpoint.self, from: data)
+    }
+
+    /// 清除指定通道+包型的传输检查点。
+    func clearTransferCheckpoint(channel: OTAChannel, variant: OTAPackageVariant) {
+        defaults.removeObject(forKey: transferCheckpointKey(channel: channel, variant: variant))
+    }
+
+    /// 本通道下全部包型的检查点一并清除：取消/换清单等
+    /// 收尾路径不逐包型猜测，直接清干净避免旧记录复活。
+    func clearTransferCheckpoints(channel: OTAChannel) {
+        for variant in OTAPackageVariant.allCases {
+            clearTransferCheckpoint(channel: channel, variant: variant)
+        }
+    }
+
     // MARK: - 空间统计与清理
 
     /// 统计缓存根目录下全部文件的总字节数。
@@ -387,4 +428,25 @@ final class OTAStore: @unchecked Sendable {
             try? manager.removeItem(at: item)
         }
     }
+}
+
+// MARK: - 传输检查点记录
+
+/// 一次安装包传输的跨进程检查点：进程被杀/被系统回收后，
+/// 更新中心靠它把「下载中/已暂停/已完成」的状态接回来，
+/// 而不是回到空白的 idle。阶段以名称字符串保存，避免给
+/// `OTATransferPhase` 强加 Codable 契约；恢复策略（哪些
+/// 阶段可恢复、终态如何处理）在 OTAUpdateCenter 里判定，
+/// 本结构只负责如实存取。
+struct OTATransferCheckpoint: Codable, Equatable, Sendable {
+    var channel: OTAChannel
+    var variant: OTAPackageVariant
+    var manifest: OTAReleaseManifest
+    /// OTATransferPhase 的持久化名称（见 OTAUpdateCenter 的映射）。
+    var phase: String
+    /// 已下载完成文件的绝对路径（仅 completed 阶段有意义）。
+    var filePath: String?
+    /// 暂停态是否握有系统续传数据（决定继续时走 resume 还是重下）。
+    var paused: Bool
+    var savedAt: Date
 }
