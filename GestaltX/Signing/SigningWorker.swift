@@ -19,6 +19,12 @@ struct SigningOverview: Sendable {
     /// independent of renewal staging: renewing another app
     /// must never replace or clear it.
     var pendingImport: PendingImport?
+    /// A legacy pending package from an older build turned
+    /// out to be LilaShift itself and was not adopted (self
+    /// packages go through renewal / the OTA handoff). Set
+    /// once per install so the centre can tell the user
+    /// instead of the package vanishing silently (audit S3).
+    var legacySelfPackageIgnored = false
     /// Why the saved material cannot sign the pending
     /// import's main identifier, when that is already
     /// certain before signing starts (no Apple ID account
@@ -444,6 +450,10 @@ struct PendingRenewal: Codable, Sendable {
 actor SigningWorker {
     private let fm = FileManager.default
     private var busy = false
+    /// A legacy input.ipa inspected as LilaShift itself during
+    /// pendingImport() adoption; consumed once by overview().
+    private var legacySelfPackageDetected = false
+    private static let legacySelfNoticeKey = "aurora.signing.legacySelfPackageNotice.v1"
     private var pendingStore: PendingImportStore {
         PendingImportStore(root: SigningStorage.folder)
     }
@@ -564,9 +574,17 @@ actor SigningWorker {
         if let pending = pendingStore.current() { return pending }
         guard pendingStore.hasLegacyPackage,
               let info = try? DVTIPAPackageInspector.inspect(
-                SigningStorage.folder.appendingPathComponent("input.ipa")),
-              SigningPolicy.validID(info.bundleID), !info.isFairPlayEncrypted,
-              info.bundleID != SigningPolicy.aurora,
+                SigningStorage.folder.appendingPathComponent("input.ipa")) else { return nil }
+        if info.bundleID == SigningPolicy.aurora {
+            // A legacy pending package of LilaShift itself is
+            // never adopted (self packages go through renewal
+            // / the OTA handoff). Flag it so overview() can
+            // surface a one-time notice instead of the package
+            // silently vanishing (audit S3).
+            legacySelfPackageDetected = true
+            return nil
+        }
+        guard SigningPolicy.validID(info.bundleID), !info.isFairPlayEncrypted,
               let version = info.version, let build = info.build else { return nil }
         let identity = PendingImport(bundleID: info.bundleID, version: version,
                                      build: build, importedAt: Date())
@@ -648,6 +666,11 @@ actor SigningWorker {
             material: material, overview: result)
         result.capabilities = result.capabilityFacts.map(SigningPolicy.capabilities)
         result.pendingImport = pendingImport()
+        if legacySelfPackageDetected,
+           !UserDefaults.standard.bool(forKey: Self.legacySelfNoticeKey) {
+            UserDefaults.standard.set(true, forKey: Self.legacySelfNoticeKey)
+            result.legacySelfPackageIgnored = true
+        }
         result.extraApp = result.pendingImport?.displayText
         if let pending = result.pendingImport, let material,
            result.appleIDUsername == nil,

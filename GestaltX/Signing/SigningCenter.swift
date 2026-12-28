@@ -615,6 +615,11 @@ final class SigningCenter: ObservableObject {
     func readOverview() async -> String? {
         do {
             overview = try await worker.overview()
+            if overview.legacySelfPackageIgnored {
+                record(signCopy(
+                    "旧版本遗留的待导入包是紫序自身，已忽略；紫序更新请走「软件更新」，或用本页的续签功能。",
+                    "A legacy pending package turned out to be LilaShift itself and was ignored; update LilaShift from Software Update, or use this page's renewal."))
+            }
             overviewReadAt = Date()
             overviewStale = false
             overviewError = ""

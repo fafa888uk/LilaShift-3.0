@@ -244,9 +244,38 @@ actor OTAClient {
         return index
     }
 
+    /// 最近一次撤销列表因签名验证失败被整份拒绝的原因；
+    /// 成功采纳后清空。
+    private(set) var lastRevocationError: String?
+
     /// 抓取撤销版本列表，并同步其中的撤销密钥名单。
+    /// 签名口径与根清单一致（.sig 强校验）：签名文件可取到
+    /// 时必须验过才采纳，验不过整份丢弃、记
+    /// lastRevocationError 并抛 signatureInvalid（调用方
+    /// verifyReleaseSignature 对本方法失败是容忍的，沿用
+    /// 上次结果，不打断更新链）。签名文件取不到时
+    /// （线上未发布为 404，或网络失败）维持现行 HTTPS +
+    /// 固定主机的未签名口径采纳，待服务端补签后自动收紧。
     func fetchRevoked() async throws -> OTARevokedList {
-        let list: OTARevokedList = try await fetchJSON(OTAConfig.revokedURL)
+        let data = try await fetchData(OTAConfig.revokedURL)
+        if let signatureData = try? await fetchData(OTAConfig.revokedSignatureURL) {
+            let signature = String(decoding: signatureData, as: UTF8.self)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !signature.isEmpty,
+                  OTASignatureVerifier.verifyRaw(signatureBase64: signature, data: data, keys: keys) else {
+                lastRevocationError = LilaCopy.localized(
+                    "撤销列表签名验证失败，已整份丢弃并沿用上次结果",
+                    "The revocation list failed signature verification; it was discarded and the previous result kept.")
+                throw OTAError.signatureInvalid
+            }
+        }
+        let list: OTARevokedList
+        do {
+            list = try JSONDecoder().decode(OTARevokedList.self, from: data)
+        } catch {
+            throw OTAError.network(LilaCopy.localized("文档解析失败：", "Document parsing failed: ") + error.localizedDescription)
+        }
+        lastRevocationError = nil
         latestRevocations = list
         revokedKeyIDs = Set(list.revokedKeyIDs ?? [])
         return list

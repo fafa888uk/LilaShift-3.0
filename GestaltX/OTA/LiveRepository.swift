@@ -95,8 +95,14 @@ struct LiveJournal: Codable {
     var consumedThrough = 0
     var withdrawnThrough = 0
 
-    mutating func record(_ action: String, _ sequence: Int) {
-        consumedThrough = max(consumedThrough, sequence)
+    /// History is always appended. The consumed watermark only
+    /// moves when `consumes` is set (apply / withdraw): reset,
+    /// rollback and recovery discard sequences instead of
+    /// consuming them, and the repository re-derives the
+    /// watermark from the surviving pointers afterwards, so a
+    /// discarded sequence can be staged and applied again.
+    mutating func record(_ action: String, _ sequence: Int, consumes: Bool = true) {
+        if consumes { consumedThrough = max(consumedThrough, sequence) }
         history.insert(Event(date: Date(), sequence: sequence, action: action), at: 0)
         history = Array(history.prefix(24))
     }
@@ -109,6 +115,10 @@ struct LiveSnapshot {
     let staged: Bool
     let canRollback: Bool
     let history: [LiveJournal.Event]
+    /// Stored state (journal or head envelope) was unreadable
+    /// or failed verification and was discarded during this
+    /// run; the UI surfaces it instead of failing silently.
+    var recoveredFromCorruption = false
 }
 
 // One writer shared by the app, all windows and BGAppRefresh. The journal is the
@@ -136,6 +146,23 @@ actor LiveRepository {
               let value = try? JSONDecoder().decode(LiveJournal.self, from: data)
         else { throw LiveFailure.corruptState }
         return value
+    }
+
+    /// Anti-replay watermark, re-derived after reset / rollback
+    /// / recovery: the highest sequence still in effect (held
+    /// as current or as the rollback target). Sequences those
+    /// operations discarded stop counting as consumed, so the
+    /// same release can be staged and applied again afterwards.
+    /// Replay of anything older stays impossible through the
+    /// other two guards: staging only ever reads the current
+    /// signed head (whose sequence never moves backward and
+    /// whose manifest must match at equal sequence), and
+    /// withdrawn sequences stay blocked by withdrawnThrough.
+    private func deriveConsumed(_ state: inout LiveJournal, _ channel: OTAChannel) {
+        let held = [state.current, state.previous].compactMap {
+            try? $0?.verified(channel: channel, keys: keys).sequence
+        }
+        state.consumedThrough = held.max() ?? 0
     }
 
     private func save(_ state: LiveJournal, _ dir: URL) throws {
@@ -180,9 +207,34 @@ actor LiveRepository {
         }
         guard !fm.fileExists(atPath: root.appending(path: "revoked-"+OTAConfig.currentKeyID).path)
         else { throw LiveFailure.signature }
-        var state = try journal(dir)
+        // Corrupt-state self-healing: an unreadable journal or a
+        // stored head that no longer verifies must not kill every
+        // operation (load and reset included). The damaged state
+        // is discarded — the journal is quarantined for evidence —
+        // and the run continues from built-in resources; the
+        // snapshot reports the recovery so the UI can say so.
+        var recovered = false
+        var state: LiveJournal
+        do {
+            state = try journal(dir)
+        } catch LiveFailure.corruptState {
+            let damaged = dir.appending(path: "journal.json")
+            let quarantine = dir.appending(path: "journal-corrupt.json")
+            try? fm.removeItem(at: quarantine)
+            try? fm.moveItem(at: damaged, to: quarantine)
+            state = LiveJournal()
+            recovered = true
+        }
         let channel = target.channel
-        let oldHead = try state.head?.verified(channel: channel, keys: keys)
+        var oldHead: LiveManifest?
+        do {
+            oldHead = try state.head?.verified(channel: channel, keys: keys)
+        } catch {
+            state.head = nil
+            state.etag = nil
+            oldHead = nil
+            recovered = true
+        }
         var latest = oldHead
         if operation == .check || operation == .apply {
             let base = OTAConfig.baseURL.appending(path: "live", directoryHint: .isDirectory)
@@ -243,14 +295,16 @@ actor LiveRepository {
             state.current = nil
             state.previous = nil
             state.pending = nil
-            state.record("reset", latest?.sequence ?? 0)
+            state.record("reset", latest?.sequence ?? 0, consumes: false)
+            deriveConsumed(&state, channel)
         } else if operation == .rollback {
             guard let previous = state.previous else { throw LiveFailure.unavailable }
             _ = try open(previous, target, dir, after: state.withdrawnThrough)
             state.current = previous
             state.previous = nil
             state.pending = nil
-            state.record("rollback", latest?.sequence ?? 0)
+            state.record("rollback", latest?.sequence ?? 0, consumes: false)
+            deriveConsumed(&state, channel)
         }
         try Task.checkCancellation()
         if operation != .load { try save(state, dir) } // Commit new pointers together.
@@ -267,7 +321,8 @@ actor LiveRepository {
                 try Task.checkCancellation()
                 state.current = active == nil ? nil : state.previous
                 state.previous = nil
-                state.record("recovery", latest?.sequence ?? 0)
+                state.record("recovery", latest?.sequence ?? 0, consumes: false)
+                deriveConsumed(&state, channel)
                 try save(state, dir)
             }
         }
@@ -278,6 +333,7 @@ actor LiveRepository {
         }
         prune(state, dir, channel)
         return LiveSnapshot(latest: latest, active: active?.0, document: active?.1,
-                            staged: state.pending != nil, canRollback: state.previous != nil, history: state.history)
+                            staged: state.pending != nil, canRollback: state.previous != nil,
+                            history: state.history, recoveredFromCorruption: recovered)
     }
 }

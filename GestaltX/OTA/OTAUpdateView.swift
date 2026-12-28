@@ -332,6 +332,10 @@ struct OTAUpdateView: View {
 
     private var actionsSection: some View {
         Section {
+            if !center.remoteFeatureEnabled(OTAFeatureFlagKey.updateCenter) {
+                Text(LilaCopy.localized("软件更新已被远程停用，暂时无法检查或下载更新。", "Software update has been remotely disabled; checking and downloading updates is unavailable."))
+                    .foregroundStyle(.secondary)
+            }
             Button {
                 Task { await center.checkForUpdates(force: true) }
             } label: {
@@ -343,7 +347,7 @@ struct OTAUpdateView: View {
                     Text(center.isChecking ? AL("Checking…") : AL("Check for Updates"))
                 }
             }
-            .disabled(center.isChecking)
+            .disabled(center.isChecking || !center.remoteFeatureEnabled(OTAFeatureFlagKey.updateCenter))
 
             if hasUpdate && center.transferPhase.allowsStart {
                 Button {
@@ -351,7 +355,7 @@ struct OTAUpdateView: View {
                 } label: {
                     Label(AL("Download Update"), systemImage: "arrow.down.to.line")
                 }
-                .disabled(center.isDownloading)
+                .disabled(center.isDownloading || !center.remoteFeatureEnabled(OTAFeatureFlagKey.updateCenter))
 
                 Button(AL("Ignore This Version")) {
                     center.ignoreLatest()

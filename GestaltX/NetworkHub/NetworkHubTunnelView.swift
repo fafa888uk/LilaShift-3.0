@@ -1005,6 +1005,7 @@ private struct HubRuleFilePicker: UIViewControllerRepresentable {
 struct NetworkHubTunnelView: View {
     let model: NetworkHubModel
     @Environment(\.scenePhase) private var scenePhase
+    @ObservedObject private var otaCenter = OTAUpdateCenter.shared
     let tunnel: NetworkHubTunnelController
     /// Seeded from the controller's persisted settings so leaving and
     /// re-entering (or relaunching while connected) shows the real
@@ -1159,7 +1160,11 @@ struct NetworkHubTunnelView: View {
                 hubText("自动重连", "Auto-reconnect"),
                 value: tunnel.autoReconnectEnabled
                     ? hubText("已开启", "On") : hubText("未开启", "Off"))
-            if canConnect && !tunnel.busy {
+            if !otaCenter.remoteFeatureEnabled(OTAFeatureFlagKey.networkHub) {
+                Text(hubText("网络中心已被远程停用，暂时无法建立新连接。已保存的节点与规则不受影响。",
+                             "Network Hub has been remotely disabled; new connections are unavailable. Saved nodes and rules are unaffected."))
+                    .font(.footnote).foregroundStyle(.secondary)
+            } else if canConnect && !tunnel.busy {
                 Picker(hubText("模式", "Mode"), selection: $form.mode) {
                     Text(hubText("智能分流", "Rules")).tag(HubTunnelMode.rules)
                     Text(hubText("全局代理", "Global proxy")).tag(HubTunnelMode.proxy)

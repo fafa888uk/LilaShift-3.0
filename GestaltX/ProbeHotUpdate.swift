@@ -170,10 +170,18 @@ final class ProbeHotUpdateStore: ObservableObject {
                 return
             }
             config = ProbeRemoteConfig.merging(remote: decoded, over: config)
+            // Only claim the new config once it is actually
+            // cached; a failed write means the next launch
+            // falls back to the previous config, and the
+            // status line must say so (audit P3-9).
+            var cached = false
             if let cacheURL, let encoded = try? JSONEncoder().encode(config) {
-                try? encoded.write(to: cacheURL)
+                cached = (try? encoded.write(to: cacheURL)) != nil
             }
-            status = LilaCopy.localized("远程配置 v\(config.version)", "Remote config v\(config.version)")
+            status = cached
+                ? LilaCopy.localized("远程配置 v\(config.version)", "Remote config v\(config.version)")
+                : LilaCopy.localized("远程配置 v\(config.version)（未缓存，下次仍用旧配置）",
+                                     "Remote config v\(config.version) (not cached; the previous config will be used next launch)")
         } catch {
             if error is CancellationError { return }
             status = LilaCopy.localized("远程配置未上线，继续使用内置配置", "Remote config is not published yet; keeping the built-in config")

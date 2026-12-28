@@ -545,6 +545,13 @@ enum OTAConfig {
     /// 撤销版本列表地址。
     static var revokedURL: URL { baseURL.appendingPathComponent("security/revoked-versions.json") }
 
+    /// 撤销列表签名文件地址（对 revoked-versions.json 原始
+    /// 字节的 Ed25519 签名，Base64）。线上尚未发布该文件
+    /// （2026-12-29 核查为 404）：客户端取到签名文件时强制
+    /// 验签，取不到时维持 HTTPS 口径，待服务端补签后自动
+    /// 收紧，口径见 OTAClient.fetchRevoked。
+    static var revokedSignatureURL: URL { baseURL.appendingPathComponent("security/revoked-versions.json.sig") }
+
     /// 允许承载清单类文档的主机集合。
     static let allowedManifestHosts: Set<String> = ["fafa888uk.github.io"]
 

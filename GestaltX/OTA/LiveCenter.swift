@@ -90,6 +90,11 @@ final class LiveCenter: ObservableObject {
                     }
                     self.message = self.summary(result)
                 }
+                if result.recoveredFromCorruption {
+                    self.message = LilaCopy.localized(
+                        "本地资源状态损坏，已丢弃损坏数据并恢复内置资源",
+                        "Local resource state was corrupt; the damaged data was discarded and built-in resources restored.")
+                }
             } catch {
                 guard self.generation == token, center.channel == target.channel else { return }
                 if operation == .check {
@@ -114,7 +119,7 @@ final class LiveCenter: ObservableObject {
 
     func summary(_ result: LiveSnapshot) -> String {
         if result.latest?.action == .withdraw { return LilaCopy.localized("已撤回，使用内置资源", "Withdrawn. Using built-in resources.") }
-        if result.latest?.action == .pause { return LilaCopy.localized("已暂停分发", "Distribution paused") }
+        if result.latest?.action == .pause { return LilaCopy.localized("已暂停分发；已应用的资源在设备上继续生效，暂停只停后续分发", "Distribution paused. Resources already applied remain in effect on this device; only further distribution stops.") }
         if result.staged { return LilaCopy.localized("已下载并校验，待确认应用", "Verified download, awaiting confirmation") }
         if result.active != nil { return LilaCopy.localized("资源已载入，未更改系统设置", "Resources loaded. System settings unchanged.") }
         return LilaCopy.localized("使用内置资源", "Using built-in resources")
@@ -128,7 +133,10 @@ final class LiveCenter: ObservableObject {
         case LiveFailure.incompatible: return LilaCopy.localized("版本或设备不匹配", "Incompatible version or device")
         case LiveFailure.stale: return LilaCopy.localized("清单已变更或过旧，请重新检查", "Manifest changed or stale. Check again.")
         case LiveFailure.transport: return LilaCopy.localized("网络不可用，保留本地资源", "Offline. Local resources retained.")
-        default: return LilaCopy.localized("未通过完整性检查或无法存储，请重试", "Verification or storage failed. Try again.")
+        case LiveFailure.signature: return LilaCopy.localized("资源签名验证失败，已拒绝载入", "Resource signature verification failed; the content was refused.")
+        case LiveFailure.invalid: return LilaCopy.localized("资源清单格式非法，已拒绝载入", "The resource manifest is malformed; the content was refused.")
+        case LiveFailure.corruptState: return LilaCopy.localized("本地资源状态损坏，已恢复内置资源，请重新检查", "Local resource state was corrupt; built-in resources were restored. Check again.")
+        default: return LilaCopy.localized("资源存储失败，请检查设备可用空间后重试", "Resource storage failed. Check available storage and try again.")
         }
     }
 }
@@ -204,9 +212,15 @@ struct LiveSections: View {
                 if let status = live.message ?? live.snapshot.map({ live.summary($0) }) {
                     Text(status).font(.callout).accessibilityAddTraits(.updatesFrequently)
                 }
+                if !center.remoteFeatureEnabled(OTAFeatureFlagKey.resourceCenter) {
+                    Text(LilaCopy.localized("资源中心已被远程停用，暂时无法检查或应用小更新。", "The resource center has been remotely disabled; checking and applying resource updates is unavailable."))
+                        .font(.callout).foregroundStyle(.secondary)
+                }
                 Button(LilaCopy.localized("检查并下载小更新", "Check and download resources")) { perform(.check) }
+                    .disabled(!center.remoteFeatureEnabled(OTAFeatureFlagKey.resourceCenter))
                 if live.snapshot?.staged == true {
                     Button(LilaCopy.localized("应用已验证资源", "Apply verified resources")) { pending = .apply }
+                        .disabled(!center.remoteFeatureEnabled(OTAFeatureFlagKey.resourceCenter))
                 }
             }
             Toggle(LilaCopy.localized("自动检查并下载", "Automatically check and download"), isOn: $automatic)
@@ -214,6 +228,11 @@ struct LiveSections: View {
                     if value { OTAUpdateCenter.scheduleBackgroundRefresh() }
                 }
             Toggle(LilaCopy.localized("允许已验证的外观参数", "Use verified appearance defaults"), isOn: $appearance)
+            if live.snapshot?.active != nil, let document = live.snapshot?.document,
+               document.ui != LiveStyle(), !appearance {
+                Text(LilaCopy.localized("已应用的资源包含外观参数，需开启上方「允许已验证的外观参数」才生效。", "The applied resources include appearance parameters; turn on “Use verified appearance defaults” above for them to take effect."))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
             NavigationLink { LiveLibraryView() } label: {
                 Label(LilaCopy.localized("美化资源库", "Resource library"), systemImage: "square.stack.3d.up")
             }

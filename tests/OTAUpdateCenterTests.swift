@@ -767,6 +767,28 @@ final class OTAUpdateCenterTests: XCTestCase {
         let flag = OTAFeatureFlag(key: "ota.update-center", enabled: true, minimumIOS: "26.0", minimumClientVersion: "5.1.2", rolloutPercentage: 100)
         XCTAssertTrue(OTAFeatureFlagEvaluator.isEnabled(flag, deviceIOS: OTASemanticVersion("26.0")!, clientVersion: OTASemanticVersion("5.3.0")!, installID: "install-001"))
     }
+
+    // The gate the three feature surfaces actually read:
+    // only an explicitly evaluated false closes a feature;
+    // a missing key (offline, document not fetched, key not
+    // published) leaves it enabled.
+    func testRemoteFeatureGateSemantics() {
+        XCTAssertTrue(OTAFeatureGate.isEnabled([:], key: OTAFeatureFlagKey.networkHub))
+        XCTAssertTrue(OTAFeatureGate.isEnabled([OTAFeatureFlagKey.networkHub: true],
+                                               key: OTAFeatureFlagKey.networkHub))
+        XCTAssertFalse(OTAFeatureGate.isEnabled([OTAFeatureFlagKey.networkHub: false],
+                                                key: OTAFeatureFlagKey.networkHub))
+        XCTAssertTrue(OTAFeatureGate.isEnabled([OTAFeatureFlagKey.networkHub: false],
+                                               key: OTAFeatureFlagKey.updateCenter))
+    }
+
+    // The client-side keys must match the published flags
+    // document verbatim, or the gates would never fire.
+    func testRemoteFeatureGateKeysMatchPublishedDocument() {
+        XCTAssertEqual(OTAFeatureFlagKey.updateCenter, "ota.update-center")
+        XCTAssertEqual(OTAFeatureFlagKey.resourceCenter, "ota.resource-center")
+        XCTAssertEqual(OTAFeatureFlagKey.networkHub, "network-hub")
+    }
 }
 
 
@@ -1613,12 +1635,116 @@ final class LiveRepositoryTests: XCTestCase {
         XCTAssertEqual(result.latest?.sequence, 9)
         result = try await run(.reset)
         XCTAssertNil(result.active)
+        // Reset discards instead of consuming: the same head
+        // sequence (9) stages and applies again instead of
+        // staying blacklisted until the next sequence.
         result = try await run(.check)
-        XCTAssertFalse(result.staged)
+        XCTAssertTrue(result.staged)
+        result = try await run(.apply)
+        XCTAssertEqual(result.active?.sequence, 9)
         await server.offer("beta.json", try release(10, a, action: .rollback))
         _ = try await run(.check)
         result = try await run(.apply)
         XCTAssertEqual(result.active?.sequence, 10)
+    }
+
+    func testRollbackReleasesNewerSequenceForRestaging() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let server = LiveFixtureServer()
+        let publicKey = OTAPublicKey(keyID: OTAConfig.currentKeyID,
+            base64: signingKey.publicKey.rawRepresentation.base64EncodedString(), revoked: false)
+        let engine = LiveRepository(root: folder, keys: [publicKey], transport: server)
+        func run(_ op: LiveRepository.Operation) async throws -> LiveSnapshot {
+            try await engine.run(op, target: target, revoked: []) { _,_ in }
+        }
+        let a = Data(#"{"schema":1,"ui":{"radius":24},"copy":[],"items":[]}"#.utf8)
+        let b = Data(#"{"schema":1,"ui":{"radius":28},"copy":[],"items":[]}"#.utf8)
+        await server.offer("beta.json", try release(7, a))
+        await server.offer(OTASHA256.hexDigest(a)+".json", a)
+        _ = try await run(.check)
+        var result = try await run(.apply)
+        XCTAssertEqual(result.active?.sequence, 7)
+        await server.offer("beta.json", try release(9, b))
+        await server.offer(OTASHA256.hexDigest(b)+".json", b)
+        _ = try await run(.check)
+        result = try await run(.apply)
+        XCTAssertEqual(result.active?.sequence, 9)
+        result = try await run(.rollback)
+        XCTAssertEqual(result.active?.sequence, 7)
+        // The rolled-back-from sequence is released, not
+        // consumed: the still-current head (9) stages again.
+        result = try await run(.check)
+        XCTAssertTrue(result.staged)
+        result = try await run(.apply)
+        XCTAssertEqual(result.active?.sequence, 9)
+    }
+
+    func testCorruptJournalSelfHeals() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let server = LiveFixtureServer()
+        let publicKey = OTAPublicKey(keyID: OTAConfig.currentKeyID,
+            base64: signingKey.publicKey.rawRepresentation.base64EncodedString(), revoked: false)
+        let engine = LiveRepository(root: folder, keys: [publicKey], transport: server)
+        let dir = folder.appending(path: "beta")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try Data("not a journal".utf8).write(to: dir.appending(path: "journal.json"))
+        // Load used to die on the corrupt journal; it now
+        // quarantines the file, reports the recovery and
+        // falls back to built-in resources.
+        let healed = try await engine.run(.load, target: target, revoked: []) { _,_ in }
+        XCTAssertTrue(healed.recoveredFromCorruption)
+        XCTAssertNil(healed.active)
+        XCTAssertTrue(FileManager.default.fileExists(
+            atPath: dir.appending(path: "journal-corrupt.json").path))
+        // Reset also survives a corrupt journal.
+        try Data("still not a journal".utf8).write(to: dir.appending(path: "journal.json"))
+        let reset = try await engine.run(.reset, target: target, revoked: []) { _,_ in }
+        XCTAssertTrue(reset.recoveredFromCorruption)
+        // And the channel keeps working afterwards.
+        let a = Data(#"{"schema":1,"ui":{"radius":24},"copy":[],"items":[]}"#.utf8)
+        await server.offer("beta.json", try release(7, a))
+        await server.offer(OTASHA256.hexDigest(a)+".json", a)
+        let checked = try await engine.run(.check, target: target, revoked: []) { _,_ in }
+        XCTAssertTrue(checked.staged)
+        XCTAssertFalse(checked.recoveredFromCorruption)
+    }
+
+    func testUnverifiableStoredHeadSelfHeals() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let server = LiveFixtureServer()
+        let publicKey = OTAPublicKey(keyID: OTAConfig.currentKeyID,
+            base64: signingKey.publicKey.rawRepresentation.base64EncodedString(), revoked: false)
+        let engine = LiveRepository(root: folder, keys: [publicKey], transport: server)
+        // A stored head signed by a foreign key: verification
+        // used to throw before the reset branch, permanently
+        // killing Live. It is now dropped and reported.
+        let a = Data(#"{"schema":1,"ui":{"radius":24},"copy":[],"items":[]}"#.utf8)
+        let manifest = LiveManifest(schema: 1, sequence: 7, bytes: a.count, rollout: 100,
+            product: "LilaShift.live", keyID: OTAConfig.currentKeyID, sha256: OTASHA256.hexDigest(a),
+            notes: "Test", publishedAt: "2026-12-28T00:00:00Z", channel: .beta, action: .publish,
+            minApp: "6.2.0", maxApp: "6.2.10", minOS: "26.0.0", maxOS: "27.4.0",
+            device: .phone, variant: .full)
+        let manifestBytes = try JSONEncoder().encode(manifest)
+        let foreign = Curve25519.Signing.PrivateKey()
+        let badHead = LiveEnvelope(manifest: manifestBytes,
+            signature: try foreign.signature(for: manifestBytes).base64EncodedString())
+        var journal = LiveJournal()
+        journal.head = badHead
+        let dir = folder.appending(path: "beta")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try JSONEncoder().encode(journal).write(to: dir.appending(path: "journal.json"))
+        let healed = try await engine.run(.load, target: target, revoked: []) { _,_ in }
+        XCTAssertTrue(healed.recoveredFromCorruption)
+        XCTAssertNil(healed.latest)
+        XCTAssertNil(healed.active)
+        // A fresh signed head is accepted afterwards.
+        await server.offer("beta.json", try release(7, a))
+        await server.offer(OTASHA256.hexDigest(a)+".json", a)
+        let checked = try await engine.run(.check, target: target, revoked: []) { _,_ in }
+        XCTAssertTrue(checked.staged)
     }
 }
 

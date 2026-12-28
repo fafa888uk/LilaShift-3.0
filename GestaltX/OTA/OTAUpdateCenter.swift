@@ -219,6 +219,12 @@ final class OTAUpdateCenter: ObservableObject {
     @Published private(set) var revokedList: OTARevokedList?
     /// 功能开关评估结果（key → 是否启用）。
     @Published private(set) var featureFlags: [String: Bool] = [:]
+
+    /// 远程开关是否放行某个功能面（键见 OTAFeatureFlagKey）。
+    /// 评估结果缺失该键时默认放行，口径见 OTAFeatureGate。
+    func remoteFeatureEnabled(_ key: String) -> Bool {
+        OTAFeatureGate.isEnabled(featureFlags, key: key)
+    }
     /// 最近一次资源索引。
     @Published private(set) var resourceIndex: OTAResourceIndex?
     /// 各资源当前同步记录（资源 id → 记录）。

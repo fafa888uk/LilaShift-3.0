@@ -18,7 +18,8 @@ struct OTAUpdatePrompt: ViewModifier {
     @State private var importRejected = false
 
     private var manifest: OTAReleaseManifest? {
-        guard center.store.autoCheckEnabled, case .updateAvailable? = center.updateStatus,
+        guard center.remoteFeatureEnabled(OTAFeatureFlagKey.updateCenter),
+              center.store.autoCheckEnabled, case .updateAvailable? = center.updateStatus,
               let latest = center.latestManifest, latest.channel == center.channel,
               !latest.revoked, center.store.ignoredVersions(matching: latest).isEmpty else { return nil }
         return latest

@@ -7482,6 +7482,41 @@
         }
       }
     },
+    "Network Hub has been remotely disabled; new connections are unavailable. Saved nodes and rules are unaffected.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "网络中心已被远程停用，暂时无法建立新连接。已保存的节点与规则不受影响。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網絡中心已被遠程停用，暫時無法建立新連接。已保存的節點與規則不受影響。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network Hub has been remotely disabled; new connections are unavailable. Saved nodes and rules are unaffected."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網絡中心已被遠程停用，暫時無法建立新連接。已保存的節點與規則不受影響。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網絡中心已被遠程停用，暫時無法建立新連接。已保存的節點與規則不受影響。"
+          }
+        }
+      }
+    },
     "Network Hub is locked": {
       "extractionState": "manual",
       "localizations": {
