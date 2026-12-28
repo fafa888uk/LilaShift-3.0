@@ -2887,6 +2887,12 @@ final class GestaltManager: ObservableObject {
     func refreshBackupIndex() async -> Bool {
         do {
             backups = try await files.backups()
+            // Keep the Keychain anchor's manifest in step, so a
+            // reinstall can still recognise this device and name
+            // the backups it had (the bodies stay in the sandbox).
+            DeviceAnchor.setBackupManifest(backups.map {
+                DeviceAnchor.ManifestEntry(name: $0.reason, savedAt: $0.date)
+            })
             return true
         } catch {
             failed(error)

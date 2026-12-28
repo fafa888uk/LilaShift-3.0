@@ -540,6 +540,27 @@ struct BackupsView: View {
             if model.backups.isEmpty {
                 ContentUnavailableView(L("No Backups"), systemImage: "externaldrive.badge.timemachine", description: Text(L("A backup is created before each write.")))
             }
+            if model.backups.isEmpty && DeviceAnchor.hasPreviousInstall {
+                let manifest = DeviceAnchor.backupManifest()
+                if !manifest.isEmpty {
+                    Section {
+                        Label(LilaCopy.localized("认出这台设备了：它以前用过紫序", "This device used LilaShift before"), systemImage: "checkmark.seal.fill")
+                            .font(.subheadline.weight(.medium))
+                        ForEach(Array(manifest.enumerated()), id: \.offset) { _, entry in
+                            HStack {
+                                Text(L(entry.name))
+                                Spacer()
+                                Text(entry.savedAt, format: .dateTime.year().month().day())
+                                    .foregroundStyle(.secondary)
+                            }
+                            .font(.caption)
+                        }
+                        Text(LilaCopy.localized("上面是删掉紫序之前留下的备份名单。备份文件本体当时随软件一起被删，这份名单存在系统钥匙串里、删不掉，所以能认人。伪装的原始身份备份同样存在钥匙串里，在伪装页会自动找回。",
+                                                "These are the backups from before LilaShift was deleted. The backup files themselves were removed with the old install; this list lives in the system Keychain, survives deletion, and is how the device is recognised. The spoof identity backup is in the Keychain too and is recovered automatically on the spoof page."))
+                            .font(.caption).foregroundStyle(.secondary)
+                    } header: { Text(LilaCopy.localized("重装识别", "Reinstall Recognition")) }
+                }
+            }
             if !model.backups.isEmpty {
                 filters(records)
                 if records.isEmpty {
