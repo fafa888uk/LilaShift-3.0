@@ -100,7 +100,21 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                         completionHandler(TunnelError.coreStartup)
                         return
                     }
-                    let session = PacketSession(core: core, flow: self.packetFlow, diagnostics: log)
+                    let session = PacketSession(
+                        core: core, flow: self.packetFlow, diagnostics: log, configuration: config,
+                        coreFactory: { HubcoreNewCore() },
+                        onReassertingChange: { [weak self] reasserting in
+                            self?.setReasserting(reasserting)
+                        },
+                        onFatalStall: { [weak self] in
+                            // The core is proven unresponsive and an
+                            // in-session restart already failed or did
+                            // not revive it. Ending the tunnel with an
+                            // error is what lets on-demand start a
+                            // fresh extension process — the only
+                            // remaining revival path.
+                            self?.cancelTunnelWithError(TunnelError.coreStartup)
+                        })
                     self.session = session
                     session.start()
                     log.record("started", ["source": resolved.source])
@@ -125,6 +139,28 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             self.session?.stop()
             self.session = nil
             completionHandler()
+        }
+    }
+
+    override func sleep(completionHandler: @escaping () -> Void) {
+        // The system is putting the device to sleep. There was no
+        // sleep/wake handling at all before: a tunnel whose core or
+        // NAT state died during sleep stayed dead after the wake,
+        // because nothing re-checked it. Sleep itself only needs to
+        // drop work that must not fire into the sleep (a debounced
+        // network reset aimed at the pre-sleep path); the liveness
+        // check happens on wake.
+        diagnostics?.record("sleep", [:])
+        lifecycle.async {
+            self.session?.suspendForSleep()
+            completionHandler()
+        }
+    }
+
+    override func wake() {
+        diagnostics?.record("wake", [:])
+        lifecycle.async {
+            self.session?.resumeFromWake()
         }
     }
 
@@ -160,6 +196,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         dns.matchDomains = [""]
         settings.dnsSettings = dns
         settings.mtu = 1280
+        // Explicit, not the default: the tunnel must survive sleep
+        // (its own sleep/wake handling above manages the core), and
+        // a later edit must not be able to flip this by accident.
+        settings.disconnectOnSleep = false
         return settings
     }
 
@@ -169,6 +209,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         ipv4.includedRoutes = [NEIPv4Route(destinationAddress: "10.7.0.1", subnetMask: "255.255.255.255")]
         settings.ipv4Settings = ipv4
         settings.mtu = 1280
+        settings.disconnectOnSleep = false
         return settings
     }
 
@@ -254,9 +295,18 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
 }
 
 private final class PacketSession: @unchecked Sendable {
-    private let core: HubcoreCore
+    /// The core is swappable: the watchdog and the wake handler can
+    /// restart it in place when it is proven unresponsive. Every
+    /// access goes through `currentCore()` so a swap is one locked
+    /// assignment and packet loops pick the new core up on their
+    /// next iteration.
+    private var core: HubcoreCore
     private let flow: NEPacketTunnelFlow
     private let diagnostics: TunnelDiagnosticLog?
+    private let configuration: String
+    private let coreFactory: () -> HubcoreCore?
+    private let onReassertingChange: (Bool) -> Void
+    private let onFatalStall: () -> Void
     private let lock = NSLock()
     private let writer = DispatchQueue(label: "LilaShift.PacketFlow.write", qos: .utility)
     private let reader = DispatchQueue(label: "LilaShift.PacketFlow.read", qos: .userInitiated)
@@ -273,12 +323,44 @@ private final class PacketSession: @unchecked Sendable {
     private let startedUptime = ProcessInfo.processInfo.systemUptime
     private var firstPacketUptime: TimeInterval?
     private var lastPacketUptime: TimeInterval?
+    // Watchdog state (all fields guarded by `lock`). The watchdog
+    // exists because a hung core is invisible to every other
+    // mechanism: the process lives, the system status reads
+    // connected, no packet moves, and nothing ever restarts it.
+    // Discipline (second-round audit): silence alone never earns
+    // a disruptive action — the only response to silence is the
+    // core's own egress probe, and every disruptive step (network
+    // reset, core restart, on-demand hand-over) requires a failed
+    // probe as proof. A healthy idle tunnel is therefore never
+    // reset, and a successful probe re-arms the silence window so
+    // idleness is probed at most once per threshold, not ticked
+    // at periodically.
+    private var watchdogTimer: DispatchSourceTimer?
+    private var stallDetectedAt: TimeInterval?
+    private var stallStage = 0
+    private var probeInFlight = false
+    private var lastProbeOKUptime: TimeInterval?
+    private var gaveUp = false
+    private var reasserting = false
 
-    init(core: HubcoreCore, flow: NEPacketTunnelFlow, diagnostics: TunnelDiagnosticLog? = nil) {
+    private static let watchdogInterval: TimeInterval = 30
+    private static let stallThreshold: TimeInterval = 180
+    private static let stallGrace: TimeInterval = 120
+
+    init(core: HubcoreCore, flow: NEPacketTunnelFlow, diagnostics: TunnelDiagnosticLog? = nil,
+         configuration: String, coreFactory: @escaping () -> HubcoreCore?,
+         onReassertingChange: @escaping (Bool) -> Void = { _ in },
+         onFatalStall: @escaping () -> Void = {}) {
         self.core = core
         self.flow = flow
         self.diagnostics = diagnostics
+        self.configuration = configuration
+        self.coreFactory = coreFactory
+        self.onReassertingChange = onReassertingChange
+        self.onFatalStall = onFatalStall
     }
+
+    private func currentCore() -> HubcoreCore { lock.withLock { core } }
 
     private var isActive: Bool { lock.withLock { active } }
     private var isPathSatisfied: Bool { lock.withLock { pathSatisfied } }
@@ -297,9 +379,227 @@ private final class PacketSession: @unchecked Sendable {
 
     private func notePacketActivity() {
         let now = ProcessInfo.processInfo.systemUptime
-        lock.withLock {
+        let wasReasserting = lock.withLock { () -> Bool in
             if firstPacketUptime == nil { firstPacketUptime = now }
             lastPacketUptime = now
+            // Real traffic ends any stall episode and any
+            // reasserting state: recovery is defined by packets
+            // moving again, not by a timer expiring.
+            stallDetectedAt = nil
+            stallStage = 0
+            let was = reasserting
+            reasserting = false
+            return was
+        }
+        if wasReasserting {
+            diagnostics?.record("recovered", [:])
+            onReassertingChange(false)
+        }
+    }
+
+    private func setReasserting(_ value: Bool) {
+        let changed = lock.withLock { () -> Bool in
+            guard reasserting != value else { return false }
+            reasserting = value
+            return true
+        }
+        if changed { onReassertingChange(value) }
+    }
+
+    /// Schedule the debounced core network reset (shared by the
+    /// path monitor and the wake handler): the reset fires only
+    /// if the path is still satisfied when the debounce expires.
+    func requestNetworkReset() {
+        pendingReset?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.isActive, self.isPathSatisfied else { return }
+            self.currentCore().networkChanged()
+            self.diagnostics?.record("networkReset", [:])
+        }
+        pendingReset = work
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 1.5, execute: work)
+    }
+
+    /// Sleep entry: a reset debounced against the pre-sleep path
+    /// must not fire into the sleep. Wake re-evaluates from zero.
+    func suspendForSleep() {
+        pendingReset?.cancel()
+        pendingReset = nil
+    }
+
+    /// Wake entry: the path monitor cannot be trusted to have
+    /// noticed what changed while the device slept (same path
+    /// signature, dead NAT state), so liveness is proven actively.
+    /// A core that answers its probe gets a network reset; a core
+    /// that does not is restarted in place; a failed restart hands
+    /// the tunnel to on-demand revival via the fatal callback.
+    func resumeFromWake() {
+        guard isActive else { return }
+        probeCore { [weak self] alive in
+            guard let self, self.isActive else { return }
+            if alive {
+                self.requestNetworkReset()
+            } else if self.restartCore() {
+                self.diagnostics?.record("wakeRebuild", [
+                    "result": "ok",
+                    "memoryBytes": Self.residentMemory().map(String.init) ?? "unknown",
+                ])
+            } else {
+                self.diagnostics?.record("wakeRebuild", [
+                    "result": "failed",
+                    "memoryBytes": Self.residentMemory().map(String.init) ?? "unknown",
+                ])
+                self.onFatalStall()
+            }
+        }
+    }
+
+    /// Restart the proxy core in place with the configuration this
+    /// session was started with. Packet loops resolve the core per
+    /// iteration, so they continue on the fresh core; the old core
+    /// is stopped first so its listeners and goroutines go away.
+    @discardableResult
+    func restartCore() -> Bool {
+        guard isActive, let fresh = coreFactory() else { return false }
+        currentCore().stop()
+        do { try fresh.start(configuration) } catch { return false }
+        lock.withLock { core = fresh }
+        return true
+    }
+
+    /// Ask the core to prove it is alive by performing its real
+    /// proxy measurement. Any well-formed JSON answer — including
+    /// an error category such as no_proxy in direct mode — proves
+    /// the core is scheduling and responding; only a timeout, an
+    /// empty reply or unparseable output counts as dead.
+    private func probeCore(timeout: TimeInterval = 20, completion: @escaping (Bool) -> Void) {
+        let core = currentCore()
+        DispatchQueue.global(qos: .utility).async {
+            let semaphore = DispatchSemaphore(value: 0)
+            var result = ""
+            DispatchQueue.global(qos: .utility).async {
+                result = core.measureProxy()
+                semaphore.signal()
+            }
+            guard semaphore.wait(timeout: .now() + timeout) == .success else {
+                completion(false)
+                return
+            }
+            let object = try? JSONSerialization.jsonObject(with: Data(result.utf8))
+            completion(object != nil)
+        }
+    }
+
+    /// Periodic liveness pass, probe-first: silence past the
+    /// threshold earns only the core's own egress probe. A
+    /// responsive core ends the pass untouched and re-arms the
+    /// silence window (the user was simply idle). A failed probe
+    /// is the proof that opens the escalation ladder: network
+    /// reset plus the reasserting status (so the system and the
+    /// user see the tunnel as recovering rather than connected),
+    /// a second failed probe after the grace window restarts the
+    /// core in place, and only a stall that survives a restart
+    /// hands the tunnel over to on-demand revival.
+    private func watchdogTick() {
+        guard isActive else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        let state = lock.withLock {
+            (lastPacketUptime, pathSatisfied, stallDetectedAt, stallStage, probeInFlight, lastProbeOKUptime)
+        }
+        // No path, no verdict: reasserting was already raised by
+        // the path handler, and there is no network to probe over.
+        guard state.1 else { return }
+        guard now - startedUptime >= Self.stallGrace else { return }
+        guard !state.4 else { return }
+        if state.2 == nil {
+            // No proven stall. Silence is measured from the last
+            // packet *or* the last successful probe, whichever is
+            // newer, so a healthy idle tunnel is probed at most
+            // once per threshold and never reset on silence alone.
+            let reference = max(state.0 ?? startedUptime, state.5 ?? 0)
+            guard now - reference >= Self.stallThreshold else { return }
+            let activityAtProbeStart = state.0
+            lock.withLock { probeInFlight = true }
+            probeCore { [weak self] alive in
+                guard let self else { return }
+                self.lock.withLock { self.probeInFlight = false }
+                guard self.isActive else { return }
+                // Real traffic resumed while the probe was in
+                // flight: activity speaks for itself and there is
+                // nothing to escalate or record.
+                guard self.lock.withLock({ self.lastPacketUptime }) == activityAtProbeStart else { return }
+                if alive {
+                    self.diagnostics?.record("watchdogProbeOK", [
+                        "memoryBytes": Self.residentMemory().map(String.init) ?? "unknown",
+                    ])
+                    self.lock.withLock {
+                        self.lastProbeOKUptime = ProcessInfo.processInfo.systemUptime
+                    }
+                    return
+                }
+                // Proven dead: only now does the episode begin,
+                // with the cheap remedy first.
+                self.lock.withLock {
+                    if self.stallDetectedAt == nil {
+                        self.stallDetectedAt = ProcessInfo.processInfo.systemUptime
+                    }
+                    self.stallStage = 1
+                }
+                self.setReasserting(true)
+                self.diagnostics?.record("watchdogReset", [
+                    "memoryBytes": Self.residentMemory().map(String.init) ?? "unknown",
+                ])
+                self.currentCore().networkChanged()
+            }
+            return
+        }
+        guard let detectedAt = state.2, now - detectedAt >= Self.stallGrace else { return }
+        let stage = state.3
+        lock.withLock { probeInFlight = true }
+        probeCore { [weak self] alive in
+            guard let self else { return }
+            self.lock.withLock { self.probeInFlight = false }
+            guard self.isActive else { return }
+            // Traffic resumed while the probe was in flight: the
+            // episode is already over (notePacketActivity cleared
+            // it) and there is nothing to escalate.
+            guard self.lock.withLock({ self.stallDetectedAt != nil }) else { return }
+            if alive {
+                self.diagnostics?.record("watchdogProbeOK", [
+                    "memoryBytes": Self.residentMemory().map(String.init) ?? "unknown",
+                ])
+                self.lock.withLock {
+                    self.stallDetectedAt = nil
+                    self.stallStage = 0
+                    self.lastProbeOKUptime = ProcessInfo.processInfo.systemUptime
+                }
+                self.setReasserting(false)
+                return
+            }
+            if stage < 2 {
+                self.diagnostics?.record("watchdogRestart", [
+                    "result": self.restartCore() ? "ok" : "failed",
+                    "memoryBytes": Self.residentMemory().map(String.init) ?? "unknown",
+                ])
+                // A fresh core gets a full grace window before it
+                // is judged; a failed restart falls through to the
+                // same give-up path on the next cycle.
+                self.lock.withLock {
+                    self.stallStage = 2
+                    self.stallDetectedAt = ProcessInfo.processInfo.systemUptime
+                }
+            } else {
+                let alreadyGaveUp = self.lock.withLock { () -> Bool in
+                    let was = self.gaveUp
+                    self.gaveUp = true
+                    return was
+                }
+                guard !alreadyGaveUp else { return }
+                self.diagnostics?.record("watchdogGiveUp", [
+                    "memoryBytes": Self.residentMemory().map(String.init) ?? "unknown",
+                ])
+                self.onFatalStall()
+            }
         }
     }
 
@@ -320,8 +620,12 @@ private final class PacketSession: @unchecked Sendable {
                 // previous path must not fire into the outage. The
                 // return to a satisfied path produces a fresh
                 // signature transition and schedules a fresh reset.
+                // The tunnel reports itself as reasserting for the
+                // duration of the outage instead of "connected", so
+                // the state the user sees matches the data plane.
                 self.pendingReset?.cancel()
                 self.pendingReset = nil
+                self.setReasserting(true)
                 return
             }
             // Only a real uplink change warrants ResetNetwork, and
@@ -329,16 +633,7 @@ private final class PacketSession: @unchecked Sendable {
             // path when it comes up). Resetting on every path object
             // change tore down live connections.
             guard changed, !first else { return }
-            self.pendingReset?.cancel()
-            let work = DispatchWorkItem { [weak self] in
-                // Re-verify before firing: the path may have dropped
-                // again inside the debounce window.
-                guard let self, self.isActive, self.isPathSatisfied else { return }
-                self.core.networkChanged()
-                self.diagnostics?.record("networkReset", [:])
-            }
-            self.pendingReset = work
-            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 1.5, execute: work)
+            self.requestNetworkReset()
         }
         monitor.start(queue: DispatchQueue(label: "LilaShift.PacketFlow.path"))
         let pressure = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .global(qos: .utility))
@@ -347,10 +642,16 @@ private final class PacketSession: @unchecked Sendable {
             self.diagnostics?.record("memoryPressure", [
                 "level": pressure.data.contains(.critical) ? "critical" : "warning",
             ])
-            self.core.trimMemory()
+            self.currentCore().trimMemory()
         }
         pressure.resume()
         memoryPressure = pressure
+        let watchdog = DispatchSource.makeTimerSource(
+            queue: DispatchQueue(label: "LilaShift.PacketFlow.watchdog", qos: .utility))
+        watchdog.schedule(deadline: .now() + Self.watchdogInterval, repeating: Self.watchdogInterval)
+        watchdog.setEventHandler { [weak self] in self?.watchdogTick() }
+        watchdog.resume()
+        watchdogTimer = watchdog
         readOutbound()
         writer.async { [weak self] in self?.writeInbound() }
     }
@@ -358,9 +659,10 @@ private final class PacketSession: @unchecked Sendable {
     func stop() {
         lock.withLock { active = false }
         pendingReset?.cancel()
+        watchdogTimer?.cancel()
         memoryPressure?.cancel()
         monitor.cancel()
-        core.stop()
+        currentCore().stop()
         // Session summary: how long the tunnel lived and whether the
         // data plane ever moved a packet. A session with a start and
         // no packets is a different failure from one that flowed and
@@ -377,7 +679,7 @@ private final class PacketSession: @unchecked Sendable {
 
     func traffic() -> Data? {
         let counters = lock.withLock { (upload, download) }
-        let routeMetrics = try? JSONDecoder().decode(RouteTraffic.self, from: Data(core.trafficSnapshot().utf8))
+        let routeMetrics = try? JSONDecoder().decode(RouteTraffic.self, from: Data(currentCore().trafficSnapshot().utf8))
         let snapshot = PacketTraffic(
             uploaded: counters.0, downloaded: counters.1, residentMemory: Self.residentMemory(), routes: routeMetrics
         )
@@ -424,7 +726,7 @@ private final class PacketSession: @unchecked Sendable {
                 return
             }
             self.lastMeasurement = now
-            let result = self.core.measureProxy()
+            let result = self.currentCore().measureProxy()
             complete?(result.isEmpty ? Data(#"{"error":"unknown"}"#.utf8) : Data(result.utf8))
         }
     }
@@ -436,7 +738,8 @@ private final class PacketSession: @unchecked Sendable {
             self.reader.async {
                 guard self.isActive else { return }
                 var bytes: UInt64 = 0
-                for packet in packets where self.core.injectPacket(packet) {
+                let core = self.currentCore()
+                for packet in packets where core.injectPacket(packet) {
                     bytes += UInt64(packet.count)
                 }
                 if bytes > 0 { self.notePacketActivity() }
@@ -448,9 +751,9 @@ private final class PacketSession: @unchecked Sendable {
 
     private func writeInbound() {
         while isActive {
-            guard let first = core.readPacket(100), !first.isEmpty else { continue }
+            guard let first = currentCore().readPacket(100), !first.isEmpty else { continue }
             var packets = [first]
-            while packets.count < 32, let next = core.readPacket(1), !next.isEmpty { packets.append(next) }
+            while packets.count < 32, let next = currentCore().readPacket(1), !next.isEmpty { packets.append(next) }
             let valid = packets.compactMap { packet -> (Data, NSNumber)? in
                 guard let version = packet.first.map({ $0 >> 4 }) else { return nil }
                 if version == 4 { return (packet, NSNumber(value: AF_INET)) }
@@ -603,6 +906,7 @@ final class TunnelDiagnosticLog: @unchecked Sendable {
         "source", "stage", "reason", "status", "interfaces", "bytes",
         "uptimeSec", "upBytes", "downBytes", "firstPacketSec",
         "lastPacketSec", "level", "enabled", "result", "category", "ms",
+        "memoryBytes",
     ]
 
     private let sessionCode: String

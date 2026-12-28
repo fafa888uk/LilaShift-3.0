@@ -164,7 +164,15 @@ final class NetworkHubTunnelController {
     /// rollback when the start fails.
     @ObservationIgnored private var publication: SharedTunnelConfiguration.Publication?
     @ObservationIgnored private var enablingAutoReconnect = false
-    @ObservationIgnored private var autoReconnectAttemptedGeneration: String?
+    /// Bounded retry bookkeeping for the on-demand save: which
+    /// connection generation the attempts belong to and how many
+    /// saves have been tried for it. The previous design recorded
+    /// the attempted generation on the first try and never tried
+    /// again, so one failed save permanently disarmed revival for
+    /// that connection (the "killed and never comes back" window).
+    @ObservationIgnored private var autoReconnectAttemptGeneration: String?
+    @ObservationIgnored private var autoReconnectAttemptCount = 0
+    private static let autoReconnectMaxAttempts = 3
     /// Identifies the current connection's persisted configuration:
     /// the container publication's generation when one landed, else a
     /// per-connect token when the saved profile alone carries the
@@ -313,12 +321,163 @@ final class NetworkHubTunnelController {
             managerPresent = manager != nil
             autoReconnectEnabled = manager?.isOnDemandEnabled ?? false
             updateStatus()
+            armOnDemandFromPersistedIntentIfNeeded()
         } catch {
             loadFailed = true
             updateStatus()
             self.error = hubText("无法读取 VPN 设置，状态未知。请检查签名和 VPN 权限。",
                                  "VPN settings could not be read; the state is unknown. Check the signature and VPN capability.")
         }
+    }
+
+    /// Candidate App Group containers for the connection intent,
+    /// in the same order the configuration publication uses. The
+    /// intent store mirrors into UserDefaults when no container
+    /// resolves (a re-signed install), so the record survives
+    /// either way; reads take the newest generation across stores.
+    private static var intentContainerURLs: [URL] {
+        let hostID = Bundle.main.bundleIdentifier ?? "com.fafa.lilashift.aurora"
+        var seen = Set<String>()
+        var containers: [URL] = []
+        for group in ["group.com.fafa.lilashift.aurora", "group." + hostID] {
+            if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group),
+               seen.insert(container.path).inserted {
+                containers.append(container)
+            }
+        }
+        return containers
+    }
+
+    private func loadConnectionIntent() -> HubConnectionIntent? {
+        HubConnectionIntentStore.load(directories: Self.intentContainerURLs, defaults: .standard)
+    }
+
+    private func recordConnectionIntent(wanted: Bool, profileGeneration: String? = nil) {
+        HubConnectionIntentStore.record(
+            wanted: wanted, profileGeneration: profileGeneration,
+            directories: Self.intentContainerURLs, defaults: .standard,
+            now: Date().timeIntervalSince1970)
+    }
+
+    /// Re-arm on-demand for a tunnel this process did not start.
+    /// After a relaunch the in-memory publication and generation
+    /// are gone, so the connect-time arming path can never run for
+    /// an already-running tunnel — and before the intent record
+    /// existed, the re-arm guard demanded exactly that in-memory
+    /// generation, so a tunnel whose on-demand was lost stayed
+    /// unrevivable until the user reconnected by hand. The
+    /// persisted intent is the surviving record of what the user
+    /// asked for: when it says the connection is wanted, the
+    /// tunnel is up and on-demand is off, restore the generation
+    /// token from the saved profile and arm through the same path
+    /// a fresh connect uses.
+    private func armOnDemandFromPersistedIntentIfNeeded() {
+        guard let manager,
+              HubConnectionIntent.shouldArmOnDemand(
+                  intent: loadConnectionIntent(),
+                  isWizardOrigin: activeOrigin == .unlockWizard,
+                  tunnelActive: status == .connected || status == .reasserting,
+                  onDemandEnabled: manager.isOnDemandEnabled)
+        else { return }
+        if persistenceGeneration == nil {
+            persistenceGeneration = Self.restoredProfileGeneration(from: manager)
+        }
+        guard persistenceGeneration != nil else { return }
+        enableAutoReconnectIfNeeded()
+    }
+
+    /// Identity token for a connection this process did not start:
+    /// the container generation named by the profile manifest when
+    /// there is one, else a stable digest of the profile-carried
+    /// configuration, so the token is identical on every relaunch
+    /// of the same saved profile.
+    private static func restoredProfileGeneration(from manager: NETunnelProviderManager) -> String? {
+        let profile = (manager.protocolConfiguration as? NETunnelProviderProtocol)?.providerConfiguration
+        if let manifest = HubTunnelConfigurationManifest.decoded(
+            from: profile?["LilaShift.configurationManifest"] as? Data) {
+            return manifest.generation
+        }
+        if let inline = profile?["LilaShift.configuration"] as? Data {
+            var hash: UInt64 = 0xcbf29ce484222325
+            for byte in inline { hash = (hash ^ UInt64(byte)) &* 0x100000001b3 }
+            return "restored-" + String(hash, radix: 16)
+        }
+        return nil
+    }
+
+   /// Candidate App Group containers for the connection intent,
+    /// in the same order the configuration publication uses. The
+    /// intent store mirrors into UserDefaults when no container
+    /// resolves (a re-signed install), so the record survives
+    /// either way; reads take the newest generation across stores.
+    private static var intentContainerURLs: [URL] {
+        let hostID = Bundle.main.bundleIdentifier ?? "com.fafa.lilashift.aurora"
+        var seen = Set<String>()
+        var containers: [URL] = []
+        for group in ["group.com.fafa.lilashift.aurora", "group." + hostID] {
+            if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group),
+               seen.insert(container.path).inserted {
+                containers.append(container)
+            }
+        }
+        return containers
+    }
+
+    private func loadConnectionIntent() -> HubConnectionIntent? {
+        HubConnectionIntentStore.load(directories: Self.intentContainerURLs, defaults: .standard)
+    }
+
+    private func recordConnectionIntent(wanted: Bool, profileGeneration: String? = nil) {
+        HubConnectionIntentStore.record(
+            wanted: wanted, profileGeneration: profileGeneration,
+            directories: Self.intentContainerURLs, defaults: .standard,
+            now: Date().timeIntervalSince1970)
+    }
+
+    /// Re-arm on-demand for a tunnel this process did not start.
+    /// After a relaunch the in-memory publication and generation
+    /// are gone, so the connect-time arming path can never run for
+    /// an already-running tunnel — and before the intent record
+    /// existed, the re-arm guard demanded exactly that in-memory
+    /// generation, so a tunnel whose on-demand was lost stayed
+    /// unrevivable until the user reconnected by hand. The
+    /// persisted intent is the surviving record of what the user
+    /// asked for: when it says the connection is wanted, the
+    /// tunnel is up and on-demand is off, restore the generation
+    /// token from the saved profile and arm through the same path
+    /// a fresh connect uses.
+    private func armOnDemandFromPersistedIntentIfNeeded() {
+        guard let manager,
+              HubConnectionIntent.shouldArmOnDemand(
+                  intent: loadConnectionIntent(),
+                  isWizardOrigin: activeOrigin == .unlockWizard,
+                  tunnelActive: status == .connected || status == .reasserting,
+                  onDemandEnabled: manager.isOnDemandEnabled)
+        else { return }
+        if persistenceGeneration == nil {
+            persistenceGeneration = Self.restoredProfileGeneration(from: manager)
+        }
+        guard persistenceGeneration != nil else { return }
+        enableAutoReconnectIfNeeded()
+    }
+
+    /// Identity token for a connection this process did not start:
+    /// the container generation named by the profile manifest when
+    /// there is one, else a stable digest of the profile-carried
+    /// configuration, so the token is identical on every relaunch
+    /// of the same saved profile.
+    private static func restoredProfileGeneration(from manager: NETunnelProviderManager) -> String? {
+        let profile = (manager.protocolConfiguration as? NETunnelProviderProtocol)?.providerConfiguration
+        if let manifest = HubTunnelConfigurationManifest.decoded(
+            from: profile?["LilaShift.configurationManifest"] as? Data) {
+            return manifest.generation
+        }
+        if let inline = profile?["LilaShift.configuration"] as? Data {
+            var hash: UInt64 = 0xcbf29ce484222325
+            for byte in inline { hash = (hash ^ UInt64(byte)) &* 0x100000001b3 }
+            return "restored-" + String(hash, radix: 16)
+        }
+        return nil
     }
 
     var statusText: String {
@@ -568,6 +727,16 @@ final class NetworkHubTunnelController {
                 throw HubError.unavailable
             }
             self.manager = manager
+            // Persist why this connection exists before it starts:
+            // the intent record is what a later relaunch consults
+            // to restore on-demand for a tunnel it did not start.
+            // Written before startTunnel so the status observer can
+            // never see the tunnel up ahead of the intent. The
+            // wizard's profile records the opposite: its temporary
+            // connection is never "wanted" (audit P2-6), and every
+            // failure path below records the stop as well.
+            recordConnectionIntent(
+                wanted: origin == .networkHub, profileGeneration: persistenceGeneration)
             // Credentials travel in the start message or the shared
             // container. The system preferences hold only the
             // provider identifier and connection label. Configurations
@@ -594,6 +763,7 @@ final class NetworkHubTunnelController {
         } catch {
             SharedTunnelConfiguration.rollback(published)
             publication = nil
+            recordConnectionIntent(wanted: false)
             activeSettings = nil
             lastAttemptFailed = true
             updateStatus()
@@ -608,15 +778,36 @@ final class NetworkHubTunnelController {
     /// revive. Also runs when a slow tunnel connects after
     /// waitForOutcome gave up waiting.
     private func enableAutoReconnectIfNeeded() {
+        // The wizard's configuration is a temporary download
+        // profile: it must never arm on-demand, or iOS would
+        // keep reviving the "Apple downloads only" rules long
+        // after the wizard was left behind (audit P2-6). The
+        // persisted intent is the other half of the decision: a
+        // connection the user stopped (or never marked wanted)
+        // must not be armed from stale in-memory state.
         guard let manager, let generation = persistenceGeneration,
-              !manager.isOnDemandEnabled,
-              !enablingAutoReconnect,
-              autoReconnectAttemptedGeneration != generation else {
+              HubConnectionIntent.shouldArmOnDemand(
+                  intent: loadConnectionIntent(),
+                  isWizardOrigin: activeOrigin == .unlockWizard,
+                  tunnelActive: true,
+                  onDemandEnabled: manager.isOnDemandEnabled),
+              !enablingAutoReconnect else {
             if persistenceGeneration == nil { autoReconnectEnabled = false }
             return
         }
+        // Bounded retry: a failed save may be retried on a later
+        // trigger (status change, preferences reload) up to the
+        // attempt cap for this connection generation; a new
+        // connection resets the budget. The final failure is never
+        // silent — every attempt reports through saveWarning and
+        // the diagnostic timeline below.
+        if autoReconnectAttemptGeneration != generation {
+            autoReconnectAttemptGeneration = generation
+            autoReconnectAttemptCount = 0
+        }
+        guard autoReconnectAttemptCount < Self.autoReconnectMaxAttempts else { return }
+        autoReconnectAttemptCount += 1
         enablingAutoReconnect = true
-        autoReconnectAttemptedGeneration = generation
         manager.onDemandRules = [NEOnDemandRuleConnect()]
         manager.isOnDemandEnabled = true
         let epoch = lifecycleEpoch
@@ -634,7 +825,17 @@ final class NetworkHubTunnelController {
                 guard self.lifecycleEpoch == epoch else { return }
                 autoReconnectEnabled = manager.isOnDemandEnabled
                 if autoReconnectEnabled {
-                    SharedTunnelConfiguration.commit(publication)
+                    autoReconnectAttemptGeneration = nil
+                    autoReconnectAttemptCount = 0
+                    // Only a connection this process published has
+                    // a publication to commit. A re-armed restored
+                    // profile must not run commit with a nil
+                    // publication: that sweeps every generation
+                    // file, including the live one the saved
+                    // profile's manifest points at.
+                    if let publication {
+                        SharedTunnelConfiguration.commit(publication)
+                    }
                     HubTunnelDiagnostics.record(
                         session: self.activeDiagnosticsSession, event: "onDemandSaved",
                         fields: ["enabled": "true", "result": "ok"])
@@ -680,6 +881,7 @@ final class NetworkHubTunnelController {
                 HubTunnelDiagnostics.record(
                     session: activeDiagnosticsSession, event: "startFailed",
                     fields: ["stage": "outcome"])
+                recordConnectionIntent(wanted: false)
                 activeSettings = nil
                 lastAttemptFailed = true
                 SharedTunnelConfiguration.rollback(publication)
@@ -717,6 +919,9 @@ final class NetworkHubTunnelController {
         let epoch = lifecycleEpoch
         lastAttemptFailed = false
         HubTunnelDiagnostics.record(session: activeDiagnosticsSession, event: "userStop")
+        // The stop is the user's final word on intent, recorded
+        // before any early return below can skip it.
+        recordConnectionIntent(wanted: false)
         guard Self.providerIdentifier != nil else {
             state = .unsupported
             return
@@ -737,8 +942,13 @@ final class NetworkHubTunnelController {
         // auto-reconnect save still in flight, must find nothing left
         // to re-arm. Deferring this into the task below left a window
         // where a late callback re-enabled on-demand over the stop.
+        // The intent record is cleared in the same breath, so a later
+        // relaunch cannot mistake this stopped connection for one the
+        // user still wants and re-arm it.
         publication = nil
         persistenceGeneration = nil
+        autoReconnectAttemptGeneration = nil
+        autoReconnectAttemptCount = 0
         Task { @MainActor in
             // A newer connect (or stop) since this task was queued
             // owns the manager now; running any of this would stop
@@ -1654,6 +1864,7 @@ enum HubTunnelDiagnostics {
         "source", "stage", "reason", "status", "interfaces", "bytes",
         "uptimeSec", "upBytes", "downBytes", "firstPacketSec",
         "lastPacketSec", "level", "enabled", "result", "category", "ms",
+        "memoryBytes",
     ]
 
     private static let queue = DispatchQueue(label: "LilaShift.NetworkHub.diagnostics")

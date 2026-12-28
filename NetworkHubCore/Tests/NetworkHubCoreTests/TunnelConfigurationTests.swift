@@ -18,6 +18,29 @@ final class TunnelConfigurationTests: XCTestCase {
         XCTAssertEqual((tls["reality"] as? [String: Any])?["public_key"] as? String, key.trimmingCharacters(in: CharacterSet(charactersIn: "=")))
     }
 
+    func testSingleNodeIsHealthCheckedByOneMemberURLTest() throws {
+        // Keepalive: a single node must be probed by the core with
+        // exactly the parameters the automatic candidate set uses,
+        // or a silently dead node leaves the tunnel "connected"
+        // forever with no liveness signal.
+        let input = "trojan://fixture@example.test:443"
+        let node = try XCTUnwrap(HubSubscriptionParser.parse(Data(input.utf8)).nodes.first)
+        let config = try configuration(input, mode: .proxy)
+        let outbounds = try XCTUnwrap(config["outbounds"] as? [[String: Any]])
+        let proxy = try XCTUnwrap(outbounds.first(where: { $0["tag"] as? String == "proxy" }))
+        XCTAssertEqual(proxy["type"] as? String, "urltest")
+        XCTAssertEqual(proxy["outbounds"] as? [String], ["node-" + node.id.uuidString.lowercased()])
+        XCTAssertEqual(proxy["url"] as? String, "https://www.gstatic.com/generate_204")
+        XCTAssertEqual(proxy["interval"] as? String, "5m")
+        XCTAssertEqual(proxy["idle_timeout"] as? String, "30m")
+        XCTAssertEqual(proxy["tolerance"] as? Int, 100)
+        XCTAssertEqual(proxy["interrupt_exist_connections"] as? Bool, false)
+        let member = try XCTUnwrap(outbounds.first(where: {
+            $0["tag"] as? String == "node-" + node.id.uuidString.lowercased()
+        }))
+        XCTAssertEqual(member["type"] as? String, "trojan")
+    }
+
     func testGlobalDirectDoesNotCreateProxyOrDetouredResolver() throws {
         let data = try HubTunnelConfiguration.make(mode: .direct, node: nil)
         let config = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
@@ -583,7 +606,10 @@ final class TunnelConfigurationTests: XCTestCase {
         let endpoints = try XCTUnwrap(root["endpoints"] as? [[String: Any]])
         let endpoint = try XCTUnwrap(endpoints.first)
         XCTAssertEqual(endpoint["type"] as? String, "wireguard")
-        XCTAssertEqual(endpoint["tag"] as? String, "proxy")
+        // The endpoint carries its own node tag; "proxy" is the
+        // one-member urltest that health-checks it (and that routes
+        // and the proxy DNS detour name).
+        XCTAssertEqual(endpoint["tag"] as? String, "node-" + node.id.uuidString.lowercased())
         XCTAssertEqual(endpoint["address"] as? [String], ["10.0.0.2/32"])
         let peer = try XCTUnwrap((endpoint["peers"] as? [[String: Any]])?.first)
         XCTAssertEqual(peer["public_key"] as? String, publicKey)
@@ -634,7 +660,18 @@ final class TunnelConfigurationTests: XCTestCase {
     }
 
     private func proxy(in config: [String: Any]) throws -> [String: Any] {
+        // "proxy" is a one-member urltest wrapping the node's own
+        // outbound/endpoint (single-node health checking, same
+        // parameters as the automatic set); unwrap to the node form
+        // these conversion tests are about.
         let outbounds = try XCTUnwrap(config["outbounds"] as? [[String: Any]])
-        return try XCTUnwrap(outbounds.first(where: { $0["tag"] as? String == "proxy" }))
+        let proxy = try XCTUnwrap(outbounds.first(where: { $0["tag"] as? String == "proxy" }))
+        guard proxy["type"] as? String == "urltest",
+              let member = (proxy["outbounds"] as? [String])?.first else { return proxy }
+        if let outbound = outbounds.first(where: { $0["tag"] as? String == member }) {
+            return outbound
+        }
+        let endpoints = try XCTUnwrap(config["endpoints"] as? [[String: Any]])
+        return try XCTUnwrap(endpoints.first(where: { $0["tag"] as? String == member }))
     }
 }

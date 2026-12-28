@@ -82,7 +82,26 @@ public enum HubTunnelConfiguration {
         if mode != .direct {
             if automaticNodes.isEmpty {
                 guard let node else { throw HubTunnelConfigurationError.missingNode }
-                appendConverted(try outbound(node, origin: origin(of: node)))
+                // A single node gets the same health checking the
+                // automatic set gets: wrapped in a one-member
+                // urltest with identical probe parameters. Without
+                // it the core had no liveness signal for the only
+                // outbound it had — a node (or the NAT state in
+                // front of it) could die silently while the tunnel
+                // kept reporting connected, and nothing in the core
+                // ever probed it back to life. The node keeps its
+                // own node-<id> tag (exactly like an automatic
+                // candidate); "proxy" names the urltest wrapper, so
+                // routes and the proxy DNS detour are unchanged.
+                var configured = try outbound(node, origin: origin(of: node))
+                let tag = "node-" + node.id.uuidString.lowercased()
+                configured["tag"] = tag
+                appendConverted(configured)
+                outbounds.append([
+                    "type": "urltest", "tag": "proxy", "outbounds": [tag],
+                    "url": "https://www.gstatic.com/generate_204", "interval": "5m",
+                    "idle_timeout": "30m", "tolerance": 100, "interrupt_exist_connections": false
+                ])
             } else {
                 let candidates = Set(automaticNodes.map(\.id))
                 guard (2...8).contains(automaticNodes.count), candidates.count == automaticNodes.count else {

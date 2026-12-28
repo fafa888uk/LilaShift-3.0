@@ -1,0 +1,142 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import XCTest
+@testable import GestaltX
+import NetworkHubCore
+
+/// VPN keepalive (2026-12-29): the persisted connection intent.
+///
+/// The defect: "the user wants to stay connected" lived only in
+/// the controller's memory, so after the system killed the app, a
+/// relaunch that found the tunnel up with on-demand lost could not
+/// re-arm it — the arming guard demanded the in-memory generation
+/// that died with the process. These tests cover the pure layers:
+/// the record's generation discipline, the store's newest-wins
+/// merge across backends, and the arming decision matrix. The
+/// NetworkExtension side is verified by reading and by the Python
+/// wiring tests.
+final class HubConnectionIntentTests: XCTestCase {
+    private var directory: URL!
+    private var defaults: UserDefaults!
+    private var suiteName: String!
+
+    override func setUpWithError() throws {
+        directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("hub-intent-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        suiteName = "hub-intent-" + UUID().uuidString
+        defaults = UserDefaults(suiteName: suiteName)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: directory)
+        defaults.removePersistentDomain(forName: suiteName)
+    }
+
+    private func record(wanted: Bool, generation: String? = nil, now: TimeInterval) {
+        HubConnectionIntentStore.record(
+            wanted: wanted, profileGeneration: generation,
+            directories: [directory], defaults: defaults, now: now)
+    }
+
+    private func load() -> HubConnectionIntent? {
+        HubConnectionIntentStore.load(directories: [directory], defaults: defaults)
+    }
+
+    // MARK: - Set / clear / generation
+
+    func testWantedRecordCarriesProfileGeneration() {
+        record(wanted: true, generation: "gen-1", now: 100)
+        let intent = load()
+        XCTAssertEqual(intent?.state, .wanted)
+        XCTAssertEqual(intent?.profileGeneration, "gen-1")
+        XCTAssertEqual(intent?.generation, 1)
+    }
+
+    func testStopSupersedesWantedAndDropsProfileGeneration() {
+        record(wanted: true, generation: "gen-1", now: 100)
+        record(wanted: false, now: 200)
+        let intent = load()
+        XCTAssertEqual(intent?.state, .stopped)
+        XCTAssertNil(intent?.profileGeneration)
+        XCTAssertEqual(intent?.generation, 2)
+    }
+
+    func testGenerationAdvancesOnEveryWrite() {
+        record(wanted: true, generation: "a", now: 1)
+        record(wanted: false, now: 2)
+        record(wanted: true, generation: "b", now: 3)
+        XCTAssertEqual(load()?.generation, 3)
+        XCTAssertEqual(load()?.state, .wanted)
+        XCTAssertEqual(load()?.profileGeneration, "b")
+    }
+
+    func testNewerWriteInOneStoreBeatsOlderInAnother() {
+        // Wanted lands in both stores; the stop lands only in
+        // defaults (the container write is skipped by passing no
+        // directories). The load must still see the stop: newest
+        // generation wins across stores, never per-store recency.
+        record(wanted: true, generation: "gen-1", now: 100)
+        HubConnectionIntentStore.record(
+            wanted: false, profileGeneration: nil,
+            directories: [], defaults: defaults, now: 200)
+        XCTAssertEqual(load()?.state, .stopped)
+        XCTAssertEqual(load()?.generation, 2)
+    }
+
+    func testCorruptStoreContentIsIgnoredNotFatal() throws {
+        try Data("not json".utf8).write(
+            to: directory.appendingPathComponent(HubConnectionIntentStore.fileName))
+        defaults.set(Data("also not json".utf8), forKey: HubConnectionIntentStore.defaultsKey)
+        XCTAssertNil(load())
+        // And a subsequent write recovers cleanly from the mess.
+        record(wanted: true, generation: "gen-9", now: 300)
+        XCTAssertEqual(load()?.state, .wanted)
+    }
+
+    func testStoreRoundTripsThroughContainerFile() {
+        record(wanted: true, generation: "gen-1", now: 100)
+        let file = directory.appendingPathComponent(HubConnectionIntentStore.fileName)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+        // A reader with no defaults mirror (a fresh process that
+        // lost UserDefaults sync) still finds the intent.
+        let fresh = UserDefaults(suiteName: "hub-intent-fresh-" + UUID().uuidString)!
+        let loaded = HubConnectionIntentStore.load(directories: [directory], defaults: fresh)
+        XCTAssertEqual(loaded?.state, .wanted)
+    }
+
+    // MARK: - Arming decision
+
+    private func intent(_ state: HubConnectionIntent.State?) -> HubConnectionIntent? {
+        state.map { HubConnectionIntent(state: $0, generation: 1, profileGeneration: "g", updatedAt: 0) }
+    }
+
+    func testArmsOnlyForWantedNetworkHubConnectionThatIsUpAndUnarmed() {
+        XCTAssertTrue(HubConnectionIntent.shouldArmOnDemand(
+            intent: intent(.wanted), isWizardOrigin: false, tunnelActive: true, onDemandEnabled: false))
+    }
+
+    func testNeverArmsForWizardOrigin() {
+        XCTAssertFalse(HubConnectionIntent.shouldArmOnDemand(
+            intent: intent(.wanted), isWizardOrigin: true, tunnelActive: true, onDemandEnabled: false))
+    }
+
+    func testNeverArmsAfterUserStop() {
+        XCTAssertFalse(HubConnectionIntent.shouldArmOnDemand(
+            intent: intent(.stopped), isWizardOrigin: false, tunnelActive: true, onDemandEnabled: false))
+    }
+
+    func testNeverArmsWithoutAnyRecord() {
+        // Connections started by builds from before the intent
+        // record existed are not silently treated as wanted; the
+        // next manual connect writes the record.
+        XCTAssertFalse(HubConnectionIntent.shouldArmOnDemand(
+            intent: nil, isWizardOrigin: false, tunnelActive: true, onDemandEnabled: false))
+    }
+
+    func testNeverArmsWhenTunnelDownOrAlreadyArmed() {
+        XCTAssertFalse(HubConnectionIntent.shouldArmOnDemand(
+            intent: intent(.wanted), isWizardOrigin: false, tunnelActive: false, onDemandEnabled: false))
+        XCTAssertFalse(HubConnectionIntent.shouldArmOnDemand(
+            intent: intent(.wanted), isWizardOrigin: false, tunnelActive: true, onDemandEnabled: true))
+    }
+}

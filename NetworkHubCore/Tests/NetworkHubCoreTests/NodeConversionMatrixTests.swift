@@ -21,8 +21,23 @@ final class NodeConversionMatrixTests: XCTestCase {
     private func proxy(_ raw: String) throws -> [String: Any] {
         let data = try HubTunnelConfiguration.make(mode: .proxy, node: try node(raw))
         let config = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        return try Self.nodeOutbound(in: config)
+    }
+
+    /// Since the keepalive change, "proxy" is a one-member urltest
+    /// wrapping the node's own outbound (or endpoint) so the core
+    /// health-checks a single node exactly like an automatic set.
+    /// Tests that mean the node's converted form unwrap it.
+    static func nodeOutbound(in config: [String: Any]) throws -> [String: Any] {
         let outbounds = try XCTUnwrap(config["outbounds"] as? [[String: Any]])
-        return try XCTUnwrap(outbounds.first(where: { $0["tag"] as? String == "proxy" }))
+        let proxy = try XCTUnwrap(outbounds.first(where: { $0["tag"] as? String == "proxy" }))
+        guard proxy["type"] as? String == "urltest",
+              let member = (proxy["outbounds"] as? [String])?.first else { return proxy }
+        if let outbound = outbounds.first(where: { $0["tag"] as? String == member }) {
+            return outbound
+        }
+        let endpoints = try XCTUnwrap(config["endpoints"] as? [[String: Any]])
+        return try XCTUnwrap(endpoints.first(where: { $0["tag"] as? String == member }))
     }
 
     /// The regression that started this work: the house Korea node
@@ -214,8 +229,7 @@ final class NodeConversionMatrixTests: XCTestCase {
             mode: .proxy, node: parsed,
             presetFreeSubscriptionNodeIDs: origin == .presetFreeSubscription ? [parsed.id] : [])
         let config = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
-        let outbounds = try XCTUnwrap(config["outbounds"] as? [[String: Any]])
-        return try XCTUnwrap(outbounds.first(where: { $0["tag"] as? String == "proxy" }))
+        return try Self.nodeOutbound(in: config)
     }
 
     /// The built-in free subscription's Hysteria2 nodes all carry
