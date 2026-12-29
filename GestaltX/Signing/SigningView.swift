@@ -768,6 +768,13 @@ struct SigningView: View {
                       systemImage: "switch.2")
             }
             .accessibilityIdentifier("signing-activation")
+            NavigationLink {
+                DataContainerManagementView()
+            } label: {
+                Label(signCopy("数据容器管理", "Data containers"),
+                      systemImage: "square.stack.3d.up")
+            }
+            .accessibilityIdentifier("signing-containers")
         } header: {
             Text(signCopy("续签中心", "Renewal centre"))
         } footer: {

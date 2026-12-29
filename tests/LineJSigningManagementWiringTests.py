@@ -139,5 +139,33 @@ class PerAppPageWiringTests(unittest.TestCase):
         self.assertIn("center.renewSignedApp(record)", mgmt)
 
 
+class CloneContainerWiringTests(unittest.TestCase):
+    def test_groups_are_renamed_records_by_origin(self):
+        mgmt = read(MGMT)
+        self.assertIn("struct DataContainerManagementView", mgmt)
+        self.assertIn("record.renamedFrom ?? record.bundleID", mgmt)
+        self.assertIn("CloneGroupPresentation.groups(center.overview.signedApps)", mgmt)
+
+    def test_create_clone_uses_existing_rename_flow(self):
+        mgmt = read(MGMT)
+        self.assertIn("center.importIPA(url)", mgmt)
+        self.assertIn("center.overview.pendingRenameCandidates.first", mgmt)
+        self.assertIn("center.installPending(pending, renameTarget: target)", mgmt)
+
+    def test_switch_and_delete_use_record_paths(self):
+        mgmt = read(MGMT)
+        self.assertIn("center.setSignedAppActive(sibling, active: false)", mgmt)
+        self.assertIn("center.setSignedAppActive(record, active: true)", mgmt)
+        self.assertIn("center.removeSignedApp(clone, clearCache: true)", mgmt)
+
+    def test_ban_risk_warning_present(self):
+        mgmt = read(MGMT)
+        self.assertIn("signing-clone-ban-warning", mgmt)
+        self.assertIn("封号风险", mgmt)
+        self.assertIn("不承诺防封", mgmt)
+        view = read(VIEW)
+        self.assertIn("DataContainerManagementView()", view)
+
+
 if __name__ == "__main__":
     unittest.main()

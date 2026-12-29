@@ -432,3 +432,187 @@ struct SignedAppDetailView: View {
         }
     }
 }
+
+// MARK: - Data containers (renamed clones)
+
+/// Grouping for the container page: a clone is an existing
+/// renamed-install record (`renamedFrom` names its original
+/// app), so one original app and all its clones form one
+/// group. No new container mechanism is introduced — iOS
+/// gives each renamed install its own system data container,
+/// and this page manages those records.
+enum CloneGroupPresentation {
+    struct Group: Identifiable {
+        let origin: String
+        let records: [SignedAppRecord]
+        var id: String { origin }
+        var clones: [SignedAppRecord] { records.filter { $0.renamedFrom != nil } }
+    }
+
+    static func groups(_ records: [SignedAppRecord]) -> [Group] {
+        var byOrigin: [String: [SignedAppRecord]] = [:]
+        for record in records {
+            byOrigin[record.renamedFrom ?? record.bundleID, default: []].append(record)
+        }
+        return byOrigin.map { Group(origin: $0.key, records: $0.value.sorted { $0.bundleID < $1.bundleID }) }
+            .sorted { $0.origin < $1.origin }
+    }
+}
+
+struct DataContainerManagementView: View {
+    @ObservedObject private var center = SigningCenter.shared
+    @State private var pickingClone = false
+    @State private var confirmRemoveClone: SignedAppRecord?
+    @State private var note = ""
+
+    var body: some View {
+        Form {
+            Section {
+                Label(signCopy("多开类应用有封号风险：例如微信等应用的多开副本可能被其服务方封号，紫序不承诺防封。是否使用多开副本由你自行决定与承担。",
+                               "Multi-open copies can get accounts banned: copies of apps such as WeChat may be banned by their service provider, and LilaShift makes no anti-ban promise. Using a clone is your own decision and risk."),
+                      systemImage: "exclamationmark.triangle")
+                    .font(.footnote).foregroundStyle(.orange)
+                    .accessibilityIdentifier("signing-clone-ban-warning")
+                Text(signCopy("这里的每个「容器」都是一次改包名安装：包名不同，系统就给它独立的数据容器。切换指把某个副本设为激活集中的当前副本（其余副本停用），不是在同一个安装里热切换数据。",
+                              "Each container here is one renamed install: a different bundle ID gets its own system data container. Switching means making one copy the active one in the activation set (the others are deactivated); it is not hot-swapping data inside one install."))
+                    .font(.footnote).foregroundStyle(.secondary)
+            } header: {
+                Text(signCopy("说明", "About"))
+            }
+            Section {
+                Button {
+                    pickingClone = true
+                } label: {
+                    Label(signCopy("导入 IPA 新建克隆", "Import an IPA to create a clone"),
+                          systemImage: "plus.square.on.square")
+                }
+                .disabled(center.busy)
+                .accessibilityIdentifier("signing-clone-create")
+                if !note.isEmpty {
+                    Text(note).font(.footnote).foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                }
+                if center.busy {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text(center.message.isEmpty
+                             ? signCopy("正在处理…", "Working…") : center.message)
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+            } header: {
+                Text(signCopy("新建克隆", "New clone"))
+            } footer: {
+                Text(signCopy("新建克隆走现有改包名重签流程：导入 IPA 后，用当前证书绑定包名改名签名并安装。当前证书不能改名签名时（没有可用的改名目标），会直接说明，不会假装已创建。",
+                              "A new clone uses the existing rename-on-sign flow: after importing the IPA it is renamed to the current certificate's bound identifier, signed and installed. When the saved certificate offers no rename target, the page says so instead of pretending a clone was created."))
+            }
+            ForEach(CloneGroupPresentation.groups(center.overview.signedApps)) { group in
+                Section {
+                    ForEach(group.records) { record in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(record.bundleID).font(.footnote.monospaced())
+                            Text(record.renamedFrom == nil
+                                 ? signCopy("原应用安装", "Original install")
+                                 : signCopy("克隆（改包名安装）", "Clone (renamed install)"))
+                                .font(.footnote).foregroundStyle(.secondary)
+                            Text(signCopy("到期 ", "Expires ")
+                                 + record.expiry.formatted(date: .abbreviated, time: .shortened)
+                                 + " · " + (record.slotActive
+                                     ? signCopy("当前激活", "Currently active")
+                                     : signCopy("已停用", "Deactivated")))
+                                .font(.footnote).foregroundStyle(.secondary)
+                            HStack {
+                                NavigationLink {
+                                    SignedAppDetailView(bundleID: record.bundleID)
+                                } label: {
+                                    Text(signCopy("容器设置", "Container settings"))
+                                }
+                                if !record.slotActive {
+                                    Button(signCopy("切换到此容器", "Switch to this container")) {
+                                        Task { await switchTo(record, in: group) }
+                                    }
+                                    .accessibilityIdentifier("signing-clone-switch")
+                                }
+                                if record.renamedFrom != nil {
+                                    Button(signCopy("删除克隆记录", "Delete clone record"),
+                                           role: .destructive) {
+                                        confirmRemoveClone = record
+                                    }
+                                    .accessibilityIdentifier("signing-clone-delete")
+                                }
+                            }
+                        }
+                    }
+                } header: {
+                    Text(group.origin)
+                }
+            }
+            if center.overview.signedApps.isEmpty {
+                Section {
+                    Text(signCopy("暂无已签应用记录，也就没有可管理的容器。先在签名页安装应用，或用上方入口新建克隆。",
+                                  "No signed-app records, so there are no containers to manage yet. Install an app from the Signing page, or create a clone above."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .lilaPageBackground()
+        .navigationTitle(signCopy("数据容器管理", "Data containers"))
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await center.readOverview() }
+        .sheet(isPresented: $pickingClone) {
+            SigningFilePicker(allowsMultipleSelection: false) { urls in
+                guard let url = urls.first else { return }
+                Task { await createClone(from: url) }
+            }
+            .ignoresSafeArea()
+        }
+        .confirmationDialog(
+            confirmRemoveClone.map {
+                signCopy("删除克隆 \($0.bundleID) 的续签记录与缓存？设备上已安装的副本不会被本页删除（请在主屏幕卸载），之后不再自动续签它。",
+                         "Delete the renewal record and cache for clone \($0.bundleID)? The installed copy is not removed by this page (uninstall it from the Home Screen); it will no longer auto-renew.")
+            } ?? "",
+            isPresented: Binding(get: { confirmRemoveClone != nil },
+                                 set: { if !$0 { confirmRemoveClone = nil } }),
+            titleVisibility: .visible) {
+            Button(signCopy("删除记录与缓存", "Delete record and cache"), role: .destructive) {
+                if let clone = confirmRemoveClone {
+                    confirmRemoveClone = nil
+                    Task { await center.removeSignedApp(clone, clearCache: true) }
+                }
+            }
+        }
+    }
+
+    /// Switching containers = activation-set bookkeeping over
+    /// the existing record path: the chosen record is
+    /// activated, its group siblings are deactivated.
+    private func switchTo(_ record: SignedAppRecord,
+                          in group: CloneGroupPresentation.Group) async {
+        for sibling in group.records where sibling.bundleID != record.bundleID && sibling.slotActive {
+            await center.setSignedAppActive(sibling, active: false)
+        }
+        await center.setSignedAppActive(record, active: true)
+    }
+
+    /// Creates a clone strictly through the existing
+    /// import + rename-on-sign install flow.
+    private func createClone(from url: URL) async {
+        note = ""
+        guard await center.importIPA(url) else {
+            note = center.message
+            return
+        }
+        guard let pending = center.overview.pendingImport,
+              let target = center.overview.pendingRenameCandidates.first,
+              target != pending.bundleID else {
+            note = signCopy("当前证书没有可用的改包名目标，无法把这个 IPA 建为克隆；它已作为待安装包留在签名页，可按原包名安装。",
+                            "The saved certificate offers no rename target, so this IPA cannot be made into a clone. It stays as the pending package on the Signing page and can be installed under its own identifier.")
+            return
+        }
+        let ok = await center.installPending(pending, renameTarget: target)
+        note = ok
+            ? signCopy("克隆已创建并安装：\(target)。回签名页或本页刷新可看到它的记录。",
+                       "Clone created and installed: \(target). Its record appears here and on the Signing page.")
+            : center.message
+    }
+}
