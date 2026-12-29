@@ -21,6 +21,7 @@ on:
       - ar-5.8.0d
       - ar-5.8.0e
       - ar-5.8.0f
+      - ar-6.2.1
   workflow_dispatch:
     inputs:
       runner:

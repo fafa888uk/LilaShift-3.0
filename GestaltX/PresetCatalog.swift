@@ -255,7 +255,7 @@ enum PresetSharedContent {
     /// Nugget and mond (see the `Capabilities.swift` header).
     static let keyMappingEvidence = PresetEvidence(
 <<<<<<< HEAD
-        text: "键映射已经过交叉对照核实。",
+        text: ArText.d("键映射已经过交叉对照核实。"),
 =======
         text: ArText.d("键映射对照 MGKeys、Nugget、mond（见 GestaltX/Capabilities.swift）。"),
 >>>>>>> 7244e72d (ar: translate the data layer (645 source strings) and route it through ArText)
@@ -267,7 +267,7 @@ enum PresetSharedContent {
     /// Evidence: the cache-discard hypothesis, labelled as one.
     static let cacheDiscardHypothesis = PresetEvidence(
 <<<<<<< HEAD
-        text: "监管型号与硬件对不上可能导致系统在启动时丢弃整个缓存——假设，尚未证实；与已知的面容 ID 修复方向一致。",
+        text: ArText.d("监管型号与硬件对不上可能导致系统在启动时丢弃整个缓存——假设，尚未证实；与已知的面容 ID 修复方向一致。"),
 =======
         text: ArText.d("监管型号与硬件对不上可能导致系统在启动时丢弃整个缓存——假设，尚未证实；上游 GestaltX #128 的面容 ID 修复方向与此一致。"),
 >>>>>>> 7244e72d (ar: translate the data layer (645 source strings) and route it through ArText)
@@ -287,15 +287,15 @@ enum PresetSharedContent {
     /// Evidence: changing hardware-identity fields breaks Face ID.
     static let faceIDUpstreamEvidence = PresetEvidence(
 <<<<<<< HEAD
-        text: "已知案例：改硬件身份字段会破坏面容 ID。",
+        text: ArText.d("已知案例：改硬件身份字段会破坏面容 ID。"),
         kind: .upstream)
     /// Evidence: siriOnDevice is kept by design (upstream #102).
     static let siriKeepUpstreamEvidence = PresetEvidence(
-        text: "保留设备专属的 Siri 值（已知案例）。",
+        text: ArText.d("保留设备专属的 Siri 值（已知案例）。"),
         kind: .upstream)
     /// Evidence: upstream GestaltX ships siriAIMode (SiriMode=2).
     static let siriModeUpstreamEvidence = PresetEvidence(
-        text: "siriAIMode（SiriMode=2，不伪装硬件；实验性）。",
+        text: ArText.d("siriAIMode（SiriMode=2，不伪装硬件；实验性）。"),
 =======
         text: ArText.d("上游 GestaltX #128：改硬件身份字段会破坏面容 ID。"),
         kind: .upstream)
@@ -312,11 +312,11 @@ enum PresetSharedContent {
     /// Erosion-CN's MGCacheLayout (Kianuni, GPL-3.0).
     static let erosionMGCacheEvidence = PresetEvidence(
 <<<<<<< HEAD
-        text: "键映射已经过交叉对照核实。",
+        text: ArText.d("键映射已经过交叉对照核实。"),
         kind: .code)
     /// Evidence: spatial audio recording needs four microphones.
     static let spatialAudioFourMicEvidence = PresetEvidence(
-        text: "四麦克风机型表（iPhone17,1–5、iPhone18,1/2/3/5）；iPhone Air（iPhone18,4）不在其中，强开可能破坏语音备忘录录音室模式。",
+        text: ArText.d("四麦克风机型表（iPhone17,1–5、iPhone18,1/2/3/5）；iPhone Air（iPhone18,4）不在其中，强开可能破坏语音备忘录录音室模式。"),
 =======
         text: ArText.d("键映射来自 Erosion-CN MGCacheLayout.swift（Kianuni，GPL-3.0）。"),
         kind: .code)
@@ -820,13 +820,13 @@ extension PresetCatalog {
 <<<<<<< HEAD
             chineseName: "多任务小窗（iPadOS 模式）",
             chineseDescription: "写入完整的 iPadOS 模式写集：CacheExtra 七键（多任务总开关、浮动/悬浮/固定/画中画四项能力、设备类别键、iPad 应用数组），并同步修补 CacheData 中的设备类别标记（iPhone 类别 1 改为 iPad 类别 3）。只写总闸单键没有效果——系统先看 CacheData 设备类别，再看能力键。实验性功能：可能造成系统不稳定或启动循环（bootloop）；不要与字母数字密码同时使用；开启后不要关闭系统「台前调度」设置中的「显示程序坞」。CacheData 补丁带五重守卫，任一不过整体拒绝、不写任何字节。写入前备份原始 CacheExtra 与 CacheData 标记原值，还原时一次恢复。需要重新启动设备才能生效。",
-            scope: .unknown(reason: "在 iPhone 上启用 iPadOS 窗口化多任务；完整写集已有 iOS 27.0–27.3 真机可用实证；紫序自身写入通道下 CacheData 补丁的存活未经真机验证。"),
-            scopeNote: "实验性：可能不稳定或启动循环；勿与字母数字密码同用；勿关闭系统台前调度中的「显示程序坞」；系统升级前必须先还原。",
+            scope: .unknown(reason: ArText.d("在 iPhone 上启用 iPadOS 窗口化多任务；完整写集已有 iOS 27.0–27.3 真机可用实证；紫序自身写入通道下 CacheData 补丁的存活未经真机验证。")),
+            scopeNote: ArText.d("实验性：可能不稳定或启动循环；勿与字母数字密码同用；勿关闭系统台前调度中的「显示程序坞」；系统升级前必须先还原。"),
             minSystem: .known("iOS 27"),
             riskReason: "CacheData 设备类别标记靠偏移启发式定位：守卫任一不过整体拒绝、不写任何字节，但标记命中漂移或系统构建差异仍可能导致启动循环；伪装期间键盘布局、Face ID、听写等可能异常（已有公开报告）。系统升级会覆盖缓存，升级前必须先还原。",
             evidence: [PresetSharedContent.keyMappingEvidence,
-                       PresetEvidence(text: "完整写集为 CacheExtra 七键加 CacheData 设备类别标记补丁，补丁带五重守卫、任一失败整体拒绝、不写任何字节。", kind: .code),
-                       PresetEvidence(text: "此功能属实验性：可能不稳定，极端情况下可能导致启动循环（boot loop）。", kind: .upstream)]),
+                       PresetEvidence(text: ArText.d("完整写集为 CacheExtra 七键加 CacheData 设备类别标记补丁，补丁带五重守卫、任一失败整体拒绝、不写任何字节。"), kind: .code),
+                       PresetEvidence(text: ArText.d("此功能属实验性：可能不稳定，极端情况下可能导致启动循环（boot loop）。"), kind: .upstream)]),
 =======
             chineseName: ArText.d("台前调度"),
             chineseDescription: ArText.d("显示台前调度支持。可能需要重新启动设备才能生效。布局行为因设备而异。"),

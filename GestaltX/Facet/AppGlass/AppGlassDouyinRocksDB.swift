@@ -773,14 +773,14 @@ extension DouyinRocksPatcher {
                     census = minedCensus
                     blockBytes = hit.output
                     form = .unwritable(
-                        reason: "ttzip（zstd）压缩层暂不支持等长改写")
+                        reason: ArText.d("ttzip（zstd）压缩层暂不支持等长改写"))
                 case .other:
                     continue
                 case .bplist(let minedCensus, let minedBytes, let range, let mismatch):
                     census = minedCensus
                     blockBytes = minedBytes
                     if mismatch {
-                        form = .unwritable(reason: "bplist 普查与解档结果不一致")
+                        form = .unwritable(reason: ArText.d("bplist 普查与解档结果不一致"))
                     } else {
                         switch hit.source {
                         case .wholeFile where hit.blockRange.upperBound == bytes.count:
@@ -791,7 +791,7 @@ extension DouyinRocksPatcher {
                                 ? .snappyFramed(
                                     blockRange: hit.blockRange,
                                     crcOffset: crcOffset, blockInOutput: range)
-                                : .unwritable(reason: "framed chunk 的 CRC 与内容不符")
+                                : .unwritable(reason: ArText.d("framed chunk 的 CRC 与内容不符"))
                         case .wholeFile, .embedded:
                             // A block at offset 0 with bytes
                             // after it (every real .sst file
@@ -810,7 +810,7 @@ extension DouyinRocksPatcher {
                                     crcOffset: blob.crcOffset, blockInOutput: range)
                             } else {
                                 form = .unwritable(
-                                    reason: "嵌入 Snappy 块无可验证的帧结构")
+                                    reason: ArText.d("嵌入 Snappy 块无可验证的帧结构"))
                             }
                         }
                     }
@@ -831,19 +831,19 @@ extension DouyinRocksPatcher {
                         copies.append(DouyinRocksCopy(
                             fileRelative: fileRelative,
                             form: mismatch
-                                ? .unwritable(reason: "bplist 普查与解档结果不一致")
+                                ? .unwritable(reason: ArText.d("bplist 普查与解档结果不一致"))
                                 : (sstTrailerOK(bytes, blockRange: hit.blockRange)
                                     ? .snappySST(
                                         blockRange: hit.blockRange,
                                         blockInOutput: sstBlockInOutput)
-                                    : .unwritable(reason: "SST 块尾校验未通过")),
+                                    : .unwritable(reason: ArText.d("SST 块尾校验未通过"))),
                             census: census, blockSHA: shaPrefix(blockBytes),
                             keyAnchored: true))
                     case .ttzip(let census):
                         copies.append(DouyinRocksCopy(
                             fileRelative: fileRelative,
                             form: .unwritable(
-                                reason: "ttzip（zstd）压缩层暂不支持等长改写"),
+                                reason: ArText.d("ttzip（zstd）压缩层暂不支持等长改写")),
                             census: census, blockSHA: shaPrefix(slice),
                             keyAnchored: true))
                     case .other:
@@ -867,7 +867,7 @@ extension DouyinRocksPatcher {
             let blockRange = (at + range.lowerBound)..<(at + range.upperBound)
             let form: DouyinRocksForm
             if mismatch {
-                form = .unwritable(reason: "bplist 普查与解档结果不一致")
+                form = .unwritable(reason: ArText.d("bplist 普查与解档结果不一致"))
             } else if let chunk = framedRaw.first(where: {
                 $0.payload.lowerBound <= blockRange.lowerBound
                     && blockRange.upperBound <= $0.payload.upperBound
@@ -876,7 +876,7 @@ extension DouyinRocksPatcher {
                     ? .rawFramed(blockRange: blockRange,
                                  payloadRange: chunk.payload,
                                  crcOffset: chunk.crcOffset)
-                    : .unwritable(reason: "framed 未压缩 chunk 的 CRC 与内容不符")
+                    : .unwritable(reason: ArText.d("framed 未压缩 chunk 的 CRC 与内容不符"))
             } else if blockRange == 0..<bytes.count {
                 form = .rawWholeFile(blockRange: blockRange)
             } else if fileRelative.hasSuffix(".log") {
@@ -884,17 +884,17 @@ extension DouyinRocksPatcher {
                     DouyinRocksForm.rawWAL(
                         blockRange: blockRange, payloadRange: $0.payloadRange,
                         crcOffset: $0.crcOffset, recordType: $0.recordType)
-                } ?? .unwritable(reason: "WAL 记录定位或 CRC 校验失败")
+                } ?? .unwritable(reason: ArText.d("WAL 记录定位或 CRC 校验失败"))
             } else if fileRelative.hasSuffix(".blob") {
                 form = blobBackwardAttribution(bytes, valueRange: blockRange).map {
                     DouyinRocksForm.rawBlob(
                         blockRange: blockRange, valueRange: $0.valueRange,
                         keyRange: $0.keyRange, crcOffset: $0.crcOffset)
-                } ?? .unwritable(reason: "Blob 记录头校验失败")
+                } ?? .unwritable(reason: ArText.d("Blob 记录头校验失败"))
             } else if fileRelative.hasSuffix(".sst") {
-                form = .unwritable(reason: "SST 内未压缩块的块边界未定位")
+                form = .unwritable(reason: ArText.d("SST 内未压缩块的块边界未定位"))
             } else {
-                form = .unwritable(reason: "未知文件结构中的未压缩块")
+                form = .unwritable(reason: ArText.d("未知文件结构中的未压缩块"))
             }
             copies.append(DouyinRocksCopy(
                 fileRelative: fileRelative, form: form, census: census,
@@ -915,7 +915,7 @@ extension DouyinRocksPatcher {
                 slice, requireGlass: true) else { continue }
             copies.append(DouyinRocksCopy(
                 fileRelative: fileRelative,
-                form: .unwritable(reason: "ttzip（zstd）压缩层暂不支持等长改写"),
+                form: .unwritable(reason: ArText.d("ttzip（zstd）压缩层暂不支持等长改写")),
                 census: census, blockSHA: shaPrefix(slice), keyAnchored: false))
         }
 
@@ -1021,7 +1021,7 @@ extension DouyinRocksPatcher {
                     copies.append(DouyinRocksCopy(
                         fileRelative: fileRelative,
                         form: mismatch
-                            ? .unwritable(reason: "bplist 普查与解档结果不一致")
+                            ? .unwritable(reason: ArText.d("bplist 普查与解档结果不一致"))
                             : .rawWAL(
                                 blockRange: walBlockRange,
                                 payloadRange: payload,
@@ -1033,7 +1033,7 @@ extension DouyinRocksPatcher {
                     copies.append(DouyinRocksCopy(
                         fileRelative: fileRelative,
                         form: .unwritable(
-                            reason: "ttzip（zstd）压缩层暂不支持等长改写"),
+                            reason: ArText.d("ttzip（zstd）压缩层暂不支持等长改写")),
                         census: census, blockSHA: shaPrefix(slice),
                         keyAnchored: true))
                 case .other:
@@ -1066,7 +1066,7 @@ extension DouyinRocksPatcher {
                 copies.append(DouyinRocksCopy(
                     fileRelative: fileRelative,
                     form: mismatch
-                        ? .unwritable(reason: "bplist 普查与解档结果不一致")
+                        ? .unwritable(reason: ArText.d("bplist 普查与解档结果不一致"))
                         : .rawBlob(
                             blockRange: blobBlockRange,
                             valueRange: record.valueRange,
@@ -1083,7 +1083,7 @@ extension DouyinRocksPatcher {
                         copies.append(DouyinRocksCopy(
                             fileRelative: fileRelative,
                             form: mismatch
-                                ? .unwritable(reason: "bplist 普查与解档结果不一致")
+                                ? .unwritable(reason: ArText.d("bplist 普查与解档结果不一致"))
                                 : .snappyBlob(
                                     blockRange: record.valueRange,
                                     keyRange: record.keyRange,
@@ -1095,7 +1095,7 @@ extension DouyinRocksPatcher {
                         copies.append(DouyinRocksCopy(
                             fileRelative: fileRelative,
                             form: .unwritable(
-                                reason: "ttzip（zstd）压缩层暂不支持等长改写"),
+                                reason: ArText.d("ttzip（zstd）压缩层暂不支持等长改写")),
                             census: census, blockSHA: shaPrefix(value),
                             keyAnchored: anchored))
                     case .other:
@@ -1108,7 +1108,7 @@ extension DouyinRocksPatcher {
                 copies.append(DouyinRocksCopy(
                     fileRelative: fileRelative,
                     form: .unwritable(
-                        reason: "ttzip（zstd）压缩层暂不支持等长改写"),
+                        reason: ArText.d("ttzip（zstd）压缩层暂不支持等长改写")),
                     census: census, blockSHA: shaPrefix(value),
                     keyAnchored: anchored))
             }
