@@ -3282,6 +3282,9 @@ Ultra Wide & Telephoto Night mode	超广角与长焦夜景模式
 Unlimited Safari tabs	Safari 标签页无上限
 Unlocks high refresh rate and Variable Refresh Rate (VRR) on external USB-C displays.	为外接 USB-C 显示器解锁高刷新率与可变刷新率 (VRR)。
 Uses the alternate iPhone layout in Camera.	在相机中使用备用 iPhone 布局。
+Watch Cross-Version Pairing	手表跨版本配对
+Hide apps smaller than	隐藏小于此体积的应用
+%d apps are hidden by the size filter and will not be cleaned.	%d 个应用被体积筛选隐藏，不会被清理。
 Viewfinder pro indicators	取景器专业指示器
 '''
 entries = {}

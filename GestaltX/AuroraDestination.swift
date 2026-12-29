@@ -125,6 +125,10 @@ enum AuroraOfficialPage: String, Equatable {
     case otaBlock
     case screenTime
     case airDrop
+    // Watch cross-version pairing (NanoRegistry bounds):
+    // pair a newer-watchOS or retired Watch without changing
+    // iOS; per-key snapshot restore on the shared PlistStore.
+    case watchPairing
     case uiKitKeys
     case systemApps
     case xInAppGlass

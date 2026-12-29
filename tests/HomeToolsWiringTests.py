@@ -56,6 +56,7 @@ LEAVES = {
         "adLock": "AdLockView", "esimWizard": "ESIMWizardView", "customResolution": "ResolutionView",
         "profilesTool": "R2ProfilesView", "otaBlock": "R2OTABlockView",
         "screenTime": "R2ScreenTimeView", "airDrop": "R2AirDropView",
+        "watchPairing": "R2WatchPairingView",
         "uiKitKeys": "R2UIKitKeysView", "systemApps": "R2SystemAppsView",
         "xInAppGlass": "R2XInAppGlassView", "homeOrganizer": "R2HomeOrganizerView",
         "appSounds": "AuroraAppSoundPage", "siriAISpoof": "R2SiriAISpoofView",
@@ -192,7 +193,7 @@ class HomeToolsWiringTests(unittest.TestCase):
         groups = directory.split("var orderedIDs:", 1)[1].split("private static let membership", 1)[0]
         listed = re.findall(r'"([\w.]+)"', groups)
         self.assertCountEqual(listed, expected)
-        self.assertEqual(len(expected), 115)
+        self.assertEqual(len(expected), 116)
         self.assertIn(r"LilaFeatureRegistry.visible.map(\.id)", directory)
         self.assertIn("LilaFeatureRegistry.canonicalIDs", directory)
         self.assertEqual(directory.count("ForEach(listing.groups)"), 2)

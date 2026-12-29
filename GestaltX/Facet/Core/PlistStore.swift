@@ -22,6 +22,10 @@ enum PlistDomain: String, CaseIterable {
     case softwareUpdateServices = "com.apple.softwareupdateservicesd"
     case mobileSoftwareUpdate = "com.apple.MobileSoftwareUpdate"
     case sharingd = "com.apple.sharingd"
+    // Watch cross-version pairing (Facet v0.2.6 write set): the
+    // NanoRegistry compatibility domain, read by the pairing
+    // stack from this same file under Library/Preferences.
+    case nanoRegistry = "com.apple.NanoRegistry"
 
     var fileName: String { rawValue + ".plist" }
 }

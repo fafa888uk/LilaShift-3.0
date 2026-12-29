@@ -683,6 +683,25 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   GestaltX/Licenses/Reloc-AGPL-3.0.txt. No Facet widget or
   TrollStore (.tipa) entitlement material is bundled.
 
+## Watch cross-version pairing (2026-12-29)
+
+- **Facet v0.2.6** (write-set transplant, GPL-3.0) — Copyright (C) 2026 huami.
+  Source: https://github.com/huami1314/Facet/releases/tag/v0.2.6
+  License: GNU GPL v3; full text:
+  GestaltX/Licenses/GestaltX-GPL-3.0.txt (identical to LICENSE).
+  The NanoRegistry pairing-compatibility write set — the five
+  keys `maxPairingCompatibilityVersion`,
+  `minPairingCompatibilityVersion`,
+  `minPairingCompatibilityVersionWithChipID`,
+  `minQuickSwitchCompatibilityVersion` and
+  `IOS_PAIRING_EOL_MIN_PAIRING_COMPATIBILITY_VERSION_CHIPIDS`
+  in `com.apple.NanoRegistry`, with per-key first-write
+  snapshots and key-scoped restore — implemented as
+  GestaltX/R2WatchPairing.swift over the already-transplanted
+  PlistStore (which gained the `nanoRegistry` domain case).
+  The tool page, copy and read-back verification are LilaShift's
+  own; no other Facet v0.2.6 material is bundled.
+
 ## Splork — MobileGestalt cache token route (experimental, 2026-12-22)
 
 - splork by huami1314, GPL-3.0-only,
