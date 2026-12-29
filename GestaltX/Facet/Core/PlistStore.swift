@@ -352,10 +352,28 @@ final class PlistStore {
                 }
             }
         } catch {
-            if let existing {
-                try? Hotd0g.write(path, existing)
-            } else {
-                try? Hotd0g.remove(path)
+            // Line I2 self-heal hardening: the rollback write used to
+            // be best-effort (`try?`) and silent. A failed rollback
+            // is now an explicit failure state of its own — aligned
+            // with the MG path's "restore failed" report — so a
+            // half-written domain is never masked by the original
+            // error. (The semantic per-key read-back above stays:
+            // byte equality is the wrong check here because
+            // cfprefsd normalizes preference files — deliberate
+            // deviation, kept.)
+            var rollbackFailed = false
+            do {
+                if let existing {
+                    try Hotd0g.write(path, existing)
+                } else {
+                    try Hotd0g.remove(path)
+                }
+            } catch { rollbackFailed = true }
+            if rollbackFailed {
+                throw PlistStoreError.io(
+                    LilaCopy.localized(
+                        "恢复失败：\(domain.fileName) 写入失败且回写原文件也失败，文件可能处于不一致状态。请勿继续写入，先重启设备再检查。原始错误：\(error.localizedDescription)",
+                        "Restore failed: writing \(domain.fileName) failed and writing the original file back also failed; the file may be inconsistent. Do not keep writing — reboot and check. Original error: \(error.localizedDescription)"))
             }
             throw error
         }

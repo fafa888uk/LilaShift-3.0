@@ -495,6 +495,54 @@ enum Hotd0g {
     private static var reconnectAttemptsSinceSuccess = 0
     private static var totalReconnectAttempts = 0
 
+    // MARK: - 4097 circuit breaker (line I2, 2-23)
+
+    /// On top of the reconnect-once guard and the four-way
+    /// diagnosis: repeated 4097/interrupted failures trip a
+    /// breaker. While it is open, grants fail fast, background
+    /// scans must stop (they poll `circuitBreakerBlocksWork`),
+    /// and one targeted alert is logged + posted per trip.
+    static let circuitBreakerThreshold = 3
+    static let circuitBreakerCooldown: TimeInterval = 120
+    static let circuitBreakerTrippedNotification = Notification.Name("lila.hotd0g.circuitBreakerTripped")
+    private static var breakerFailureCount = 0
+    private static var breakerTrippedUntil: Date?
+    private static var breakerTripCount = 0
+
+    static var circuitBreakerTripCount: Int {
+        reconnectGuardLock.lock(); defer { reconnectGuardLock.unlock() }
+        return breakerTripCount
+    }
+
+    /// True while the breaker is inside its cooldown: grants fail
+    /// fast and background scanning callers must stop.
+    static var circuitBreakerBlocksWork: Bool {
+        reconnectGuardLock.lock(); defer { reconnectGuardLock.unlock() }
+        if let until = breakerTrippedUntil {
+            if until > Date() { return true }
+            breakerTrippedUntil = nil; breakerFailureCount = 0
+        }
+        return false
+    }
+
+    private static func record4097FailureForBreaker() {
+        reconnectGuardLock.lock()
+        breakerFailureCount += 1
+        let shouldTrip = breakerFailureCount >= circuitBreakerThreshold && breakerTrippedUntil == nil
+        if shouldTrip {
+            breakerTrippedUntil = Date().addingTimeInterval(circuitBreakerCooldown)
+            breakerTripCount += 1
+        }
+        reconnectGuardLock.unlock()
+        if shouldTrip {
+            // Targeted alert: one log line + one notification per
+            // trip, not one per failure.
+            FacetLog.shared.append(
+                "[hotd0g] 4097 circuit breaker tripped after \(circuitBreakerThreshold) interrupted failures; cooling down \(Int(circuitBreakerCooldown))s, background scans stopped")
+            NotificationCenter.default.post(name: circuitBreakerTrippedNotification, object: nil)
+        }
+    }
+
     /// Most recent 4097/interrupted grant failure, for diagnostics.
     static var lastInterruptionFailureDate: Date? {
         reconnectGuardLock.lock()
@@ -521,6 +569,7 @@ enum Hotd0g {
     /// an interrupted connection and rebuilds it). Returns true
     /// when the caller should retry its grant exactly once.
     private static func reconnectOnceAfterInterruption() -> Bool {
+        record4097FailureForBreaker()
         reconnectGuardLock.lock()
         lastInterruptedFailureAt = Date()
         guard reconnectAttemptsSinceSuccess == 0 else {
@@ -540,6 +589,7 @@ enum Hotd0g {
     private static func noteGrantSuccessForReconnectGuard() {
         reconnectGuardLock.lock()
         reconnectAttemptsSinceSuccess = 0
+        breakerFailureCount = 0
         reconnectGuardLock.unlock()
     }
 
@@ -607,6 +657,9 @@ enum Hotd0g {
 
     static func grant(_ path: String) throws {
         if isUnsandboxed { return }
+        if circuitBreakerBlocksWork {
+            throw Hotd0gError.access(LilaCopy.localized("4097 熔断已打开：多次连接失败后正在冷却，稍后再试。请在诊断区查看签名诊断。", "The 4097 circuit breaker is open after repeated connection failures; cooling down before retrying. Check the signing diagnosis in Diagnostics."))
+        }
         let target = normalizePath(path)
         if hasTokenCoverage(for: target) { return }
         // 60000009 (F-02): no ancestor-grant shortcut here either.

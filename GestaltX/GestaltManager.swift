@@ -2817,15 +2817,32 @@ final class GestaltManager: ObservableObject {
     /// the two scopes stay distinct. Like `stage`, the change is
     /// staged only; Apply writes it.
     func stageTopLevel(_ draft: FieldDraft) throws {
+        // Line I2 (worstgestalt parity): top-level rename is now
+        // allowed. Rename/delete stage only — the change still flows
+        // through ChangeReview, Apply and the pre-write backup path
+        // exactly like a value edit, so the guard set is: non-empty,
+        // not CacheExtra, original exists, rename target free.
         let key = draft.key.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty else { throw GestaltFailure("Enter a field key.") }
         guard key != "CacheExtra" else { throw GestaltFailure("CacheExtra is edited through its own fields, not as a top-level value.") }
-        guard draft.originalKey == draft.key else { throw GestaltFailure("Top-level keys cannot be renamed. Edit the existing key instead.") }
         guard var doc = working else { throw GestaltFailure("Load a document first.") }
-        guard doc.topLevelValue(for: key) != nil else { throw GestaltFailure("That top-level key no longer exists. Read the document again.") }
+        let originalKey = draft.originalKey ?? key
+        guard doc.topLevelValue(for: originalKey) != nil else { throw GestaltFailure("That top-level key no longer exists. Read the document again.") }
+        if originalKey != key {
+            guard doc.topLevelValue(for: key) == nil else { throw GestaltFailure("That key already exists. Edit the existing field instead.") }
+        }
         let value = try draft.parsedValue()
+        if originalKey != key { doc.setTopLevel(nil, for: originalKey) }
         doc.setTopLevel(value, for: key)
         working = doc
+    }
+
+    /// Stages deletion of a top-level key (line I2). Staged only;
+    /// Apply, review and the pre-write backup guard it like any
+    /// other staged change. CacheExtra itself is never deletable here.
+    func removeTopLevelField(_ key: String) {
+        guard key != "CacheExtra", !key.isEmpty else { return }
+        working?.setTopLevel(nil, for: key)
     }
     func removeField(_ key: String) {
         working?.set(nil, for: key)
@@ -2885,6 +2902,12 @@ final class GestaltManager: ObservableObject {
                         ? (changedCacheOption ? "Write verified. Some features require a device restart." : "Write verified. Some features require a device restart.")
                         : "Local changes saved. Export the plist to keep a copy.")
             log(L(status)); await reloadBackups()
+            // 2-19: global auto-respring after a successful device
+            // apply (default off). NeoSpring presentation is owned
+            // by the Facet module model.
+            if result.source == .device, AutoRespringGate.enabled {
+                FacetModuleModel.shared.respring()
+            }
         } catch { failed(error); await reloadBackups() }
     }
 

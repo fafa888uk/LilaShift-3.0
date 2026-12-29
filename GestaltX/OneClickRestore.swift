@@ -702,17 +702,17 @@ struct OneClickRestoreView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { startScan() }
         .onDisappear { scanTask?.cancel(); runTask?.cancel() }
-        .confirmationDialog(
-            LilaCopy.localized("确认一键还原？", "Restore everything listed?"),
-            isPresented: $confirming, titleVisibility: .visible) {
-            Button(LilaCopy.localized("还原全部 \(totalUnits) 项", "Restore all \(totalUnits) items"), role: .destructive) {
-                startRun()
-            }
-            Button(LilaCopy.localized("取消", "Cancel"), role: .cancel) {}
-        } message: {
-            Text(LilaCopy.localized(
-                "将把下面 \(pending.count) 类改动写回紫序首次记录的原值：\(pending.map(\.title).joined(separator: "、"))。每类都走各自页面的验真还原路径，逐项报告结果；设备参数整表恢复前会自动再备份一份当前状态，可在备份页反悔。",
-                "Writes back \(pending.count) groups to the originals LilaShift first recorded: \(pending.map(\.title).joined(separator: ", ")). Each uses its own page's verified restore path and reports its own result; the device-parameter restore first backs up the current state, so it can be undone from Backups."))
+        // T-20: the full restore is a highest-risk write set, so it
+        // uses the unified full-screen red long-press confirmation.
+        .fullScreenCover(isPresented: $confirming) {
+            DangerLongPressConfirmView(
+                title: LilaCopy.localized("确认一键还原？", "Restore everything listed?"),
+                detail: LilaCopy.localized(
+                    "将把下面 \(pending.count) 类改动写回紫序首次记录的原值：\(pending.map(\.title).joined(separator: "、"))。每类都走各自页面的验真还原路径，逐项报告结果；设备参数整表恢复前会自动再备份一份当前状态，可在备份页反悔。",
+                    "Writes back \(pending.count) groups to the originals LilaShift first recorded: \(pending.map(\.title).joined(separator: ", ")). Each uses its own page's verified restore path and reports its own result; the device-parameter restore first backs up the current state, so it can be undone from Backups."),
+                actionLabel: LilaCopy.localized("长按还原全部 \(totalUnits) 项", "Hold to restore all \(totalUnits) items"),
+                onConfirm: { confirming = false; startRun() },
+                onCancel: { confirming = false })
         }
     }
 

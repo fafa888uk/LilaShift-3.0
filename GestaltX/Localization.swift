@@ -40,7 +40,7 @@ enum LilaResources {
 enum LilaLanguage {
     static let storageKey = SharedLocalization.storageKey
     static let languages: [(code: String, title: String)] = [
-        ("zh-Hans", "简体中文"), ("zh-Hant", "繁體中文"), ("en", "English"),
+        ("zh-Hans", "简体中文"), ("zh-Hant-TW", "繁體中文（台灣）"), ("zh-Hant-HK", "繁體中文（香港）"), ("en", "English"),
         ("ja", "日本語"), ("ko", "한국어"), ("es", "Español"),
         ("vi", "Tiếng Việt"), ("ru", "Русский"), ("fa", "فارسی"),
     ]

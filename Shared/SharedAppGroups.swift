@@ -58,7 +58,7 @@ enum SharedLocalization {
     static let storageKey = "LilaShift.language.v3"
     private static let v1Key = "LilaShift.language.v1"
     private static let v2Key = "LilaShift.language.v2"
-    static let supportedCodes = ["zh-Hans", "zh-Hant", "en", "ja", "ko", "es", "vi", "ru", "fa"]
+    static let supportedCodes = ["zh-Hans", "zh-Hant", "zh-Hant-TW", "zh-Hant-HK", "en", "ja", "ko", "es", "vi", "ru", "fa"]
 
     /// Resolve the script before the region. A Hong Kong region is valid
     /// alongside an explicitly requested Simplified Chinese script.
@@ -332,6 +332,8 @@ enum SharedLocalization {
     static func candidateCodes(for code: String) -> [String] {
         switch code {
         case "zh-Hant": return ["zh-Hant-TW", "zh-Hant-HK", "zh-Hant", "en"]
+        case "zh-Hant-TW": return ["zh-Hant-TW", "zh-Hant", "en"]
+        case "zh-Hant-HK": return ["zh-Hant-HK", "zh-Hant", "en"]
         case "zh-Hans": return ["zh-Hans", "en"]
         case "en": return ["en"]
         default: return [code, "en"]

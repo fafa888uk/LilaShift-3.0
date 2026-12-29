@@ -527,6 +527,7 @@ struct FacetToolHost<Content: View>: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var showTokenImport = false
     @State private var autoImportHint: String?
+    @AppStorage(RefreshSpringBoardRequest.key) private var respringRequest = ""
 
     var body: some View {
         Group {
@@ -604,6 +605,12 @@ struct FacetToolHost<Content: View>: View {
         .onAppear { autoImportIfNeeded() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { autoImportIfNeeded() }
+        }
+        .onChange(of: respringRequest) { _, newValue in
+            // Refresh SpringBoard / Clear Badges & Respring shortcut
+            // intents post this request; NeoSpring is a presented
+            // view technique, so the host performs it here.
+            if !newValue.isEmpty { module.respring() }
         }
         .fullScreenCover(isPresented: $module.isRespringing) {
             NeoSpringView()

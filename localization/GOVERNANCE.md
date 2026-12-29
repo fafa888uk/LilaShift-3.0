@@ -159,3 +159,13 @@ Version, licenses, open-source credits and community links. | View All Modified 
 Wallpapers, lock-screen previews and creative exports. | Wi-Fi | Your iPhone, styled your way.
 iOS does not allow Aurora to read or change another app’s launch screen.
 ```
+
+## Staged partial locales (line I2, 2026-12-29)
+
+`upstream-partial/tr.json` and `upstream-partial/ar.json` are synced
+verbatim from the upstream GestaltX catalog. They cover only part of
+this app's key set (tr 414 / ar 415 of 3290 keys), so they are NOT
+shipped locales yet: this repository's completeness gate requires
+every shipped locale to translate every key. They stay staged here
+until the remaining keys are translated; do not move them into
+`localization/*.json` or the picker before that.

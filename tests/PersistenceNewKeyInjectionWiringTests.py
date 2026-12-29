@@ -46,7 +46,7 @@ class PersistenceNewKeyInjectionWiringTests(unittest.TestCase):
 
     def test_top_level_editor_requires_existing_key(self):
         manager = read("GestaltX/GestaltManager.swift")
-        self.assertIn("doc.topLevelValue(for: key) != nil", manager)
+        self.assertIn("doc.topLevelValue(for: originalKey) != nil", manager)
 
 
 if __name__ == "__main__":

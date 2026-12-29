@@ -7,6 +7,11 @@ import SwiftUI
 
 struct StatusBarTool: View {
     @State private var expanded = false
+    @State private var presets: [StatusBarPreset] = StatusBarPresetStore.load()
+    @State private var newPresetName = ""
+    @State private var exportingSettings = false
+    @State private var importingSettings = false
+    @State private var transferMessage: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.lilaLightweightEffects) private var light
     @EnvironmentObject private var model: StatusBarModel
@@ -145,6 +150,38 @@ struct StatusBarTool: View {
                 }
             }
 
+            // Line I2: named presets (app-local JSON) + portable
+            // settings transfer. Selecting a preset only loads it
+            // into the editor; Apply still writes via StatusBarStore.
+            Section {
+                HStack {
+                    TextField(LilaCopy.localized("预设名称", "Preset name"), text: $newPresetName).textInputAutocapitalization(.never)
+                    Button(LilaCopy.localized("存为预设", "Save as Preset")) {
+                        let name = newPresetName.trimmingCharacters(in: .whitespaces)
+                        if !name.isEmpty, let saved = try? StatusBarPresetStore.add(name: name, config: model.config) {
+                            presets = saved; newPresetName = ""
+                        }
+                    }.disabled(newPresetName.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+                ForEach(presets) { preset in
+                    HStack {
+                        Button(preset.name) { model.config = preset.config }
+                        Spacer()
+                        Button(role: .destructive) {
+                            if let saved = try? StatusBarPresetStore.delete(id: preset.id) { presets = saved }
+                        } label: { Image(systemName: "trash") }
+                    }
+                }
+            } header: { Text(L("Presets")) }
+
+            Section {
+                Button(LilaCopy.localized("导出设置", "Export Settings")) { exportingSettings = true }
+                Button(LilaCopy.localized("导入设置", "Import Settings")) { importingSettings = true }
+                if let transferMessage { Text(transferMessage).font(.footnote).foregroundStyle(.secondary) }
+            } header: { Text(LilaCopy.localized("转移设置", "Transfer Settings")) } footer: {
+                Text(LilaCopy.localized("把状态栏配置、命名预设与微调偏好导出为一个 JSON 文件（最大 2 MB）。导入会先校验整包，校验通过才写入。", "Exports the status bar configuration, named presets and tweak preferences as one JSON file (max 2 MB). Import validates the whole file before anything is written."))
+            }
+
             Section {
                 Button(role: .destructive) {
                     Task { await model.restoreOriginal() }
@@ -161,6 +198,26 @@ struct StatusBarTool: View {
             }
         }
         .scrollDismissesKeyboard(.interactively)
+        .fileExporter(isPresented: $exportingSettings,
+                      document: (try? PortableSettingsCodec.exportData(statusBar: model.config, presets: presets)).map(PortableSettingsDocument.init(data:)),
+                      contentType: .json, defaultFilename: "lilashift-settings") { _ in }
+        .fileImporter(isPresented: $importingSettings, allowedContentTypes: [.json]) { result in
+            if case .success(let url) = result,
+               url.startAccessingSecurityScopedResource(),
+               let data = try? Data(contentsOf: url) {
+                do {
+                    // Whole-bundle validation first; only a valid
+                    // bundle touches presets, config or tweak domains.
+                    let bundle = try PortableSettingsCodec.validate(data)
+                    try StatusBarPresetStore.save(bundle.presets)
+                    presets = bundle.presets
+                    model.config = bundle.statusBar
+                    try PortableSettingsCodec.applyTweakPreferences(bundle.tweakPreferences)
+                    transferMessage = LilaCopy.localized("设置已导入。", "Settings imported.")
+                } catch { transferMessage = error.localizedDescription }
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
         .navigationTitle(L("Status Bar"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

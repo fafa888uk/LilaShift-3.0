@@ -1438,6 +1438,7 @@ struct ToolGroupView: View {
     let share: (TemporaryExport) -> Void
     @EnvironmentObject private var model: GestaltManager
     @State private var asksInternalBuild = false
+    @State private var customSubtypeText = ""
 
     var body: some View {
         ScrollView {
@@ -1638,6 +1639,28 @@ struct ToolGroupView: View {
                             NavigationLink { SiriHubGuardView() } label: {
                                 HStack {
                                     Label(L("SiriHub Guard"), systemImage: "shield.lefthalf.filled")
+                                    Spacer(minLength: 8)
+                                    Image(systemName: "chevron.right")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.tertiary)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            Divider()
+                            NavigationLink { BatterTemplatesView() } label: {
+                                HStack {
+                                    Label(LilaCopy.localized("模板", "Templates"), systemImage: "doc.badge.gearshape")
+                                    Spacer(minLength: 8)
+                                    Image(systemName: "chevron.right")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.tertiary)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            Divider()
+                            NavigationLink { RegionToolView() } label: {
+                                HStack {
+                                    Label(L("Region"), systemImage: "globe")
                                     Spacer(minLength: 8)
                                     Image(systemName: "chevron.right")
                                         .font(.subheadline.weight(.semibold))
@@ -1872,6 +1895,23 @@ struct ToolGroupView: View {
             .pickerStyle(.menu)
             .onChange(of: model.subtype) { _, value in if value != 0 { model.choices["dynamicIsland"] = .keep } }
             Text(L("Choose the Dynamic Island layout size.")).font(.caption).foregroundStyle(.secondary)
+            // Line I2 (Gester parity): custom subtype — any numeric
+            // ArtworkDeviceSubType value, staged through the exact
+            // same write set as the six fixed presets above.
+            HStack {
+                TextField(LilaCopy.localized("自定义子类型值", "Custom subtype value"), text: $customSubtypeText)
+                    .keyboardType(.numberPad).autocorrectionDisabled()
+                Button(LilaCopy.localized("使用自定义", "Use Custom")) {
+                    if let value = Int(customSubtypeText), value > 0 {
+                        model.subtype = value
+                        model.choices["dynamicIsland"] = .keep
+                    }
+                }
+                .disabled(Int(customSubtypeText) == nil)
+            }
+            if ![0, 2436, 2556, 2796, 2736, 2622, 2868].contains(model.subtype) {
+                Text(String(format: LilaCopy.localized("自定义子类型 %lld 已暂存。", "Custom subtype %lld is staged."), Int64(model.subtype))).font(.caption).foregroundStyle(.secondary)
+            }
             if let error = model.artworkEditingError {
                 Text(error.localizedDescription).font(.caption).foregroundStyle(.secondary)
             }

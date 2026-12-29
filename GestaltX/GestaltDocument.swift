@@ -58,9 +58,28 @@ enum PlistValueKind: String, CaseIterable, Identifiable, Sendable {
             guard let value = formatter.date(from: trimmed) else { throw GestaltFailure("Enter an ISO 8601 date, such as 2026-11-09T12:00:00Z.") }
             return value
         case .data:
+            // JSON direct input for Data: a `json:` prefix stores the
+            // parsed JSON re-encoded as UTF-8 JSON data, alongside the
+            // existing Base64 form.
+            if trimmed.hasPrefix("json:") {
+                let jsonText = String(trimmed.dropFirst(5))
+                _ = try Self.parseJSONPlist(jsonText)
+                return Data(jsonText.utf8)
+            }
             guard let value = Data(base64Encoded: trimmed.filter { !$0.isWhitespace }) else { throw GestaltFailure("Enter valid Base64 data.") }
             return value
         case .array, .dictionary:
+            // JSON direct input (line I2, worstgestalt parity): a JSON
+            // object/array text parses to the same plist object the XML
+            // fragment path produces. Tried first when the text opens
+            // with { or [ so existing XML/Base64 inputs are untouched.
+            if trimmed.hasPrefix("{") || trimmed.hasPrefix("[") {
+                if let value = try? Self.parseJSONPlist(trimmed),
+                   (self == .array && value is [Any]) || (self == .dictionary && value is [String: Any]) {
+                    return value
+                }
+                throw GestaltFailure("Enter an XML plist array or dictionary fragment.")
+            }
             // An XML plist fragment preserves nested Data, Boolean and integer types.
             let xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\">\(text)</plist>"
             guard let value = try? PropertyListSerialization.propertyList(from: Data(xml.utf8), options: [], format: nil),
@@ -69,6 +88,17 @@ enum PlistValueKind: String, CaseIterable, Identifiable, Sendable {
             }
             return value
         }
+    }
+
+    /// Parses JSON text into a plist-compatible object graph
+    /// (String/NSNumber/Bool/[Any]/[String: Any]). Numbers keep
+    /// their integer/real distinction via NSNumber.
+    static func parseJSONPlist(_ text: String) throws -> Any {
+        guard let data = text.data(using: .utf8),
+              let value = try? JSONSerialization.jsonObject(with: data, options: []) else {
+            throw GestaltFailure("Enter an XML plist array or dictionary fragment.")
+        }
+        return value
     }
 
     func text(for value: Any) -> String {

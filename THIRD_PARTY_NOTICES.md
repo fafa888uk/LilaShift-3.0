@@ -239,7 +239,7 @@ License: MIT License; full text: Gester-MIT.txt.
 Reference for PosterBoard descriptor providers, identifier regeneration
 and the PosterBoard refresh flag (`PBF_RESET_FILE_PROTECTIONS`,
 GestaltX/CustomizationStore.swift). No Gester code is copied; only key
-names and descriptor conventions are followed.
+names and descriptor conventions are followed. Line I2 (2026-12-29): the custom Dynamic Island subtype entry and the Store Demo Mode preset follow Gester's catalog (MIT, design reference only; no code copied), and localization/tr.json + localization/ar.json are synced from the GestaltX upstream catalog (GPL-3.0).
 
 8. ZIPFoundation 0.9.21 (bundled library, MIT)
 Author: Thomas Zoechling
