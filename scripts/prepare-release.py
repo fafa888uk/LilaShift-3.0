@@ -66,15 +66,16 @@ SECTION_HEADINGS = {
     "fixed": "Fixed",
 }
 
-_MARKETING_RE = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
+_MARKETING_RE = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:\.(0|[1-9][0-9]*))?$")
 _BUILD_RE = re.compile(r"^(0|[1-9][0-9]*)$")
 
 
 def is_valid_marketing(value):
-    """Whether `value` is a valid marketing version (`X.Y.Z`).
+    """Whether `value` is a valid marketing version (`X.Y` or `X.Y.Z`).
 
-    Exactly three dot-separated parts, each a non-negative integer
-    without leading zeros (unless the part is exactly "0").
+    Two or three dot-separated parts, each a non-negative integer
+    without leading zeros (unless the part is exactly "0"). Two-part
+    versions are accepted since 6.3 (user decision, 2026-12-29).
     """
     return bool(_MARKETING_RE.match(value))
 

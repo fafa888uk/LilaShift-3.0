@@ -22,7 +22,7 @@ def package_variant(filename):
     """Free/Full variant named by the package filename, the
     historical Aurora name, or None when unnamed."""
     match = re.fullmatch(
-        r"LilaShift_(Free|Full|Aurora)_\d+\.\d+\.\d+_\d+_(?:unsigned|resign)\.ipa",
+        r"LilaShift_(Free|Full|Aurora)_\d+\.\d+(?:\.\d+)?_\d+_(?:unsigned|resign)\.ipa",
         filename)
     return match[1].lower() if match else None
 

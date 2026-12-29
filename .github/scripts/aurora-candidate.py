@@ -11,7 +11,7 @@ def read_candidate(root):
     cfg = json.loads((root / "Configuration/AuroraCandidate.json").read_text(encoding="utf-8"))
     version, build = cfg["version"], cfg["build"]
     if (cfg["channel"] != "development"
-            or not isinstance(version, str) or not re.fullmatch(r"6\.[0-9]+\.[0-9]+", version)
+            or not isinstance(version, str) or not re.fullmatch(r"6\.[0-9]+(?:\.[0-9]+)?", version)
             or not isinstance(build, str) or not re.fullmatch(r"600[0-9]{5}", build)
             or int(build) <= 60000000):
         raise ValueError("Expected a 6.x development candidate")

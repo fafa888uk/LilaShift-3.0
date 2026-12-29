@@ -39,7 +39,7 @@ def validate(doc):
     v, b = doc["version"], doc["buildNumber"]
     if (doc["channel"] != "stable" or doc["status"] != "published" or doc["revoked"] is not False
             or doc["bundleIdentifier"] != "com.fafa.lilashift.aurora" or not doc.get("signature")
-            or not re.fullmatch(r"\d+\.\d+\.\d+", v) or type(b) is not int or b <= 0
+            or not re.fullmatch(r"\d+\.\d+(?:\.\d+)?", v) or type(b) is not int or b <= 0
             or not re.fullmatch(r"\d+\.\d+(?:\.\d+)?", doc["minimumIOS"])
             or not re.fullmatch(r"[a-f0-9]{64}", doc["sha256"]) or doc["fileSize"] <= 0):
         raise ValueError("Expected the published Aurora Stable unsigned IPA")
@@ -58,7 +58,7 @@ def card(source, doc):
     if not sep or not rest.startswith("`") or "`" not in rest[1:]:
         raise ValueError("Missing release card")
     edits = [
-        (r"\*\*\d+\.\d+\.\d+\*\* · `\d+`", f"**{doc['version']}** · `{doc['buildNumber']}`"),
+        (r"\*\*\d+\.\d+(?:\.\d+)?\*\* · `\d+`", f"**{doc['version']}** · `{doc['buildNumber']}`"),
         (re.escape(BASE) + r"/[^)\s]+\.ipa", doc["downloadURL"]),
         (r"iOS \d+\.\d+(?:\.\d+)?", "iOS " + doc["minimumIOS"]),
         (r"`LilaShift_(?:Free|Full|Aurora)_[^\n`]+\.ipa` · \d+ bytes", f"`{name}` · {doc['fileSize']} bytes"),

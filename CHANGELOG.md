@@ -2,10 +2,12 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
-## [6.2.2] - Build 60000036 · Fix large IPA imports failing in App Signing
+## [6.3] - Build 60000036 · Toolbox integration, VPN auto-reconnect, large IPA import fix
 
+- VPN: auto-reconnect is now backed by a persisted connection intent. If the tunnel drops or the extension is killed, on-demand is re-armed from the saved intent even after an app relaunch, the tunnel extension handles sleep/wake, and a probe-first watchdog revives a proven-dead core without disturbing an idle healthy tunnel.
+- Toolbox: a large integration pass — expanded system tweak catalog (status bar, SpringBoard, UIKit, Camera and more), full file operations (favourites, recents, recursive search, large-file finder, safe backup and recently deleted, ZIP extraction), Control Center widgets (clear badges, respring), beautification (installed-wallpaper gallery, Control Center layout editor, Vision cutout, video wallpapers), signing App ID quota, deep slim, ad-rule sniffing and import/export, full backup packages, and more.
 - App Signing: importing a large IPA (for example a several-hundred-MB package forwarded from WeChat or another app) could fail with a misleading "file is empty or exceeds the import limit" error. The import size budget is now raised across the board — the whole package may be up to 2 GiB, a single entry up to 2 GiB, and the total extracted size up to 4 GiB. Large files are streamed to disk and verified in chunks instead of being held in memory, and the main executable is now read through memory mapping, lowering peak memory use during inspection.
-- No other behavior changes; everything else is identical to 6.2.1 (60000035).
+- Persistence: all MobileGestalt and system plist writes follow the in-place write protocol (pwrite at offset 0, trailing truncate, full sync, inode and owner preserved), and iOS 27 no longer receives uncached-key injections that reset the cache on reboot.
 
 ## [6.2.1] - Build 60000035 · Siri eligibility fix for device-identity spoofing
 

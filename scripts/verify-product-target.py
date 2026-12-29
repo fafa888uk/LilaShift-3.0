@@ -49,7 +49,7 @@ def package_variant(name):
     """Free/Full/Aurora variant named by a package filename,
     or None for a plain .app path."""
     match = re.fullmatch(
-        r"LilaShift_(Free|Full|Aurora)_\d+\.\d+\.\d+_\d+_(?:unsigned|resign)\.ipa",
+        r"LilaShift_(Free|Full|Aurora)_\d+\.\d+(?:\.\d+)?_\d+_(?:unsigned|resign)\.ipa",
         Path(name).name)
     return match[1].lower() if match else None
 

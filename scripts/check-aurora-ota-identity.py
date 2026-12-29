@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1] / "ota" / "aurora"
 # never twice for the same variant.
 VARIANTS = ("free", "full", "aurora")
 PACKAGE_NAME = re.compile(
-    r"LilaShift_(Free|Full|Aurora)_(\d+\.\d+\.\d+)_(\d+)_(?:unsigned|resign)\.ipa")
+    r"LilaShift_(Free|Full|Aurora)_(\d+\.\d+(?:\.\d+)?)_(\d+)_(?:unsigned|resign)\.ipa")
 
 
 def package_variant(name, version=None, build=None):
@@ -119,7 +119,7 @@ def reservation_index(ledger=LEDGER):
         if not any(ci_present) and not (item.get("releaseTag") and type(item.get("asset")) is int
                                         and item["asset"] > 0):
             raise ValueError("Release-only record must name its release asset")
-        if (type(build) is not int or build <= 0 or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version)
+        if (type(build) is not int or build <= 0 or not re.fullmatch(r"[0-9]+\.[0-9]+(?:\.[0-9]+)?", version)
                 or not re.fullmatch(r"[a-f0-9]{40}", item["source"])
                 or not re.fullmatch(r"[a-f0-9]{64}", digest)
                 or (item["zipSha256"] is not None

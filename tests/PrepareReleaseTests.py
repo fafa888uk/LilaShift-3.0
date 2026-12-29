@@ -43,10 +43,14 @@ class VersionParsingTests(unittest.TestCase):
             pr.parse_version("1.0.8", "11130113"), ("1.0.8", 11130113))
         self.assertEqual(
             pr.parse_version("0.0.0", "1"), ("0.0.0", 1))
+        # Two-part marketing versions are valid since 6.3
+        # (user decision, 2026-12-29).
+        self.assertEqual(
+            pr.parse_version("6.3", "60000036"), ("6.3", 60000036))
 
     def test_parse_rejects_malformed_marketing_version(self):
-        for bad in ("1.0", "1.0.8.1", "01.0.8", "1.0.x", "",
-                    "1..8", "1.0.8 ", " 1.0.8", "v1.0.8"):
+        for bad in ("1", "1.0.8.1", "01.0.8", "01.0", "1.0.x", "",
+                    "1..8", "1.0.8 ", " 1.0.8", "v1.0.8", "6."):
             with self.subTest(value=bad):
                 self.assertIsNone(pr.parse_version(bad, "11130113"))
 
@@ -57,7 +61,8 @@ class VersionParsingTests(unittest.TestCase):
 
     def test_is_valid_marketing_and_build(self):
         self.assertTrue(pr.is_valid_marketing("1.0.7"))
-        self.assertFalse(pr.is_valid_marketing("1.0"))
+        self.assertTrue(pr.is_valid_marketing("1.0"))
+        self.assertFalse(pr.is_valid_marketing("1"))
         self.assertTrue(pr.is_valid_build("11130112"))
         self.assertFalse(pr.is_valid_build("0"))
         self.assertFalse(pr.is_valid_build("01"))
@@ -212,7 +217,7 @@ class ProjectVersionTests(unittest.TestCase):
 
     def test_read_real_project_version(self):
         # Deliberately independent of the three sources under test.
-        expected = ("6.2.2", 60000036)
+        expected = ("6.3", 60000036)
         self.assertEqual(pr.read_project_version(), expected)
         candidate = json.loads((ROOT / "Configuration/AuroraCandidate.json").read_text(encoding="utf-8"))
         self.assertEqual((candidate["version"], candidate["build"], candidate["channel"]),
@@ -298,7 +303,7 @@ class ProjectVersionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = self._write_pbxproj(tmp, self.PBXPROJ_SAMPLE)
             with self.assertRaises(ValueError):
-                pr.bump_project_version(path, "1.0", 11130113)
+                pr.bump_project_version(path, "1", 11130113)
             with self.assertRaises(ValueError):
                 pr.bump_project_version(path, "1.0.8", 0)
             # The file is untouched after a failed bump.

@@ -37,7 +37,7 @@ def collect(directory, source, ci_run, status="candidate"):
         if record["sourceCommit"] != source:
             raise ValueError("Source commit differs from the recorded build")
         version, build, name = record["version"], record["build"], record["file"]
-        if not re.fullmatch(r"\d+\.\d+\.\d+", version) or not re.fullmatch(r"\d+", build):
+        if not re.fullmatch(r"\d+\.\d+(?:\.\d+)?", version) or not re.fullmatch(r"\d+", build):
             raise ValueError("Invalid version/build")
         if Path(name).name != name or "/" in name or "\\" in name:
             raise ValueError("Expected the original package filename only")
