@@ -32,7 +32,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: arabic-ipa-${{ github.ref }}
+  group: arabic-ipa-v2-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -79,11 +79,42 @@ jobs:
           swift --version
           python3 --version
 
-      - name: Install Go (pinned by NetworkHubTunnelCore)
-        uses: actions/setup-go@v5
-        with:
-          go-version: '1.26.11'
-          cache: false
+      - name: Install Go 1.26.11 (direct download, timeout-guarded)
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          want="1.26.11"
+          if command -v go >/dev/null 2>&1 && [ "$(go env GOVERSION)" = "go${want}" ]; then
+            echo "preinstalled go${want}"; go version; exit 0
+          fi
+          cached="$RUNNER_TOOL_CACHE/go-${want}"
+          if [ -x "$cached/go/bin/go" ]; then
+            echo "$cached/go/bin" >> "$GITHUB_PATH"
+            echo "using cached go${want}"; exit 0
+          fi
+          case "$(uname -m)" in
+            arm64) garch=arm64 ;;
+            *)     garch=amd64 ;;
+          esac
+          url="https://go.dev/dl/go${want}.darwin-${garch}.tar.gz"
+          mkdir -p "$RUNNER_TOOL_CACHE/go-${want}" "$RUNNER_TEMP/godl"
+          for i in 1 2 3; do
+            echo "attempt $i: $url"
+            if curl -fL --retry 3 --retry-delay 3 --retry-all-errors \
+                 --connect-timeout 20 --max-time 600 \
+                 -o "$RUNNER_TEMP/godl/go.tgz" "$url"; then
+              if tar -C "$RUNNER_TOOL_CACHE/go-${want}" -xzf "$RUNNER_TEMP/godl/go.tgz"; then
+                echo "$RUNNER_TOOL_CACHE/go-${want}/go/bin" >> "$GITHUB_PATH"
+                export PATH="$RUNNER_TOOL_CACHE/go-${want}/go/bin:$PATH"
+                go version
+                [ "$(go env GOVERSION)" = "go${want}" ] && { echo "go${want} ready"; exit 0; }
+              fi
+            fi
+            sleep 10
+          done
+          echo "::error::could not install go${want}"
+          exit 1
 
       - name: Install Rust and the iOS targets
         shell: bash
@@ -115,6 +146,7 @@ jobs:
           key: packet-flow-${{ runner.os }}-${{ hashFiles('NetworkHubTunnelCore/**') }}
 
       - name: Build the DVT (IDevice) framework
+        timeout-minutes: 45
         shell: bash
         run: |
           set -euo pipefail
@@ -122,12 +154,14 @@ jobs:
           bash .github/scripts/build-idevice-xcframework.sh
 
       - name: Build the tunnel framework
+        timeout-minutes: 45
         shell: bash
         run: |
           set -euo pipefail
           bash .github/scripts/build-network-hub-tunnel.sh
 
       - name: Pin SPM resolution and fetch packages
+        timeout-minutes: 25
         shell: bash
         run: |
           set -euo pipefail
@@ -140,6 +174,7 @@ jobs:
           xcodebuild -list -project GestaltX.xcodeproj
 
       - name: Build the app (Release, unsigned)
+        timeout-minutes: 70
         shell: bash
         run: |
           set -euo pipefail
@@ -176,6 +211,7 @@ jobs:
           if [ ! -d "$app/PlugIns" ]; then echo "::warning::No PlugIns directory (extensions not embedded)"; fi
 
       - name: Stage Payload and zip the unsigned IPA
+        timeout-minutes: 20
         id: package
         shell: bash
         run: |
@@ -208,9 +244,30 @@ jobs:
           cat "$out/SHA256SUMS.txt" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the IPA
+        timeout-minutes: 15
         uses: actions/upload-artifact@v4
         with:
           name: LilaShift-Aurora-${{ steps.package.outputs.build }}-ar-UNSIGNED
           path: ${{ runner.temp }}/out
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish a direct download link (browser + no login)
+        timeout-minutes: 15
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="ar-$(date -u +%Y%m%d-%H%M)-${{ steps.package.outputs.build }}"
+          ipa="${{ steps.package.outputs.ipa }}"
+          notes="Arabic UI build of LilaShift/Aurora ${{ steps.package.outputs.version }} (${{ steps.package.outputs.build }}) - unsigned IPA, signing not included."
+          gh release create "$tag" "$RUNNER_TEMP/out/$ipa" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$tag" \
+            --notes "$notes" || true
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$ipa"
+          echo "### Direct download" >> "$GITHUB_STEP_SUMMARY"
+          echo "$url" >> "$GITHUB_STEP_SUMMARY"
+          echo "DIRECT_URL=$url" >> "$GITHUB_ENV"
+          echo "direct url: $url"
