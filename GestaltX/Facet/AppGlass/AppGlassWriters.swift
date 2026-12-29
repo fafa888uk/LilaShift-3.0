@@ -71,6 +71,17 @@ enum AppGlassMMKV {
         } while v != 0
     }
 
+    /// An MMKV store written with a crypt key carries a random
+    /// AES IV in the meta file (bytes 12..<28 of the .crc sidecar,
+    /// between the sequence counter and the payload size); a plain
+    /// store leaves that field zeroed. Encrypted payloads cannot be
+    /// safely rewritten, so they are detected and refused outright
+    /// instead of failing later as a generic parse error.
+    static func isEncrypted(crc: Data) -> Bool {
+        guard crc.count >= 28 else { return false }
+        return crc[12..<28].contains { $0 != 0 }
+    }
+
     /// Decode an MMKV v3 store. Throws on any inconsistency
     /// (version, size, CRC, structure) instead of guessing.
     static func decode(data: Data, crc: Data) throws -> [String: Data] {
@@ -78,6 +89,11 @@ enum AppGlassMMKV {
         guard data.count >= 8, data.count <= 32 * 1024 * 1024,
               crc.count >= 112, crc.count <= 65_536 else {
             throw fail(LilaCopy.localized("MMKV 文件大小不受支持", "Unsupported MMKV file size"))
+        }
+        guard !isEncrypted(crc: crc) else {
+            throw fail(LilaCopy.localized(
+                "MMKV 已加密，拒绝修改（加密格式无法安全改写）",
+                "MMKV store is encrypted; refusing to modify an encrypted store"))
         }
         guard u32(crc, 4) == 3 else {
             throw fail(LilaCopy.localized("仅支持已验证的 MMKV v3", "Only verified MMKV v3 is supported"))
@@ -729,67 +745,13 @@ extension AppGlassStore {
     private static let xhsSpecialRel =
         "Documents/XYStorageCoreRoot/Infra/storage.infra.configCenter/KVPairs/specialCharacter"
 
-    /// Profile values cross-checked against LiquidGlassHelper
-    /// (zhosix, GPL-3.0); false entries pin known-bad adapters off.
-    static let xhsProfile: [String: Bool] = [
-        "ios_applet_liquid_glass_adapter": true,
-        "ios_base_vc_liquid_glass_adapter_enable": false,
-        "ios_bcim_duo_glass_enable": true,
-        "ios_board_profile_liquid_glass_adapter_0730": true,
-        "ios_cmt_feedback_panel_duo_liquid_glass_enable": false,
-        "ios_comment_at_vc_adapt_liquid_glass": false,
-        "ios_con_profile_private_notes_liquid_glass_adapter": true,
-        "ios_dots_liquid_glass_enabled": true,
-        "ios_follow_requests_adapt_liquid_glass": true,
-        "ios_hybrid_liquid_glass_adapt_enable": true,
-        "ios_im_duo_glass_viewport_reentrancy_fix": true,
-        "ios_im_duo_input_glass_enable": true,
-        "ios_interact_follow_adapt_liquid_glass": false,
-        "ios_like_and_collect_adapt_liquid_glass": false,
-        "ios_liquid_glass_enable": true,
-        "ios_live_enable_liquid_glass_opt": true,
-        "ios_live_liquid_glass_adapt_enable": true,
-        "ios_live_push_bottom_glass_duo": true,
-        "ios_live_vod_slide_liquid_glass_opt": true,
-        "ios_message_box_comment_adapt_liquid_glass": true,
-        "ios_message_center_disable_liquid_glass": false,
-        "ios_note_duo_layout_v2_enable": false,
-        "ios_note_duo_toolbar_background_layout_fix_enable": false,
-        "ios_note_duo_toolbar_share_capsule_enable": false,
-        "ios_note_liquid_glass_adapter_enable": false,
-        "ios_relation_following_batch_manage_adapt_liquid_glass": true,
-        "ios_relation_vc_adapt_liquid_glass": true,
-        "ios_social_liquid_glass_disable_glass_navbar_button": false,
-        "ios_social_liquid_glass_fix_create_group_uiswitch_size": true,
-        "ios_social_liquid_glass_fix_transparent_keyboard": true,
-        "ios_tabbar_adapt_liquid_glass": true,
-        "ios_vf_duo_glass_background_style_enable": false,
-        "ios_vf_duo_glass_cancel_exit_fix_enable": false,
-        "ios_xyqrcode_adapt_liquid_glass": true,
-        "ios_search_duo_adapt_enabled": false,
-        "ios_search_pre_resizable_ui_enabled": false,
-        "ios_video_feed_foldable_enable": false,
-        "ios_video_detail_foldable_enable": false,
-        "ios_vf_foldable_enable": false,
-        "ios_live_rn_container_duo_adapt_enable": false,
-        "ios_live_duo_play_control_adapt_enable": false,
-        "ios_live_enable_iphone_duo_gift_opti": false,
-        "ios_live_duo_landscape_gift_adapt": false,
-        "ios_live_prep_close_btn_duo_size": false,
-        "ios_live_prep_duo_trait_change_relayout": false,
-        "ios_live_push_share_btn_duo_relayout": false,
-        "ios_live_push_close_btn_left_duo": false,
-        "ios_live_duo_bottom_bar_item_filter_enable": false,
-        "ios_live_duo_bottom_bar_comment_width_adapt_enable": false,
-        "ios_live_duo_bottom_bar_spacing_adapt_enable": false,
-        "ios_live_shopping_iphone_duo_switch": false,
-        "ios_live_enable_fix_top_safe_area": false,
-        "ios_live_enable_fix_top_safe_area_v2": false,
-        "ios_live_enable_fullscreen_status_bar": false,
-        "ios_live_duo_status_bar_safe_area_inset_enable": false,
-        "ios_live_duo_loop_banner_status_bar_adapt_enable": false,
-        "ios_live_safe_current_window_scene": false,
-    ]
+    /// The boolean profile this writer applies lives in exactly
+    /// one place: XHSGlassProfiles.slabBooleans (57 keys, verified
+    /// key-by-key against the recorded slab profile; false entries
+    /// pin known-bad adapters off). This writer used to carry a
+    /// second literal copy of the table; it now goes through the
+    /// shared transforms in XHSGlassProfiles so the tables cannot
+    /// drift apart.
 
     private struct XHSPaths {
         var container: String
@@ -858,7 +820,32 @@ extension AppGlassStore {
         return singleStatus(container: paths.container, isOn: on, appID: "xhs")
     }
 
+    /// Positive-detection-only encryption guard for the write
+    /// paths routed through the upstream writer: when the
+    /// config-center MMKV sidecar can be read from here and proves
+    /// the store is encrypted, refuse with a clear message before
+    /// any writer runs. When the store cannot be located from
+    /// here, each writer's own format checks still apply.
+    private static func xhsRefuseIfEncrypted() throws {
+        guard let paths = try? xhsPaths(),
+              let crc = (try? Hotd0g.readOptional(paths.crc)) ?? nil,
+              AppGlassMMKV.isEncrypted(crc: crc) else { return }
+        throw AppGlassError.underlying(LilaCopy.localized(
+            "小红书配置已加密，拒绝修改（加密格式无法安全改写）",
+            "Xiaohongshu config is encrypted; refusing to modify an encrypted store"))
+    }
+
     static func setXHSEnabled(_ enabled: Bool) throws -> AppGlassStatus {
+        if !enabled {
+            // Closing restores the recorded pre-enable state
+            // exactly (baseline / snapshot bytes), never a
+            // synthetic off-value rewrite: keys the server had set
+            // before the user enabled glass must come back as they
+            // were. restoreXHS already falls back to the off-value
+            // write when no baseline or snapshot exists, and
+            // restoring stays available below iOS 27.1.
+            return try restoreXHS()
+        }
         let version = ProcessInfo.processInfo.operatingSystemVersion
         guard version.majorVersion > 27
                 || (version.majorVersion == 27 && version.minorVersion >= 1) else {
@@ -866,11 +853,11 @@ extension AppGlassStore {
                 "官方小红书液态玻璃要求 iOS 27.1 及以上，当前系统无法生效。",
                 "Official Xiaohongshu Liquid Glass requires iOS 27.1 or later."))
         }
+        try xhsRefuseIfEncrypted()
         if xhsUpstreamInspect().ok {
             let log = NSMutableString()
-            let r = enabled ? ZBXHSStore.applyMode(1, log: log)
-                            : ZBXHSStore.disableLog(log)
-            FacetLog.shared.append("[xhs-writer] setEnabled(\(enabled))\n\(log)")
+            let r = ZBXHSStore.applyMode(1, log: log)
+            FacetLog.shared.append("[xhs-writer] setEnabled(true)\n\(log)")
             guard r.ok else {
                 throw AppGlassError.writeStageFailed(
                     app: L("Xiaohongshu"), stage: "writer",
@@ -895,6 +882,7 @@ extension AppGlassStore {
                 "官方小红书液态玻璃要求 iOS 27.1 及以上，当前系统无法生效。",
                 "Official Xiaohongshu Liquid Glass requires iOS 27.1 or later."))
         }
+        try xhsRefuseIfEncrypted()
         _ = XHSTransactionStore.repairUnfinishedTransaction()
         XHSTransactionStore.beginTransaction(summary: "xhs profile mode \(mode)")
         defer { XHSTransactionStore.finishTransaction() }
@@ -943,26 +931,29 @@ extension AppGlassStore {
             from: archive) as? [String] {
             kvModels = array
         }
+        // The foldable check prefix-matches the device model
+        // name, so the family prefix ("iPhone" / "iPad" / "iPod")
+        // is the entry that matches this device and every model
+        // in its family; the hardware identifier rides alongside
+        // it. Both are added on enable and removed again on the
+        // fallback disable. Exact marketing names are never
+        // written (decided strategy in XHSGlassProfiles).
+        let family = XHSGlassProfiles.familyPrefix(forMachineModel: machine)
+        var additions: [String] = []
+        if let family { additions.append(family) }
+        additions.append(machine)
         var models: [String] = []
         var seen: Set<String> = []
-        for model in jsonModels + kvModels + [machine] where seen.insert(model).inserted {
+        for model in jsonModels + kvModels + additions where seen.insert(model).inserted {
             models.append(model)
         }
-        if !enabled { models.removeAll { $0 == machine } }
+        if !enabled { models.removeAll { additions.contains($0) } }
         guard models.count <= 64 else {
             throw AppGlassError.underlying(LilaCopy.localized(
                 "小红书机型识别名单过长", "Xiaohongshu model list too long"))
         }
-        for (key, profileValue) in xhsProfile {
-            let on = enabled ? profileValue : false
-            json[key] = on
-            map[key] = Data([on ? 1 : 0])
-        }
-        json[xhsModelKey] = models
-        json[xhsCacheKey] = enabled
-        map[xhsModelKey] = try NSKeyedArchiver.archivedData(
-            withRootObject: models, requiringSecureCoding: false)
-        map[xhsCacheKey] = Data([enabled ? 1 : 0])
+        json = XHSGlassProfiles.jsonByApplying(json, enabled: enabled, models: models)
+        map = try XHSGlassProfiles.kvByApplying(map, enabled: enabled, models: models)
         let outputJSON = try JSONSerialization.data(
             withJSONObject: json, options: [.sortedKeys])
         let (outputKV, outputCRC) = try AppGlassMMKV.encode(

@@ -81,6 +81,50 @@ enum XHSGlassProfiles {
         Set(globalBooleans.keys).isSubset(of: Set(slabBooleans.keys))
             && globalBooleans.count == 34 && slabBooleans.count == 57
     }
+
+    /// Device family prefix for a hardware identifier
+    /// ("iPhone18,1" -> "iPhone"). The foldable check prefix-matches
+    /// the device model name, so the family prefix is the entry that
+    /// matches every model in the family; exact marketing names are
+    /// never written (decided strategy, see header). Returns nil for
+    /// identifiers outside the three known families.
+    static func familyPrefix(forMachineModel machine: String) -> String? {
+        let family = String(machine.prefix { $0.isLetter })
+        return ["iPhone", "iPad", "iPod"].contains(family) ? family : nil
+    }
+
+    /// Pure config-center JSON transform for the slab profile:
+    /// every profile key is set to its profile value when enabling
+    /// and to false when disabling; the foldable model list and the
+    /// foldable cache flag follow the target state. Unrelated keys
+    /// are preserved untouched.
+    static func jsonByApplying(_ json: [String: Any], enabled: Bool,
+                               models: [String]) -> [String: Any] {
+        var out = json
+        for (key, profileValue) in slabBooleans {
+            out[key] = enabled ? profileValue : false
+        }
+        out[modelKey] = models
+        out[cacheKey] = enabled
+        return out
+    }
+
+    /// Pure MMKV value-map transform mirroring `jsonByApplying`:
+    /// booleans are stored as a single 0/1 byte and the model list
+    /// as a keyed archive, matching the on-disk representation the
+    /// config center reads.
+    static func kvByApplying(_ map: [String: Data], enabled: Bool,
+                             models: [String]) throws -> [String: Data] {
+        var out = map
+        for (key, profileValue) in slabBooleans {
+            let on = enabled ? profileValue : false
+            out[key] = Data([on ? 1 : 0])
+        }
+        out[modelKey] = try NSKeyedArchiver.archivedData(
+            withRootObject: models, requiringSecureCoding: false)
+        out[cacheKey] = Data([enabled ? 1 : 0])
+        return out
+    }
 }
 
 /// Recognition only for a plugin marker left by a third-party injected

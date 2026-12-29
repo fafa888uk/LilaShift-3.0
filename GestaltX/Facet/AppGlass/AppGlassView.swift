@@ -552,6 +552,11 @@ struct AppGlassView: View {
                     "The slab profile is tuned for this device; the global profile enables every recognised glass switch. The recent app version is verified before writing and the anti-rewrite state is checked afterwards."))
                     .font(.footnote)
                     .foregroundStyle(LilaColors.muted)
+                Text(LilaCopy.localized(
+                    "仅支持 iOS 27.1 及以上。效果可能比较容易掉：小红书更新或联网同步可能覆盖本地配置，失效后重新开启即可。开启前请先打开飞行模式或断开网络，并彻底退出小红书；写入后先保持断网打开小红书确认效果，再恢复网络。",
+                    "Requires iOS 27.1 or later. The effect can wear off: an app update or online sync may overwrite the local config, and enabling it again restores it. Before enabling, turn on Airplane Mode or disconnect from the network and fully quit Xiaohongshu; after writing, open Xiaohongshu while still offline to confirm the effect before reconnecting."))
+                    .font(.footnote)
+                    .foregroundStyle(LilaColors.muted)
                 HStack(spacing: LilaSpacing.small) {
                     Button(LilaCopy.localized("直板版", "Slab profile")) {
                         model.setXHSProfile(mode: 1)
