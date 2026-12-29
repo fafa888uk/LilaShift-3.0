@@ -204,5 +204,17 @@ class LineHVideoAndCollectionsTests(unittest.TestCase):
         self.assertIn("PosterBoardStore.clearCollections()", view)
 
 
+class LineHBackupThumbnailTests(unittest.TestCase):
+    def test_backup_card_thumbnail_and_full_preview(self):
+        store = read("GestaltX/Facet/Core/CardStore.swift")
+        self.assertIn("func backupFullArtwork(for entry: BackupEntry)", store)
+        view = read("GestaltX/Facet/App/FacetBackupsView.swift")
+        self.assertIn("backupThumbnailImage(for: entry)", view)
+        self.assertIn("BackupArtworkPreview", view)
+        self.assertIn("loadBackupFullArtwork", view)
+        model = read("GestaltX/Facet/App/FacetModule.swift")
+        self.assertIn("func loadBackupFullArtwork(for entry: BackupEntry)", model)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -41,6 +41,8 @@ struct FacetBackupsView: View {
         var statusBarBackupDate: Date?
     }
     @State private var snapshot = Snapshot()
+    /// Backup whose card face is shown full-size (line H).
+    @State private var previewEntry: BackupEntry?
 
     private static let dateFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -68,6 +70,8 @@ struct FacetBackupsView: View {
                         BackupRow(
                             entry: entry,
                             dateText: Self.dateFormatter.string(from: entry.createdAt),
+                            thumbnail: model.backupThumbnailImage(for: entry),
+                            onPreview: { previewEntry = entry },
                             onRestore: {
                                 Task { await model.restore(entry) }
                             },
@@ -151,6 +155,9 @@ struct FacetBackupsView: View {
         }
         .navigationTitle(L("Personalization Backups"))
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $previewEntry) { entry in
+            BackupArtworkPreview(entry: entry, model: model)
+        }
         .task {
             await reloadAllInPlaceBackups()
         }
@@ -288,17 +295,33 @@ private struct SystemBackupActionRow: View {
 struct BackupRow: View {
     let entry: BackupEntry
     let dateText: String
+    /// Card-face thumbnail decoded from the backup itself
+    /// (line H, GAP-A1); nil falls back to the system symbol.
+    let thumbnail: UIImage?
+    let onPreview: () -> Void
     let onRestore: () -> Void
     let onDelete: () -> Void
     @State private var confirm = false
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: entry.direction == "flash" ? "creditcard" : "arrow.uturn.backward")
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(.primary)
-                .frame(width: 30, height: 30)
-                .facetGlassSurface(cornerRadius: 8)
+            if let thumbnail {
+                Button(action: onPreview) {
+                    Image(uiImage: thumbnail)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 52, height: 34)
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L("Preview card face full size"))
+            } else {
+                Image(systemName: entry.direction == "flash" ? "creditcard" : "arrow.uturn.backward")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(.primary)
+                    .frame(width: 30, height: 30)
+                    .facetGlassSurface(cornerRadius: 8)
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.cardName)
                     .font(.subheadline.weight(.medium))
@@ -325,6 +348,51 @@ struct BackupRow: View {
             Button(role: .destructive, action: onDelete) {
                 Label(L("Delete"), systemImage: "trash")
             }
+        }
+    }
+}
+
+/// Full-size preview of one backup's card face (line H,
+/// GAP-A1): loads the backup's own artwork at native size —
+/// not the list thumbnail — so the user sees exactly what a
+/// restore would put back.
+struct BackupArtworkPreview: View {
+    let entry: BackupEntry
+    @ObservedObject var model: FacetWalletModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var image: UIImage?
+    @State private var loaded = false
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let image {
+                    ScrollView([.vertical, .horizontal]) {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFit()
+                            .padding()
+                    }
+                } else if loaded {
+                    ContentUnavailableView(
+                        L("No preview available"),
+                        systemImage: "photo",
+                        description: Text(L("This backup holds no decodable card artwork.")))
+                } else {
+                    ProgressView()
+                }
+            }
+            .navigationTitle(entry.cardName)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L("Done")) { dismiss() }
+                }
+            }
+        }
+        .task {
+            image = await model.loadBackupFullArtwork(for: entry)
+            loaded = true
         }
     }
 }
