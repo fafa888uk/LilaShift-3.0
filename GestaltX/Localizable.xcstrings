@@ -10049,6 +10049,70 @@
         }
       }
     },
+    "Advanced & Testing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Advanced & Testing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高级与测试"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avanzado y pruebas"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیشرفته و آزمایش"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "詳細とテスト"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "고급 및 테스트"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дополнительно и тестирование"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nâng cao và kiểm tra"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高級與測試"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高階與測試"
+          }
+        }
+      }
+    },
     "Advanced Tools": {
       "localizations": {
         "en": {
@@ -11005,6 +11069,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "隔空投送所有人常開"
+          }
+        }
+      }
+    },
+    "Alerts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alerts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提醒"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alertas"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هشدارها"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アラート"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "경고"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Предупреждения"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cảnh báo"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提醒"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提醒"
           }
         }
       }
@@ -13501,6 +13629,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "動畫檔案"
+          }
+        }
+      }
+    },
+    "Animations": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Animations"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "动画"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Animaciones"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پویانمایی‌ها"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アニメーション"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "애니메이션"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Анимации"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoạt ảnh"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動畫"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動畫"
           }
         }
       }
@@ -16769,6 +16961,70 @@
         }
       }
     },
+    "Applied. Read-back values are shown on each row; restart the device (or the owning app) for the system to pick the new values up.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applied. Read-back values are shown on each row; restart the device (or the owning app) for the system to pick the new values up."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已应用。每行显示回读值；重启设备（或对应应用）后系统才会采用新值。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplicado. Los valores releídos se muestran en cada fila; reinicia el dispositivo (o la app correspondiente) para que el sistema adopte los nuevos valores."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اعمال شد. مقادیر بازخوانی‌شده در هر ردیف نمایش داده می‌شوند؛ دستگاه (یا برنامه مربوطه) را مجدداً راه‌اندازی کنید تا سیستم مقادیر جدید را بپذیرد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "適用しました。各行に読み戻し値が表示されます。システムが新しい値を反映するには、デバイス（または対象アプリ）を再起動してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "적용되었습니다. 각 행에 재읽기 값이 표시됩니다. 시스템이 새 값을 반영하려면 기기(또는 해당 앱)를 재시동하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Применено. Значения обратного чтения показаны в каждой строке; перезагрузите устройство (или соответствующее приложение), чтобы система приняла новые значения."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã áp dụng. Giá trị đọc lại hiển thị trên mỗi hàng; hãy khởi động lại thiết bị (hoặc ứng dụng liên quan) để hệ thống áp dụng giá trị mới."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已應用。每行顯示回讀值；重啓設備（或對應應用）後系統才會採用新值。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已應用。每行顯示回讀值；重啟裝置（或對應應用）後系統才會採用新值。"
+          }
+        }
+      }
+    },
     "Applies to": {
       "localizations": {
         "en": {
@@ -19777,6 +20033,70 @@
         }
       }
     },
+    "Auto Update": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto Update"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动更新"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualización automática"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "به‌روزرسانی خودکار"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動アップデート"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자동 업데이트"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Автообновление"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tự động cập nhật"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動更新"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動更新"
+          }
+        }
+      }
+    },
     "Auto-hide original app & replace in place": {
       "localizations": {
         "en": {
@@ -22653,6 +22973,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "電池"
+          }
+        }
+      }
+    },
+    "Battery & Power": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery & Power"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "电池与电源"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batería y energía"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "باتری و توان"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バッテリーと電源"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "배터리 및 전원"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Батарея и питание"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pin và nguồn"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池與電源"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電池與電源"
           }
         }
       }
@@ -27965,6 +28349,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "快取 %@ · tmp %@"
+          }
+        }
+      }
+    },
+    "Call History": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Call History"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通话记录"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historial de llamadas"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سابقه تماس"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通話履歴"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "통화 기록"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "История вызовов"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lịch sử cuộc gọi"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通話記錄"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通話記錄"
           }
         }
       }
@@ -38529,6 +38977,70 @@
         }
       }
     },
+    "Coming Soon Tip": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coming Soon Tip"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即将推出提示"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aviso de novedades"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نکته به‌زودی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近日公開のヒント"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "출시 예정 팁"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подсказка «Скоро»"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mẹo sắp ra mắt"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即將推出提示"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即將推出提示"
+          }
+        }
+      }
+    },
     "Common Features": {
       "localizations": {
         "en": {
@@ -48189,6 +48701,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "刪除系統快取，讓 iOS 在重新啟動時根據硬體重新生成。會先建立備份。"
+          }
+        }
+      }
+    },
+    "Demo Mode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo Mode"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "演示模式"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo de demostración"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حالت نمایشی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デモモード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "데모 모드"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Демо-режим"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chế độ trình diễn"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "演示模式"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "演示模式"
           }
         }
       }
@@ -67905,6 +68481,70 @@
         }
       }
     },
+    "Gestures": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestures"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手势"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حرکت‌ها"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ジェスチャ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제스처"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Жесты"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cử chỉ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手勢"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手勢"
+          }
+        }
+      }
+    },
     "GitHub Projects": {
       "localizations": {
         "en": {
@@ -68481,6 +69121,70 @@
         }
       }
     },
+    "Grouped preference-key batches with original-value backup, per-group restore and read-back values on every row. Internal diagnostics groups start collapsed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grouped preference-key batches with original-value backup, per-group restore and read-back values on every row. Internal diagnostics groups start collapsed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分组偏好键批：原值备份、按组还原、每行显示回读值。内部诊断组默认折叠。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lotes de claves de preferencias agrupados con copia del valor original, restauración por grupo y valores releídos en cada fila. Los grupos de diagnóstico interno empiezan contraídos."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دسته‌های گروه‌بندی‌شده کلیدهای تنظیمات با پشتیبان مقدار اصلی، بازیابی بر اساس گروه و مقادیر بازخوانی‌شده در هر ردیف. گروه‌های تشخیص داخلی به‌صورت پیش‌فرض بسته‌اند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プリファレンスキーのバッチをグループ表示します。元の値のバックアップ、グループごとの復元、各行への読み戻し値表示に対応し、内部診断グループは折りたたまれた状態で始まります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "환경설정 키 배치를 그룹으로 표시합니다. 원래 값 백업, 그룹별 복원, 각 행의 재읽기 값 표시를 지원하며 내부 진단 그룹은 접힌 상태로 시작합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сгруппированные пакеты ключей настроек с резервной копией исходных значений, восстановлением по группам и значениями обратного чтения в каждой строке. Группы внутренней диагностики свёрнуты по умолчанию."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các lô khóa tùy chọn được nhóm lại với sao lưu giá trị gốc, khôi phục theo nhóm và giá trị đọc lại trên mỗi hàng. Các nhóm chẩn đoán nội bộ thu gọn theo mặc định."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分組偏好鍵批：原值備份、按組還原、每行顯示回讀值。內部診斷組默認摺疊。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分組偏好鍵批：原值備份、按組還原、每行顯示回讀值。內部診斷組預設摺疊。"
+          }
+        }
+      }
+    },
     "HDR Photo Display": {
       "localizations": {
         "en": {
@@ -68605,6 +69309,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "手寫合成"
+          }
+        }
+      }
+    },
+    "Hardware Buttons": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hardware Buttons"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "硬件按钮"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Botones físicos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دکمه‌های سخت‌افزاری"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ハードウェアボタン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "하드웨어 버튼"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Аппаратные кнопки"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nút phần cứng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "硬件按鈕"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "硬體按鈕"
           }
         }
       }
@@ -76093,6 +76861,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "Instagram"
+          }
+        }
+      }
+    },
+    "Install & Delay": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install & Delay"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装与延迟"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalación y retraso"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نصب و تأخیر"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インストールと遅延"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설치 및 지연"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Установка и задержка"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cài đặt và trì hoãn"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安裝與延遲"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安裝與延遲"
           }
         }
       }
@@ -103617,6 +104449,70 @@
         }
       }
     },
+    "Notifications": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notificaciones"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اعلان‌ها"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "알림"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уведомления"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thông báo"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知"
+          }
+        }
+      }
+    },
     "Number Labels": {
       "localizations": {
         "en": {
@@ -104061,6 +104957,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "關"
+          }
+        }
+      }
+    },
+    "Off (key absent)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off (key absent)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关（键不存在）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivado (clave ausente)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خاموش (کلید وجود ندارد)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフ（キーなし）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "끔 (키 없음)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выкл. (ключ отсутствует)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tắt (không có khóa)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關（鍵不存在）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關（鍵不存在）"
           }
         }
       }
@@ -113089,6 +114049,134 @@
         }
       }
     },
+    "Phone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phone"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "电话"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teléfono"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تلفن"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電話"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전화"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Телефон"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Điện thoại"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電話"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電話"
+          }
+        }
+      }
+    },
+    "Photos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photos"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عکس‌ها"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사진"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фото"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ảnh"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片"
+          }
+        }
+      }
+    },
     "Photos Clean Up": {
       "localizations": {
         "en": {
@@ -114941,6 +116029,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "缺少寫入前備份。未對系統進行任何變更。"
+          }
+        }
+      }
+    },
+    "Preference Key Catalog": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preference Key Catalog"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "偏好键批目录"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Catálogo de claves de preferencias"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کاتالوگ کلیدهای تنظیمات"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プリファレンスキーカタログ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "환경설정 키 카탈로그"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каталог ключей настроек"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danh mục khóa tùy chọn"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "偏好鍵批目錄"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "偏好鍵批目錄"
           }
         }
       }
@@ -133761,6 +134913,70 @@
         }
       }
     },
+    "SSO & Personalization": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSO & Personalization"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单点登录与个性化"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSO y personalización"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSO و شخصی‌سازی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSOとパーソナライズ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSO 및 개인화"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSO и персонализация"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSO và cá nhân hóa"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "單點登錄與個性化"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "單點登入與個性化"
+          }
+        }
+      }
+    },
     "Safari": {
       "localizations": {
         "en": {
@@ -139901,6 +141117,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "設定 AppleICUTimeFormatStrings，使系統時間顯示秒數。套用後需強制重新啟動。"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تنظیمات"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройки"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cài đặt"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設置"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定"
+          }
+        }
+      }
+    },
+    "Settings & Phone Hidden Options": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings & Phone Hidden Options"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置与电话隐藏选项"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opciones ocultas de Ajustes y Teléfono"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "گزینه‌های پنهان تنظیمات و تلفن"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定と電話の隠しオプション"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정 및 전화 숨겨진 옵션"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрытые параметры «Настройки» и «Телефон»"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tùy chọn ẩn của Cài đặt và Điện thoại"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設置與電話隱藏選項"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定與電話隱藏選項"
           }
         }
       }
@@ -146049,6 +147393,70 @@
         }
       }
     },
+    "Space & Reserve": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space & Reserve"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空间与预留"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espacio y reserva"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فضا و رزرو"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "容量と予約"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공간 및 예약"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Место и резерв"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dung lượng và dự trữ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空間與預留"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空間與預留"
+          }
+        }
+      }
+    },
     "Spatial Audio Recording": {
       "localizations": {
         "en": {
@@ -146429,6 +147837,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "已找到開屏廣告路徑：%d / %d（%@）。"
+          }
+        }
+      }
+    },
+    "Splat & Rollback": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Splat & Rollback"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Splat 与回滚"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Splat y reversión"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Splat و بازگشت"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Splatとロールバック"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Splat 및 롤백"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Splat и откат"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Splat và khôi phục"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Splat 與回滾"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Splat 與回滾"
+          }
+        }
+      }
+    },
+    "Spotlight": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotlight"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聚焦搜索"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotlight"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotlight"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotlight"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotlight"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotlight"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotlight"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聚焦搜索"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聚焦搜尋"
           }
         }
       }
@@ -156733,6 +158269,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法在此裝置上開啟電話 App 容器。"
+          }
+        }
+      }
+    },
+    "The Settings and Phone key batches from the preference key catalog, as one filtered list.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Settings and Phone key batches from the preference key catalog, as one filtered list."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "偏好键批目录中「设置」与「电话」两组键，合并为一个过滤列表。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los lotes de claves de Ajustes y Teléfono del catálogo de claves de preferencias, en una sola lista filtrada."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دسته‌های کلید تنظیمات و تلفن از کاتالوگ کلیدهای تنظیمات، در یک فهرست فیلترشده."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プリファレンスキーカタログの設定と電話のキーバッチを、1つのフィルターリストとして表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "환경설정 키 카탈로그의 설정 및 전화 키 배치를 하나의 필터링된 목록으로 표시합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пакеты ключей «Настройки» и «Телефон» из каталога ключей настроек одним отфильтрованным списком."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các lô khóa Cài đặt và Điện thoại từ danh mục khóa tùy chọn, trong một danh sách đã lọc."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "偏好鍵批目錄中「設置」與「電話」兩組鍵，合併為一個過濾列表。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "偏好鍵批目錄中「設定」與「電話」兩組鍵，合併為一個過濾列表。"
           }
         }
       }
@@ -168513,6 +170113,70 @@
         }
       }
     },
+    "The sandbox denied the lookup of the VoiceShortcuts service (mach-lookup). Check the signing entitlements and that the app is not running inside a host sandbox such as LiveContainer.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sandbox denied the lookup of the VoiceShortcuts service (mach-lookup). Check the signing entitlements and that the app is not running inside a host sandbox such as LiveContainer."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沙盒拒绝了对 VoiceShortcuts 服务的查找（mach-lookup）。请检查签名权限，并确认本应用没有运行在 LiveContainer 等宿主沙盒内。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El sandbox denegó la búsqueda del servicio VoiceShortcuts (mach-lookup). Comprueba los permisos de firma y que la app no se esté ejecutando dentro de un sandbox anfitrión como LiveContainer."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سندباکس جستجوی سرویس VoiceShortcuts (mach-lookup) را رد کرد. مجوزهای امضا را بررسی کنید و مطمئن شوید برنامه داخل سندباکس میزبانی مانند LiveContainer اجرا نمی‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サンドボックスが VoiceShortcuts サービスの検索（mach-lookup）を拒否しました。署名のエンタイトルメントと、LiveContainer のようなホストサンドボックス内で実行していないか確認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "샌드박스가 VoiceShortcuts 서비스 조회(mach-lookup)를 거부했습니다. 서명 권한과 LiveContainer 같은 호스트 샌드박스 안에서 실행 중이 아닌지 확인하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Песочница отклонила поиск службы VoiceShortcuts (mach-lookup). Проверьте права подписи и убедитесь, что приложение не запущено внутри хост-песочницы, такой как LiveContainer."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sandbox đã từ chối tra cứu dịch vụ VoiceShortcuts (mach-lookup). Hãy kiểm tra quyền ký và đảm bảo ứng dụng không chạy bên trong sandbox máy chủ như LiveContainer."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沙盒拒絕了對 VoiceShortcuts 服務的查找（mach-lookup）。請檢查簽名權限，並確認本應用沒有運行在 LiveContainer 等宿主沙盒內。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沙盒拒絕了對 VoiceShortcuts 服務的查找（mach-lookup）。請檢查簽名權限，並確認本應用沒有運行在 LiveContainer 等宿主沙盒內。"
+          }
+        }
+      }
+    },
     "The sandbox query was denied.": {
       "localizations": {
         "en": {
@@ -169153,6 +170817,134 @@
         }
       }
     },
+    "The signature carries no application-identifier, so the VoiceShortcuts service will not answer. Re-sign with a profile that includes an application identifier.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The signature carries no application-identifier, so the VoiceShortcuts service will not answer. Re-sign with a profile that includes an application identifier."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前签名缺少 application-identifier，VoiceShortcuts 服务不会应答。请使用包含 application-identifier 的描述文件重新签名。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La firma no incluye application-identifier, por lo que el servicio VoiceShortcuts no responderá. Vuelve a firmar con un perfil que incluya un application identifier."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "امضا فاقد application-identifier است، بنابراین سرویس VoiceShortcuts پاسخ نمی‌دهد. با پروفایلی که شامل application identifier باشد دوباره امضا کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "署名に application-identifier が含まれていないため、VoiceShortcuts サービスは応答しません。application identifier を含むプロファイルで再署名してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "서명에 application-identifier가 없어 VoiceShortcuts 서비스가 응답하지 않습니다. application identifier를 포함하는 프로파일로 다시 서명하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В подписи отсутствует application-identifier, поэтому служба VoiceShortcuts не ответит. Переподпишите с профилем, включающим application identifier."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chữ ký không có application-identifier nên dịch vụ VoiceShortcuts sẽ không phản hồi. Hãy ký lại bằng hồ sơ có application identifier."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前簽名缺少 application-identifier，VoiceShortcuts 服務不會回應。請使用包含 application-identifier 的描述檔案重新簽名。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前簽名缺少 application-identifier，VoiceShortcuts 服務不會回應。請使用包含 application-identifier 的描述檔案重新簽名。"
+          }
+        }
+      }
+    },
+    "The signature's application-identifier belongs to a different bundle id, so the VoiceShortcuts service refused the connection (4097). Re-sign using the certificate's own bundle id.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The signature's application-identifier belongs to a different bundle id, so the VoiceShortcuts service refused the connection (4097). Re-sign using the certificate's own bundle id."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "签名的 application-identifier 属于另一个包名，VoiceShortcuts 服务拒绝了连接（4097）。请使用证书自身的 Bundle ID 重新签名。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El application-identifier de la firma pertenece a otro bundle id, por lo que el servicio VoiceShortcuts rechazó la conexión (4097). Vuelve a firmar usando el bundle id propio del certificado."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "application-identifier امضا متعلق به bundle id دیگری است، بنابراین سرویس VoiceShortcuts اتصال را رد کرد (4097). با bundle id خود گواهی دوباره امضا کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "署名の application-identifier は別のバンドル ID のものなので、VoiceShortcuts サービスが接続を拒否しました（4097）。証明書自身のバンドル ID で再署名してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "서명의 application-identifier가 다른 번들 ID에 속해 있어 VoiceShortcuts 서비스가 연결을 거부했습니다(4097). 인증서 자체의 번들 ID로 다시 서명하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "application-identifier подписи принадлежит другому bundle id, поэтому служба VoiceShortcuts отклонила подключение (4097). Переподпишите, используя собственный bundle id сертификата."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "application-identifier của chữ ký thuộc về một bundle id khác nên dịch vụ VoiceShortcuts đã từ chối kết nối (4097). Hãy ký lại bằng bundle id của chính chứng chỉ."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "簽名的 application-identifier 屬於另一個包名，VoiceShortcuts 服務拒絕了連接（4097）。請使用憑證自身的 Bundle ID 重新簽名。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "簽名的 application-identifier 屬於另一個包名，VoiceShortcuts 服務拒絕了連接（4097）。請使用憑證自身的 Bundle ID 重新簽名。"
+          }
+        }
+      }
+    },
     "The signed app has no usable App Group. Enable its App Group capability and sign it again.": {
       "localizations": {
         "en": {
@@ -169213,6 +171005,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "當前簽名沒有可用的 App Group，請啟用對應能力後重新簽名。"
+          }
+        }
+      }
+    },
+    "The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "签名身份看起来一致，但 VoiceShortcuts 服务未应答或连接已中断。请确认系统「快捷指令」App 存在且至少打开过一次，然后重试。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La identidad de firma parece coherente, pero el servicio VoiceShortcuts no respondió o la conexión se interrumpió. Asegúrate de que la app Atajos esté presente y se haya abierto al menos una vez, y vuelve a intentarlo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هویت امضا سازگار به نظر می‌رسد، اما سرویس VoiceShortcuts پاسخ نداد یا اتصال قطع شد. مطمئن شوید برنامه Shortcuts وجود دارد و دست‌کم یک بار باز شده است، سپس دوباره تلاش کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "署名の身元は一致しているようですが、VoiceShortcuts サービスが応答しないか接続が中断されました。「ショートカット」App が存在し、少なくとも一度開いたことがあるか確認して、再試行してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "서명 신원은 일치하는 것 같지만 VoiceShortcuts 서비스가 응답하지 않았거나 연결이 중단되었습니다. 단축어 앱이 있고 최소 한 번 실행한 적이 있는지 확인한 뒤 다시 시도하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Идентичность подписи выглядит согласованной, но служба VoiceShortcuts не ответила или подключение было прервано. Убедитесь, что приложение «Быстрые команды» присутствует и открывалось хотя бы раз, затем повторите."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danh tính ký có vẻ nhất quán, nhưng dịch vụ VoiceShortcuts không phản hồi hoặc kết nối bị gián đoạn. Hãy đảm bảo ứng dụng Phím tắt có mặt và đã được mở ít nhất một lần, rồi thử lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "簽名身份看起來一致，但 VoiceShortcuts 服務未回應或連接已中斷。請確認系統「快捷指令」App 存在且至少打開過一次，然後重試。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "簽名身份看起來一致，但 VoiceShortcuts 服務未回應或連接已中斷。請確認系統「快捷指令」App 存在且至少打開過一次，然後重試。"
           }
         }
       }
@@ -183233,6 +185089,70 @@
         }
       }
     },
+    "Unset": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unset"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未设置"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin definir"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تنظیم نشده"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未設定"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정 안 됨"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не задано"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa đặt"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未設置"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未設定"
+          }
+        }
+      }
+    },
     "Unsupported": {
       "localizations": {
         "en": {
@@ -183677,6 +185597,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "有可用更新"
+          }
+        }
+      }
+    },
+    "Update UI State": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update UI State"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新界面状态"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estado de la interfaz de actualización"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وضعیت رابط به‌روزرسانی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップデートUIの状態"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "업데이트 UI 상태"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Состояние интерфейса обновления"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trạng thái giao diện cập nhật"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新界面狀態"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新介面狀態"
           }
         }
       }
@@ -185789,6 +187773,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在驗證配對記錄…"
+          }
+        }
+      }
+    },
+    "Version & MDM": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version & MDM"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本与设备管理"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versión y MDM"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نسخه و MDM"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バージョンとMDM"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "버전 및 MDM"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Версия и MDM"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phiên bản và MDM"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本與設備管理"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本與裝置管理"
           }
         }
       }
@@ -188609,6 +190657,70 @@
         }
       }
     },
+    "Wi-Fi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无线局域网"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無線局域網"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無線區域網"
+          }
+        }
+      }
+    },
     "Wi-Fi & Calls": {
       "localizations": {
         "en": {
@@ -189757,6 +191869,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "寫入"
+          }
+        }
+      }
+    },
+    "Writing Direction": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writing Direction"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "书写方向"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dirección de escritura"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جهت نوشتن"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書字方向"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "쓰기 방향"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Направление письма"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hướng viết"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書寫方向"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書寫方向"
           }
         }
       }
@@ -210301,262 +212477,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "陀螺儀視差，立體深度 25%–100% 可調；匯出靜態 PNG。"
-          }
-        }
-      }
-    },
-    "The sandbox denied the lookup of the VoiceShortcuts service (mach-lookup). Check the signing entitlements and that the app is not running inside a host sandbox such as LiveContainer.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The sandbox denied the lookup of the VoiceShortcuts service (mach-lookup). Check the signing entitlements and that the app is not running inside a host sandbox such as LiveContainer."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "沙盒拒绝了对 VoiceShortcuts 服务的查找（mach-lookup）。请检查签名权限，并确认本应用没有运行在 LiveContainer 等宿主沙盒内。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "沙盒拒絕了對 VoiceShortcuts 服務的查找（mach-lookup）。請檢查簽名權限，並確認本應用沒有運行在 LiveContainer 等宿主沙盒內。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "沙盒拒絕了對 VoiceShortcuts 服務的查找（mach-lookup）。請檢查簽名權限，並確認本應用沒有運行在 LiveContainer 等宿主沙盒內。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El sandbox denegó la búsqueda del servicio VoiceShortcuts (mach-lookup). Comprueba los permisos de firma y que la app no se esté ejecutando dentro de un sandbox anfitrión como LiveContainer."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "سندباکس جستجوی سرویس VoiceShortcuts (mach-lookup) را رد کرد. مجوزهای امضا را بررسی کنید و مطمئن شوید برنامه داخل سندباکس میزبانی مانند LiveContainer اجرا نمی‌شود."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サンドボックスが VoiceShortcuts サービスの検索（mach-lookup）を拒否しました。署名のエンタイトルメントと、LiveContainer のようなホストサンドボックス内で実行していないか確認してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "샌드박스가 VoiceShortcuts 서비스 조회(mach-lookup)를 거부했습니다. 서명 권한과 LiveContainer 같은 호스트 샌드박스 안에서 실행 중이 아닌지 확인하세요."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Песочница отклонила поиск службы VoiceShortcuts (mach-lookup). Проверьте права подписи и убедитесь, что приложение не запущено внутри хост-песочницы, такой как LiveContainer."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sandbox đã từ chối tra cứu dịch vụ VoiceShortcuts (mach-lookup). Hãy kiểm tra quyền ký và đảm bảo ứng dụng không chạy bên trong sandbox máy chủ như LiveContainer."
-          }
-        }
-      }
-    },
-    "The signature carries no application-identifier, so the VoiceShortcuts service will not answer. Re-sign with a profile that includes an application identifier.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The signature carries no application-identifier, so the VoiceShortcuts service will not answer. Re-sign with a profile that includes an application identifier."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "当前签名缺少 application-identifier，VoiceShortcuts 服务不会应答。请使用包含 application-identifier 的描述文件重新签名。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "目前簽名缺少 application-identifier，VoiceShortcuts 服務不會回應。請使用包含 application-identifier 的描述檔案重新簽名。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "目前簽名缺少 application-identifier，VoiceShortcuts 服務不會回應。請使用包含 application-identifier 的描述檔案重新簽名。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La firma no incluye application-identifier, por lo que el servicio VoiceShortcuts no responderá. Vuelve a firmar con un perfil que incluya un application identifier."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "امضا فاقد application-identifier است، بنابراین سرویس VoiceShortcuts پاسخ نمی‌دهد. با پروفایلی که شامل application identifier باشد دوباره امضا کنید."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "署名に application-identifier が含まれていないため、VoiceShortcuts サービスは応答しません。application identifier を含むプロファイルで再署名してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "서명에 application-identifier가 없어 VoiceShortcuts 서비스가 응답하지 않습니다. application identifier를 포함하는 프로파일로 다시 서명하세요."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "В подписи отсутствует application-identifier, поэтому служба VoiceShortcuts не ответит. Переподпишите с профилем, включающим application identifier."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chữ ký không có application-identifier nên dịch vụ VoiceShortcuts sẽ không phản hồi. Hãy ký lại bằng hồ sơ có application identifier."
-          }
-        }
-      }
-    },
-    "The signature's application-identifier belongs to a different bundle id, so the VoiceShortcuts service refused the connection (4097). Re-sign using the certificate's own bundle id.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The signature's application-identifier belongs to a different bundle id, so the VoiceShortcuts service refused the connection (4097). Re-sign using the certificate's own bundle id."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "签名的 application-identifier 属于另一个包名，VoiceShortcuts 服务拒绝了连接（4097）。请使用证书自身的 Bundle ID 重新签名。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "簽名的 application-identifier 屬於另一個包名，VoiceShortcuts 服務拒絕了連接（4097）。請使用憑證自身的 Bundle ID 重新簽名。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "簽名的 application-identifier 屬於另一個包名，VoiceShortcuts 服務拒絕了連接（4097）。請使用憑證自身的 Bundle ID 重新簽名。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El application-identifier de la firma pertenece a otro bundle id, por lo que el servicio VoiceShortcuts rechazó la conexión (4097). Vuelve a firmar usando el bundle id propio del certificado."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "application-identifier امضا متعلق به bundle id دیگری است، بنابراین سرویس VoiceShortcuts اتصال را رد کرد (4097). با bundle id خود گواهی دوباره امضا کنید."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "署名の application-identifier は別のバンドル ID のものなので、VoiceShortcuts サービスが接続を拒否しました（4097）。証明書自身のバンドル ID で再署名してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "서명의 application-identifier가 다른 번들 ID에 속해 있어 VoiceShortcuts 서비스가 연결을 거부했습니다(4097). 인증서 자체의 번들 ID로 다시 서명하세요."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "application-identifier подписи принадлежит другому bundle id, поэтому служба VoiceShortcuts отклонила подключение (4097). Переподпишите, используя собственный bundle id сертификата."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "application-identifier của chữ ký thuộc về một bundle id khác nên dịch vụ VoiceShortcuts đã từ chối kết nối (4097). Hãy ký lại bằng bundle id của chính chứng chỉ."
-          }
-        }
-      }
-    },
-    "The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "签名身份看起来一致，但 VoiceShortcuts 服务未应答或连接已中断。请确认系统「快捷指令」App 存在且至少打开过一次，然后重试。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "簽名身份看起來一致，但 VoiceShortcuts 服務未回應或連接已中斷。請確認系統「快捷指令」App 存在且至少打開過一次，然後重試。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "簽名身份看起來一致，但 VoiceShortcuts 服務未回應或連接已中斷。請確認系統「快捷指令」App 存在且至少打開過一次，然後重試。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La identidad de firma parece coherente, pero el servicio VoiceShortcuts no respondió o la conexión se interrumpió. Asegúrate de que la app Atajos esté presente y se haya abierto al menos una vez, y vuelve a intentarlo."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "هویت امضا سازگار به نظر می‌رسد، اما سرویس VoiceShortcuts پاسخ نداد یا اتصال قطع شد. مطمئن شوید برنامه Shortcuts وجود دارد و دست‌کم یک بار باز شده است، سپس دوباره تلاش کنید."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "署名の身元は一致しているようですが、VoiceShortcuts サービスが応答しないか接続が中断されました。「ショートカット」App が存在し、少なくとも一度開いたことがあるか確認して、再試行してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "서명 신원은 일치하는 것 같지만 VoiceShortcuts 서비스가 응답하지 않았거나 연결이 중단되었습니다. 단축어 앱이 있고 최소 한 번 실행한 적이 있는지 확인한 뒤 다시 시도하세요."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Идентичность подписи выглядит согласованной, но служба VoiceShortcuts не ответила или подключение было прервано. Убедитесь, что приложение «Быстрые команды» присутствует и открывалось хотя бы раз, затем повторите."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Danh tính ký có vẻ nhất quán, nhưng dịch vụ VoiceShortcuts không phản hồi hoặc kết nối bị gián đoạn. Hãy đảm bảo ứng dụng Phím tắt có mặt và đã được mở ít nhất một lần, rồi thử lại."
           }
         }
       }

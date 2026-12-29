@@ -123,6 +123,16 @@ struct AuroraFeatureRouteView: View {
                 W6FileBrowserHomeView(osBuild: SystemDeviceIdentitySource().osBuild)
             }
             .navigationTitle(feature.displayName)
+        case .keyCatalog:
+            AuroraDocumentSessionPage(usesDiagnostics: true) { _ in
+                card { KeyCatalogView() }
+            }
+            .navigationTitle(feature.displayName)
+        case .keyCatalogSettingsPhone:
+            AuroraDocumentSessionPage(usesDiagnostics: true) { _ in
+                card { KeyCatalogView(presetGroups: ["Settings", "Phone"]) }
+            }
+            .navigationTitle(feature.displayName)
         case .launchArtwork:
             AuroraLaunchArtworkPage()
         case .personalization:

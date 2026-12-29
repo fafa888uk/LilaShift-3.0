@@ -3292,6 +3292,36 @@ The sandbox denied the lookup of the VoiceShortcuts service (mach-lookup). Check
 The signature carries no application-identifier, so the VoiceShortcuts service will not answer. Re-sign with a profile that includes an application identifier.	当前签名缺少 application-identifier，VoiceShortcuts 服务不会应答。请使用包含 application-identifier 的描述文件重新签名。
 The signature's application-identifier belongs to a different bundle id, so the VoiceShortcuts service refused the connection (4097). Re-sign using the certificate's own bundle id.	签名的 application-identifier 属于另一个包名，VoiceShortcuts 服务拒绝了连接（4097）。请使用证书自身的 Bundle ID 重新签名。
 The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry.	签名身份看起来一致，但 VoiceShortcuts 服务未应答或连接已中断。请确认系统「快捷指令」App 存在且至少打开过一次，然后重试。
+Preference Key Catalog	偏好键批目录
+Grouped preference-key batches with original-value backup, per-group restore and read-back values on every row. Internal diagnostics groups start collapsed.	分组偏好键批：原值备份、按组还原、每行显示回读值。内部诊断组默认折叠。
+Off (key absent)	关（键不存在）
+Unset	未设置
+Applied. Read-back values are shown on each row; restart the device (or the owning app) for the system to pick the new values up.	已应用。每行显示回读值；重启设备（或对应应用）后系统才会采用新值。
+Coming Soon Tip	即将推出提示
+Update UI State	更新界面状态
+Auto Update	自动更新
+Install & Delay	安装与延迟
+Version & MDM	版本与设备管理
+Battery & Power	电池与电源
+SSO & Personalization	单点登录与个性化
+Space & Reserve	空间与预留
+Splat & Rollback	Splat 与回滚
+Advanced & Testing	高级与测试
+Photos	照片
+Settings	设置
+Phone	电话
+Demo Mode	演示模式
+Gestures	手势
+Hardware Buttons	硬件按钮
+Notifications	通知
+Spotlight	聚焦搜索
+Animations	动画
+Alerts	提醒
+Writing Direction	书写方向
+Wi-Fi	无线局域网
+Call History	通话记录
+Settings & Phone Hidden Options	设置与电话隐藏选项
+The Settings and Phone key batches from the preference key catalog, as one filtered list.	偏好键批目录中「设置」与「电话」两组键，合并为一个过滤列表。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

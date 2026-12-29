@@ -27,6 +27,10 @@ enum AuroraDocumentPageID: String, Equatable {
     case personalization
     case launchArtwork
     case fileBrowser
+    // Line F2: the data-driven preference-key batch catalog, and
+    // its Settings & Phone preset-filter entry.
+    case keyCatalog
+    case keyCatalogSettingsPhone
     case backups
 }
 

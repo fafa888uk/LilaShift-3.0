@@ -488,6 +488,21 @@ enum FeatureCatalog {
              title: "File Browser",
              subtitle: "Browse files and review selected folders. Storage figures are for reference only.",
              destination: .advanced, symbol: "folder"),
+        // Line F2: one data-driven page renders every preference-key
+        // batch (software update, Photos, Settings, Phone, Developer
+        // and the remaining system groups); writes go through
+        // PlistStore with per-key backup and read-back display.
+        page(id: "page.keyCatalog", category: .advancedTools,
+             title: "Preference Key Catalog",
+             subtitle: "Grouped preference-key batches with original-value backup, per-group restore and read-back values on every row. Internal diagnostics groups start collapsed.",
+             destination: .advanced, symbol: "list.bullet.rectangle"),
+        // Line F2 (S-25): the Settings & Phone hidden-options list
+        // is a preset group filter over the same catalog page —
+        // no second write path.
+        page(id: "page.keyCatalogSettingsPhone", category: .advancedTools,
+             title: "Settings & Phone Hidden Options",
+             subtitle: "The Settings and Phone key batches from the preference key catalog, as one filtered list.",
+             destination: .advanced, symbol: "phone.badge.waveform"),
         // Erosion-CN port (58000061): the write half of the W6
         // splash-ad path table. Sentinel-gated in the page itself:
         // on iOS 27.3 beta 2+ the container channel is blocked and
