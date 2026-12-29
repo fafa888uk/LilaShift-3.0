@@ -436,21 +436,115 @@ struct AuroraHomeView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// The one next action the read-failure banner offers, keyed
+    /// by the recorded failure category (guidance batch,
+    /// 2026-12-29): signing-side blockers go to the signing
+    /// health page, transient channel states retry in place, and
+    /// the cooldown retries only once its deadline passes.
+    private enum ReadRecoveryAction {
+        case retry
+        case signingHealth
+        case cooldownRetry
+    }
+
+    private var readRecoveryAction: ReadRecoveryAction {
+        switch model.deviceAccessFailureCategory {
+        case .parentGrant, .bundleMismatch, .noGroup:
+            return .signingHealth
+        case .coolingDown:
+            return .cooldownRetry
+        default:
+            return .retry
+        }
+    }
+
+    private var readRecoveryNextStep: String {
+        switch model.deviceAccessFailureCategory {
+        case .parentGrant:
+            return LilaCopy.localized("下一步：到签名体检看缺哪一项，处理好签名再回来读。",
+                                      "Next step: open Signing Health to see what the signature is missing, fix the signing, then read again.")
+        case .bundleMismatch:
+            return LilaCopy.localized("下一步：到官网直装页重装对包名的正规包，装好后读取自动恢复；成因在签名体检里有说明。",
+                                      "Next step: reinstall the matching package from the official install page; reading recovers once the bundle IDs match. Signing Health explains the cause.")
+        case .noGroup:
+            return LilaCopy.localized("下一步：到签名体检确认证书带应用组能力，重新签名后再读。",
+                                      "Next step: check in Signing Health that the certificate carries an App Group, then sign again and read.")
+        case .raceFailed:
+            return LilaCopy.localized("下一步：直接重新读一次，多半是这次没抢到系统通道。",
+                                      "Next step: just read again — the channel is contested and usually opens on a retry.")
+        case .coolingDown:
+            return LilaCopy.localized("下一步：等倒计时结束再读，连续点只会继续等。",
+                                      "Next step: wait for the countdown to finish; tapping again early only keeps you waiting.")
+        case .probeTimedOut:
+            return LilaCopy.localized("下一步：稍等片刻重新读一次。这次只是没等到结果，不算失败。",
+                                      "Next step: read again in a moment. This round only ran out of time — it is not a failure.")
+        case .swapContaminated:
+            return LilaCopy.localized("下一步：重新读一次，会先把上次中断留下的残留状态恢复好。",
+                                      "Next step: read again — the next attempt restores the leftover state first.")
+        case .protectedGroup:
+            return LilaCopy.localized("下一步：独立安装紫序，或给宿主应用多留一个空闲应用组。",
+                                      "Next step: install LilaShift standalone, or give the host app an extra unused App Group.")
+        case .consume, .denied, .none:
+            return LilaCopy.localized("仍可使用其他工具。",
+                                      "Other tools are still available.")
+        }
+    }
+
     @ViewBuilder
     private var readRecovery: some View {
-        if snapshotInputs == nil, !model.hasDocument, model.lastLiveReadError != nil, !model.isReading {
+        if snapshotInputs == nil, !model.hasDocument, !model.isReading,
+           model.lastLiveReadError != nil || model.deviceAccessFailureCategory != nil {
             VStack(alignment: .leading, spacing: LilaSpacing.small) {
-                Label(LilaCopy.localized("暂时无法读取设备配置。仍可使用其他工具。", "Device configuration could not be read. Other tools are still available."),
+                Label(model.deviceAccessNote ?? LilaCopy.localized("暂时无法读取设备配置。", "Device configuration could not be read."),
                       systemImage: "exclamationmark.triangle")
                     .font(.subheadline)
                     .foregroundStyle(LilaColors.muted)
-                Button(AL("Read Again"), systemImage: "arrow.clockwise") {
-                    Task { await model.connectForAuroraIfNeeded(showErrorAlert: true) }
-                }
-                .disabled(model.isBusy || model.changeCount != 0)
-                .frame(minHeight: 44)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(readRecoveryNextStep)
+                    .font(.subheadline)
+                    .foregroundStyle(LilaColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                readRecoveryActionRow
             }
         }
+    }
+
+    @ViewBuilder
+    private var readRecoveryActionRow: some View {
+        switch readRecoveryAction {
+        case .signingHealth:
+            NavigationLink(value: AuroraCatalogRoute(featureID: "page.signingHealth")) {
+                Label(LilaCopy.localized("查看签名体检", "View Signing Health"),
+                      systemImage: "stethoscope")
+                    .frame(minHeight: 44)
+            }
+        case .cooldownRetry:
+            if let deadline = model.deviceAccessRetryDeadline {
+                TimelineView(.periodic(from: .now, by: 1)) { _ in
+                    let remaining = max(0, Int(deadline.timeIntervalSinceNow.rounded(.up)))
+                    Button(remaining > 0
+                           ? String(format: LilaCopy.localized("%lld 秒后重试", "Retry in %lld s"), remaining)
+                           : AL("Read Again"),
+                           systemImage: "arrow.clockwise") {
+                        Task { await model.connectForAuroraIfNeeded(showErrorAlert: true) }
+                    }
+                    .disabled(remaining > 0 || model.isBusy || model.changeCount != 0)
+                    .frame(minHeight: 44)
+                }
+            } else {
+                readAgainButton
+            }
+        case .retry:
+            readAgainButton
+        }
+    }
+
+    private var readAgainButton: some View {
+        Button(AL("Read Again"), systemImage: "arrow.clockwise") {
+            Task { await model.connectForAuroraIfNeeded(showErrorAlert: true) }
+        }
+        .disabled(model.isBusy || model.changeCount != 0)
+        .frame(minHeight: 44)
     }
 
     // MARK: Device overview
