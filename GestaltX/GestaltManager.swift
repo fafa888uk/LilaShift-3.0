@@ -332,6 +332,10 @@ enum DeviceAccessProvider {
         failureStateLock.lock()
         acquireRouteEvidenceStorage = evidence
         failureStateLock.unlock()
+        // P-01: the same recording point also feeds the
+        // process-wide route state, so every consumer reads
+        // one aggregated outcome instead of re-judging routes.
+        AccessRouteState.feed(evidence: evidence)
     }
 
     /// Coordination for the bounded async probe (`probeLiveAccess`,
@@ -1107,6 +1111,22 @@ final class GestaltManager: ObservableObject {
         let time = Date.now.formatted(date: .omitted, time: .standard)
         logs.append("[\(time)] \(text)")
         if logs.count > 1000 { logs.removeFirst(logs.count - 1000) }
+    }
+
+    /// Public session-log append for surfaces that produce
+    /// first-class log events of their own (the access probe
+    /// page, route-state transitions). Same store, same cap.
+    func appendSessionLog(_ text: String) {
+        log(text)
+    }
+
+    /// Writes any route transitions recorded since the last
+    /// drain into the session log (P-01: route changes are
+    /// first-class log events, not inferable side effects).
+    func drainAccessRouteTransitions() {
+        for line in AccessRouteState.shared.drainPendingLogLines() {
+            log(line)
+        }
     }
     /// Records one structured operation event. Observation only:
     /// the recorder never changes the operation, and recording is
@@ -2482,6 +2502,7 @@ final class GestaltManager: ObservableObject {
     /// access note, and the next explicit refresh may probe again.
     private func applyLiveProbeOutcome(_ outcome: DeviceAccessProvider.LiveProbeOutcome,
                                        access: MobileGestaltAccess) {
+        drainAccessRouteTransitions()
         switch outcome {
         case .available:
             updateMobileGestaltAccess(access, liveAvailable: true)
