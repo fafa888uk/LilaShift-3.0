@@ -696,6 +696,14 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   file channels. No 3106 code is copied verbatim; the backup
   sibling suffix and all copy are LilaShift's own.
 
+- **3106 v3.2.14 route plan** (policy reference, GPL-3.0) —
+  QuinnTangO/3106, itself aligned with Erosion-CN v1.0.19
+  (Kianuni, GPL-3.0). The per-path route discipline for
+  hotd0g file grants (Library local-carrier only, Containers
+  and Media Photos only, other mobile paths local-swap then
+  bookmark then fid; MobileGestalt's directory excluded) is
+  implemented as GestaltX/Hotd0gPathPolicy.swift.
+
 ## Watch cross-version pairing (2026-12-29)
 
 - **Facet v0.2.6** (write-set transplant, GPL-3.0) — Copyright (C) 2026 huami.
