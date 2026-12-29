@@ -1146,9 +1146,17 @@ enum W6SplashAdPathTable {
         return result
     }
 
-    /// The table entries for one bundle ID, in table order.
+    /// The table entries for one bundle ID, in table order,
+    /// with the user's custom rules (Line I1 / 2-31, kept in
+    /// AdCustomRuleStore) merged in. Bundled entries win on a
+    /// duplicate path.
     static func entries(for bundleID: String) -> [W6SplashAdPathEntry] {
-        entries.filter { $0.bundleID == bundleID }
+        let bundled = entries.filter { $0.bundleID == bundleID }
+        let bundledPaths = Set(bundled.map(\.relativePath))
+        let custom = AdCustomRuleStore.load().filter {
+            $0.bundleID == bundleID && !bundledPaths.contains($0.relativePath)
+        }
+        return bundled + custom
     }
 
     /// Decodes an updated table from JSON (same shape as

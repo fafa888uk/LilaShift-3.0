@@ -449,6 +449,70 @@
         }
       }
     },
+    "%@ · score %d · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · score %d · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 评分 %d · %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · puntuación %d · %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · امتیاز %d · %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ・スコア %d ・%@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 점수 %d · %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · оценка %d · %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · điểm %d · %@"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 評分 %d · %@"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 評分 %d · %@"
+          }
+        }
+      }
+    },
     "%@: live %@, native baseline %@": {
       "localizations": {
         "en": {
@@ -957,6 +1021,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "%d 個應用程式因無法定位其容器（此 iOS 版本限制了容器解析通道）被跳過，未測量。"
+          }
+        }
+      }
+    },
+    "%d candidates found.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d candidates found."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找到 %d 个候选。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se encontraron %d candidatos."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d نامزد پیدا شد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 件の候補が見つかりました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "후보 %d개를 찾았습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найдено кандидатов: %d."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã tìm thấy %d ứng viên."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找到 %d 個候選。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找到 %d 個候選。"
+          }
+        }
+      }
+    },
+    "%d candidates, %@ in total.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d candidates, %@ in total."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共 %d 个候选，合计 %@。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d candidatos, %@ en total."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d نامزد، در مجموع %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "候補 %d 件、合計 %@。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "후보 %d개, 총 %@입니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кандидатов: %d, всего %@."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d ứng viên, tổng %@."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共 %d 個候選，合計 %@。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共 %d 個候選，合計 %@。"
           }
         }
       }
@@ -9345,6 +9537,70 @@
         }
       }
     },
+    "Ad SDK Sniffer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ad SDK Sniffer"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "广告 SDK 嗅探"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detector de SDK de anuncios"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شناسایی SDK تبلیغات"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "広告SDKスニファー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "광고 SDK 스니퍼"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сниффер рекламных SDK"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trình dò SDK quảng cáo"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "廣告 SDK 嗅探"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "廣告 SDK 嗅探"
+          }
+        }
+      }
+    },
     "Ad-hoc signature.": {
       "localizations": {
         "en": {
@@ -9661,6 +9917,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "在「設定」中加入數位 SIM。"
+          }
+        }
+      }
+    },
+    "Add rule": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add rule"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加规则"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir regla"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افزودن قانون"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ルールを追加"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "규칙 추가"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить правило"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm quy tắc"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加規則"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加規則"
           }
         }
       }
@@ -20481,6 +20801,198 @@
         }
       }
     },
+    "Back up and clean": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back up and clean"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份并清理"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respaldar y limpiar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پشتیبان‌گیری و پاک‌سازی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップしてクリーン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백업 후 정리"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создать резервную копию и очистить"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sao lưu và dọn dẹp"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份並清理"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份並清理"
+          }
+        }
+      }
+    },
+    "Back up and clean selected app": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back up and clean selected app"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份并清理所选应用"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respaldar y limpiar la app seleccionada"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پشتیبان‌گیری و پاک‌سازی برنامه انتخاب‌شده"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択したアプリをバックアップしてクリーン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택한 앱 백업 후 정리"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Резервная копия и очистка выбранного приложения"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sao lưu và dọn dẹp ứng dụng đã chọn"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份並清理所選應用"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份並清理所選應用"
+          }
+        }
+      }
+    },
+    "Back up and clean?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back up and clean?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份并清理？"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Respaldar y limpiar?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پشتیبان‌گیری و پاک‌سازی شود؟"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップしてクリーンしますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백업 후 정리할까요?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создать резервную копию и очистить?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sao lưu và dọn dẹp?"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份並清理？"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份並清理？"
+          }
+        }
+      }
+    },
     "Back up and restore Home Screen icon layouts in named slots, with export and import. Needs the token access channel.": {
       "localizations": {
         "en": {
@@ -27841,6 +28353,70 @@
         }
       }
     },
+    "Cached media": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cached media"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缓存媒体"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medios en caché"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رسانه‌های ذخیره‌شده"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャッシュ済みメディア"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캐시된 미디어"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кэшированные медиафайлы"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phương tiện đã lưu đệm"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快取媒體"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快取媒體"
+          }
+        }
+      }
+    },
     "Caches": {
       "localizations": {
         "en": {
@@ -28733,6 +29309,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "取消"
+          }
+        }
+      }
+    },
+    "Candidates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Candidates"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "候选"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Candidatos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نامزدها"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "候補"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "후보"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кандидаты"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ứng viên"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "候選"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "候選"
+          }
+        }
+      }
+    },
+    "Candidates are copied into an in-app backup bundle first; only verified copies are deleted from the app container.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Candidates are copied into an in-app backup bundle first; only verified copies are deleted from the app container."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "候选文件会先复制到应用内备份包，只有校验通过的副本才会从应用容器中删除。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los candidatos se copian primero en un paquete de respaldo dentro de la app; solo las copias verificadas se eliminan del contenedor de la app."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نامزدها ابتدا در یک بسته پشتیبان درون‌برنامه‌ای کپی می‌شوند؛ فقط نسخه‌های تأییدشده از کانتینر برنامه حذف می‌شوند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "候補はまずアプリ内バックアップバンドルにコピーされ、検証済みのコピーだけがアプリコンテナから削除されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "후보는 먼저 앱 내 백업 번들에 복사되며, 검증된 복사본만 앱 컨테이너에서 삭제됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кандидаты сначала копируются в резервный пакет внутри приложения; из контейнера приложения удаляются только проверенные копии."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các ứng viên được sao chép vào gói sao lưu trong ứng dụng trước; chỉ các bản sao đã xác minh mới bị xóa khỏi vùng chứa của ứng dụng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "候選檔案會先複製到應用內備份包，只有校驗通過的副本才會從應用容器中刪除。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "候選檔案會先複製到應用內備份包，只有校驗通過的副本才會從應用容器中刪除。"
           }
         }
       }
@@ -37633,6 +38337,134 @@
         }
       }
     },
+    "Cleaned. %@ freed. Backup bundle: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleaned. %@ freed. Backup bundle: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理完成，释放 %@。备份包：%@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limpieza completa. %@ liberados. Paquete de respaldo: %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پاک‌سازی شد. %@ آزاد شد. بسته پشتیبان: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリーン完了。%@ を解放しました。バックアップバンドル: %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리 완료. %@ 확보. 백업 번들: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистка завершена. Освобождено %@. Резервный пакет: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã dọn dẹp. Giải phóng %@. Gói sao lưu: %@"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理完成，釋放 %@。備份包：%@"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理完成，釋放 %@。備份包：%@"
+          }
+        }
+      }
+    },
+    "Cleaning failed: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleaning failed: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理失败：%@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La limpieza falló: %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پاک‌سازی ناموفق بود: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリーンに失敗しました: %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리 실패: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистка не удалась: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dọn dẹp thất bại: %@"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理失敗：%@"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理失敗：%@"
+          }
+        }
+      }
+    },
     "Clear": {
       "localizations": {
         "en": {
@@ -46145,6 +46977,70 @@
         }
       }
     },
+    "Custom rules": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom rules"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义规则"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reglas personalizadas"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قوانین سفارشی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カスタムルール"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용자 지정 규칙"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пользовательские правила"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quy tắc tùy chỉnh"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自訂規則"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自訂規則"
+          }
+        }
+      }
+    },
     "Custom size": {
       "localizations": {
         "en": {
@@ -47101,6 +47997,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "晝間版"
+          }
+        }
+      }
+    },
+    "Deep Slimming": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deep Slimming"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "深度瘦身"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limpieza profunda"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لاغری عمیق"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディープスリミング"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "딥 슬리밍"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Глубокая очистка"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dọn dẹp sâu"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "深度瘦身"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "深度瘦身"
+          }
+        }
+      }
+    },
+    "Deep slimming targets regenerable bulk: large static cache folders, logs, temporary downloads, cached media and offline resources. Databases, executables and protected folders are never touched. Everything cleaned is backed up inside this app first and can be restored.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deep slimming targets regenerable bulk: large static cache folders, logs, temporary downloads, cached media and offline resources. Databases, executables and protected folders are never touched. Everything cleaned is backed up inside this app first and can be restored."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "深度瘦身处理可再生的大块内容：大型静态缓存文件夹、日志、临时下载、缓存媒体与离线资源。数据库、可执行文件与受保护文件夹永不触碰。清理内容会先备份在本应用内，可随时还原。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La limpieza profunda ataca el volumen regenerable: carpetas de caché estáticas grandes, registros, descargas temporales, medios en caché y recursos sin conexión. Nunca se tocan bases de datos, ejecutables ni carpetas protegidas. Todo lo limpiado se respalda primero dentro de esta app y se puede restaurar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لاغری عمیق حجم قابل بازسازی را هدف می‌گیرد: پوشه‌های کش استاتیک بزرگ، گزارش‌ها، دانلودهای موقت، رسانه‌های کش‌شده و منابع آفلاین. پایگاه‌های داده، فایل‌های اجرایی و پوشه‌های محافظت‌شده هرگز دست نمی‌خورند. همه موارد پاک‌شده ابتدا در این برنامه پشتیبان‌گیری می‌شوند و قابل بازیابی هستند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディープスリミングは再生可能な大きなデータを対象にします：大きな静的キャッシュフォルダ、ログ、一時ダウンロード、キャッシュ済みメディア、オフラインリソース。データベース、実行ファイル、保護フォルダには決して触れません。クリーンした内容はまずこのアプリ内にバックアップされ、復元できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "딥 슬리밍은 재생 가능한 대용량 데이터를 대상으로 합니다: 큰 정적 캐시 폴더, 로그, 임시 다운로드, 캐시된 미디어, 오프라인 리소스. 데이터베이스, 실행 파일, 보호된 폴더는 절대 건드리지 않습니다. 정리된 내용은 먼저 이 앱 안에 백업되며 복원할 수 있습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Глубокая очистка работает с восстанавливаемым объёмом: крупными статическими папками кэша, журналами, временными загрузками, кэшированными медиафайлами и офлайн-ресурсами. Базы данных, исполняемые файлы и защищённые папки никогда не затрагиваются. Всё очищенное сначала резервируется внутри этого приложения и может быть восстановлено."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dọn dẹp sâu nhắm vào dữ liệu có thể tái tạo: thư mục bộ nhớ đệm tĩnh lớn, nhật ký, tải xuống tạm thời, phương tiện đã lưu đệm và tài nguyên ngoại tuyến. Cơ sở dữ liệu, tệp thực thi và thư mục được bảo vệ không bao giờ bị đụng tới. Mọi thứ đã dọn đều được sao lưu trong ứng dụng này trước và có thể khôi phục."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "深度瘦身處理可再生的大塊內容：大型靜態快取資料夾、記錄、臨時下載、快取媒體與離線資源。資料庫、可執行檔與受保護資料夾永不觸碰。清理內容會先備份在本應用內，可隨時還原。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "深度瘦身處理可再生的大塊內容：大型靜態快取資料夾、記錄、臨時下載、快取媒體與離線資源。資料庫、可執行檔與受保護資料夾永不觸碰。清理內容會先備份在本應用內，可隨時還原。"
           }
         }
       }
@@ -62145,6 +63169,70 @@
         }
       }
     },
+    "Export custom rules (JSON)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export custom rules (JSON)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出自定义规则（JSON）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportar reglas personalizadas (JSON)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خروجی قوانین سفارشی (JSON)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カスタムルールを書き出す (JSON)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용자 지정 규칙 내보내기 (JSON)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспорт пользовательских правил (JSON)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xuất quy tắc tùy chỉnh (JSON)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出自訂規則（JSON）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出自訂規則（JSON）"
+          }
+        }
+      }
+    },
     "Export discarded.": {
       "localizations": {
         "en": {
@@ -62205,6 +63293,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "匯出已捨棄。"
+          }
+        }
+      }
+    },
+    "Export failed: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export failed: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出失败：%@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La exportación falló: %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خروجی ناموفق بود: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出しに失敗しました: %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내보내기 실패: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспорт не удался: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xuất thất bại: %@"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出失敗：%@"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出失敗：%@"
           }
         }
       }
@@ -62461,6 +63613,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "匯出時間：%@"
+          }
+        }
+      }
+    },
+    "Exported rules carry only bundle IDs and container-relative paths. Importing merges new rules in; it never replaces the built-in table and never rescans containers.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exported rules carry only bundle IDs and container-relative paths. Importing merges new rules in; it never replaces the built-in table and never rescans containers."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出的规则只包含包名与容器相对路径。导入会把新规则合并进来，永不替换内置路径表，也不会重新扫描容器。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las reglas exportadas solo llevan identificadores de paquete y rutas relativas al contenedor. Importar fusiona las reglas nuevas; nunca reemplaza la tabla integrada ni vuelve a escanear contenedores."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قوانین خروجی فقط شامل شناسه بسته و مسیرهای نسبی کانتینر هستند. وارد کردن قوانین جدید را ادغام می‌کند؛ هرگز جدول داخلی را جایگزین نمی‌کند و کانتینرها را دوباره اسکن نمی‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出したルールにはバンドルIDとコンテナ相対パスだけが含まれます。読み込むと新しいルールがマージされます。内蔵テーブルを置き換えたり、コンテナを再スキャンしたりすることはありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내보낸 규칙에는 번들 ID와 컨테이너 상대 경로만 포함됩니다. 가져오면 새 규칙이 병합되며, 기본 제공 표를 교체하거나 컨테이너를 다시 스캔하지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспортируемые правила содержат только идентификаторы пакетов и относительные пути контейнеров. Импорт объединяет новые правила; он никогда не заменяет встроенную таблицу и не сканирует контейнеры заново."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các quy tắc đã xuất chỉ chứa mã gói và đường dẫn tương đối của vùng chứa. Nhập sẽ hợp nhất các quy tắc mới; không bao giờ thay thế bảng tích hợp và không quét lại vùng chứa."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出的規則只包含包名與容器相對路徑。匯入會把新規則合併進來，永不取代內置路徑表，也不會重新掃描容器。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出的規則只包含包名與容器相對路徑。匯入會把新規則合併進來，永不取代內置路徑表，也不會重新掃描容器。"
           }
         }
       }
@@ -65469,6 +66685,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "檢查結果"
+          }
+        }
+      }
+    },
+    "Finds splash-ad SDK folders that are not in the path table yet, and manages custom rules (JSON import/export).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finds splash-ad SDK folders that are not in the path table yet, and manages custom rules (JSON import/export)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查找尚未收录进路径表的开屏广告 SDK 文件夹，并管理自定义规则（JSON 导入/导出）。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encuentra carpetas de SDK de anuncios de inicio que aún no están en la tabla de rutas y gestiona reglas personalizadas (importación/exportación JSON)."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پوشه‌های SDK تبلیغات آغازین را که هنوز در جدول مسیر نیستند پیدا می‌کند و قوانین سفارشی را مدیریت می‌کند (ورود/خروج JSON)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パステーブルにまだないスプラッシュ広告SDKフォルダを見つけ、カスタムルール（JSONの読み込み/書き出し）を管理します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "경로 표에 아직 없는 스플래시 광고 SDK 폴더를 찾고 사용자 지정 규칙(JSON 가져오기/내보내기)을 관리합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Находит папки SDK стартовой рекламы, которых ещё нет в таблице путей, и управляет пользовательскими правилами (импорт/экспорт JSON)."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm các thư mục SDK quảng cáo mở màn chưa có trong bảng đường dẫn và quản lý quy tắc tùy chỉnh (nhập/xuất JSON)."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查找尚未收錄進路徑表的開屏廣告 SDK 資料夾，並管理自訂規則（JSON 匯入/匯出）。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查找尚未收錄進路徑表的開屏廣告 SDK 資料夾，並管理自訂規則（JSON 匯入/匯出）。"
           }
         }
       }
@@ -74625,6 +75905,70 @@
         }
       }
     },
+    "Import custom rules (JSON)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import custom rules (JSON)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入自定义规则（JSON）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importar reglas personalizadas (JSON)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ورود قوانین سفارشی (JSON)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カスタムルールを読み込む (JSON)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용자 지정 규칙 가져오기 (JSON)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импорт пользовательских правил (JSON)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhập quy tắc tùy chỉnh (JSON)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入自訂規則（JSON）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入自訂規則（JSON）"
+          }
+        }
+      }
+    },
     "Import dylib, deb, framework, bundle and appex plugins into a library with dependency checks (ElleKit and friends), then inject the selected ones into other apps while signing. Missing dependencies block signing unless the weak-link downgrade is explicitly on.": {
       "localizations": {
         "en": {
@@ -74685,6 +76029,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "將 dylib、deb、framework、bundle、appex 插件匯入插件庫並檢查相依性（ElleKit 等），簽名時把所選插件注入其他應用程式。缺少相依性會攔截簽名，除非明確開啟弱連結降級。"
+          }
+        }
+      }
+    },
+    "Import failed: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import failed: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入失败：%@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La importación falló: %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ورود ناموفق بود: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み込みに失敗しました: %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가져오기 실패: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импорт не удался: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhập thất bại: %@"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入失敗：%@"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入失敗：%@"
           }
         }
       }
@@ -74877,6 +76285,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "要輸入此背景圖片套件嗎？輸入後會加入「背景圖片設定」。"
+          }
+        }
+      }
+    },
+    "Imported %d new rules.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported %d new rules."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入 %d 条新规则。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se importaron %d reglas nuevas."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d قانون جدید وارد شد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいルールを %d 件読み込みました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 규칙 %d개를 가져왔습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импортировано новых правил: %d."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã nhập %d quy tắc mới."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已匯入 %d 條新規則。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已匯入 %d 條新規則。"
           }
         }
       }
@@ -81153,6 +82625,70 @@
         }
       }
     },
+    "List installed apps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List installed apps"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "列出已装应用"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listar apps instaladas"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فهرست برنامه‌های نصب‌شده"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インストール済みアプリを一覧表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설치된 앱 나열"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Список установленных приложений"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liệt kê ứng dụng đã cài"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "列出已裝應用"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "列出已裝應用"
+          }
+        }
+      }
+    },
     "Listed values apply to iPhone Air, iPhone 18 Pro and iPhone 18 Pro Max only. Choosing a model number that does not match your hardware can make verification tools report a mismatch.": {
       "localizations": {
         "en": {
@@ -85569,6 +87105,70 @@
         }
       }
     },
+    "Logs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logs"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日志"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registros"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "گزارش‌ها"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로그"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Журналы"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhật ký"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記錄"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記錄"
+          }
+        }
+      }
+    },
     "Longitude": {
       "localizations": {
         "en": {
@@ -87421,6 +89021,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "立即測量"
+          }
+        }
+      }
+    },
+    "Measure slimming candidates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measure slimming candidates"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "测量瘦身候选"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medir candidatos de limpieza"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اندازه‌گیری نامزدهای لاغری"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スリミング候補を測定"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "슬리밍 후보 측정"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Измерить кандидатов на очистку"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đo các ứng viên dọn dẹp"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測量瘦身候選"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測量瘦身候選"
           }
         }
       }
@@ -100225,6 +101889,70 @@
         }
       }
     },
+    "No slimming candidates found in this container.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No slimming candidates found in this container."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此容器中没有找到瘦身候选。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontraron candidatos de limpieza en este contenedor."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نامزد لاغری در این کانتینر پیدا نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このコンテナにスリミング候補は見つかりませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 컨테이너에서 슬리밍 후보를 찾지 못했습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этом контейнере кандидаты на очистку не найдены."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tìm thấy ứng viên dọn dẹp trong vùng chứa này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此容器中沒有找到瘦身候選。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此容器中沒有找到瘦身候選。"
+          }
+        }
+      }
+    },
     "No sounds captured yet.": {
       "localizations": {
         "en": {
@@ -100541,6 +102269,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "此安裝包未包含隧道擴充功能"
+          }
+        }
+      }
+    },
+    "No unknown ad SDK folders were found in this container.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No unknown ad SDK folders were found in this container."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此容器中没有找到未知的广告 SDK 文件夹。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontraron carpetas de SDK de anuncios desconocidas en este contenedor."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پوشه SDK تبلیغات ناشناخته‌ای در این کانتینر پیدا نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このコンテナに未知の広告SDKフォルダは見つかりませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 컨테이너에서 알 수 없는 광고 SDK 폴더를 찾지 못했습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этом контейнере неизвестные папки рекламных SDK не найдены."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tìm thấy thư mục SDK quảng cáo lạ trong vùng chứa này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此容器中沒有找到未知的廣告 SDK 資料夾。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此容器中沒有找到未知的廣告 SDK 資料夾。"
           }
         }
       }
@@ -102397,6 +104189,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "尚未實作"
+          }
+        }
+      }
+    },
+    "Not in the table?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not in the table?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "路径表里没有？"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿No está en la tabla?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در جدول نیست؟"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テーブルにありませんか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "표에 없나요?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет в таблице?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có trong bảng?"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "路徑表裏沒有？"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "路徑表裏沒有？"
           }
         }
       }
@@ -104381,6 +106237,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "離線"
+          }
+        }
+      }
+    },
+    "Offline resources": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline resources"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "离线资源"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recursos sin conexión"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "منابع آفلاین"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフラインリソース"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오프라인 리소스"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Офлайн-ресурсы"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tài nguyên ngoại tuyến"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離線資源"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離線資源"
           }
         }
       }
@@ -133441,6 +135361,70 @@
         }
       }
     },
+    "Rule added. It now appears in the lock page's check for this app.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rule added. It now appears in the lock page's check for this app."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "规则已添加。它现在会出现在锁定页对这个应用的检查中。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regla añadida. Ahora aparece en la comprobación de esta app en la página de bloqueo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قانون اضافه شد. اکنون در بررسی این برنامه در صفحه قفل ظاهر می‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ルールを追加しました。このアプリのロックページのチェックに表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "규칙이 추가되었습니다. 이제 이 앱의 잠금 페이지 검사에 나타납니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Правило добавлено. Теперь оно появляется в проверке этого приложения на странице блокировки."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã thêm quy tắc. Giờ nó xuất hiện trong phần kiểm tra của ứng dụng này ở trang khóa."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "規則已添加。它現在會出現在鎖定頁對這個應用的檢查中。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "規則已添加。它現在會出現在鎖定頁對這個應用的檢查中。"
+          }
+        }
+      }
+    },
     "Run Siri processing on the device.": {
       "localizations": {
         "en": {
@@ -136257,6 +138241,70 @@
         }
       }
     },
+    "Scan app containers": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan app containers"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扫描应用容器"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanear contenedores de apps"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسکن کانتینرهای برنامه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリコンテナをスキャン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 컨테이너 스캔"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сканировать контейнеры приложений"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quét vùng chứa ứng dụng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "掃描應用容器"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "掃描應用容器"
+          }
+        }
+      }
+    },
     "Scan extension & group containers": {
       "localizations": {
         "en": {
@@ -137085,6 +139133,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在掃描…"
+          }
+        }
+      }
+    },
+    "Scans app containers for splash-ad SDK folders that are not in the path table yet, using SDK folder names and the magic bytes of extensionless media files. Scanning is read-only; a candidate only becomes a rule when you add it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scans app containers for splash-ad SDK folders that are not in the path table yet, using SDK folder names and the magic bytes of extensionless media files. Scanning is read-only; a candidate only becomes a rule when you add it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按 SDK 文件夹名与无扩展名媒体文件的魔数，扫描应用容器中尚未收录进路径表的开屏广告 SDK 文件夹。扫描只读；候选只有在你添加后才会成为规则。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanea los contenedores de apps buscando carpetas de SDK de anuncios de inicio que aún no están en la tabla de rutas, usando nombres de carpetas SDK y los bytes mágicos de archivos multimedia sin extensión. El escaneo es de solo lectura; un candidato solo se convierte en regla cuando lo añades."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کانتینرهای برنامه را برای پوشه‌های SDK تبلیغات آغازین که هنوز در جدول مسیر نیستند اسکن می‌کند، با استفاده از نام پوشه‌های SDK و بایت‌های جادویی فایل‌های رسانه‌ای بدون پسوند. اسکن فقط خواندنی است؛ نامزد فقط وقتی قانون می‌شود که آن را اضافه کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SDKフォルダ名と拡張子のないメディアファイルのマジックバイトを使い、パステーブルにまだないスプラッシュ広告SDKフォルダをアプリコンテナから探します。スキャンは読み取り専用で、候補は追加したときにだけルールになります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SDK 폴더 이름과 확장자 없는 미디어 파일의 매직 바이트를 사용해 경로 표에 아직 없는 스플래시 광고 SDK 폴더를 앱 컨테이너에서 찾습니다. 스캔은 읽기 전용이며, 후보는 추가할 때만 규칙이 됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сканирует контейнеры приложений в поисках папок SDK стартовой рекламы, которых ещё нет в таблице путей, по именам папок SDK и магическим байтам медиафайлов без расширений. Сканирование только для чтения; кандидат становится правилом, только когда вы его добавляете."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quét các vùng chứa ứng dụng để tìm thư mục SDK quảng cáo mở màn chưa có trong bảng đường dẫn, bằng tên thư mục SDK và byte magic của tệp phương tiện không có phần mở rộng. Quét là chỉ đọc; ứng viên chỉ trở thành quy tắc khi bạn thêm nó."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按 SDK 資料夾名與無副檔名媒體檔案的魔數，掃描應用容器中尚未收錄進路徑表的開屏廣告 SDK 資料夾。掃描唯讀；候選只有在你添加後才會成為規則。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按 SDK 資料夾名與無副檔名媒體檔案的魔數，掃描應用容器中尚未收錄進路徑表的開屏廣告 SDK 資料夾。掃描唯讀；候選只有在你添加後才會成為規則。"
           }
         }
       }
@@ -140541,6 +142653,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "以純文字格式分享"
+          }
+        }
+      }
+    },
+    "Share exported rules": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share exported rules"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享导出的规则"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir reglas exportadas"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اشتراک‌گذاری قوانین خروجی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出したルールを共有"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내보낸 규칙 공유"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поделиться экспортированными правилами"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chia sẻ quy tắc đã xuất"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享匯出的規則"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享匯出的規則"
           }
         }
       }
@@ -145021,6 +147197,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "智能解鎖"
+          }
+        }
+      }
+    },
+    "Sniff this container": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sniff this container"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "嗅探此容器"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olfatear este contenedor"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بو کشیدن این کانتینر"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このコンテナをスニッフ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 컨테이너 스니프"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить этот контейнер"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dò vùng chứa này"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "嗅探此容器"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "嗅探此容器"
           }
         }
       }
@@ -151425,6 +153665,70 @@
         }
       }
     },
+    "Suspected ad SDK folder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suspected ad SDK folder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "疑似广告 SDK 文件夹"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carpeta de SDK de anuncios sospechosa"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پوشه مشکوک SDK تبلیغات"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "広告SDKの疑いのあるフォルダ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "광고 SDK 의심 폴더"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подозрительная папка рекламного SDK"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thư mục SDK quảng cáo đáng ngờ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "疑似廣告 SDK 資料夾"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "疑似廣告 SDK 資料夾"
+          }
+        }
+      }
+    },
     "Suspended": {
       "localizations": {
         "en": {
@@ -154813,6 +157117,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "暫存檔案"
+          }
+        }
+      }
+    },
+    "Temporary downloads": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temporary downloads"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "临时下载"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargas temporales"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دانلودهای موقت"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一時ダウンロード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "임시 다운로드"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Временные загрузки"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tải xuống tạm thời"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "臨時下載"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "臨時下載"
           }
         }
       }

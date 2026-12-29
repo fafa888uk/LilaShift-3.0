@@ -364,6 +364,15 @@ struct FunCacheCleanView: View {
             // design reference). The sections below keep the
             // earlier own-cache and per-container tools.
             CacheCleanSections()
+            Section {
+                NavigationLink {
+                    DeepSlimView()
+                } label: {
+                    Label(ft("深度瘦身", "Deep Slimming"), systemImage: "scissors")
+                }
+            } header: {
+                Text(ft("深度瘦身", "Deep Slimming"))
+            }
             Section(ft("紫序自身缓存", "LilaShift's own cache")) {
                 if let ownReport {
                     LabeledContent(ft("可清理", "Cleanable"),

@@ -3294,6 +3294,43 @@ The signature's application-identifier belongs to a different bundle id, so the 
 The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry.	签名身份看起来一致，但 VoiceShortcuts 服务未应答或连接已中断。请确认系统「快捷指令」App 存在且至少打开过一次，然后重试。
 Boot-safety gate refused key %@: %@	开机安全门已拒绝键 %@: %@
 Guard: supervision cannot be switched on from this app. On a device without a genuine MDM enrollment, writing IsSupervised is refused everywhere, so a retail device cannot be pushed into the Setup Assistant 403 loop. Switching supervision off is never blocked.	护栏：本应用无法开启监督模式。没有真实 MDM 注册记录的设备在任何位置写 IsSupervised 都会被拒绝，零售设备不会被推进设置助理 403 循环。关闭监督永远不受拦截。
+%@ · score %d · %@	%@ · 评分 %d · %@
+%d candidates found.	找到 %d 个候选。
+%d candidates, %@ in total.	共 %d 个候选，合计 %@。
+Ad SDK Sniffer	广告 SDK 嗅探
+Add rule	添加规则
+Back up and clean	备份并清理
+Back up and clean selected app	备份并清理所选应用
+Back up and clean?	备份并清理？
+Cached media	缓存媒体
+Candidates	候选
+Candidates are copied into an in-app backup bundle first; only verified copies are deleted from the app container.	候选文件会先复制到应用内备份包，只有校验通过的副本才会从应用容器中删除。
+Cleaned. %@ freed. Backup bundle: %@	清理完成，释放 %@。备份包：%@
+Cleaning failed: %@	清理失败：%@
+Custom rules	自定义规则
+Deep Slimming	深度瘦身
+Deep slimming targets regenerable bulk: large static cache folders, logs, temporary downloads, cached media and offline resources. Databases, executables and protected folders are never touched. Everything cleaned is backed up inside this app first and can be restored.	深度瘦身处理可再生的大块内容：大型静态缓存文件夹、日志、临时下载、缓存媒体与离线资源。数据库、可执行文件与受保护文件夹永不触碰。清理内容会先备份在本应用内，可随时还原。
+Export custom rules (JSON)	导出自定义规则（JSON）
+Export failed: %@	导出失败：%@
+Exported rules carry only bundle IDs and container-relative paths. Importing merges new rules in; it never replaces the built-in table and never rescans containers.	导出的规则只包含包名与容器相对路径。导入会把新规则合并进来，永不替换内置路径表，也不会重新扫描容器。
+Finds splash-ad SDK folders that are not in the path table yet, and manages custom rules (JSON import/export).	查找尚未收录进路径表的开屏广告 SDK 文件夹，并管理自定义规则（JSON 导入/导出）。
+Import custom rules (JSON)	导入自定义规则（JSON）
+Import failed: %@	导入失败：%@
+Imported %d new rules.	已导入 %d 条新规则。
+List installed apps	列出已装应用
+Logs	日志
+Measure slimming candidates	测量瘦身候选
+No slimming candidates found in this container.	此容器中没有找到瘦身候选。
+No unknown ad SDK folders were found in this container.	此容器中没有找到未知的广告 SDK 文件夹。
+Not in the table?	路径表里没有？
+Offline resources	离线资源
+Rule added. It now appears in the lock page's check for this app.	规则已添加。它现在会出现在锁定页对这个应用的检查中。
+Scan app containers	扫描应用容器
+Scans app containers for splash-ad SDK folders that are not in the path table yet, using SDK folder names and the magic bytes of extensionless media files. Scanning is read-only; a candidate only becomes a rule when you add it.	按 SDK 文件夹名与无扩展名媒体文件的魔数，扫描应用容器中尚未收录进路径表的开屏广告 SDK 文件夹。扫描只读；候选只有在你添加后才会成为规则。
+Share exported rules	分享导出的规则
+Sniff this container	嗅探此容器
+Suspected ad SDK folder	疑似广告 SDK 文件夹
+Temporary downloads	临时下载
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():
