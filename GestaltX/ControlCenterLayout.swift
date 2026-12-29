@@ -118,17 +118,16 @@ enum ControlCenterLayout {
     /// page; anything else is refused rather than guessed.
     static func reorderedLayout(_ source: Data, orders: [[String]]) throws -> Data {
         var format = PropertyListSerialization.PropertyListFormat.xml
-        guard let root = try? PropertyListSerialization.propertyList(
+        guard var root = try? PropertyListSerialization.propertyList(
                 from: source, options: [], format: &format) as? [String: Any]
         else { throw ControlCenterLayoutError.invalid(File.layout.rawValue) }
-        var root = root
         let pages = try self.pages(in: root)
         guard let lists = root["iconLists"] as? [[[String: Any]]],
               orders.count == pages.count
         else { throw ControlCenterLayoutError.invalid(File.layout.rawValue) }
         var metadata = root["listMetadata"] as? [String: Any] ?? [:]
         root["iconLists"] = try pages.indices.map { index in
-            let previous = pages[index].controls.map(\.id)
+            let previous = pages[index].controls.map(\ControlCenterControl.id)
             let order = orders[index]
             guard order.count == previous.count, Set(order) == Set(previous)
             else { throw ControlCenterLayoutError.invalid(File.layout.rawValue) }
