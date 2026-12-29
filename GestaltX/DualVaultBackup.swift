@@ -40,7 +40,7 @@ enum DualVaultBackup {
     /// bytes are re-hashed against its recorded SHA-256. System
     /// side: GestaltFileStore.systemVaultStatus().
     static func audit() async -> Audit {
-        let store = GestaltFileStore()
+        let store = GestaltFileStore.live()
         var sandbox = VaultState()
         if let records = try? await store.backups(), !records.isEmpty {
             sandbox.present = true
@@ -72,7 +72,7 @@ enum DualVaultBackup {
     /// User-triggered mirror: delegates to the store's
     /// no-overwrite system-vault sync, then re-audits.
     static func mirrorNow() async -> Audit {
-        let store = GestaltFileStore()
+        let store = GestaltFileStore.live()
         _ = await store.ensureSystemVaultMirror()
         return await audit()
     }

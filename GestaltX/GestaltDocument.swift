@@ -763,6 +763,37 @@ actor GestaltFileStore {
         self.expectedDeviceURL = expectedDeviceURL
     }
 
+    /// The live on-device store, wired exactly as GestaltManager
+    /// wires its own: the real device path, the shared
+    /// `GestaltX/Backups` directory, the persisted installation ID
+    /// (read from — or first written to — the same UserDefaults
+    /// key the manager uses, so backup records written by one
+    /// store are readable by the other), and the
+    /// DeviceAccessProvider lease points, including the
+    /// writability-verified write acquisition. Tools that have no
+    /// manager to borrow a store from (dual-vault audit, the MG
+    /// three-source probe, full-backup export) take the store
+    /// from here instead of re-deriving the wiring per call site.
+    /// Unlike the manager's editing store this one keeps the
+    /// default `mirrorsSystemVault: true`: the dual-vault mirror
+    /// entry points are gated on it.
+    static func live() -> GestaltFileStore {
+        let defaults = UserDefaults.standard
+        let deviceID = defaults.string(forKey: "GestaltX.installationID") ?? UUID().uuidString
+        defaults.set(deviceID, forKey: "GestaltX.installationID")
+        let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("GestaltX/Backups", isDirectory: true)
+        return GestaltFileStore(
+            deviceURL: URL(fileURLWithPath: GestaltKeys.devicePath),
+            backupDirectory: directory,
+            deviceID: deviceID,
+            acquire: { try DeviceAccessProvider.acquireLiveAccess() },
+            release: { handle in DeviceAccessProvider.releaseLiveAccess(handle) },
+            acquireForWrite: { try DeviceAccessProvider.acquireWritableLiveAccess() },
+            mayWriteDevice: { DeviceAccessProvider.liveAccessAvailable },
+            expectedDeviceURL: URL(fileURLWithPath: GestaltKeys.devicePath))
+    }
+
     private func withAccess<T>(_ operation: () throws -> T) throws -> T {
         if leaseHoldCount > 0 {
             // A `withWriteLease` scope already holds this

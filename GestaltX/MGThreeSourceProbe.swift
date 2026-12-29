@@ -133,7 +133,7 @@ struct MGThreeSourceProbeView: View {
     private func load() {
         isLoading = true
         Task.detached(priority: .userInitiated) {
-            let store = GestaltFileStore()
+            let store = GestaltFileStore.live()
             let current = try? await store.loadDevice()
             var factory: GestaltDocument?
             var slots: String?
@@ -167,7 +167,7 @@ struct MGThreeSourceProbeView: View {
 
     private func probeFreeKey() {
         Task.detached(priority: .userInitiated) {
-            let store = GestaltFileStore()
+            let store = GestaltFileStore.live()
             let current = try? await store.loadDevice()
             var factory: GestaltDocument?
             if let records = try? await store.backups(),

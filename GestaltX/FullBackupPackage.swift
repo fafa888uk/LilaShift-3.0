@@ -62,7 +62,7 @@ enum FullBackupPackage {
     /// layout snapshot index, then verifies the finished archive
     /// by re-reading it. Returns a shareable export.
     static func build() async throws -> TemporaryExport {
-        let store = GestaltFileStore()
+        let store = GestaltFileStore.live()
         let records = try await store.backups()
         var items: [Item] = []
         var payloads: [(path: String, data: Data)] = []

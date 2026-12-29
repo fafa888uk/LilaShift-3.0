@@ -18,6 +18,7 @@
 import Foundation
 import SQLite3
 import SwiftUI
+import Combine
 
 struct W6SQLiteTableInfo: Identifiable, Equatable {
     let name: String

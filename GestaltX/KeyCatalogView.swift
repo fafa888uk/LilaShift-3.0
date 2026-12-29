@@ -123,7 +123,9 @@ struct KeyCatalogView: View {
 
     @ViewBuilder
     private func groupRows(_ group: KeyCatalogGroup) -> some View {
-        ForEach(KeyCatalog.entries(inGroup: group.name).filter { shownEntries.contains($0) }) { entry in
+        ForEach(KeyCatalog.entries(inGroup: group.name).filter { entry in
+            shownEntries.contains { $0.id == entry.id }
+        }) { entry in
             entryRow(entry)
         }
     }

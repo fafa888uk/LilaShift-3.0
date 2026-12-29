@@ -9,6 +9,7 @@
 // being silently truncated.
 import Foundation
 import SwiftUI
+import Combine
 import UIKit
 
 enum W6TextLanguage: String, Equatable {

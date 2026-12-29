@@ -9,6 +9,7 @@
 // not read back equal is reported as failed.
 import Foundation
 import SwiftUI
+import Combine
 
 // MARK: - Node model
 

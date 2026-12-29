@@ -8,6 +8,7 @@
 // edited range plus a size check.
 import Foundation
 import SwiftUI
+import Combine
 
 final class W6HexDocument: ObservableObject {
     static let pageSize = 512
