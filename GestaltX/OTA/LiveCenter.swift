@@ -71,41 +71,53 @@ final class LiveCenter: ObservableObject {
         let token = UUID()
         generation = token
         let work = Task { @MainActor in
-            defer { self.busy = false; self.progress = nil; self.task = nil }
-            let revoked = await center.liveRevocations()
-            do {
-                let result = try await self.repository.run(operation, target: target, revoked: revoked) { count,total in
-                    await LiveCenter.shared.report(count, total, token: token)
-                }
-                guard self.generation == token, target.channel == center.channel else { return }
-                self.snapshot = result
-                self.loaded = target.channel
-                if operation == .check {
-                    self.failures = 0
-                    self.nextCheck = Date(timeIntervalSinceNow: 6*3600)
-                }
-                if operation != .load {
-                    if operation == .apply && result.active?.sequence == result.latest?.sequence {
-                        LilaHaptics.success()
-                    }
-                    self.message = self.summary(result)
-                }
-            } catch {
-                guard self.generation == token, center.channel == target.channel else { return }
-                if operation == .check {
-                    self.failures = min(self.failures+1, 6)
-                    self.nextCheck = Date(timeIntervalSinceNow: Double(300 << self.failures))
-                }
-                // A newer head can invalidate a staged version even if its transfer fails.
-                if !Task.isCancelled {
-                    self.snapshot = try? await self.repository.run(.load, target: target, revoked: revoked) { _,_ in }
-                    if self.generation != token { self.snapshot = nil; return }
-                }
-                self.message = Self.reason(error)
-            }
+            await self.perform(operation, target: target, token: token)
         }
         task = work
         await work.value
+    }
+
+    /// The body of `run` lives in its own method: keeping the whole flow inside
+    /// the task closure made the release optimiser bail out with
+    /// "Found outside of lifetime use!" in CopyPropagation (a compiler bug, not
+    /// a lifetime problem in this code). Same statements, one less closure.
+    @_optimize(none)
+    private func perform(_ operation: LiveRepository.Operation, target: LiveTarget, token: UUID) async {
+        defer { busy = false; progress = nil; task = nil }
+        let center = OTAUpdateCenter.shared
+        let revoked = await center.liveRevocations()
+        do {
+            let result = try await repository.run(operation, target: target, revoked: revoked) { count,total in
+                await LiveCenter.shared.report(count, total, token: token)
+            }
+            guard generation == token, target.channel == center.channel else { return }
+            snapshot = result
+            loaded = target.channel
+            if operation == .check {
+                failures = 0
+                nextCheck = Date(timeIntervalSinceNow: 6*3600)
+            }
+            if operation != .load {
+                if operation == .apply, let active = result.active, let latest = result.latest,
+                   active.sequence == latest.sequence {
+                    LilaHaptics.success()
+                }
+                message = summary(result)
+            }
+        } catch {
+            guard generation == token, center.channel == target.channel else { return }
+            if operation == .check {
+                failures = min(failures+1, 6)
+                nextCheck = Date(timeIntervalSinceNow: Double(300 << failures))
+            }
+            // A newer head can invalidate a staged version even if its transfer fails.
+            if !Task.isCancelled {
+                let reloaded: LiveSnapshot? = try? await repository.run(.load, target: target, revoked: revoked) { _,_ in }
+                guard generation == token else { snapshot = nil; return }
+                snapshot = reloaded
+            }
+            message = Self.reason(error)
+        }
     }
 
     private func report(_ done: Int, _ total: Int, token: UUID) {
