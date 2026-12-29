@@ -84,6 +84,45 @@ enum SamaeIconThemeRepo {
         "com.apple.mobilecal",     // Calendar: live date
     ]
 
+    /// Clock / Calendar bundle IDs, individually skippable
+    /// (line H, S-02): each live icon gets its own switch so a
+    /// user who only cares about the live date can still theme
+    /// the Clock, and vice versa. Both default to skipped.
+    static let clockBundleID = "com.apple.mobiletimer"
+    static let calendarBundleID = "com.apple.mobilecal"
+    static let skipClockDefaultsKey = "SamaeBeauty.iconThemeSkipClock"
+    static let skipCalendarDefaultsKey = "SamaeBeauty.iconThemeSkipCalendar"
+
+    static var skipClock: Bool {
+        get {
+            UserDefaults.standard.object(forKey: skipClockDefaultsKey) == nil
+                ? true : UserDefaults.standard.bool(forKey: skipClockDefaultsKey)
+        }
+        set { UserDefaults.standard.set(newValue, forKey: skipClockDefaultsKey) }
+    }
+
+    static var skipCalendar: Bool {
+        get {
+            UserDefaults.standard.object(forKey: skipCalendarDefaultsKey) == nil
+                ? true : UserDefaults.standard.bool(forKey: skipCalendarDefaultsKey)
+        }
+        set { UserDefaults.standard.set(newValue, forKey: skipCalendarDefaultsKey) }
+    }
+
+    /// The exclusion set implied by the two switches. Pure, so
+    /// the counts the UI promises match what the writer does.
+    static func excludedBundleIDs(skipClock: Bool, skipCalendar: Bool) -> Set<String> {
+        var excluded: Set<String> = []
+        if skipClock { excluded.insert(clockBundleID) }
+        if skipCalendar { excluded.insert(calendarBundleID) }
+        return excluded
+    }
+
+    /// Exclusions from the persisted switches.
+    static var currentExcludedBundleIDs: Set<String> {
+        excludedBundleIDs(skipClock: skipClock, skipCalendar: skipCalendar)
+    }
+
     // MARK: - Source URL (pure, unit-tested)
 
     /// HTTPS only. A theme source decides what gets written to
@@ -356,7 +395,7 @@ enum SamaeIconThemeRepo {
     static func plan(
         icons: [SamaeImportedIcon],
         installedBundleIDs: Set<String>,
-        excludedBundleIDs: Set<String> = defaultExcludedBundleIDs
+        excludedBundleIDs: Set<String> = SamaeIconThemeRepo.currentExcludedBundleIDs
     ) -> (targets: [SamaeImportedIcon], skippedNotInstalled: Int,
           skippedExcluded: Int) {
         var targets: [SamaeImportedIcon] = []

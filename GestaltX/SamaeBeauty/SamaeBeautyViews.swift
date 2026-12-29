@@ -468,6 +468,10 @@ struct SamaeHomePresetView: View {
 struct SamaeIconThemeRepoView: View {
     @AppStorage(SamaeIconThemeRepo.customURLDefaultsKey)
     private var customURL = ""
+    @AppStorage(SamaeIconThemeRepo.skipClockDefaultsKey)
+    private var skipClock = true
+    @AppStorage(SamaeIconThemeRepo.skipCalendarDefaultsKey)
+    private var skipCalendar = true
     @State private var sourceURL: String
     @State private var entries: [SamaeIconThemeEntry] = []
     @State private var baseURL: URL?
@@ -535,6 +539,21 @@ struct SamaeIconThemeRepoView: View {
                 Text(samaeText(
                     "主题源格式为 JSON 列表 + 以 Bundle ID 命名的图标 zip，可换成自己的 https 地址。只应用本机桌面上已有的应用；时钟与日历默认跳过（活图标）。主题版权归作者，列表里标注来源作者。",
                     "Source format: a JSON list plus bundle-ID-named icon zips; replace it with your own https URL. Only apps already on this home screen are themed; Clock and Calendar are skipped (live icons). Artwork copyright stays with its creators; authors are credited in the list."))
+            }
+
+            Section {
+                Toggle(samaeText("跳过时钟（保留实时秒针）", "Skip Clock (keep the live second hand)"),
+                       isOn: $skipClock)
+                    .accessibilityIdentifier("samae-icon-repo.skip-clock")
+                Toggle(samaeText("跳过日历（保留实时日期）", "Skip Calendar (keep the live date)"),
+                       isOn: $skipCalendar)
+                    .accessibilityIdentifier("samae-icon-repo.skip-calendar")
+            } header: {
+                Text(samaeText("实时图标", "Live Icons"))
+            } footer: {
+                Text(samaeText(
+                    "时钟与日历是实时图标，套主题会被定格。两个开关可分别控制：关掉某个开关后，该图标会跟随主题一起替换。",
+                    "Clock and Calendar are live icons and a theme would freeze them. Each has its own switch: turn one off and that icon is themed along with the rest."))
             }
 
             Section {
