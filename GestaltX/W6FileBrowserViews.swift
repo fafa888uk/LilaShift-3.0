@@ -49,6 +49,20 @@ struct W6FileBrowserHomeView: View {
                         title: L("Cross-App Cache Usage"),
                         detail: L("Read-only cache statistics per app. No cleanup here."))
                 }
+                NavigationLink {
+                    PathleakContainerScanView()
+                } label: {
+                    W6HomeRow(
+                        title: L("Container Fallback Scan"),
+                        detail: L("Scan fallback containers"))
+                }
+                NavigationLink {
+                    FolderAnalysisView()
+                } label: {
+                    W6HomeRow(
+                        title: L("Folder Analysis"),
+                        detail: L("Top 100 largest files"))
+                }
             } header: {
                 Text(L("File Browser"))
             } footer: {
@@ -611,6 +625,7 @@ private struct W6CrossAppFolderView: View {
 
     @State private var pathComponents: [String] = []
     @State private var listing: W6CrossAppListing?
+    @State private var addedNote: String?
 
     private var relativePath: String {
         pathComponents.joined(separator: "/")
@@ -618,6 +633,11 @@ private struct W6CrossAppFolderView: View {
 
     var body: some View {
         List {
+            if let addedNote {
+                Section {
+                    Text(addedNote).font(.caption).foregroundStyle(.secondary)
+                }
+            }
             if let listing {
                 if !listing.reachable {
                     ContentUnavailableView(
@@ -655,6 +675,24 @@ private struct W6CrossAppFolderView: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(!entry.isDirectory)
+                    .contextMenu {
+                        if entry.isDirectory {
+                            // W-22: long-press any folder to add
+                            // it to the cache cleaner, in either
+                            // mode. The rule stores the app's
+                            // bundle ID + this relative path, so
+                            // it follows the app across container
+                            // moves.
+                            Menu(L("Add to Cache Cleaner")) {
+                                Button(L("Always select")) {
+                                    addToCacheCleaner(entry: entry, mode: .alwaysSelect)
+                                }
+                                Button(L("Select by hand")) {
+                                    addToCacheCleaner(entry: entry, mode: .selectByHand)
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -671,6 +709,18 @@ private struct W6CrossAppFolderView: View {
         }
         .task { refresh() }
         .refreshable { refresh() }
+    }
+
+    /// W-22 entry point: stores a cache-cleaner rule for this
+    /// folder under the app's bundle ID (identity follows the
+    /// app, not the current container UUID).
+    private func addToCacheCleaner(entry: W6FileEntry, mode: CacheCleanCustomMode) {
+        let relative = relativePath.isEmpty
+            ? entry.name : relativePath + "/" + entry.name
+        CacheCleanCustomRuleStore.add(CacheCleanCustomRule(
+            bundleID: app.bundleID, appName: app.name,
+            relativePath: relative, mode: mode))
+        addedNote = L("Added to the cache cleaner.")
     }
 
     private func refresh() {

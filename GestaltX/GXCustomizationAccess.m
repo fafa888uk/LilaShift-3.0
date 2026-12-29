@@ -708,6 +708,53 @@ static int64_t GXAcquireViaWorseQuery(NSString *path) {
         return nil;
     }
 }
+// Pathleak fallback enumeration (GPL-3.0): the mechanism is
+// Taj C (forcequit)'s pathleak as adapted by ichitaso's
+// Regitela (ContainerBrowser/pathleak) — enumerate inodes with
+// fsgetpath up to a baseline inode from a same-volume probe
+// file and keep only the parent's direct children. This port
+// adds the 45-second deadline the other scans in this file use.
++ (NSArray<NSString *> *)pathleakChildPathsOfParent:(NSString *)parent {
+    if (![parent isKindOfClass:NSString.class] || parent.length == 0) return @[];
+    NSString *dir = parent;
+    while (dir.length > 1 && [dir hasSuffix:@"/"]) dir = [dir substringToIndex:dir.length - 1];
+    struct statfs volume;
+    if (statfs(dir.fileSystemRepresentation, &volume) != 0) return @[];
+    // Baseline inode: a probe file in the temporary directory,
+    // which lives on the same data volume as the containers.
+    NSString *probe = [NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
+    int fd = open(probe.fileSystemRepresentation, O_CREAT|O_EXCL|O_WRONLY|O_NOFOLLOW|O_CLOEXEC, 0600);
+    if (fd < 0) return @[];
+    struct stat own; struct statfs ownVolume;
+    BOOL valid = fstat(fd, &own) == 0 && fstatfs(fd, &ownVolume) == 0 &&
+                 memcmp(&volume.f_fsid, &ownVolume.f_fsid, sizeof(fsid_t)) == 0;
+    close(fd); unlink(probe.fileSystemRepresentation);
+    if (!valid || own.st_ino < 1) return @[];
+    uint64_t upper = (uint64_t)own.st_ino;
+    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:45];
+    char prefix[PATH_MAX];
+    if (![dir getFileSystemRepresentation:prefix maxLength:sizeof(prefix)]) return @[];
+    size_t prefixLength = strlen(prefix);
+    if (prefixLength == 1 && prefix[0] == '/') prefixLength = 0;
+    NSMutableArray<NSString *> *result = NSMutableArray.array;
+    char buffer[PATH_MAX];
+    for (uint64_t inode = 1; inode <= upper; inode++) {
+        if (!(inode % 4096) && deadline.timeIntervalSinceNow < 0) break;
+        @autoreleasepool {
+            ssize_t n = fsgetpath(buffer, sizeof(buffer), &volume.f_fsid, (uint64_t)inode);
+            if (n > 0 && strncmp(buffer, prefix, prefixLength) == 0 &&
+                buffer[prefixLength] == '/' &&
+                strchr(buffer + prefixLength + 1, '/') == NULL) {
+                NSString *path = [NSFileManager.defaultManager
+                    stringWithFileSystemRepresentation:buffer length:strlen(buffer)];
+                if (path) [result addObject:path];
+            }
+        }
+    }
+    GXAccessLog(@"pathleak[%@]: %lu direct children (ino<=%llu)", dir,
+                (unsigned long)result.count, (unsigned long long)upper);
+    return result;
+}
 + (BOOL)openApplication:(NSString *)identifier {
     if (![GXAllowedApplications() containsObject:identifier]) return NO;
     dlopen("/System/Library/Frameworks/MobileCoreServices.framework/MobileCoreServices",RTLD_NOW|RTLD_LOCAL);

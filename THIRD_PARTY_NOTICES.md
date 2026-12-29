@@ -212,10 +212,74 @@ Design reference for the cache cleaner: per-app measurement and
 cleaning of `Library/Caches` + `tmp` over the container access
 channels, a freed-space report, and crash-log clearing
 (GestaltX/CacheCleanEngine.swift, GestaltX/CacheCleanView.swift).
+The same reference covers the cleaner enhancements in
+GestaltX/CacheCleanCustom.swift: long-press "Add to Cache
+Cleaner" custom folders in Always Select / Select by Hand modes
+stored per app (following the app across container moves),
+Select All / Invert / None / Large Caches (50 MB+) selection
+sets, and a per-app cleaning log. The scan-checkpoint design in
+GestaltX/CacheCleanCheckpoint.swift (results kept across
+launches with a measurement timestamp, pull-to-refresh,
+background continuation, and resume from a roughly once-a-second
+checkpoint after a system kill, with restored results never
+pre-selected) follows the same reference.
 No WQ Files code is copied; the engine is LilaShift's own
 implementation over its existing container lease, with a tiered
 safety policy (safe / cautious / never-touch) and read-back
 verification that upstream does not have.
+
+6d. Wi-Fi full-folder sharing (design reference, GPL-3.0)
+Design reference: WQ Files by kolbicz (GPL-3.0, §6b above) and
+Erosion-CN by Kianuni (GPL-3.0, §5 above), whose Wi-Fi sharing
+serves any browsed folder rather than a single drop folder:
+PIN-gated HTTP browsing and download, folder ZIP download with
+a 2 GiB cap, sequenced non-overwriting uploads, and a plain
+not-encrypted warning. LilaShift's implementation
+(GestaltX/FunTools/FunWiFiServer.swift) is its own code over
+Network framework NWListener, with HTTP Basic Auth carrying the
+PIN (random per start, or fixed in the Keychain) and 64 KB
+streamed transfers; the legacy WiFiShare folder mode is kept.
+No upstream code is copied.
+
+6e. Cleaner safety depth (ported policy, GPL-3.0)
+Ported from the 3106 project's CleanerSafetyPolicy
+(QuinnTangO/3106, GPL-3.0; see also §"APFS staging vault"
+for the same project's route plan):
+GestaltX/CleanerSafetyPolicy.swift adapts its three defenses
+for the cache cleaner — the 16-entry protected absolute-path
+blacklist (taken verbatim, component-prefix matched),
+(st_dev, st_ino) identity snapshots re-validated immediately
+before deletion, and the three-stage confirmation gate bound
+to one operation identifier. The upstream entry naming the
+upstream app itself in the protected bundle-ID list is
+replaced with this app's own bundle ID, and upstream helper
+types are replaced by local equivalents. The policy is wired
+into CacheCleanPolicy.refusalReason and the engine's
+scan-time identity capture / pre-clean re-validation.
+
+6f. Regitela / pathleak (mechanism port, GPL-3.0)
+Author: ichitaso — https://github.com/ichitaso/Regitela
+(pathleak itself by Taj C (forcequit), 2026)
+License: GNU GPL v3; full text: LICENSE (standard GPL v3 text).
+The container fallback scan (GestaltX/PathleakContainerScan.swift
+and `pathleakChildPathsOfParent:` in
+GestaltX/GXCustomizationAccess.m) ports Regitela's
+ContainerBrowser mechanism: when the LaunchServices graph
+cannot name containers, brute-force inode enumeration via
+fsgetpath finds app / extension / system-service containers,
+results are cached for the session, merged with graph results,
+and every row is labelled with its source (graph / fallback).
+The enumeration adds the 45-second deadline used by this
+codebase's other fsgetpath scans.
+
+6g. Folder deep analysis (design reference, GPL-3.0)
+Design reference: Erosion-CN by Kianuni (GPL-3.0, §5 above),
+whose FolderAnalysisSheet presents recursive folder
+statistics plus a Top 100 largest-files ranking as a
+standalone sheet. LilaShift's analysis page
+(GestaltX/FolderAnalysis.swift) is its own bounded walk with
+the same presentation shape; it complements (does not
+replace) the browser's in-place largest-files list.
 
 6c. CarrierSwitch (design reference, GPL-3.0)
 Author: campsv — https://github.com/campsv/CarrierSwitch
