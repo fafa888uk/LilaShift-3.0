@@ -125,5 +125,22 @@ class LineHSubjectCutoutTests(unittest.TestCase):
         self.assertIn("SubjectCutoutService.extractForegroundSubject", view)
 
 
+class LineHCloudChannelsTests(unittest.TestCase):
+    def test_s34_four_channels_and_custom_feed(self):
+        src = read("GestaltX/WallpaperCatalogIncrement.swift")
+        self.assertIn("enum WallpaperChannel", src)
+        for slug in ("Kianuni/Camlo", "CAPlayground/wallpapers",
+                     "SerStars/nugget-wallpapers"):
+            self.assertIn(slug, src)
+        for path in ("wallpapers/catalog.json", "wallpapers.json",
+                     "wallpapers-custom.json", "wallpapers-apple.json"):
+            self.assertIn(path, src)
+        self.assertIn("decodeIndex", src)
+        self.assertIn("fetchAndValidatePack", src)
+        view = read("GestaltX/WallpaperCatalogView.swift")
+        self.assertIn("channelsCard", view)
+        self.assertIn("loadChannel", view)
+
+
 if __name__ == "__main__":
     unittest.main()

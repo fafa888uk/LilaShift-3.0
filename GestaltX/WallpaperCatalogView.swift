@@ -71,6 +71,49 @@ final class WallpaperCatalogModel: ObservableObject {
         }
     }
 
+    // MARK: Built-in channels (line H, S-34)
+
+    @Published var channel: WallpaperChannel = .official
+    @Published private(set) var channelEntries: [WallpaperCatalogEntry] = []
+    @Published private(set) var channelBusy = false
+
+    func loadChannel() {
+        guard !channelBusy else { return }
+        channelBusy = true
+        let picked = channel
+        Task {
+            do {
+                channelEntries = try await WallpaperChannel.fetch(picked)
+                if channelEntries.isEmpty {
+                    alertMessage = LilaCopy.localized(
+                        "这个频道暂时没有可下载的壁纸包。",
+                        "This channel has no downloadable packs right now.")
+                }
+            } catch {
+                alertMessage = LilaCopy.localized("频道载入失败：", "Channel load failed: ")
+                    + error.localizedDescription
+            }
+            channelBusy = false
+        }
+    }
+
+    func downloadChannelPack(_ entry: WallpaperCatalogEntry) {
+        guard !channelBusy else { return }
+        channelBusy = true
+        Task {
+            do {
+                let result = try await WallpaperChannel.downloadPack(entry)
+                downloadedURL = result.url
+                alertMessage = LilaCopy.localized(
+                    "已校验保存，需在壁纸工坊中另行导入。",
+                    "Verified and saved; import it from the wallpaper studio.")
+            } catch {
+                alertMessage = error.localizedDescription
+            }
+            channelBusy = false
+        }
+    }
+
     func download(_ entry: WallpaperCatalogEntry) {
         guard !busy || !queue.isEmpty, !queue.contains(entry), queue.count < 12 else { return }
         failed.removeAll { $0.id == entry.id }
@@ -124,6 +167,7 @@ struct WallpaperCatalogView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: LilaSpacing.large) {
                 installedCard
+                channelsCard
                 sourceCard
                 if !model.entries.isEmpty {
                     entriesCard
@@ -237,6 +281,52 @@ struct WallpaperCatalogView: View {
                               systemImage: "square.and.arrow.up")
                     }
                     .font(.subheadline)
+                }
+            }
+        }
+    }
+
+    private var channelsCard: some View {
+        LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                Text(LilaCopy.localized("云图库频道", "Cloud Gallery Channels"))
+                    .font(.headline).foregroundStyle(LilaColors.ink)
+                Text(LilaCopy.localized(
+                    "四个内置频道 + 下方自定义源。选频道后点载入才会联网；下载的壁纸包先校验再保存。横屏预设在官方频道里以条目名标注。",
+                    "Four built-in channels plus the custom source below. Nothing connects until you pick a channel and tap Load; downloaded packs are validated before saving. Landscape presets are marked in the official channel's entry names."))
+                    .font(.footnote).foregroundStyle(LilaColors.muted)
+                Picker(LilaCopy.localized("频道", "Channel"), selection: $model.channel) {
+                    ForEach(WallpaperChannel.allCases) { channel in
+                        Text(channel.title).tag(channel)
+                    }
+                }
+                .pickerStyle(.segmented)
+                Button(LilaCopy.localized("载入频道", "Load Channel")) {
+                    model.loadChannel()
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(model.channelBusy)
+                if model.channelBusy { ProgressView() }
+                ForEach(model.channelEntries) { entry in
+                    HStack(alignment: .firstTextBaseline) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(entry.name)
+                                .font(.subheadline)
+                                .foregroundStyle(LilaColors.ink)
+                            if let author = entry.author {
+                                Text(author)
+                                    .font(.caption)
+                                    .foregroundStyle(LilaColors.muted)
+                            }
+                        }
+                        Spacer()
+                        Button(LilaCopy.localized("下载并校验", "Download & verify")) {
+                            model.downloadChannelPack(entry)
+                        }
+                        .buttonStyle(.bordered)
+                        .font(.caption)
+                        .disabled(model.channelBusy)
+                    }
                 }
             }
         }
