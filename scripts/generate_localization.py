@@ -4314,6 +4314,49 @@ Control Center Controls	控制中心控件
 LilaShift also offers three Control Center controls: Clear Badges & Respring, Clear All App Badges and Refresh SpringBoard.	紫序还提供三个控制中心控件：清角标并刷新、清全部角标、刷新主屏幕。
 To add them, open Control Center, touch and hold an empty area, tap Add a Control, then search for LilaShift.	添加方法：打开控制中心，长按空白处，点「添加控件」，然后搜索紫序。
 iOS only lets you add Control Center controls by hand — apps cannot add them for you, so they appear in the picker only after this app has been installed.	iOS 只允许手动添加控制中心控件，应用无法代为添加；安装本应用后，它们才会出现在控件选择列表中。
+A cloud backup exists for this device, but its encryption key is not in this Keychain, so it cannot be decrypted here. Import the key file from your old install, or export a fresh backup file from it instead.	这台设备有一份云备份，但它的加密密钥不在本机钥匙串里，在这里无法解密。请从旧安装导入密钥文件，或从旧安装重新导出一份备份文件。
+A cloud backup from %@ is available for this device. Restoring adds its backups to the backup list.	这台设备有一份 %@ 的云备份可用。恢复会把其中的备份加入备份列表。
+Automatic backup	自动备份
+Back up now	立即备份
+Backed up %@ · %@. Current local records stay untouched; restored backups appear in the backup list.	备份于 %@ · %@。本机现有记录不会被动；恢复出的备份会出现在备份列表里。
+Backup file	备份文件
+Backup uploaded.	备份已上传。
+Bind this device	绑定这台设备
+Binding code	绑定码
+Bound device	已绑定设备
+Bound to this device (…%@).	已绑定这台设备（…%@）。
+Cloud Backup	云备份
+Cloud backup encrypts your backups on this device before uploading. The server only stores ciphertext — it never sees your data or your key.	云备份会先在本机加密你的备份再上传。服务器只存密文——它看不到你的数据，也看不到你的密钥。
+Cloud versions	云端版本
+Encrypted backup file is ready to share.	加密备份文件已生成，可以分享了。
+Export encrypted backup file	导出加密备份文件
+Export key file	导出密钥文件
+Get a binding code from your device page on the install site (it recognises this device), then enter it here. Codes work once and expire in 10 minutes.	在安装站的本机设备页（它能认出这台设备）生成一个绑定码，再回到这里输入。绑定码只能用一次，10 分钟内有效。
+Import backup file	导入备份文件
+Import key file	导入密钥文件
+Keep the exported file somewhere safe. It is encrypted with the same key; without the key it cannot be opened.	把导出的文件存放在安全的地方。它用同一把密钥加密；没有密钥就打不开。
+Key file is ready to share. Store it like a password.	密钥文件已生成。像保管密码一样保管它。
+Key imported. Cloud and exported backups can now be decrypted on this device.	密钥已导入。云备份和导出的备份文件现在可以在这台设备上解密了。
+Key missing on this device	本机缺少密钥
+Not now	暂不
+Official install (dedicated ID): full support. With other signing, a reinstall under a different Keychain group can make the key unreadable; this page detects that and points you to the export-file route below.	官网直装（专属 ID）：完整支持。其他签名方式重装后可能落到不同的钥匙串分组，导致密钥读不到；本页会检测出这种情况，并指引你走下方的导出文件路线。
+Restore cloud backup?	恢复云备份？
+Restore now	立即恢复
+Restored %d backups into the backup list. Apply one from the Backups page to write it back to the device.	已把 %d 份备份恢复进备份列表。到备份页选一份应用，才会真正写回设备。
+Share backup file	分享备份文件
+Share key file	分享密钥文件
+That file is not a valid key file.	这个文件不是有效的密钥文件。
+The backup could not be decrypted. No changes were made.	备份无法解密。没有做任何改动。
+The cloud backup key is not available in this device's Keychain.	云备份密钥不在本机钥匙串里。
+The cloud backup server returned an error (%d).	云备份服务器返回错误（%d）。
+The encryption key stays in this device's Keychain and syncs through iCloud Keychain when it is on. If the key is lost, cloud backups cannot be decrypted — not even by us.	加密密钥只保存在本机钥匙串里，开启 iCloud 钥匙串时会同步过去。密钥一旦丢失，云备份就无法解密——我们也不行。
+The key file unlocks every cloud and exported backup. Anyone who has it can read your backups — store it like a password.	密钥文件能解开全部云备份和导出的备份。谁拿到它都能读你的备份——像保管密码一样保管它。
+The selected file is not a valid cloud backup, or an item failed its SHA-256 check.	所选文件不是有效的云备份，或某个条目未通过 SHA-256 校验。
+The server did not accept this device's cloud backup token. Bind the device again.	服务器没有接受这台设备的云备份令牌。请重新绑定设备。
+This device is no longer bound for cloud backup.	这台设备已解除云备份绑定。
+This device is not bound for cloud backup yet.	这台设备还没有绑定云备份。
+Unbind	解绑
+When on, changes are uploaded (encrypted) the next time you return to the app.	开启后，有改动时会在你下次回到 App 时（加密）上传。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():
