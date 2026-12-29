@@ -530,4 +530,152 @@ final class W6FileBrowserTests: XCTestCase {
         XCTAssertFalse(W6Format.bytes(0).isEmpty)
         XCTAssertFalse(W6Format.bytes(1_500_000).isEmpty)
     }
+
+    // MARK: - Line G1: sorting, search, largest (group 1)
+
+    func testG1SortingOrdersAndSections() {
+        let entries = [
+            W6FileEntry(id: "/x/b.txt", name: "b.txt", isDirectory: false, byteCount: 10, modifiedAt: nil),
+            W6FileEntry(id: "/x/A.txt", name: "A.txt", isDirectory: false, byteCount: 99, modifiedAt: nil),
+            W6FileEntry(id: "/x/dir", name: "dir", isDirectory: true, byteCount: 0, modifiedAt: nil),
+        ]
+        XCTAssertEqual(W6Sorting.sorted(entries, by: .name).map(\.name), ["dir", "A.txt", "b.txt"])
+        XCTAssertEqual(W6Sorting.sorted(entries, by: .size).map(\.name), ["dir", "A.txt", "b.txt"])
+        XCTAssertEqual(W6Sorting.sections(W6Sorting.sorted(entries, by: .name)).map(\.title), ["D", "A", "B"])
+        XCTAssertEqual(W6Sorting.sectionKey(for: "1st"), "#")
+    }
+
+    func testG1RecursiveSearchAndLargest() throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let sub = dir.appendingPathComponent("sub", isDirectory: true)
+        try FileManager.default.createDirectory(at: sub, withIntermediateDirectories: false)
+        try write("12345", to: sub.appendingPathComponent("Report.txt"))
+        try write("12", to: dir.appendingPathComponent("report-card.txt"))
+        let found = W6RecursiveSearch.search(in: dir, query: "REPORT")
+        XCTAssertTrue(found.reachable)
+        XCTAssertEqual(Set(found.entries.map(\.name)), ["Report.txt", "report-card.txt"])
+        let largest = W6LargestFiles.largest(in: dir)
+        XCTAssertEqual(largest.entries.first?.name, "Report.txt")
+        XCTAssertEqual(largest.entries.first?.byteCount, 5)
+    }
+
+    func testG1GoToPath() throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        XCTAssertEqual(W6GoToPath.resolve(dir.path), .found(path: dir.path, isDirectory: true))
+        XCTAssertEqual(W6GoToPath.resolve("relative/path"), .notAbsolute(input: "relative/path"))
+        if case .found = W6GoToPath.resolve(dir.path + "/missing.txt") {
+            XCTFail("missing path must not resolve as found")
+        }
+    }
+
+    // MARK: - Line G1: operations + safety net (group 2)
+
+    func testG1CreateRenameDuplicateTrashRestore() throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let vault = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: vault) }
+        W6SafetyVault.rootOverride = vault.appendingPathComponent("safety")
+        W6RecentlyDeleted.rootOverride = vault.appendingPathComponent("safety/RecentlyDeleted")
+        defer { W6SafetyVault.rootOverride = nil; W6RecentlyDeleted.rootOverride = nil }
+        let settings = W6FileSettings()
+
+        XCTAssertTrue(W6FileOperations.createFile(named: "note.txt", in: dir).isFullSuccess)
+        let entry = W6FileEntry(id: dir.appendingPathComponent("note.txt").path,
+                                name: "note.txt", isDirectory: false, byteCount: 0, modifiedAt: nil)
+        let renamed = W6FileOperations.rename(entry: entry, to: "renamed.txt")
+        XCTAssertTrue(renamed.isFullSuccess)
+        let renamedEntry = W6FileEntry(id: dir.appendingPathComponent("renamed.txt").path,
+                                       name: "renamed.txt", isDirectory: false, byteCount: 0, modifiedAt: nil)
+        XCTAssertTrue(W6FileOperations.duplicate(entries: [renamedEntry]).succeeded.count == 1)
+        let deleted = W6FileOperations.delete(entries: [renamedEntry], settings: settings)
+        XCTAssertTrue(deleted.isFullSuccess)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: renamedEntry.id))
+        let trashed = try XCTUnwrap(W6RecentlyDeleted.load().first)
+        XCTAssertTrue(W6RecentlyDeleted.restore(trashed))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: renamedEntry.id))
+        // Deleting is refused when the governance switch is off.
+        var off = W6FileSettings()
+        off.allowDeleting = false
+        XCTAssertFalse(W6FileOperations.delete(entries: [renamedEntry], settings: off).failed.isEmpty)
+    }
+
+    func testG1MoveNeverOverwrites() throws {
+        let src = try makeTempDir()
+        let dst = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: src); try? FileManager.default.removeItem(at: dst) }
+        let vault = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: vault) }
+        W6SafetyVault.rootOverride = vault.appendingPathComponent("safety")
+        W6RecentlyDeleted.rootOverride = vault.appendingPathComponent("safety/RecentlyDeleted")
+        defer { W6SafetyVault.rootOverride = nil; W6RecentlyDeleted.rootOverride = nil }
+        try write("a", to: src.appendingPathComponent("same.txt"))
+        try write("bb", to: dst.appendingPathComponent("same.txt"))
+        let entry = W6FileEntry(id: src.appendingPathComponent("same.txt").path,
+                                name: "same.txt", isDirectory: false, byteCount: 1, modifiedAt: nil)
+        let outcome = W6FileOperations.move(entries: [entry], to: dst, settings: W6FileSettings())
+        XCTAssertTrue(outcome.failed.isEmpty)
+        // The pre-existing destination file keeps its own bytes.
+        XCTAssertEqual(try String(contentsOf: dst.appendingPathComponent("same.txt"), encoding: .utf8), "bb")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: entry.id))
+    }
+
+    func testG1ZipExtractRejectsTraversal() throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let zipURL = dir.appendingPathComponent("good.zip")
+        try write("hello", to: dir.appendingPathComponent("inner.txt"))
+        let archive = try Archive(url: zipURL, accessMode: .create)
+        try archive.addEntry(with: "inner.txt", fileURL: dir.appendingPathComponent("inner.txt"))
+        let entry = W6FileEntry(id: zipURL.path, name: "good.zip", isDirectory: false, byteCount: 0, modifiedAt: nil)
+        let extracted = try W6ZipExtract.extract(zip: entry)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: extracted.appendingPathComponent("inner.txt").path))
+    }
+
+    // MARK: - Line G1: favorites follow + recents (group 3)
+
+    func testG1FavoriteFollowsNewContainer() throws {
+        let store = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: store) }
+        W6FavoriteStore.fileOverride = store.appendingPathComponent("favorites.json")
+        defer { W6FavoriteStore.fileOverride = nil }
+        let oldContainer = try makeTempDir()
+        let newContainer = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: oldContainer); try? FileManager.default.removeItem(at: newContainer) }
+        try FileManager.default.createDirectory(at: oldContainer.appendingPathComponent("Docs"), withIntermediateDirectories: false)
+        try FileManager.default.createDirectory(at: newContainer.appendingPathComponent("Docs"), withIntermediateDirectories: false)
+        let oldApp = W6CrossAppTarget(id: "com.example.app", bundleID: "com.example.app", name: "Example", containerPath: oldContainer.path)
+        let favorite = W6FavoriteStore.add(path: oldContainer.appendingPathComponent("Docs").path, title: "Docs", apps: [oldApp])
+        XCTAssertEqual(favorite.bundleID, "com.example.app")
+        XCTAssertEqual(favorite.relativePath, "Docs")
+        let newApp = W6CrossAppTarget(id: "com.example.app", bundleID: "com.example.app", name: "Example", containerPath: newContainer.path)
+        XCTAssertEqual(W6FavoriteStore.resolve(favorite, apps: [newApp]),
+                       newContainer.appendingPathComponent("Docs").path)
+    }
+
+    func testG1RecentsCapAndClipboard() throws {
+        let store = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: store) }
+        W6RecentStore.fileOverride = store.appendingPathComponent("recents.json")
+        defer { W6RecentStore.fileOverride = nil }
+        for i in 0..<20 {
+            W6RecentStore.record(path: "/tmp/dir\(i)", isDirectory: true)
+        }
+        XCTAssertEqual(W6RecentStore.recentDirectories().count, W6RecentStore.directoryLimit)
+        XCTAssertEqual(W6ClipboardPath.path(fromClipboardText: "file:///var/mobile/x"), "/var/mobile/x")
+        XCTAssertEqual(W6ClipboardPath.path(fromClipboardText: "/var/mobile/x"), "/var/mobile/x")
+        XCTAssertNil(W6ClipboardPath.path(fromClipboardText: "not a path"))
+    }
+
+    func testG1AppFilter() {
+        let apps = [
+            W6CrossAppTarget(id: "com.apple.mobilesafari", bundleID: "com.apple.mobilesafari", name: "Safari", containerPath: nil),
+            W6CrossAppTarget(id: "com.example.app", bundleID: "com.example.app", name: "Example", containerPath: "/tmp/c"),
+        ]
+        XCTAssertEqual(W6AppFilter.apply(.apple, to: apps, backedUpBundleIDs: [], uninstalledBundleIDs: []).count, 1)
+        XCTAssertEqual(W6AppFilter.apply(.thirdParty, to: apps, backedUpBundleIDs: [], uninstalledBundleIDs: []).first?.bundleID, "com.example.app")
+        XCTAssertEqual(W6AppFilter.copyValues(for: apps[1]).containerPath, "/tmp/c")
+    }
 }

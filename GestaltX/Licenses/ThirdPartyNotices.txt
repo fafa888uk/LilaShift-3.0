@@ -225,6 +225,21 @@ checkpoint after a system kill, with restored results never
 pre-selected) follows the same reference.
 No WQ Files code is copied; the engine is LilaShift's own
 implementation over its existing container lease, with a tiered
+Design reference also for the line-G1 file organisation set
+(GestaltX/W6FileOrganization.swift, GestaltX/W6FileOperations.swift,
+GestaltX/W6FileStores.swift, GestaltX/W6FileOrganizationViews.swift):
+extended open scope with Go to Path, favorites that follow an app
+to its new container, the create/rename/delete/multi-select/move/
+duplicate operation set, sorting with an A-Z index, recursive
+search, largest files, recents, the pre-write safety backup vault
+with Recently Deleted, ZIP extraction with traversal/symlink/
+encryption refusals, the file-settings governance switches, the
+browser settings page (inode, list style, font size) and the Apps
+page filter with long-press copy. The favorites-by-app-identity
+shape is cross-checked against QuinnTangO/3106's FileFavoritesStore
+(GPL-3.0, https://github.com/QuinnTangO/3106). No WQ Files or 3106
+code is copied; the engines are LilaShift's own implementation
+over its existing container lease, with a tiered
 safety policy (safe / cautious / never-touch) and read-back
 verification that upstream does not have.
 The W6 viewer line also follows WQ Files' documented behaviour

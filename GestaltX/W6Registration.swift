@@ -18,6 +18,11 @@ import Foundation
 enum W6ViewKind: String, Equatable, Sendable {
     /// `W6FileBrowserView` (also hosts folder import).
     case fileBrowser
+    /// Line G1 pages in `W6FileOrganizationViews.swift`.
+    case goToPath
+    case recentlyDeleted
+    case safetyBackups
+    case fileSettings
     /// `W6CrossAppBrowserView`.
     case crossAppBrowser
     /// `W6SplashAdPathsView`.
@@ -74,7 +79,41 @@ enum W6Registration {
             detail: "只读统计各应用 Library/Caches 与 tmp 占用及开屏广告路径字节数；不清理。"),
     ]
 
+    /// Line G1 additions (file operations & organisation).
+    static let lineG1: [W6FeatureRegistration] = [
+        W6FeatureRegistration(
+            id: "w6-g1-scope-goto",
+            title: "打开范围扩展与路径直达",
+            category: .advancedTools,
+            viewKind: .goToPath,
+            detail: "应用包、系统分组逐个试名与手动加名、系统数据只读列目录；任意绝对路径直达，剪贴板路径可直接粘贴打开。"),
+        W6FeatureRegistration(
+            id: "w6-g1-favorites-recents",
+            title: "文件收藏与最近访问",
+            category: .advancedTools,
+            viewKind: .fileBrowser,
+            detail: "文件夹长按收藏、首页第一屏列出；收藏按应用身份存，重装换容器后自动跟随新容器；最近目录上限 15 条。"),
+        W6FeatureRegistration(
+            id: "w6-g1-file-operations",
+            title: "文件操作全集",
+            category: .advancedTools,
+            viewKind: .fileBrowser,
+            detail: "新建文件夹/文件、重命名、删除、多选批量、跨应用移动与原地复制；同名永不覆盖，移动先复制校验再把原件送最近删除。"),
+        W6FeatureRegistration(
+            id: "w6-g1-safety-net",
+            title: "安全备份与最近删除",
+            category: .advancedTools,
+            viewKind: .recentlyDeleted,
+            detail: "删除默认进最近删除可恢复，覆写前先入安全备份；彻底删除只在最近删除页经明确操作执行。"),
+        W6FeatureRegistration(
+            id: "w6-g1-file-settings",
+            title: "文件与浏览器设置",
+            category: .advancedTools,
+            viewKind: .fileSettings,
+            detail: "删除总开关、快捷指令读写双开关、恢复前保留数据、重开上次文件夹、条目数/文件夹大小、inode 显示、列表样式与字号。"),
+    ]
+
     static func registration(for id: String) -> W6FeatureRegistration? {
-        all.first { $0.id == id }
+        (all + lineG1).first { $0.id == id }
     }
 }
