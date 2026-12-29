@@ -25,7 +25,7 @@ class LineHIconSkipTests(unittest.TestCase):
         repo = read("GestaltX/SamaeBeauty/SamaeIconThemeRepo.swift")
         self.assertIn("skipClockDefaultsKey", repo)
         self.assertIn("skipCalendarDefaultsKey", repo)
-        self.assertIn("excludedBundleIDs(skipClock:skipCalendar:)", repo)
+        self.assertIn("excludedBundleIDs(skipClock: Bool, skipCalendar: Bool)", repo)
         self.assertIn('"com.apple.mobiletimer"', repo)
         self.assertIn('"com.apple.mobilecal"', repo)
         # The apply plan must honour the persisted switches, not a
