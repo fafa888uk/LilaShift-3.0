@@ -35,6 +35,21 @@ public enum AppleIDError: Error, Equatable, Sendable {
     /// retry with a corrected identity is safe; a second failure
     /// must stop instead of looping.
     case anisetteIdentity(Int)
+    /// GrandSlam answered -29004: the anisette machine identity's
+    /// claimed environment does not match what Apple expects
+    /// (environment mismatch). Not a credential problem — it
+    /// arrives before the password proof is judged — so exactly
+    /// one retry with a rotated identity is allowed (see
+    /// `AppleIDProvisioner.maxEnvironmentMismatchRetries`); a
+    /// second rejection surfaces as this error.
+    case environmentMismatch(Int)
+    /// GrandSlam answered -20970. That code's meaning is not
+    /// verified anywhere in this repository or in the signing
+    /// feasibility notes, so it is carried honestly as an
+    /// unclassified Apple rejection code: never retried
+    /// automatically, and never described to the user as a
+    /// specific cause.
+    case unclassifiedRejection(Int, String)
     case twoFactorRejected
     case anisette(String)
     case grandSlam(Int, String)
@@ -67,8 +82,29 @@ public struct AnisetteState: Codable, Sendable, Equatable {
     /// the server-reported one. Optional so states persisted by
     /// older builds (without this key) still decode.
     public var clientInfoOverride: String?
+    /// Serial number presented as `X-Apple-I-SRL-NO`, when a real
+    /// source supplied one. Optional so states persisted by
+    /// older builds (without this key) still decode.
+    ///
+    /// No source exists for this package today: SigningEngine
+    /// contains no MobileGestalt / serial-number reader, and the
+    /// app-side `SystemDeviceIdentitySource` exposes only product
+    /// type, OS version and OS build — no serial number — and is
+    /// not visible to this package anyway. No new reading path is
+    /// invented here: until a caller can inject a real value this
+    /// stays nil and `effectiveSerialNumber` falls back to "0",
+    /// exactly what builds before this field sent.
+    public var serialNumber: String?
 
     public var effectiveClientInfo: String { clientInfoOverride ?? clientInfo }
+
+    /// The value actually sent as `X-Apple-I-SRL-NO`: the stored
+    /// serial when a real one was supplied, otherwise the
+    /// historical fallback "0" (see `serialNumber`).
+    public var effectiveSerialNumber: String {
+        guard let serialNumber, !serialNumber.isEmpty else { return "0" }
+        return serialNumber
+    }
 
     public init(server: String) {
         self.server = server
@@ -77,6 +113,7 @@ public struct AnisetteState: Codable, Sendable, Equatable {
         self.clientInfo = ""
         self.userAgent = ""
         self.clientInfoOverride = nil
+        self.serialNumber = nil
     }
 
     public var deviceID: String {
@@ -96,12 +133,25 @@ public struct AnisetteState: Codable, Sendable, Equatable {
 }
 
 extension AppleIDError {
+    /// -29004: anisette environment mismatch. Singled out of the
+    /// generic GrandSlam bucket so `signInOnce` can apply its
+    /// one rotated-identity retry to exactly this code.
+    static let environmentMismatchCode = -29004
+    /// -20970: meaning unverified (see `unclassifiedRejection`).
+    /// Singled out so it is never silently lumped in with a
+    /// known cause, and never retried.
+    static let unclassifiedRejectionCode = -20970
+
     static func classifyGrandSlam(code: Int, message: String) -> AppleIDError {
         switch code {
         case -5000, -20101, -22406:
             return .invalidCredentials(code)
         case -23782, -22410, -80009, -80044, -80045, -80046:
             return .anisetteIdentity(code)
+        case environmentMismatchCode:
+            return .environmentMismatch(code)
+        case unclassifiedRejectionCode:
+            return .unclassifiedRejection(code, message)
         default:
             return .grandSlam(code, message)
         }
@@ -310,7 +360,11 @@ public final class AnisetteClient: @unchecked Sendable {
             "X-Apple-I-Client-Time": ISO8601DateFormatter().string(from: Date()),
             "X-Apple-Locale": "en_US",
             "X-Apple-I-TimeZone": "UTC",
-            "X-Apple-I-SRL-NO": "0",
+            // From the identity state, not an unconditional
+            // literal: a real serial supplied through
+            // `AnisetteState.serialNumber` is sent as-is; with no
+            // source (the case today) it falls back to "0".
+            "X-Apple-I-SRL-NO": state.effectiveSerialNumber,
             // GrandSlam's edge rejects text/x-xml-plist on the provisioning
             // host and application/x-xml-plist on the sign-in host;
             // text/xml is accepted by both (observed 2026-10-30).
@@ -362,6 +416,22 @@ public final class AnisetteClient: @unchecked Sendable {
     /// mismatch): new identifier, reprovision on next headers().
     /// The adopted modern claim, if any, is kept.
     func resetIdentity() {
+        state.identifier = Data((0..<16).map { _ in UInt8.random(in: .min ... .max) })
+        state.adiPb = nil
+        onState(state)
+    }
+
+    /// Rotated identity for -29004 (environment mismatch): a new
+    /// one-time identifier and a fresh provisioning on the next
+    /// headers() call, so the retry presents a different machine
+    /// identity instead of resending the rejected one. The serial
+    /// follows the state policy (`AnisetteState.serialNumber`): a
+    /// real serial, when one was supplied, belongs to the device
+    /// rather than to this one-time identity and is kept; with no
+    /// source it stays unset and the "0" fallback applies. No
+    /// serial value is invented here. The adopted modern claim,
+    /// if any, is kept.
+    func rotateIdentity() {
         state.identifier = Data((0..<16).map { _ in UInt8.random(in: .min ... .max) })
         state.adiPb = nil
         onState(state)
@@ -1050,6 +1120,11 @@ struct DeveloperServices {
 // MARK: - Orchestration
 
 public enum AppleIDProvisioner {
+    /// Hard cap on rotated-identity retries after a -29004
+    /// environment-mismatch rejection: exactly one. A second
+    /// rejection surfaces as-is; rotating identities in a loop
+    /// against GrandSlam only risks locking the account.
+    static let maxEnvironmentMismatchRetries = 1
     /// Full free-account flow: anisette headers, SRP sign-in, optional
     /// two-factor, Xcode token, personal team, device registration,
     /// certificate and one explicit profile per bundle identifier (with
@@ -1101,11 +1176,17 @@ public enum AppleIDProvisioner {
         progress("grandslam")
         // One corrected-identity retry for identity rejections
         // (-23782 old Mac claim, -22410 identity mismatch), which
-        // happen before the password proof is judged. Credential
-        // errors (-22406/-20101) are never retried automatically:
-        // repeating them only risks locking the account.
+        // happen before the password proof is judged, and exactly
+        // one rotated-identity retry for -29004 (environment
+        // mismatch), capped by `maxEnvironmentMismatchRetries`.
+        // Credential errors (-22406/-20101) are never retried
+        // automatically: repeating them only risks locking the
+        // account. -20970 (unclassified) is never retried either:
+        // its cause is unverified, so guessing at it with a new
+        // identity is not justified.
         var modernTried = anisette.state.clientInfoOverride != nil
         var resetTried = false
+        var environmentRetries = 0
         func signInOnce() async throws -> (GrandSlamSession, String?) {
             while true {
                 do {
@@ -1119,6 +1200,11 @@ public enum AppleIDProvisioner {
                     resetTried = true
                     progress("anisette-modern")
                     anisette.resetIdentity()
+                } catch AppleIDError.environmentMismatch
+                            where environmentRetries < Self.maxEnvironmentMismatchRetries {
+                    environmentRetries += 1
+                    progress("anisette-rotated")
+                    anisette.rotateIdentity()
                 }
             }
         }

@@ -84,6 +84,35 @@ final class AppleIDTests: XCTestCase {
         }
         XCTAssertEqual(AppleIDError.classifyGrandSlam(code: -9999, message: "x"),
                        .grandSlam(-9999, "x"))
+        // -29004 is singled out as the environment-mismatch case
+        // (the one rotated-identity retry hangs off it); -20970 is
+        // singled out as unclassified, never as a known cause.
+        XCTAssertEqual(AppleIDError.classifyGrandSlam(code: -29004, message: "x"),
+                       .environmentMismatch(-29004))
+        XCTAssertEqual(AppleIDError.classifyGrandSlam(code: -20970, message: "x"),
+                       .unclassifiedRejection(-20970, "x"))
+    }
+
+    func testSerialNumberFallbackAndRotatedIdentity() {
+        // No serial source exists in this package, so an unset
+        // serial falls back to the historical "0"; a supplied
+        // real value is presented as-is.
+        var state = AnisetteState(server: "https://example.invalid")
+        XCTAssertNil(state.serialNumber)
+        XCTAssertEqual(state.effectiveSerialNumber, "0")
+        state.serialNumber = "C02XL0ABJ1H0"
+        XCTAssertEqual(state.effectiveSerialNumber, "C02XL0ABJ1H0")
+
+        // Rotation replaces the one-time identifier and clears
+        // the provisioned blob, and keeps a supplied serial (it
+        // belongs to the device, not the one-time identity).
+        let client = AnisetteClient(state: state) { _ in }
+        let identifier = client.state.identifier
+        client.rotateIdentity()
+        XCTAssertNotEqual(client.state.identifier, identifier)
+        XCTAssertNil(client.state.adiPb)
+        XCTAssertEqual(client.state.effectiveSerialNumber, "C02XL0ABJ1H0")
+        XCTAssertEqual(AppleIDProvisioner.maxEnvironmentMismatchRetries, 1)
     }
 
     func testClientInfoSanitizingAndLegacyDetection() {

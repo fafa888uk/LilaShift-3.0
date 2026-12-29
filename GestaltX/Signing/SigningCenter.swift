@@ -259,6 +259,17 @@ func signingDescription(_ error: Error) -> String {
             }
             return signCopy("anisette 服务器出错（anisette 阶段），与账号密码无关。可换一个服务器或换网络重试。",
                             "Anisette server error (anisette stage); this is not a password problem. Try another server or network.")
+        case .environmentMismatch(let code):
+            // -29004 is an environment mismatch on the anisette
+            // machine identity, already retried once with a
+            // rotated identity inside the sign-in flow.
+            return signCopy("苹果拒绝了 anisette 机器身份的环境（代码 \(code)，环境不匹配，anisette 阶段），已自动换一套身份重试仍未通过，与账号密码无关。换一个 anisette 服务器再试，不要反复重试登录。",
+                            "Apple rejected the anisette machine identity's environment (code \(code), environment mismatch, anisette stage), and the automatic rotated-identity retry did not pass either. This is not a password problem. Try another anisette server; do not keep retrying sign-in.")
+        case .unclassifiedRejection(let code, _):
+            // -20970: meaning not verified, so the copy names it
+            // as an unclassified rejection and invents no cause.
+            return signCopy("苹果返回未分类的拒绝码（代码 \(code)，登录阶段），具体原因未确认，不要反复重试登录；稍后再试或先在苹果官网确认账号状态。",
+                            "Apple returned an unclassified rejection code (\(code), sign-in stage); the cause is not confirmed. Do not keep retrying sign-in; try later or check the account on Apple's site first.")
         case .grandSlam(let code, _):
             return signCopy("苹果登录服务返回错误（代码 \(code)，登录阶段），稍后重试；反复出现时先在苹果官网确认账号状态，不要连续重试。",
                             "Apple sign-in returned error \(code) (sign-in stage). Retry later, or check the account on Apple's site.")
