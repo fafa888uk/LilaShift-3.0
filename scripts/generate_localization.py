@@ -279,6 +279,9 @@ Initial backup	首次备份
 Original values snapshot	修改前原值快照
 Revert	还原
 Original values restored.	已还原原值。
+Factory default values restored.	已还原为出厂默认值。
+The device-class marker reads as iPad class, but this device is not an iPhone, so no factory value can be assumed. No changes were made.	设备类别标记显示为 iPad 类别，但本机不是 iPhone，无法套用出厂默认值。未做任何更改。
+The device-class marker could not be located, so Stage Manager cannot be restored safely. No changes were made.	无法定位设备类别标记，因此无法安全还原台前调度。未做任何更改。
 Restore this backup?	恢复这个备份？
 The current document is backed up first. Device restores are verified after writing.	会先备份当前文稿。本机恢复会在写入后进行验证。
 Delete this backup?	删除这个备份？

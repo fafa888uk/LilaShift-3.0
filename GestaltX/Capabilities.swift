@@ -130,7 +130,20 @@ struct Capability: Identifiable, Equatable {
             switch choice {
             case .keep: break
             case .enable: document.set(values[key] ?? enabled, for: key)
-            case .disable: document.set(snapshot.originalValue(for: key), for: key)
+            case .disable:
+                if id == "stageManager" {
+                    // Stage Manager restores through the snapshot's
+                    // recorded originals with the verified factory
+                    // fallback (`stageManagerRestoredValue`), never
+                    // `originalValue`'s live-value fallback: with no
+                    // recorded originals that fallback wrote the
+                    // enabled values back onto themselves, so
+                    // Disable changed nothing. Other capabilities
+                    // keep the existing fallback semantics.
+                    document.set(snapshot.stageManagerRestoredValue(for: key), for: key)
+                } else {
+                    document.set(snapshot.originalValue(for: key), for: key)
+                }
             case .removeAdded: document.set(nil, for: key)
             }
         }

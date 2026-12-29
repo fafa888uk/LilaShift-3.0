@@ -2481,22 +2481,30 @@ final class GestaltManager: ObservableObject {
     /// device-class marker patch is staged here, on the working
     /// document, because it can fail its guards — and a guard
     /// failure must surface before the choice is recorded, so the
-    /// two halves are staged together or not at all. Choosing
-    /// anything but Enable unstages the marker back to the live
-    /// document's value. Views route the stageManager row through
-    /// here instead of assigning `choices` directly (the same
-    /// interception pattern as the storage confirmation).
+    /// two halves are staged together or not at all. Keep unstages
+    /// the marker back to the live document's value. Disable and
+    /// Remove Added instead stage the marker at its restore
+    /// target — the recorded original, or the verified factory
+    /// class when no original was recorded — through the same
+    /// resolution `restoreCapability` uses: staging it back to the
+    /// live value was the bug, because after an earlier apply the
+    /// live value IS the enabled (iPad-class) value, so a staged
+    /// Disable left the marker on. Views route the stageManager
+    /// row through here instead of assigning `choices` directly
+    /// (the same interception pattern as the storage confirmation).
     func stageIPadOSMode(_ choice: PresetChoice) {
         guard !isBusy, var document = working, let snapshot else { return }
         do {
             switch choice {
             case .enable:
                 try document.applyMedusaIPadOSPatch()
-            case .keep, .disable, .removeAdded:
+            case .keep:
                 if let live = snapshot.document.medusaMarkerValue(),
                    let staged = document.medusaMarkerValue(), live != staged {
                     try document.setMedusaMarker(live)
                 }
+            case .disable, .removeAdded:
+                try snapshot.restoreStageManagerMarker(in: &document)
             }
             working = document
             choices["stageManager"] = choice
@@ -2548,8 +2556,29 @@ final class GestaltManager: ObservableObject {
             if !restored.matches(working) { return true }
         }
         if capability.id == ModelPreset.restoration.id && modelID != "keep" { return true }
-        if capability.id == "stageManager", let markerOriginal = snapshot.medusaMarkerOriginal,
-           let current = snapshot.document.medusaMarkerValue(), current != markerOriginal.wasIPad { return true }
+        if capability.id == "stageManager" {
+            if let markerOriginal = snapshot.medusaMarkerOriginal {
+                if let current = snapshot.document.medusaMarkerValue(), current != markerOriginal.wasIPad { return true }
+            } else if snapshot.document.medusaMarkerValue() == true, snapshot.deviceIsIPhoneClass {
+                // No recorded original (enabled before originals
+                // were kept): the live marker still reads iPad
+                // class on an iPhone, which differs from the
+                // factory class, so the factory restore stays
+                // available instead of the row going grey.
+                return true
+            }
+            // The keys are judged against their restore targets,
+            // not `originalValue`'s live-value fallback — with no
+            // recorded originals the fallback equals the live
+            // (enabled) values and the restore read as a no-op.
+            return capability.keys.contains { key in
+                switch (snapshot.stageManagerRestoredValue(for: key), working.extra[key]) {
+                case (nil, nil): false
+                case (let a?, let b?): !GestaltDocument.valuesEqual(a, b)
+                default: true
+                }
+            }
+        }
         return capability.keys.contains { key in
             switch (snapshot.originalValue(for: key), working.extra[key]) {
             case (nil, nil): false
@@ -2568,13 +2597,24 @@ final class GestaltManager: ObservableObject {
             let removesAdded = choices[capability.id] == .removeAdded
             let absentKeys = removesAdded ? Set(capability.keys) : Set<String>()
             capability.apply(removesAdded ? .removeAdded : .disable, to: &restored, restoringFrom: before)
-            if capability.id == "stageManager", let markerOriginal = before.medusaMarkerOriginal {
-                // The CacheData half of the restore: the marker goes
-                // back to its recorded original, verified against
-                // the same layout and offset. With no recorded
-                // original the marker is left at its live value —
-                // never a guessed class.
-                try restored.restoreMedusaMarker(markerOriginal)
+            var restoreResultText = "Original values restored."
+            if capability.id == "stageManager" {
+                // The CacheData half of the restore, through the
+                // same resolution the Disable staging uses: the
+                // recorded original when one exists, the verified
+                // factory class otherwise. A marker that can be
+                // neither restored exactly nor verified against
+                // the factory conditions throws, so the restore
+                // fails openly instead of reporting success with
+                // the marker silently left on (the old behaviour
+                // when no original was recorded).
+                var usedFactoryDefaults = before.stageManagerKeyRestoreUsesFactoryDefaults
+                if try before.restoreStageManagerMarker(in: &restored) {
+                    usedFactoryDefaults = true
+                }
+                if usedFactoryDefaults {
+                    restoreResultText = "Factory default values restored."
+                }
             }
             let result: DocumentSnapshot
             if restored.matches(before.document) && absentKeys.isEmpty {
@@ -2583,23 +2623,24 @@ final class GestaltManager: ObservableObject {
                 for line in diffLines(before.document.extra, restored.extra) { log("[restore-field] " + line) }
                 result = try await files.commit(restored, expected: before, originallyAbsentKeys: absentKeys)
                 needsRestart = result.source == .device
-                message = L(result.source == .device ? "Original values restored." : "Local changes saved. Export the plist to keep a copy.")
+                message = L(result.source == .device ? restoreResultText : "Local changes saved. Export the plist to keep a copy.")
             }
             snapshot = result
             var rebased = before.rebasingPendingEdits(pending, onto: result.document, excluding: Set(capability.keys))
             capability.restoreDynamicIslandLayout(in: &rebased, from: before)
-            if capability.id == "stageManager", let markerOriginal = before.medusaMarkerOriginal {
+            if capability.id == "stageManager", let restoredMarker = restored.medusaMarkerValue() {
                 // The rebase may carry the staged patch forward from
                 // the pending edits; the restore just withdrew it, so
-                // put the working marker back to the original too.
-                do { try rebased.restoreMedusaMarker(markerOriginal) }
+                // put the working marker back to the restored class
+                // too (recorded original or factory class alike).
+                do { try rebased.setMedusaMarker(restoredMarker) }
                 catch { log("[restore-field] " + L("Stage Manager") + ": " + error.localizedDescription) }
             }
             working = rebased
             choices[capability.id] = .keep
             if capability.id == "dynamicIsland" { subtype = 0 }
             if capability.id == ModelPreset.restoration.id { modelID = "keep" }
-            log("[restore-field] " + L(capability.title) + ": " + L("Original values restored."))
+            log("[restore-field] " + L(capability.title) + ": " + L(restoreResultText))
             await reloadBackups()
         } catch { failed(error); await reloadBackups() }
     }

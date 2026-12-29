@@ -284,3 +284,83 @@ extension GestaltDocument {
                                                 toIPad: original.wasIPad))
     }
 }
+
+extension DocumentSnapshot {
+    /// Whether this snapshot's document describes an iPhone-class
+    /// device. The factory device-class marker ("1") may only be
+    /// written back on that class: on a real iPad the marker's
+    /// iPad class is native state, not something Stage Manager
+    /// staging put there.
+    var deviceIsIPhoneClass: Bool {
+        (document.extra[GestaltKeys.productType] as? String)?.hasPrefix("iPhone") == true
+    }
+
+    /// The value one Medusa key must hold after a restore: the
+    /// recorded original when one exists (a recorded nil restores
+    /// the key's absence); with no record, the factory state —
+    /// all seven keys are absent from a factory iPhone's
+    /// CacheExtra, so "no record" resolves to deletion. Never the
+    /// live value: `originalValue(for:)` falls back to it, which
+    /// is what made Disable write the enabled values back onto
+    /// themselves for users without recorded originals.
+    func stageManagerRestoredValue(for key: String) -> Any? {
+        if let original = originals[key] { return original.value }
+        return nil
+    }
+
+    /// Whether restoring the seven Medusa keys from this snapshot
+    /// relies on factory state for at least one key: the key has
+    /// no recorded original but currently holds a value the
+    /// restore would delete.
+    var stageManagerKeyRestoreUsesFactoryDefaults: Bool {
+        MedusaIPadOS.capabilityKeys.contains { originals[$0] == nil && document.extra[$0] != nil }
+    }
+
+    /// Restores the CacheData marker half of iPadOS mode in
+    /// `document` (the restore target, or the working document
+    /// when a Disable choice is staged). The recorded original
+    /// wins when one exists, verified against its layout and
+    /// offset as before. With no recorded original — the state of
+    /// users who enabled before originals were kept — the marker
+    /// returns to the factory iPhone class, and only under the
+    /// verified factory conditions: the marker currently reads
+    /// iPad class, this device is an iPhone, and the write is
+    /// confirmed by reading the marker back. Anything else (an
+    /// unlocatable marker in a document that has CacheData, an
+    /// iPad-class marker on a device that is not an iPhone)
+    /// throws instead of guessing, so a restore fails openly
+    /// rather than reporting success with the marker left on.
+    /// (A document with no CacheData has no marker to restore.)
+    /// Returns true when factory state was written, so the
+    /// result can be reported as a factory restore rather than
+    /// an original-value restore.
+    @discardableResult
+    func restoreStageManagerMarker(in document: inout GestaltDocument) throws -> Bool {
+        if let markerOriginal = medusaMarkerOriginal {
+            try document.restoreMedusaMarker(markerOriginal)
+            return false
+        }
+        // A document with no CacheData has no marker at all —
+        // nothing was ever patched through this feature, so the
+        // marker half of the restore is already satisfied. A
+        // document whose CacheData exists but whose marker no
+        // longer locates is the drift case below and throws.
+        guard document.cacheData != nil else { return false }
+        switch document.medusaMarkerValue() {
+        case .some(false):
+            // Already the factory class; nothing to write.
+            return false
+        case .some(true):
+            guard deviceIsIPhoneClass else {
+                throw GestaltFailure("The device-class marker reads as iPad class, but this device is not an iPhone, so no factory value can be assumed. No changes were made.")
+            }
+            try document.setMedusaMarker(false)
+            guard document.medusaMarkerValue() == false else {
+                throw GestaltFailure("CacheData marker validation failed. No changes were made.")
+            }
+            return true
+        case .none:
+            throw GestaltFailure("The device-class marker could not be located, so Stage Manager cannot be restored safely. No changes were made.")
+        }
+    }
+}
