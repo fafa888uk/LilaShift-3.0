@@ -414,6 +414,12 @@ final class DVTLocationViewModel: ObservableObject {
             let proto = NETunnelProviderProtocol()
             proto.providerBundleIdentifier = identifier
             proto.serverAddress = "LilaShift Loopback"
+            // Same contract as the hub profile: sleep must not
+            // tear the loopback tunnel down. disconnectOnSleep
+            // lives on this protocol configuration (NEVPNProtocol),
+            // app side — the extension's network settings have no
+            // such member.
+            proto.disconnectOnSleep = false
             manager.protocolConfiguration = proto
             manager.localizedDescription = "LilaShift Loopback"
             manager.isEnabled = true

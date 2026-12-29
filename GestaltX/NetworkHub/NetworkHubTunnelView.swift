@@ -669,6 +669,15 @@ final class NetworkHubTunnelController {
             let proto = NETunnelProviderProtocol()
             proto.providerBundleIdentifier = identifier
             proto.serverAddress = "LilaShift Network Hub"
+            // Explicit, not left to any default: the tunnel must
+            // survive sleep (the extension's own sleep/wake
+            // handling manages the core across it), and a later
+            // edit must not be able to flip this by accident.
+            // disconnectOnSleep is a protocol-configuration
+            // property (NEVPNProtocol); the extension's
+            // NEPacketTunnelNetworkSettings has no such member, so
+            // this is the only place it can be set for real.
+            proto.disconnectOnSleep = false
             // Persist the configuration in the saved profile itself,
             // so a system-initiated start (the Settings switch, an
             // on-demand restart) can resolve it with no start options

@@ -37,6 +37,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 EXT = "NetworkHubPacketTunnel/PacketTunnelProvider.swift"
 APP = "GestaltX/NetworkHub/NetworkHubTunnelView.swift"
+LOOPBACK = "GestaltX/DVTPort/UI/DVTLocationViewModel.swift"
 CORE = "NetworkHubCore/Sources/NetworkHubCore/TunnelConfiguration.swift"
 INTENT = "NetworkHubCore/Sources/NetworkHubCore/HubConnectionIntent.swift"
 
@@ -61,10 +62,27 @@ class ExtensionSleepWakeTests(unittest.TestCase):
         self.assertIn("resumeFromWake", wake,
                       "wake must run the session liveness check")
 
-    def test_disconnect_on_sleep_explicitly_false_in_both_settings(self):
-        src = read(EXT)
-        self.assertEqual(src.count("disconnectOnSleep = false"), 2,
-                         "both the proxy and loopback settings must opt out of disconnect-on-sleep explicitly")
+    def test_disconnect_on_sleep_lives_on_app_side_protocols(self):
+        # disconnectOnSleep is a member of NEVPNProtocol — the
+        # app-side protocol configuration — not of the extension's
+        # NEPacketTunnelNetworkSettings. 50cf03f9 wrote it on the
+        # extension settings and build #117 failed to compile
+        # ("NEPacketTunnelNetworkSettings has no member
+        # 'disconnectOnSleep'"). It must be set, explicitly false,
+        # exactly where each profile for this extension is
+        # assembled app-side — the hub profile and the loopback
+        # profile, one source each — and never in the extension.
+        ext = read(EXT)
+        self.assertNotIn(".disconnectOnSleep", ext,
+                         "the extension's network settings have no disconnectOnSleep member")
+        for rel in (APP, LOOPBACK):
+            src = read(rel)
+            assembly = function_slice(src, "let proto = NETunnelProviderProtocol()",
+                                      "manager.protocolConfiguration = proto")
+            self.assertIn("proto.disconnectOnSleep = false", assembly,
+                          f"{rel} must opt its profile out of disconnect-on-sleep explicitly")
+            self.assertEqual(src.count("proto.disconnectOnSleep = false"), 1,
+                             f"{rel} must carry exactly one disconnectOnSleep source")
 
     def test_sleep_cancels_pending_reset(self):
         src = read(EXT)
@@ -73,6 +91,22 @@ class ExtensionSleepWakeTests(unittest.TestCase):
 
 
 class ExtensionReassertingWatchdogTests(unittest.TestCase):
+    def test_provider_callback_uses_reasserting_property(self):
+        # NEPacketTunnelProvider exposes the state as the
+        # `reasserting` property; it has no setReasserting method
+        # (build #117: "reference to member 'setReasserting'
+        # cannot be resolved without a contextual type").
+        # PacketSession's own private setReasserting funnel is a
+        # different, session-side function and must keep existing
+        # unchanged, ending at this provider callback.
+        src = read(EXT)
+        self.assertNotIn("self?.setReasserting(", src,
+                         "the provider has no setReasserting method to call")
+        self.assertIn("self?.reasserting = reasserting", src,
+                      "the session's reasserting state must reach the provider property")
+        self.assertIn("private func setReasserting(_ value: Bool)", src,
+                      "the session-private funnel is unchanged")
+
     def test_reasserting_raised_on_path_loss_and_cleared_on_recovery(self):
         src = read(EXT)
         self.assertIn("setReasserting(true)", src)
@@ -208,6 +242,35 @@ class PersistedIntentTests(unittest.TestCase):
         self.assertIn("autoReconnectAttemptCount", enable)
         self.assertIn("shouldArmOnDemand", enable,
                       "arming decisions must consult the persisted intent")
+
+
+class ExtensionTargetBoundaryTests(unittest.TestCase):
+    # Same-class sweep behind the #117 fix: app-side-only
+    # NetworkExtension surface must never appear inside an
+    # extension target. Managers, protocol-configuration
+    # construction, on-demand rules and preferences writes all
+    # belong to the app; the extension only receives the saved
+    # profile. (ShareExtension's responder-chain UIApplication
+    # cast is a different, extension-safe pattern and is not in
+    # this list.)
+    FORBIDDEN = (
+        "NETunnelProviderManager", "NEVPNManager", "NEOnDemandRule",
+        "NETunnelProviderProtocol(", "NEVPNProtocol",
+        "loadAllFromPreferences", "saveToPreferences",
+        "removeFromPreferences", ".disconnectOnSleep",
+    )
+    DIRS = ("NetworkHubPacketTunnel", "ShareExtension", "LilaShiftWidgets")
+
+    def test_no_app_side_network_extension_api_in_extensions(self):
+        offenders = []
+        for rel_dir in self.DIRS:
+            for path in sorted((ROOT / rel_dir).rglob("*.swift")):
+                text = path.read_text(encoding="utf-8")
+                for token in self.FORBIDDEN:
+                    if token in text:
+                        offenders.append(f"{path.relative_to(ROOT)}: {token}")
+        self.assertEqual(offenders, [],
+                         "app-side-only NetworkExtension API inside an extension target")
 
 
 if __name__ == "__main__":

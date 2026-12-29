@@ -104,7 +104,13 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                         core: core, flow: self.packetFlow, diagnostics: log, configuration: config,
                         coreFactory: { HubcoreNewCore() },
                         onReassertingChange: { [weak self] reasserting in
-                            self?.setReasserting(reasserting)
+                            // The provider surface for this is the
+                            // `reasserting` property — there is no
+                            // setReasserting method on
+                            // NEPacketTunnelProvider (PacketSession's
+                            // own setReasserting is a session-private
+                            // funnel that ends at this callback).
+                            self?.reasserting = reasserting
                         },
                         onFatalStall: { [weak self] in
                             // The core is proven unresponsive and an
@@ -196,10 +202,13 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         dns.matchDomains = [""]
         settings.dnsSettings = dns
         settings.mtu = 1280
-        // Explicit, not the default: the tunnel must survive sleep
-        // (its own sleep/wake handling above manages the core), and
-        // a later edit must not be able to flip this by accident.
-        settings.disconnectOnSleep = false
+        // Surviving sleep is not decided here: disconnectOnSleep
+        // is a member of the app-side protocol configuration, not
+        // of these network settings, and the app sets it to false
+        // explicitly when it assembles this profile — so the
+        // tunnel's own sleep/wake handling above manages the core
+        // across sleep instead of the system tearing the tunnel
+        // down for it.
         return settings
     }
 
@@ -209,7 +218,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         ipv4.includedRoutes = [NEIPv4Route(destinationAddress: "10.7.0.1", subnetMask: "255.255.255.255")]
         settings.ipv4Settings = ipv4
         settings.mtu = 1280
-        settings.disconnectOnSleep = false
+        // disconnectOnSleep=false for this profile is set where
+        // the member actually lives: on the app-side protocol
+        // configuration in DVTLocationViewModel (see settings()).
         return settings
     }
 
