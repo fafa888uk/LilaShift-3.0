@@ -60,5 +60,27 @@ class GrantPathRootSplitTests(unittest.TestCase):
         self.assertIn("hd_fid_grant(canonical)", body)
 
 
+def fp_carrier_body(shim):
+    start = shim.index("static BOOL FPCarrier(")
+    end = shim.index("static NSDictionary *ProbeProviderDomain(", start)
+    return shim[start:end]
+
+
+class VisibleCarrierTests(unittest.TestCase):
+    def test_visible_carrier_file_tried_before_clouddocs(self):
+        body = fp_carrier_body(read(SHIM))
+        self.assertIn("LilaShift.carrier", body)
+        self.assertNotIn(".LilaShift.carrier", body)
+        self.assertLess(body.index("LilaShift.carrier"),
+                        body.index("com~apple~CloudDocs"))
+
+    def test_carrier_reuses_existing_file_and_checks_fp_record(self):
+        body = fp_carrier_body(read(SHIM))
+        self.assertIn("fileExistsAtPath:marker", body)
+        self.assertIn("createFileAtPath:marker", body)
+        self.assertIn("BMRecordFor(localBookmark, 0x2070, NULL)", body)
+        self.assertIn("localParts.count >= 4", body)
+
+
 if __name__ == "__main__":
     unittest.main()

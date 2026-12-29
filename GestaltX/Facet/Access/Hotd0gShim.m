@@ -687,6 +687,38 @@ static BOOL FPCarrier(NSData **outBookmark, NSString **outBlob, NSString **outDo
     static NSString *domain = nil;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
+        // Visible self-built carrier first (3106 v3.2.14 / Samae
+        // carrier finding): on iOS 27.3 the LocalStorage
+        // FileProvider does not index hidden dotfiles, so a
+        // carrier must be a VISIBLE file in the app's own
+        // Documents. An existing file is reused as-is, never
+        // recreated. Only a carrier whose bookmark carries a
+        // full 0x2070 fp record (parts >= 4) is accepted; any
+        // failure falls through to the CloudDocs carrier below.
+        NSString *documents = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents"];
+        NSString *marker = [documents stringByAppendingPathComponent:@"LilaShift.carrier"];
+        NSFileManager *fileManager = [NSFileManager defaultManager];
+        if (![fileManager fileExistsAtPath:marker]) {
+            [fileManager createFileAtPath:marker
+                                 contents:[@"LilaShift" dataUsingEncoding:NSUTF8StringEncoding]
+                               attributes:nil];
+        }
+        NSString *localError = nil;
+        NSData *localBookmark = BookmarkFor(marker, &localError);
+        NSData *localRecord = BMRecordFor(localBookmark, 0x2070, NULL);
+        NSString *localFpid = localRecord ? [[NSString alloc] initWithData:localRecord encoding:NSUTF8StringEncoding] : nil;
+        NSArray *localParts = [localFpid componentsSeparatedByString:@"/"];
+        if (localParts.count >= 4) {
+            carrier = localBookmark;
+            blob = localParts[1];
+            domain = localParts[3];
+            L(@"carrier: visible local file ready (%lu bytes, blob %lu chars)",
+              (unsigned long)localBookmark.length, (unsigned long)blob.length);
+        } else {
+            L(@"carrier: visible local file unusable (%@), trying CloudDocs",
+              localError ?: @"missing key 0x2070");
+        }
+        if (carrier) return;
         NSString *cloudDocs = @"/private/var/mobile/Library/Mobile Documents/com~apple~CloudDocs";
         NSString *error = nil;
         NSData *bookmark = BookmarkFor(cloudDocs, &error);
