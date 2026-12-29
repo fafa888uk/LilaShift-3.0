@@ -4296,5 +4296,16 @@
   "Two independent copies of the earliest known-good state are kept: the sandbox vault inside this app, and the system vault stored next to the system cache, which survives uninstalling and reinstalling the app. Both copies are verified by SHA-256 here; a copy that fails verification is shown as failed.": "Hai bản sao độc lập của trạng thái tốt đã biết sớm nhất được giữ: kho hộp cát bên trong ứng dụng này và kho hệ thống lưu cạnh bộ nhớ đệm hệ thống, tồn tại sau khi gỡ và cài lại ứng dụng. Cả hai bản sao đều được xác minh bằng SHA-256 tại đây; bản sao không đạt sẽ hiển thị là thất bại.",
   "Unknown use case": "Trường hợp sử dụng không rõ",
   "Vault status": "Trạng thái kho",
-  "Voice Memo AI Model Check": "Kiểm tra mô hình AI ghi âm giọng nói"
+  "Voice Memo AI Model Check": "Kiểm tra mô hình AI ghi âm giọng nói",
+  "Clear Badges & Respring": "Xóa huy hiệu và làm mới",
+  "Clear App Badge": "Xóa huy hiệu ứng dụng",
+  "Clears all Home Screen red notification badges.": "Xóa mọi huy hiệu thông báo màu đỏ trên màn hình chính.",
+  "Clears all badges or a single app's badge, then refreshes SpringBoard.": "Xóa mọi huy hiệu hoặc huy hiệu của một ứng dụng, rồi làm mới SpringBoard.",
+  "Clears the Home Screen red notification badge for a single app.": "Xóa huy hiệu thông báo màu đỏ của một ứng dụng trên màn hình chính.",
+  "Reload the home screen to apply system changes": "Tải lại màn hình chính để áp dụng các thay đổi hệ thống",
+  "Leave empty to clear all apps.": "Để trống để xóa huy hiệu của mọi ứng dụng.",
+  "Control Center Controls": "Điều khiển trong Trung tâm điều khiển",
+  "LilaShift also offers three Control Center controls: Clear Badges & Respring, Clear All App Badges and Refresh SpringBoard.": "LilaShift cũng có ba điều khiển trong Trung tâm điều khiển: Xóa huy hiệu và làm mới, Xóa mọi huy hiệu và Làm mới SpringBoard.",
+  "To add them, open Control Center, touch and hold an empty area, tap Add a Control, then search for LilaShift.": "Để thêm, hãy mở Trung tâm điều khiển, chạm và giữ một vùng trống, chạm Thêm điều khiển, rồi tìm LilaShift.",
+  "iOS only lets you add Control Center controls by hand — apps cannot add them for you, so they appear in the picker only after this app has been installed.": "iOS chỉ cho phép bạn tự tay thêm các điều khiển của Trung tâm điều khiển; ứng dụng không thể thêm thay bạn, vì vậy chúng chỉ xuất hiện trong danh sách chọn sau khi bạn cài ứng dụng này."
 }

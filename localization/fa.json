@@ -4296,5 +4296,16 @@
   "Two independent copies of the earliest known-good state are kept: the sandbox vault inside this app, and the system vault stored next to the system cache, which survives uninstalling and reinstalling the app. Both copies are verified by SHA-256 here; a copy that fails verification is shown as failed.": "دو کپی مستقل از قدیمی‌ترین وضعیت سالم شناخته‌شده نگه داشته می‌شود: خزانه سندباکس داخل این اپ و خزانه سیستم کنار کش سیستم که پس از حذف و نصب مجدد اپ باقی می‌ماند. هر دو کپی اینجا با SHA-256 تأیید می‌شوند؛ کپی ناموفق همان‌طور نشان داده می‌شود.",
   "Unknown use case": "مورد استفاده ناشناخته",
   "Vault status": "وضعیت خزانه",
-  "Voice Memo AI Model Check": "بررسی مدل AI یادداشت صوتی"
+  "Voice Memo AI Model Check": "بررسی مدل AI یادداشت صوتی",
+  "Clear Badges & Respring": "پاک کردن نشان‌ها و تازه‌سازی",
+  "Clear App Badge": "پاک کردن نشان برنامه",
+  "Clears all Home Screen red notification badges.": "همه نشان‌های قرمز اعلان صفحه اصلی را پاک می‌کند.",
+  "Clears all badges or a single app's badge, then refreshes SpringBoard.": "همه نشان‌ها یا نشان یک برنامه را پاک می‌کند و سپس SpringBoard را تازه‌سازی می‌کند.",
+  "Clears the Home Screen red notification badge for a single app.": "نشان قرمز اعلان یک برنامه را در صفحه اصلی پاک می‌کند.",
+  "Reload the home screen to apply system changes": "صفحه اصلی را برای اعمال تغییرات سیستم دوباره بارگذاری می‌کند",
+  "Leave empty to clear all apps.": "برای پاک کردن همه برنامه‌ها خالی بگذارید.",
+  "Control Center Controls": "کنترل‌های مرکز کنترل",
+  "LilaShift also offers three Control Center controls: Clear Badges & Respring, Clear All App Badges and Refresh SpringBoard.": "LilaShift سه کنترل مرکز کنترل هم ارائه می‌دهد: پاک کردن نشان‌ها و تازه‌سازی، پاک کردن همه نشان‌ها و تازه‌سازی SpringBoard.",
+  "To add them, open Control Center, touch and hold an empty area, tap Add a Control, then search for LilaShift.": "برای افزودن آن‌ها، مرکز کنترل را باز کنید، روی ناحیه‌ای خالی نگه دارید، «افزودن کنترل» را بزنید و LilaShift را جستجو کنید.",
+  "iOS only lets you add Control Center controls by hand — apps cannot add them for you, so they appear in the picker only after this app has been installed.": "iOS فقط اجازه می‌دهد کنترل‌های مرکز کنترل را دستی اضافه کنید؛ برنامه‌ها نمی‌توانند آن‌ها را برای شما اضافه کنند، بنابراین فقط پس از نصب این برنامه در فهرست انتخاب ظاهر می‌شوند."
 }

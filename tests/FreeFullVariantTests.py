@@ -60,6 +60,8 @@ SHARE = ("GestaltXShare.appex", BUNDLE + ".ShareExtension",
          "com.apple.share-services")
 TUNNEL = ("LilaShiftPacketTunnel.appex", BUNDLE + ".PacketTunnel",
           "com.apple.networkextension.packet-tunnel")
+WIDGETS = ("LilaShiftWidgets.appex", BUNDLE + ".Widgets",
+           "com.apple.widgetkit-extension")
 
 
 class UnsignedVariantTests(unittest.TestCase):
@@ -73,41 +75,47 @@ class UnsignedVariantTests(unittest.TestCase):
             make_ipa(ipa, plugins)
             return self.verifier.inspect(ipa, VERSION, BUILD, "0" * 40, variant)
 
-    def test_free_package_share_only(self):
+    def test_free_package_share_and_widgets_only(self):
         result = self.inspect(
-            f"LilaShift_Free_{VERSION}_{BUILD}_unsigned.ipa", [SHARE], "free")
+            f"LilaShift_Free_{VERSION}_{BUILD}_unsigned.ipa",
+            [SHARE, WIDGETS], "free")
         self.assertEqual(result["variant"], "free")
         self.assertEqual([e["bundleID"] for e in result["extensions"]],
-                         [BUNDLE + ".ShareExtension"])
+                         [BUNDLE + ".ShareExtension", BUNDLE + ".Widgets"])
 
     def test_free_package_rejects_tunnel(self):
         with self.assertRaises(ValueError):
             self.inspect(f"LilaShift_Free_{VERSION}_{BUILD}_unsigned.ipa",
-                         [SHARE, TUNNEL], "free")
+                         [SHARE, WIDGETS, TUNNEL], "free")
+
+    def test_free_package_requires_widgets(self):
+        with self.assertRaises(ValueError):
+            self.inspect(f"LilaShift_Free_{VERSION}_{BUILD}_unsigned.ipa",
+                         [SHARE], "free")
 
     def test_full_package_requires_tunnel(self):
         result = self.inspect(
             f"LilaShift_Full_{VERSION}_{BUILD}_unsigned.ipa",
-            [SHARE, TUNNEL], "full")
+            [SHARE, WIDGETS, TUNNEL], "full")
         self.assertEqual(result["variant"], "full")
-        self.assertEqual(len(result["extensions"]), 2)
+        self.assertEqual(len(result["extensions"]), 3)
         with self.assertRaises(ValueError):
             self.inspect(f"LilaShift_Full_{VERSION}_{BUILD}_unsigned.ipa",
-                         [SHARE], "full")
+                         [SHARE, WIDGETS], "full")
 
     def test_legacy_name_still_full_only(self):
         result = self.inspect(
             f"LilaShift_Aurora_{VERSION}_{BUILD}_unsigned.ipa",
-            [SHARE, TUNNEL], "full")
+            [SHARE, WIDGETS, TUNNEL], "full")
         self.assertEqual(result["variant"], "full")
         with self.assertRaises(ValueError):
             self.inspect(f"LilaShift_Aurora_{VERSION}_{BUILD}_unsigned.ipa",
-                         [SHARE], "free")
+                         [SHARE, WIDGETS], "free")
 
     def test_variant_filename_mismatch_rejected(self):
         with self.assertRaises(ValueError):
             self.inspect(f"LilaShift_Free_{VERSION}_{BUILD}_unsigned.ipa",
-                         [SHARE, TUNNEL], "full")
+                         [SHARE, WIDGETS, TUNNEL], "full")
 
 
 class EntitlementVariantTests(unittest.TestCase):
@@ -180,7 +188,7 @@ class PackagingContractTests(unittest.TestCase):
     def test_swift_policy_component_sets(self):
         policy = self.read("SigningEngine/Sources/SigningEngine/SigningEngine.swift")
         self.assertIn("enum BuildVariant", policy)
-        self.assertIn("variant == .full ? [aurora, shareID, tunnelID] : [aurora, shareID]",
+        self.assertIn("variant == .full ? [aurora, shareID, widgetsID, tunnelID] : [aurora, shareID, widgetsID]",
                       policy)
         worker = self.read("GestaltX/Signing/SigningWorker.swift")
         self.assertNotIn("bundleIDs: SigningPolicy.requiredIDs.sorted()", worker)
@@ -195,6 +203,8 @@ class DualPackageScriptTests(unittest.TestCase):
     def ledger_record(self, variant, build=57000009, digest="a" * 64, **over):
         bundles = [{"id": BUNDLE, "version": VERSION, "build": str(build)},
                    {"id": BUNDLE + ".ShareExtension", "version": VERSION,
+                    "build": str(build)},
+                   {"id": BUNDLE + ".Widgets", "version": VERSION,
                     "build": str(build)}]
         if variant == "full":
             bundles.append({"id": BUNDLE + ".PacketTunnel", "version": VERSION,
@@ -287,7 +297,8 @@ class DualPackageScriptTests(unittest.TestCase):
     def recorded_pair(self, directory):
         source = "a" * 40
         verifier = load_script("verify-aurora-unsigned.py")
-        for variant, plugins in [("free", [SHARE]), ("full", [SHARE, TUNNEL])]:
+        for variant, plugins in [("free", [SHARE, WIDGETS]),
+                                 ("full", [SHARE, WIDGETS, TUNNEL])]:
             ipa = directory / f"LilaShift_{variant.title()}_{VERSION}_{BUILD}_unsigned.ipa"
             make_ipa(ipa, plugins)
             verifier.write_record(ipa, verifier.inspect(ipa, VERSION, BUILD, source, variant))
@@ -343,8 +354,8 @@ class DualPackageScriptTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             free = Path(tmp) / f"LilaShift_Free_{VERSION}_{BUILD}_unsigned.ipa"
             full = Path(tmp) / f"LilaShift_Full_{VERSION}_{BUILD}_unsigned.ipa"
-            make_ipa(free, [SHARE])
-            make_ipa(full, [SHARE, TUNNEL])
+            make_ipa(free, [SHARE, WIDGETS])
+            make_ipa(full, [SHARE, WIDGETS, TUNNEL])
             results = {}
             for ipa, variant in ((free, "free"), (full, "full")):
                 results[variant] = verifier.inspect(
@@ -369,8 +380,8 @@ class DualPackageScriptTests(unittest.TestCase):
         inspect = load_script("inspect_aurora_record.py")
         with tempfile.TemporaryDirectory() as tmp:
             payloads = {}
-            for variant, plugins in (("Free", [SHARE]),
-                                     ("Full", [SHARE, TUNNEL])):
+            for variant, plugins in (("Free", [SHARE, WIDGETS]),
+                                     ("Full", [SHARE, WIDGETS, TUNNEL])):
                 ipa = Path(tmp) / f"LilaShift_{variant}_{VERSION}_{BUILD}_unsigned.ipa"
                 make_ipa(ipa, plugins)
                 payloads[ipa.name] = ipa.read_bytes()
@@ -384,7 +395,7 @@ class DualPackageScriptTests(unittest.TestCase):
             self.assertEqual([r["variant"] for r in result["records"]],
                              ["free", "full"])
             self.assertEqual(
-                [len(r["bundles"]) for r in result["records"]], [2, 3])
+                [len(r["bundles"]) for r in result["records"]], [3, 4])
 
     def test_product_target_variant_sources(self):
         product = load_script("verify-product-target.py")
@@ -394,7 +405,7 @@ class DualPackageScriptTests(unittest.TestCase):
             f"LilaShift_Aurora_{VERSION}_{BUILD}_resign.ipa"), "aurora")
         phase = ('isa = PBXCopyFilesBuildPhase; buildActionMask = 1; '
                  'dstPath = ""; dstSubfolderSpec = 13; files = (%s,);')
-        share_only = phase % product.SHARE_EMBED
+        share_only = phase % (product.SHARE_EMBED + "," + product.WIDGETS_EMBED)
         product.check_sources("free", share_only)
         with self.assertRaises(SystemExit):
             product.check_sources("full", share_only)

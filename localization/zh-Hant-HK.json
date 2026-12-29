@@ -4296,5 +4296,16 @@
   "Two independent copies of the earliest known-good state are kept: the sandbox vault inside this app, and the system vault stored next to the system cache, which survives uninstalling and reinstalling the app. Both copies are verified by SHA-256 here; a copy that fails verification is shown as failed.": "最早已知良好狀態保留兩份獨立副本：本應用內的沙盒金庫，以及存放在系統快取旁邊的系統金庫——卸載重裝應用後仍在。這裏對兩份副本做 SHA-256 校驗，校驗失敗的副本會如實顯示為失敗。",
   "Unknown use case": "未知用例",
   "Vault status": "金庫狀態",
-  "Voice Memo AI Model Check": "語音備忘錄 AI 模型體檢"
+  "Voice Memo AI Model Check": "語音備忘錄 AI 模型體檢",
+  "Clear Badges & Respring": "清角標並刷新主畫面",
+  "Clear App Badge": "清除單個應用角標",
+  "Clears all Home Screen red notification badges.": "清除主畫面上所有應用的紅色角標。",
+  "Clears all badges or a single app's badge, then refreshes SpringBoard.": "清除全部角標或單個應用的角標，然後刷新主畫面。",
+  "Clears the Home Screen red notification badge for a single app.": "清除單個應用在主畫面上的紅色角標。",
+  "Reload the home screen to apply system changes": "重新載入主畫面，使系統更改生效",
+  "Leave empty to clear all apps.": "留空表示清除全部應用。",
+  "Control Center Controls": "控制中心控件",
+  "LilaShift also offers three Control Center controls: Clear Badges & Respring, Clear All App Badges and Refresh SpringBoard.": "紫序還提供三個控制中心控件：清角標並刷新、清全部角標、刷新主畫面。",
+  "To add them, open Control Center, touch and hold an empty area, tap Add a Control, then search for LilaShift.": "添加方法：打開控制中心，長按空白處，點「添加控件」，然後搜索紫序。",
+  "iOS only lets you add Control Center controls by hand — apps cannot add them for you, so they appear in the picker only after this app has been installed.": "iOS 只允許手動添加控制中心控件，應用無法代為添加；安裝本應用後，它們才會出現在控件選擇列表中。"
 }

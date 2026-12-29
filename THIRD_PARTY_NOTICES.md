@@ -777,8 +777,27 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   (Core/StatusBarArchive.swift); no Nugget/GoldenNugget code is copied
   verbatim. AGPL-3.0 material is combined with this GPL-3.0 work under
   GPLv3 section 13; the AGPL-3.0 full text ships as
-  GestaltX/Licenses/Reloc-AGPL-3.0.txt. No Facet widget or
-  TrollStore (.tipa) entitlement material is bundled.
+  GestaltX/Licenses/Reloc-AGPL-3.0.txt. No TrollStore (.tipa)
+  entitlement material is bundled.
+- **Facet v0.2.6** (bundled code, GPL-3.0) — Copyright (C) 2026 huami.
+  Source: https://github.com/huami1314/Facet/releases/tag/v0.2.6
+  License: GNU GPL v3; full text:
+  GestaltX/Licenses/GestaltX-GPL-3.0.txt (identical to LICENSE).
+  The Control Center controls (iOS 18+ ControlWidget) are adapted
+  from Facet v0.2.6 Sources/App/BadgeIntents.swift and
+  Sources/Widgets/FacetWidgets.swift: GestaltX/Facet/App/
+  BadgeIntents.swift carries the shared badge / SpringBoard App
+  Intents (compiled into both the app and the extension, with the
+  respring request re-routed through an App Group flag the app
+  consumes, since the extension process cannot present the
+  NeoSpring view), and the LilaShiftWidgets extension target
+  (LilaShiftWidgets/LilaShiftWidgets.swift) carries the three
+  ControlWidget buttons — clear badges and respring, clear all
+  badges, refresh SpringBoard — running those same intents with
+  the Facet core sources above (BadgeStore / Hotd0g / Hotd0gShim /
+  GXHotd0gAccess) compiled into the extension, so the controls
+  reuse the app's existing write paths instead of a second
+  implementation.
 
 ## APFS staging vault (2026-12-29)
 

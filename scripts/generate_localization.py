@@ -4300,6 +4300,17 @@ System vault matches live cache	系统金库与实时缓存匹配
 The selected file is not a valid full backup package, or an item failed its SHA-256 check.	所选文件不是有效的全量备份包，或某个条目未通过 SHA-256 校验。
 Two independent copies of the earliest known-good state are kept: the sandbox vault inside this app, and the system vault stored next to the system cache, which survives uninstalling and reinstalling the app. Both copies are verified by SHA-256 here; a copy that fails verification is shown as failed.	最早已知良好状态保留两份独立副本：本应用内的沙盒金库，以及存放在系统缓存旁边的系统金库——卸载重装应用后仍在。这里对两份副本做 SHA-256 校验，校验失败的副本会如实显示为失败。
 Vault status	金库状态
+Clear Badges & Respring	清角标并刷新主屏幕
+Clear App Badge	清除单个应用角标
+Clears all Home Screen red notification badges.	清除主屏幕上所有应用的红色角标。
+Clears all badges or a single app's badge, then refreshes SpringBoard.	清除全部角标或单个应用的角标，然后刷新主屏幕。
+Clears the Home Screen red notification badge for a single app.	清除单个应用在主屏幕上的红色角标。
+Reload the home screen to apply system changes	重新加载主屏幕，使系统更改生效
+Leave empty to clear all apps.	留空表示清除全部应用。
+Control Center Controls	控制中心控件
+LilaShift also offers three Control Center controls: Clear Badges & Respring, Clear All App Badges and Refresh SpringBoard.	紫序还提供三个控制中心控件：清角标并刷新、清全部角标、刷新主屏幕。
+To add them, open Control Center, touch and hold an empty area, tap Add a Control, then search for LilaShift.	添加方法：打开控制中心，长按空白处，点「添加控件」，然后搜索紫序。
+iOS only lets you add Control Center controls by hand — apps cannot add them for you, so they appear in the picker only after this app has been installed.	iOS 只允许手动添加控制中心控件，应用无法代为添加；安装本应用后，它们才会出现在控件选择列表中。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

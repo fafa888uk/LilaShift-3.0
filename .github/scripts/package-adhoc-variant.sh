@@ -60,8 +60,10 @@ ditto -x -k "$unsigned_ipa" "$stage/unpacked"
 app="$stage/unpacked/Payload/GestaltX.app"
 test -d "$app"
 share="$app/PlugIns/GestaltXShare.appex"
+widgets="$app/PlugIns/LilaShiftWidgets.appex"
 tunnel="$app/PlugIns/LilaShiftPacketTunnel.appex"
 test -d "$share"
+test -d "$widgets"
 test -d "$tunnel"
 
 echo "==> Signing nested code, extensions, then the app (ad-hoc)"
@@ -69,6 +71,7 @@ while IFS= read -r -d '' item; do
   codesign -f -s - "$item"
 done < <(find "$app" -depth \( -name '*.framework' -o -name '*.dylib' \) -print0)
 codesign -f -s - --entitlements ShareExtension/GestaltXShare.entitlements "$share"
+codesign -f -s - --entitlements LilaShiftWidgets/LilaShiftWidgets.entitlements "$widgets"
 codesign -f -s - --entitlements NetworkHubPacketTunnel/PacketTunnel.entitlements "$tunnel"
 codesign -f -s - --entitlements GestaltX/GestaltX.entitlements "$app"
 

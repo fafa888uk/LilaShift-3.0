@@ -58,6 +58,28 @@ struct RespringTool: View {
                     Text(L("Save any unsaved work in other apps first."))
                 }
             }
+            Section {
+                Label {
+                    Text(L("LilaShift also offers three Control Center controls: Clear Badges & Respring, Clear All App Badges and Refresh SpringBoard."))
+                } icon: {
+                    Image(systemName: "switch.2")
+                        .foregroundStyle(LilaColors.brand)
+                }
+                Label {
+                    Text(L("To add them, open Control Center, touch and hold an empty area, tap Add a Control, then search for LilaShift."))
+                } icon: {
+                    Image(systemName: "plus.circle")
+                        .foregroundStyle(LilaColors.brand)
+                }
+                Label {
+                    Text(L("iOS only lets you add Control Center controls by hand — apps cannot add them for you, so they appear in the picker only after this app has been installed."))
+                } icon: {
+                    Image(systemName: "info.circle")
+                        .foregroundStyle(LilaColors.brand)
+                }
+            } header: {
+                Text(L("Control Center Controls"))
+            }
         }
         .navigationTitle(L("Refresh SpringBoard"))
         .navigationBarTitleDisplayMode(.inline)

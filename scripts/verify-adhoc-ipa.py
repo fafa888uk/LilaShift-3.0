@@ -14,15 +14,18 @@ declaration fails here instead of shipping.
 
 Checks (any failure aborts):
 - ZIP integrity; exactly one GestaltX.app in Payload, containing
-  GestaltXShare.appex and LilaShiftPacketTunnel.appex;
+  GestaltXShare.appex, LilaShiftWidgets.appex and
+  LilaShiftPacketTunnel.appex;
 - every bundle passes ``codesign --verify --strict`` and reports
   ``Signature=adhoc`` with ``TeamIdentifier=not set`` and no
   embedded team-identifier entitlement;
 - main app embedded entitlements: both App Groups present, both
   mach-lookup exception names present, networkextension is exactly
   [packet-tunnel-provider], HealthKit enabled;
-- share extension groups are exactly the Aurora group; the packet
-  tunnel carries both groups and packet-tunnel-provider;
+- share extension groups are exactly the Aurora group; the
+  widgets extension groups are exactly the Aurora group too
+  (its mach-lookup exceptions are not group-checked here); the
+  packet tunnel carries both groups and packet-tunnel-provider;
 - bundle identities (Bundle ID, marketing version, build) match
   the requested values; the filename is the resign name for them;
   the only other bundles allowed inside the app are the pinned
@@ -49,6 +52,7 @@ import zipfile
 BUNDLE = "com.fafa.lilashift.aurora"
 SHARE_ID = BUNDLE + ".ShareExtension"
 TUNNEL_ID = BUNDLE + ".PacketTunnel"
+WIDGETS_ID = BUNDLE + ".Widgets"
 AURORA_GROUP = "group." + BUNDLE
 MG_GROUP = "systemgroup.com.apple.mobilegestaltcache"
 MACH_LOOKUP = {"com.apple.siri.VoiceShortcuts.xpc", "com.apple.siriactionsd.xpc"}
@@ -112,6 +116,7 @@ def inspect(ipa, version, build, manifest_path=None):
         if apps != {"GestaltX.app"}:
             fail("Expected exactly one GestaltX.app in Payload")
         for required in ("Payload/GestaltX.app/PlugIns/GestaltXShare.appex/Info.plist",
+                         "Payload/GestaltX.app/PlugIns/LilaShiftWidgets.appex/Info.plist",
                          "Payload/GestaltX.app/PlugIns/LilaShiftPacketTunnel.appex/Info.plist"):
             if required not in names:
                 fail(f"Missing embedded extension: {required}")
@@ -120,7 +125,7 @@ def inspect(ipa, version, build, manifest_path=None):
                            and ("/GestaltX.app/" in n or n.startswith("Payload/GestaltX.app/"))):
             info = plistlib.loads(archive.read(path))
             identities[info.get("CFBundleIdentifier")] = info
-    expected_ids = {BUNDLE, SHARE_ID, TUNNEL_ID}
+    expected_ids = {BUNDLE, SHARE_ID, TUNNEL_ID, WIDGETS_ID}
     if set(identities) != expected_ids | KNOWN_EXTRA_IDS:
         fail(f"Unexpected bundle set: {sorted(identities)}")
     # Version/build are the project's own; the known third-party
@@ -136,6 +141,7 @@ def inspect(ipa, version, build, manifest_path=None):
         app = Path(tmp) / "Payload" / "GestaltX.app"
         main_ent = check_bundle(app, BUNDLE)
         share_ent = check_bundle(app / "PlugIns" / "GestaltXShare.appex", SHARE_ID)
+        widgets_ent = check_bundle(app / "PlugIns" / "LilaShiftWidgets.appex", WIDGETS_ID)
         tunnel_ent = check_bundle(app / "PlugIns" / "LilaShiftPacketTunnel.appex", TUNNEL_ID)
 
     groups = set(main_ent.get("com.apple.security.application-groups", []))
@@ -150,6 +156,8 @@ def inspect(ipa, version, build, manifest_path=None):
         fail("Main app HealthKit entitlement is not enabled")
     if share_ent.get("com.apple.security.application-groups") != [AURORA_GROUP]:
         fail("Share extension groups are not exactly the Aurora group")
+    if widgets_ent.get("com.apple.security.application-groups") != [AURORA_GROUP]:
+        fail("Widgets extension groups are not exactly the Aurora group")
     tunnel_groups = set(tunnel_ent.get("com.apple.security.application-groups", []))
     if not {AURORA_GROUP, MG_GROUP} <= tunnel_groups:
         fail(f"Packet tunnel App Groups incomplete: {sorted(tunnel_groups)}")

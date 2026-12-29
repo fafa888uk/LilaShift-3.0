@@ -449,6 +449,8 @@ workflows:
           # is verified against its own component set.
           test -d "$app/PlugIns/LilaShiftPacketTunnel.appex" || { echo 'LilaShiftPacketTunnel.appex missing from complete package' >&2; exit 1; }
           test -x "$app/PlugIns/LilaShiftPacketTunnel.appex/LilaShiftPacketTunnel"
+          test -d "$app/PlugIns/LilaShiftWidgets.appex" || { echo 'LilaShiftWidgets.appex missing from complete package' >&2; exit 1; }
+          test -x "$app/PlugIns/LilaShiftWidgets.appex/LilaShiftWidgets"
           mkdir -p "$output/free" "$output/full"
           LILASHIFT_APP_PATH="$app" bash .github/scripts/package-unsigned-variant.sh free "$output/free"
           LILASHIFT_APP_PATH="$app" bash .github/scripts/package-unsigned-variant.sh full "$output/full"

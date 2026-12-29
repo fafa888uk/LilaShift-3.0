@@ -4296,5 +4296,16 @@
   "Two independent copies of the earliest known-good state are kept: the sandbox vault inside this app, and the system vault stored next to the system cache, which survives uninstalling and reinstalling the app. Both copies are verified by SHA-256 here; a copy that fails verification is shown as failed.": "가장 오래된 알려진 정상 상태는 두 개의 독립 복사본으로 유지됩니다: 이 앱 안의 샌드박스 금고와, 앱을 삭제하고 다시 설치해도 남는 시스템 캐시 옆의 시스템 금고입니다. 두 복사본 모두 여기서 SHA-256으로 검증되며, 검증에 실패한 복사본은 실패로 표시됩니다.",
   "Unknown use case": "알 수 없는 사용 사례",
   "Vault status": "금고 상태",
-  "Voice Memo AI Model Check": "음성 메모 AI 모델 점검"
+  "Voice Memo AI Model Check": "음성 메모 AI 모델 점검",
+  "Clear Badges & Respring": "배지 지우고 새로고침",
+  "Clear App Badge": "앱 배지 지우기",
+  "Clears all Home Screen red notification badges.": "홈 화면의 빨간 알림 배지를 모두 지웁니다.",
+  "Clears all badges or a single app's badge, then refreshes SpringBoard.": "모든 배지 또는 하나의 앱 배지를 지운 뒤 SpringBoard를 새로고침합니다.",
+  "Clears the Home Screen red notification badge for a single app.": "하나의 앱의 홈 화면 빨간 알림 배지를 지웁니다.",
+  "Reload the home screen to apply system changes": "시스템 변경을 적용하기 위해 홈 화면을 새로고침합니다",
+  "Leave empty to clear all apps.": "모든 앱을 지우려면 비워 두세요.",
+  "Control Center Controls": "제어 센터 제어 항목",
+  "LilaShift also offers three Control Center controls: Clear Badges & Respring, Clear All App Badges and Refresh SpringBoard.": "LilaShift는 제어 센터 제어 항목 3개도 제공합니다: 배지 지우고 새로고침, 모든 배지 지우기, SpringBoard 새로고침.",
+  "To add them, open Control Center, touch and hold an empty area, tap Add a Control, then search for LilaShift.": "추가하려면 제어 센터를 열고 빈 공간을 길게 누른 뒤 '제어 항목 추가'를 탭하고 LilaShift를 검색하세요.",
+  "iOS only lets you add Control Center controls by hand — apps cannot add them for you, so they appear in the picker only after this app has been installed.": "iOS에서는 제어 센터 제어 항목을 직접 추가해야 하며, 앱이 대신 추가할 수 없습니다. 이 앱을 설치한 뒤에만 선택 목록에 나타납니다."
 }

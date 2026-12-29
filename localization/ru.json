@@ -4296,5 +4296,16 @@
   "Two independent copies of the earliest known-good state are kept: the sandbox vault inside this app, and the system vault stored next to the system cache, which survives uninstalling and reinstalling the app. Both copies are verified by SHA-256 here; a copy that fails verification is shown as failed.": "Хранятся две независимые копии самого раннего известного исправного состояния: песочное хранилище внутри приложения и системное хранилище рядом с системным кэшем, переживающее удаление и переустановку приложения. Обе копии проверяются здесь по SHA-256; непрошедшая копия показывается как неудавшаяся.",
   "Unknown use case": "Неизвестный сценарий",
   "Vault status": "Состояние хранилищ",
-  "Voice Memo AI Model Check": "Проверка моделей ИИ голосовых заметок"
+  "Voice Memo AI Model Check": "Проверка моделей ИИ голосовых заметок",
+  "Clear Badges & Respring": "Сбросить бейджи и обновить",
+  "Clear App Badge": "Сбросить бейдж приложения",
+  "Clears all Home Screen red notification badges.": "Сбрасывает все красные бейджи уведомлений на главном экране.",
+  "Clears all badges or a single app's badge, then refreshes SpringBoard.": "Сбрасывает все бейджи или бейдж одного приложения, затем обновляет SpringBoard.",
+  "Clears the Home Screen red notification badge for a single app.": "Сбрасывает красный бейдж уведомления одного приложения на главном экране.",
+  "Reload the home screen to apply system changes": "Перезагружает главный экран, чтобы применить системные изменения",
+  "Leave empty to clear all apps.": "Оставьте пустым, чтобы сбросить бейджи всех приложений.",
+  "Control Center Controls": "Элементы управления Пункта управления",
+  "LilaShift also offers three Control Center controls: Clear Badges & Respring, Clear All App Badges and Refresh SpringBoard.": "В LilaShift также есть три элемента управления для Пункта управления: сброс бейджей с обновлением, сброс всех бейджей и обновление SpringBoard.",
+  "To add them, open Control Center, touch and hold an empty area, tap Add a Control, then search for LilaShift.": "Чтобы добавить их, откройте Пункт управления, удерживайте пустую область, нажмите «Добавить элемент управления» и найдите LilaShift.",
+  "iOS only lets you add Control Center controls by hand — apps cannot add them for you, so they appear in the picker only after this app has been installed.": "iOS позволяет добавлять элементы управления Пункта управления только вручную — приложения не могут сделать это за вас, поэтому они появляются в списке выбора только после установки этого приложения."
 }

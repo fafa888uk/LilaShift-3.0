@@ -16,7 +16,11 @@ struct OpenLilaShiftNetworkHub: AppIntent {
 
 /// The app's single AppShortcutsProvider (iOS allows one):
 /// the Network Hub entry plus the four 快捷指令动作集 actions
-/// from GestaltX/Shortcuts/LilaShiftShortcuts.swift.
+/// from GestaltX/Shortcuts/LilaShiftShortcuts.swift, plus the
+/// four badge / SpringBoard actions from
+/// GestaltX/Facet/App/BadgeIntents.swift (the same intents the
+/// Control Center controls in the LilaShiftWidgets extension
+/// run). Nine entries, under the ten-shortcut system limit.
 struct LilaShiftNetworkShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(

@@ -4296,5 +4296,16 @@
   "Two independent copies of the earliest known-good state are kept: the sandbox vault inside this app, and the system vault stored next to the system cache, which survives uninstalling and reinstalling the app. Both copies are verified by SHA-256 here; a copy that fails verification is shown as failed.": "Se guardan dos copias independientes del estado bueno más antiguo conocido: la bóveda aislada dentro de esta app y la bóveda del sistema junto a la caché del sistema, que sobrevive a desinstalar y reinstalar la app. Ambas copias se verifican aquí por SHA-256; una copia que no pasa se muestra como fallida.",
   "Unknown use case": "Caso de uso desconocido",
   "Vault status": "Estado de las bóvedas",
-  "Voice Memo AI Model Check": "Comprobación de modelos de IA de notas de voz"
+  "Voice Memo AI Model Check": "Comprobación de modelos de IA de notas de voz",
+  "Clear Badges & Respring": "Borrar insignias y recargar",
+  "Clear App Badge": "Borrar insignia de la app",
+  "Clears all Home Screen red notification badges.": "Borra todas las insignias rojas de notificación de la pantalla de inicio.",
+  "Clears all badges or a single app's badge, then refreshes SpringBoard.": "Borra todas las insignias o la de una sola app y luego recarga SpringBoard.",
+  "Clears the Home Screen red notification badge for a single app.": "Borra la insignia roja de notificación de una sola app en la pantalla de inicio.",
+  "Reload the home screen to apply system changes": "Recarga la pantalla de inicio para aplicar los cambios del sistema",
+  "Leave empty to clear all apps.": "Déjalo vacío para borrar todas las apps.",
+  "Control Center Controls": "Controles del centro de control",
+  "LilaShift also offers three Control Center controls: Clear Badges & Respring, Clear All App Badges and Refresh SpringBoard.": "LilaShift también ofrece tres controles del centro de control: Borrar insignias y recargar, Borrar todas las insignias y Recargar SpringBoard.",
+  "To add them, open Control Center, touch and hold an empty area, tap Add a Control, then search for LilaShift.": "Para añadirlos, abre el centro de control, mantén pulsada una zona vacía, toca Añadir un control y busca LilaShift.",
+  "iOS only lets you add Control Center controls by hand — apps cannot add them for you, so they appear in the picker only after this app has been installed.": "iOS solo permite añadir los controles del centro de control a mano; las apps no pueden añadirlos por ti, así que solo aparecen en el selector después de instalar esta app."
 }

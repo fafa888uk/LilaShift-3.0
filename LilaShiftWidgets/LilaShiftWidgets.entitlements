@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.fafa.lilashift.aurora</string>
+	</array>
+	<!-- The badge controls run the app's own hotd0g access layer
+	     (BadgeStore / Hotd0g, compiled into this extension); on
+	     iOS 27.3+ its parent grant connects to siriactionsd, which
+	     needs the same VoiceShortcuts mach-lookup exceptions the
+	     main app declares in GestaltX/GestaltX.entitlements. The
+	     App Group above is also the RespringBridge channel: the
+	     respring intents leave a timestamped flag in the group
+	     defaults and the main app consumes it on activation. -->
+	<key>com.apple.security.exception.mach-lookup.global-name</key>
+	<array>
+		<string>com.apple.siri.VoiceShortcuts.xpc</string>
+		<string>com.apple.siriactionsd.xpc</string>
+	</array>
+</dict>
+</plist>

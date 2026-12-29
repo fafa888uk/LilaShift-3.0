@@ -46721,6 +46721,70 @@
         }
       }
     },
+    "Clear App Badge": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear App Badge"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除单个应用角标"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar insignia de la app"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پاک کردن نشان برنامه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリのバッジを消去"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 배지 지우기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сбросить бейдж приложения"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa huy hiệu ứng dụng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除單個應用角標"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除單個應用角標"
+          }
+        }
+      }
+    },
     "Clear App Cache": {
       "localizations": {
         "en": {
@@ -46845,6 +46909,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "清除 App 快取"
+          }
+        }
+      }
+    },
+    "Clear Badges & Respring": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Badges & Respring"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清角标并刷新主屏幕"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar insignias y recargar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پاک کردن نشان‌ها و تازه‌سازی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バッジを消去して再読み込み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "배지 지우고 새로고침"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сбросить бейджи и обновить"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa huy hiệu và làm mới"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清角標並刷新主畫面"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清角標並刷新主畫面"
           }
         }
       }
@@ -47101,6 +47229,198 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在清除全部角標…"
+          }
+        }
+      }
+    },
+    "Clears all Home Screen red notification badges.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clears all Home Screen red notification badges."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除主屏幕上所有应用的红色角标。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borra todas las insignias rojas de notificación de la pantalla de inicio."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "همه نشان‌های قرمز اعلان صفحه اصلی را پاک می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホーム画面の赤い通知バッジをすべて消去します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "홈 화면의 빨간 알림 배지를 모두 지웁니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сбрасывает все красные бейджи уведомлений на главном экране."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa mọi huy hiệu thông báo màu đỏ trên màn hình chính."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除主畫面上所有應用的紅色角標。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除主畫面上所有應用的紅色角標。"
+          }
+        }
+      }
+    },
+    "Clears all badges or a single app's badge, then refreshes SpringBoard.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clears all badges or a single app's badge, then refreshes SpringBoard."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除全部角标或单个应用的角标，然后刷新主屏幕。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borra todas las insignias o la de una sola app y luego recarga SpringBoard."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "همه نشان‌ها یا نشان یک برنامه را پاک می‌کند و سپس SpringBoard را تازه‌سازی می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべてのバッジ、または1つのアプリのバッジを消去して、SpringBoardを再読み込みします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 배지 또는 하나의 앱 배지를 지운 뒤 SpringBoard를 새로고침합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сбрасывает все бейджи или бейдж одного приложения, затем обновляет SpringBoard."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa mọi huy hiệu hoặc huy hiệu của một ứng dụng, rồi làm mới SpringBoard."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除全部角標或單個應用的角標，然後刷新主畫面。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除全部角標或單個應用的角標，然後刷新主畫面。"
+          }
+        }
+      }
+    },
+    "Clears the Home Screen red notification badge for a single app.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clears the Home Screen red notification badge for a single app."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除单个应用在主屏幕上的红色角标。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borra la insignia roja de notificación de una sola app en la pantalla de inicio."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نشان قرمز اعلان یک برنامه را در صفحه اصلی پاک می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1つのアプリのホーム画面の赤い通知バッジを消去します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "하나의 앱의 홈 화면 빨간 알림 배지를 지웁니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сбрасывает красный бейдж уведомления одного приложения на главном экране."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa huy hiệu thông báo màu đỏ của một ứng dụng trên màn hình chính."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除單個應用在主畫面上的紅色角標。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除單個應用在主畫面上的紅色角標。"
           }
         }
       }
@@ -49917,6 +50237,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "錄屏或隔空播放鏡像期間繼續顯示通知橫幅。"
+          }
+        }
+      }
+    },
+    "Control Center Controls": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Control Center Controls"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "控制中心控件"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controles del centro de control"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کنترل‌های مرکز کنترل"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コントロールセンターのコントロール"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제어 센터 제어 항목"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Элементы управления Пункта управления"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Điều khiển trong Trung tâm điều khiển"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "控制中心控件"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "控制中心控件"
           }
         }
       }
@@ -110657,6 +111041,70 @@
         }
       }
     },
+    "Leave empty to clear all apps.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave empty to clear all apps."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "留空表示清除全部应用。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déjalo vacío para borrar todas las apps."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برای پاک کردن همه برنامه‌ها خالی بگذارید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべてのアプリを消去するには空欄にしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 앱을 지우려면 비워 두세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оставьте пустым, чтобы сбросить бейджи всех приложений."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Để trống để xóa huy hiệu của mọi ứng dụng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "留空表示清除全部應用。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "留空表示清除全部應用。"
+          }
+        }
+      }
+    },
     "Leaves multiway (conference) calls out of the Recents list. Mainly affects the CarPlay Recents view.": {
       "localizations": {
         "en": {
@@ -111741,6 +112189,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "紫序 國行 Apple 智能與來電詢問分流"
+          }
+        }
+      }
+    },
+    "LilaShift also offers three Control Center controls: Clear Badges & Respring, Clear All App Badges and Refresh SpringBoard.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift also offers three Control Center controls: Clear Badges & Respring, Clear All App Badges and Refresh SpringBoard."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紫序还提供三个控制中心控件：清角标并刷新、清全部角标、刷新主屏幕。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift también ofrece tres controles del centro de control: Borrar insignias y recargar, Borrar todas las insignias y Recargar SpringBoard."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift سه کنترل مرکز کنترل هم ارائه می‌دهد: پاک کردن نشان‌ها و تازه‌سازی، پاک کردن همه نشان‌ها و تازه‌سازی SpringBoard."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShiftにはコントロールセンターのコントロールも3つあります：バッジを消去して再読み込み、すべてのバッジを消去、SpringBoardを再読み込み。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift는 제어 센터 제어 항목 3개도 제공합니다: 배지 지우고 새로고침, 모든 배지 지우기, SpringBoard 새로고침."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В LilaShift также есть три элемента управления для Пункта управления: сброс бейджей с обновлением, сброс всех бейджей и обновление SpringBoard."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift cũng có ba điều khiển trong Trung tâm điều khiển: Xóa huy hiệu và làm mới, Xóa mọi huy hiệu và Làm mới SpringBoard."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紫序還提供三個控制中心控件：清角標並刷新、清全部角標、刷新主畫面。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紫序還提供三個控制中心控件：清角標並刷新、清全部角標、刷新主畫面。"
           }
         }
       }
@@ -167933,6 +168445,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "重新載入主畫面，讓狀態列、圖示、角標等系統變更生效。不會重新啟動裝置。"
+          }
+        }
+      }
+    },
+    "Reload the home screen to apply system changes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload the home screen to apply system changes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新加载主屏幕，使系统更改生效"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recarga la pantalla de inicio para aplicar los cambios del sistema"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صفحه اصلی را برای اعمال تغییرات سیستم دوباره بارگذاری می‌کند"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システムの変更を適用するためにホーム画面を再読み込みします"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 변경을 적용하기 위해 홈 화면을 새로고침합니다"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перезагружает главный экран, чтобы применить системные изменения"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tải lại màn hình chính để áp dụng các thay đổi hệ thống"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新載入主畫面，使系統更改生效"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新載入主畫面，使系統更改生效"
           }
         }
       }
@@ -240513,6 +241089,70 @@
         }
       }
     },
+    "To add them, open Control Center, touch and hold an empty area, tap Add a Control, then search for LilaShift.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To add them, open Control Center, touch and hold an empty area, tap Add a Control, then search for LilaShift."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加方法：打开控制中心，长按空白处，点「添加控件」，然后搜索紫序。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para añadirlos, abre el centro de control, mantén pulsada una zona vacía, toca Añadir un control y busca LilaShift."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برای افزودن آن‌ها، مرکز کنترل را باز کنید، روی ناحیه‌ای خالی نگه دارید، «افزودن کنترل» را بزنید و LilaShift را جستجو کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追加するには、コントロールセンターを開き、空いている場所を長押しして、「コントロールを追加」をタップし、LilaShiftを検索してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "추가하려면 제어 센터를 열고 빈 공간을 길게 누른 뒤 '제어 항목 추가'를 탭하고 LilaShift를 검색하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтобы добавить их, откройте Пункт управления, удерживайте пустую область, нажмите «Добавить элемент управления» и найдите LilaShift."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Để thêm, hãy mở Trung tâm điều khiển, chạm và giữ một vùng trống, chạm Thêm điều khiển, rồi tìm LilaShift."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加方法：打開控制中心，長按空白處，點「添加控件」，然後搜索紫序。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加方法：打開控制中心，長按空白處，點「添加控件」，然後搜索紫序。"
+          }
+        }
+      }
+    },
     "To override the ramping portion of the session id": {
       "localizations": {
         "en": {
@@ -267389,6 +268029,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "iOS 未提供公開介面讓 App 更改系統桌布或其他 App 的啟動畫面。請將圖片儲存到「照片」，再手動設定。桌布圖庫可將你的某張圖片用作 LilaShift 內部的背景。"
+          }
+        }
+      }
+    },
+    "iOS only lets you add Control Center controls by hand — apps cannot add them for you, so they appear in the picker only after this app has been installed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS only lets you add Control Center controls by hand — apps cannot add them for you, so they appear in the picker only after this app has been installed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 只允许手动添加控制中心控件，应用无法代为添加；安装本应用后，它们才会出现在控件选择列表中。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS solo permite añadir los controles del centro de control a mano; las apps no pueden añadirlos por ti, así que solo aparecen en el selector después de instalar esta app."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS فقط اجازه می‌دهد کنترل‌های مرکز کنترل را دستی اضافه کنید؛ برنامه‌ها نمی‌توانند آن‌ها را برای شما اضافه کنند، بنابراین فقط پس از نصب این برنامه در فهرست انتخاب ظاهر می‌شوند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOSではコントロールセンターのコントロールは手動でしか追加できず、アプリが代わりに追加することはできません。このアプリをインストールした後にのみ、選択画面に表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS에서는 제어 센터 제어 항목을 직접 추가해야 하며, 앱이 대신 추가할 수 없습니다. 이 앱을 설치한 뒤에만 선택 목록에 나타납니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS позволяет добавлять элементы управления Пункта управления только вручную — приложения не могут сделать это за вас, поэтому они появляются в списке выбора только после установки этого приложения."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS chỉ cho phép bạn tự tay thêm các điều khiển của Trung tâm điều khiển; ứng dụng không thể thêm thay bạn, vì vậy chúng chỉ xuất hiện trong danh sách chọn sau khi bạn cài ứng dụng này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 只允許手動添加控制中心控件，應用無法代為添加；安裝本應用後，它們才會出現在控件選擇列表中。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 只允許手動添加控制中心控件，應用無法代為添加；安裝本應用後，它們才會出現在控件選擇列表中。"
           }
         }
       }

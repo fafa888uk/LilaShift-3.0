@@ -15,6 +15,7 @@ struct AuroraRootView: View {
     @AppStorage("LilaShift.NetworkHub.pendingRestore.v1") private var pendingNetworkRestore = false
     @AppStorage(LilaLanguage.storageKey) private var appLanguage = "system"
     @State private var languageToConfirm: String?
+    @State private var bridgeRespringPresented = false
     @State private var navigation: AuroraProductNavigation
     @ObservedObject private var document: GestaltManager
     @ObservedObject private var diagnostics: HomeDiagnosticsCache
@@ -79,6 +80,26 @@ struct AuroraRootView: View {
             // coalesces duplicate triggers.
             AutoRestoreEngine.shared.appBecameActive()
             Task { await ForegroundChecksCoordinator.shared.runDueChecks() }
+            // A respring requested from a Control Center control
+            // or a Shortcut while this process was not running:
+            // the intent left a timestamped flag in the shared
+            // App Group defaults (RespringBridge); consume it
+            // exactly once and present NeoSpring from the root,
+            // since no Facet tool page needs to be open for the
+            // request to land.
+            if RespringBridge.consumePending() {
+                bridgeRespringPresented = true
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .facetTriggerRespring)) { _ in
+            // Same request, delivered in-process: a Shortcut ran
+            // the respring intent inside this app process.
+            if RespringBridge.consumePending() {
+                bridgeRespringPresented = true
+            }
+        }
+        .fullScreenCover(isPresented: $bridgeRespringPresented) {
+            NeoSpringView()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
             AutoRestoreEngine.shared.scenePhaseChanged(active: false)

@@ -4296,5 +4296,16 @@
   "Two independent copies of the earliest known-good state are kept: the sandbox vault inside this app, and the system vault stored next to the system cache, which survives uninstalling and reinstalling the app. Both copies are verified by SHA-256 here; a copy that fails verification is shown as failed.": "最も古い既知の良好な状態は2つの独立したコピーで保持されます：このアプリ内のサンドボックスボールトと、システムキャッシュの横に保存されアプリの再インストール後も残るシステムボールトです。両コピーはここで SHA-256 検証され、失敗したコピーは失敗として表示されます。",
   "Unknown use case": "不明なユースケース",
   "Vault status": "ボールト状態",
-  "Voice Memo AI Model Check": "ボイスメモ AI モデルチェック"
+  "Voice Memo AI Model Check": "ボイスメモ AI モデルチェック",
+  "Clear Badges & Respring": "バッジを消去して再読み込み",
+  "Clear App Badge": "アプリのバッジを消去",
+  "Clears all Home Screen red notification badges.": "ホーム画面の赤い通知バッジをすべて消去します。",
+  "Clears all badges or a single app's badge, then refreshes SpringBoard.": "すべてのバッジ、または1つのアプリのバッジを消去して、SpringBoardを再読み込みします。",
+  "Clears the Home Screen red notification badge for a single app.": "1つのアプリのホーム画面の赤い通知バッジを消去します。",
+  "Reload the home screen to apply system changes": "システムの変更を適用するためにホーム画面を再読み込みします",
+  "Leave empty to clear all apps.": "すべてのアプリを消去するには空欄にしてください。",
+  "Control Center Controls": "コントロールセンターのコントロール",
+  "LilaShift also offers three Control Center controls: Clear Badges & Respring, Clear All App Badges and Refresh SpringBoard.": "LilaShiftにはコントロールセンターのコントロールも3つあります：バッジを消去して再読み込み、すべてのバッジを消去、SpringBoardを再読み込み。",
+  "To add them, open Control Center, touch and hold an empty area, tap Add a Control, then search for LilaShift.": "追加するには、コントロールセンターを開き、空いている場所を長押しして、「コントロールを追加」をタップし、LilaShiftを検索してください。",
+  "iOS only lets you add Control Center controls by hand — apps cannot add them for you, so they appear in the picker only after this app has been installed.": "iOSではコントロールセンターのコントロールは手動でしか追加できず、アプリが代わりに追加することはできません。このアプリをインストールした後にのみ、選択画面に表示されます。"
 }

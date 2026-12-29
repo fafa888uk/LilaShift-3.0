@@ -1126,9 +1126,11 @@ final class OTAVariantTests: XCTestCase {
 
     func testInstalledVariantFromComponentIDs() {
         XCTAssertEqual(OTAPackageVariant.installed(
-            componentIDs: [aurora, aurora + ".ShareExtension"]), .free)
+            componentIDs: [aurora, aurora + ".ShareExtension",
+                           aurora + ".Widgets"]), .free)
         XCTAssertEqual(OTAPackageVariant.installed(
             componentIDs: [aurora, aurora + ".ShareExtension",
+                           aurora + ".Widgets",
                            aurora + ".PacketTunnel"]), .full)
         XCTAssertNil(OTAPackageVariant.installed(componentIDs: [aurora]))
         XCTAssertNil(OTAPackageVariant.installed(
