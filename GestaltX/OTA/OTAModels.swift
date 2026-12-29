@@ -51,12 +51,25 @@ enum OTAPackageVariant: String, Codable, CaseIterable, Sendable {
     /// Full；其他组合（缺分享扩展、隧道无分享、未知组件）
     /// 返回 nil，调用方必须失败关闭、不得猜测。组件标识
     /// 口径与签名侧 SigningPolicy 一致。
+    ///
+    /// 小组件扩展出现之前构建的包只有旧形态两种组件集
+    /// （无小组件扩展），对应 6.2.1 及更早的正式包。此处
+    /// 与签名侧 `SigningPolicy.variant(componentIDs:)`
+    /// 同口径保留旧形态回退识别：已签发的旧包仍能被判出
+    /// 包型、继续走交接与续签核对，不因缺小组件扩展被判
+    /// 为包型不可核；只有现在新产出的包才必须带小组件
+    /// 扩展，由 `SigningPolicy.componentIDs(variant:)` 与
+    /// 打包校验一侧强制。
     static func installed(componentIDs: Set<String>) -> OTAPackageVariant? {
         let aurora = OTAConfig.releaseBundleIdentifier
         switch componentIDs {
         case [aurora, aurora + ".ShareExtension", aurora + ".Widgets"]:
             return .free
         case [aurora, aurora + ".ShareExtension", aurora + ".Widgets", aurora + ".PacketTunnel"]:
+            return .full
+        case [aurora, aurora + ".ShareExtension"]:
+            return .free
+        case [aurora, aurora + ".ShareExtension", aurora + ".PacketTunnel"]:
             return .full
         default:
             return nil

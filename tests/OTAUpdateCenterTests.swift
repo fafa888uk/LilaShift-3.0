@@ -2074,13 +2074,16 @@ final class OTAUpdateHandoffTests: XCTestCase {
 
     /// 构造自家包 IPA：主程序 Info.plist（aurora 标识）＋
     /// 极小 Mach-O（cryptid 0）＋按 full 决定是否带隧道
-    /// 扩展的 appex。每个 appex 与真实包一样带
-    /// CFBundleExecutable 与同名可执行文件：导入管线的
-    /// SigningArchive.verifyExecutables 对每个 bundle 的
-    /// Info.plist 都要求具名可执行文件且能解析为未加密
-    /// Mach-O，缺了会在解压阶段先以 invalidArchive 被拒，
-    /// 根本到不了自家包守卫（此前夹具正因此全灭）。
-    private func makeSelfIPA(full: Bool) throws -> URL {
+    /// 扩展的 appex。widgets 为现行形态开关：默认带小
+    /// 组件扩展（6.3 起的包）；置 false 即 6.2.1 及更早
+    /// 正式包的旧形态（无小组件扩展）。每个 appex 与真实
+    /// 包一样带 CFBundleExecutable 与同名可执行文件：
+    /// 导入管线的 SigningArchive.verifyExecutables 对每个
+    /// bundle 的 Info.plist 都要求具名可执行文件且能解析
+    /// 为未加密 Mach-O，缺了会在解压阶段先以
+    /// invalidArchive 被拒，根本到不了自家包守卫（此前
+    /// 夹具正因此全灭）。
+    private func makeSelfIPA(full: Bool, widgets: Bool = true) throws -> URL {
         let main = OTAConfig.releaseBundleIdentifier
         var machO = Data()
         func appendLE(_ value: UInt32) {
@@ -2119,6 +2122,13 @@ final class OTAUpdateHandoffTests: XCTestCase {
             ])),
             ("Payload/Aurora.app/PlugIns/GestaltXShare.appex/GestaltXShare", machO),
         ]
+        if widgets {
+            entries.append(("Payload/Aurora.app/PlugIns/LilaShiftWidgets.appex/Info.plist",
+                            try plist(["CFBundleIdentifier": main + ".Widgets",
+                                       "CFBundleExecutable": "LilaShiftWidgets"])))
+            entries.append(("Payload/Aurora.app/PlugIns/LilaShiftWidgets.appex/LilaShiftWidgets",
+                            machO))
+        }
         if full {
             entries.append(("Payload/Aurora.app/PlugIns/LilaShiftPacketTunnel.appex/Info.plist",
                             try plist(["CFBundleIdentifier": main + ".PacketTunnel",
@@ -2297,13 +2307,28 @@ final class OTAUpdateHandoffTests: XCTestCase {
 
     func testHandoffVariantFromComponentSets() {
         let main = OTAConfig.releaseBundleIdentifier
+        // 现行形态（带小组件扩展）：主+分享+小组件为 Free，
+        // 再加隧道为 Full。
+        XCTAssertEqual(OTAPackageVariant.installed(
+            componentIDs: [main, main + ".ShareExtension", main + ".Widgets"]), .free)
+        XCTAssertEqual(OTAPackageVariant.installed(
+            componentIDs: [main, main + ".ShareExtension", main + ".Widgets",
+                           main + ".PacketTunnel"]), .full)
+        // 旧形态（6.2.1 及更早正式包，无小组件扩展）：与
+        // 签名侧 SigningPolicy.variant 同口径保留识别，
+        // 同样判 Free/Full，不落 nil。
         XCTAssertEqual(OTAPackageVariant.installed(
             componentIDs: [main, main + ".ShareExtension"]), .free)
         XCTAssertEqual(OTAPackageVariant.installed(
             componentIDs: [main, main + ".ShareExtension", main + ".PacketTunnel"]), .full)
+        // 其余组合一律失败关闭：仅主包、主+隧道无分享、
+        // 带小组件但混入未知组件。
         XCTAssertNil(OTAPackageVariant.installed(componentIDs: [main]))
         XCTAssertNil(OTAPackageVariant.installed(
             componentIDs: [main, main + ".PacketTunnel"]))
+        XCTAssertNil(OTAPackageVariant.installed(
+            componentIDs: [main, main + ".ShareExtension", main + ".Widgets",
+                           "com.example.extra"]))
         // 凭据包型与实际包型的接受关系：历史 Aurora 只对
         // Full 形态成立，Free/Full 互不接受。
         XCTAssertTrue(OTAPackageVariant.aurora.accepts(installed: .full))
@@ -2416,6 +2441,68 @@ final class OTAUpdateHandoffTests: XCTestCase {
             XCTAssertEqual(importError as? OTAUpdateHandoffError, .missingMaterial)
         } else {
             XCTFail("没有签名材料时必须被拒绝，实际未抛错")
+        }
+        let after = await worker.pendingImport()
+        XCTAssertEqual(after, before)
+    }
+
+    // MARK: 旧形态包交接回归
+
+    func testHandoffImportLegacyFullShapeRejectsVariantMismatch() async throws {
+        // 6.2.1 形态的旧包（主+分享+隧道、无小组件扩展）：
+        // 包型必须仍被识别为 Full，凭据包型对不上时以
+        // variantMismatch 拒绝——而不是在包型判定处落 nil
+        // 抛 variantUnverifiable。
+        let url = try makeSelfIPA(full: true, widgets: false)
+        let worker = SigningWorker()
+        let before = await worker.pendingImport()
+        let credential = OTAUpdateHandoffRegistry.shared.issue(
+            sha256: try OTASHA256.fileDigest(url), sequence: 31, variant: .free)
+        var importError: Error?
+        do {
+            try await worker.importOTAUpdateIPA(url, credential: credential)
+        } catch {
+            importError = error
+        }
+        if let importError {
+            XCTAssertEqual(importError as? OTAUpdateHandoffError, .variantMismatch)
+        } else {
+            XCTFail("旧形态包凭据包型不一致时必须被拒绝，实际未抛错")
+        }
+        let after = await worker.pendingImport()
+        XCTAssertEqual(after, before)
+    }
+
+    func testHandoffImportLegacyShapesPassVariantGate() async throws {
+        // 前提同无材料用例：测试宿主没有已保存的签名材料
+        // （有则包型门之后的走向不同，本例前提不成立，
+        // 跳过）。
+        try XCTSkipIf((try? SigningStorage.load()) != nil,
+                      "测试宿主已有签名材料，跳过旧形态包型门用例")
+        let worker = SigningWorker()
+        let before = await worker.pendingImport()
+        // 旧形态 Full（主+分享+隧道）与旧形态 Free（主+
+        // 分享）各配同型凭据：包型判定与凭据包型核对都应
+        // 放行，守卫链一路走到签名材料核对才以
+        // missingMaterial 停下——证明旧包没有卡在包型门
+        // （variantUnverifiable），P1-4 凭据校验链对旧包
+        // 照常生效。
+        let shapes: [(full: Bool, variant: OTAPackageVariant)] = [(true, .full), (false, .free)]
+        for shape in shapes {
+            let url = try makeSelfIPA(full: shape.full, widgets: false)
+            let credential = OTAUpdateHandoffRegistry.shared.issue(
+                sha256: try OTASHA256.fileDigest(url), sequence: 31, variant: shape.variant)
+            var importError: Error?
+            do {
+                try await worker.importOTAUpdateIPA(url, credential: credential)
+            } catch {
+                importError = error
+            }
+            if let importError {
+                XCTAssertEqual(importError as? OTAUpdateHandoffError, .missingMaterial)
+            } else {
+                XCTFail("没有签名材料时旧形态包必须在材料核对处被拒绝，实际未抛错")
+            }
         }
         let after = await worker.pendingImport()
         XCTAssertEqual(after, before)
