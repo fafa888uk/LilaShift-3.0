@@ -519,6 +519,15 @@ enum PosterBoardStore {
     // MARK: - Video wallpaper
 
     static let maxVideoSeconds = 12.0
+    /// With the user's "ignore the limit" switch on, a clip may
+    /// run to 60 seconds (line H, GAP-A1 video wallpapers).
+    static let extendedMaxVideoSeconds = 60.0
+    /// One batch builds at most five video wallpapers.
+    static let maximumBatchVideos = 5
+
+    static func durationLimit(ignoreLimit: Bool) -> Double {
+        ignoreLimit ? extendedMaxVideoSeconds : maxVideoSeconds
+    }
 
     /// The descriptor schema version the active collections
     /// provider currently uses on this device (versions/<N>),
@@ -632,12 +641,14 @@ enum PosterBoardStore {
     /// screen class and the provider's schema version, then
     /// installed through the single-provider path.
     static func importVideo(from url: URL, label: String,
+                            ignoreLimit: Bool = false,
                             log: (String) -> Void = { _ in }) async throws -> String {
         let asset = AVURLAsset(url: url)
         let duration = CMTimeGetSeconds(try await asset.load(.duration))
-        guard duration > 0, duration <= maxVideoSeconds else {
-            throw PosterBoardError.zh("视频太长：请选择 \(Int(maxVideoSeconds)) 秒以内的短片。",
-                                      "The video is too long: pick a clip of up to \(Int(maxVideoSeconds)) seconds.")
+        let limit = durationLimit(ignoreLimit: ignoreLimit)
+        guard duration.isFinite, duration > 0, duration <= limit + 0.05 else {
+            throw PosterBoardError.zh("视频太长：请选择 \(Int(limit)) 秒以内的短片。",
+                                      "The video is too long: pick a clip of up to \(Int(limit)) seconds.")
         }
         guard let track = try await asset.loadTracks(withMediaType: .video).first else {
             throw PosterBoardError.zh("读不到视频轨道，未生成壁纸。", "No video track could be read; no wallpaper was built.")
@@ -785,5 +796,79 @@ enum PosterBoardStore {
             .write(to: flDir.appendingPathComponent("index.xml"))
 
         return try installLocalDescriptor(at: root, label: label, log: log)
+    }
+
+    /// Batch-builds video wallpapers from up to five clips in
+    /// one pass (line H, GAP-A1). Each clip is built through
+    /// the single-video path, so every descriptor keeps the
+    /// existing install + hash-tree verification; the batch
+    /// stops at the first failure and reports how many landed
+    /// before it (already-installed ones stay installed and are
+    /// removable from the installed list).
+    static func importVideos(from urls: [URL], label: String,
+                             ignoreLimit: Bool = false,
+                             log: (String) -> Void = { _ in }
+    ) async throws -> [String] {
+        guard !urls.isEmpty else {
+            throw PosterBoardError.zh("没有选中的视频，未生成壁纸。",
+                                      "No videos were selected; nothing was built.")
+        }
+        guard urls.count <= maximumBatchVideos else {
+            throw PosterBoardError.zh(
+                "一次最多选 \(maximumBatchVideos) 个视频，这次选了 \(urls.count) 个，未生成。",
+                "Pick at most \(maximumBatchVideos) videos at once; \(urls.count) were selected, nothing was built.")
+        }
+        var ids: [String] = []
+        for (index, url) in urls.enumerated() {
+            do {
+                let id = try await importVideo(
+                    from: url, label: "\(label) \(index + 1)",
+                    ignoreLimit: ignoreLimit, log: log)
+                ids.append(id)
+            } catch {
+                if ids.isEmpty { throw error }
+                throw PosterBoardError.zh(
+                    "已生成 \(ids.count) 个视频壁纸，第 \(index + 1) 个失败：\(error.localizedDescription)",
+                    "Built \(ids.count) video wallpaper(s); number \(index + 1) failed: \(error.localizedDescription)")
+            }
+        }
+        return ids
+    }
+
+    // MARK: - Clear Collections
+
+    /// The current system language code, re-applied by
+    /// `clearCollections` to make PosterBoard rebuild its
+    /// collections (line H, GAP-A1 Clear Collections).
+    static func currentLanguage() -> String? {
+        UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first
+            ?? Locale.preferredLanguages.first
+    }
+
+    /// Re-applies the current system language so PosterBoard
+    /// rebuilds its wallpaper collections — the recovery for
+    /// "file already exists" apply failures and for new
+    /// wallpapers not showing up. No wallpaper file is deleted
+    /// or overwritten: the only write is the language value
+    /// itself, set to the value it already has, so there is
+    /// nothing to back up and nothing to restore. Returns false
+    /// when the private language utility is unavailable, in
+    /// which case the caller tells the user the manual route.
+    /// Mechanism follows the upstream GestaltX / Pocket Poster
+    /// shape (GPL-3.0); implementation is LilaShift's own.
+    static func clearCollections() -> Bool {
+        guard let language = currentLanguage(), !language.isEmpty else {
+            return false
+        }
+        if objc_getClass("IPSettingsUtilities") == nil {
+            _ = dlopen("/System/Library/PrivateFrameworks/InternationalSupport.framework/InternationalSupport",
+                       RTLD_NOW)
+        }
+        guard let cls = objc_getClass("IPSettingsUtilities") as? NSObject
+        else { return false }
+        let selector = NSSelectorFromString("setLanguage:")
+        guard cls.responds(to: selector) else { return false }
+        _ = cls.perform(selector, with: language)
+        return true
     }
 }

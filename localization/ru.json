@@ -4140,5 +4140,10 @@
   "inode %llu": "inode %llu",
   "Safety Backup": "Safety Backup",
   "Safety backup created.": "Резервная копия безопасности создана.",
-  "The safety backup could not be created.": "Не удалось создать резервную копию безопасности."
+  "The safety backup could not be created.": "Не удалось создать резервную копию безопасности.",
+  "Control Center Layout": "Раскладка Пункта управления",
+  "Installed Wallpapers": "Установленные обои",
+  "No preview available": "Предпросмотр недоступен",
+  "Preview card face full size": "Полноразмерный предпросмотр карты",
+  "This backup holds no decodable card artwork.": "В этой резервной копии нет декодируемого изображения карты."
 }

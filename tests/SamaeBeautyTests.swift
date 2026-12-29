@@ -117,6 +117,32 @@ final class SamaeBeautyTests: XCTestCase {
             original)
     }
 
+    func testPasscodeDualLayerApplyUsesPerGroupLayer() throws {
+        // Cache with both appearance groups for every digit.
+        let caches = root.appendingPathComponent("CachesDual", isDirectory: true)
+        let cache = caches.appendingPathComponent("TelephonyUI-10", isDirectory: true)
+        try fm.createDirectory(at: cache, withIntermediateDirectories: true)
+        for digit in 0...9 {
+            try png(red: 0.1).write(to: cache.appendingPathComponent("en-\(digit)-X--white.png"))
+            try png(red: 0.2).write(to: cache.appendingPathComponent("en-\(digit)-X--black.png"))
+        }
+        let store = SamaePasscodeThemeStore(
+            io: LocalSamaeFileIO(), cachesRoot: caches.path,
+            backupDirectory: root.appendingPathComponent("backupDual").path)
+        let layers = SamaePasscodeThemeStore.DualLayerDigits(
+            light: digits(red: 0.4), dark: digits(red: 0.9))
+        let report = try store.applyDualLayer(layers)
+        XCTAssertEqual(report.writtenCount, 20)
+        // White group got the dark layer, black group the light.
+        let white1 = try Data(contentsOf: cache.appendingPathComponent("en-1-X--white.png"))
+        let black1 = try Data(contentsOf: cache.appendingPathComponent("en-1-X--black.png"))
+        XCTAssertNotEqual(white1, black1)
+        // Incomplete layer refused, nothing written.
+        var partial = layers
+        partial.dark.removeValue(forKey: "3")
+        XCTAssertThrowsError(try store.applyDualLayer(partial))
+    }
+
     func testPasscodeApplyRefusesIncompleteSetAndMissingCache() throws {
         let (store, _) = try makePasscodeStore()
         var partial = digits(red: 0.8)
@@ -339,6 +365,45 @@ final class SamaeBeautyTests: XCTestCase {
         XCTAssertEqual(planned.targets.map(\.bundleID), ["com.example.app"])
         XCTAssertEqual(planned.skippedNotInstalled, 1)
         XCTAssertEqual(planned.skippedExcluded, 2)
+    }
+
+    func testIconSkipSwitchesComposeExclusionSet() {
+        XCTAssertEqual(
+            SamaeIconThemeRepo.excludedBundleIDs(skipClock: true, skipCalendar: false),
+            ["com.apple.mobiletimer"])
+        XCTAssertEqual(
+            SamaeIconThemeRepo.excludedBundleIDs(skipClock: false, skipCalendar: true),
+            ["com.apple.mobilecal"])
+        XCTAssertTrue(SamaeIconThemeRepo.excludedBundleIDs(
+            skipClock: false, skipCalendar: false).isEmpty)
+        // With only the Calendar switch on, the Clock is themed.
+        let icons = [
+            SamaeImportedIcon(bundleID: "com.apple.mobiletimer", title: "Clock", png: Data()),
+            SamaeImportedIcon(bundleID: "com.apple.mobilecal", title: "Calendar", png: Data()),
+        ]
+        let planned = SamaeIconThemeRepo.plan(
+            icons: icons,
+            installedBundleIDs: ["com.apple.mobiletimer", "com.apple.mobilecal"],
+            excludedBundleIDs: SamaeIconThemeRepo.excludedBundleIDs(
+                skipClock: false, skipCalendar: true))
+        XCTAssertEqual(planned.targets.map(\.bundleID), ["com.apple.mobiletimer"])
+        XCTAssertEqual(planned.skippedExcluded, 1)
+    }
+
+    func testPasscodeDualLayerClassification() {
+        let plain = png(red: 0.3)
+        let bold = png(red: 0.8)
+        let layers = SamaePasscodeThemeStore.classifyDualLayer(files: [
+            (name: "en-1---black.png", data: plain),
+            (name: "en-1---black-bold.png", data: bold),
+            (name: "en-1---white.png", data: bold),
+            (name: "en-2-A B C--white.png", data: plain),
+            (name: "en-2-A B C--mask.png", data: plain),
+        ])
+        XCTAssertEqual(layers.light["1"], plain)
+        XCTAssertEqual(layers.dark["1"], bold)
+        XCTAssertEqual(layers.dark["2"], plain)
+        XCTAssertNil(layers.light["2"])
     }
 
     // MARK: Registration

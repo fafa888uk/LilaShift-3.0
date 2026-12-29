@@ -4140,5 +4140,10 @@
   "inode %llu": "inode %llu",
   "Safety Backup": "Safety Backup",
   "Safety backup created.": "Đã tạo bản sao lưu an toàn.",
-  "The safety backup could not be created.": "Không tạo được bản sao lưu an toàn."
+  "The safety backup could not be created.": "Không tạo được bản sao lưu an toàn.",
+  "Control Center Layout": "Bố cục Trung tâm điều khiển",
+  "Installed Wallpapers": "Hình nền đã cài đặt",
+  "No preview available": "Không có bản xem trước",
+  "Preview card face full size": "Xem trước mặt thẻ kích thước đầy đủ",
+  "This backup holds no decodable card artwork.": "Bản sao lưu này không có hình thẻ nào giải mã được."
 }

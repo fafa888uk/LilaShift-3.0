@@ -213,6 +213,43 @@ final class WallpaperCatalogTests: XCTestCase {
         XCTAssertEqual(entries.first?.byteCount, 105)
     }
 
+    func testScanCollectsGalleryAssetsFromNewestVersion() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory
+            .appendingPathComponent("posterboard-gallery-\(UUID().uuidString)")
+        let descriptor = root.appendingPathComponent(
+            "Library/Application Support/PRBPosterExtensionDataStore/1/Extensions/"
+            + "com.apple.WallpaperKit.CollectionsPoster/descriptors/XYZ-9")
+        let v1 = descriptor.appendingPathComponent("versions/1")
+        let v3 = descriptor.appendingPathComponent("versions/3")
+        try fm.createDirectory(at: v1, withIntermediateDirectories: true)
+        try fm.createDirectory(at: v3, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+        try Data(repeating: 1, count: 10).write(
+            to: v1.appendingPathComponent("Original.heic"))
+        try Data(repeating: 2, count: 20).write(
+            to: v3.appendingPathComponent("Original.heic"))
+        try Data(repeating: 3, count: 30).write(
+            to: v3.appendingPathComponent("portrait-layer_background.HEIC"))
+        try Data(repeating: 4, count: 40).write(
+            to: descriptor.appendingPathComponent("abc-lock.atx"))
+        try Data(repeating: 5, count: 50).write(
+            to: descriptor.appendingPathComponent("abc-home.atx"))
+        let entries = try InstalledWallpaperInventory.scan(root: root)
+        XCTAssertEqual(entries.count, 1)
+        let assets = entries[0].assets
+        XCTAssertEqual(assets.map(\.kind),
+                       [.homeSnapshot, .lockSnapshot, .original, .portraitBackground])
+        let original = assets.first { $0.kind == .original }
+        XCTAssertEqual(original?.relativePath, "versions/3/Original.heic")
+        XCTAssertEqual(original?.byteCount, 20)
+        XCTAssertEqual(assets.count, 4)
+        // Asset bytes read back through the inventory.
+        let data = try InstalledWallpaperInventory.assetData(
+            entry: entries[0], asset: original!)
+        XCTAssertEqual(data.count, 20)
+    }
+
     func testCatalogDecodeFiltersNonHTTPS() throws {
         let json = Data("""
         [{"name":"A","url":"https://example.com/a.tendies","author":"x"},

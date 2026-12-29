@@ -1370,6 +1370,23 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   for the full F2 note (KeyCatalogSU.swift /
   KeyCatalogSystem.swift, 227 keys, data-only reuse over
   LilaShift's own PlistStore mechanism).
+- **Line H beauty/theme round (2026-12-29)** — Samae (GPL-3.0,
+  as above): the Control Center layout editor
+  (GestaltX/ControlCenterLayout.swift) reuses the
+  ControlsIconState.plist / ModuleConfiguration.plist shapes
+  documented by Samae's ControlCenterStore, and the subject
+  cutout (GestaltX/SubjectCutoutService.swift) adapts the
+  method of Samae Studio's SubjectCutoutService (Vision
+  foreground-instance mask + CIBlendWithMask); both are
+  LilaShift implementations over LilaShift's own access layer
+  and error copy. Facet (GPL-3.0, as above): the batch PNG icon
+  import (GestaltX/Facet/App/IconBatchImport.swift) follows
+  Facet's bundleID.png folder-import shape and reuses
+  LilaShift's existing icon writer. Pocket Poster's Clear
+  Collections / video-wallpaper shapes (GPL-3.0, via the
+  GestaltX line already credited) are reused in
+  GestaltX/PosterBoardStore.swift. No upstream code or assets
+  are bundled beyond what the entries above already cover.
 - **Facet** (bundled code and research reference, GPL-3.0) — by
   huami, https://github.com/huami1314/Facet (v0.2.3 transplant
   above; 0.2.6 checked as text this round). Reused facts:

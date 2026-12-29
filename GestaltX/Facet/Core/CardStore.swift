@@ -451,6 +451,38 @@ final class CardStore {
         return nil
     }
 
+    /// The full-size artwork stored in one backup (line H,
+    /// GAP-A1 backups page): the same primary skin file the
+    /// thumbnail is decoded from, but returned at native size
+    /// for the full-size preview. Nil when the backup holds no
+    /// decodable artwork.
+    func backupFullArtwork(for entry: BackupEntry) -> Data? {
+        _ = try? acquire()
+        let basePath = backupsDirectory.path
+        let manifestPath = basePath + "/" + entry.id + "/manifest.json"
+        guard let data = (try? Hotd0g.readOptional(manifestPath)) ?? nil,
+              let manifest = try? JSONDecoder().decode(BackupManifest.self, from: data)
+        else { return nil }
+        let skinEntries = manifest.entries.filter { $0.kind == "skin" && $0.existed }
+        let ordered = skinEntries.sorted { a, b in
+            let rank: (String) -> Int = { name in
+                if name.hasPrefix("cardBackgroundCombined") { return 0 }
+                if name.hasPrefix("background") { return 1 }
+                return 2
+            }
+            return rank(a.target) < rank(b.target)
+        }
+        for skin in ordered {
+            guard let storage = skin.storage, !storage.contains("/"),
+                  let art = (try? Hotd0g.readOptional(
+                      basePath + "/" + entry.id + "/files/" + storage)) ?? nil,
+                  !art.isEmpty,
+                  let image = Skins.image(fromArt: art) else { continue }
+            return image.pngData()
+        }
+        return nil
+    }
+
     /// The card's current artwork at its native size (not the
     /// list thumbnail), for the full-size preview and for skin
     /// pack export. Nil when the card has no readable artwork.

@@ -4140,5 +4140,10 @@
   "inode %llu": "inode %llu",
   "Safety Backup": "Safety Backup",
   "Safety backup created.": "안전 백업을 만들었습니다.",
-  "The safety backup could not be created.": "안전 백업을 만들 수 없습니다."
+  "The safety backup could not be created.": "안전 백업을 만들 수 없습니다.",
+  "Control Center Layout": "제어 센터 레이아웃",
+  "Installed Wallpapers": "설치된 배경화면",
+  "No preview available": "미리보기를 사용할 수 없음",
+  "Preview card face full size": "카드 앞면 전체 크기 미리보기",
+  "This backup holds no decodable card artwork.": "이 백업에는 디코딩 가능한 카드 이미지가 없습니다."
 }

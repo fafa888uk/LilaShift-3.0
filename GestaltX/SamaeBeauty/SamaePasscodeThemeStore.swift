@@ -127,6 +127,64 @@ final class SamaePasscodeThemeStore: @unchecked Sendable {
         DialerSkin.isValidPNGData(data)
     }
 
+    // MARK: - Dual-layer import (line H, S-04 / S-05)
+
+    /// Passcode digit files sorted into both appearance layers
+    /// in one pass: `--black` files are the light-appearance
+    /// layer, `--white` files the dark-appearance layer (the
+    /// naming follows the cached artwork, where the light
+    /// keypad draws black glyphs). Bold variants rank below the
+    /// plain file for the same digit and layer. Pure.
+    struct DualLayerDigits: Equatable, Sendable {
+        var light: [String: Data]
+        var dark: [String: Data]
+    }
+
+    static func classifyDualLayer(
+        files: [(name: String, data: Data)]
+    ) -> DualLayerDigits {
+        var light: [String: (bold: Bool, data: Data)] = [:]
+        var dark: [String: (bold: Bool, data: Data)] = [:]
+        for file in files {
+            guard let key = keyName(for: file.name),
+                  isValidPNG(file.data) else { continue }
+            let isDark = key.group.hasSuffix(":white")
+                || key.group.hasSuffix(":white-bold")
+            let bold = key.group.hasSuffix("-bold")
+            let slot = isDark ? dark[key.digit] : light[key.digit]
+            if slot == nil || (slot!.bold && !bold) {
+                if isDark { dark[key.digit] = (bold, file.data) }
+                else { light[key.digit] = (bold, file.data) }
+            }
+        }
+        return DualLayerDigits(
+            light: light.mapValues(\.data), dark: dark.mapValues(\.data))
+    }
+
+    /// Dual-layer import from a plain folder (third import
+    /// shape beside zip and .passthm packs): every PNG in the
+    /// folder is classified by its file name.
+    static func dualLayerDigits(fromFolder folder: URL) throws -> DualLayerDigits {
+        let scoped = folder.startAccessingSecurityScopedResource()
+        defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+        let items = (try? FileManager.default.contentsOfDirectory(
+            at: folder, includingPropertiesForKeys: nil,
+            options: .skipsHiddenFiles)) ?? []
+        var files: [(name: String, data: Data)] = []
+        for item in items where item.pathExtension.lowercased() == "png" {
+            guard let data = try? Data(contentsOf: item),
+                  data.count <= maximumFileBytes else { continue }
+            files.append((name: item.lastPathComponent, data: data))
+        }
+        let layers = classifyDualLayer(files: files)
+        guard !layers.light.isEmpty || !layers.dark.isEmpty else {
+            throw SamaeBeautyError.message(LilaCopy.localized(
+                "这个文件夹里没有可识别的密码按键图，未导入。",
+                "No recognisable passcode key images in that folder; nothing imported."))
+        }
+        return layers
+    }
+
     /// Pixel size of a PNG, from its header only.
     static func pngPixelSize(_ data: Data) -> (width: Int, height: Int)? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
@@ -287,8 +345,6 @@ final class SamaePasscodeThemeStore: @unchecked Sendable {
     /// byte-identical to what was written.
     @discardableResult
     func apply(digits: [String: Data]) throws -> SamaePasscodeReport {
-        lock.lock()
-        defer { lock.unlock() }
         let needed = Set((0...9).map(String.init))
         guard Set(digits.keys) == needed,
               digits.values.allSatisfy({ Self.isValidPNG($0) }) else {
@@ -296,6 +352,46 @@ final class SamaePasscodeThemeStore: @unchecked Sendable {
                 "需要完整的 0–9 十张有效 PNG 才能应用，未写入任何文件。",
                 "A complete set of ten valid PNGs (0–9) is required; nothing was written."))
         }
+        return try applyImpl { digits[$0.digit] }
+    }
+
+    /// Dual-layer apply (line H, S-04): each cache target gets
+    /// the artwork from its own appearance layer — `--white`
+    /// groups from the dark layer, `--black` groups from the
+    /// light layer — falling back to the other layer when one
+    /// side is missing a digit. At least one layer must be a
+    /// complete 0–9 set; a present-but-incomplete layer is
+    /// refused rather than silently half-applied.
+    @discardableResult
+    func applyDualLayer(_ layers: DualLayerDigits) throws -> SamaePasscodeReport {
+        let needed = Set((0...9).map(String.init))
+        for layer in [layers.light, layers.dark] where !layer.isEmpty {
+            guard Set(layer.keys) == needed,
+                  layer.values.allSatisfy({ Self.isValidPNG($0) }) else {
+                throw SamaeBeautyError.incompleteKeySet(LilaCopy.localized(
+                    "明暗双层里有一层不是完整的 0–9，未写入任何文件。",
+                    "One of the light/dark layers is not a complete 0–9 set; nothing was written."))
+            }
+        }
+        guard !layers.light.isEmpty || !layers.dark.isEmpty else {
+            throw SamaeBeautyError.incompleteKeySet(LilaCopy.localized(
+                "明暗双层都是空的，未写入任何文件。",
+                "Both layers are empty; nothing was written."))
+        }
+        return try applyImpl { target in
+            let isDarkGroup = target.group.hasSuffix(":white")
+                || target.group.hasSuffix(":white-bold")
+            let primary = isDarkGroup ? layers.dark : layers.light
+            let fallback = isDarkGroup ? layers.light : layers.dark
+            return primary[target.digit] ?? fallback[target.digit]
+        }
+    }
+
+    private func applyImpl(
+        resolve: (Target) -> Data?
+    ) throws -> SamaePasscodeReport {
+        lock.lock()
+        defer { lock.unlock() }
         let (targets, snapshot) = try discover()
         guard snapshot.canApply else {
             throw SamaeBeautyError.message(
@@ -304,7 +400,7 @@ final class SamaePasscodeThemeStore: @unchecked Sendable {
         // Render everything before touching the system cache.
         var plan: [(target: Target, after: Data)] = []
         for target in targets {
-            guard let themed = digits[target.digit] else { continue }
+            guard let themed = resolve(target) else { continue }
             var after = themed
             if let size = Self.pngPixelSize(target.bytes) {
                 let rendered = DialerSkin.resize(

@@ -510,9 +510,17 @@ enum DialerSkin {
     /// (`mask` for light, `white` for dark). Returns key → PNG data.
     /// Throws `DialerSkinError.invalidTheme` on any problem.
     static func importTheme(from zipURL: URL, dark: Bool) throws -> [KeypadID: Data] {
+        let (tempURL, filesURL) = try extractedThemeFiles(from: zipURL)
+        defer { try? FileManager.default.removeItem(at: tempURL) }
+        return try matchKeypads(in: filesURL, dark: dark)
+    }
+
+    /// Extracts a theme zip (traversal-guarded) and locates the
+    /// folder holding the keypad PNGs. The caller owns the temp
+    /// root and must delete it.
+    private static func extractedThemeFiles(from zipURL: URL) throws -> (temp: URL, files: URL) {
         let fm = FileManager.default
         let tempURL = fm.temporaryDirectory.appendingPathComponent("ImportedKeypad_\(UUID().uuidString)", isDirectory: true)
-        defer { try? fm.removeItem(at: tempURL) }
         guard let archive = try? Archive(url: zipURL, accessMode: .read) else {
             throw DialerSkinError.invalidTheme("Could not read the dialer theme archive.")
         }
@@ -546,6 +554,15 @@ enum DialerSkin {
         } else if !dirURLs.contains(where: { $0.pathExtension.lowercased() == "png" }) {
             throw DialerSkinError.invalidTheme("No TelephonyUI folder or PNG files found in the theme archive.")
         }
+        return (tempURL, filesURL)
+    }
+
+    /// Matches the keypad PNGs inside an already-located theme
+    /// folder to keys for one appearance (`mask` = light,
+    /// `white` = dark), falling back to either appearance when
+    /// the preferred one is absent.
+    private static func matchKeypads(in filesURL: URL, dark: Bool) throws -> [KeypadID: Data] {
+        let fm = FileManager.default
         let fileURLs = try fm.contentsOfDirectory(at: filesURL, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
             .filter { !$0.lastPathComponent.contains("-hi-") }
         let preferredAppearance = dark ? "white" : "mask"
@@ -582,6 +599,116 @@ enum DialerSkin {
             throw DialerSkinError.invalidTheme("The archive was extracted, but no keypad files were found.")
         }
         return matched
+    }
+
+    // MARK: - Dual-layer import (line H, S-04 / S-05)
+
+    /// One import sorted into both appearance layers at once.
+    struct DualLayerTheme: Equatable, Sendable {
+        var light: [KeypadID: Data]
+        var dark: [KeypadID: Data]
+    }
+
+    /// Classifies theme files into light / dark layers by the
+    /// appearance token in the file name: `mask` variants are
+    /// the light layer, `white` variants the dark layer
+    /// (`-hi-*` highlight and `-bold` variants rank below the
+    /// plain file for the same key and layer). Pure, so the
+    /// sorting the UI promises is unit-testable.
+    static func classifyDualLayer(
+        files: [(name: String, data: Data)]
+    ) -> DualLayerTheme {
+        var light: [KeypadID: (score: Int, data: Data)] = [:]
+        var dark: [KeypadID: (score: Int, data: Data)] = [:]
+        for file in files {
+            let name = file.name
+            guard name.lowercased().hasSuffix(".png"),
+                  isValidPNGData(file.data) else { continue }
+            let lower = name.lowercased()
+            let isDark: Bool
+            if lower.contains("white") { isDark = true }
+            else if lower.contains("mask") { isDark = false }
+            else { continue }
+            let split = name.split(separator: "-").map(String.init)
+            guard split.indices.contains(1),
+                  let id = KeypadID.allCases.first(
+                    where: { $0.keyNumber == split[1] }) else { continue }
+            let score = (lower.contains("-hi-") ? 2 : 0)
+                + (lower.contains("bold") ? 1 : 0)
+            if isDark {
+                if score < (dark[id]?.score ?? .max) { dark[id] = (score, file.data) }
+            } else {
+                if score < (light[id]?.score ?? .max) { light[id] = (score, file.data) }
+            }
+        }
+        return DualLayerTheme(
+            light: light.mapValues(\.data), dark: dark.mapValues(\.data))
+    }
+
+    /// Reads every PNG directly inside a folder (the folder may
+    /// be a TelephonyUI folder itself or hold exactly one).
+    private static func folderPNGs(_ folder: URL) throws -> [(name: String, data: Data)] {
+        let fm = FileManager.default
+        var filesURL = folder
+        let top = (try? fm.contentsOfDirectory(
+            at: folder, includingPropertiesForKeys: nil,
+            options: .skipsHiddenFiles)) ?? []
+        if !top.contains(where: { $0.pathExtension.lowercased() == "png" }),
+           let nested = top.first(where: {
+               ["TelephonyUI-8", "TelephonyUI-9", "TelephonyUI-10"]
+                   .contains($0.lastPathComponent)
+           }) {
+            filesURL = nested
+        }
+        let items = (try? fm.contentsOfDirectory(
+            at: filesURL, includingPropertiesForKeys: nil,
+            options: .skipsHiddenFiles)) ?? []
+        var out: [(name: String, data: Data)] = []
+        for item in items where item.pathExtension.lowercased() == "png" {
+            guard let data = try? Data(contentsOf: item),
+                  data.count <= maximumFile else { continue }
+            out.append((name: item.lastPathComponent, data: data))
+        }
+        return out
+    }
+
+    /// Dual-layer import from a theme zip: one pass sorts both
+    /// appearances, so the user no longer imports twice.
+    static func dualLayerTheme(fromZipAt zipURL: URL) throws -> DualLayerTheme {
+        let (tempURL, filesURL) = try extractedThemeFiles(from: zipURL)
+        defer { try? FileManager.default.removeItem(at: tempURL) }
+        let theme = classifyDualLayer(files: try folderPNGs(filesURL))
+        guard !theme.light.isEmpty || !theme.dark.isEmpty else {
+            throw DialerSkinError.invalidTheme(
+                "The archive was extracted, but no keypad files were found.")
+        }
+        return theme
+    }
+
+    /// Dual-layer import from a plain folder (third import
+    /// shape beside zip and .passthm-style packs).
+    static func dualLayerTheme(fromFolder folder: URL) throws -> DualLayerTheme {
+        let scoped = folder.startAccessingSecurityScopedResource()
+        defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+        let theme = classifyDualLayer(files: try folderPNGs(folder))
+        guard !theme.light.isEmpty || !theme.dark.isEmpty else {
+            throw DialerSkinError.invalidTheme(
+                "No keypad PNG files were found in that folder.")
+        }
+        return theme
+    }
+
+    /// Single-appearance import from a plain folder.
+    static func importTheme(fromFolder folder: URL, dark: Bool) throws -> [KeypadID: Data] {
+        let theme = try dualLayerTheme(fromFolder: folder)
+        let layer = dark ? theme.dark : theme.light
+        let fallback = dark ? theme.light : theme.dark
+        let result = layer.isEmpty ? fallback : layer
+        guard !result.isEmpty else {
+            throw DialerSkinError.invalidTheme(
+                "No keypad PNG files were found in that folder.")
+        }
+        return result
     }
 }
 

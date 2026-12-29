@@ -13,6 +13,7 @@ struct W9WallpaperStudioView: View {
     @State private var shift = 0.0
     @StateObject private var previewSession = WallpaperPreviewSession<CGImage>()
     @State private var isRendering = false
+    @State private var isCutting = false
     @State private var isExporting = false
     @State private var document: PNGDocument?
     @State private var status: String?
@@ -58,6 +59,11 @@ struct W9WallpaperStudioView: View {
                 Button { choose(.background) } label: { Label(label("Choose Background"), systemImage: "photo") }
                 Button { choose(.foreground) } label: { Label(label("Choose PNG Foreground"), systemImage: "square.stack") }
                     .disabled(background == nil)
+                Button { Task { await cutoutForeground() } } label: {
+                    Label(LilaCopy.localized("从背景自动抠图生成前景", "Auto-Cutout Foreground from Background"),
+                          systemImage: "person.crop.rectangle")
+                }
+                .disabled(background == nil || isCutting)
                 if foreground != nil {
                     Button(label("Remove Foreground")) {
                         foreground = nil
@@ -148,6 +154,26 @@ struct W9WallpaperStudioView: View {
             case .success: status = label("PNG saved.")
             case .failure: status = label("Could not save PNG.")
             }
+        }
+    }
+
+    /// Vision subject cutout (line H, S-33): the background's
+    /// subject becomes the foreground layer automatically, so
+    /// the depth composition no longer needs a hand-made
+    /// transparent PNG.
+    private func cutoutForeground() async {
+        guard let background else { return }
+        isCutting = true
+        defer { isCutting = false }
+        do {
+            let cutout = try await SubjectCutoutService.extractForegroundSubject(
+                from: background.value)
+            foreground = .init(value: cutout)
+            status = LilaCopy.localized(
+                "主体已抠出并设为前景层，可调横向构图后导出或装包。",
+                "Subject cut out and set as the foreground layer. Adjust the framing, then export or package it.")
+        } catch {
+            status = error.localizedDescription
         }
     }
 

@@ -456,6 +456,19 @@ final class FacetWalletModel: ObservableObject {
         return image
     }
 
+    /// Full-size artwork stored in one backup, for the backups
+    /// page preview (line H, GAP-A1). Loaded off the main
+    /// thread with a deadline, like the live-card variant.
+    func loadBackupFullArtwork(for entry: BackupEntry) async -> UIImage? {
+        let store = CardStore.shared
+        let result = await WorkDeadline.run(
+            stage: L("Scanning Wallet…"), seconds: 30) {
+            store.backupFullArtwork(for: entry)
+        }
+        guard case .success(let data?) = result else { return nil }
+        return UIImage(data: data)
+    }
+
     /// Full-size current artwork for one card (preview / export),
     /// loaded off the main thread with a deadline.
     func loadFullArtwork(for card: WalletCard) async -> UIImage? {

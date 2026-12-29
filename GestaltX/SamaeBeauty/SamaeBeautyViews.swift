@@ -40,6 +40,7 @@ struct SamaePasscodeApplySection: View {
     @State private var confirmApply = false
     @State private var confirmRestore = false
     @State private var showTokenImport = false
+    @State private var showFolderImport = false
     @ObservedObject private var module = FacetModuleModel.shared
 
     var body: some View {
@@ -95,6 +96,14 @@ struct SamaePasscodeApplySection: View {
             }
             .disabled(busy)
             Button {
+                showFolderImport = true
+            } label: {
+                Label(samaeText("从文件夹导入明暗双层主题", "Import Light/Dark Theme from a Folder"),
+                      systemImage: "folder.badge.plus")
+            }
+            .disabled(busy || snapshot?.canApply != true)
+            .accessibilityIdentifier("samae-passcode.folder-import")
+            Button {
                 showTokenImport = true
             } label: {
                 Label(samaeText("粘贴 blobswap 令牌", "Paste blobswap Token"),
@@ -120,6 +129,17 @@ struct SamaePasscodeApplySection: View {
                 "Writes the ten digit images above into the lock-screen passcode keypad cache (TelephonyUI); originals are backed up before the first write and can be restored anytime. Only key artwork changes — never the passcode or authentication. Needs a wildcard/matching certificate or a pasted blobswap token. Lock the phone to see it; reboot once if unchanged. If no cache exists yet, enter the passcode once first."))
         }
         .task { await inspect() }
+        .fileImporter(isPresented: $showFolderImport,
+                      allowedContentTypes: [.folder],
+                      allowsMultipleSelection: false) { result in
+            guard case .success(let urls) = result, let url = urls.first else {
+                if case .failure(let error) = result {
+                    status = error.localizedDescription
+                }
+                return
+            }
+            Task { await importFolder(url) }
+        }
         .sheet(isPresented: $showTokenImport) {
             FacetTokenImportView()
                 .environmentObject(module)
@@ -156,6 +176,33 @@ struct SamaePasscodeApplySection: View {
                           "Channel unavailable: \(error.localizedDescription). Use a wildcard/matching certificate, or paste a blobswap token first."),
             ])
         }
+    }
+
+    /// Folder import with automatic light/dark sorting
+    /// (line H, S-04/S-05): the folder's PNGs are classified by
+    /// file name into the two appearance layers and applied in
+    /// one pass, each cache group receiving its own layer.
+    private func importFolder(_ url: URL) async {
+        guard !busy else { return }
+        busy = true
+        status = nil
+        let result = await Task.detached(priority: .userInitiated) {
+            Result { () throws -> SamaePasscodeReport in
+                let layers = try SamaePasscodeThemeStore.dualLayerDigits(fromFolder: url)
+                return try SamaePasscodeThemeStore.shared.applyDualLayer(layers)
+            }
+        }.value
+        busy = false
+        switch result {
+        case .success(let report):
+            status = samaeText(
+                "双层主题已写入并回读校验 \(report.writtenCount) 个按键文件。锁屏看效果；没变就重启一次。原图已备份，可恢复。",
+                "Dual-layer theme wrote and verified \(report.writtenCount) key files. Lock the phone to see it; reboot once if unchanged. Originals are backed up.")
+        case .failure(let error):
+            status = samaeText("导入失败，未当作成功：\(error.localizedDescription)",
+                               "Import failed and is not reported as success: \(error.localizedDescription)")
+        }
+        await inspect()
     }
 
     private func apply() {
@@ -468,6 +515,10 @@ struct SamaeHomePresetView: View {
 struct SamaeIconThemeRepoView: View {
     @AppStorage(SamaeIconThemeRepo.customURLDefaultsKey)
     private var customURL = ""
+    @AppStorage(SamaeIconThemeRepo.skipClockDefaultsKey)
+    private var skipClock = true
+    @AppStorage(SamaeIconThemeRepo.skipCalendarDefaultsKey)
+    private var skipCalendar = true
     @State private var sourceURL: String
     @State private var entries: [SamaeIconThemeEntry] = []
     @State private var baseURL: URL?
@@ -535,6 +586,21 @@ struct SamaeIconThemeRepoView: View {
                 Text(samaeText(
                     "主题源格式为 JSON 列表 + 以 Bundle ID 命名的图标 zip，可换成自己的 https 地址。只应用本机桌面上已有的应用；时钟与日历默认跳过（活图标）。主题版权归作者，列表里标注来源作者。",
                     "Source format: a JSON list plus bundle-ID-named icon zips; replace it with your own https URL. Only apps already on this home screen are themed; Clock and Calendar are skipped (live icons). Artwork copyright stays with its creators; authors are credited in the list."))
+            }
+
+            Section {
+                Toggle(samaeText("跳过时钟（保留实时秒针）", "Skip Clock (keep the live second hand)"),
+                       isOn: $skipClock)
+                    .accessibilityIdentifier("samae-icon-repo.skip-clock")
+                Toggle(samaeText("跳过日历（保留实时日期）", "Skip Calendar (keep the live date)"),
+                       isOn: $skipCalendar)
+                    .accessibilityIdentifier("samae-icon-repo.skip-calendar")
+            } header: {
+                Text(samaeText("实时图标", "Live Icons"))
+            } footer: {
+                Text(samaeText(
+                    "时钟与日历是实时图标，套主题会被定格。两个开关可分别控制：关掉某个开关后，该图标会跟随主题一起替换。",
+                    "Clock and Calendar are live icons and a theme would freeze them. Each has its own switch: turn one off and that icon is themed along with the rest."))
             }
 
             Section {

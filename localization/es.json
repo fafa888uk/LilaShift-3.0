@@ -4140,5 +4140,10 @@
   "inode %llu": "inode %llu",
   "Safety Backup": "Safety Backup",
   "Safety backup created.": "Copia de seguridad creada.",
-  "The safety backup could not be created.": "No se pudo crear la copia de seguridad."
+  "The safety backup could not be created.": "No se pudo crear la copia de seguridad.",
+  "Control Center Layout": "Diseño del Centro de control",
+  "Installed Wallpapers": "Fondos instalados",
+  "No preview available": "Sin vista previa disponible",
+  "Preview card face full size": "Ver la tarjeta a tamaño completo",
+  "This backup holds no decodable card artwork.": "Esta copia de seguridad no contiene una imagen de tarjeta decodificable."
 }

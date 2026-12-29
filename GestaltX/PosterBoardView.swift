@@ -22,9 +22,13 @@ struct PosterBoardView: View {
     @State private var log: [String] = []
     @State private var message: String?
     @State private var showPackImport = false
-    @State private var videoItem: PhotosPickerItem?
+    @State private var videoItems: [PhotosPickerItem] = []
+    @State private var ignoreVideoLimit = false
+    @State private var pendingClearCollections = false
     @State private var showVideoPicker = false
     @State private var pendingRestoreAll = false
+    @State private var dataBackups: [PosterBoardDataBackupInfo] = []
+    @State private var pendingDataRestore: PosterBoardDataBackupInfo?
 
     private var tendiesType: UTType {
         UTType(filenameExtension: "tendies") ?? .data
@@ -83,12 +87,27 @@ struct PosterBoardView: View {
                 Button {
                     showVideoPicker = true
                 } label: {
-                    Label(LilaCopy.localized("用短视频生成视频壁纸（12 秒内）", "Make a Video Wallpaper (up to 12 s)"),
+                    Label(LilaCopy.localized("用短视频生成视频壁纸（一次最多 5 个）", "Make Video Wallpapers (up to 5 at once)"),
                           systemImage: "film")
+                }
+                .disabled(busy)
+                Toggle(LilaCopy.localized("忽略 12 秒上限（放宽到 60 秒）",
+                                           "Ignore the 12 s limit (allow up to 60 s)"),
+                       isOn: $ignoreVideoLimit)
+                    .disabled(busy)
+                Button {
+                    pendingClearCollections = true
+                } label: {
+                    Label(LilaCopy.localized("清除集合（重建壁纸集合）", "Clear Collections (rebuild wallpaper collections)"),
+                          systemImage: "arrow.clockwise.circle")
                 }
                 .disabled(busy)
             } header: {
                 Text(LilaCopy.localized("添加壁纸", "Add Wallpaper"))
+            } footer: {
+                Text(LilaCopy.localized(
+                    "应用报「文件已存在」或新壁纸不出现时，用「清除集合」：它会重应用当前系统语言让系统重建壁纸集合，不删除任何现有壁纸。",
+                    "When applying fails with \\\"file already exists\\\" or a new wallpaper does not show up, use Clear Collections: it re-applies the current system language so the system rebuilds its wallpaper collections. No existing wallpaper is deleted."))
             }
 
             if let status, !status.installed.isEmpty {
@@ -118,6 +137,40 @@ struct PosterBoardView: View {
             }
 
             Section {
+                Button {
+                    Task { await backupData() }
+                } label: {
+                    Label(LilaCopy.localized("备份 PosterBoard 全部数据",
+                                             "Back Up All PosterBoard Data"),
+                          systemImage: "externaldrive.badge.plus")
+                }
+                .disabled(busy)
+                ForEach(dataBackups) { backup in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(backup.name).font(.caption.monospaced()).lineLimit(1)
+                            Text(backup.createdAt, style: .date)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button(LilaCopy.localized("恢复", "Restore")) {
+                            pendingDataRestore = backup
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .disabled(busy)
+                    }
+                }
+            } header: {
+                Text(LilaCopy.localized("应用数据备份", "App Data Backup"))
+            } footer: {
+                Text(LilaCopy.localized(
+                    "整份 PosterBoard 数据（含系统与其它来源的壁纸）打包备份到本应用内，带逐文件哈希校验；恢复前会再自动备份当前状态，恢复后回读校验。",
+                    "The whole PosterBoard data store (including system and other sources' wallpapers) is archived into this app with per-file hash verification. Restoring first backs up the current state again and verifies by read-back afterwards."))
+            }
+
+            Section {
                 Button(role: .destructive) {
                     pendingRestoreAll = true
                 } label: {
@@ -141,11 +194,41 @@ struct PosterBoardView: View {
             guard case .success(let urls) = result, !urls.isEmpty else { return }
             Task { await importPacks(urls) }
         }
-        .photosPicker(isPresented: $showVideoPicker, selection: $videoItem, matching: .videos)
-        .onChange(of: videoItem) { item in
-            guard let item else { return }
-            videoItem = nil
-            Task { await importVideo(item) }
+        .photosPicker(isPresented: $showVideoPicker, selection: $videoItems,
+                      maxSelectionCount: PosterBoardStore.maximumBatchVideos,
+                      matching: .videos)
+        .onChange(of: videoItems) { items in
+            guard !items.isEmpty else { return }
+            videoItems = []
+            Task { await importVideos(items) }
+        }
+        .alert(LilaCopy.localized("清除集合？", "Clear Collections?"),
+               isPresented: $pendingClearCollections) {
+            Button(LilaCopy.localized("清除集合", "Clear Collections"), role: .destructive) {
+                clearCollections()
+            }
+            Button(LilaCopy.localized("取消", "Cancel"), role: .cancel) {}
+        } message: {
+            Text(LilaCopy.localized(
+                "将重应用当前系统语言，系统会重建壁纸集合；现有壁纸都会保留。",
+                "The current system language will be re-applied and the system will rebuild its wallpaper collections; all existing wallpapers are kept."))
+        }
+        .alert(LilaCopy.localized("恢复这份数据备份？", "Restore this data backup?"),
+               isPresented: Binding(get: { pendingDataRestore != nil },
+                                    set: { if !$0 { pendingDataRestore = nil } })) {
+            Button(LilaCopy.localized("恢复", "Restore"), role: .destructive) {
+                if let pendingDataRestore {
+                    Task { await restoreData(pendingDataRestore) }
+                }
+                pendingDataRestore = nil
+            }
+            Button(LilaCopy.localized("取消", "Cancel"), role: .cancel) {
+                pendingDataRestore = nil
+            }
+        } message: {
+            Text(LilaCopy.localized(
+                "当前 PosterBoard 数据会被这份备份整体替换；恢复前会自动再备份一次当前状态。",
+                "The current PosterBoard data will be replaced wholesale by this backup; the current state is backed up once more automatically before restoring."))
         }
         .alert(LilaCopy.localized("恢复默认？", "Restore defaults?"),
                isPresented: $pendingRestoreAll) {
@@ -196,6 +279,49 @@ struct PosterBoardView: View {
             status = nil
             probeError = error.localizedDescription
         }
+        dataBackups = PosterBoardDataBackup.listBackups(
+            in: PosterBoardDataBackup.backupsDirectory)
+    }
+
+    private func backupData() async {
+        busy = true
+        busyTitle = LilaCopy.localized("正在备份 PosterBoard 数据…",
+                                       "Backing up PosterBoard data…")
+        defer { busy = false }
+        let result = await WorkDeadline.run(stage: "poster-data-backup", seconds: 120) {
+            try PosterBoardDataBackup.backupOnDevice()
+        }
+        switch result {
+        case .success(let info):
+            dataBackups = PosterBoardDataBackup.listBackups(
+                in: PosterBoardDataBackup.backupsDirectory)
+            message = LilaCopy.localized(
+                "备份完成：\(info.fileCount) 个文件已打包并回读校验通过。",
+                "Backup done: \(info.fileCount) files archived and verified by read-back.")
+        case .failure(let error):
+            message = error.localizedDescription
+        }
+    }
+
+    private func restoreData(_ backup: PosterBoardDataBackupInfo) async {
+        busy = true
+        busyTitle = LilaCopy.localized("正在恢复 PosterBoard 数据…",
+                                       "Restoring PosterBoard data…")
+        defer { busy = false }
+        let result = await WorkDeadline.run(stage: "poster-data-restore", seconds: 120) {
+            try PosterBoardDataBackup.restoreOnDevice(backupName: backup.name)
+        }
+        switch result {
+        case .success:
+            dataBackups = PosterBoardDataBackup.listBackups(
+                in: PosterBoardDataBackup.backupsDirectory)
+            message = LilaCopy.localized(
+                "恢复完成并回读校验通过；重启或注销后在锁屏查看效果。",
+                "Restore done and verified by read-back. Restart or respring to see it on the Lock Screen.")
+            await probe()
+        case .failure(let error):
+            message = error.localizedDescription
+        }
     }
 
     private func run(_ title: String, seconds: TimeInterval = 60,
@@ -242,30 +368,48 @@ struct PosterBoardView: View {
         }
     }
 
-    private func importVideo(_ item: PhotosPickerItem) async {
+    private func importVideos(_ items: [PhotosPickerItem]) async {
         guard !busy else { return }
         busy = true
         busyTitle = LilaCopy.localized("正在生成视频壁纸…", "Building the video wallpaper…")
         log = []
         do {
-            guard let movie = try await item.loadTransferable(type: VideoTransfer.self) else {
-                throw PosterBoardError.zh("视频读取失败，未生成壁纸。", "The video could not be read; no wallpaper was built.")
+            var urls: [URL] = []
+            for item in items {
+                guard let movie = try await item.loadTransferable(type: VideoTransfer.self) else {
+                    throw PosterBoardError.zh("视频读取失败，未生成壁纸。", "The video could not be read; no wallpaper was built.")
+                }
+                urls.append(movie.url)
             }
-            defer { try? FileManager.default.removeItem(at: movie.url) }
+            defer { urls.forEach { try? FileManager.default.removeItem(at: $0) } }
             let collector = LineCollector(tag: "poster")
-            let id = try await PosterBoardStore.importVideo(
-                from: movie.url,
+            let ids = try await PosterBoardStore.importVideos(
+                from: urls,
                 label: LilaCopy.localized("视频壁纸", "Video wallpaper"),
+                ignoreLimit: ignoreVideoLimit,
                 log: { collector.add($0) })
             log = collector.snapshot
             message = LilaCopy.localized(
-                "视频壁纸已安装（\(id.prefix(8))…）。到系统锁屏编辑里选择它即可；没出现就重启一次再看。",
-                "Video wallpaper installed (\(id.prefix(8))…). Pick it in the system Lock Screen editor; reboot once if it does not appear.")
+                "已安装 \(ids.count) 个视频壁纸。到系统锁屏编辑里选择即可；没出现就用「清除集合」或重启一次再看。",
+                "Installed \(ids.count) video wallpaper(s). Pick them in the system Lock Screen editor; if one does not appear, use Clear Collections or reboot once.")
         } catch {
             message = error.localizedDescription
         }
         busy = false
         await probe()
+    }
+
+    private func clearCollections() {
+        if PosterBoardStore.clearCollections() {
+            message = LilaCopy.localized(
+                "集合已清除，系统会自动重建。稍等片刻再应用你的壁纸。",
+                "Collections cleared; the system will rebuild them automatically. Wait a moment, then apply your wallpaper again.")
+        } else {
+            let language = PosterBoardStore.currentLanguage() ?? "—"
+            message = LilaCopy.localized(
+                "语言接口无法调用（当前语言 \(language)）。请到系统设置 → 通用 → 语言与地区，先切到另一种语言再切回来，效果相同。",
+                "The language API could not be called (current language \(language)). In Settings → General → Language & Region, switch to another language and back — that does the same thing.")
+        }
     }
 
     private func remove(_ item: PosterBoardInstalled) async {

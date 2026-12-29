@@ -4140,5 +4140,10 @@
   "inode %llu": "inode %llu",
   "Safety Backup": "Safety Backup",
   "Safety backup created.": "پشتیبان ایمنی ساخته شد.",
-  "The safety backup could not be created.": "پشتیبان ایمنی ساخته نشد."
+  "The safety backup could not be created.": "پشتیبان ایمنی ساخته نشد.",
+  "Control Center Layout": "چیدمان مرکز کنترل",
+  "Installed Wallpapers": "کاغذدیواری‌های نصب‌شده",
+  "No preview available": "پیش‌نمایشی در دسترس نیست",
+  "Preview card face full size": "پیش‌نمایش تمام‌اندازهٔ کارت",
+  "This backup holds no decodable card artwork.": "این نسخهٔ پشتیبان هیچ تصویر کارت قابل رمزگشایی ندارد。"
 }

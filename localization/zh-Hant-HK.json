@@ -4140,5 +4140,10 @@
   "inode %llu": "inode %llu",
   "Safety Backup": "Safety Backup",
   "Safety backup created.": "安全備份已創建。",
-  "The safety backup could not be created.": "安全備份未能創建。"
+  "The safety backup could not be created.": "安全備份未能創建。",
+  "Control Center Layout": "控制中心佈局",
+  "Installed Wallpapers": "已安裝桌布",
+  "No preview available": "無可用預覽",
+  "Preview card face full size": "全尺寸預覽卡面",
+  "This backup holds no decodable card artwork.": "這份備份中沒有可解碼的卡面圖。"
 }

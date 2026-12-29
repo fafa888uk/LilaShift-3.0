@@ -4140,5 +4140,10 @@
   "inode %llu": "inode %llu",
   "Safety Backup": "Safety Backup",
   "Safety backup created.": "安全バックアップを作成しました。",
-  "The safety backup could not be created.": "安全バックアップを作成できませんでした。"
+  "The safety backup could not be created.": "安全バックアップを作成できませんでした。",
+  "Control Center Layout": "コントロールセンターのレイアウト",
+  "Installed Wallpapers": "インストール済み壁紙",
+  "No preview available": "プレビューできません",
+  "Preview card face full size": "カード面をフルサイズでプレビュー",
+  "This backup holds no decodable card artwork.": "このバックアップにはデコード可能なカード画像がありません。"
 }
