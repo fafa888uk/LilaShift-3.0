@@ -689,6 +689,24 @@
           "Removed the product isolation that kept the engine out of the build, and its placeholder stub"
         ]
       }
+    },
+    {
+      "version": "6.3",
+      "buildNumber": 60000036,
+      "channel": "stable",
+      "variant": "full",
+      "releaseDate": "2026-12-29T14:58:05Z",
+      "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.3/LilaShift_Full_6.3_60000036_resign.ipa",
+      "fileSize": 42355185,
+      "sha256": "8eace7cbea9bba87e5e7ecf4d010b56c5676719ee44eb1779fe85b481993aff0",
+      "changelog": {
+        "zh": [
+          "紫序 LilaShift 6.3 正式版 · 60000036\n\n全量集成版，主要更新：①VPN 断开后不自动重连已修：连接意图改成持久保存，App 重启后也能恢复自动连接，保存失败会自动重试，休眠不再拆隧道。②工具箱大批补齐：系统键批目录扩到 227 项，新增一页式访问探针（各项能力通不通一页看清）、Watch 配对、文件管理补齐、已装壁纸图库、控制中心布局等新页面。③重启持久性专项：查清了部分修改重启后恢复的原因，按原位写方式修了持久性。④OTA 包型判定跟上现行组件，旧包继续严格拦截。本版已通过全部 2224 项自动化测试。\n\n已知事项：本版功能多，真机逐项验收还在进行中；如遇异常请反馈功能名与现象，可回退 6.2.1（60000035）。"
+        ],
+        "en": [
+          "LilaShift 6.3 Stable · 60000036\n\nFull integration release. Highlights: (1) VPN auto-reconnect fixed: connection intent is now persisted, so on-demand rules survive app restarts; saves retry on failure and sleep no longer tears the tunnel down. (2) Toolbox expansion: the system key catalog grows to 227 entries, plus a one-page access probe, Watch pairing, completed file management, an installed-wallpaper gallery and a Control Center layout page. (3) Restart-persistence pass: the mechanism behind settings reverting after reboot was identified and writes now use the in-place protocol. (4) OTA package-variant checks updated to the current component set; legacy packages remain strictly rejected. All 2224 automated tests pass.\n\nKnown issues: on-device verification of the new features is still in progress. Report the feature name and symptom if anything misbehaves; rollback to 6.2.1 (60000035) is available."
+        ]
+      }
     }
   ]
 }
