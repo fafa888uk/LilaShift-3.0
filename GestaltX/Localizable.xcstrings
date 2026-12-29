@@ -11969,6 +11969,70 @@
         }
       }
     },
+    "Allow notifications while screen sharing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow notifications while screen sharing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏幕共享时允许通知横幅"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir notificaciones al compartir pantalla"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اجازه اعلان‌ها هنگام اشتراک‌گذاری صفحه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面共有中も通知を許可"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면 공유 중 알림 허용"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешать уведомления при демонстрации экрана"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cho phép thông báo khi chia sẻ màn hình"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏幕共享時允許通知橫幅"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏幕共享時允許通知橫幅"
+          }
+        }
+      }
+    },
     "Allow targets that cannot be verified": {
       "localizations": {
         "en": {
@@ -12029,6 +12093,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "允許無法驗證的目標"
+          }
+        }
+      }
+    },
+    "Allows every app to be resized in windowed / foldable multitasking, even apps that do not opt in.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allows every app to be resized in windowed / foldable multitasking, even apps that do not opt in."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "让所有应用都能在窗口/折叠多任务中缩放，即使应用本身未适配。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permite redimensionar cualquier app en multitarea con ventanas o plegable, incluso las que no lo admiten."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "به همه برنامه‌ها اجازه می‌دهد در چندوظیفگی پنجره‌ای/تاشو تغییر اندازه دهند، حتی برنامه‌هایی که پشتیبانی نمی‌کنند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未対応のアプリでも、ウィンドウ/折りたたみマルチタスクでサイズ変更できるようにします."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지원하지 않는 앱도 창 모드/폴더블 멀티태스킹에서 크기를 조절할 수 있게 합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Позволяет изменять размер любого приложения в оконной/складной многозадачности, даже если оно этого не поддерживает."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cho phép thay đổi kích thước mọi ứng dụng trong đa nhiệm cửa sổ/gập, kể cả ứng dụng không hỗ trợ."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讓所有應用都能在窗口/折疊多任務中縮放，即使應用本身未適配。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讓所有應用都能在窗口/折疊多任務中縮放，即使應用本身未適配。"
           }
         }
       }
@@ -40129,6 +40257,70 @@
         }
       }
     },
+    "Continues showing notification banners during screen recording or AirPlay mirroring.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continues showing notification banners during screen recording or AirPlay mirroring."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "录屏或隔空播放镜像期间继续显示通知横幅。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sigue mostrando los avisos de notificación durante la grabación de pantalla o la duplicación por AirPlay."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنگام ضبط صفحه یا میرورینگ AirPlay همچنان بنرهای اعلان را نشان می‌دهد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面収録中やAirPlayミラーリング中も通知バナーを表示し続けます."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면 기록 중이나 AirPlay 미러링 중에도 알림 배너를 계속 표시합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продолжает показывать баннеры уведомлений во время записи экрана или повтора AirPlay."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiếp tục hiển thị biểu ngữ thông báo khi ghi màn hình hoặc phản chiếu AirPlay."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "錄屏或隔空播放鏡像期間繼續顯示通知橫幅。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "錄屏或隔空播放鏡像期間繼續顯示通知橫幅。"
+          }
+        }
+      }
+    },
     "Convert to JPEG": {
       "localizations": {
         "en": {
@@ -52545,6 +52737,70 @@
         }
       }
     },
+    "Disable App Switcher snapshots": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disable App Switcher snapshots"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "禁用应用切换器快照"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivar las instantáneas del selector de apps"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "غیرفعال‌کردن عکس‌های فوری تعویض‌کننده برنامه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appスイッチャーのスナップショットを無効化"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 전환기 스냅샷 비활성화"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отключить снимки в переключателе приложений"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tắt ảnh chụp nhanh trong trình chuyển đổi ứng dụng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "禁用應用切換器快照"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "禁用應用切換器快照"
+          }
+        }
+      }
+    },
     "Disable Screen Time": {
       "localizations": {
         "en": {
@@ -52797,6 +53053,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "關閉桌布視差"
+          }
+        }
+      }
+    },
+    "Disable wallpaper & icon parallax": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disable wallpaper & icon parallax"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "禁用壁纸与图标视差"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivar el paralaje de fondo e iconos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "غیرفعال‌کردن پارالاکس کاغذدیواری و نمادها"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壁紙とアイコンの視差効果を無効化"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "배경화면 및 아이콘 시차 효과 비활성화"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отключить параллакс обоев и значков"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tắt hiệu ứng thị sai của hình nền và biểu tượng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "禁用壁紙與圖標視差"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "禁用壁紙與圖標視差"
           }
         }
       }
@@ -53633,6 +53953,70 @@
         }
       }
     },
+    "Displays numeric cellular RSSI signal strength in the status bar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Displays numeric cellular RSSI signal strength in the status bar."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在状态栏以数字显示蜂窝信号 RSSI 强度。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra la intensidad numérica RSSI de la señal móvil en la barra de estado."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قدرت سیگنال سلولی RSSI را به‌صورت عددی در نوار وضعیت نمایش می‌دهد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ステータスバーにモバイル信号の RSSI 強度を数値で表示します."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "상태 막대에 셀룰러 RSSI 신호 강도를 숫자로 표시합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отображает числовую мощность сотового сигнала RSSI в строке состояния."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiển thị cường độ tín hiệu di động RSSI dạng số trên thanh trạng thái."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在狀態欄以數字顯示蜂窩信號 RSSI 強度。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在狀態欄以數字顯示蜂窩信號 RSSI 強度。"
+          }
+        }
+      }
+    },
     "Do not restore from this backup. Create a fresh backup, and keep the failed file for inspection.": {
       "localizations": {
         "en": {
@@ -54077,6 +54461,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "崩潰後不鎖定"
+          }
+        }
+      }
+    },
+    "Don’t truncate Quick Action titles": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don’t truncate Quick Action titles"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不截断快捷操作标题"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No truncar los títulos de acciones rápidas"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کوتاه‌نکردن عنوان‌های اقدام سریع"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クイックアクションのタイトルを省略しない"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "빠른 동작 제목 자르지 않기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не обрезать названия быстрых действий"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không cắt ngắn tiêu đề tác vụ nhanh"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不截斷快捷操作標題"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不截斷快捷操作標題"
           }
         }
       }
@@ -66049,6 +66497,70 @@
         }
       }
     },
+    "Force all apps to support window resizing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Force all apps to support window resizing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "强制所有应用支持窗口缩放"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forzar que todas las apps admitan redimensionar ventanas"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مجبورکردن همه برنامه‌ها به پشتیبانی از تغییر اندازه پنجره"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべてのアプリにウィンドウサイズ変更を強制"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 앱에 창 크기 조절 강제 적용"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Принудительно разрешить всем приложениям изменение размера окон"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buộc mọi ứng dụng hỗ trợ thay đổi kích thước cửa sổ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "強制所有應用支持窗口縮放"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "強制所有應用支持窗口縮放"
+          }
+        }
+      }
+    },
     "Force the Metal performance overlay on Metal apps. Backs up first; reboot to apply.": {
       "localizations": {
         "en": {
@@ -68605,6 +69117,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "手寫合成"
+          }
+        }
+      }
+    },
+    "Haptic tap on Raise to Wake": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haptic tap on Raise to Wake"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "抬起唤醒时触感轻点"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vibración háptica al levantar para activar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لرزش لمسی هنگام بیدارشدن با بلندکردن"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "持ち上げてスリープ解除時の触覚タップ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "들어서 깨우기 시 햅틱 탭"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тактильный отклик при пробуждении поднятием"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rung xúc giác khi nhấc lên để đánh thức"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "抬起喚醒時觸感輕點"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "抬起喚醒時觸感輕點"
           }
         }
       }
@@ -107713,6 +108289,70 @@
         }
       }
     },
+    "Opens Control Center with a single tap on the status bar instead of swiping down.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens Control Center with a single tap on the status bar instead of swiping down."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单击状态栏即可打开控制中心，无需下滑。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre el Centro de control con un toque en la barra de estado en lugar de deslizar hacia abajo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "به‌جای کشیدن به پایین، با یک ضربه روی نوار وضعیت مرکز کنترل را باز می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下にスワイプする代わりに、ステータスバーを1回タップしてコントロールセンターを開きます."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아래로 스와이프하는 대신 상태 막대를 한 번 탭해 제어 센터를 엽니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открывает Пункт управления одним касанием строки состояния вместо свайпа вниз."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Trung tâm điều khiển bằng một lần chạm vào thanh trạng thái thay vì vuốt xuống."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "單擊狀態欄即可打開控制中心，無需下滑。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "單擊狀態欄即可打開控制中心，無需下滑。"
+          }
+        }
+      }
+    },
     "Operation Log": {
       "localizations": {
         "en": {
@@ -112257,6 +112897,70 @@
         }
       }
     },
+    "Permanently hides the “No SIM Card Installed” popup on SIM-free devices.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permanently hides the “No SIM Card Installed” popup on SIM-free devices."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在无 SIM 卡设备上永久隐藏“未安装 SIM 卡”弹窗。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oculta permanentemente el aviso «No hay tarjeta SIM instalada» en dispositivos sin SIM."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پنجره «سیم‌کارت نصب نشده است» را در دستگاه‌های بدون سیم‌کارت برای همیشه پنهان می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SIMなしデバイスで「SIMカードが挿入されていません」ポップアップを恒常的に非表示にします."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SIM이 없는 기기에서 'SIM 카드가 설치되지 않음' 팝업을 영구히 숨깁니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Навсегда скрывает всплывающее окно «SIM-карта не установлена» на устройствах без SIM."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn vĩnh viễn cửa sổ bật lên «Chưa lắp thẻ SIM» trên thiết bị không có SIM."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在無 SIM 卡設備上永久隱藏「未安裝 SIM 卡」彈窗。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在無 SIM 卡設備上永久隱藏「未安裝 SIM 卡」彈窗。"
+          }
+        }
+      }
+    },
     "Personal Photographer mode": {
       "localizations": {
         "en": {
@@ -114109,6 +114813,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "貼上時播放聲音"
+          }
+        }
+      }
+    },
+    "Plays a subtle haptic tap whenever Raise to Wake turns on the screen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plays a subtle haptic tap whenever Raise to Wake turns on the screen."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "抬起唤醒点亮屏幕时播放轻微触感反馈。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproduce una suave vibración háptica cada vez que Levantar para activar enciende la pantalla."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هر بار که بیدارشدن با بلندکردن صفحه را روشن می‌کند، یک لرزش لمسی ملایم پخش می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "持ち上げてスリープ解除で画面が点灯するたびに、さりげない触覚タップを再生します."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "들어서 깨우기로 화면이 켜질 때마다 은은한 햅틱 탭을 재생합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Воспроизводит лёгкий тактильный отклик каждый раз, когда поднятие включает экран."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phát rung xúc giác nhẹ mỗi khi tính năng Nhấc lên để đánh thức bật màn hình."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "抬起喚醒點亮屏幕時播放輕微觸感反饋。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "抬起喚醒點亮屏幕時播放輕微觸感反饋。"
           }
         }
       }
@@ -141761,6 +142529,70 @@
         }
       }
     },
+    "Show hidden internal system widgets": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show hidden internal system widgets"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示隐藏的内部系统小组件"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar widgets internos ocultos del sistema"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمایش ابزارک‌های داخلی پنهان سیستم"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "非表示の内部システムウィジェットを表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "숨겨진 내부 시스템 위젯 표시"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывать скрытые внутренние системные виджеты"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiển thị tiện ích hệ thống nội bộ bị ẩn"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示隱藏的內部系統小組件"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示隱藏的內部系統小組件"
+          }
+        }
+      }
+    },
     "Show internal storage categories. Experimental on iPad.": {
       "localizations": {
         "en": {
@@ -141821,6 +142653,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "顯示內部儲存分類，在 iPad 上屬於實驗性功能。"
+          }
+        }
+      }
+    },
+    "Show numeric signal RSSI (dBm)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show numeric signal RSSI (dBm)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示数字信号强度 RSSI（dBm）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar RSSI numérico de la señal (dBm)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمایش عددی قدرت سیگنال RSSI (dBm)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数値の信号強度 RSSI（dBm）を表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "숫자 신호 강도 RSSI(dBm) 표시"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывать числовую мощность сигнала RSSI (дБм)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiển thị cường độ tín hiệu dạng số RSSI (dBm)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示數字信號強度 RSSI（dBm）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示數字信號強度 RSSI（dBm）"
           }
         }
       }
@@ -142397,6 +143293,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "在相機觀景窗中顯示即時亮度/顏色直方圖。"
+          }
+        }
+      }
+    },
+    "Shows full multi-word action titles when long-pressing Home Screen app icons.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows full multi-word action titles when long-pressing Home Screen app icons."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "长按主屏幕应用图标时显示完整的快捷操作标题。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra los títulos completos de las acciones al mantener presionado un icono en la pantalla de inicio."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنگام فشار طولانی روی نماد برنامه‌های صفحه اصلی، عنوان کامل اقدام‌ها را نشان می‌دهد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホーム画面のアプリアイコンを長押ししたときに、複数語のアクションタイトルを全文表示します."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "홈 화면 앱 아이콘을 길게 누르면 여러 단어로 된 동작 제목을 전체 표시합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывает полные названия действий при долгом нажатии на значки на главном экране."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiển thị đầy đủ tiêu đề tác vụ khi nhấn giữ biểu tượng ứng dụng trên Màn hình chính."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "長按主屏幕應用圖標時顯示完整的快捷操作標題。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "長按主屏幕應用圖標時顯示完整的快捷操作標題。"
           }
         }
       }
@@ -143489,6 +144449,70 @@
         }
       }
     },
+    "Single-tap status bar opens Control Center": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Single-tap status bar opens Control Center"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单击状态栏打开控制中心"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un toque en la barra de estado abre el Centro de control"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک ضربه روی نوار وضعیت، مرکز کنترل را باز می‌کند"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ステータスバーを1回タップでコントロールセンターを開く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "상태 막대를 한 번 탭하면 제어 센터 열기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Одно касание строки состояния открывает Пункт управления"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạm một lần vào thanh trạng thái để mở Trung tâm điều khiển"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "單擊狀態欄打開控制中心"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "單擊狀態欄打開控制中心"
+          }
+        }
+      }
+    },
     "Siri AI Device Identity": {
       "localizations": {
         "en": {
@@ -144193,6 +145217,70 @@
         }
       }
     },
+    "Skip unlock icon fly-in animation": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip unlock icon fly-in animation"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过解锁图标飞入动画"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omitir la animación de entrada de iconos al desbloquear"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ردکردن پویانمایی پرواز نمادها هنگام بازکردن قفل"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック解除時のアイコン飛来アニメーションを省略"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠금 해제 시 아이콘 날아오기 애니메이션 건너뛰기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пропускать анимацию влёта значков при разблокировке"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bỏ qua hoạt ảnh bay vào của biểu tượng khi mở khóa"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳過解鎖圖標飛入動畫"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳過解鎖圖標飛入動畫"
+          }
+        }
+      }
+    },
     "Skipped": {
       "localizations": {
         "en": {
@@ -144445,6 +145533,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "已略過的符號連結："
+          }
+        }
+      }
+    },
+    "Skips the Home Screen icon fly-in transition when unlocking or closing apps.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skips the Home Screen icon fly-in transition when unlocking or closing apps."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解锁或关闭应用时跳过主屏幕图标飞入过渡。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omite la transición de entrada de iconos de la pantalla de inicio al desbloquear o cerrar apps."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنگام بازکردن قفل یا بستن برنامه‌ها، گذار پرواز نمادهای صفحه اصلی را رد می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック解除時やアプリを閉じる際にホーム画面アイコンの飛来トランジションを省略します."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠금을 해제하거나 앱을 닫을 때 홈 화면 아이콘 날아오기 전환을 건너뜁니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пропускает переход влёта значков главного экрана при разблокировке или закрытии приложений."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bỏ qua chuyển đổi bay vào của biểu tượng trên Màn hình chính khi mở khóa hoặc đóng ứng dụng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解鎖或關閉應用時跳過主屏幕圖標飛入過渡。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解鎖或關閉應用時跳過主屏幕圖標飛入過渡。"
           }
         }
       }
@@ -149953,6 +151105,70 @@
         }
       }
     },
+    "Stops SpringBoard from capturing app preview snapshots when leaving an app.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stops SpringBoard from capturing app preview snapshots when leaving an app."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "离开应用时不再生成应用预览快照。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impide que SpringBoard capture vistas previas de las apps al salir de ellas."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنگام خروج از برنامه، از گرفتن عکس فوری پیش‌نمایش برنامه جلوگیری می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリを離れる際にSpringBoardがアプリのプレビュースナップショットを撮らなくなります."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱을 떠날 때 SpringBoard가 앱 미리 보기 스냅샷을 캡처하지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpringBoard перестаёт делать снимки предпросмотра приложений при выходе из них."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngăn SpringBoard chụp ảnh xem trước ứng dụng khi rời khỏi ứng dụng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離開應用時不再生成應用預覽快照。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離開應用時不再生成應用預覽快照。"
+          }
+        }
+      }
+    },
     "Stops cross-device clipboard sync while keeping Handoff enabled.": {
       "localizations": {
         "en": {
@@ -151293,6 +152509,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "支援：iOS 27.3 beta 1 及更早版本（早於 24C5049d 的組建）。"
+          }
+        }
+      }
+    },
+    "Suppress “No SIM Card Installed” alert": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suppress “No SIM Card Installed” alert"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏蔽“未安装 SIM 卡”弹窗"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suprimir el aviso «No hay tarjeta SIM instalada»"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پنهان‌کردن هشدار «سیم‌کارت نصب نشده است»"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「SIMカードが挿入されていません」アラートを抑制"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "'SIM 카드가 설치되지 않음' 경고 억제"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрывать предупреждение «SIM-карта не установлена»"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn cảnh báo «Chưa lắp thẻ SIM»"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏蔽「未安裝 SIM 卡」彈窗"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏蔽「未安裝 SIM 卡」彈窗"
           }
         }
       }
@@ -181249,6 +182529,70 @@
         }
       }
     },
+    "Turns off the tilt parallax motion effect on Home Screen icons and wallpaper.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turns off the tilt parallax motion effect on Home Screen icons and wallpaper."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭主屏幕图标与壁纸的倾斜视差动效。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactiva el efecto de paralaje por inclinación en los iconos y el fondo de la pantalla de inicio."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جلوه حرکتی پارالاکس شیب را روی نمادها و کاغذدیواری صفحه اصلی خاموش می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホーム画面のアイコンと壁紙の傾き視差モーション効果をオフにします."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "홈 화면 아이콘과 배경화면의 기울기 시차 모션 효과를 끕니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отключает эффект параллакса при наклоне для значков и обоев главного экрана."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tắt hiệu ứng chuyển động thị sai khi nghiêng trên biểu tượng và hình nền Màn hình chính."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉主屏幕圖標與壁紙的傾斜視差動效。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉主屏幕圖標與壁紙的傾斜視差動效。"
+          }
+        }
+      }
+    },
     "Tutorial": {
       "localizations": {
         "en": {
@@ -183293,6 +184637,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "為外接 USB-C 顯示器解鎖高更新率與可變更新率 (VRR)。"
+          }
+        }
+      }
+    },
+    "Unlocks internal system diagnostic widgets in the Home Screen widget gallery.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlocks internal system diagnostic widgets in the Home Screen widget gallery."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在主屏幕小组件库中解锁内部系统诊断小组件。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desbloquea los widgets internos de diagnóstico del sistema en la galería de widgets de la pantalla de inicio."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ابزارک‌های تشخیصی داخلی سیستم را در گالری ابزارک‌های صفحه اصلی باز می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホーム画面のウィジェットギャラリーで内部システム診断ウィジェットを解放します."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "홈 화면 위젯 갤러리에서 내부 시스템 진단 위젯을 잠금 해제합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открывает внутренние диагностические виджеты системы в галерее виджетов главного экрана."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở khóa tiện ích chẩn đoán hệ thống nội bộ trong thư viện tiện ích Màn hình chính."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在主屏幕小組件庫中解鎖內部系統診斷小組件。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在主屏幕小組件庫中解鎖內部系統診斷小組件。"
           }
         }
       }

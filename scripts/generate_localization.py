@@ -3295,6 +3295,28 @@ The signing identity looks consistent, but the VoiceShortcuts service did not an
 Notifications	通知
 Home Screen	主屏幕
 Liquid Glass	液态玻璃
+Single-tap status bar opens Control Center	单击状态栏打开控制中心
+Opens Control Center with a single tap on the status bar instead of swiping down.	单击状态栏即可打开控制中心，无需下滑。
+Show numeric signal RSSI (dBm)	显示数字信号强度 RSSI（dBm）
+Displays numeric cellular RSSI signal strength in the status bar.	在状态栏以数字显示蜂窝信号 RSSI 强度。
+Suppress “No SIM Card Installed” alert	屏蔽“未安装 SIM 卡”弹窗
+Permanently hides the “No SIM Card Installed” popup on SIM-free devices.	在无 SIM 卡设备上永久隐藏“未安装 SIM 卡”弹窗。
+Allow notifications while screen sharing	屏幕共享时允许通知横幅
+Continues showing notification banners during screen recording or AirPlay mirroring.	录屏或隔空播放镜像期间继续显示通知横幅。
+Force all apps to support window resizing	强制所有应用支持窗口缩放
+Allows every app to be resized in windowed / foldable multitasking, even apps that do not opt in.	让所有应用都能在窗口/折叠多任务中缩放，即使应用本身未适配。
+Skip unlock icon fly-in animation	跳过解锁图标飞入动画
+Skips the Home Screen icon fly-in transition when unlocking or closing apps.	解锁或关闭应用时跳过主屏幕图标飞入过渡。
+Disable App Switcher snapshots	禁用应用切换器快照
+Stops SpringBoard from capturing app preview snapshots when leaving an app.	离开应用时不再生成应用预览快照。
+Disable wallpaper & icon parallax	禁用壁纸与图标视差
+Turns off the tilt parallax motion effect on Home Screen icons and wallpaper.	关闭主屏幕图标与壁纸的倾斜视差动效。
+Don’t truncate Quick Action titles	不截断快捷操作标题
+Shows full multi-word action titles when long-pressing Home Screen app icons.	长按主屏幕应用图标时显示完整的快捷操作标题。
+Haptic tap on Raise to Wake	抬起唤醒时触感轻点
+Plays a subtle haptic tap whenever Raise to Wake turns on the screen.	抬起唤醒点亮屏幕时播放轻微触感反馈。
+Show hidden internal system widgets	显示隐藏的内部系统小组件
+Unlocks internal system diagnostic widgets in the Home Screen widget gallery.	在主屏幕小组件库中解锁内部系统诊断小组件。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():
