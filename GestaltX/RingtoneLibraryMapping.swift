@@ -80,8 +80,7 @@ enum RingtoneLibraryMapping {
     }
 
     static func readRoot() -> [String: Any] {
-        guard let data = try? Hotd0g.readOptional(plistPath),
-              let data,
+        guard let data = (try? Hotd0g.readOptional(plistPath)) ?? nil,
               let object = try? PropertyListSerialization.propertyList(
                 from: data, options: [], format: nil),
               let dict = object as? [String: Any] else { return [:] }
@@ -89,7 +88,7 @@ enum RingtoneLibraryMapping {
     }
 
     private static func backupCurrentPlist() {
-        guard let data = try? Hotd0g.readOptional(plistPath), let data else { return }
+        guard let data = (try? Hotd0g.readOptional(plistPath)) ?? nil else { return }
         try? FunToolsPaths.ensure(FunToolsPaths.backups)
         try? data.write(to: FunToolsPaths.backups.appendingPathComponent(
             "Ringtones.plist.bak"), options: .atomic)
