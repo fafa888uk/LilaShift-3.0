@@ -373,6 +373,11 @@ final class SamaeHomePresetStore: @unchecked Sendable {
     /// land, so a mid-switch failure can still roll back.
     private func writeLiveDesktop(_ state: DesktopState,
                                   removingStaleClipsFrom previous: DesktopState) throws {
+        // WebClips is storage-class (P-05): the Library root
+        // grant from prepareAccess() is not enough on its own —
+        // take the dedicated storage-class grant before writing
+        // any clip back.
+        try io.prepareStorageClassAccess()
         try io.makeDirectory(webClipsDirectory)
         for (webclipID, clip) in state.clips.sorted(by: { $0.key < $1.key }) {
             let clipDir = webClipsDirectory + "/" + webclipID + ".webclip"

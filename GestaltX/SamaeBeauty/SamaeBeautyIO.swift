@@ -25,6 +25,10 @@ import Foundation
 /// its parent directories — call `makeDirectory` first).
 protocol SamaeFileIO: Sendable {
     func prepareAccess() throws
+    /// Dedicated grant for the storage-class WebClips root
+    /// (P-05). Default implementation does nothing; the device
+    /// adapter routes it to the storage-class grant entry.
+    func prepareStorageClassAccess() throws
     func exists(_ path: String) -> Bool
     func isDirectory(_ path: String) -> Bool
     func list(_ directory: String) -> [String]
@@ -37,6 +41,8 @@ protocol SamaeFileIO: Sendable {
 }
 
 extension SamaeFileIO {
+    func prepareStorageClassAccess() throws {}
+
     /// Read back and require byte equality. A write that did not
     /// land must never be reported as applied.
     func verify(_ path: String, equals data: Data) throws {
@@ -82,6 +88,16 @@ struct Hotd0gSamaeFileIO: SamaeFileIO {
     func prepareAccess() throws {
         Hotd0g.consumeSavedTokens()
         try Hotd0g.grant(grantRoot)
+    }
+
+    func prepareStorageClassAccess() throws {
+        // WebClips is storage-class (P-05): the Library root
+        // grant in prepareAccess() early-returns on broad token
+        // coverage while WebClips writes still fail with EPERM,
+        // so the preset restore path takes the dedicated
+        // storage-class grant (forced grant + denial cooldown)
+        // for the WebClips root under the grant root.
+        Hotd0g.grantStorageClass(grantRoot + "/WebClips")
     }
 
     func exists(_ path: String) -> Bool { Hotd0g.fileExists(path) }

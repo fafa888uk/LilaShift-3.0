@@ -110,5 +110,37 @@ class ReconnectOnce4097Tests(unittest.TestCase):
                       swift)
 
 
+class StorageClassGrantTests(unittest.TestCase):
+    def test_storage_class_entry_with_denial_cooldown(self):
+        swift = read(HOTDOG)
+        self.assertIn('storageClassWebClipsRoot = "/private/var/mobile/Library/WebClips"',
+                      swift)
+        self.assertIn("func isStorageClassPath(_ path: String) -> Bool", swift)
+        self.assertIn("func grantStorageClass(_ path: String) -> String", swift)
+        self.assertIn("storageClassDenialCooldown: TimeInterval = 20", swift)
+        self.assertIn("storageClassDenial", swift)
+        # The storage-class entry is built on the forced grant,
+        # not the token-coverage early-returning plain grant.
+        body = swift.split("func grantStorageClass(_ path: String) -> String")[1]
+        body = body.split("static func removeDirectoryRecursive")[0]
+        self.assertIn("grantPathForcedResult", body)
+
+    def test_preset_restore_uses_storage_class_grant(self):
+        preset = read(PRESET)
+        self.assertIn("io.prepareStorageClassAccess()", preset)
+        io = read(ROOT / "GestaltX" / "SamaeBeauty" / "SamaeBeautyIO.swift")
+        self.assertIn("func prepareStorageClassAccess() throws", io)
+        self.assertIn("Hotd0g.grantStorageClass(grantRoot + \"/WebClips\")", io)
+
+    def test_icon_theme_store_retry_loop_untouched(self):
+        # IconThemeStore's EPERM retry loop keeps calling the
+        # plain forced grant: routing it through the cooldown
+        # entry would change its retry semantics (line B call,
+        # recorded in the commit message).
+        icon = read(ICON)
+        self.assertIn("Hotd0g.grantForced(webClipsDir)", icon)
+        self.assertNotIn("grantStorageClass", icon)
+
+
 if __name__ == "__main__":
     unittest.main()

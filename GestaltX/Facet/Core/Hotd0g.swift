@@ -1001,6 +1001,68 @@ enum Hotd0g {
         return result["detail"] as? String ?? "grant failed"
     }
 
+    // MARK: - Storage-class grant (WebClips, P-05)
+
+    /// `/private/var/mobile/Library/WebClips` is a storage-class
+    /// root: broad token coverage reports the path as covered,
+    /// yet writes still fail with EPERM (Samae's
+    /// docs/webclips-storage-class.md records the same failure
+    /// shape on device). Storage-class paths therefore get their
+    /// own grant entry — a forced grant that bypasses the
+    /// coverage early return, plus a denial cooldown in the
+    /// shape of Samae's grantStorageClassPath: a refused grant
+    /// is cached for 20 seconds and repeat calls inside the
+    /// cooldown fail fast with the cached detail instead of
+    /// hammering the daemon for every clip in a batch.
+    static let storageClassWebClipsRoot = "/private/var/mobile/Library/WebClips"
+    private static let storageClassDenialCooldown: TimeInterval = 20
+    private static let storageClassLock = NSLock()
+    private static var storageClassDenial: (at: Date, detail: String)?
+
+    static func isStorageClassPath(_ path: String) -> Bool {
+        let target = normalizePath(path)
+        return target == storageClassWebClipsRoot
+            || target.hasPrefix(storageClassWebClipsRoot + "/")
+    }
+
+    /// Forced grant for a storage-class (WebClips) path.
+    /// Returns the grant detail like `grantForced`; a denial
+    /// inside the 20-second cooldown returns the cached denial
+    /// detail without asking the daemon again.
+    @discardableResult
+    static func grantStorageClass(_ path: String) -> String {
+        if isUnsandboxed { return "unsandboxed" }
+        let target = normalizePath(path)
+        storageClassLock.lock()
+        if let denial = storageClassDenial,
+           Date().timeIntervalSince(denial.at) < storageClassDenialCooldown {
+            storageClassLock.unlock()
+            return "storage-class grant denied \(Int(Date().timeIntervalSince(denial.at)))s ago, "
+                + "in 20s cooldown: \(denial.detail)"
+        }
+        storageClassLock.unlock()
+        consumeSavedTokens()
+        guard let result = grantPathForcedResult(target) else {
+            let detail = "grant request timed out after 8 seconds"
+            storageClassLock.lock()
+            storageClassDenial = (Date(), detail)
+            storageClassLock.unlock()
+            return detail
+        }
+        if result["ok"] as? Bool == true {
+            recordGranted(target)
+            storageClassLock.lock()
+            storageClassDenial = nil
+            storageClassLock.unlock()
+            return result["detail"] as? String ?? "granted"
+        }
+        let detail = result["detail"] as? String ?? "grant failed"
+        storageClassLock.lock()
+        storageClassDenial = (Date(), detail)
+        storageClassLock.unlock()
+        return detail
+    }
+
     static func removeDirectoryRecursive(_ path: String) {
         _ = removeDirectoryRecursiveDetailed(path)
     }

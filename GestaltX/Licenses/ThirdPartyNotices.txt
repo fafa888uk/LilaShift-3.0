@@ -1101,6 +1101,13 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   code or assets are copied, and no third-party theme
   artwork is bundled (downloaded theme copyright stays with
   its creators, credited in the list from the source JSON).
+  Line B addition (2026-12-29): the storage-class grant
+  shape — a dedicated forced grant for the WebClips root
+  with a 20-second denial cooldown, in the shape of Samae's
+  grantStorageClassPath — is reimplemented as
+  Hotd0g.grantStorageClass in GestaltX/Facet/Core/Hotd0g.swift
+  and used by the Samae home-preset restore path; no Samae
+  code is copied.
 - **Signer** (design reference, MIT) — by llamajose.
   Source: https://github.com/llamajose/signer (checked
   2026-12-21). License: MIT (full text in
