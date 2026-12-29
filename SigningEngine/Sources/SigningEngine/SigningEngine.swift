@@ -284,6 +284,38 @@ public enum SigningPolicy {
         return id.hasPrefix(String(pattern.dropLast(1)))
     }
 
+    /// Receipt-time coverage is wider than sign-time matching.
+    /// A package signed under one explicit profile bound to the
+    /// main identifier — certificate-identifier full-signing
+    /// embeds that single profile in the main app only — is
+    /// covered by it as a whole: every component beneath the
+    /// identifier (the identifier is a prefix domain of the
+    /// component id) reads its expiry from that one profile.
+    /// Sign-time `matches` stays exact/wildcard on purpose: an
+    /// explicit profile still cannot be derived into extension
+    /// profiles when signing.
+    public static func receiptMatches(pattern: String, id: String) -> Bool {
+        if matches(pattern: pattern, id: id) { return true }
+        guard isExplicitIdentifier(pattern) else { return false }
+        return id.hasPrefix(pattern + ".")
+    }
+
+    /// Which profile covers one component of an already-signed
+    /// package when its receipt is read: the component's own
+    /// embedded profile when it carries one, otherwise the main
+    /// app's profile. Either way the covering profile must match
+    /// the component under receipt rules or the read fails
+    /// closed with `profileMismatch`. Kept on identifiers alone
+    /// so the resolution is testable without signed fixtures.
+    public static func receiptProfileIdentifier(mainIdentifier: String, componentID: String,
+                                                embeddedIdentifier: String?) throws -> String {
+        let covering = embeddedIdentifier ?? mainIdentifier
+        guard receiptMatches(pattern: covering, id: componentID) else {
+            throw SigningFailure.profileMismatch
+        }
+        return covering
+    }
+
 
     /// The facts about one saved profile that decide whether
     /// it can sign a given component, separated from the
@@ -1043,10 +1075,34 @@ public enum BundleSigner {
     }
 
     public static func embeddedProfiles(in app: URL) throws -> [SigningProfile] {
-        try inventory(app).map { item in
-            let profile = try SigningProfile(data: Data(contentsOf: item.root.appendingPathComponent("embedded.mobileprovision")))
-            guard SigningPolicy.matches(pattern: profile.identifier, id: item.id) else { throw SigningFailure.profileMismatch }
-            return profile
+        let components = try inventory(app)
+        guard let main = components.first else { throw SigningFailure.invalidPackage }
+        // The main component's profile anchors the read. It is
+        // parsed — and with it CMS-verified — once, and doubles
+        // as the fallback for components that embed no profile
+        // of their own: the single-profile shape produced by
+        // certificate-identifier full-signing, whose one profile
+        // is bound to the main identifier, embedded in the main
+        // app only, and whose extensions carry none. The
+        // fallback never bypasses verification: the main profile
+        // goes through the same `SigningProfile` initializer as
+        // every embedded profile, so an unverified or malformed
+        // main profile still fails the whole read closed.
+        let mainProfile = try SigningProfile(data: Data(contentsOf:
+            main.root.appendingPathComponent("embedded.mobileprovision")))
+        return try components.map { item in
+            let own: SigningProfile?
+            if item.root == main.root {
+                own = mainProfile
+            } else {
+                let file = item.root.appendingPathComponent("embedded.mobileprovision")
+                own = FileManager.default.fileExists(atPath: file.path)
+                    ? try SigningProfile(data: Data(contentsOf: file)) : nil
+            }
+            _ = try SigningPolicy.receiptProfileIdentifier(
+                mainIdentifier: mainProfile.identifier, componentID: item.id,
+                embeddedIdentifier: own?.identifier)
+            return own ?? mainProfile
         }
     }
 
