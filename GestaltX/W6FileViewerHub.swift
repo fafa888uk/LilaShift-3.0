@@ -23,6 +23,13 @@ struct W6FileViewerHubView: View {
                 } label: {
                     Label(L("Permissions"), systemImage: "lock.shield")
                 }
+                if !entry.isDirectory {
+                    NavigationLink {
+                        W6HexEditorView(url: url)
+                    } label: {
+                        Label(L("Hex Editor"), systemImage: "number.square")
+                    }
+                }
                 if entry.url.pathExtension.lowercased() == "plist" {
                     NavigationLink {
                         W6PlistEditorView(url: url)

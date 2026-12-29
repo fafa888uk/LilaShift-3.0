@@ -3330,5 +3330,19 @@
   "Saved.": "保存しました。",
   "The original format and file are kept: saving writes in place after a backup.": "元の形式とファイルを保持します：保存時はバックアップ後にその場で書き込みます。",
   "The saved file did not read back with the same content, so the save is reported as failed.": "保存したファイルを読み戻すと同じ内容にならなかったため、保存は失敗として報告されます。",
-  "True": "真"
+  "True": "真",
+  "%d unsaved byte changes": "未保存のバイト変更が%d件",
+  "Enter a hex pattern or text to find.": "検索する16進パターンまたはテキストを入力してください。",
+  "Find": "検索",
+  "Find Next": "次を検索",
+  "Hex Editor": "Hexエディタ",
+  "Jump": "移動",
+  "Next Page": "次のページ",
+  "Not found.": "見つかりません。",
+  "Offset": "オフセット",
+  "Offset %@": "オフセット %@",
+  "Previous Page": "前のページ",
+  "The file size changed during the save, so the save is reported as failed.": "保存中にファイルサイズが変わったため、保存は失敗として報告されます。",
+  "The file size never changes: edits overwrite bytes in place.": "ファイルサイズは決して変わりません：編集はバイトをその場で上書きします。",
+  "The saved bytes did not read back as written, so the save is reported as failed.": "保存したバイトが書き込んだとおりに読み戻せなかったため、保存は失敗として報告されます。"
 }

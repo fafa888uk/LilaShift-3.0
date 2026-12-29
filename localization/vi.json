@@ -3330,5 +3330,19 @@
   "Saved.": "Đã lưu.",
   "The original format and file are kept: saving writes in place after a backup.": "Giữ nguyên định dạng và tệp gốc: khi lưu sẽ ghi tại chỗ sau khi sao lưu.",
   "The saved file did not read back with the same content, so the save is reported as failed.": "Tệp đã lưu đọc lại không có cùng nội dung nên việc lưu được báo là thất bại.",
-  "True": "Đúng"
+  "True": "Đúng",
+  "%d unsaved byte changes": "%d thay đổi byte chưa lưu",
+  "Enter a hex pattern or text to find.": "Nhập mẫu hex hoặc văn bản cần tìm.",
+  "Find": "Tìm",
+  "Find Next": "Tìm tiếp",
+  "Hex Editor": "Trình sửa hex",
+  "Jump": "Nhảy tới",
+  "Next Page": "Trang sau",
+  "Not found.": "Không tìm thấy.",
+  "Offset": "Độ lệch",
+  "Offset %@": "Độ lệch %@",
+  "Previous Page": "Trang trước",
+  "The file size changed during the save, so the save is reported as failed.": "Kích thước tệp thay đổi trong khi lưu nên việc lưu được báo là thất bại.",
+  "The file size never changes: edits overwrite bytes in place.": "Kích thước tệp không bao giờ thay đổi: chỉnh sửa ghi đè byte tại chỗ.",
+  "The saved bytes did not read back as written, so the save is reported as failed.": "Các byte đã lưu đọc lại không giống như đã ghi nên việc lưu được báo là thất bại."
 }

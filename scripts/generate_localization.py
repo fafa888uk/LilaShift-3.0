@@ -3334,6 +3334,20 @@ Saved.	已保存。
 The original format and file are kept: saving writes in place after a backup.	保留原始格式与文件：保存前先备份，然后原位写入。
 The saved file did not read back with the same content, so the save is reported as failed.	保存后的文件回读内容不一致，因此本次保存报告为失败。
 True	是
+%d unsaved byte changes	%d 处未保存的字节更改
+Enter a hex pattern or text to find.	请输入要查找的十六进制模式或文本。
+Find	查找
+Find Next	查找下一个
+Hex Editor	十六进制编辑器
+Jump	跳转
+Next Page	下一页
+Not found.	未找到。
+Offset	偏移
+Offset %@	偏移 %@
+Previous Page	上一页
+The file size changed during the save, so the save is reported as failed.	保存期间文件大小发生变化，因此本次保存报告为失败。
+The file size never changes: edits overwrite bytes in place.	文件大小永不改变：编辑只原位覆写字节。
+The saved bytes did not read back as written, so the save is reported as failed.	保存的字节回读与写入不一致，因此本次保存报告为失败。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

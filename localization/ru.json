@@ -3330,5 +3330,19 @@
   "Saved.": "Сохранено.",
   "The original format and file are kept: saving writes in place after a backup.": "Исходный формат и файл сохраняются: запись выполняется на месте после резервной копии.",
   "The saved file did not read back with the same content, so the save is reported as failed.": "Сохранённый файл при повторном чтении отличается, поэтому сохранение отмечено как неудавшееся.",
-  "True": "Да"
+  "True": "Да",
+  "%d unsaved byte changes": "Несохранённых изменений байтов: %d",
+  "Enter a hex pattern or text to find.": "Введите hex-шаблон или текст для поиска.",
+  "Find": "Найти",
+  "Find Next": "Найти далее",
+  "Hex Editor": "Hex-редактор",
+  "Jump": "Перейти",
+  "Next Page": "Вперёд",
+  "Not found.": "Не найдено.",
+  "Offset": "Смещение",
+  "Offset %@": "Смещение %@",
+  "Previous Page": "Назад",
+  "The file size changed during the save, so the save is reported as failed.": "Размер файла изменился во время сохранения, поэтому оно отмечено как неудавшееся.",
+  "The file size never changes: edits overwrite bytes in place.": "Размер файла никогда не меняется: правки перезаписывают байты на месте.",
+  "The saved bytes did not read back as written, so the save is reported as failed.": "Сохранённые байты при повторном чтении отличаются, поэтому сохранение отмечено как неудавшееся."
 }

@@ -3330,5 +3330,19 @@
   "Saved.": "ذخیره شد.",
   "The original format and file are kept: saving writes in place after a backup.": "قالب و فایل اصلی حفظ می‌شود: ذخیره پس از پشتیبان‌گیری در همان محل می‌نویسد.",
   "The saved file did not read back with the same content, so the save is reported as failed.": "فایل ذخیره‌شده با همان محتوا بازخوانی نشد، پس ذخیره ناموفق گزارش می‌شود.",
-  "True": "درست"
+  "True": "درست",
+  "%d unsaved byte changes": "%d تغییر بایت ذخیره‌نشده",
+  "Enter a hex pattern or text to find.": "یک الگوی هگز یا متن برای یافتن وارد کنید.",
+  "Find": "یافتن",
+  "Find Next": "یافتن بعدی",
+  "Hex Editor": "ویرایشگر هگز",
+  "Jump": "پرش",
+  "Next Page": "صفحه بعد",
+  "Not found.": "یافت نشد.",
+  "Offset": "آفست",
+  "Offset %@": "آفست %@",
+  "Previous Page": "صفحه قبل",
+  "The file size changed during the save, so the save is reported as failed.": "اندازه فایل هنگام ذخیره تغییر کرد، پس ذخیره ناموفق گزارش می‌شود.",
+  "The file size never changes: edits overwrite bytes in place.": "اندازه فایل هرگز تغییر نمی‌کند: ویرایش‌ها بایت‌ها را در همان محل بازنویسی می‌کنند.",
+  "The saved bytes did not read back as written, so the save is reported as failed.": "بایت‌های ذخیره‌شده همان‌طور که نوشته شدند بازخوانی نشدند، پس ذخیره ناموفق گزارش می‌شود."
 }

@@ -3330,5 +3330,19 @@
   "Saved.": "Guardado.",
   "The original format and file are kept: saving writes in place after a backup.": "Se conserva el formato y el archivo original: al guardar se escribe en el lugar tras una copia de seguridad.",
   "The saved file did not read back with the same content, so the save is reported as failed.": "El archivo guardado no se releyó con el mismo contenido, así que el guardado se marca como fallido.",
-  "True": "Verdadero"
+  "True": "Verdadero",
+  "%d unsaved byte changes": "%d cambios de bytes sin guardar",
+  "Enter a hex pattern or text to find.": "Introduce un patrón hexadecimal o texto para buscar.",
+  "Find": "Buscar",
+  "Find Next": "Buscar siguiente",
+  "Hex Editor": "Editor hexadecimal",
+  "Jump": "Ir",
+  "Next Page": "Página siguiente",
+  "Not found.": "No encontrado.",
+  "Offset": "Desplazamiento",
+  "Offset %@": "Desplazamiento %@",
+  "Previous Page": "Página anterior",
+  "The file size changed during the save, so the save is reported as failed.": "El tamaño del archivo cambió durante el guardado, así que se marca como fallido.",
+  "The file size never changes: edits overwrite bytes in place.": "El tamaño del archivo nunca cambia: las ediciones sobrescriben bytes en el lugar.",
+  "The saved bytes did not read back as written, so the save is reported as failed.": "Los bytes guardados no se releyeron como se escribieron, así que el guardado se marca como fallido."
 }

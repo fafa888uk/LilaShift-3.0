@@ -3330,5 +3330,19 @@
   "Saved.": "已儲存。",
   "The original format and file are kept: saving writes in place after a backup.": "保留原始格式與檔案：儲存前先備份，然後原位寫入。",
   "The saved file did not read back with the same content, so the save is reported as failed.": "儲存後的檔案回讀內容不一致，因此本次儲存報告為失敗。",
-  "True": "是"
+  "True": "是",
+  "%d unsaved byte changes": "%d 處未儲存的字節更改",
+  "Enter a hex pattern or text to find.": "請輸入要尋找的十六進位模式或文字。",
+  "Find": "尋找",
+  "Find Next": "尋找下一個",
+  "Hex Editor": "十六進位編輯器",
+  "Jump": "跳轉",
+  "Next Page": "下一頁",
+  "Not found.": "未找到。",
+  "Offset": "偏移",
+  "Offset %@": "偏移 %@",
+  "Previous Page": "上一頁",
+  "The file size changed during the save, so the save is reported as failed.": "儲存期間檔案大小發生變化，因此本次儲存報告為失敗。",
+  "The file size never changes: edits overwrite bytes in place.": "檔案大小永不改變：編輯只原位覆寫字節。",
+  "The saved bytes did not read back as written, so the save is reported as failed.": "儲存的字節回讀與寫入不一致，因此本次儲存報告為失敗。"
 }
