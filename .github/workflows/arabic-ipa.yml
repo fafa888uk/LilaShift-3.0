@@ -244,6 +244,24 @@ jobs:
             DEVELOPMENT_TEAM="" build
           test -d "$build_root/Release-iphoneos/GestaltX.app"
 
+      - name: Materialize the Arabic .lproj tables
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/build/Release-iphoneos/GestaltX.app"
+          # SwiftUI resolves Text("literal") through the bundle's .lproj
+          # tables, not through LilaArabicCatalog (that path serves L() and
+          # LilaCopy). Without ar.lproj the Network Hub, the layout backup
+          # and the font installer stayed in their source language even
+          # though the same sentences were translated. This writes the
+          # compiled-in tables out as resources, and merges the literals
+          # that only exist in the source (scripts/ar_extras.json).
+          python3 scripts/write_ar_lproj.py "$app" scripts/ar_extras.json
+          for table in Localizable Aurora NetworkHub W7Report W8Monitoring W9Studio W11Appearance; do
+            test -s "$app/ar.lproj/$table.strings"
+          done
+
       - name: Confirm Arabic is really inside the built app
         shell: bash
         run: |
@@ -265,6 +283,20 @@ jobs:
             exit 1
           fi
           if [ ! -d "$app/PlugIns" ]; then echo "::warning::No PlugIns directory (extensions not embedded)"; fi
+          # The literal path: SwiftUI reads these tables, so a build that lost
+          # them shows Chinese/English on the Network Hub and tool screens.
+          lproj="$app/ar.lproj/Localizable.strings"
+          test -s "$lproj"
+          pairs="$(grep -c ' = "' "$lproj" || true)"
+          echo "ar.lproj/Localizable.strings pairs: $pairs"
+          if [ "${pairs:-0}" -lt 3000 ]; then
+            echo "::error::ar.lproj tables are missing or truncated ($pairs pairs)"
+            exit 1
+          fi
+          if ! grep -q '"取消"' "$lproj"; then
+            echo "::error::the source-only literals were not merged into ar.lproj"
+            exit 1
+          fi
 
       - name: Stage Payload and zip the unsigned IPA
         timeout-minutes: 20
