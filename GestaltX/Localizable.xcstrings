@@ -37825,6 +37825,70 @@
         }
       }
     },
+    "Clear App Badge": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear App Badge"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除单个应用角标"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar insignia de la app"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پاک کردن نشان برنامه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリのバッジを消去"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 배지 지우기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сбросить бейдж приложения"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa huy hiệu ứng dụng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除單個應用角標"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除單個應用角標"
+          }
+        }
+      }
+    },
     "Clear App Cache": {
       "localizations": {
         "en": {
@@ -37949,6 +38013,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "清除 App 快取"
+          }
+        }
+      }
+    },
+    "Clear Badges & Respring": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Badges & Respring"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清角标并刷新主屏幕"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar insignias y recargar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پاک کردن نشان‌ها و تازه‌سازی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バッジを消去して再読み込み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "배지 지우고 새로고침"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сбросить бейджи и обновить"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa huy hiệu và làm mới"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清角標並刷新主畫面"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清角標並刷新主畫面"
           }
         }
       }
@@ -38141,6 +38269,198 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在清除全部角標…"
+          }
+        }
+      }
+    },
+    "Clears all Home Screen red notification badges.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clears all Home Screen red notification badges."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除主屏幕上所有应用的红色角标。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borra todas las insignias rojas de notificación de la pantalla de inicio."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "همه نشان‌های قرمز اعلان صفحه اصلی را پاک می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホーム画面の赤い通知バッジをすべて消去します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "홈 화면의 빨간 알림 배지를 모두 지웁니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сбрасывает все красные бейджи уведомлений на главном экране."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa mọi huy hiệu thông báo màu đỏ trên màn hình chính."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除主畫面上所有應用的紅色角標。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除主畫面上所有應用的紅色角標。"
+          }
+        }
+      }
+    },
+    "Clears all badges or a single app's badge, then refreshes SpringBoard.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clears all badges or a single app's badge, then refreshes SpringBoard."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除全部角标或单个应用的角标，然后刷新主屏幕。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borra todas las insignias o la de una sola app y luego recarga SpringBoard."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "همه نشان‌ها یا نشان یک برنامه را پاک می‌کند و سپس SpringBoard را تازه‌سازی می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべてのバッジ、または1つのアプリのバッジを消去して、SpringBoardを再読み込みします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 배지 또는 하나의 앱 배지를 지운 뒤 SpringBoard를 새로고침합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сбрасывает все бейджи или бейдж одного приложения, затем обновляет SpringBoard."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa mọi huy hiệu hoặc huy hiệu của một ứng dụng, rồi làm mới SpringBoard."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除全部角標或單個應用的角標，然後刷新主畫面。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除全部角標或單個應用的角標，然後刷新主畫面。"
+          }
+        }
+      }
+    },
+    "Clears the Home Screen red notification badge for a single app.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clears the Home Screen red notification badge for a single app."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除单个应用在主屏幕上的红色角标。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borra la insignia roja de notificación de una sola app en la pantalla de inicio."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نشان قرمز اعلان یک برنامه را در صفحه اصلی پاک می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1つのアプリのホーム画面の赤い通知バッジを消去します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "하나의 앱의 홈 화면 빨간 알림 배지를 지웁니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сбрасывает красный бейдж уведомления одного приложения на главном экране."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa huy hiệu thông báo màu đỏ của một ứng dụng trên màn hình chính."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除單個應用在主畫面上的紅色角標。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除單個應用在主畫面上的紅色角標。"
           }
         }
       }
@@ -40125,6 +40445,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "含有快取的容器"
+          }
+        }
+      }
+    },
+    "Control Center Controls": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Control Center Controls"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "控制中心控件"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controles del centro de control"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کنترل‌های مرکز کنترل"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コントロールセンターのコントロール"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제어 센터 제어 항목"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Элементы управления Пункта управления"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Điều khiển trong Trung tâm điều khiển"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "控制中心控件"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "控制中心控件"
           }
         }
       }
@@ -79617,6 +80001,70 @@
         }
       }
     },
+    "Leave empty to clear all apps.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave empty to clear all apps."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "留空表示清除全部应用。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déjalo vacío para borrar todas las apps."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برای پاک کردن همه برنامه‌ها خالی بگذارید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべてのアプリを消去するには空欄にしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 앱을 지우려면 비워 두세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оставьте пустым, чтобы сбросить бейджи всех приложений."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Để trống để xóa huy hiệu của mọi ứng dụng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "留空表示清除全部應用。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "留空表示清除全部應用。"
+          }
+        }
+      }
+    },
     "Legacy backup on file — integrity not verified (no digest recorded).": {
       "localizations": {
         "en": {
@@ -80381,6 +80829,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "紫序 國行 Apple 智能與來電詢問分流"
+          }
+        }
+      }
+    },
+    "LilaShift also offers three Control Center controls: Clear Badges & Respring, Clear All App Badges and Refresh SpringBoard.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift also offers three Control Center controls: Clear Badges & Respring, Clear All App Badges and Refresh SpringBoard."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紫序还提供三个控制中心控件：清角标并刷新、清全部角标、刷新主屏幕。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift también ofrece tres controles del centro de control: Borrar insignias y recargar, Borrar todas las insignias y Recargar SpringBoard."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift سه کنترل مرکز کنترل هم ارائه می‌دهد: پاک کردن نشان‌ها و تازه‌سازی، پاک کردن همه نشان‌ها و تازه‌سازی SpringBoard."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShiftにはコントロールセンターのコントロールも3つあります：バッジを消去して再読み込み、すべてのバッジを消去、SpringBoardを再読み込み。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift는 제어 센터 제어 항목 3개도 제공합니다: 배지 지우고 새로고침, 모든 배지 지우기, SpringBoard 새로고침."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В LilaShift также есть три элемента управления для Пункта управления: сброс бейджей с обновлением, сброс всех бейджей и обновление SpringBoard."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift cũng có ba điều khiển trong Trung tâm điều khiển: Xóa huy hiệu và làm mới, Xóa mọi huy hiệu và Làm mới SpringBoard."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紫序還提供三個控制中心控件：清角標並刷新、清全部角標、刷新主畫面。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紫序還提供三個控制中心控件：清角標並刷新、清全部角標、刷新主畫面。"
           }
         }
       }
@@ -124157,6 +124669,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "重新載入主畫面，讓狀態列、圖示、角標等系統變更生效。不會重新啟動裝置。"
+          }
+        }
+      }
+    },
+    "Reload the home screen to apply system changes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload the home screen to apply system changes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新加载主屏幕，使系统更改生效"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recarga la pantalla de inicio para aplicar los cambios del sistema"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صفحه اصلی را برای اعمال تغییرات سیستم دوباره بارگذاری می‌کند"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システムの変更を適用するためにホーム画面を再読み込みします"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 변경을 적용하기 위해 홈 화면을 새로고침합니다"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перезагружает главный экран, чтобы применить системные изменения"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tải lại màn hình chính để áp dụng các thay đổi hệ thống"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新載入主畫面，使系統更改生效"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新載入主畫面，使系統更改生效"
           }
         }
       }
@@ -168513,6 +169089,70 @@
         }
       }
     },
+    "The sandbox denied the lookup of the VoiceShortcuts service (mach-lookup). Check the signing entitlements and that the app is not running inside a host sandbox such as LiveContainer.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sandbox denied the lookup of the VoiceShortcuts service (mach-lookup). Check the signing entitlements and that the app is not running inside a host sandbox such as LiveContainer."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沙盒拒绝了对 VoiceShortcuts 服务的查找（mach-lookup）。请检查签名权限，并确认本应用没有运行在 LiveContainer 等宿主沙盒内。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El sandbox denegó la búsqueda del servicio VoiceShortcuts (mach-lookup). Comprueba los permisos de firma y que la app no se esté ejecutando dentro de un sandbox anfitrión como LiveContainer."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سندباکس جستجوی سرویس VoiceShortcuts (mach-lookup) را رد کرد. مجوزهای امضا را بررسی کنید و مطمئن شوید برنامه داخل سندباکس میزبانی مانند LiveContainer اجرا نمی‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サンドボックスが VoiceShortcuts サービスの検索（mach-lookup）を拒否しました。署名のエンタイトルメントと、LiveContainer のようなホストサンドボックス内で実行していないか確認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "샌드박스가 VoiceShortcuts 서비스 조회(mach-lookup)를 거부했습니다. 서명 권한과 LiveContainer 같은 호스트 샌드박스 안에서 실행 중이 아닌지 확인하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Песочница отклонила поиск службы VoiceShortcuts (mach-lookup). Проверьте права подписи и убедитесь, что приложение не запущено внутри хост-песочницы, такой как LiveContainer."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sandbox đã từ chối tra cứu dịch vụ VoiceShortcuts (mach-lookup). Hãy kiểm tra quyền ký và đảm bảo ứng dụng không chạy bên trong sandbox máy chủ như LiveContainer."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沙盒拒絕了對 VoiceShortcuts 服務的查找（mach-lookup）。請檢查簽名權限，並確認本應用沒有運行在 LiveContainer 等宿主沙盒內。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沙盒拒絕了對 VoiceShortcuts 服務的查找（mach-lookup）。請檢查簽名權限，並確認本應用沒有運行在 LiveContainer 等宿主沙盒內。"
+          }
+        }
+      }
+    },
     "The sandbox query was denied.": {
       "localizations": {
         "en": {
@@ -169153,6 +169793,134 @@
         }
       }
     },
+    "The signature carries no application-identifier, so the VoiceShortcuts service will not answer. Re-sign with a profile that includes an application identifier.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The signature carries no application-identifier, so the VoiceShortcuts service will not answer. Re-sign with a profile that includes an application identifier."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前签名缺少 application-identifier，VoiceShortcuts 服务不会应答。请使用包含 application-identifier 的描述文件重新签名。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La firma no incluye application-identifier, por lo que el servicio VoiceShortcuts no responderá. Vuelve a firmar con un perfil que incluya un application identifier."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "امضا فاقد application-identifier است، بنابراین سرویس VoiceShortcuts پاسخ نمی‌دهد. با پروفایلی که شامل application identifier باشد دوباره امضا کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "署名に application-identifier が含まれていないため、VoiceShortcuts サービスは応答しません。application identifier を含むプロファイルで再署名してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "서명에 application-identifier가 없어 VoiceShortcuts 서비스가 응답하지 않습니다. application identifier를 포함하는 프로파일로 다시 서명하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В подписи отсутствует application-identifier, поэтому служба VoiceShortcuts не ответит. Переподпишите с профилем, включающим application identifier."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chữ ký không có application-identifier nên dịch vụ VoiceShortcuts sẽ không phản hồi. Hãy ký lại bằng hồ sơ có application identifier."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前簽名缺少 application-identifier，VoiceShortcuts 服務不會回應。請使用包含 application-identifier 的描述檔案重新簽名。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前簽名缺少 application-identifier，VoiceShortcuts 服務不會回應。請使用包含 application-identifier 的描述檔案重新簽名。"
+          }
+        }
+      }
+    },
+    "The signature's application-identifier belongs to a different bundle id, so the VoiceShortcuts service refused the connection (4097). Re-sign using the certificate's own bundle id.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The signature's application-identifier belongs to a different bundle id, so the VoiceShortcuts service refused the connection (4097). Re-sign using the certificate's own bundle id."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "签名的 application-identifier 属于另一个包名，VoiceShortcuts 服务拒绝了连接（4097）。请使用证书自身的 Bundle ID 重新签名。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El application-identifier de la firma pertenece a otro bundle id, por lo que el servicio VoiceShortcuts rechazó la conexión (4097). Vuelve a firmar usando el bundle id propio del certificado."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "application-identifier امضا متعلق به bundle id دیگری است، بنابراین سرویس VoiceShortcuts اتصال را رد کرد (4097). با bundle id خود گواهی دوباره امضا کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "署名の application-identifier は別のバンドル ID のものなので、VoiceShortcuts サービスが接続を拒否しました（4097）。証明書自身のバンドル ID で再署名してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "서명의 application-identifier가 다른 번들 ID에 속해 있어 VoiceShortcuts 서비스가 연결을 거부했습니다(4097). 인증서 자체의 번들 ID로 다시 서명하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "application-identifier подписи принадлежит другому bundle id, поэтому служба VoiceShortcuts отклонила подключение (4097). Переподпишите, используя собственный bundle id сертификата."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "application-identifier của chữ ký thuộc về một bundle id khác nên dịch vụ VoiceShortcuts đã từ chối kết nối (4097). Hãy ký lại bằng bundle id của chính chứng chỉ."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "簽名的 application-identifier 屬於另一個包名，VoiceShortcuts 服務拒絕了連接（4097）。請使用憑證自身的 Bundle ID 重新簽名。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "簽名的 application-identifier 屬於另一個包名，VoiceShortcuts 服務拒絕了連接（4097）。請使用憑證自身的 Bundle ID 重新簽名。"
+          }
+        }
+      }
+    },
     "The signed app has no usable App Group. Enable its App Group capability and sign it again.": {
       "localizations": {
         "en": {
@@ -169213,6 +169981,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "當前簽名沒有可用的 App Group，請啟用對應能力後重新簽名。"
+          }
+        }
+      }
+    },
+    "The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "签名身份看起来一致，但 VoiceShortcuts 服务未应答或连接已中断。请确认系统「快捷指令」App 存在且至少打开过一次，然后重试。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La identidad de firma parece coherente, pero el servicio VoiceShortcuts no respondió o la conexión se interrumpió. Asegúrate de que la app Atajos esté presente y se haya abierto al menos una vez, y vuelve a intentarlo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هویت امضا سازگار به نظر می‌رسد، اما سرویس VoiceShortcuts پاسخ نداد یا اتصال قطع شد. مطمئن شوید برنامه Shortcuts وجود دارد و دست‌کم یک بار باز شده است، سپس دوباره تلاش کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "署名の身元は一致しているようですが、VoiceShortcuts サービスが応答しないか接続が中断されました。「ショートカット」App が存在し、少なくとも一度開いたことがあるか確認して、再試行してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "서명 신원은 일치하는 것 같지만 VoiceShortcuts 서비스가 응답하지 않았거나 연결이 중단되었습니다. 단축어 앱이 있고 최소 한 번 실행한 적이 있는지 확인한 뒤 다시 시도하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Идентичность подписи выглядит согласованной, но служба VoiceShortcuts не ответила или подключение было прервано. Убедитесь, что приложение «Быстрые команды» присутствует и открывалось хотя бы раз, затем повторите."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danh tính ký có vẻ nhất quán, nhưng dịch vụ VoiceShortcuts không phản hồi hoặc kết nối bị gián đoạn. Hãy đảm bảo ứng dụng Phím tắt có mặt và đã được mở ít nhất một lần, rồi thử lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "簽名身份看起來一致，但 VoiceShortcuts 服務未回應或連接已中斷。請確認系統「快捷指令」App 存在且至少打開過一次，然後重試。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "簽名身份看起來一致，但 VoiceShortcuts 服務未回應或連接已中斷。請確認系統「快捷指令」App 存在且至少打開過一次，然後重試。"
           }
         }
       }
@@ -179069,6 +179901,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "逾時"
+          }
+        }
+      }
+    },
+    "To add them, open Control Center, touch and hold an empty area, tap Add a Control, then search for LilaShift.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To add them, open Control Center, touch and hold an empty area, tap Add a Control, then search for LilaShift."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加方法：打开控制中心，长按空白处，点「添加控件」，然后搜索紫序。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para añadirlos, abre el centro de control, mantén pulsada una zona vacía, toca Añadir un control y busca LilaShift."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برای افزودن آن‌ها، مرکز کنترل را باز کنید، روی ناحیه‌ای خالی نگه دارید، «افزودن کنترل» را بزنید و LilaShift را جستجو کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追加するには、コントロールセンターを開き、空いている場所を長押しして、「コントロールを追加」をタップし、LilaShiftを検索してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "추가하려면 제어 센터를 열고 빈 공간을 길게 누른 뒤 '제어 항목 추가'를 탭하고 LilaShift를 검색하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтобы добавить их, откройте Пункт управления, удерживайте пустую область, нажмите «Добавить элемент управления» и найдите LilaShift."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Để thêm, hãy mở Trung tâm điều khiển, chạm và giữ một vùng trống, chạm Thêm điều khiển, rồi tìm LilaShift."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加方法：打開控制中心，長按空白處，點「添加控件」，然後搜索紫序。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加方法：打開控制中心，長按空白處，點「添加控件」，然後搜索紫序。"
           }
         }
       }
@@ -202881,6 +203777,70 @@
         }
       }
     },
+    "iOS only lets you add Control Center controls by hand — apps cannot add them for you, so they appear in the picker only after this app has been installed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS only lets you add Control Center controls by hand — apps cannot add them for you, so they appear in the picker only after this app has been installed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 只允许手动添加控制中心控件，应用无法代为添加；安装本应用后，它们才会出现在控件选择列表中。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS solo permite añadir los controles del centro de control a mano; las apps no pueden añadirlos por ti, así que solo aparecen en el selector después de instalar esta app."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS فقط اجازه می‌دهد کنترل‌های مرکز کنترل را دستی اضافه کنید؛ برنامه‌ها نمی‌توانند آن‌ها را برای شما اضافه کنند، بنابراین فقط پس از نصب این برنامه در فهرست انتخاب ظاهر می‌شوند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOSではコントロールセンターのコントロールは手動でしか追加できず、アプリが代わりに追加することはできません。このアプリをインストールした後にのみ、選択画面に表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS에서는 제어 센터 제어 항목을 직접 추가해야 하며, 앱이 대신 추가할 수 없습니다. 이 앱을 설치한 뒤에만 선택 목록에 나타납니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS позволяет добавлять элементы управления Пункта управления только вручную — приложения не могут сделать это за вас, поэтому они появляются в списке выбора только после установки этого приложения."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS chỉ cho phép bạn tự tay thêm các điều khiển của Trung tâm điều khiển; ứng dụng không thể thêm thay bạn, vì vậy chúng chỉ xuất hiện trong danh sách chọn sau khi bạn cài ứng dụng này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 只允許手動添加控制中心控件，應用無法代為添加；安裝本應用後，它們才會出現在控件選擇列表中。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 只允許手動添加控制中心控件，應用無法代為添加；安裝本應用後，它們才會出現在控件選擇列表中。"
+          }
+        }
+      }
+    },
     "iOS version": {
       "localizations": {
         "en": {
@@ -210301,262 +211261,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "陀螺儀視差，立體深度 25%–100% 可調；匯出靜態 PNG。"
-          }
-        }
-      }
-    },
-    "The sandbox denied the lookup of the VoiceShortcuts service (mach-lookup). Check the signing entitlements and that the app is not running inside a host sandbox such as LiveContainer.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The sandbox denied the lookup of the VoiceShortcuts service (mach-lookup). Check the signing entitlements and that the app is not running inside a host sandbox such as LiveContainer."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "沙盒拒绝了对 VoiceShortcuts 服务的查找（mach-lookup）。请检查签名权限，并确认本应用没有运行在 LiveContainer 等宿主沙盒内。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "沙盒拒絕了對 VoiceShortcuts 服務的查找（mach-lookup）。請檢查簽名權限，並確認本應用沒有運行在 LiveContainer 等宿主沙盒內。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "沙盒拒絕了對 VoiceShortcuts 服務的查找（mach-lookup）。請檢查簽名權限，並確認本應用沒有運行在 LiveContainer 等宿主沙盒內。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El sandbox denegó la búsqueda del servicio VoiceShortcuts (mach-lookup). Comprueba los permisos de firma y que la app no se esté ejecutando dentro de un sandbox anfitrión como LiveContainer."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "سندباکس جستجوی سرویس VoiceShortcuts (mach-lookup) را رد کرد. مجوزهای امضا را بررسی کنید و مطمئن شوید برنامه داخل سندباکس میزبانی مانند LiveContainer اجرا نمی‌شود."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サンドボックスが VoiceShortcuts サービスの検索（mach-lookup）を拒否しました。署名のエンタイトルメントと、LiveContainer のようなホストサンドボックス内で実行していないか確認してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "샌드박스가 VoiceShortcuts 서비스 조회(mach-lookup)를 거부했습니다. 서명 권한과 LiveContainer 같은 호스트 샌드박스 안에서 실행 중이 아닌지 확인하세요."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Песочница отклонила поиск службы VoiceShortcuts (mach-lookup). Проверьте права подписи и убедитесь, что приложение не запущено внутри хост-песочницы, такой как LiveContainer."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sandbox đã từ chối tra cứu dịch vụ VoiceShortcuts (mach-lookup). Hãy kiểm tra quyền ký và đảm bảo ứng dụng không chạy bên trong sandbox máy chủ như LiveContainer."
-          }
-        }
-      }
-    },
-    "The signature carries no application-identifier, so the VoiceShortcuts service will not answer. Re-sign with a profile that includes an application identifier.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The signature carries no application-identifier, so the VoiceShortcuts service will not answer. Re-sign with a profile that includes an application identifier."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "当前签名缺少 application-identifier，VoiceShortcuts 服务不会应答。请使用包含 application-identifier 的描述文件重新签名。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "目前簽名缺少 application-identifier，VoiceShortcuts 服務不會回應。請使用包含 application-identifier 的描述檔案重新簽名。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "目前簽名缺少 application-identifier，VoiceShortcuts 服務不會回應。請使用包含 application-identifier 的描述檔案重新簽名。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La firma no incluye application-identifier, por lo que el servicio VoiceShortcuts no responderá. Vuelve a firmar con un perfil que incluya un application identifier."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "امضا فاقد application-identifier است، بنابراین سرویس VoiceShortcuts پاسخ نمی‌دهد. با پروفایلی که شامل application identifier باشد دوباره امضا کنید."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "署名に application-identifier が含まれていないため、VoiceShortcuts サービスは応答しません。application identifier を含むプロファイルで再署名してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "서명에 application-identifier가 없어 VoiceShortcuts 서비스가 응답하지 않습니다. application identifier를 포함하는 프로파일로 다시 서명하세요."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "В подписи отсутствует application-identifier, поэтому служба VoiceShortcuts не ответит. Переподпишите с профилем, включающим application identifier."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chữ ký không có application-identifier nên dịch vụ VoiceShortcuts sẽ không phản hồi. Hãy ký lại bằng hồ sơ có application identifier."
-          }
-        }
-      }
-    },
-    "The signature's application-identifier belongs to a different bundle id, so the VoiceShortcuts service refused the connection (4097). Re-sign using the certificate's own bundle id.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The signature's application-identifier belongs to a different bundle id, so the VoiceShortcuts service refused the connection (4097). Re-sign using the certificate's own bundle id."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "签名的 application-identifier 属于另一个包名，VoiceShortcuts 服务拒绝了连接（4097）。请使用证书自身的 Bundle ID 重新签名。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "簽名的 application-identifier 屬於另一個包名，VoiceShortcuts 服務拒絕了連接（4097）。請使用憑證自身的 Bundle ID 重新簽名。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "簽名的 application-identifier 屬於另一個包名，VoiceShortcuts 服務拒絕了連接（4097）。請使用憑證自身的 Bundle ID 重新簽名。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El application-identifier de la firma pertenece a otro bundle id, por lo que el servicio VoiceShortcuts rechazó la conexión (4097). Vuelve a firmar usando el bundle id propio del certificado."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "application-identifier امضا متعلق به bundle id دیگری است، بنابراین سرویس VoiceShortcuts اتصال را رد کرد (4097). با bundle id خود گواهی دوباره امضا کنید."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "署名の application-identifier は別のバンドル ID のものなので、VoiceShortcuts サービスが接続を拒否しました（4097）。証明書自身のバンドル ID で再署名してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "서명의 application-identifier가 다른 번들 ID에 속해 있어 VoiceShortcuts 서비스가 연결을 거부했습니다(4097). 인증서 자체의 번들 ID로 다시 서명하세요."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "application-identifier подписи принадлежит другому bundle id, поэтому служба VoiceShortcuts отклонила подключение (4097). Переподпишите, используя собственный bundle id сертификата."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "application-identifier của chữ ký thuộc về một bundle id khác nên dịch vụ VoiceShortcuts đã từ chối kết nối (4097). Hãy ký lại bằng bundle id của chính chứng chỉ."
-          }
-        }
-      }
-    },
-    "The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "签名身份看起来一致，但 VoiceShortcuts 服务未应答或连接已中断。请确认系统「快捷指令」App 存在且至少打开过一次，然后重试。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "簽名身份看起來一致，但 VoiceShortcuts 服務未回應或連接已中斷。請確認系統「快捷指令」App 存在且至少打開過一次，然後重試。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "簽名身份看起來一致，但 VoiceShortcuts 服務未回應或連接已中斷。請確認系統「快捷指令」App 存在且至少打開過一次，然後重試。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La identidad de firma parece coherente, pero el servicio VoiceShortcuts no respondió o la conexión se interrumpió. Asegúrate de que la app Atajos esté presente y se haya abierto al menos una vez, y vuelve a intentarlo."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "هویت امضا سازگار به نظر می‌رسد، اما سرویس VoiceShortcuts پاسخ نداد یا اتصال قطع شد. مطمئن شوید برنامه Shortcuts وجود دارد و دست‌کم یک بار باز شده است، سپس دوباره تلاش کنید."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "署名の身元は一致しているようですが、VoiceShortcuts サービスが応答しないか接続が中断されました。「ショートカット」App が存在し、少なくとも一度開いたことがあるか確認して、再試行してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "서명 신원은 일치하는 것 같지만 VoiceShortcuts 서비스가 응답하지 않았거나 연결이 중단되었습니다. 단축어 앱이 있고 최소 한 번 실행한 적이 있는지 확인한 뒤 다시 시도하세요."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Идентичность подписи выглядит согласованной, но служба VoiceShortcuts не ответила или подключение было прервано. Убедитесь, что приложение «Быстрые команды» присутствует и открывалось хотя бы раз, затем повторите."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Danh tính ký có vẻ nhất quán, nhưng dịch vụ VoiceShortcuts không phản hồi hoặc kết nối bị gián đoạn. Hãy đảm bảo ứng dụng Phím tắt có mặt và đã được mở ít nhất một lần, rồi thử lại."
           }
         }
       }

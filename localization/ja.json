@@ -3288,5 +3288,16 @@
   "The sandbox denied the lookup of the VoiceShortcuts service (mach-lookup). Check the signing entitlements and that the app is not running inside a host sandbox such as LiveContainer.": "サンドボックスが VoiceShortcuts サービスの検索（mach-lookup）を拒否しました。署名のエンタイトルメントと、LiveContainer のようなホストサンドボックス内で実行していないか確認してください。",
   "The signature carries no application-identifier, so the VoiceShortcuts service will not answer. Re-sign with a profile that includes an application identifier.": "署名に application-identifier が含まれていないため、VoiceShortcuts サービスは応答しません。application identifier を含むプロファイルで再署名してください。",
   "The signature's application-identifier belongs to a different bundle id, so the VoiceShortcuts service refused the connection (4097). Re-sign using the certificate's own bundle id.": "署名の application-identifier は別のバンドル ID のものなので、VoiceShortcuts サービスが接続を拒否しました（4097）。証明書自身のバンドル ID で再署名してください。",
-  "The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry.": "署名の身元は一致しているようですが、VoiceShortcuts サービスが応答しないか接続が中断されました。「ショートカット」App が存在し、少なくとも一度開いたことがあるか確認して、再試行してください。"
+  "The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry.": "署名の身元は一致しているようですが、VoiceShortcuts サービスが応答しないか接続が中断されました。「ショートカット」App が存在し、少なくとも一度開いたことがあるか確認して、再試行してください。",
+  "Clear Badges & Respring": "バッジを消去して再読み込み",
+  "Clear App Badge": "アプリのバッジを消去",
+  "Clears all Home Screen red notification badges.": "ホーム画面の赤い通知バッジをすべて消去します。",
+  "Clears all badges or a single app's badge, then refreshes SpringBoard.": "すべてのバッジ、または1つのアプリのバッジを消去して、SpringBoardを再読み込みします。",
+  "Clears the Home Screen red notification badge for a single app.": "1つのアプリのホーム画面の赤い通知バッジを消去します。",
+  "Reload the home screen to apply system changes": "システムの変更を適用するためにホーム画面を再読み込みします",
+  "Leave empty to clear all apps.": "すべてのアプリを消去するには空欄にしてください。",
+  "Control Center Controls": "コントロールセンターのコントロール",
+  "LilaShift also offers three Control Center controls: Clear Badges & Respring, Clear All App Badges and Refresh SpringBoard.": "LilaShiftにはコントロールセンターのコントロールも3つあります：バッジを消去して再読み込み、すべてのバッジを消去、SpringBoardを再読み込み。",
+  "To add them, open Control Center, touch and hold an empty area, tap Add a Control, then search for LilaShift.": "追加するには、コントロールセンターを開き、空いている場所を長押しして、「コントロールを追加」をタップし、LilaShiftを検索してください。",
+  "iOS only lets you add Control Center controls by hand — apps cannot add them for you, so they appear in the picker only after this app has been installed.": "iOSではコントロールセンターのコントロールは手動でしか追加できず、アプリが代わりに追加することはできません。このアプリをインストールした後にのみ、選択画面に表示されます。"
 }

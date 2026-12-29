@@ -3288,5 +3288,16 @@
   "The sandbox denied the lookup of the VoiceShortcuts service (mach-lookup). Check the signing entitlements and that the app is not running inside a host sandbox such as LiveContainer.": "샌드박스가 VoiceShortcuts 서비스 조회(mach-lookup)를 거부했습니다. 서명 권한과 LiveContainer 같은 호스트 샌드박스 안에서 실행 중이 아닌지 확인하세요.",
   "The signature carries no application-identifier, so the VoiceShortcuts service will not answer. Re-sign with a profile that includes an application identifier.": "서명에 application-identifier가 없어 VoiceShortcuts 서비스가 응답하지 않습니다. application identifier를 포함하는 프로파일로 다시 서명하세요.",
   "The signature's application-identifier belongs to a different bundle id, so the VoiceShortcuts service refused the connection (4097). Re-sign using the certificate's own bundle id.": "서명의 application-identifier가 다른 번들 ID에 속해 있어 VoiceShortcuts 서비스가 연결을 거부했습니다(4097). 인증서 자체의 번들 ID로 다시 서명하세요.",
-  "The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry.": "서명 신원은 일치하는 것 같지만 VoiceShortcuts 서비스가 응답하지 않았거나 연결이 중단되었습니다. 단축어 앱이 있고 최소 한 번 실행한 적이 있는지 확인한 뒤 다시 시도하세요."
+  "The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry.": "서명 신원은 일치하는 것 같지만 VoiceShortcuts 서비스가 응답하지 않았거나 연결이 중단되었습니다. 단축어 앱이 있고 최소 한 번 실행한 적이 있는지 확인한 뒤 다시 시도하세요.",
+  "Clear Badges & Respring": "배지 지우고 새로고침",
+  "Clear App Badge": "앱 배지 지우기",
+  "Clears all Home Screen red notification badges.": "홈 화면의 빨간 알림 배지를 모두 지웁니다.",
+  "Clears all badges or a single app's badge, then refreshes SpringBoard.": "모든 배지 또는 하나의 앱 배지를 지운 뒤 SpringBoard를 새로고침합니다.",
+  "Clears the Home Screen red notification badge for a single app.": "하나의 앱의 홈 화면 빨간 알림 배지를 지웁니다.",
+  "Reload the home screen to apply system changes": "시스템 변경을 적용하기 위해 홈 화면을 새로고침합니다",
+  "Leave empty to clear all apps.": "모든 앱을 지우려면 비워 두세요.",
+  "Control Center Controls": "제어 센터 제어 항목",
+  "LilaShift also offers three Control Center controls: Clear Badges & Respring, Clear All App Badges and Refresh SpringBoard.": "LilaShift는 제어 센터 제어 항목 3개도 제공합니다: 배지 지우고 새로고침, 모든 배지 지우기, SpringBoard 새로고침.",
+  "To add them, open Control Center, touch and hold an empty area, tap Add a Control, then search for LilaShift.": "추가하려면 제어 센터를 열고 빈 공간을 길게 누른 뒤 '제어 항목 추가'를 탭하고 LilaShift를 검색하세요.",
+  "iOS only lets you add Control Center controls by hand — apps cannot add them for you, so they appear in the picker only after this app has been installed.": "iOS에서는 제어 센터 제어 항목을 직접 추가해야 하며, 앱이 대신 추가할 수 없습니다. 이 앱을 설치한 뒤에만 선택 목록에 나타납니다."
 }

@@ -3288,5 +3288,16 @@
   "The sandbox denied the lookup of the VoiceShortcuts service (mach-lookup). Check the signing entitlements and that the app is not running inside a host sandbox such as LiveContainer.": "沙盒拒絕了對 VoiceShortcuts 服務的查找（mach-lookup）。請檢查簽名權限，並確認本應用沒有運行在 LiveContainer 等宿主沙盒內。",
   "The signature carries no application-identifier, so the VoiceShortcuts service will not answer. Re-sign with a profile that includes an application identifier.": "目前簽名缺少 application-identifier，VoiceShortcuts 服務不會回應。請使用包含 application-identifier 的描述檔案重新簽名。",
   "The signature's application-identifier belongs to a different bundle id, so the VoiceShortcuts service refused the connection (4097). Re-sign using the certificate's own bundle id.": "簽名的 application-identifier 屬於另一個包名，VoiceShortcuts 服務拒絕了連接（4097）。請使用憑證自身的 Bundle ID 重新簽名。",
-  "The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry.": "簽名身份看起來一致，但 VoiceShortcuts 服務未回應或連接已中斷。請確認系統「快捷指令」App 存在且至少打開過一次，然後重試。"
+  "The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry.": "簽名身份看起來一致，但 VoiceShortcuts 服務未回應或連接已中斷。請確認系統「快捷指令」App 存在且至少打開過一次，然後重試。",
+  "Clear Badges & Respring": "清角標並刷新主畫面",
+  "Clear App Badge": "清除單個應用角標",
+  "Clears all Home Screen red notification badges.": "清除主畫面上所有應用的紅色角標。",
+  "Clears all badges or a single app's badge, then refreshes SpringBoard.": "清除全部角標或單個應用的角標，然後刷新主畫面。",
+  "Clears the Home Screen red notification badge for a single app.": "清除單個應用在主畫面上的紅色角標。",
+  "Reload the home screen to apply system changes": "重新載入主畫面，使系統更改生效",
+  "Leave empty to clear all apps.": "留空表示清除全部應用。",
+  "Control Center Controls": "控制中心控件",
+  "LilaShift also offers three Control Center controls: Clear Badges & Respring, Clear All App Badges and Refresh SpringBoard.": "紫序還提供三個控制中心控件：清角標並刷新、清全部角標、刷新主畫面。",
+  "To add them, open Control Center, touch and hold an empty area, tap Add a Control, then search for LilaShift.": "添加方法：打開控制中心，長按空白處，點「添加控件」，然後搜索紫序。",
+  "iOS only lets you add Control Center controls by hand — apps cannot add them for you, so they appear in the picker only after this app has been installed.": "iOS 只允許手動添加控制中心控件，應用無法代為添加；安裝本應用後，它們才會出現在控件選擇列表中。"
 }

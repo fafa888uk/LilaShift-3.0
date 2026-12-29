@@ -3292,6 +3292,17 @@ The sandbox denied the lookup of the VoiceShortcuts service (mach-lookup). Check
 The signature carries no application-identifier, so the VoiceShortcuts service will not answer. Re-sign with a profile that includes an application identifier.	当前签名缺少 application-identifier，VoiceShortcuts 服务不会应答。请使用包含 application-identifier 的描述文件重新签名。
 The signature's application-identifier belongs to a different bundle id, so the VoiceShortcuts service refused the connection (4097). Re-sign using the certificate's own bundle id.	签名的 application-identifier 属于另一个包名，VoiceShortcuts 服务拒绝了连接（4097）。请使用证书自身的 Bundle ID 重新签名。
 The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry.	签名身份看起来一致，但 VoiceShortcuts 服务未应答或连接已中断。请确认系统「快捷指令」App 存在且至少打开过一次，然后重试。
+Clear Badges & Respring	清角标并刷新主屏幕
+Clear App Badge	清除单个应用角标
+Clears all Home Screen red notification badges.	清除主屏幕上所有应用的红色角标。
+Clears all badges or a single app's badge, then refreshes SpringBoard.	清除全部角标或单个应用的角标，然后刷新主屏幕。
+Clears the Home Screen red notification badge for a single app.	清除单个应用在主屏幕上的红色角标。
+Reload the home screen to apply system changes	重新加载主屏幕，使系统更改生效
+Leave empty to clear all apps.	留空表示清除全部应用。
+Control Center Controls	控制中心控件
+LilaShift also offers three Control Center controls: Clear Badges & Respring, Clear All App Badges and Refresh SpringBoard.	紫序还提供三个控制中心控件：清角标并刷新、清全部角标、刷新主屏幕。
+To add them, open Control Center, touch and hold an empty area, tap Add a Control, then search for LilaShift.	添加方法：打开控制中心，长按空白处，点「添加控件」，然后搜索紫序。
+iOS only lets you add Control Center controls by hand — apps cannot add them for you, so they appear in the picker only after this app has been installed.	iOS 只允许手动添加控制中心控件，应用无法代为添加；安装本应用后，它们才会出现在控件选择列表中。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():
