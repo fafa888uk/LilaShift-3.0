@@ -93,6 +93,7 @@ struct AuroraFeatureRouteView: View {
         case .deviceDiagnostics: card { DeviceDiagnosticsCard() }
         case .structuredLog: card { StructuredLogView() }
         case .networkProbe: card { NetworkProbeCard() }
+        case .accessProbe: card { AccessProbeCard() }
         case .reportLens: card { W7AppleLensCard(tool: .report) }
         case .faultTranslator: card { W7AppleLensCard(tool: .translator) }
         case .egressProbe: card { W7AppleLensCard(tool: .probe) }

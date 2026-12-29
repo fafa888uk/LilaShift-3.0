@@ -3283,6 +3283,8 @@ Unlimited Safari tabs	Safari 标签页无上限
 Unlocks high refresh rate and Variable Refresh Rate (VRR) on external USB-C displays.	为外接 USB-C 显示器解锁高刷新率与可变刷新率 (VRR)。
 Uses the alternate iPhone layout in Camera.	在相机中使用备用 iPhone 布局。
 Watch Cross-Version Pairing	手表跨版本配对
+Access Probe	访问探针
+One tap runs a real access attempt and reports every channel: signing, route, token layer, App Groups and the cache read. Results land in the session log.	点一次即运行一次真实访问尝试，逐通道报告：签名、路线、令牌层、App Group 与缓存读取。结果写入会话日志。
 Hide apps smaller than	隐藏小于此体积的应用
 %d apps are hidden by the size filter and will not be cleaned.	%d 个应用被体积筛选隐藏，不会被清理。
 Viewfinder pro indicators	取景器专业指示器

@@ -12,6 +12,7 @@ enum AuroraDiagnosticPage: String, Equatable {
     case deviceDiagnostics
     case structuredLog
     case networkProbe
+    case accessProbe
     case reportLens
     case faultTranslator
     case egressProbe

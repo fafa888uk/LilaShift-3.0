@@ -3282,5 +3282,7 @@
   "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "陀螺儀視差，立體深度 25%–100% 可調；匯出靜態 PNG。",
   "Watch Cross-Version Pairing": "手錶跨版本配對",
   "Hide apps smaller than": "隱藏小於此體積的應用程式",
-  "%d apps are hidden by the size filter and will not be cleaned.": "%d 個應用程式已被體積篩選隱藏，不會被清理。"
+  "%d apps are hidden by the size filter and will not be cleaned.": "%d 個應用程式已被體積篩選隱藏，不會被清理。",
+  "Access Probe": "存取探測",
+  "One tap runs a real access attempt and reports every channel: signing, route, token layer, App Groups and the cache read. Results land in the session log.": "點一次即執行一次真實存取嘗試，逐通道報告：簽名、路線、令牌層、App Group 與快取讀取。結果寫入工作階段日誌。"
 }

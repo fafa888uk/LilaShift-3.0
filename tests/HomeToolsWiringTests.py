@@ -19,6 +19,7 @@ LEAVES = {
         "lilaIntelligence": "LilaIntelligenceCard", "healthScore": "SystemHealthScoreCard",
         "dependencyAnalyzer": "DependencyAnalyzerCard", "faultDiagnosis": "SmartFaultDiagnosisCard",
         "diagnosticsExpansion": "DiagnosticsExpansionCard",
+        "accessProbe": "AccessProbeCard",
     },
     "document": {
         "backups": "BackupsView", "fileBrowser": "W6FileBrowserHomeView",
@@ -193,7 +194,7 @@ class HomeToolsWiringTests(unittest.TestCase):
         groups = directory.split("var orderedIDs:", 1)[1].split("private static let membership", 1)[0]
         listed = re.findall(r'"([\w.]+)"', groups)
         self.assertCountEqual(listed, expected)
-        self.assertEqual(len(expected), 116)
+        self.assertEqual(len(expected), 117)
         self.assertIn(r"LilaFeatureRegistry.visible.map(\.id)", directory)
         self.assertIn("LilaFeatureRegistry.canonicalIDs", directory)
         self.assertEqual(directory.count("ForEach(listing.groups)"), 2)

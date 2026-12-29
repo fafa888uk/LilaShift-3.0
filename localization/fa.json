@@ -3282,5 +3282,7 @@
   "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "اختلاف منظر ژیروسکوپی با عمق ۲۵٪ تا ۱۰۰٪؛ خروجی PNG ثابت.",
   "Watch Cross-Version Pairing": "جفت‌سازی اپل واچ بین نسخه‌ها",
   "Hide apps smaller than": "مخفی کردن برنامه‌های کوچک‌تر از",
-  "%d apps are hidden by the size filter and will not be cleaned.": "%d برنامه با فیلتر اندازه مخفی شده‌اند و پاک نمی‌شوند."
+  "%d apps are hidden by the size filter and will not be cleaned.": "%d برنامه با فیلتر اندازه مخفی شده‌اند و پاک نمی‌شوند.",
+  "Access Probe": "کاوشگر دسترسی",
+  "One tap runs a real access attempt and reports every channel: signing, route, token layer, App Groups and the cache read. Results land in the session log.": "با یک ضربه یک تلاش واقعی برای دسترسی اجرا می‌شود و هر کانال گزارش می‌شود: امضا، مسیر، لایه توکن، گروه‌های برنامه و خواندن حافظه پنهان. نتایج در گزارش نشست ثبت می‌شوند."
 }

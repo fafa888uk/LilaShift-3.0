@@ -3282,5 +3282,7 @@
   "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "ジャイロ視差、立体深度25%～100%調整可。静止PNGを書き出します。",
   "Watch Cross-Version Pairing": "Watch のバージョン間ペアリング",
   "Hide apps smaller than": "指定サイズより小さいアプリを隠す",
-  "%d apps are hidden by the size filter and will not be cleaned.": "%d 個のアプリがサイズフィルターで非表示になっており、クリーンされません。"
+  "%d apps are hidden by the size filter and will not be cleaned.": "%d 個のアプリがサイズフィルターで非表示になっており、クリーンされません。",
+  "Access Probe": "アクセスプローブ",
+  "One tap runs a real access attempt and reports every channel: signing, route, token layer, App Groups and the cache read. Results land in the session log.": "ワンタップで実際のアクセス試行を1回実行し、署名・ルート・トークン層・Appグループ・キャッシュ読み取りの全チャネルを報告します。結果はセッションログに記録されます。"
 }

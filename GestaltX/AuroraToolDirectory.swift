@@ -74,7 +74,7 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
                     "page.plistWorkspace"]
         case .diagnostics:
             return ["dash.diagnostics", "page.faultDiagnosis", "page.faultTranslator",
-                    "page.diagnosticsExpansion", "page.reportLens", "page.dependencyAnalyzer",
+                    "page.diagnosticsExpansion", "page.accessProbe", "page.reportLens", "page.dependencyAnalyzer",
                     "page.acceptance", "page.safePatch", "page.structuredLog",
                     "page.sessionLog"]
         case .experimental:

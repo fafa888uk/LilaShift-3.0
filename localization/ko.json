@@ -3282,5 +3282,7 @@
   "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "자이로스코프 패럴랙스, 입체 깊이 25%~100% 조절 가능. 정적 PNG로 내보냅니다.",
   "Watch Cross-Version Pairing": "Watch 버전 간 페어링",
   "Hide apps smaller than": "다음 크기보다 작은 앱 숨기기",
-  "%d apps are hidden by the size filter and will not be cleaned.": "%d개의 앱이 크기 필터로 숨겨져 있어 정리되지 않습니다."
+  "%d apps are hidden by the size filter and will not be cleaned.": "%d개의 앱이 크기 필터로 숨겨져 있어 정리되지 않습니다.",
+  "Access Probe": "액세스 프로브",
+  "One tap runs a real access attempt and reports every channel: signing, route, token layer, App Groups and the cache read. Results land in the session log.": "한 번 탭하면 실제 액세스를 한 번 시도하고 서명, 경로, 토큰 계층, 앱 그룹, 캐시 읽기 등 모든 채널을 보고합니다. 결과는 세션 로그에 기록됩니다."
 }

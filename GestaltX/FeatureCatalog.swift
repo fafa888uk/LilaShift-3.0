@@ -421,6 +421,10 @@ enum FeatureCatalog {
              title: "Diagnostics Expansion",
              subtitle: "Battery, app cache, connection status and the operation log — read-only.",
              destination: .diagnostics, symbol: "waveform.path.ecg"),
+        page(id: "page.accessProbe", category: .deviceDiagnostics,
+             title: "Access Probe",
+             subtitle: "One tap runs a real access attempt and reports every channel: signing, route, token layer, App Groups and the cache read. Results land in the session log.",
+             destination: .diagnostics, symbol: "stethoscope"),
         // Wave 1 wiring (LilaShift 5.0.0): one page per Wave 1 view.
         // Titles and subtitles come from the Wave 1 registration
         // files (W1/W2/W3/W5/W6): each subtitle states only what

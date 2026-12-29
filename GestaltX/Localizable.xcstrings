@@ -8641,6 +8641,70 @@
         }
       }
     },
+    "Access Probe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access Probe"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "访问探针"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonda de acceso"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کاوشگر دسترسی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセスプローブ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "액세스 프로브"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка доступа"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thăm dò truy cập"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存取探測"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存取探測"
+          }
+        }
+      }
+    },
     "Access channel": {
       "localizations": {
         "en": {
@@ -105085,6 +105149,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "一張圖橫跨十個按鍵，或每個按鍵各取一個圓形裁切。"
+          }
+        }
+      }
+    },
+    "One tap runs a real access attempt and reports every channel: signing, route, token layer, App Groups and the cache read. Results land in the session log.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One tap runs a real access attempt and reports every channel: signing, route, token layer, App Groups and the cache read. Results land in the session log."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点一次即运行一次真实访问尝试，逐通道报告：签名、路线、令牌层、App Group 与缓存读取。结果写入会话日志。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un toque ejecuta un intento de acceso real e informa de cada canal: firma, ruta, capa de tokens, grupos de aplicaciones y la lectura de la caché. Los resultados se guardan en el registro de sesión."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "با یک ضربه یک تلاش واقعی برای دسترسی اجرا می‌شود و هر کانال گزارش می‌شود: امضا، مسیر، لایه توکن، گروه‌های برنامه و خواندن حافظه پنهان. نتایج در گزارش نشست ثبت می‌شوند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ワンタップで実際のアクセス試行を1回実行し、署名・ルート・トークン層・Appグループ・キャッシュ読み取りの全チャネルを報告します。結果はセッションログに記録されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "한 번 탭하면 실제 액세스를 한 번 시도하고 서명, 경로, 토큰 계층, 앱 그룹, 캐시 읽기 등 모든 채널을 보고합니다. 결과는 세션 로그에 기록됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Одно касание запускает одну реальную попытку доступа и отчитывается по каждому каналу: подпись, маршрут, слой токенов, группы приложений и чтение кэша. Результаты записываются в журнал сеанса."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một chạm chạy một lần thử truy cập thật và báo cáo mọi kênh: chữ ký, tuyến, lớp token, nhóm ứng dụng và lần đọc bộ nhớ đệm. Kết quả được ghi vào nhật ký phiên."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點一次即執行一次真實存取嘗試，逐通道報告：簽名、路線、令牌層、App Group 與快取讀取。結果寫入工作階段日誌。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點一次即執行一次真實存取嘗試，逐通道報告：簽名、路線、令牌層、App Group 與快取讀取。結果寫入工作階段日誌。"
           }
         }
       }

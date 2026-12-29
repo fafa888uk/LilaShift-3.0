@@ -3282,5 +3282,7 @@
   "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "Parallax con quay hồi chuyển, độ sâu 25%–100% tùy chỉnh; xuất PNG tĩnh.",
   "Watch Cross-Version Pairing": "Ghép đôi Watch giữa các phiên bản",
   "Hide apps smaller than": "Ẩn ứng dụng nhỏ hơn",
-  "%d apps are hidden by the size filter and will not be cleaned.": "%d ứng dụng bị ẩn bởi bộ lọc kích thước và sẽ không bị dọn."
+  "%d apps are hidden by the size filter and will not be cleaned.": "%d ứng dụng bị ẩn bởi bộ lọc kích thước và sẽ không bị dọn.",
+  "Access Probe": "Thăm dò truy cập",
+  "One tap runs a real access attempt and reports every channel: signing, route, token layer, App Groups and the cache read. Results land in the session log.": "Một chạm chạy một lần thử truy cập thật và báo cáo mọi kênh: chữ ký, tuyến, lớp token, nhóm ứng dụng và lần đọc bộ nhớ đệm. Kết quả được ghi vào nhật ký phiên."
 }

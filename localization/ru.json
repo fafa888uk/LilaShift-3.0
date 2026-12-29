@@ -3282,5 +3282,7 @@
   "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "Параллакс по гироскопу, глубина 25–100 %; экспортируется статичный PNG.",
   "Watch Cross-Version Pairing": "Сопряжение Watch между версиями",
   "Hide apps smaller than": "Скрывать приложения меньше",
-  "%d apps are hidden by the size filter and will not be cleaned.": "%d приложений скрыто фильтром по размеру и не будет очищено."
+  "%d apps are hidden by the size filter and will not be cleaned.": "%d приложений скрыто фильтром по размеру и не будет очищено.",
+  "Access Probe": "Проверка доступа",
+  "One tap runs a real access attempt and reports every channel: signing, route, token layer, App Groups and the cache read. Results land in the session log.": "Одно касание запускает одну реальную попытку доступа и отчитывается по каждому каналу: подпись, маршрут, слой токенов, группы приложений и чтение кэша. Результаты записываются в журнал сеанса."
 }

@@ -3282,5 +3282,7 @@
   "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "Parallax por giroscopio con profundidad del 25 % al 100 %; exporta un PNG estático.",
   "Watch Cross-Version Pairing": "Emparejamiento del Watch entre versiones",
   "Hide apps smaller than": "Ocultar aplicaciones menores que",
-  "%d apps are hidden by the size filter and will not be cleaned.": "%d aplicaciones están ocultas por el filtro de tamaño y no se limpiarán."
+  "%d apps are hidden by the size filter and will not be cleaned.": "%d aplicaciones están ocultas por el filtro de tamaño y no se limpiarán.",
+  "Access Probe": "Sonda de acceso",
+  "One tap runs a real access attempt and reports every channel: signing, route, token layer, App Groups and the cache read. Results land in the session log.": "Un toque ejecuta un intento de acceso real e informa de cada canal: firma, ruta, capa de tokens, grupos de aplicaciones y la lectura de la caché. Los resultados se guardan en el registro de sesión."
 }

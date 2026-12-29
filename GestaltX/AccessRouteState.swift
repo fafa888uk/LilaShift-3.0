@@ -174,10 +174,10 @@ enum AccessSupportPolicy {
 
         var title: String {
             switch self {
-            case .works: return L("Works")
-            case .limited: return L("Limited")
-            case .unavailable: return L("Unavailable")
-            case .unknown: return L("Not probed yet")
+            case .works: return LilaCopy.localized("可用", "Works")
+            case .limited: return LilaCopy.localized("受限", "Limited")
+            case .unavailable: return LilaCopy.localized("不可用", "Unavailable")
+            case .unknown: return LilaCopy.localized("尚未探测", "Not probed yet")
             }
         }
     }
