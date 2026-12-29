@@ -147,6 +147,11 @@ struct StatusBarTool: View {
                     Toggle(L("Hide Silent Bell"), isOn: $model.config.hideRingerSilence)
                     Toggle(L("Hide Focus"), isOn: $model.config.hideQuietMode)
                     Toggle(L("Hide Bluetooth"), isOn: $model.config.hideBluetooth)
+                    Toggle(L("Hide Wi-Fi"), isOn: $model.config.hideWiFi)
+                    Toggle(L("Hide Cellular"), isOn: $model.config.hideCellular)
+                    Toggle(L("Hide Battery"), isOn: $model.config.hideBattery)
+                    Toggle(L("Hide Clock"), isOn: $model.config.hideClock)
+                    Toggle(L("Hide Personal Hotspot"), isOn: $model.config.hideTethering)
                 }
             }
 

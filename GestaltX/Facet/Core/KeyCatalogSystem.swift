@@ -50,7 +50,6 @@ extension KeyCatalog {
         KeyCatalogEntry(key: "SBMinimumLockscreenIdleTime", domain: .globalPreferences, group: "Lock Screen", titleKey: "Minimum Lock Screen idle time", detailKey: "Minimum time the Lock Screen stays idle before it dims/locks. Stored in seconds; set it in seconds below.", kind: .slider, slider: KeyCatalogSliderSpec(minValue: 0, maxValue: 300, defaultValue: 300, step: 5, unitKey: "sec", secondsMultiplier: 1)),
         // Gestures
         KeyCatalogEntry(key: "GesturesEnabled", domain: .globalPreferences, group: "Gestures", titleKey: "Enable gestures", detailKey: "Writes the GesturesEnabled preference."),
-        KeyCatalogEntry(key: "EnableWakeGestureHaptic", domain: .coreMotion, group: "Gestures", titleKey: "Wake gesture haptic", detailKey: "Plays a haptic tap when the raise-to-wake gesture fires (CoreMotion)."),
         KeyCatalogEntry(key: "debugGestureEnabled", domain: .appStore, group: "Gestures", titleKey: "App Store debug gesture", detailKey: "Enables the hidden debug gesture in the App Store app."),
         // Diagnostics
         KeyCatalogEntry(key: "iMessageDiagnosticsEnabled", domain: .globalPreferences, group: "Diagnostics", titleKey: "iMessage diagnostics", detailKey: "Enables the iMessage diagnostics logging preference."),
@@ -68,10 +67,7 @@ extension KeyCatalog {
         KeyCatalogEntry(key: "FProgramNumber", domain: .demoSettings, group: "Demo Mode", titleKey: "Demo program number", detailKey: "Demo program ID (numeric).", kind: .slider, slider: KeyCatalogSliderSpec(minValue: 0, maxValue: 99, defaultValue: 0, step: 1, unitKey: "", secondsMultiplier: 1)),
         KeyCatalogEntry(key: "NanoPressDemoMode", domain: .demoSettings, group: "Demo Mode", titleKey: "Nano press demo mode", detailKey: "Apple Watch press/demo mode. iOS 27 only.", minOSMajor: 27),
         // Animations
-        KeyCatalogEntry(key: "SBDisableSnapshots", domain: .globalPreferences, group: "Animations", titleKey: "Disable app snapshots", detailKey: "Stops SpringBoard from taking the App Switcher preview snapshots when you leave an app."),
-        KeyCatalogEntry(key: "SBDisableIconFlyInAnimation", domain: .globalPreferences, group: "Animations", titleKey: "Disable icon fly-in animation", detailKey: "Skips the animation of Home Screen icons flying in after unlocking or closing an app."),
         // Experimental
-        KeyCatalogEntry(key: "SBForceAllAppsToSupportLimitedResizing", domain: .globalPreferences, group: "Experimental", titleKey: "Force all apps to support limited resizing", detailKey: "Lets every app be resized into the new limited window sizes, even apps that do not opt in."),
         KeyCatalogEntry(key: "SBForceButterfly", domain: .globalPreferences, group: "Experimental", titleKey: "Force Butterfly", detailKey: "Forces the internal \u{201c}Butterfly\u{201d} layout mode on."),
         // Spotlight
         KeyCatalogEntry(key: "SBHomeScreenShowsSearchButton", domain: .globalPreferences, group: "Spotlight", titleKey: "Show Home Screen search button", detailKey: "Shows the Search button above the dock on the Home Screen."),
@@ -102,14 +98,11 @@ extension KeyCatalog {
         KeyCatalogEntry(key: "SBEnableDynamicJetsamLimits", domain: .globalPreferences, group: "Developer", titleKey: "Dynamic Jetsam memory limits", detailKey: "Lets SpringBoard vary per-app memory (Jetsam) limits dynamically."),
         // Alerts
         KeyCatalogEntry(key: "SBSupressAlertsForKeynote", domain: .globalPreferences, group: "Alerts", titleKey: "Suppress alerts during Keynote", detailKey: "Hides system alerts while a Keynote presentation is running."),
-        KeyCatalogEntry(key: "SBSuppressNoSimAlert", domain: .globalPreferences, group: "Alerts", titleKey: "Suppress \u{201c}No SIM\u{201d} alert", detailKey: "Stops the \u{201c}No SIM Card Installed\u{201d} alert from appearing."),
         // Hardware Buttons
         KeyCatalogEntry(key: "SBHardwareButtonHintDropletsEnabled", domain: .globalPreferences, group: "Hardware Buttons", titleKey: "Hardware button hint droplets", detailKey: "Shows the hint droplets near the hardware buttons (e.g. Action button / Camera Control)."),
         KeyCatalogEntry(key: "SBHardwareButtonHintDropletsAlwaysVisibleInSnapshots", domain: .globalPreferences, group: "Hardware Buttons", titleKey: "Keep button hints in screenshots", detailKey: "Keeps the hardware-button hint droplets visible in snapshots and screenshots."),
         // Notifications
-        KeyCatalogEntry(key: "SBAllowNotificationsDuringScreenSharing", domain: .globalPreferences, group: "Notifications", titleKey: "Allow notifications while screen sharing", detailKey: "Shows notification banners even while the screen is being shared or recorded."),
         // Developer
-        KeyCatalogEntry(key: "showInternalWidgets", domain: .chronod, group: "Developer", titleKey: "Show internal widgets", detailKey: "Enables internal and debug widgets in the widget gallery."),
         KeyCatalogEntry(key: "SBOnenessUnlockPrototyping", domain: .globalPreferences, group: "Developer", titleKey: "Oneness unlock prototyping", detailKey: "Internal unlock-flow prototyping flag from SpringBoardFoundation; effect is gated to internal builds.", internalOnly: true),
         // Hardware Buttons
         KeyCatalogEntry(key: "SBDisableHomeButton", domain: .globalPreferences, group: "Hardware Buttons", titleKey: "Disable Home button", detailKey: "Disables the Home button. Use with caution on devices that rely on it."),

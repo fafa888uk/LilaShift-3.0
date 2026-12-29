@@ -3699,7 +3699,6 @@ Hardware button hint droplets	硬件按钮提示水滴
 Shows the hint droplets near the hardware buttons (e.g. Action button / Camera Control).	在硬件按钮附近显示提示水滴（例如操作按钮/相机控制）。
 Keep button hints in screenshots	在截图中保留按钮提示
 Keeps the hardware-button hint droplets visible in snapshots and screenshots.	让硬件按钮提示水滴在快照与截图中保持可见。
-Allow notifications while screen sharing	屏幕共享时允许通知
 Shows notification banners even while the screen is being shared or recorded.	即使屏幕正在共享或录制，也显示通知横幅。
 Show internal widgets	显示内部小组件
 Enables internal and debug widgets in the widget gallery.	在小组件库中启用内部与调试小组件。
@@ -3924,6 +3923,109 @@ System Overwrite & Cleanup	系统覆盖与清理
 Overwrite a file under /private/var/mobile with a chosen source (snapshot first, read-back verified, restorable), edit wallet pass number suffixes, and clean known jailbreak-tool residue in Library. Targets outside the file channel are refused, not faked.	把所选源文件覆盖到 /private/var/mobile 下的目标（先快照、写后回读、可还原），编辑钱包卡号尾号，清理 Library 内已知越狱残留。文件通道之外的目标如实拒绝，不假做。
 Show hidden icons on the Home Screen	在主屏幕显示隐藏图标
 Writes SBIconVisibility so SpringBoard lists icons it normally hides. May need a SpringBoard database rebuild and reboot to take effect.	写入 SBIconVisibility，让 SpringBoard 列出平时隐藏的图标。可能需要重建 SpringBoard 数据库并重启才生效。
+Home Screen	主屏幕
+Liquid Glass	液态玻璃
+Single-tap status bar opens Control Center	单击状态栏打开控制中心
+Opens Control Center with a single tap on the status bar instead of swiping down.	单击状态栏即可打开控制中心，无需下滑。
+Show numeric signal RSSI (dBm)	显示数字信号强度 RSSI（dBm）
+Displays numeric cellular RSSI signal strength in the status bar.	在状态栏以数字显示蜂窝信号 RSSI 强度。
+Suppress “No SIM Card Installed” alert	屏蔽“未安装 SIM 卡”弹窗
+Permanently hides the “No SIM Card Installed” popup on SIM-free devices.	在无 SIM 卡设备上永久隐藏“未安装 SIM 卡”弹窗。
+Allow notifications while screen sharing	屏幕共享时允许通知横幅
+Continues showing notification banners during screen recording or AirPlay mirroring.	录屏或隔空播放镜像期间继续显示通知横幅。
+Force all apps to support window resizing	强制所有应用支持窗口缩放
+Allows every app to be resized in windowed / foldable multitasking, even apps that do not opt in.	让所有应用都能在窗口/折叠多任务中缩放，即使应用本身未适配。
+Skip unlock icon fly-in animation	跳过解锁图标飞入动画
+Skips the Home Screen icon fly-in transition when unlocking or closing apps.	解锁或关闭应用时跳过主屏幕图标飞入过渡。
+Disable App Switcher snapshots	禁用应用切换器快照
+Stops SpringBoard from capturing app preview snapshots when leaving an app.	离开应用时不再生成应用预览快照。
+Disable wallpaper & icon parallax	禁用壁纸与图标视差
+Turns off the tilt parallax motion effect on Home Screen icons and wallpaper.	关闭主屏幕图标与壁纸的倾斜视差动效。
+Don’t truncate Quick Action titles	不截断快捷操作标题
+Shows full multi-word action titles when long-pressing Home Screen app icons.	长按主屏幕应用图标时显示完整的快捷操作标题。
+Haptic tap on Raise to Wake	抬起唤醒时触感轻点
+Plays a subtle haptic tap whenever Raise to Wake turns on the screen.	抬起唤醒点亮屏幕时播放轻微触感反馈。
+Show hidden internal system widgets	显示隐藏的内部系统小组件
+Unlocks internal system diagnostic widgets in the Home Screen widget gallery.	在主屏幕小组件库中解锁内部系统诊断小组件。
+Large app icons	大图标
+Uses the larger default icon size on the Home Screen.	在主屏幕使用更大的默认图标尺寸。
+Disable live icons	关闭动态图标
+Stops live icon updates (such as Clock and Calendar) on the Home Screen.	停止主屏幕动态图标（如时钟、日历）的实时更新。
+Dim Home Screen wallpaper	主屏幕壁纸变暗
+Darkens the wallpaper behind the Home Screen icons.	调暗主屏幕图标背后的壁纸。
+App Library in dock (iPad)	App 资源库进 Dock（iPad）
+Shows the App Library button in the iPad dock.	在 iPad 的 Dock 中显示 App 资源库按钮。
+Pin Home Screen sidebar (iPad)	固定主屏幕侧边栏（iPad）
+Keeps the iPad Home Screen sidebar pinned open.	让 iPad 主屏幕侧边栏保持固定展开。
+Never sleep	永不睡眠
+Stops the screen from auto-locking or sleeping on idle. Can increase battery drain and burn-in risk.	空闲时屏幕不自动锁定或睡眠。可能增加耗电与烧屏风险。
+Screen longevity auto-dim	屏幕长寿自动变暗
+Allows the display to auto-dim for screen longevity after the dim interval.	在变暗间隔后允许显示屏为屏幕长寿自动变暗。
+Disable auto-dim	关闭自动变暗
+Stops the screen from automatically dimming before it locks.	屏幕在锁定前不再自动变暗。
+Low battery warning level	低电量提醒阈值
+Sets the battery percentage at which the low-battery alert appears to 20%.	把低电量提醒出现的电量百分比设为 20%。
+Show cellular type with Wi-Fi	Wi-Fi 下显示蜂窝类型
+Shows the cellular type in the status bar while on Wi-Fi.	连接 Wi-Fi 时在状态栏显示蜂窝网络类型。
+Always show Bluetooth indicator	常显蓝牙指示
+Always shows the regulatory Bluetooth status indicator.	始终显示监管蓝牙状态指示。
+Show ringer state	显示铃声状态
+Shows the silent/ringer state in the status bar.	在状态栏显示静音/铃声状态。
+Support vertical bars	支持垂直状态栏
+Enables the vertical status-bar layout where supported.	在支持的设备上启用垂直状态栏布局。
+Show recording status bar override	显示录屏状态栏指示
+Shows the status bar override indicator while the screen is being recorded.	录屏期间显示状态栏覆盖指示。
+Hide screen-sharing status bar override	隐藏屏幕共享状态栏指示
+Suppresses the status bar override that appears on this device during screen sharing.	屏幕共享期间抑制本机出现的状态栏覆盖指示。
+Status bar: internal bundles	状态栏：内部包
+Enables internal status-bar item bundles.	启用内部状态栏项目包。
+Status bar: unknown bundles	状态栏：未知包
+Enables unknown status-bar item bundles.	启用未知状态栏项目包。
+Status bar: unknown background activities	状态栏：未知后台活动
+Shows unknown background-activity status items.	显示未知后台活动状态项。
+Status bar: unknown items	状态栏：未知项
+Shows unknown status-bar items.	显示未知状态栏项。
+Performance-trace status icon	性能跟踪状态图标
+Shows the Control Center performance-trace indicator in the status bar.	在状态栏显示控制中心性能跟踪指示。
+Show build number in UIKit apps	在 UIKit 应用中显示构建号
+Shows the iOS build number in the status bar of UIKit apps.	在 UIKit 应用的状态栏显示 iOS 构建号。
+Hide date in status bar (iPad)	隐藏状态栏日期（iPad）
+Hides the date in the iPad status bar of UIKit apps.	隐藏 UIKit 应用中 iPad 状态栏的日期。
+Hide AM/PM in status bar (iPad)	隐藏状态栏上午/下午（iPad）
+Hides the AM/PM suffix in the iPad status bar of UIKit apps.	隐藏 UIKit 应用中 iPad 状态栏的上午/下午后缀。
+Device-gated Camera feature. Forces this Camera feature on where supported; no effect on devices without it.	受设备能力门控的相机功能。在支持的设备上强制开启；不支持的设备上无效果。
+ProRes video control	ProRes 视频控制
+RAW (Linear DNG) control	RAW（线性 DNG）控制
+Photo format control (RAW/HEIF)	照片格式控制（RAW/HEIF）
+PAL video formats	PAL 视频制式
+Responsive (zero-lag) shutter	响应式（零延迟）快门
+Enhanced video stabilization	增强视频防抖
+Action mode low-light	运动模式弱光
+Auto low-light video	自动弱光视频
+Mix audio with other apps	与其他应用混音
+Audio wind removal	音频风噪消除
+Lock white balance in video	视频中锁定白平衡
+Content-aware distortion correction	内容感知畸变校正
+Mirror front camera	镜像前置摄像头
+Semantic development (RAW styling)	语义显影（RAW 风格）
+Depth suggestion in Photo mode	照片模式景深建议
+HDR 10-bit video	HDR 10 位视频
+Super-wide auto macro	超广角自动微距
+Live Text / image analysis in viewfinder	取景器实况文本/图像分析
+Modern HDR behavior	现代 HDR 行为
+HDR keep normal photo	HDR 保留普通照片
+Smart framing auto-zoom	智能取景自动变焦
+Smart framing auto-rotation	智能取景自动旋转
+Lock button as shutter	锁定按钮作快门
+Debug transient assets	调试临时资源
+Debug burst respects encoding	调试连拍遵循编码设置
+Disable outer refraction	关闭外缘折射
+Removes the outer edge refraction on Liquid Glass surfaces.	移除液态玻璃表面的外缘折射。
+Hide Wi-Fi	隐藏 Wi-Fi
+Hide Cellular	隐藏蜂窝信号
+Hide Battery	隐藏电池
+Hide Clock	隐藏时钟
+Hide Personal Hotspot	隐藏个人热点
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

@@ -126,14 +126,14 @@ class KeyCatalogBatchTests(unittest.TestCase):
             self.skipTest("system batch not landed yet")
         counts = groups_of(read(SYS))
         self.assertEqual(counts, {
-            "Photos": 21, "Phone": 19, "Settings": 16, "Developer": 11,
-            "Demo Mode": 7, "Experimental": 7, "Gestures": 5,
+            "Photos": 21, "Phone": 19, "Settings": 16, "Developer": 10,
+            "Demo Mode": 7, "Experimental": 6, "Gestures": 4,
             "Dynamic Island": 4, "Hardware Buttons": 4,
             "Lock Screen": 3, "Diagnostics": 3, "Spotlight": 3,
-            "Notifications": 3, "Animations": 2, "Alerts": 2,
+            "Notifications": 2, "Alerts": 1,
             "Writing Direction": 2, "Wi-Fi": 2, "Call History": 2,
         })
-        self.assertEqual(sum(counts.values()), 116)
+        self.assertEqual(sum(counts.values()), 109)
 
     def test_no_overlap_with_springboard_catalog(self):
         existing = set(re.findall(r'SBTweak\(key: "([^"]+)"', read(SPRINGBOARD)))

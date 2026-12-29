@@ -3,7 +3,7 @@
 //  R2UIKitKeys.swift
 //  Checklist 182: private UIKit preference keys, written per scope.
 //
-//  Key catalog: 34 keys in four value shapes (Boolean, integer,
+//  Key catalog: 42 keys in four value shapes (Boolean, integer,
 //  double slider, free-entry double), each with its range and
 //  default. Three scopes:
 //    - global:        .GlobalPreferences (every app)
@@ -69,6 +69,17 @@ enum R2UIKitCatalog {
         .init(key: "UISolariumFloatingContentViewModifyTransformMaxSize", kind: .doubleField(defaultValue: 1760)),
         .init(key: "UISolariumFloatingContentViewModifyTransformMinArea", kind: .doubleField(defaultValue: 60800)),
         .init(key: "UISolariumFloatingContentViewModifyTransformMaxArea", kind: .doubleField(defaultValue: 985600)),
+        // Line F1 (S-20): the eight boolean UIKit keys the catalog
+        // was missing; same scopes and originals-recording write path
+        // as the rest of this catalog.
+        .init(key: "DisableControlSymbolAnimations", kind: .bool),
+        .init(key: "FloatingTabBarExtendBarHeight", kind: .bool),
+        .init(key: "NavigationBarBackButtonShowsContextMenu", kind: .bool),
+        .init(key: "UIBarsApplyChromelessEverywhere", kind: .bool),
+        .init(key: "UIEnableParallaxEffects", kind: .bool),
+        .init(key: "UIForceFluidParallaxEnabled", kind: .bool),
+        .init(key: "UIForceSearchHostedInNavigationBar", kind: .bool),
+        .init(key: "UIUseAugmentedPopGesture", kind: .bool),
     ]
 }
 

@@ -42,11 +42,15 @@ enum PlistDomain: String, CaseIterable {
     case coreTelephony = "com.apple.coretelephony"
     case wifiUI = "com.apple.wifi.ui"
     case callHistory = "com.apple.CallHistory"
-    case coreMotion = "com.apple.CoreMotion"
+    case coreMotion = "com.apple.coremotion" // Facet spelling; Samae writes com.apple.CoreMotion — the lowercase form is the one the paired-domain mechanism was verified against
     case appStore = "com.apple.AppStore"
     case chronod = "com.apple.chronod"
     case telephonyPreferences = "com.apple.TelephonyPreferences"
     case cameraCapture = "com.apple.cameracapture"
+    case uiKit = "com.apple.UIKit"
+    case systemStatus = "com.apple.systemstatus"
+    case systemStatusUI = "com.apple.SystemStatusUI"
+    case ccPerformanceTrace = "com.apple.control-center.PerformanceTraceModule"
 
     var fileName: String { rawValue + ".plist" }
 }

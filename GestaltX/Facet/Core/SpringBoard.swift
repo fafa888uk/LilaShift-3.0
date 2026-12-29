@@ -30,6 +30,17 @@ struct SBTweak: Identifiable {
     var onValue: Any? = nil
     /// Companion boolean keys in the same domain toggled alongside `key`.
     var companionKeys: [String] = []
+    /// The key actually written when it differs from `key`. `key` stays
+    /// the unique catalog/state identity, so two tweaks may write the
+    /// same preference key into different domains (line F1 status-bar
+    /// catalog: the UIKit-domain build-version entry).
+    var prefKey: String? = nil
+    /// Additional domains that receive the same `key` / `onValue`
+    /// alongside `domain` (line F1, mirroring the mechanism the
+    /// catalog's source project uses for SpringBoard-global pairs).
+    var companionDomains: [PlistDomain] = []
+
+    var effectiveKey: String { prefKey ?? key }
     /// Minimum iOS major version required to show this tweak.
     var minOSMajor: Int? = nil
     /// Hide on newer iPhone hardware majors that already ship this feature natively
@@ -65,9 +76,10 @@ private enum DeviceFilter {
 enum SBCatalog {
     static let groups: [String] = [
         "Dynamic Island", "Lock Screen", "Power", "Date & Time", "Status Bar",
+        "Notifications", "Home Screen",
         "Display", "Safari", "Clipboard", "Accessibility",
         "Camera", "Camera Features",
-        "Developer",
+        "Developer", "Liquid Glass",
     ]
 
     static let tweaks: [SBTweak] = [
@@ -123,6 +135,87 @@ enum SBCatalog {
         SBTweak(key: "SBDisableClockIconSecondsHand", domain: .globalPreferences, group: "Status Bar",
                 titleKey: "Freeze the Clock icon second hand",
                 detailKey: "Stops the live second hand on the Clock app icon."),
+        // Line F1 (Facet v0.2.6 catalog completion): the eleven
+        // tweaks the local catalog was missing. Paired keys write the
+        // global domain and mirror into the springboard domain where
+        // that domain is writable. SBDisableIconFlyInAnimation also
+        // covers the Erosion GlobalPrefs fly-in item (2-26) and
+        // SBSuppressAppShortcutTruncation the Samae S-13 companion
+        // item — one catalog entry each, not two.
+        SBTweak(key: "SBStatusBarSingleTapOpensControlCenter", domain: .globalPreferences, group: "Status Bar",
+                titleKey: "Single-tap status bar opens Control Center",
+                detailKey: "Opens Control Center with a single tap on the status bar instead of swiping down.",
+                companionDomains: [.springboard]),
+        SBTweak(key: "SBShowRSSI", domain: .globalPreferences, group: "Status Bar",
+                titleKey: "Show numeric signal RSSI (dBm)",
+                detailKey: "Displays numeric cellular RSSI signal strength in the status bar.",
+                companionDomains: [.springboard]),
+        SBTweak(key: "SBSuppressNoSimAlert", domain: .globalPreferences, group: "Notifications",
+                titleKey: "Suppress “No SIM Card Installed” alert",
+                detailKey: "Permanently hides the “No SIM Card Installed” popup on SIM-free devices.",
+                companionDomains: [.springboard]),
+        SBTweak(key: "SBAllowNotificationsDuringScreenSharing", domain: .globalPreferences, group: "Notifications",
+                titleKey: "Allow notifications while screen sharing",
+                detailKey: "Continues showing notification banners during screen recording or AirPlay mirroring.",
+                companionDomains: [.springboard]),
+        SBTweak(key: "SBForceAllAppsToSupportLimitedResizing", domain: .globalPreferences, group: "Home Screen",
+                titleKey: "Force all apps to support window resizing",
+                detailKey: "Allows every app to be resized in windowed / foldable multitasking, even apps that do not opt in.",
+                companionDomains: [.springboard],
+                minOSMajor: 26),
+        SBTweak(key: "SBDisableIconFlyInAnimation", domain: .globalPreferences, group: "Home Screen",
+                titleKey: "Skip unlock icon fly-in animation",
+                detailKey: "Skips the Home Screen icon fly-in transition when unlocking or closing apps.",
+                companionDomains: [.springboard]),
+        SBTweak(key: "SBDisableSnapshots", domain: .globalPreferences, group: "Home Screen",
+                titleKey: "Disable App Switcher snapshots",
+                detailKey: "Stops SpringBoard from capturing app preview snapshots when leaving an app.",
+                companionDomains: [.springboard]),
+        SBTweak(key: "SBDisableParallax", domain: .globalPreferences, group: "Home Screen",
+                titleKey: "Disable wallpaper & icon parallax",
+                detailKey: "Turns off the tilt parallax motion effect on Home Screen icons and wallpaper.",
+                companionDomains: [.springboard]),
+        SBTweak(key: "SBSuppressAppShortcutTruncation", domain: .globalPreferences, group: "Home Screen",
+                titleKey: "Don’t truncate Quick Action titles",
+                detailKey: "Shows full multi-word action titles when long-pressing Home Screen app icons.",
+                companionDomains: [.springboard]),
+        SBTweak(key: "EnableWakeGestureHaptic", domain: .coreMotion, group: "Home Screen",
+                titleKey: "Haptic tap on Raise to Wake",
+                detailKey: "Plays a subtle haptic tap whenever Raise to Wake turns on the screen."),
+        // Line F1 (S-13 SpringBoard formal catalog): the remaining
+        // keys from the formal batch, in the global domain as in the
+        // source catalog. The two numeric slider keys of that batch
+        // (SBMainDisplayDarkeningPercentage,
+        // SBScreenLongevityDimInterval) are intentionally not in
+        // this boolean catalog — see the line-F1 report.
+        SBTweak(key: "SBHomeLargeIcons", domain: .globalPreferences, group: "Home Screen",
+                titleKey: "Large app icons",
+                detailKey: "Uses the larger default icon size on the Home Screen."),
+        SBTweak(key: "SBDisableLiveIcons", domain: .globalPreferences, group: "Home Screen",
+                titleKey: "Disable live icons",
+                detailKey: "Stops live icon updates (such as Clock and Calendar) on the Home Screen."),
+        SBTweak(key: "SBEnableHomeScreenWallpaperDimming", domain: .globalPreferences, group: "Home Screen",
+                titleKey: "Dim Home Screen wallpaper",
+                detailKey: "Darkens the wallpaper behind the Home Screen icons."),
+        SBTweak(key: "SBAppLibraryInDockEnabled", domain: .globalPreferences, group: "Home Screen",
+                titleKey: "App Library in dock (iPad)",
+                detailKey: "Shows the App Library button in the iPad dock."),
+        SBTweak(key: "SBHomeSidebarIsPinned", domain: .globalPreferences, group: "Home Screen",
+                titleKey: "Pin Home Screen sidebar (iPad)",
+                detailKey: "Keeps the iPad Home Screen sidebar pinned open."),
+        SBTweak(key: "SBDisableIdleSleep", domain: .globalPreferences, group: "Power",
+                titleKey: "Never sleep",
+                detailKey: "Stops the screen from auto-locking or sleeping on idle. Can increase battery drain and burn-in risk."),
+        SBTweak(key: "SBAllowScreenLongevityAutoDim", domain: .globalPreferences, group: "Power",
+                titleKey: "Screen longevity auto-dim",
+                detailKey: "Allows the display to auto-dim for screen longevity after the dim interval."),
+        SBTweak(key: "SBDisableAutoDim", domain: .globalPreferences, group: "Power",
+                titleKey: "Disable auto-dim",
+                detailKey: "Stops the screen from automatically dimming before it locks."),
+        SBTweak(key: "SBLowBatteryLevel", domain: .globalPreferences, group: "Power",
+                titleKey: "Low battery warning level",
+                detailKey: "Sets the battery percentage at which the low-battery alert appears to 20%.",
+                onValue: 20),
         // Display (verified non-internal QuartzCore preference)
         SBTweak(key: "CAEnableExternalHighRefreshRateAndVRR", domain: .coreAnimation, group: "Display",
                 titleKey: "External display high refresh rate & VRR",
@@ -202,6 +295,88 @@ enum SBCatalog {
         SBTweak(key: "CAMUserPreferenceSolCamShowOrientationOverlay", domain: .camera, group: "Camera",
                 titleKey: "Orientation guide overlay",
                 detailKey: "Shows the Camera orientation overlay guide."),
+        // Line F1 (S-15 camera batch, T-13 companion alignment):
+        // device-gated Camera user preferences. Each is honored only
+        // where the device/build supports the capability; writing it
+        // requests the feature and is a no-op elsewhere. All go
+        // through the same camera-domain PlistStore path as the
+        // existing camera switches (per-key snapshot, read-back,
+        // restore).
+        SBTweak(key: "CAMUserPreferenceEnableProResControl", domain: .camera, group: "Camera",
+                titleKey: "ProRes video control",
+                detailKey: "Device-gated Camera feature. Forces this Camera feature on where supported; no effect on devices without it."),
+        SBTweak(key: "CAMUserPreferenceEnableLinearDNGControl", domain: .camera, group: "Camera",
+                titleKey: "RAW (Linear DNG) control",
+                detailKey: "Device-gated Camera feature. Forces this Camera feature on where supported; no effect on devices without it."),
+        SBTweak(key: "CAMUserPreferenceEnablePhotoFormatControl", domain: .camera, group: "Camera",
+                titleKey: "Photo format control (RAW/HEIF)",
+                detailKey: "Device-gated Camera feature. Forces this Camera feature on where supported; no effect on devices without it."),
+        SBTweak(key: "CAMUserPreferenceEnablePALVideoFormats", domain: .camera, group: "Camera",
+                titleKey: "PAL video formats",
+                detailKey: "Device-gated Camera feature. Forces this Camera feature on where supported; no effect on devices without it."),
+        SBTweak(key: "CAMUserPreferenceEnableResponsiveShutter", domain: .camera, group: "Camera",
+                titleKey: "Responsive (zero-lag) shutter",
+                detailKey: "Device-gated Camera feature. Forces this Camera feature on where supported; no effect on devices without it."),
+        SBTweak(key: "CAMUserPreferenceEnhancedVideoStabilization", domain: .camera, group: "Camera",
+                titleKey: "Enhanced video stabilization",
+                detailKey: "Device-gated Camera feature. Forces this Camera feature on where supported; no effect on devices without it."),
+        SBTweak(key: "CAMUserPreferenceActionModeLowLightEnabled", domain: .camera, group: "Camera",
+                titleKey: "Action mode low-light",
+                detailKey: "Device-gated Camera feature. Forces this Camera feature on where supported; no effect on devices without it."),
+        SBTweak(key: "CAMUserPreferenceAutoLowLightVideoEnabled", domain: .camera, group: "Camera",
+                titleKey: "Auto low-light video",
+                detailKey: "Device-gated Camera feature. Forces this Camera feature on where supported; no effect on devices without it."),
+        SBTweak(key: "CAMUserPreferenceMixAudioWithOthers", domain: .camera, group: "Camera",
+                titleKey: "Mix audio with other apps",
+                detailKey: "Device-gated Camera feature. Forces this Camera feature on where supported; no effect on devices without it."),
+        SBTweak(key: "CAMUserPreferenceAudioWindRemoval", domain: .camera, group: "Camera",
+                titleKey: "Audio wind removal",
+                detailKey: "Device-gated Camera feature. Forces this Camera feature on where supported; no effect on devices without it."),
+        SBTweak(key: "CAMUserPreferenceLockWhiteBalanceDuringVideoRecording", domain: .camera, group: "Camera",
+                titleKey: "Lock white balance in video",
+                detailKey: "Device-gated Camera feature. Forces this Camera feature on where supported; no effect on devices without it."),
+        SBTweak(key: "CAMUserPreferenceContentAwareDistortionCorrection", domain: .camera, group: "Camera",
+                titleKey: "Content-aware distortion correction",
+                detailKey: "Device-gated Camera feature. Forces this Camera feature on where supported; no effect on devices without it."),
+        SBTweak(key: "CAMUserPreferenceMirrorFrontCameraCaptures", domain: .camera, group: "Camera",
+                titleKey: "Mirror front camera",
+                detailKey: "Device-gated Camera feature. Forces this Camera feature on where supported; no effect on devices without it."),
+        SBTweak(key: "CAMUserPreferenceEnableSemanticDevelopment", domain: .camera, group: "Camera",
+                titleKey: "Semantic development (RAW styling)",
+                detailKey: "Device-gated Camera feature. Forces this Camera feature on where supported; no effect on devices without it."),
+        SBTweak(key: "CAMUserPreferenceEnableDepthSuggestion", domain: .camera, group: "Camera",
+                titleKey: "Depth suggestion in Photo mode",
+                detailKey: "Device-gated Camera feature. Forces this Camera feature on where supported; no effect on devices without it."),
+        SBTweak(key: "CAMUserPreferenceHDR10BitVideoEnabled", domain: .camera, group: "Camera",
+                titleKey: "HDR 10-bit video",
+                detailKey: "Device-gated Camera feature. Forces this Camera feature on where supported; no effect on devices without it."),
+        SBTweak(key: "CAMUserPreferenceEnableSuperWideAutoMacro", domain: .camera, group: "Camera",
+                titleKey: "Super-wide auto macro",
+                detailKey: "Device-gated Camera feature. Forces this Camera feature on where supported; no effect on devices without it."),
+        SBTweak(key: "CAMUserPreferenceShowImageAnalysis", domain: .camera, group: "Camera",
+                titleKey: "Live Text / image analysis in viewfinder",
+                detailKey: "Device-gated Camera feature. Forces this Camera feature on where supported; no effect on devices without it."),
+        SBTweak(key: "CAMUserPreferenceModernHDRBehavior", domain: .camera, group: "Camera",
+                titleKey: "Modern HDR behavior",
+                detailKey: "Device-gated Camera feature. Forces this Camera feature on where supported; no effect on devices without it."),
+        SBTweak(key: "CAMUserPreferenceModernHDRKeepNormalPhoto", domain: .camera, group: "Camera",
+                titleKey: "HDR keep normal photo",
+                detailKey: "Device-gated Camera feature. Forces this Camera feature on where supported; no effect on devices without it."),
+        SBTweak(key: "CAMUserPreferencesWantsSmartFramingAutoZoomDefault", domain: .camera, group: "Camera",
+                titleKey: "Smart framing auto-zoom",
+                detailKey: "Device-gated Camera feature. Forces this Camera feature on where supported; no effect on devices without it."),
+        SBTweak(key: "CAMUserPreferencesWantsSmartFramingAutoRotationDefault", domain: .camera, group: "Camera",
+                titleKey: "Smart framing auto-rotation",
+                detailKey: "Device-gated Camera feature. Forces this Camera feature on where supported; no effect on devices without it."),
+        SBTweak(key: "CAMUserPreferenceEnableLockAsShutter", domain: .camera, group: "Camera",
+                titleKey: "Lock button as shutter",
+                detailKey: "Device-gated Camera feature. Forces this Camera feature on where supported; no effect on devices without it.", internalOnly: true),
+        SBTweak(key: "CAMUserPreferenceDebugTransientAssets", domain: .camera, group: "Camera",
+                titleKey: "Debug transient assets",
+                detailKey: "Device-gated Camera feature. Forces this Camera feature on where supported; no effect on devices without it.", internalOnly: true),
+        SBTweak(key: "CAMUserPreferenceDebugBurstRespectsEncodingSettings", domain: .camera, group: "Camera",
+                titleKey: "Debug burst respects encoding",
+                detailKey: "Device-gated Camera feature. Forces this Camera feature on where supported; no effect on devices without it.", internalOnly: true),
         SBTweak(key: "CAMFeatureDevelopmentDisableAudio", domain: .camera, group: "Camera",
                 titleKey: "Mute video recording audio",
                 detailKey: "Disables audio capture when recording video in Camera."),
@@ -249,6 +424,67 @@ enum SBCatalog {
                 ],
                 minOSMajor: 27),
         // Developer
+        // Line F1 (S-11 status-bar preference catalog): the
+        // remaining entries of the 17-key catalog (the build-version,
+        // RSSI and single-tap entries already live above). New
+        // domains are plain Library/Preferences files and go through
+        // the same PlistStore snapshot/read-back/restore path. The
+        // UIKit build-version entry writes UIStatusBarShowBuildVersion
+        // under a distinct catalog identity (prefKey), so it does not
+        // collide with the global-domain entry of the same key.
+        SBTweak(key: "STUIStatusBarShowsCellularTypeWithWiFi", domain: .systemStatusUI, group: "Status Bar",
+                titleKey: "Show cellular type with Wi-Fi",
+                detailKey: "Shows the cellular type in the status bar while on Wi-Fi."),
+        SBTweak(key: "STUIStatusBarAlwaysShowRegulatoryBluetoothIndicator", domain: .systemStatusUI, group: "Status Bar",
+                titleKey: "Always show Bluetooth indicator",
+                detailKey: "Always shows the regulatory Bluetooth status indicator."),
+        SBTweak(key: "SBShowRingerState", domain: .globalPreferences, group: "Status Bar",
+                titleKey: "Show ringer state",
+                detailKey: "Shows the silent/ringer state in the status bar."),
+        SBTweak(key: "SBShouldSupportVerticalBars", domain: .globalPreferences, group: "Status Bar",
+                titleKey: "Support vertical bars",
+                detailKey: "Enables the vertical status-bar layout where supported."),
+        SBTweak(key: "SBShowStatusBarOverridesForRecording", domain: .globalPreferences, group: "Status Bar",
+                titleKey: "Show recording status bar override",
+                detailKey: "Shows the status bar override indicator while the screen is being recorded."),
+        SBTweak(key: "SBSuppressScreenSharingStatusBarOverridePreferenceKey", domain: .globalPreferences, group: "Status Bar",
+                titleKey: "Hide screen-sharing status bar override",
+                detailKey: "Suppresses the status bar override that appears on this device during screen sharing."),
+        SBTweak(key: "STEnableInternalBundles", domain: .systemStatus, group: "Status Bar",
+                titleKey: "Status bar: internal bundles",
+                detailKey: "Enables internal status-bar item bundles."),
+        SBTweak(key: "STEnableUnknownBundles", domain: .systemStatus, group: "Status Bar",
+                titleKey: "Status bar: unknown bundles",
+                detailKey: "Enables unknown status-bar item bundles."),
+        SBTweak(key: "STEnableUnknownBackgroundActivities", domain: .systemStatus, group: "Status Bar",
+                titleKey: "Status bar: unknown background activities",
+                detailKey: "Shows unknown background-activity status items."),
+        SBTweak(key: "STEnableUnknownStatusItems", domain: .systemStatus, group: "Status Bar",
+                titleKey: "Status bar: unknown items",
+                detailKey: "Shows unknown status-bar items."),
+        SBTweak(key: "CCPerformanceTraceSBIconVisibility", domain: .ccPerformanceTrace, group: "Status Bar",
+                titleKey: "Performance-trace status icon",
+                detailKey: "Shows the Control Center performance-trace indicator in the status bar.",
+                prefKey: "SBIconVisibility",
+                onValue: 1),
+        SBTweak(key: "UIKitStatusBarShowBuildVersion", domain: .uiKit, group: "Status Bar",
+                titleKey: "Show build number in UIKit apps",
+                detailKey: "Shows the iOS build number in the status bar of UIKit apps.",
+                prefKey: "UIStatusBarShowBuildVersion"),
+        SBTweak(key: "StatusBarHidesDate", domain: .uiKit, group: "Status Bar",
+                titleKey: "Hide date in status bar (iPad)",
+                detailKey: "Hides the date in the iPad status bar of UIKit apps."),
+        SBTweak(key: "StatusBarHidesAMPM", domain: .uiKit, group: "Status Bar",
+                titleKey: "Hide AM/PM in status bar (iPad)",
+                detailKey: "Hides the AM/PM suffix in the iPad status bar of UIKit apps."),
+        // Line F1 (2-24): outer-refraction glass key in the global
+        // domain, as in the Erosion GlobalPrefs write set.
+        SBTweak(key: "SolariumDisableOuterRefraction", domain: .globalPreferences, group: "Liquid Glass",
+                titleKey: "Disable outer refraction",
+                detailKey: "Removes the outer edge refraction on Liquid Glass surfaces."),
+        SBTweak(key: "showInternalWidgets", domain: .chronod, group: "Developer",
+                titleKey: "Show hidden internal system widgets",
+                detailKey: "Unlocks internal system diagnostic widgets in the Home Screen widget gallery."),
         SBTweak(key: "MetalForceHudEnabled", domain: .globalPreferences, group: "Developer",
                 titleKey: "Metal performance HUD",
                 detailKey: "Forces the Metal performance overlay on apps that render with Metal."),
@@ -334,7 +570,16 @@ final class SpringBoardModel: ObservableObject {
     func load() async {
         guard !loaded else { return }
         let store = PlistStore.shared
-        let activeDomains = Array(Set(SBCatalog.availableTweaks.map(\.domain)))
+        let sbWritable = SBCatalog.springboardDomainWritable
+        let allTweaks = SBCatalog.availableTweaks
+        // Companion domains are read alongside the primary domain; a
+        // tweak counts as on only when every writable domain that
+        // receives it agrees. The springboard companion is skipped on
+        // iOS 27+, where that domain is not writable (same filter the
+        // apply path uses).
+        let activeDomains = Array(Set(allTweaks.flatMap {
+            [$0.domain] + $0.companionDomains.filter { sbWritable || $0 != .springboard }
+        }))
         // 60000009 (F-15): verified reads only. `dictionary(for:)`
         // collapses grant failure / read failure / parse failure
         // into an empty dictionary; building `state` AND
@@ -345,19 +590,29 @@ final class SpringBoardModel: ObservableObject {
         // nothing is marked loaded, and the next appearance
         // retries against the real file.
         let snapshot: [String: Bool]? = await Task.detached {
-            var result: [String: Bool] = [:]
+            var dicts: [PlistDomain: [String: Any]] = [:]
             for domain in activeDomains {
                 guard let dict = try? store.verifiedDictionary(for: domain) else { return nil }
-                for tweak in SBCatalog.tweaks(for: domain) {
-                    if let expectedBool = tweak.onValue as? Bool {
-                        result[tweak.key] = (dict[tweak.key] as? Bool) == expectedBool
-                    } else if tweak.onValue is Int {
-                        result[tweak.key] = ((dict[tweak.key] as? Int) ?? 0) != 0
-                    } else if tweak.onValue != nil {
-                        result[tweak.key] = dict[tweak.key] != nil
-                    } else {
-                        result[tweak.key] = (dict[tweak.key] as? Bool) ?? false
-                    }
+                dicts[domain] = dict
+            }
+            func matches(_ tweak: SBTweak, in dict: [String: Any]) -> Bool {
+                if let expectedBool = tweak.onValue as? Bool {
+                    return (dict[tweak.effectiveKey] as? Bool) == expectedBool
+                } else if tweak.onValue is Int {
+                    return ((dict[tweak.effectiveKey] as? Int) ?? 0) != 0
+                } else if tweak.onValue != nil {
+                    return dict[tweak.effectiveKey] != nil
+                } else {
+                    return (dict[tweak.effectiveKey] as? Bool) ?? false
+                }
+            }
+            var result: [String: Bool] = [:]
+            for tweak in allTweaks {
+                let domainsToCheck = [tweak.domain] + tweak.companionDomains.filter {
+                    sbWritable || $0 != .springboard
+                }
+                result[tweak.key] = domainsToCheck.allSatisfy {
+                    matches(tweak, in: dicts[$0] ?? [:])
                 }
             }
             return result
@@ -386,27 +641,40 @@ final class SpringBoardModel: ObservableObject {
         let result: Result<Bool, Error> = await Task.detached(priority: .userInitiated) {
             do {
                 var usedFallback = false
-                for domain in targetDomains {
-                    var changes: [String: Any?] = [:]
-                    for tweak in SBCatalog.tweaks(for: domain) where desired[tweak.key] != base[tweak.key] {
+                // Expand the caller's primary-domain set with the
+                // companion domains of the tweaks it covers, so a
+                // paired write lands in both domains (the springboard
+                // companion is skipped where that domain is not
+                // writable, mirroring load()).
+                let sbWritable = SBCatalog.springboardDomainWritable
+                var perDomainChanges: [PlistDomain: [String: Any?]] = [:]
+                for tweak in SBCatalog.availableTweaks
+                where domains.contains(tweak.domain) && desired[tweak.key] != base[tweak.key] {
+                    let writeDomains = ([tweak.domain] + tweak.companionDomains).filter {
+                        sbWritable || $0 != .springboard
+                    }
+                    for domain in writeDomains {
+                        var changes = perDomainChanges[domain] ?? [:]
                         // updateValue keeps an explicit nil in the dictionary; a
                         // plain subscript assignment of nil would drop the key.
                         if desired[tweak.key] == true {
-                            changes.updateValue(tweak.onValue ?? true, forKey: tweak.key)
+                            changes.updateValue(tweak.onValue ?? true, forKey: tweak.effectiveKey)
                             for extra in tweak.companionKeys {
                                 changes.updateValue(true, forKey: extra)
                             }
                         } else {
-                            changes.updateValue(Optional<Any>.none, forKey: tweak.key)
+                            changes.updateValue(Optional<Any>.none, forKey: tweak.effectiveKey)
                             for extra in tweak.companionKeys {
                                 changes.updateValue(Optional<Any>.none, forKey: extra)
                             }
                         }
+                        perDomainChanges[domain] = changes
                     }
-                    if !changes.isEmpty {
-                        if try store.write(domain, changes: changes, owner: .springBoard, log: { collector.add($0) }) {
-                            usedFallback = true
-                        }
+                }
+                for domain in targetDomains + perDomainChanges.keys.filter({ !targetDomains.contains($0) }) {
+                    guard let changes = perDomainChanges[domain], !changes.isEmpty else { continue }
+                    if try store.write(domain, changes: changes, owner: .springBoard, log: { collector.add($0) }) {
+                        usedFallback = true
                     }
                 }
                 return .success(usedFallback)
@@ -442,12 +710,24 @@ final class SpringBoardModel: ObservableObject {
         log = []
         let collector = LineCollector(tag: "springboard")
         let store = PlistStore.shared
-        let targetDomains = PlistDomain.allCases.filter { domains.contains($0) && store.hasBackup($0) }
+        // Companion domains hold copies of the same keys, so the
+        // restore set expands to them as well (each domain's restore
+        // stays scoped to the keys actually written into it).
+        let expandedDomains = Set(domains).union(
+            SBCatalog.availableTweaks.filter { domains.contains($0.domain) }
+                .flatMap(\.companionDomains))
+        let targetDomains = PlistDomain.allCases.filter { expandedDomains.contains($0) && store.hasBackup($0) }
         let result: Result<Bool, Error> = await Task.detached(priority: .userInitiated) {
             do {
                 var usedFallback = false
                 for domain in targetDomains {
-                    let keys = Set(SBCatalog.tweaks(for: domain).flatMap { [$0.key] + $0.companionKeys })
+                    let primaryKeys = SBCatalog.tweaks(for: domain)
+                        .flatMap { [$0.effectiveKey] + $0.companionKeys }
+                    let companionKeys = SBCatalog.availableTweaks
+                        .filter { $0.companionDomains.contains(domain) && domains.contains($0.domain) }
+                        .flatMap { [$0.effectiveKey] + $0.companionKeys }
+                    let keys = Set(primaryKeys + companionKeys)
+                    guard !keys.isEmpty else { continue }
                     if try store.restore(domain, keys: keys, owner: .springBoard, log: { collector.add($0) }) {
                         usedFallback = true
                     }
