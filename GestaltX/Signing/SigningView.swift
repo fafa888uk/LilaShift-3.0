@@ -775,6 +775,13 @@ struct SigningView: View {
                       systemImage: "square.stack.3d.up")
             }
             .accessibilityIdentifier("signing-containers")
+            NavigationLink {
+                PairingManagementView()
+            } label: {
+                Label(signCopy("配对文件管理", "Pairing file"),
+                      systemImage: "link.badge.plus")
+            }
+            .accessibilityIdentifier("signing-pairing")
         } header: {
             Text(signCopy("续签中心", "Renewal centre"))
         } footer: {

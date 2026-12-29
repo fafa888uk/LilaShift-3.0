@@ -167,5 +167,34 @@ class CloneContainerWiringTests(unittest.TestCase):
         self.assertIn("DataContainerManagementView()", view)
 
 
+class PairingManagementWiringTests(unittest.TestCase):
+    def test_unified_entry_over_existing_store(self):
+        mgmt = read(MGMT)
+        self.assertIn("struct PairingManagementView", mgmt)
+        self.assertIn("DVTPairingStore().hasPairingFile()", mgmt)
+        self.assertIn("DVTPairingStore().loadPeerDevice()", mgmt)
+        self.assertIn("DVTPairingStore().savePairingFile(bytes)", mgmt)
+        self.assertIn("DVTPairingStore().deleteAll()", mgmt)
+        view = read(VIEW)
+        self.assertIn("PairingManagementView()", view)
+        self.assertIn("signing-pairing", view)
+
+    def test_wording_aligned_with_backups_coverage(self):
+        backups = read(BACKUPS)
+        self.assertIn("DVT pairing (kept in the Keychain", backups)
+        mgmt = read(MGMT)
+        self.assertIn("不随备份恢复", mgmt)
+        self.assertIn("本机钥匙串", mgmt)
+
+    def test_no_new_pairing_mechanism(self):
+        mgmt = read(MGMT)
+        block = mgmt.split("struct PairingManagementView")[1]
+        # Only the store's existing save/load/delete surface
+        # is used; no pairing handshake is reimplemented here.
+        self.assertNotIn("DVTPairableHost", block)
+        self.assertNotIn("DVTSession", block)
+        self.assertNotIn("verifyPairing", block)
+
+
 if __name__ == "__main__":
     unittest.main()

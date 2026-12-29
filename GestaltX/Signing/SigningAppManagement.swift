@@ -616,3 +616,159 @@ struct DataContainerManagementView: View {
             : center.message
     }
 }
+
+// MARK: - Pairing records (unified entry)
+
+/// Unified management entry for the DVT install channel's
+/// pairing record: status, import and forget-and-re-pair,
+/// all over the existing `DVTPairingStore`. The record stays
+/// in the device Keychain exactly as before — this page adds
+/// no new pairing mechanism and changes no pairing
+/// behaviour; it only gathers what was previously spread
+/// across the DVT page and the pairing-channel card into one
+/// place. Wording matches the BackupsViews coverage note:
+/// pairing is kept in the Keychain, and forgetting it here
+/// means pairing again.
+struct PairingManagementView: View {
+    @ObservedObject private var center = SigningCenter.shared
+    @State private var hasRecord: Bool?
+    @State private var peerText = ""
+    @State private var importing = false
+    @State private var confirmingForget = false
+    @State private var status = ""
+    @State private var failed = false
+
+    var body: some View {
+        Form {
+            Section {
+                LabeledContent(signCopy("配对记录", "Pairing record"),
+                               value: hasRecord == nil
+                                   ? signCopy("未确认（钥匙串暂时不可读）", "Unknown (Keychain temporarily unreadable)")
+                                   : (hasRecord == true
+                                       ? signCopy("已保存（本机钥匙串）", "Saved (device Keychain)")
+                                       : signCopy("未保存", "Not saved")))
+                    .accessibilityIdentifier("signing-pairing-status")
+                if !peerText.isEmpty {
+                    LabeledContent(signCopy("配对设备", "Paired device"), value: peerText)
+                }
+                LabeledContent(signCopy("签名页安装通道", "Signing page install channel"),
+                               value: center.overview.installChannelPaired
+                                   ? signCopy("已配对", "Paired")
+                                   : signCopy("未配对", "Not paired"))
+                Text(signCopy("配对记录只保存在本机钥匙串，不随备份恢复（与备份页的覆盖说明一致）：备份不包含配对，遗忘后需要在配对入口重新配对。",
+                              "The pairing record lives only in the device Keychain and is not restored from backups (matching the coverage note on the Backups page): backups do not include pairing, and after forgetting it you pair again from the pairing entry."))
+                    .font(.footnote).foregroundStyle(.secondary)
+            } header: {
+                Text(signCopy("状态", "Status"))
+            }
+            Section {
+                Button {
+                    importing = true
+                } label: {
+                    Label(signCopy("导入配对文件", "Import pairing file"),
+                          systemImage: "square.and.arrow.down")
+                }
+                .accessibilityIdentifier("signing-pairing-import")
+                Button {
+                    refresh()
+                } label: {
+                    Label(signCopy("重新检查状态", "Recheck status"), systemImage: "arrow.clockwise")
+                }
+                .accessibilityIdentifier("signing-pairing-recheck")
+                Button(role: .destructive) {
+                    confirmingForget = true
+                } label: {
+                    Label(signCopy("遗忘配对（重配）", "Forget pairing (re-pair)"),
+                          systemImage: "trash")
+                }
+                .disabled(hasRecord != true)
+                .accessibilityIdentifier("signing-pairing-forget")
+                if !status.isEmpty {
+                    Text(status).font(.footnote)
+                        .foregroundStyle(failed ? Color.red : Color.secondary)
+                        .textSelection(.enabled)
+                }
+            } header: {
+                Text(signCopy("管理", "Manage"))
+            } footer: {
+                Text(signCopy("遗忘只删本机钥匙串里的配对记录（配对文件、主机标识与配对设备信息）；设备一侧的配对记录不会被这边删除，需要时在设备上另行移除。遗忘后，本机安装通道在重新配对前不可用。",
+                              "Forgetting deletes only this device's Keychain pairing record (pairing file, host identity and paired-device info); the record on the device side is not deleted from here. Until you pair again, the local install channel is unavailable."))
+            }
+        }
+        .lilaPageBackground()
+        .navigationTitle(signCopy("配对文件管理", "Pairing file"))
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await center.readOverview(); refresh() }
+        .fileImporter(isPresented: $importing,
+                      allowedContentTypes: [.data, .propertyList]) { result in
+            importPairing(result)
+        }
+        .confirmationDialog(signCopy("遗忘本机配对记录？之后需要重新配对才能用本机安装通道安装与续签。",
+                                     "Forget this device's pairing record? The local install channel will need a new pairing before installing or renewing."),
+                            isPresented: $confirmingForget, titleVisibility: .visible) {
+            Button(signCopy("遗忘配对", "Forget pairing"), role: .destructive) { forget() }
+        }
+    }
+
+    private func refresh() {
+        do {
+            let store = DVTPairingStore()
+            hasRecord = try store.hasPairingFile()
+            if let peer = try store.loadPeerDevice() {
+                peerText = peer.name.isEmpty ? peer.model : "\(peer.name) · \(peer.model)"
+            } else {
+                peerText = ""
+            }
+        } catch {
+            hasRecord = nil
+            peerText = ""
+        }
+    }
+
+    private func importPairing(_ result: Result<URL, Error>) {
+        switch result {
+        case .failure:
+            status = signCopy("未能选取配对文件，请重试。", "Could not select the pairing file. Retry.")
+            failed = true
+        case .success(let url):
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            do {
+                let data = try Data(contentsOf: url)
+                guard !data.isEmpty, data.count < 1_000_000 else {
+                    status = signCopy("文件为空或超过大小限制，未保存。",
+                                      "Empty or oversized file. Nothing was saved.")
+                    failed = true
+                    return
+                }
+                let bytes = DVTSecureBytes(data)
+                defer { bytes.wipe() }
+                try DVTPairingStore().savePairingFile(bytes)
+                status = signCopy("配对文件已保存到本机钥匙串。",
+                                  "Pairing file saved to the device Keychain.")
+                failed = false
+                refresh()
+                Task { await center.readOverview() }
+            } catch {
+                status = signCopy("配对文件未能保存到钥匙串，请解锁后重试。",
+                                  "The pairing file could not be saved to the Keychain. Unlock and retry.")
+                failed = true
+            }
+        }
+    }
+
+    private func forget() {
+        do {
+            try DVTPairingStore().deleteAll()
+            status = signCopy("已遗忘本机配对记录。请在配对入口重新配对。",
+                              "Pairing record forgotten. Pair again from the pairing entry.")
+            failed = false
+        } catch {
+            status = signCopy("遗忘配对失败：钥匙串暂时不可用，请解锁后重试。",
+                              "Forgetting the pairing failed: the Keychain is temporarily unavailable. Unlock and retry.")
+            failed = true
+        }
+        refresh()
+        Task { await center.readOverview() }
+    }
+}
