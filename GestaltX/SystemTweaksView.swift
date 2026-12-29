@@ -622,6 +622,7 @@ struct SigningHealthView: View {
     @State private var showTokenImport = false
     @State private var verdict: HomeTokenStatus = .unchecked
     @State private var parentGrantNote: String?
+    @State private var bundleMismatch = false
     @State private var expiryText: String?
     @State private var expiryResolved = false
     @State private var expiryChecked = false
@@ -650,6 +651,37 @@ struct SigningHealthView: View {
                         .font(.subheadline)
                         .foregroundStyle(LilaColors.warning)
                         .fixedSize(horizontal: false, vertical: true)
+                }
+                // Bundle-ID mismatch (guidance batch, 2026-12-29):
+                // when the signature's application-identifier
+                // belongs to another app, the system service
+                // refuses the client on the first message and the
+                // parent grant behind device reading never lands —
+                // a failure that reads exactly like a missing Siri
+                // entitlement unless it is named. The expiry
+                // footnote further down mentions the mismatch only
+                // as an expiry caveat; this block states the cause,
+                // the reading consequence and the fix, here where
+                // the user is already judging the signature.
+                if bundleMismatch {
+                    LilaGlassCard {
+                        VStack(alignment: .leading, spacing: LilaSpacing.small) {
+                            Label(LilaCopy.localized("包名与证书不一致", "Bundle ID does not match the certificate"),
+                                  systemImage: "exclamationmark.triangle")
+                                .font(LilaTypography.cardTitle)
+                                .foregroundStyle(LilaColors.warning)
+                            Text(LilaCopy.localized("这个包的包名和证书绑定的包名对不上。系统服务在第一条消息就会拒连，父级授权拿不到，设备读取因此失败——看起来像缺 Siri 授权，其实不是授权的问题。",
+                                                      "This package's bundle ID differs from the bundle ID bound to the certificate. The system service refuses the connection on the first message, the parent grant behind device reading never takes effect, and reading fails — it looks like a missing Siri entitlement, but it is not an authorization problem."))
+                                .font(.subheadline)
+                                .foregroundStyle(LilaColors.muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(LilaCopy.localized("下一步：到官网直装页重新安装与证书对应的正规包；或用证书自带的包名重新签名后再装。",
+                                                      "Next step: reinstall the matching package from the official install page, or sign again with the certificate's own bundle ID."))
+                                .font(.subheadline)
+                                .foregroundStyle(LilaColors.muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
                 }
                 // Token state + import live here too (2026-12-21
                 // group feedback: import was only reachable from
@@ -718,12 +750,14 @@ struct SigningHealthView: View {
             rows = Self.check()
             verdict = Self.currentVerdict()
             parentGrantNote = Self.parentGrantFailureNote()
+            bundleMismatch = Hotd0g.bundleMismatch()
             await loadExpiry()
         }
         .sheet(isPresented: $showTokenImport, onDismiss: {
             rows = Self.check()
             verdict = Self.currentVerdict()
             parentGrantNote = Self.parentGrantFailureNote()
+            bundleMismatch = Hotd0g.bundleMismatch()
         }) {
             FacetTokenImportView()
                 .environmentObject(facetModule)
@@ -756,10 +790,31 @@ struct SigningHealthView: View {
     /// card shows (the GestaltManager failure key) when that is
     /// the recorded state. No attempt yet — empty diagnostics —
     /// shows nothing: unknown, never a guessed verdict.
+    ///
+    /// Guidance batch (2026-12-29): which copy the note carries
+    /// follows the recorded failure category — the same
+    /// classification the failure mapping and the home banner
+    /// use. A bundle mismatch or an active cooldown behind the
+    /// failed grant is not a missing Siri entitlement, and this
+    /// page must not say it is; with no classified record on file
+    /// the bundle check decides, as it did for the expiry
+    /// footnote below.
     private static func parentGrantFailureNote() -> String? {
         let diagnostics = GXMGTokenAccess.diagnostics()
         guard let canRace = diagnostics["canRace"] as? Bool, !canRace else { return nil }
-        return L("Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again.")
+        switch DeviceAccessProvider.lastLiveReadFailureCategory {
+        case .coolingDown:
+            return L("Device reading is paused briefly: the system refused repeated attempts, so the access channel is cooling down. Wait for the countdown to finish, then read again.")
+        case .bundleMismatch:
+            return L("The installed app's bundle ID does not match the bundle ID bound to the signing certificate, so the system refused the connection. This is not a missing Siri entitlement. Reinstall the matching package from the official install page, or sign again with the certificate's own bundle ID.")
+        case .parentGrant:
+            return L("Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again.")
+        default:
+            if Hotd0g.bundleMismatch() {
+                return L("The installed app's bundle ID does not match the bundle ID bound to the signing certificate, so the system refused the connection. This is not a missing Siri entitlement. Reinstall the matching package from the official install page, or sign again with the certificate's own bundle ID.")
+            }
+            return L("Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again.")
+        }
     }
 
     /// Same consume-then-judge sequence as `tokenStatusText`:
