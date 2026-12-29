@@ -135,7 +135,8 @@ enum DeviceAccessProvider {
         let signedGroups = GXEntitlementsReader.leaseCandidateGroups()
         guard !signedGroups.isEmpty else {
             recordLiveReadFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.",
-                                  detail: signedGroupEvidence(GXEntitlementsReader.signedAppGroups()))
+                                  detail: signedGroupEvidence(GXEntitlementsReader.signedAppGroups()),
+                                  category: .noGroup)
             throw GestaltFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.")
         }
         // Re-signed certificates often carry several App Groups and only some of
@@ -214,7 +215,8 @@ enum DeviceAccessProvider {
         }
         if rejection == -1 && unverifiedGroups.isEmpty {
             recordLiveReadFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.",
-                                  detail: signedGroupEvidence(GXEntitlementsReader.signedAppGroups()))
+                                  detail: signedGroupEvidence(GXEntitlementsReader.signedAppGroups()),
+                                  category: .noGroup)
             throw GestaltFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.")
         }
         // No worse_query lease was accepted: every group was
@@ -299,7 +301,59 @@ enum DeviceAccessProvider {
     private static let failureStateLock = NSLock()
     private static var failureKeyStorage: String?
     private static var failureDetailStorage: String?
-    private static var dLayerFailure: (code: Int64, key: String, detail: String?, at: Date)?
+    private static var dLayerFailure: (code: Int64, key: String, detail: String?,
+                                       category: LiveReadFailureCategory?,
+                                       nextRetryDeadline: Date?, at: Date)?
+
+    /// The recorded live-read failure, classified for presentation
+    /// (guidance batch, 2026-12-29). The home banner and the
+    /// signing health page key their copy and their next action
+    /// off this category instead of re-deriving a cause from the
+    /// failure text — the derivation that used to send two
+    /// transient states (the hotd0g 60-second backoff, a bundle ID
+    /// that does not match the certificate's bound ID) to the
+    /// "missing Siri entitlement" copy. `probeTimedOut` is the one
+    /// category that never comes from a recorded failure: a probe
+    /// round that hit its deadline proved nothing either way, so
+    /// it is published by the manager as "not checked", never
+    /// recorded as a read failure.
+    enum LiveReadFailureCategory: String, Sendable {
+        case noGroup
+        case parentGrant
+        case bundleMismatch
+        case coolingDown
+        case raceFailed
+        case swapContaminated
+        case protectedGroup
+        case consume
+        case probeTimedOut
+        case denied
+    }
+
+    private static var failureCategoryStorage: LiveReadFailureCategory?
+    private static var nextRetryDeadlineStorage: Date?
+
+    /// The category of the failure currently on record, if the
+    /// recording path classified it.
+    static var lastLiveReadFailureCategory: LiveReadFailureCategory? {
+        failureStateLock.lock(); defer { failureStateLock.unlock() }
+        return failureCategoryStorage
+    }
+
+    /// The moment the recorded cooldown ends, if the recorded
+    /// failure is the hotd0g backoff. The banner counts down to
+    /// this deadline and keeps its retry disabled until it passes.
+    static var lastLiveReadRetryDeadline: Date? {
+        failureStateLock.lock(); defer { failureStateLock.unlock() }
+        return nextRetryDeadlineStorage
+    }
+
+    /// Seconds left in the recorded cooldown, or nil when the
+    /// recorded failure carries no cooldown deadline.
+    static var lastLiveReadNextRetryRemaining: TimeInterval? {
+        guard let deadline = lastLiveReadRetryDeadline else { return nil }
+        return max(0, deadline.timeIntervalSinceNow)
+    }
     /// Which route produced the lease `acquireLiveAccess` most
     /// recently returned: the legacy worse_query lease, or the
     /// splork D layer. The writability verdict further down reads
@@ -373,10 +427,14 @@ enum DeviceAccessProvider {
         return L(key) + " " + detail
     }
 
-    private static func recordLiveReadFailure(_ key: String, detail: String? = nil) {
+    private static func recordLiveReadFailure(_ key: String, detail: String? = nil,
+                                              category: LiveReadFailureCategory? = nil,
+                                              nextRetryDeadline: Date? = nil) {
         failureStateLock.lock()
         failureKeyStorage = key
         failureDetailStorage = detail
+        failureCategoryStorage = category
+        nextRetryDeadlineStorage = nextRetryDeadline
         failureStateLock.unlock()
     }
 
@@ -384,6 +442,8 @@ enum DeviceAccessProvider {
         failureStateLock.lock()
         failureKeyStorage = nil
         failureDetailStorage = nil
+        failureCategoryStorage = nil
+        nextRetryDeadlineStorage = nil
         dLayerFailure = nil
         // A success anywhere invalidates a cached probe verdict at
         // once, so a stale "unavailable" cannot outlive the read
@@ -431,8 +491,11 @@ enum DeviceAccessProvider {
         if let failure = dLayerFailure, Date().timeIntervalSince(failure.at) < 2 {
             let key = failure.key
             let detail = failure.detail
+            let category = failure.category
+            let deadline = failure.nextRetryDeadline
             failureStateLock.unlock()
-            recordLiveReadFailure(key, detail: detail)
+            recordLiveReadFailure(key, detail: detail,
+                                  category: category, nextRetryDeadline: deadline)
             return nil
         }
         failureStateLock.unlock()
@@ -441,10 +504,16 @@ enum DeviceAccessProvider {
         let diagnostics = GXMGTokenAccess.diagnostics()
         let key = mgCacheFailureKey(code: handle, diagnostics: diagnostics)
         let detail = mgCacheGroupEvidence(code: handle, diagnostics: diagnostics)
+        let category = mgCacheFailureCategory(code: handle, diagnostics: diagnostics, key: key)
+        let deadline = category == .coolingDown
+            ? Date().addingTimeInterval(mgCacheCoolingDownRemaining())
+            : nil
         failureStateLock.lock()
-        dLayerFailure = (code: handle, key: key, detail: detail, at: Date())
+        dLayerFailure = (code: handle, key: key, detail: detail,
+                         category: category, nextRetryDeadline: deadline, at: Date())
         failureStateLock.unlock()
-        recordLiveReadFailure(key, detail: detail)
+        recordLiveReadFailure(key, detail: detail,
+                              category: category, nextRetryDeadline: deadline)
         return nil
     }
 
@@ -494,9 +563,35 @@ enum DeviceAccessProvider {
         if code == Int64(GXMGTokenError.protectedGroup.rawValue) {
             return "The only usable App Group belongs to the host app (such as LiveContainer), so access was refused to protect its certificate and data. Give the host an extra unused App Group, or install LilaShift standalone."
         }
+        if (diagnostics["swapRecoveryFailed"] as? Bool) == true {
+            // Guidance batch (2026-12-29): an interrupted swap
+            // left the container backup unrestored and the race
+            // stopped before touching it. That is leftover-state
+            // contamination, not a lost race — its own copy, so
+            // the user restores/retries instead of re-signing.
+            return "The previous read was interrupted and left the access data in a swapped state, so this read stopped before touching it. Read again — the next attempt restores the leftover state first. If it keeps happening, restart LilaShift and try again."
+        }
         let mode = diagnostics["mode"] as? String
         let canRace = diagnostics["canRace"] as? Bool
         if code == Int64(GXMGTokenError.parentGrant.rawValue) || (mode == "race" && canRace == false) {
+            // Guidance batch (2026-12-29): two transient states
+            // hide inside the parent-grant block and must not be
+            // reported as a missing Siri entitlement. While the
+            // hotd0g backoff is running, the grant is refused
+            // before it is even attempted — a cooldown, with a
+            // countdown, not a signing defect. And when the
+            // signature's application-identifier belongs to
+            // another app, siriactionsd refuses the client on the
+            // first message (4097): the blocker is the bundle ID
+            // mismatch, and the fix is a matching package, not an
+            // entitlement. Only the remainder is the genuine
+            // 60000003 case below.
+            if mgCacheCoolingDownRemaining() > 0 {
+                return "Device reading is paused briefly: the system refused repeated attempts, so the access channel is cooling down. Wait for the countdown to finish, then read again."
+            }
+            if mgCacheSignedBundleMismatch() {
+                return "The installed app's bundle ID does not match the bundle ID bound to the signing certificate, so the system refused the connection. This is not a missing Siri entitlement. Reinstall the matching package from the official install page, or sign again with the certificate's own bundle ID."
+            }
             // Dedicated copy (60000003): a parent grant that never
             // took effect is a signing-profile problem, not a
             // generic read failure — the race never even starts
@@ -509,6 +604,56 @@ enum DeviceAccessProvider {
             return "The iOS 27.3 MobileGestalt cache race did not obtain access. Try reading again. If it keeps failing, this iOS build or signing may not support the new cache channel."
         }
         return "MobileGestalt access was denied. Check the OS version and App Group signing."
+    }
+
+    /// Seconds left in the hotd0g all-strategies-failed backoff,
+    /// from the GX layer's own diagnostics (0 when not cooling
+    /// down). Read only on the failure path, after an attempt has
+    /// already failed — never on a hot path.
+    private static func mgCacheCoolingDownRemaining() -> TimeInterval {
+        let diagnostics = GXHotd0gAccess.diagnostics() as? [String: Any] ?? [:]
+        return (diagnostics["nextRetryRemaining"] as? NSNumber)?.doubleValue ?? 0
+    }
+
+    /// Whether the final signature's application-identifier
+    /// belongs to another app than the installed bundle — the
+    /// same suffix rule the hotd0g shim applies
+    /// (Hotd0gShim's bundleMismatch), computed here from the
+    /// entitlement reader this layer already uses, so the
+    /// failure mapping needs no second signing probe.
+    private static func mgCacheSignedBundleMismatch() -> Bool {
+        guard let appID = GXEntitlementsReader.effectiveEntitlementValue(forKey: "application-identifier") as? String,
+              let bundleID = Bundle.main.bundleIdentifier,
+              !appID.isEmpty, !bundleID.isEmpty else { return false }
+        return !appID.hasSuffix("." + bundleID)
+    }
+
+    /// The presentation category for a D-layer failure, derived
+    /// from the same inputs `mgCacheFailureKey` mapped — the
+    /// result code, the attempt diagnostics and the key itself —
+    /// so the category can never disagree with the copy the user
+    /// is shown. Internal (not private) so the XCTest target can
+    /// pin the derivation over fabricated diagnostics.
+    static func mgCacheFailureCategory(code: Int64, diagnostics: [String: Any], key: String) -> LiveReadFailureCategory {
+        if code == Int64(GXMGTokenError.noGroup.rawValue) { return .noGroup }
+        if code == Int64(GXMGTokenError.protectedGroup.rawValue) { return .protectedGroup }
+        if code == Int64(GXMGTokenError.consume.rawValue) { return .consume }
+        if key == "The previous read was interrupted and left the access data in a swapped state, so this read stopped before touching it. Read again — the next attempt restores the leftover state first. If it keeps happening, restart LilaShift and try again." {
+            return .swapContaminated
+        }
+        if key == "Device reading is paused briefly: the system refused repeated attempts, so the access channel is cooling down. Wait for the countdown to finish, then read again." {
+            return .coolingDown
+        }
+        if key == "The installed app's bundle ID does not match the bundle ID bound to the signing certificate, so the system refused the connection. This is not a missing Siri entitlement. Reinstall the matching package from the official install page, or sign again with the certificate's own bundle ID." {
+            return .bundleMismatch
+        }
+        let mode = diagnostics["mode"] as? String
+        let canRace = diagnostics["canRace"] as? Bool
+        if code == Int64(GXMGTokenError.parentGrant.rawValue) || (mode == "race" && canRace == false) {
+            return .parentGrant
+        }
+        if code == Int64(GXMGTokenError.raceFailed.rawValue) { return .raceFailed }
+        return .denied
     }
 
     static func releaseLiveAccess(_ handle: Int64) {
@@ -820,6 +965,14 @@ final class GestaltManager: ObservableObject {
     /// installation, in user-facing terms, with the tier B route named.
     /// `nil` while a live read has not been ruled out.
     @Published private(set) var deviceAccessNote: String?
+    /// The recorded failure's presentation category (guidance
+    /// batch, 2026-12-29): the home banner keys its guidance copy
+    /// and its next action off this instead of the bare failure
+    /// text. `.coolingDown` pairs with `deviceAccessRetryDeadline`:
+    /// the banner counts down to it and keeps retry disabled
+    /// until it passes.
+    @Published private(set) var deviceAccessFailureCategory: DeviceAccessProvider.LiveReadFailureCategory?
+    @Published private(set) var deviceAccessRetryDeadline: Date?
     @Published private(set) var liveReadBlocked = false
     /// The actual live-access verdict from the most recent
     /// authorization refresh: `true` when a live route was
@@ -2735,6 +2888,8 @@ final class GestaltManager: ObservableObject {
                 updateMobileGestaltAccess(access, liveAvailable: true)
             } else {
                 deviceAccessNote = L("Device reading timed out before access could be confirmed. Try reading again.")
+                deviceAccessFailureCategory = .probeTimedOut
+                deviceAccessRetryDeadline = nil
                 log("[access] Live probe timed out; settling as not checked")
             }
         }
@@ -2763,10 +2918,14 @@ final class GestaltManager: ObservableObject {
             // knows whether the blocker was the App Group, the
             // hotd0g parent grant or the 27.3 race.
             deviceAccessNote = note
+            deviceAccessFailureCategory = DeviceAccessProvider.lastLiveReadFailureCategory
+            deviceAccessRetryDeadline = DeviceAccessProvider.lastLiveReadRetryDeadline
             deviceAccessible = false
             if !hasDocument { status = "Live reading unavailable — showing public device info" }
         } else if !blocked {
             deviceAccessNote = nil
+            deviceAccessFailureCategory = nil
+            deviceAccessRetryDeadline = nil
         }
         if liveReadBlocked != blocked { liveReadBlocked = blocked }
     }

@@ -4311,6 +4311,9 @@ Control Center Controls	控制中心控件
 LilaShift also offers three Control Center controls: Clear Badges & Respring, Clear All App Badges and Refresh SpringBoard.	紫序还提供三个控制中心控件：清角标并刷新、清全部角标、刷新主屏幕。
 To add them, open Control Center, touch and hold an empty area, tap Add a Control, then search for LilaShift.	添加方法：打开控制中心，长按空白处，点「添加控件」，然后搜索紫序。
 iOS only lets you add Control Center controls by hand — apps cannot add them for you, so they appear in the picker only after this app has been installed.	iOS 只允许手动添加控制中心控件，应用无法代为添加；安装本应用后，它们才会出现在控件选择列表中。
+Device reading is paused briefly: the system refused repeated attempts, so the access channel is cooling down. Wait for the countdown to finish, then read again.	设备读取短暂暂停：系统连续拒绝了多次尝试，访问通道正在冷却。等倒计时结束后再重新读取。
+The installed app's bundle ID does not match the bundle ID bound to the signing certificate, so the system refused the connection. This is not a missing Siri entitlement. Reinstall the matching package from the official install page, or sign again with the certificate's own bundle ID.	已安装应用的包名与签名证书绑定的包名不一致，系统因此拒绝了连接。这不是缺少 Siri 授权。请从官网安装页重新安装对应的安装包，或用证书自带的包名重新签名。
+The previous read was interrupted and left the access data in a swapped state, so this read stopped before touching it. Read again — the next attempt restores the leftover state first. If it keeps happening, restart LilaShift and try again.	上一次读取被中断，访问数据留在了交换状态，本次读取在动手前停了下来。重新读取一次——下一次会先恢复残留状态。如果反复出现，重启紫序后再试。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

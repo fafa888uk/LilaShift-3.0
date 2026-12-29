@@ -4307,5 +4307,8 @@
   "Control Center Controls": "控制中心控件",
   "LilaShift also offers three Control Center controls: Clear Badges & Respring, Clear All App Badges and Refresh SpringBoard.": "紫序還提供三個控制中心控件：清角標並刷新、清全部角標、刷新主畫面。",
   "To add them, open Control Center, touch and hold an empty area, tap Add a Control, then search for LilaShift.": "添加方法：打開控制中心，長按空白處，點「添加控件」，然後搜索紫序。",
-  "iOS only lets you add Control Center controls by hand — apps cannot add them for you, so they appear in the picker only after this app has been installed.": "iOS 只允許手動添加控制中心控件，應用無法代為添加；安裝本應用後，它們才會出現在控件選擇列表中。"
+  "iOS only lets you add Control Center controls by hand — apps cannot add them for you, so they appear in the picker only after this app has been installed.": "iOS 只允許手動添加控制中心控件，應用無法代為添加；安裝本應用後，它們才會出現在控件選擇列表中。",
+  "Device reading is paused briefly: the system refused repeated attempts, so the access channel is cooling down. Wait for the countdown to finish, then read again.": "裝置讀取短暫暫停：系統連續拒絕了多次嘗試，存取通道正在冷卻。等倒數結束後再重新讀取。",
+  "The installed app's bundle ID does not match the bundle ID bound to the signing certificate, so the system refused the connection. This is not a missing Siri entitlement. Reinstall the matching package from the official install page, or sign again with the certificate's own bundle ID.": "已安裝應用的套件 ID 與簽署憑證綁定的套件 ID 不一致，系統因此拒絕了連接。這不是缺少 Siri 授權。請從官網安裝頁重新安裝對應的安裝包，或用憑證自帶的套件 ID 重新簽署。",
+  "The previous read was interrupted and left the access data in a swapped state, so this read stopped before touching it. Read again — the next attempt restores the leftover state first. If it keeps happening, restart LilaShift and try again.": "上一次讀取被中斷，存取資料留在了交換狀態，本次讀取在動手前停了下來。重新讀取一次——下一次會先恢復殘留狀態。如果反覆出現，重新啟動紫序後再試。"
 }

@@ -63745,6 +63745,70 @@
         }
       }
     },
+    "Device reading is paused briefly: the system refused repeated attempts, so the access channel is cooling down. Wait for the countdown to finish, then read again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Device reading is paused briefly: the system refused repeated attempts, so the access channel is cooling down. Wait for the countdown to finish, then read again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设备读取短暂暂停：系统连续拒绝了多次尝试，访问通道正在冷却。等倒计时结束后再重新读取。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La lectura del dispositivo está en pausa breve: el sistema rechazó varios intentos seguidos, por lo que el canal de acceso se está enfriando. Espera a que termine la cuenta atrás y vuelve a leer."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خواندن دستگاه برای مدت کوتاهی متوقف شده است: سیستم چند تلاش پیاپی را رد کرد، بنابراین کانال دسترسی در حال خنک شدن است. صبر کنید شمارش معکوس تمام شود و سپس دوباره بخوانید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デバイスの読み取りは短時間停止しています: システムが連続した試行を拒否したため、アクセスチャネルがクールダウン中です。カウントダウンが終わってから、もう一度読み取ってください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기기 읽기가 잠시 중단되었습니다: 시스템이 연속된 시도를 거부하여 접근 채널이 냉각 중입니다. 카운트다운이 끝난 뒤 다시 읽어 주세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтение устройства ненадолго приостановлено: система отклонила несколько попыток подряд, поэтому канал доступа остывает. Дождитесь окончания обратного отсчёта и прочитайте снова."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Việc đọc thiết bị tạm dừng trong chốc lát: hệ thống đã từ chối nhiều lần thử liên tiếp nên kênh truy cập đang nguội dần. Hãy đợi đếm ngược kết thúc rồi đọc lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "裝置讀取短暫暫停：系統連續拒絕了多次嘗試，存取通道正在冷卻。等倒數結束後再重新讀取。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "裝置讀取短暫暫停：系統連續拒絕了多次嘗試，存取通道正在冷卻。等倒數結束後再重新讀取。"
+          }
+        }
+      }
+    },
     "Device reading timed out before access could be confirmed. Try reading again.": {
       "localizations": {
         "en": {
@@ -109565,6 +109629,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "已知工具"
+          }
+        }
+      }
+    },
+    "Known cases": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Known cases"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已知案例"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Casos conocidos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "موارد شناخته‌شده"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "既知の事例"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "알려진 사례"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Известные случаи"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trường hợp đã biết"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已知案例"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已知案例"
           }
         }
       }
@@ -224129,6 +224257,70 @@
         }
       }
     },
+    "The installed app's bundle ID does not match the bundle ID bound to the signing certificate, so the system refused the connection. This is not a missing Siri entitlement. Reinstall the matching package from the official install page, or sign again with the certificate's own bundle ID.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The installed app's bundle ID does not match the bundle ID bound to the signing certificate, so the system refused the connection. This is not a missing Siri entitlement. Reinstall the matching package from the official install page, or sign again with the certificate's own bundle ID."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已安装应用的包名与签名证书绑定的包名不一致，系统因此拒绝了连接。这不是缺少 Siri 授权。请从官网安装页重新安装对应的安装包，或用证书自带的包名重新签名。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El ID de paquete de la app instalada no coincide con el ID de paquete vinculado al certificado de firma, por lo que el sistema rechazó la conexión. No se trata de una falta del permiso de Siri. Reinstala el paquete correspondiente desde la página oficial de instalación, o firma de nuevo con el ID de paquete propio del certificado."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شناسه باندل برنامه نصب‌شده با شناسه باندل متصل به گواهی امضا مطابقت ندارد، بنابراین سیستم اتصال را رد کرد. این موضوع ربطی به نبود مجوز Siri ندارد. بسته متناظر را از صفحه رسمی نصب دوباره نصب کنید، یا با شناسه باندل خود گواهی دوباره امضا کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インストール済みアプリのバンドル ID が署名証明書に紐づくバンドル ID と一致しないため、システムが接続を拒否しました。Siri 権限が不足しているわけではありません。公式インストールページから対応するパッケージを再インストールするか、証明書自体のバンドル ID で再署名してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설치된 앱의 번들 ID가 서명 인증서에 연결된 번들 ID와 일치하지 않아 시스템이 연결을 거부했습니다. Siri 권한이 부족한 것이 아닙니다. 공식 설치 페이지에서 맞는 패키지를 다시 설치하거나, 인증서 자체의 번들 ID로 다시 서명하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Идентификатор пакета установленного приложения не совпадает с идентификатором пакета, привязанным к сертификату подписи, поэтому система отклонила подключение. Дело не в отсутствующем разрешении Siri. Переустановите соответствующий пакет с официальной страницы установки или подпишите заново с собственным идентификатором пакета сертификата."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID gói của ứng dụng đã cài đặt không khớp với ID gói gắn với chứng chỉ ký, vì vậy hệ thống đã từ chối kết nối. Đây không phải là thiếu quyền Siri. Hãy cài đặt lại gói tương ứng từ trang cài đặt chính thức, hoặc ký lại bằng ID gói của chính chứng chỉ."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已安裝應用的套件 ID 與簽署憑證綁定的套件 ID 不一致，系統因此拒絕了連接。這不是缺少 Siri 授權。請從官網安裝頁重新安裝對應的安裝包，或用憑證自帶的套件 ID 重新簽署。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已安裝應用的套件 ID 與簽署憑證綁定的套件 ID 不一致，系統因此拒絕了連接。這不是缺少 Siri 授權。請從官網安裝頁重新安裝對應的安裝包，或用憑證自帶的套件 ID 重新簽署。"
+          }
+        }
+      }
+    },
     "The integrity check failed, so nothing was written back.": {
       "localizations": {
         "en": {
@@ -227133,6 +227325,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "透過存取通道讀不到偏好檔案。請到「簽名體檢」頁核對令牌狀態，然後重新打開本頁。"
+          }
+        }
+      }
+    },
+    "The previous read was interrupted and left the access data in a swapped state, so this read stopped before touching it. Read again — the next attempt restores the leftover state first. If it keeps happening, restart LilaShift and try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The previous read was interrupted and left the access data in a swapped state, so this read stopped before touching it. Read again — the next attempt restores the leftover state first. If it keeps happening, restart LilaShift and try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上一次读取被中断，访问数据留在了交换状态，本次读取在动手前停了下来。重新读取一次——下一次会先恢复残留状态。如果反复出现，重启紫序后再试。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La lectura anterior se interrumpió y dejó los datos de acceso en un estado intercambiado, por lo que esta lectura se detuvo antes de tocar nada. Lee de nuevo: el siguiente intento primero restaura el estado restante. Si sigue ocurriendo, reinicia LilaShift e inténtalo otra vez."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خواندن قبلی قطع شد و داده‌های دسترسی را در وضعیت جابه‌جا باقی گذاشت، بنابراین این خواندن پیش از دست‌کاری متوقف شد. دوباره بخوانید — تلاش بعدی ابتدا وضعیت باقی‌مانده را بازیابی می‌کند. اگر همچنان تکرار شد، LilaShift را دوباره راه‌اندازی کنید و دوباره تلاش کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前回の読み取りが中断され、アクセスデータが入れ替わった状態のままになったため、今回の読み取りは何も変更せずに停止しました。もう一度読み取ってください — 次の試行ではまず残った状態が復元されます。繰り返し発生する場合は、LilaShift を再起動してからもう一度お試しください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 읽기가 중단되어 접근 데이터가 교체된 상태로 남았기 때문에, 이번 읽기는 아무것도 건드리지 않고 중단되었습니다. 다시 읽어 주세요 — 다음 시도에서 먼저 남은 상태를 복원합니다. 계속 반복되면 LilaShift를 재시작한 뒤 다시 시도하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Предыдущее чтение было прервано и оставило данные доступа в подменённом состоянии, поэтому это чтение остановилось, ничего не тронув. Прочитайте снова — следующая попытка сначала восстановит оставшееся состояние. Если это повторяется, перезапустите LilaShift и попробуйте ещё раз."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lần đọc trước bị gián đoạn và để dữ liệu truy cập ở trạng thái đã hoán đổi, vì vậy lần đọc này đã dừng trước khi chạm vào bất cứ thứ gì. Hãy đọc lại — lần thử tiếp theo sẽ khôi phục trạng thái còn sót lại trước. Nếu vẫn tiếp diễn, hãy khởi động lại LilaShift và thử lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上一次讀取被中斷，存取資料留在了交換狀態，本次讀取在動手前停了下來。重新讀取一次——下一次會先恢復殘留狀態。如果反覆出現，重新啟動紫序後再試。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上一次讀取被中斷，存取資料留在了交換狀態，本次讀取在動手前停了下來。重新讀取一次——下一次會先恢復殘留狀態。如果反覆出現，重新啟動紫序後再試。"
           }
         }
       }
@@ -247293,70 +247549,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在修改角標…"
-          }
-        }
-      }
-    },
-    "Known cases": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Known cases"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已知案例"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Casos conocidos"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "موارد شناخته‌شده"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "既知の事例"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "알려진 사례"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Известные случаи"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trường hợp đã biết"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已知案例"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已知案例"
           }
         }
       }
