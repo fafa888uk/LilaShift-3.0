@@ -2311,12 +2311,24 @@ final class OTAUpdateHandoffTests: XCTestCase {
         let url = try makeSelfIPA(full: true)
         let worker = SigningWorker()
         let before = await worker.pendingImport()
-        XCTAssertThrowsError(try await worker.importIPA(url)) { error in
-            guard case SigningLocalError.useRenewal = error else {
-                return XCTFail("无凭据导入自家包必须被 useRenewal 拒绝，实际为 \(error)")
-            }
+        // XCTAssert 的 autoclosure 不支持 await：先把 actor 调用
+        // 的结果/错误接到变量里，再用同步断言校验（语义与
+        // XCTAssertThrowsError 等价：未抛错同样记失败）。
+        var importError: Error?
+        do {
+            try await worker.importIPA(url)
+        } catch {
+            importError = error
         }
-        XCTAssertEqual(await worker.pendingImport(), before)
+        if let importError {
+            guard case SigningLocalError.useRenewal = importError else {
+                return XCTFail("无凭据导入自家包必须被 useRenewal 拒绝，实际为 \(importError)")
+            }
+        } else {
+            XCTFail("无凭据导入自家包必须被 useRenewal 拒绝，实际未抛错")
+        }
+        let after = await worker.pendingImport()
+        XCTAssertEqual(after, before)
     }
 
     func testHandoffImportRejectsMismatchedPackage() async throws {
@@ -2326,10 +2338,19 @@ final class OTAUpdateHandoffTests: XCTestCase {
         // 凭据绑的是另一个包的 SHA：与待导入文件对不上。
         let credential = OTAUpdateHandoffRegistry.shared.issue(
             sha256: digest("some-other-package"), sequence: 31, variant: .full)
-        XCTAssertThrowsError(try await worker.importOTAUpdateIPA(url, credential: credential)) { error in
-            XCTAssertEqual(error as? OTAUpdateHandoffError, .packageMismatch)
+        var importError: Error?
+        do {
+            try await worker.importOTAUpdateIPA(url, credential: credential)
+        } catch {
+            importError = error
         }
-        XCTAssertEqual(await worker.pendingImport(), before)
+        if let importError {
+            XCTAssertEqual(importError as? OTAUpdateHandoffError, .packageMismatch)
+        } else {
+            XCTFail("凭据与文件 SHA 对不上时必须被拒绝，实际未抛错")
+        }
+        let after = await worker.pendingImport()
+        XCTAssertEqual(after, before)
     }
 
     func testHandoffImportRejectsVariantMismatch() async throws {
@@ -2340,10 +2361,19 @@ final class OTAUpdateHandoffTests: XCTestCase {
         // Full 形态：R4 组件集核对拒绝。
         let credential = OTAUpdateHandoffRegistry.shared.issue(
             sha256: try OTASHA256.fileDigest(url), sequence: 31, variant: .free)
-        XCTAssertThrowsError(try await worker.importOTAUpdateIPA(url, credential: credential)) { error in
-            XCTAssertEqual(error as? OTAUpdateHandoffError, .variantMismatch)
+        var importError: Error?
+        do {
+            try await worker.importOTAUpdateIPA(url, credential: credential)
+        } catch {
+            importError = error
         }
-        XCTAssertEqual(await worker.pendingImport(), before)
+        if let importError {
+            XCTAssertEqual(importError as? OTAUpdateHandoffError, .variantMismatch)
+        } else {
+            XCTFail("凭据包型与包形态不一致时必须被拒绝，实际未抛错")
+        }
+        let after = await worker.pendingImport()
+        XCTAssertEqual(after, before)
     }
 
     func testHandoffImportRejectsWithoutSigningMaterial() async throws {
@@ -2356,9 +2386,18 @@ final class OTAUpdateHandoffTests: XCTestCase {
         let before = await worker.pendingImport()
         let credential = OTAUpdateHandoffRegistry.shared.issue(
             sha256: try OTASHA256.fileDigest(url), sequence: 31, variant: .full)
-        XCTAssertThrowsError(try await worker.importOTAUpdateIPA(url, credential: credential)) { error in
-            XCTAssertEqual(error as? OTAUpdateHandoffError, .missingMaterial)
+        var importError: Error?
+        do {
+            try await worker.importOTAUpdateIPA(url, credential: credential)
+        } catch {
+            importError = error
         }
-        XCTAssertEqual(await worker.pendingImport(), before)
+        if let importError {
+            XCTAssertEqual(importError as? OTAUpdateHandoffError, .missingMaterial)
+        } else {
+            XCTFail("没有签名材料时必须被拒绝，实际未抛错")
+        }
+        let after = await worker.pendingImport()
+        XCTAssertEqual(after, before)
     }
 }
