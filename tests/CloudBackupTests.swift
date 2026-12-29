@@ -154,7 +154,8 @@ final class CloudBackupTests: XCTestCase {
         let gated = try await other.installCloudBackupLibraryFiles(files)
         XCTAssertTrue(gated.skipped.contains("OriginalValues.plist"))
         XCTAssertFalse(gated.installed.contains("OriginalValues.plist"))
-        XCTAssertEqual(Set(try await other.backups().map(\.id)),
+        let otherRecords = try await other.backups()
+        XCTAssertEqual(Set(otherRecords.map(\.id)),
                        Set(sourceRecords.map(\.id)))
     }
 
@@ -180,6 +181,7 @@ final class CloudBackupTests: XCTestCase {
         let target = try makeStore(in: targetDir, deviceID: "cloud-fixture")
         let result = try await target.installCloudBackupLibraryFiles(files)
         XCTAssertTrue(result.installed.isEmpty)
-        XCTAssertTrue(try await target.backups().isEmpty)
+        let targetRecords = try await target.backups()
+        XCTAssertTrue(targetRecords.isEmpty)
     }
 }

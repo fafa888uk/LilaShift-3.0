@@ -35,7 +35,7 @@ import Foundation
 import Security
 import ZIPFoundation
 
-enum CloudBackupError: LocalizedError {
+enum CloudBackupError: Equatable, LocalizedError {
     case keyUnavailable
     case encryptionFailed
     case decryptionFailed
