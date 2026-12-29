@@ -947,6 +947,22 @@ struct FunWiFiShareView: View {
     @State private var picking = false
     @State private var pendingDelete: FunFileEntry?
     @State private var status: String?
+    /// Share target: the legacy WiFiShare folder by default, or
+    /// any root the file browser can show (full browsing mode).
+    @State private var targetPath: String?
+    @State private var pinMode: FunWiFiPINMode = .randomPerStart
+    @State private var allowUpload = true
+
+    private var roots: [W6BrowserRoot] { W6FileBrowser.roots() }
+
+    private var selectedRoot: URL {
+        if let targetPath, let root = roots.first(where: { $0.id == targetPath }) {
+            return root.url
+        }
+        return server.folder
+    }
+
+    private var isFolderMode: Bool { selectedRoot == server.folder }
 
     var body: some View {
         FunPage(title: ft("Wi-Fi 文件分享", "Wi-Fi File Sharing")) {
@@ -956,18 +972,40 @@ struct FunWiFiShareView: View {
                         Text(address).font(.headline.monospaced())
                             .textSelection(.enabled)
                     }
+                    if !server.pin.isEmpty {
+                        LabeledContent(ft("访问 PIN（浏览器登录密码）", "PIN (browser sign-in password)"),
+                                       value: server.pin)
+                    }
                     Button(role: .destructive) { server.stop() } label: {
                         Label(ft("停止分享", "Stop sharing"), systemImage: "stop.circle")
                     }
                 } else {
-                    Button { server.start() } label: {
+                    Picker(ft("分享目标", "Share target"), selection: $targetPath) {
+                        Text(ft("共享文件夹", "Shared folder")).tag(String?.none)
+                        ForEach(roots) { root in
+                            Text(root.title).tag(String?.some(root.id))
+                        }
+                    }
+                    Picker(ft("PIN 模式", "PIN mode"), selection: $pinMode) {
+                        Text(ft("每次随机", "Random each time")).tag(FunWiFiPINMode.randomPerStart)
+                        Text(ft("固定（存钥匙串）", "Fixed (stored in Keychain)")).tag(FunWiFiPINMode.fixed)
+                    }
+                    Toggle(ft("允许上传", "Allow uploads"), isOn: $allowUpload)
+                    Button {
+                        server.start(root: selectedRoot, pinMode: pinMode,
+                                     allowUpload: allowUpload)
+                    } label: {
                         Label(ft("开始分享", "Start sharing"), systemImage: "wifi")
                     }
                 }
+                Text(ft("连接未加密：同一 Wi-Fi 下知道 PIN 的人都能访问分享内容，请只在可信网络开启，离开本页即停止。",
+                        "This connection is not encrypted: anyone on the same Wi-Fi who learns the PIN can access the share. Only use it on a trusted network; leaving this page stops the server."))
+                    .font(.caption).foregroundStyle(.orange)
                 if let event = server.lastEvent {
                     Text(event).font(.caption).foregroundStyle(.secondary)
                 }
             }
+            if isFolderMode {
             Section(ft("共享文件夹", "Shared folder")) {
                 Button { picking = true } label: {
                     Label(ft("添加文件到共享文件夹", "Add a file to share"), systemImage: "plus")
@@ -997,6 +1035,7 @@ struct FunWiFiShareView: View {
                             "Shared folder is empty. Add files, or upload from the browser after starting."))
                         .foregroundStyle(.secondary)
                 }
+            }
             }
             FunStatusText(text: status)
         }

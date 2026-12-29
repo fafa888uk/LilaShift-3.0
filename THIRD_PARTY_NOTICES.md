@@ -217,6 +217,19 @@ implementation over its existing container lease, with a tiered
 safety policy (safe / cautious / never-touch) and read-back
 verification that upstream does not have.
 
+6d. Wi-Fi full-folder sharing (design reference, GPL-3.0)
+Design reference: WQ Files by kolbicz (GPL-3.0, §6b above) and
+Erosion-CN by Kianuni (GPL-3.0, §5 above), whose Wi-Fi sharing
+serves any browsed folder rather than a single drop folder:
+PIN-gated HTTP browsing and download, folder ZIP download with
+a 2 GiB cap, sequenced non-overwriting uploads, and a plain
+not-encrypted warning. LilaShift's implementation
+(GestaltX/FunTools/FunWiFiServer.swift) is its own code over
+Network framework NWListener, with HTTP Basic Auth carrying the
+PIN (random per start, or fixed in the Keychain) and 64 KB
+streamed transfers; the legacy WiFiShare folder mode is kept.
+No upstream code is copied.
+
 6c. CarrierSwitch (design reference, GPL-3.0)
 Author: campsv — https://github.com/campsv/CarrierSwitch
 License: GNU GPL v3; full text: LICENSE (standard GPL v3 text).
