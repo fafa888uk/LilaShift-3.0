@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLE = "com.fafa.lilashift.aurora"
-VERSION = "6.3.1"
+VERSION = "6.4"
 BUILD = "60000037"
 
 

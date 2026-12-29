@@ -2,9 +2,12 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
-## [6.3.1] - Build 60000037 · Stage Manager restore fix
+## [6.4] - Build 60000037 · Stage Manager restore fix, TikTok glass, exact glass restore, cloud backup
 
 - Stage Manager (iPadOS mode): turning the mode off from the presets, or restoring it from its tool page, now writes back every recorded original value — including the device-class marker — so the mode can be fully turned off again. Devices that enabled the mode on an older version and no longer have recorded originals are restored to the verified factory state instead of being silently left on, and the restore result now says which of the two was applied.
+- App glass: new TikTok liquid glass for the international TikTok app (bottom tab bar), adapted to TikTok 48.3.0. Fully quit TikTok before toggling it.
+- App glass: turning glass off for QQ, Xiaohongshu and WeCom now restores the exact values recorded before it was turned on, instead of writing fixed off values — entries that did not exist before are removed again, and values that were already on (for example from a server-side rollout) stay on. A Xiaohongshu store that turns out to be encrypted is detected and refused with an explanation rather than written blindly. The QQ card now states its requirements: iOS 27 or later, non-SE models, a supported theme; verified against QQ 9.3.95.
+- Cloud backup: backups can be uploaded to the cloud — encrypted on the device first — and restored after the app is deleted and reinstalled. The encryption key stays in the device Keychain and is never uploaded. Devices that are not bound on the install site can instead export an encrypted backup file together with a separate key file, and import both to restore.
 
 ## [6.3] - Build 60000036 · Toolbox integration, VPN auto-reconnect, large IPA import fix
 
