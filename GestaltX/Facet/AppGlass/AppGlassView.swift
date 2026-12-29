@@ -422,6 +422,13 @@ struct AppGlassView: View {
                         .disabled(model.busyID != nil)
                     }
                     actionRow(for: target)
+                    if target.id == AppGlassCatalog.tiktok.id {
+                        Text(LilaCopy.localized(
+                            "适配 TikTok 48.3.0。开启、关闭或恢复前，请先在应用切换器里上滑彻底退出 TikTok，写入后再重新打开 TikTok 查看。这是国际版 TikTok 的开关，与抖音无关。",
+                            "Built for TikTok 48.3.0. Before turning this on or off, or restoring, swipe TikTok away in the app switcher so it is fully quit, then reopen TikTok after the write. This switch is for the international TikTok app only and has nothing to do with Douyin."))
+                            .font(.footnote)
+                            .foregroundStyle(LilaColors.muted)
+                    }
                     if target.id == AppGlassCatalog.douyin.id {
                         Button(L("Probe Douyin (read-only)")) { model.probeDouyin() }
                             .buttonStyle(.bordered)

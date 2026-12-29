@@ -974,6 +974,19 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   functions are carried over verbatim from those files, marked
   in ZBGlassCompat.m; the container/grant backend itself is
   LilaShift's, over Facet's Hotd0gShim).
+  **TikTok update (2026-12-30):** the TikTok catalog entry
+  (com.zhiliaoapp.musically) no longer routes through the
+  ported store. GestaltX/Facet/AppGlass/AppGlassTikTok.swift
+  is a native LilaShift implementation written from the
+  storage-format facts recorded here and in the 2026-12-26
+  survey (UNIFYTABLE rows and the nested two-subkey group,
+  the FvS1 chunk/__metadata envelope and its sizes state
+  machine, the bplist00 / ttzip01+zstd record wrappers); no
+  upstream code is used by that file. The ported store above
+  remains in tree as the Douyin route's writer. The native
+  writer's ttzip re-wrap uses the same vendored zstd 1.5.7
+  (BSD, LICENSE in GestaltX/Facet/AppGlass/Upstream/Vendor/
+  Zstd/) for compression as well as decompression.
   **Xiaohongshu update (2026-12-26, same branch):**
   GestaltX/Facet/AppGlass/Upstream/ZBXHSStore.m from the same
   GlassForSlabs v2.2 is also ported (configCenter JSON + MMKV
