@@ -1647,6 +1647,17 @@ struct ToolGroupView: View {
                             }
                             .buttonStyle(.plain)
                             Divider()
+                            NavigationLink { RegionToolView() } label: {
+                                HStack {
+                                    Label(L("Region"), systemImage: "globe")
+                                    Spacer(minLength: 8)
+                                    Image(systemName: "chevron.right")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.tertiary)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            Divider()
                             NavigationLink { MGKeysTableView() } label: {
                                 HStack {
                                     Label(L("MobileGestalt Keys"), systemImage: "key")

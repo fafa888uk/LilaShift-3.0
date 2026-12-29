@@ -394,6 +394,14 @@ struct RegionPreset: Identifiable {
         .init(id: "TW", title: "Taiwan", code: "TA", info: "TA/A"),
         .init(id: "UK", title: "United Kingdom", code: "B", info: "B/A"),
         .init(id: "CA", title: "Canada", code: "C", info: "C/A")
+        .init(id: "KR", title: "South Korea", code: "KH", info: "KH/A"),
+        .init(id: "DE", title: "Germany", code: "D", info: "D/A"),
+        .init(id: "FR", title: "France", code: "F", info: "F/A"),
+        .init(id: "AU", title: "Australia", code: "X", info: "X/A"),
+        .init(id: "SG", title: "Singapore", code: "ZP", info: "ZP/A"),
+        .init(id: "IN", title: "India", code: "HN", info: "HN/A"),
+        .init(id: "VN", title: "Vietnam", code: "VN", info: "VN/A"),
+        .init(id: "AE", title: "United Arab Emirates", code: "AE", info: "AE/A")
     ]
 }
 
