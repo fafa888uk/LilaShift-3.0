@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//
+//  PersistenceFingerprint.swift
+//  Line-E persistence self-check (2026-12-29): the field report
+//  behind this line is "edits revert after a reboot". Until now
+//  nothing could tell a system-side revert apart from a write
+//  that never landed: the write path verifies its own readback
+//  at write time, and after that the app never looks again.
+//
+//  This store closes that gap with one narrow mechanism:
+//  - `GestaltFileStore.commit` — the ONE unified entry every
+//    MobileGestalt cache write passes through — records a
+//    fingerprint after its verified readback: target path, the
+//    changed CacheExtra keys with a SHA-256 of each written
+//    value, and the time. No per-feature code records anything.
+//  - The P-02 access probe compares the fingerprints against
+//    the cache as it reads NOW (on page open for the read-only
+//    compare, and inside a probe run). A key whose current hash
+//    differs — or that is gone — is listed as "suspected
+//    reverted by the system" and written to the session log.
+//
+//  Fingerprints live in the App Group defaults (falling back to
+//  standard defaults where the group container is unavailable),
+//  keyed by target path, newest write wins per key. Recording
+//  never fails a write: it runs after verification, and every
+//  failure here is swallowed by design — a self-check must not
+//  become a new way to break the write path it watches.
+
+import Foundation
+
+enum PersistenceFingerprint {
+    struct Record: Codable, Equatable {
+        var path: String
+        /// CacheExtra key -> SHA-256 hex of the written value's
+        /// canonical binary-plist encoding.
+        var keyHashes: [String: String]
+        var recordedAt: Date
+    }
+
+    struct Mismatch: Equatable {
+        let key: String
+        /// The value is back at its pre-write state or changed
+        /// by someone else — either way it is not what the
+        /// verified write left behind.
+        let currentHash: String?
+    }
+
+    private static let defaultsKey = "Persistence.fingerprints.v1"
+
+    private static var defaults: UserDefaults {
+        UserDefaults(suiteName: GestaltKeys.group) ?? .standard
+    }
+
+    static func hashValue(_ value: Any) -> String {
+        if let data = try? PropertyListSerialization.data(
+            fromPropertyList: ["v": value], format: .binary, options: 0) {
+            return BackupEngine.sha256Hex(of: data)
+        }
+        return BackupEngine.sha256Hex(of: Data(String(describing: value).utf8))
+    }
+
+    // MARK: - Recording (called from the unified write entry)
+
+    /// Records the keys `edited` changed relative to `original`
+    /// for the device cache file. Called by
+    /// `GestaltFileStore.commitImpl` only after the write's fresh
+    /// readback verified, so a fingerprint always describes a
+    /// write that provably landed.
+    static func recordMGCacheWrite(edited: GestaltDocument, original: GestaltDocument) {
+        let changed = SecurityEngine.changedKeys(from: original.extra, to: edited.extra)
+        guard !changed.isEmpty else { return }
+        var hashes: [String: String] = [:]
+        for key in changed {
+            if let value = edited.extra[key] {
+                hashes[key] = hashValue(value)
+            }
+        }
+        record(path: GestaltKeys.devicePath, keyHashes: hashes)
+    }
+
+    static func record(path: String, keyHashes: [String: String]) {
+        guard !keyHashes.isEmpty else { return }
+        var all = load()
+        var merged = all[path]?.keyHashes ?? [:]
+        for (key, hash) in keyHashes { merged[key] = hash }
+        all[path] = Record(path: path, keyHashes: merged, recordedAt: Date())
+        save(all)
+    }
+
+    // MARK: - Comparison (called by the P-02 probe)
+
+    static func records() -> [Record] {
+        load().values.sorted { $0.path < $1.path }
+    }
+
+    /// Compares the recorded fingerprints for the device cache
+    /// against the cache file as it reads now. An unreadable or
+    /// unparseable cache yields no mismatches (the probe's own
+    /// cache-read check reports that separately); a recorded key
+    /// that is absent now, or whose hash differs, is a mismatch.
+    static func mismatchesAgainstCurrentCache() -> [Mismatch] {
+        guard let record = load()[GestaltKeys.devicePath],
+              let data = try? Data(contentsOf: URL(fileURLWithPath: GestaltKeys.devicePath)),
+              let current = try? GestaltDocument(data: data) else { return [] }
+        return mismatches(record: record, currentExtra: current.extra)
+    }
+
+    static func mismatches(record: Record, currentExtra: [String: Any]) -> [Mismatch] {
+        var out: [Mismatch] = []
+        for (key, expected) in record.keyHashes.sorted(by: { $0.key < $1.key }) {
+            guard let value = currentExtra[key] else {
+                out.append(Mismatch(key: key, currentHash: nil))
+                continue
+            }
+            let current = hashValue(value)
+            if current != expected {
+                out.append(Mismatch(key: key, currentHash: current))
+            }
+        }
+        return out
+    }
+
+    // MARK: - Storage
+
+    private static func load() -> [String: Record] {
+        guard let data = defaults.data(forKey: defaultsKey),
+              let decoded = try? JSONDecoder().decode([String: Record].self, from: data)
+        else { return [:] }
+        return decoded
+    }
+
+    private static func save(_ all: [String: Record]) {
+        guard let data = try? JSONEncoder().encode(all) else { return }
+        defaults.set(data, forKey: defaultsKey)
+    }
+}

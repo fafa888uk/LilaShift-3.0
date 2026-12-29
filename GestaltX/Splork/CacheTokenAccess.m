@@ -29,6 +29,7 @@
 #import <fcntl.h>
 #import <stdarg.h>
 #import <string.h>
+#import <sys/stat.h>
 #import <unistd.h>
 
 static NSString *const kMGCaches =
@@ -134,6 +135,34 @@ static BOOL MGPWriteAll(int fd, const void *buffer, size_t length) {
     return YES;
 }
 
+static BOOL MGFullSync(int fd) {
+    if (fcntl(fd, F_FULLFSYNC) == 0) return YES;
+    return fsync(fd) == 0;
+}
+
+/// In-place write protocol for the MobileGestalt cache file
+/// (persistence audit, line E, 2026-12-29): pwrite from offset 0,
+/// ftruncate only a shorter tail, then F_FULLFSYNC (fsync
+/// fallback). The file is opened WITHOUT O_TRUNC and is never
+/// replaced by rename: a truncate-first window can leave a torn
+/// cache, and swapping in a new file (new inode, changed owner)
+/// can make the system discard the whole cache edit at the next
+/// boot on iOS 27, reverting every staged change at once.
+static BOOL MGInPlaceWrite(NSData *data) {
+    int fd = open(kMGPlist.fileSystemRepresentation, O_WRONLY);
+    if (fd < 0) return NO;
+    BOOL ok = MGPWriteAll(fd, data.bytes, data.length);
+    if (ok) {
+        struct stat st;
+        if (fstat(fd, &st) == 0 && (off_t)data.length < st.st_size) {
+            ok = ftruncate(fd, (off_t)data.length) == 0;
+        }
+    }
+    if (ok) ok = MGFullSync(fd);
+    close(fd);
+    return ok;
+}
+
 static NSString *MGBackupPath(void) {
     NSString *documents = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
     return [documents stringByAppendingPathComponent:@"MGPoC-original.plist"];
@@ -188,18 +217,18 @@ NSDictionary *hd_cache_rw_test(void) {
         info[@"origLen"] = @(original.length ?: 0);
         if (original.length) {
             BOOL w1 = MGPWriteAll(fd, original.bytes, original.length);
-            if (w1) fsync(fd);
+            if (w1) MGFullSync(fd);
             NSData *back1 = MGReadAllFD(fd);
             BOOL same = [back1 isEqualToData:original];
             NSMutableData *mutated = [original mutableCopy];
             ((uint8_t *)mutated.mutableBytes)[0] ^= 0x01;
             BOOL w2 = MGPWriteAll(fd, mutated.bytes, mutated.length);
-            if (w2) fsync(fd);
+            if (w2) MGFullSync(fd);
             NSData *back2 = MGReadAllFD(fd);
             BOOL changed = back2.length == original.length && back2.length > 0 &&
                            memcmp(back2.bytes, original.bytes, original.length) != 0;
             BOOL w3 = MGPWriteAll(fd, original.bytes, original.length);
-            if (w3) fsync(fd);
+            if (w3) MGFullSync(fd);
             NSData *back3 = MGReadAllFD(fd);
             BOOL restored = [back3 isEqualToData:original];
             info[@"writeSameOK"] = @(w1 && same);
@@ -254,16 +283,8 @@ NSDictionary *hd_cache_write_region(NSString *code) {
         MGRelease(handle);
         return MGFinish(lines, info, NO);
     }
-    errno = 0;
-    int fd = open(kMGPlist.fileSystemRepresentation, O_WRONLY | O_TRUNC);
-    int openError = errno;
-    MLog(lines, @"open MobileGestalt plist O_WRONLY|O_TRUNC fd=%d errno=%d", fd, openError);
-    BOOL wrote = NO;
-    if (fd >= 0) {
-        wrote = MGPWriteAll(fd, updated.bytes, updated.length);
-        if (wrote) fsync(fd);
-        close(fd);
-    }
+    MLog(lines, @"writing MobileGestalt plist in place (pwrite, no truncate, full sync)");
+    BOOL wrote = MGInPlaceWrite(updated);
     BOOL verified = NO;
     if (wrote) {
         NSData *readback = [NSData dataWithContentsOfFile:kMGPlist];
@@ -276,12 +297,7 @@ NSDictionary *hd_cache_write_region(NSString *code) {
     }
     if (!verified) {
         MLog(lines, @"write failed; restoring original bytes");
-        int restoreFD = open(kMGPlist.fileSystemRepresentation, O_WRONLY | O_TRUNC);
-        if (restoreFD >= 0) {
-            MGPWriteAll(restoreFD, original.bytes, original.length);
-            fsync(restoreFD);
-            close(restoreFD);
-        }
+        MGInPlaceWrite(original);
         MGRelease(handle);
         return MGFinish(lines, info, NO);
     }
@@ -301,16 +317,8 @@ NSDictionary *hd_cache_restore_backup(void) {
     }
     int64_t handle = MAAcquireToken(lines, info);
     if (handle < 0) return MGFinish(lines, info, NO);
-    errno = 0;
-    int fd = open(kMGPlist.fileSystemRepresentation, O_WRONLY | O_TRUNC);
-    int openError = errno;
-    MLog(lines, @"restore backup (%lu bytes) open fd=%d errno=%d", (unsigned long)original.length, fd, openError);
-    BOOL wrote = NO;
-    if (fd >= 0) {
-        wrote = MGPWriteAll(fd, original.bytes, original.length);
-        if (wrote) fsync(fd);
-        close(fd);
-    }
+    MLog(lines, @"restore backup (%lu bytes) in place (pwrite, no truncate, full sync)", (unsigned long)original.length);
+    BOOL wrote = MGInPlaceWrite(original);
     NSData *readback = [NSData dataWithContentsOfFile:kMGPlist];
     BOOL verified = wrote && [readback isEqualToData:original];
     MLog(lines, @"restore readback verified=%d", verified);

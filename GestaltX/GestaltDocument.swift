@@ -267,9 +267,17 @@ struct GestaltDocument: @unchecked Sendable {
         guard let salesSuffix else { return }
         let present = [GestaltKeys.regionInfo, GestaltKeys.legacyRegionInfo].filter { extra[$0] != nil }
         if present.isEmpty {
-            if skipCreatingRegionInfoOnModernOS && ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27 {
+            if ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27 {
                 // On iOS 27 regionInfo is a non-cached key: creating it can
-                // trigger a cache reset. Only create the sysconfig suffix.
+                // trigger a cache reset at boot that reverts every staged
+                // change (persistence audit, line E, 2026-12-29). Only
+                // create the sysconfig suffix. This guard is unconditional
+                // since the audit: previously it applied only when the
+                // caller passed `skipCreatingRegionInfoOnModernOS`, and
+                // the SafePatch region step did not, so that path could
+                // still inject the key on iOS 27. The parameter is kept
+                // for call-site compatibility.
+                _ = skipCreatingRegionInfoOnModernOS
                 set(salesSuffix, for: GestaltKeys.legacyRegionInfo)
             } else {
                 set(salesSuffix, for: GestaltKeys.regionInfo)
@@ -1772,6 +1780,13 @@ actor GestaltFileStore {
             do { try journal.save(to: writeJournalURL) }
             catch { eventSink("Device write journal completion could not be recorded") }
             eventSink("Readback: verified")
+            // Persistence self-check fingerprint (line E,
+            // 2026-12-29): this commit is the one unified entry
+            // every device cache write passes through, and the
+            // readback just verified — record what was written
+            // so the P-02 probe can later tell a system-side
+            // revert (e.g. at reboot) from a write that landed.
+            PersistenceFingerprint.recordMGCacheWrite(edited: edited, original: expected.document)
             return DocumentSnapshot(data: readback, document: edited, source: .device, name: expected.name,
                                     originals: originals.fields, cachedOptionsOriginal: originals.cachedOptions,
                                     wapiOriginal: originals.wapi, advAISlotOriginals: originals.advAISlots,

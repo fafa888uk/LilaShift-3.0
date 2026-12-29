@@ -705,19 +705,26 @@ enum Hotd0g {
         return nil
     }
 
-    /// Lands every byte on an already-open descriptor (retrying on EINTR),
-    /// then truncates to the new length and fsyncs. Truncating only after
-    /// the bytes land means a failed write never zeroes the file first.
+    /// Lands every byte on an already-open descriptor with
+    /// `pwrite` from offset 0 (retrying on EINTR), then truncates
+    /// to the new length and flushes with `F_FULLFSYNC` (falling
+    /// back to `fsync`). Truncating only after the bytes land
+    /// means a failed write never zeroes the file first. This is
+    /// the in-place write protocol (persistence audit, line E,
+    /// 2026-12-29): the descriptor was opened without O_TRUNC and
+    /// the file is never replaced by rename, so its inode and
+    /// owner survive the write — replacing a system file can make
+    /// iOS 27 discard the edit at the next boot.
     /// Upstream Facet v0.2.6 (2ab2de0), adapted to this file's style.
     private static func writeDescriptor(_ fd: Int32, _ data: Data) throws {
         var writeErrno: Int32 = 0
         var ok = true
         data.withUnsafeBytes { raw in
             var remaining = raw.count
-            var base = raw.baseAddress
+            var offset = 0
             while remaining > 0 {
-                guard let ptr = base else { break }
-                let n = Darwin.write(fd, ptr, remaining)
+                guard let base = raw.baseAddress else { break }
+                let n = Darwin.pwrite(fd, base.advanced(by: offset), remaining, off_t(offset))
                 if n < 0 && errno == EINTR { continue }
                 if n <= 0 {
                     writeErrno = n < 0 ? errno : EIO
@@ -725,7 +732,7 @@ enum Hotd0g {
                     break
                 }
                 remaining -= n
-                base = ptr.advanced(by: n)
+                offset += n
             }
         }
         if !ok {
@@ -737,7 +744,10 @@ enum Hotd0g {
             throw Hotd0gError.io(String(cString: strerror(errno)) + " (ftruncate)")
         }
         var syncRes: Int32 = 0
-        repeat { syncRes = Darwin.fsync(fd) } while syncRes < 0 && errno == EINTR
+        repeat { syncRes = Darwin.fcntl(fd, F_FULLFSYNC) } while syncRes < 0 && errno == EINTR
+        if syncRes != 0 {
+            repeat { syncRes = Darwin.fsync(fd) } while syncRes < 0 && errno == EINTR
+        }
         guard syncRes == 0 else {
             throw Hotd0gError.io(String(cString: strerror(errno)) + " (fsync)")
         }

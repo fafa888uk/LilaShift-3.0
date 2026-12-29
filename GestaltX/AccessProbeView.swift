@@ -45,6 +45,8 @@ struct AccessProbeCard: View {
     @State private var checks: [AccessProbeCheck] = []
     @State private var running = false
     @State private var ranAt: Date?
+    @State private var persistenceMismatches: [PersistenceFingerprint.Mismatch] = []
+    @State private var persistenceChecked = false
 
     var body: some View {
         GlassCard(cornerRadius: GlassTokens.cardRadius, tint: GlassTokens.heroTint) {
@@ -73,6 +75,33 @@ struct AccessProbeCard: View {
                         .foregroundStyle(.secondary)
                 }
 
+                // Persistence self-check (line E): a read-only
+                // compare of the fingerprints recorded at the
+                // unified write entry against the cache as it
+                // reads now. It runs on page open — unlike the
+                // probe above it performs no acquisition attempt
+                // and writes nothing to the device.
+                if persistenceChecked {
+                    Divider()
+                    HStack(spacing: 8) {
+                        Image(systemName: "clock.arrow.circlepath")
+                        Text(LilaCopy.localized("持久性自检", "Persistence self-check"))
+                            .font(.subheadline).bold()
+                    }
+                    if persistenceMismatches.isEmpty {
+                        Text(LilaCopy.localized("已记录的写入与当前缓存一致，未发现被系统恢复的键。", "Recorded writes still match the current cache; no key looks reverted by the system."))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(persistenceMismatches, id: \.key) { mismatch in
+                            Text(String(format: LilaCopy.localized("%@：疑似被系统恢复（当前值与写入指纹不一致）", "%@: suspected reverted by the system (current value differs from the write fingerprint)"), mismatch.key))
+                                .font(.caption)
+                                .foregroundStyle(.orange)
+                                .textSelection(.enabled)
+                        }
+                    }
+                }
+
                 ForEach(checks) { check in
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: symbol(for: check.verdict))
@@ -93,6 +122,18 @@ struct AccessProbeCard: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .onAppear { refreshPersistence() }
+    }
+
+    // MARK: - Persistence self-check
+
+    private func refreshPersistence() {
+        let mismatches = PersistenceFingerprint.mismatchesAgainstCurrentCache()
+        persistenceMismatches = mismatches
+        persistenceChecked = true
+        for mismatch in mismatches {
+            model.appendSessionLog("[persistence] \(mismatch.key): suspected reverted by the system (current: \(mismatch.currentHash ?? "absent"))")
         }
     }
 
@@ -228,6 +269,28 @@ struct AccessProbeCard: View {
             id: "customization", title: LilaCopy.localized("定制路线", "Customization route"),
             verdict: .unknown,
             detail: String(format: LilaCopy.localized("已选路线：%@", "Selected route: %@"), routeName)))
+
+        // 6. Persistence self-check: fingerprints recorded by
+        // the unified write entry (GestaltFileStore.commit) vs
+        // the cache as it reads now. A mismatch is the signature
+        // of a system-side revert (e.g. at reboot); the per-key
+        // list lands in the session log via runProbe's loop.
+        let fpRecords = PersistenceFingerprint.records()
+        let fpMismatches = PersistenceFingerprint.mismatchesAgainstCurrentCache()
+        let fpDetail: String
+        if fpRecords.isEmpty {
+            fpDetail = LilaCopy.localized("尚无写入指纹记录（还没有经统一入口成功写入过）。", "No write fingerprints recorded yet (no write through the unified entry has succeeded).")
+        } else if fpMismatches.isEmpty {
+            fpDetail = LilaCopy.localized("已记录的写入与当前缓存一致，未发现被系统恢复的键。", "Recorded writes still match the current cache; no key looks reverted by the system.")
+        } else {
+            fpDetail = fpMismatches.map {
+                String(format: LilaCopy.localized("%@：疑似被系统恢复", "%@: suspected reverted by the system"), $0.key)
+            }.joined(separator: " · ")
+        }
+        out.append(AccessProbeCheck(
+            id: "persistence", title: LilaCopy.localized("持久性自检", "Persistence self-check"),
+            verdict: fpRecords.isEmpty ? .unknown : (fpMismatches.isEmpty ? .works : .limited),
+            detail: fpDetail))
 
         return out
     }
