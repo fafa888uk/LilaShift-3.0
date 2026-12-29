@@ -246,3 +246,77 @@ final class MobileGestaltAccessTests: XCTestCase {
         }
     }
 }
+
+/// Guidance batch (2026-12-29): the presentation category for a
+/// D-layer failure is derived from the same code + diagnostics +
+/// key the copy mapping used, so the home banner's guidance can
+/// never disagree with the reason the user is shown. These cases
+/// pin the derivation over fabricated diagnostics — in
+/// particular that the two transient states which used to be
+/// reported as a missing Siri entitlement (hotd0g backoff,
+/// bundle-ID mismatch) and the interrupted-swap leftover each
+/// land in their own category.
+final class LiveReadFailureCategoryTests: XCTestCase {
+    private let parentKey = "Parent authorization is not in effect: the signing profile lacks the Siri entitlement or the VoiceShortcuts exception. Register the App ID with Siri and App Groups enabled, then sign again."
+    private let raceKey = "The iOS 27.3 MobileGestalt cache race did not obtain access. Try reading again. If it keeps failing, this iOS build or signing may not support the new cache channel."
+    private let cooldownKey = "Device reading is paused briefly: the system refused repeated attempts, so the access channel is cooling down. Wait for the countdown to finish, then read again."
+    private let bundleKey = "The installed app's bundle ID does not match the bundle ID bound to the signing certificate, so the system refused the connection. This is not a missing Siri entitlement. Reinstall the matching package from the official install page, or sign again with the certificate's own bundle ID."
+    private let swapKey = "The previous read was interrupted and left the access data in a swapped state, so this read stopped before touching it. Read again — the next attempt restores the leftover state first. If it keeps happening, restart LilaShift and try again."
+    private let genericKey = "MobileGestalt access was denied. Check the OS version and App Group signing."
+
+    private func category(_ code: GXMGTokenError,
+                          diagnostics: [String: Any] = [:],
+                          key: String) -> DeviceAccessProvider.LiveReadFailureCategory {
+        DeviceAccessProvider.mgCacheFailureCategory(
+            code: Int64(code.rawValue), diagnostics: diagnostics, key: key)
+    }
+
+    func testDirectCodesClassifyByCode() {
+        XCTAssertEqual(category(.noGroup, key: genericKey), .noGroup)
+        XCTAssertEqual(category(.protectedGroup, key: genericKey), .protectedGroup)
+        XCTAssertEqual(category(.consume, key: genericKey), .consume)
+    }
+
+    func testParentGrantCodeAndRaceSurfaceClassifyAsParentGrant() {
+        XCTAssertEqual(category(.parentGrant, key: parentKey), .parentGrant)
+        XCTAssertEqual(category(.raceFailed,
+                                diagnostics: ["mode": "race", "canRace": false],
+                                key: parentKey),
+                       .parentGrant)
+    }
+
+    func testGenuineRaceFailureClassifiesAsRaceFailed() {
+        XCTAssertEqual(category(.raceFailed,
+                                diagnostics: ["mode": "race", "canRace": true],
+                                key: raceKey),
+                       .raceFailed)
+    }
+
+    func testBundleMismatchAndCooldownKeysWinOverParentGrant() {
+        let blocked: [String: Any] = ["mode": "race", "canRace": false]
+        XCTAssertEqual(category(.raceFailed, diagnostics: blocked, key: bundleKey),
+                       .bundleMismatch)
+        XCTAssertEqual(category(.parentGrant, diagnostics: blocked, key: cooldownKey),
+                       .coolingDown)
+    }
+
+    func testSwapLeftoverClassifiesSeparatelyFromRace() {
+        XCTAssertEqual(category(.raceFailed,
+                                diagnostics: ["mode": "race", "canRace": true,
+                                              "swapRecoveryFailed": true],
+                                key: swapKey),
+                       .swapContaminated)
+    }
+
+    func testUnclassifiedFailuresFallBackToDenied() {
+        XCTAssertEqual(category(.legacyFailed, key: genericKey), .denied)
+        // The key governs only the sub-branches inside the
+        // parent-grant block and the swap branch; elsewhere the
+        // result code governs, so a race code with an
+        // unrecognized key still classifies as the race.
+        XCTAssertEqual(category(.raceFailed,
+                                diagnostics: ["mode": "race", "canRace": true],
+                                key: genericKey),
+                       .raceFailed)
+    }
+}
