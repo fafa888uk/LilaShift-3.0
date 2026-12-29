@@ -827,10 +827,15 @@ struct W6SplashAdMatch: Equatable, Sendable {
     let containerReachable: Bool
 }
 
-/// The updatable splash-ad path table (Erosion-CN v1.0.11).
-/// Twenty-three apps (27 bundle IDs), sixty-six container-relative
+/// The updatable splash-ad path table (Erosion-CN v1.0.19).
+/// Twenty-three apps (27 bundle IDs), sixty-seven container-relative
 /// paths, all pending verification on LilaShift until a real-device
-/// check lands.
+/// check lands. Line I1 / T-02 reconciled the table against the
+/// v1.0.19 release on 2026-12-29: the only delta over the v1.0.11
+/// port is the 菜鸟 video splash cache path
+/// (com.pinterest.CNSplashDiskCache.CNLaunchSplashVideoFileDiskCache);
+/// the generic SDK directory/config name lists were unchanged
+/// upstream in v1.0.12–v1.0.19.
 /// Generic ad-SDK directory names (Erosion-CN v1.0.2) are kept
 /// separate from the per-app table: they match inside any app's
 /// container, but only as a hint — an SDK directory name is not
@@ -838,7 +843,7 @@ struct W6SplashAdMatch: Equatable, Sendable {
 enum W6SplashAdPathTable {
     /// Table revision, for display and for the record: the
     /// upstream release the bundled paths were taken from.
-    static let tableVersion = "2026-12-22"
+    static let tableVersion = "2026-12-29"
 
     /// Generic ad-SDK directory names (Erosion-CN v1.0.2): matched
     /// by shallow scan inside any app's container as a hint only.
@@ -1120,6 +1125,10 @@ enum W6SplashAdPathTable {
         W6SplashAdPathEntry(
             bundleID: "com.cainiao.cnwireless", appName: "菜鸟",
             relativePath: "Library/Caches/com.pinterest.PINDiskCache.CNLaunchSplashFileDiskCache",
+            source: "内置路径表", verification: .pendingVerification, note: ""),
+        W6SplashAdPathEntry(
+            bundleID: "com.cainiao.cnwireless", appName: "菜鸟",
+            relativePath: "Library/Caches/com.pinterest.CNSplashDiskCache.CNLaunchSplashVideoFileDiskCache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
     ]
 

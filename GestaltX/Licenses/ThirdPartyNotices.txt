@@ -1333,3 +1333,55 @@ copied.
   Gester-MIT.txt). The Watch interface-restart step of the
   Watch write protocol follows the same project's respring
   design reference; no Gester code is copied.
+
+## Line I1 tools round (2026-12-29)
+
+- **3106 v3.2.14** (mechanism reference, GPL-3.0) — QuinnTangO/3106.
+  Source: https://github.com/QuinnTangO/3106/releases/tag/v3.2.14
+  License: GNU GPL v3; full text:
+  GestaltX/Licenses/GestaltX-GPL-3.0.txt (identical to LICENSE).
+  Line I1 items reimplemented against LilaShift's own channels,
+  no upstream code copied verbatim: the Ringtones.plist index
+  mapping of RMXRingtoneService (GestaltX/RingtoneLibraryMapping.swift,
+  hooked into FunRingtones import/delete); the confirmed iOS 27.3
+  CSStore record-layout family with bundleSize 0x260 from
+  LaunchServicesStore (appended to GestaltX/GXLaunchServicesParser.m);
+  the GestaltBootSafetyPolicy three-class write gate
+  (GestaltX/GestaltBootSafetyPolicy.swift); the DGZ three-channel
+  AI diagnostics organisation (GestaltX/AITriChannelDiagnostics.swift);
+  the AdSniffer lexical fingerprint + media-magic scoring design
+  (GestaltX/AdSniffer.swift, fingerprint names cross-checked with
+  Erosion-CN v1.0.19 below); the DeepSlim static slimming target
+  classes (GestaltX/DeepSlim.swift); the RMXHub third-party proxy
+  App Group rule injection (GestaltX/ProxyGroupInjector.swift);
+  the RMXVoice hard-link dedup export merge
+  (GestaltX/VoiceMemoDedupExport.swift); and the .3106fullbackup
+  full-package shape — manifest plus per-item pre-restore backup —
+  applied to LilaShift's own data only
+  (GestaltX/FullBackupPackage.swift).
+
+- **Erosion-CN v1.0.19** (data-table reconciliation, GPL-3.0) —
+  Kianuni/Erosion-CN.
+  Source: https://github.com/Kianuni/Erosion-CN/releases/tag/v1.0.19
+  License: GNU GPL v3; full text:
+  GestaltX/Licenses/GestaltX-GPL-3.0.txt (identical to LICENSE).
+  The splash-ad per-app path table in GestaltX/W6FileBrowser.swift
+  was reconciled entry by entry against v1.0.19 (one added path);
+  the smart sniffer's exact SDK folder-name map and media magic
+  classification informed GestaltX/AdSniffer.swift; the deep
+  slimming page's social/short-video target classes informed
+  GestaltX/DeepSlim.swift; the AppGroup hub organisation informed
+  GestaltX/AppGroupHub.swift; the voice-memo AI model check
+  informed GestaltX/VoiceMemoAICheck.swift; the AI report offline
+  parser informed GestaltX/AIReportImport.swift; the dual-vault
+  (sandbox + system vault, SHA-256 mirrored) factory-backup shape
+  informed GestaltX/DualVaultBackup.swift. All reimplemented in
+  LilaShift's own code and copy; no upstream UI text is shown.
+
+- **AltGallery** (source directory data, AltStore format) —
+  bebound/AltGallery.
+  Source: https://github.com/bebound/AltGallery
+  The all-apps.json catalog URL is added as one of the seeded
+  app sources in GestaltX/AppStore/AppSourceCenter.swift; only
+  the public source URL is bundled, no catalog content is copied
+  into the app.

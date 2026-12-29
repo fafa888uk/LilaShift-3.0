@@ -66,12 +66,16 @@ class AdLockWiringTests(unittest.TestCase):
         self.assertIn("FacetAccessTier.failureText", engine)
         self.assertNotIn("W6FileBrowserView", engine)
 
-    def test_table_upgraded_to_upstream_66_paths(self):
+    def test_table_upgraded_to_upstream_67_paths(self):
+        # Line I1 / T-02: reconciled against v1.0.19 on 2026-12-29;
+        # the single delta over the v1.0.11 port is the 菜鸟 video
+        # splash cache path.
         table = read(TABLE)
         section = table[table.index("static let entries: [W6SplashAdPathEntry]"):]
         section = section[:section.index("\n    ]")]
-        self.assertEqual(section.count("W6SplashAdPathEntry("), 66)
-        self.assertIn("Erosion-CN v1.0.11", table)
+        self.assertEqual(section.count("W6SplashAdPathEntry("), 67)
+        self.assertIn("Erosion-CN v1.0.19", table)
+        self.assertIn("CNSplashDiskCache.CNLaunchSplashVideoFileDiskCache", table)
 
     def test_view_probes_channels_instead_of_refusing_up_front(self):
         view = read(VIEW)

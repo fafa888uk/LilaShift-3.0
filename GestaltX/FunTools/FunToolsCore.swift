@@ -978,6 +978,9 @@ enum FunSwitches {
 struct FunRingtone: Identifiable, Equatable, Sendable {
     let name: String
     let size: Int64
+    /// Line I1 / T-01: whether the Ringtones.plist index entry
+    /// for this tone was written and verified by read-back.
+    var plistUpdated: Bool = false
     var id: String { name }
 }
 
@@ -987,12 +990,15 @@ enum FunRingtones {
 
     static func list() -> [FunRingtone] {
         Hotd0g.consumeSavedTokens()
+        let indexed = (RingtoneLibraryMapping.readRoot()["Ringtones"]
+            as? [String: Any]) ?? [:]
         return Hotd0g.listDirectory(directory)
             .filter { $0.lowercased().hasSuffix(".m4r") }
             .map { name in
                 let size = (try? FileManager.default.attributesOfItem(
                     atPath: directory + "/" + name))?[.size] as? NSNumber
-                return FunRingtone(name: name, size: size?.int64Value ?? 0)
+                return FunRingtone(name: name, size: size?.int64Value ?? 0,
+                                   plistUpdated: indexed[name] != nil)
             }
             .sorted { $0.name < $1.name }
     }
@@ -1000,10 +1006,12 @@ enum FunRingtones {
     /// Validates the audio with AppSoundCodec (≤30s, ≤32MB),
     /// converts to AAC (.m4r container), writes it into the
     /// system ringtone folder through hotd0g and verifies by
-    /// read-back hash. Honest limit: the file really lands and
-    /// is verified, but whether Settings lists it depends on
-    /// the media library database, which this tool does not
-    /// rewrite — the UI says so and also offers .m4r export.
+    /// read-back hash. Line I1 / T-01: after the file lands, the
+    /// tone is also registered in the Ringtones.plist index
+    /// (RingtoneLibraryMapping: backup + merged binary-plist
+    /// write + read-back verify); the result's `plistUpdated`
+    /// reports that step honestly instead of promising the
+    /// Settings listing.
     static func importTone(data: Data, sourceExtension: String, displayName: String) throws -> FunRingtone {
         let safeName = displayName
             .components(separatedBy: CharacterSet(charactersIn: "/\\:"))
@@ -1012,7 +1020,7 @@ enum FunRingtones {
         guard !safeName.isEmpty, safeName.utf8.count <= 80 else {
             throw FunToolsError.zh("铃声名称无效。", "Invalid ringtone name.")
         }
-        _ = try AppSoundCodec.inspect(data, extension: sourceExtension)
+        let info = try AppSoundCodec.inspect(data, extension: sourceExtension)
         let converted = try AppSoundCodec.namedReplacement(
             data, suffix: sourceExtension, targetSuffix: "m4a")
         let fileName = safeName + ".m4r"
@@ -1034,7 +1042,11 @@ enum FunRingtones {
             throw FunToolsError.zh("写入后校验失败，已删除该文件，未导入。",
                                    "Read-back verification failed; the file was removed, nothing imported.")
         }
-        return FunRingtone(name: fileName, size: Int64(converted.count))
+        let indexed = RingtoneLibraryMapping.register(
+            fileName: fileName, displayName: safeName,
+            durationSeconds: info.duration)
+        return FunRingtone(name: fileName, size: Int64(converted.count),
+                           plistUpdated: indexed)
     }
 
     /// Deletes one imported tone after backing it up locally.
@@ -1050,6 +1062,9 @@ enum FunRingtones {
             throw FunToolsError.zh("删除后文件仍在，未确认删除。",
                                    "The file is still there after delete; not confirmed.")
         }
+        // Line I1 / T-01: drop the index entry with the file so
+        // Ringtones.plist never points at a tone that is gone.
+        RingtoneLibraryMapping.unregister(fileName: tone.name)
     }
 
     /// Converts picked audio to a shareable .m4r in Documents
