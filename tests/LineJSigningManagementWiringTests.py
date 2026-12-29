@@ -117,5 +117,27 @@ class ActivationSetWiringTests(unittest.TestCase):
         self.assertIn("signing-activation", view)
 
 
+class PerAppPageWiringTests(unittest.TestCase):
+    def test_detail_page_aggregates_one_record(self):
+        mgmt = read(MGMT)
+        self.assertIn("struct SignedAppDetailView", mgmt)
+        self.assertIn("SignedAppDetailView(bundleID: item.bundleID)", mgmt)
+        view = read(VIEW)
+        self.assertIn("SignedAppDetailView(bundleID: app.bundleID)", view)
+        self.assertIn("signing-app-detail", view)
+
+    def test_storage_goes_through_cache_clean_channel(self):
+        mgmt = read(MGMT)
+        self.assertIn("CacheCleanEngine.measureAppCache(containerRoot:", mgmt)
+        self.assertIn("CacheCleanEngine.cleanAppCache(containerRoot:", mgmt)
+        self.assertIn("ContainerInventory.containers(for: bundleID)", mgmt)
+        self.assertIn("result.freedBytes", mgmt)
+
+    def test_no_invented_last_used_and_renewal_entry(self):
+        mgmt = read(MGMT)
+        self.assertIn("系统未提供其他应用的最近打开时间", mgmt)
+        self.assertIn("center.renewSignedApp(record)", mgmt)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -213,3 +213,222 @@ struct SignedAppActivationView: View {
         .task { await center.readOverview() }
     }
 }
+
+// MARK: - Per-app settings page
+
+/// Aggregated page for one signed app: its data containers
+/// (the clone records of the same original app), storage use
+/// measured through the cache-clean channel, temporary-data
+/// cleaning through that same channel, expiry state and the
+/// existing renewal entry. iOS provides no last-opened time
+/// for other apps, so the page shows the record's own
+/// timestamps and says the last-used time is unavailable
+/// instead of inventing one.
+struct SignedAppDetailView: View {
+    let bundleID: String
+    @ObservedObject private var center = SigningCenter.shared
+    @State private var storage: (caches: Int64, tmp: Int64)?
+    @State private var storageFailed = false
+    @State private var cleanReport = ""
+    @State private var working = false
+
+    private var record: SignedAppRecord? {
+        center.overview.signedApps.first { $0.bundleID == bundleID }
+    }
+
+    /// Every record belonging to the same original app: the
+    /// record itself plus its renamed clones (and, when this
+    /// record is a clone, the original and sibling clones).
+    private var containerRecords: [SignedAppRecord] {
+        guard let record else { return [] }
+        let origin = record.renamedFrom ?? record.bundleID
+        return center.overview.signedApps.filter {
+            $0.bundleID == origin || $0.renamedFrom == origin || $0.bundleID == record.bundleID
+        }
+    }
+
+    private var containerURLs: [URL] {
+        ContainerInventory.containers(for: bundleID).map { URL(fileURLWithPath: $0) }
+    }
+
+    var body: some View {
+        Form {
+            if let record {
+                Section {
+                    LabeledContent(signCopy("包名", "Bundle ID"), value: record.bundleID)
+                    if let renamedFrom = record.renamedFrom {
+                        LabeledContent(signCopy("原包名（克隆来源）", "Original bundle ID (clone source)"),
+                                       value: renamedFrom)
+                    }
+                    LabeledContent(signCopy("版本", "Version"),
+                                   value: "\(record.version) (\(record.build))")
+                    LabeledContent(signCopy("签名记录时间", "Recorded (signed) at"),
+                                   value: record.signedAt.formatted(date: .abbreviated, time: .shortened))
+                    LabeledContent(signCopy("最近使用", "Last used"),
+                                   value: signCopy("系统未提供其他应用的最近打开时间，无法显示",
+                                                   "iOS does not provide other apps' last-opened time; unavailable"))
+                    if let suspension = record.suspension {
+                        Text(signCopy("续签已暂停：", "Renewal paused: ")
+                             + signingSuspensionDescription(suspension))
+                            .font(.footnote).foregroundStyle(.orange)
+                    }
+                    LabeledContent(signCopy("激活状态", "Activation"),
+                                   value: record.slotActive
+                                       ? signCopy("已激活（占槽位）", "Active (occupies a slot)")
+                                       : signCopy("已停用", "Deactivated"))
+                } header: {
+                    Text(signCopy("应用信息", "App info"))
+                }
+                Section {
+                    if containerRecords.count <= 1 {
+                        Text(signCopy("该应用只有一个数据容器（本记录）。改包名克隆会在「数据容器管理」里与本记录成组出现。",
+                                      "This app has one data container (this record). Renamed clones appear grouped with it under Data containers."))
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    ForEach(containerRecords) { item in
+                        if item.bundleID == bundleID {
+                            LabeledContent(signCopy("当前容器", "Current container"),
+                                           value: item.bundleID)
+                        } else {
+                            NavigationLink {
+                                SignedAppDetailView(bundleID: item.bundleID)
+                            } label: {
+                                LabeledContent(signCopy("容器", "Container"), value: item.bundleID)
+                            }
+                        }
+                    }
+                } header: {
+                    Text(signCopy("数据容器", "Data container"))
+                }
+                Section {
+                    if working {
+                        HStack(spacing: 8) {
+                            ProgressView()
+                            Text(signCopy("正在处理…", "Working…"))
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
+                    } else if let storage {
+                        LabeledContent(signCopy("缓存占用（Library/Caches）", "Cache (Library/Caches)"),
+                                       value: ByteCountFormatter.string(fromByteCount: storage.caches,
+                                                                        countStyle: .file))
+                        LabeledContent(signCopy("临时数据占用（tmp）", "Temporary data (tmp)"),
+                                       value: ByteCountFormatter.string(fromByteCount: storage.tmp,
+                                                                        countStyle: .file))
+                    } else {
+                        Text(storageFailed
+                             ? signCopy("容器不可达，无法计量存储占用（访问通道不可用或应用未安装）。",
+                                        "The container is unreachable, so storage cannot be measured (access channel unavailable or the app is not installed).")
+                             : signCopy("尚未计量。", "Not measured yet."))
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    Button {
+                        measure()
+                    } label: {
+                        Label(signCopy("计量存储占用", "Measure storage"), systemImage: "chart.pie")
+                    }
+                    .disabled(working)
+                    .accessibilityIdentifier("signing-app-measure-storage")
+                    Button(role: .destructive) {
+                        cleanTemporary()
+                    } label: {
+                        Label(signCopy("清临时数据（缓存 + tmp）", "Clear temporary data (cache + tmp)"),
+                              systemImage: "trash")
+                    }
+                    .disabled(working || containerURLs.isEmpty)
+                    .accessibilityIdentifier("signing-app-clean-temp")
+                    if !cleanReport.isEmpty {
+                        Text(cleanReport).font(.footnote).foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                    }
+                } header: {
+                    Text(signCopy("存储", "Storage"))
+                } footer: {
+                    Text(signCopy("计量与清理都走缓存清理通道，只动 Library/Caches 与 tmp，受保护目录（钥匙串、偏好、数据库等）一律拒绝；清理结果以清后回读为准。",
+                                  "Measurement and cleaning both go through the cache-clean channel and only touch Library/Caches and tmp; protected locations (Keychain, preferences, databases, …) are always refused. Results are read back after cleaning."))
+                }
+                Section {
+                    LabeledContent(signCopy("到期", "Expires"),
+                                   value: record.expiry.formatted(date: .abbreviated, time: .shortened)
+                                       + "（" + signingRemainingText(expiry: record.expiry) + "）")
+                    Button {
+                        Task { await center.renewSignedApp(record) }
+                    } label: {
+                        Label(signCopy("立即续签", "Renew now"),
+                              systemImage: "arrow.triangle.2.circlepath")
+                    }
+                    .disabled(center.busy || center.overview.certificateExpiry == nil)
+                    .accessibilityIdentifier("signing-app-renew")
+                    NavigationLink {
+                        SignedAppActivationView()
+                    } label: {
+                        Label(signCopy("在激活管理中调整", "Adjust in activation management"),
+                              systemImage: "switch.2")
+                    }
+                } header: {
+                    Text(signCopy("到期与续签", "Expiry and renewal"))
+                }
+            } else {
+                Section {
+                    Text(signCopy("这条签名记录已不在列表中（可能已被移除）。返回签名页刷新后重试。",
+                                  "This signing record is no longer listed (it may have been removed). Go back and refresh."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .lilaPageBackground()
+        .navigationTitle(signCopy("应用设置", "App settings"))
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await center.readOverview(); measure() }
+    }
+
+    private func measure() {
+        let urls = containerURLs
+        guard !urls.isEmpty else { storage = nil; storageFailed = true; return }
+        working = true
+        Task.detached {
+            var caches: Int64 = 0
+            var tmp: Int64 = 0
+            var any = false
+            for url in urls {
+                if let measured = CacheCleanEngine.measureAppCache(containerRoot: url) {
+                    caches += measured.caches
+                    tmp += measured.tmp
+                    any = true
+                }
+            }
+            let result: (Int64, Int64)? = any ? (caches, tmp) : nil
+            await MainActor.run {
+                working = false
+                if let result { storage = result; storageFailed = false }
+                else { storage = nil; storageFailed = true }
+            }
+        }
+    }
+
+    private func cleanTemporary() {
+        let urls = containerURLs
+        guard !urls.isEmpty else { return }
+        working = true
+        Task.detached {
+            var freed: Int64 = 0
+            var failures: [String] = []
+            for url in urls {
+                let result = CacheCleanEngine.cleanAppCache(containerRoot: url)
+                freed += result.freedBytes
+                failures += result.failures
+            }
+            let report = failures.isEmpty
+                ? signCopy("已清理临时数据，回读确认释放 "
+                           + ByteCountFormatter.string(fromByteCount: freed, countStyle: .file) + "。",
+                           "Temporary data cleared; read-back confirms "
+                           + ByteCountFormatter.string(fromByteCount: freed, countStyle: .file) + " freed.")
+                : signCopy("清理未完全成功：", "Cleaning did not fully succeed: ")
+                    + failures.joined(separator: "；")
+            await MainActor.run {
+                working = false
+                cleanReport = report
+            }
+            measure()
+        }
+    }
+}

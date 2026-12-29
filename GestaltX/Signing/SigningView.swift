@@ -274,6 +274,12 @@ struct SigningView: View {
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     HStack {
+                        NavigationLink {
+                            SignedAppDetailView(bundleID: app.bundleID)
+                        } label: {
+                            Text(signCopy("应用设置", "App settings"))
+                        }
+                        .accessibilityIdentifier("signing-app-detail")
                         Button(signCopy("立即续签", "Renew now")) {
                             Task { await center.renewSignedApp(app) }
                         }
