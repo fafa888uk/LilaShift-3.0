@@ -1193,12 +1193,25 @@ actor SigningWorker {
             throw SigningLocalError.invalidArchive
         }
         if info.bundleID == Bundle.main.bundleIdentifier || SigningPolicy.requiredIDs.contains(info.bundleID) {
-            // 自家包守卫：放行条件只有移交凭据，绝不以
-            // bundle ID 本身为条件——没有凭据（普通手动
-            // 导入、应用源、侧载追踪）照旧拒绝；验签通过
-            // 后继续走下面同一条提交管线。
-            guard let handoff else { throw SigningLocalError.useRenewal }
-            try verifyOTAUpdateHandoff(handoff, file: copy, app: app, bundleID: info.bundleID)
+            // 自家包守卫：放行只认验核过的结构化证据，
+            // 绝不以 bundle ID 本身为条件。两条窄例外并列
+            // 且互斥：出示移交凭据走官方 OTA 移交核对
+            // （P1-4，只认官方清单链签发的凭据）；无凭据
+            // 且包主 ID 与已装包相同、又不是官方 ID 时，
+            // 走合作自装包核对（认包内 CMS 验签过的内嵌
+            // 描述文件＋同 ID/同团队/设备在册）。两样证据
+            // 都没有（普通手动导入、应用源、侧载追踪）
+            // 照旧 useRenewal 拒绝；验核通过后继续走下面
+            // 同一条提交管线。
+            if let handoff {
+                try verifyOTAUpdateHandoff(handoff, file: copy, app: app, bundleID: info.bundleID)
+            } else if PartnerSelfImport.applies(packageID: info.bundleID,
+                                                installedID: Bundle.main.bundleIdentifier) {
+                try verifyPartnerSelfImport(app: app, bundleID: info.bundleID,
+                                            version: version, build: build)
+            } else {
+                throw SigningLocalError.useRenewal
+            }
         }
         // Commit only after the new package is fully staged
         // and validated; any failure keeps the previous
@@ -1257,6 +1270,75 @@ actor SigningWorker {
         if let rejection = OTAHandoffTerms.rejection(
             profiles: profiles, identityValidUntil: identity.validUntil,
             receiptTeam: receipt.team, receiptExpiry: receipt.expiry,
+            requiredComponents: components) {
+            throw rejection
+        }
+    }
+
+    /// 合作自装包窄例外的全部核对（任一不过即以具体
+    /// 原因拒绝，待导入区保持原样；判定细节在
+    /// PartnerSelfImport，顺序同设计 §3.2）：
+    /// 1–6. 同装身份、部件解剖、内嵌描述文件验真与标识
+    ///    全等、同团队血统、设备在册、未过期＋防降级
+    ///    （PartnerSelfImport.rejection，纯值判定）；
+    /// 7. 条款——与官方移交同口径复用 OTAHandoffTerms：
+    ///    已存材料团队须与已装收据团队一致、能延寿、覆
+    ///    盖全部组件；收据用已装主描述文件构造的收据
+    ///    -lite，不走 receipt() 的逐组件口径（单
+    ///    profile 全量签包在那条口径下必然读不到，见
+    ///    PartnerInstalledReceipt 的说明）。
+    /// 放行只到待导入区：包自带的描述文件/证书仅作上
+    /// 述证据，从不采收为签名材料；签名仍用用户已存
+    /// 材料走既有手动管线。
+    private func verifyPartnerSelfImport(app: URL, bundleID: String,
+                                         version: String, build: String) throws {
+        let installedID = Bundle.main.bundleIdentifier ?? ""
+        let components = Set(Self.componentIDs(in: app, fallback: bundleID))
+        // 证据一：待导入包主 App 的内嵌描述文件。解析走
+        // SigningProfile——必经 CMS 验签，未签/伪造的
+        // plist 在此得到 nil，下方按 profileUntrusted 拒。
+        let packageFacts = (try? Data(contentsOf: app.appendingPathComponent("embedded.mobileprovision")))
+            .flatMap { try? SigningProfile(data: $0) }
+            .map { PartnerProfileFacts($0) }
+        // 证据二：已装包主 App 的内嵌描述文件（收据-lite）。
+        let installedFacts = (try? Data(contentsOf: Bundle.main.bundleURL.appendingPathComponent("embedded.mobileprovision")))
+            .flatMap { try? SigningProfile(data: $0) }
+            .map { PartnerProfileFacts($0) }
+        // 本机 UDID 的既有口径来源（与材料导入校验同一
+        // 组候选：材料记录、团队记录、Apple ID 账户）。
+        let material = try? SigningStorage.load()
+        let deviceUDID = [material?.deviceUDID, material?.team?.deviceUDID,
+                          SigningStorage.loadAccount()?.deviceUDID]
+            .compactMap { $0 }.first { !$0.isEmpty }
+        let installedVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        let installedBuild = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
+        if let rejection = PartnerSelfImport.rejection(
+            packageID: bundleID, installedID: installedID, componentIDs: components,
+            profile: packageFacts,
+            installed: installedFacts.map { PartnerInstalledReceipt($0) },
+            deviceUDID: deviceUDID,
+            packageVersion: version, packageBuild: build,
+            installedVersion: installedVersion, installedBuild: installedBuild,
+            now: Date()) {
+            throw rejection
+        }
+        guard let material, let identity = try? material.identity() else {
+            throw PartnerSelfImportError.missingMaterial
+        }
+        // 条款判定要收据团队与到期：取收据-lite（第 4 项
+        // 已确认它存在，这里再断言一次保持失败关闭）。
+        guard let installedFacts else {
+            throw PartnerSelfImportError.installedProfileUnavailable
+        }
+        let profiles = (try? material.profiles.map { try SigningProfile(data: $0) })?
+            .map {
+                OTAHandoffProfileTerms(identifier: $0.identifier, team: $0.team,
+                                       expiration: $0.expiration,
+                                       containsIdentityCertificate: $0.certificates.contains(identity.certificate))
+            } ?? []
+        if let rejection = OTAHandoffTerms.rejection(
+            profiles: profiles, identityValidUntil: identity.validUntil,
+            receiptTeam: installedFacts.team, receiptExpiry: installedFacts.expiration,
             requiredComponents: components) {
             throw rejection
         }

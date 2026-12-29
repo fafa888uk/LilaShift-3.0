@@ -165,6 +165,7 @@ func signingDescription(_ error: Error) -> String {
         }
         return signCopy("网络请求未完成，请检查连接。", "The network request did not complete. Check your connection.")
     case let issue as OTAUpdateHandoffError: return issue.userMessage
+    case let issue as PartnerSelfImportError: return issue.userMessage
     case let issue as SigningProfileError: return signingProfileDiagnosisDescription(issue)
     case let issue as SigningEnhancementError:
         return signingEnhancementDescription(issue)
