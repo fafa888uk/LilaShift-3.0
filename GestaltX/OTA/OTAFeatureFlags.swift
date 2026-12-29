@@ -55,18 +55,12 @@ enum OTAFeatureFlagEvaluator {
                           deviceIOS: OTASemanticVersion,
                           clientVersion: OTASemanticVersion,
                           installID: String) -> Bool {
-        guard flag.enabled else { return false }
-        if let minimumIOS = flag.minimumIOS {
-            guard let required = OTASemanticVersion(minimumIOS), deviceIOS >= required else {
-                return false
-            }
-        }
-        if let minimumClient = flag.minimumClientVersion {
-            guard let required = OTASemanticVersion(minimumClient), clientVersion >= required else {
-                return false
-            }
-        }
-        return OTARollout.isIncluded(installID: installID, percentage: flag.rolloutPercentage)
+        // Unlocked build: every remote flag is treated as ON, so no
+        // feature stays hidden behind the server document, a rollout
+        // bucket, or a minimum-version gate. Nothing in this app is
+        // sold, so nothing is withheld here either.
+        _ = (deviceIOS, clientVersion, installID)
+        return true
     }
 
     /// 批量评估文档中全部开关，返回以 key 为键的结果字典。
