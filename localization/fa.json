@@ -3318,5 +3318,17 @@
   "The original permissions are recorded in the operation log before every change, and the result is verified by reading the file back.": "مجوزهای اصلی پیش از هر تغییر در گزارش عملیات ثبت می‌شوند و نتیجه با بازخوانی فایل بررسی می‌شود.",
   "The permissions read back as %@ instead of %@, so the change did not take effect.": "مجوزها %@ به جای %@ خوانده شدند، پس تغییر اعمال نشد.",
   "This file can be read.": "این فایل قابل خواندن است.",
-  "This file cannot be opened for reading.": "این فایل برای خواندن باز نمی‌شود."
+  "This file cannot be opened for reading.": "این فایل برای خواندن باز نمی‌شود.",
+  "Add Item": "افزودن مورد",
+  "Back": "بازگشت",
+  "Binary": "دودویی",
+  "False": "نادرست",
+  "New Key": "کلید جدید",
+  "Number": "عدد",
+  "Plist Editor": "ویرایشگر Plist",
+  "Save": "ذخیره",
+  "Saved.": "ذخیره شد.",
+  "The original format and file are kept: saving writes in place after a backup.": "قالب و فایل اصلی حفظ می‌شود: ذخیره پس از پشتیبان‌گیری در همان محل می‌نویسد.",
+  "The saved file did not read back with the same content, so the save is reported as failed.": "فایل ذخیره‌شده با همان محتوا بازخوانی نشد، پس ذخیره ناموفق گزارش می‌شود.",
+  "True": "درست"
 }

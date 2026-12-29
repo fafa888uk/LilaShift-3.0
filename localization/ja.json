@@ -3318,5 +3318,17 @@
   "The original permissions are recorded in the operation log before every change, and the result is verified by reading the file back.": "変更のたびに元の権限を操作ログに記録し、結果はファイルを読み戻して検証します。",
   "The permissions read back as %@ instead of %@, so the change did not take effect.": "権限は%@ではなく%@と読み戻されたため、変更は反映されていません。",
   "This file can be read.": "このファイルは読み取れます。",
-  "This file cannot be opened for reading.": "このファイルは読み取り用に開けません。"
+  "This file cannot be opened for reading.": "このファイルは読み取り用に開けません。",
+  "Add Item": "項目を追加",
+  "Back": "戻る",
+  "Binary": "バイナリ",
+  "False": "偽",
+  "New Key": "新規キー",
+  "Number": "数値",
+  "Plist Editor": "Plistエディタ",
+  "Save": "保存",
+  "Saved.": "保存しました。",
+  "The original format and file are kept: saving writes in place after a backup.": "元の形式とファイルを保持します：保存時はバックアップ後にその場で書き込みます。",
+  "The saved file did not read back with the same content, so the save is reported as failed.": "保存したファイルを読み戻すと同じ内容にならなかったため、保存は失敗として報告されます。",
+  "True": "真"
 }

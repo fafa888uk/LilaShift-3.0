@@ -3322,6 +3322,18 @@ The original permissions are recorded in the operation log before every change, 
 The permissions read back as %@ instead of %@, so the change did not take effect.	回读到的权限是 %@ 而不是 %@，更改未生效。
 This file can be read.	此文件可以读取。
 This file cannot be opened for reading.	此文件无法打开读取。
+Add Item	添加项
+Back	返回
+Binary	二进制
+False	否
+New Key	新键
+Number	数字
+Plist Editor	Plist 编辑器
+Save	保存
+Saved.	已保存。
+The original format and file are kept: saving writes in place after a backup.	保留原始格式与文件：保存前先备份，然后原位写入。
+The saved file did not read back with the same content, so the save is reported as failed.	保存后的文件回读内容不一致，因此本次保存报告为失败。
+True	是
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

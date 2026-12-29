@@ -3318,5 +3318,17 @@
   "The original permissions are recorded in the operation log before every change, and the result is verified by reading the file back.": "변경할 때마다 원래 권한을 작업 로그에 기록하고 결과를 파일을 다시 읽어 확인합니다.",
   "The permissions read back as %@ instead of %@, so the change did not take effect.": "권한이 %@가 아닌 %@로 다시 읽혀 변경이 적용되지 않았습니다.",
   "This file can be read.": "이 파일을 읽을 수 있습니다.",
-  "This file cannot be opened for reading.": "이 파일을 읽기용으로 열 수 없습니다."
+  "This file cannot be opened for reading.": "이 파일을 읽기용으로 열 수 없습니다.",
+  "Add Item": "항목 추가",
+  "Back": "뒤로",
+  "Binary": "바이너리",
+  "False": "거짓",
+  "New Key": "새 키",
+  "Number": "숫자",
+  "Plist Editor": "Plist 편집기",
+  "Save": "저장",
+  "Saved.": "저장되었습니다.",
+  "The original format and file are kept: saving writes in place after a backup.": "원본 형식과 파일을 유지합니다. 저장 시 백업 후 제자리에 씁니다.",
+  "The saved file did not read back with the same content, so the save is reported as failed.": "저장된 파일을 다시 읽었을 때 내용이 같지 않아 저장이 실패로 보고됩니다.",
+  "True": "참"
 }

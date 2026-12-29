@@ -3318,5 +3318,17 @@
   "The original permissions are recorded in the operation log before every change, and the result is verified by reading the file back.": "Исходные права записываются в журнал операций перед каждым изменением, а результат проверяется повторным чтением файла.",
   "The permissions read back as %@ instead of %@, so the change did not take effect.": "Права прочитаны как %@ вместо %@, поэтому изменение не вступило в силу.",
   "This file can be read.": "Этот файл можно прочитать.",
-  "This file cannot be opened for reading.": "Этот файл нельзя открыть для чтения."
+  "This file cannot be opened for reading.": "Этот файл нельзя открыть для чтения.",
+  "Add Item": "Добавить элемент",
+  "Back": "Назад",
+  "Binary": "Двоичный",
+  "False": "Нет",
+  "New Key": "Новый ключ",
+  "Number": "Число",
+  "Plist Editor": "Редактор plist",
+  "Save": "Сохранить",
+  "Saved.": "Сохранено.",
+  "The original format and file are kept: saving writes in place after a backup.": "Исходный формат и файл сохраняются: запись выполняется на месте после резервной копии.",
+  "The saved file did not read back with the same content, so the save is reported as failed.": "Сохранённый файл при повторном чтении отличается, поэтому сохранение отмечено как неудавшееся.",
+  "True": "Да"
 }

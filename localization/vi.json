@@ -3318,5 +3318,17 @@
   "The original permissions are recorded in the operation log before every change, and the result is verified by reading the file back.": "Quyền gốc được ghi vào nhật ký thao tác trước mỗi lần thay đổi và kết quả được xác minh bằng cách đọc lại tệp.",
   "The permissions read back as %@ instead of %@, so the change did not take effect.": "Quyền được đọc lại là %@ thay vì %@ nên thay đổi không có hiệu lực.",
   "This file can be read.": "Có thể đọc tệp này.",
-  "This file cannot be opened for reading.": "Không thể mở tệp này để đọc."
+  "This file cannot be opened for reading.": "Không thể mở tệp này để đọc.",
+  "Add Item": "Thêm mục",
+  "Back": "Quay lại",
+  "Binary": "Nhị phân",
+  "False": "Sai",
+  "New Key": "Khóa mới",
+  "Number": "Số",
+  "Plist Editor": "Trình sửa plist",
+  "Save": "Lưu",
+  "Saved.": "Đã lưu.",
+  "The original format and file are kept: saving writes in place after a backup.": "Giữ nguyên định dạng và tệp gốc: khi lưu sẽ ghi tại chỗ sau khi sao lưu.",
+  "The saved file did not read back with the same content, so the save is reported as failed.": "Tệp đã lưu đọc lại không có cùng nội dung nên việc lưu được báo là thất bại.",
+  "True": "Đúng"
 }
