@@ -79,6 +79,7 @@ struct LilaFeature: Identifiable, Equatable, Sendable {
 
     fileprivate var searchTerms: [String] {
         ([displayName, nameZH, nameEN, id, initials] + keywords + LilaFeatureRegistry.synonyms(for: id))
+                .map { ArText.d($0) }
             .map(LilaFeatureRegistry.searchKey)
     }
 }

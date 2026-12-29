@@ -44,34 +44,34 @@ enum W6Registration {
     static let all: [W6FeatureRegistration] = [
         W6FeatureRegistration(
             id: "w6-batch-selection",
-            title: "文件浏览器多选批量操作",
+            title: ArText.d("文件浏览器多选批量操作"),
             category: .advancedTools,
             viewKind: .fileBrowser,
-            detail: "多选文件与文件夹，全选 / 取消全选 / 反选，底部操作栏分享与打包 ZIP；不含批量删除。"),
+            detail: ArText.d("多选文件与文件夹，全选 / 取消全选 / 反选，底部操作栏分享与打包 ZIP；不含批量删除。")),
         W6FeatureRegistration(
             id: "w6-folder-import",
-            title: "导入文件夹递归复制",
+            title: ArText.d("导入文件夹递归复制"),
             category: .advancedTools,
             viewKind: .fileBrowser,
-            detail: "流式递归复制整个文件夹，重名时保留两者自动编号、覆盖或跳过；拒绝符号链接与受保护项。"),
+            detail: ArText.d("流式递归复制整个文件夹，重名时保留两者自动编号、覆盖或跳过；拒绝符号链接与受保护项。")),
         W6FeatureRegistration(
             id: "w6-splash-ad-paths",
-            title: "开屏广告缓存路径识别",
+            title: ArText.d("开屏广告缓存路径识别"),
             category: .deviceDiagnostics,
             viewKind: .splashAdPaths,
-            detail: "23 个应用 66 条开屏广告缓存路径表（可更新），逐条标注待核实；此页只识别，锁死与恢复在「开屏广告缓存锁死」页。"),
+            detail: ArText.d("23 个应用 66 条开屏广告缓存路径表（可更新），逐条标注待核实；此页只识别，锁死与恢复在「开屏广告缓存锁死」页。")),
         W6FeatureRegistration(
             id: "w6-cross-app-browse",
-            title: "跨应用文件浏览",
+            title: ArText.d("跨应用文件浏览"),
             category: .advancedTools,
             viewKind: .crossAppBrowser,
-            detail: "只读浏览其他应用容器，上限 iOS 27.3 beta 1；27.3 beta 2 起底座封堵，显示版本指引。"),
+            detail: ArText.d("只读浏览其他应用容器，上限 iOS 27.3 beta 1；27.3 beta 2 起底座封堵，显示版本指引。")),
         W6FeatureRegistration(
             id: "w6-cross-app-cache",
-            title: "跨应用缓存占用统计",
+            title: ArText.d("跨应用缓存占用统计"),
             category: .deviceDiagnostics,
             viewKind: .crossAppCache,
-            detail: "只读统计各应用 Library/Caches 与 tmp 占用及开屏广告路径字节数；不清理。"),
+            detail: ArText.d("只读统计各应用 Library/Caches 与 tmp 占用及开屏广告路径字节数；不清理。")),
     ]
 
     static func registration(for id: String) -> W6FeatureRegistration? {

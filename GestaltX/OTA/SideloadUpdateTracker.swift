@@ -415,6 +415,6 @@ public enum SideloadUpdateTracker {
     public static func notificationText(for update: AvailableUpdate)
         -> (title: String, body: String) {
         (title: "\(update.appName) \(update.version)",
-         body: update.isPrerelease ? "测试版更新可用" : "新版本可用")
+         body: ArText.d(update.isPrerelease ? "测试版更新可用" : "新版本可用"))
     }
 }

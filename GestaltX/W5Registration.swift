@@ -40,7 +40,7 @@ enum W5NetworkProbeRegistration {
     static let items: [Item] = [
         Item(
             id: "w5.ping",
-            chineseTitle: "Ping 测速",
+            chineseTitle: ArText.d("Ping 测速"),
             englishTitle: "Ping",
             category: .deviceDiagnostics,
             viewType: viewType,
@@ -48,7 +48,7 @@ enum W5NetworkProbeRegistration {
             description: "ICMP echo round-trip time to a host or IP: min / avg / max, jitter and packet loss, from an unprivileged ICMP socket."),
         Item(
             id: "w5.traceroute",
-            chineseTitle: "路由追踪",
+            chineseTitle: ArText.d("路由追踪"),
             englishTitle: "Traceroute",
             category: .deviceDiagnostics,
             viewType: viewType,
@@ -56,7 +56,7 @@ enum W5NetworkProbeRegistration {
             description: "Hop-by-hop path discovery with per-hop latency, over the same unprivileged ICMP socket."),
         Item(
             id: "w5.asnBgp",
-            chineseTitle: "出口 ASN / BGP",
+            chineseTitle: ArText.d("出口 ASN / BGP"),
             englishTitle: "Egress ASN / BGP",
             category: .deviceDiagnostics,
             viewType: viewType,

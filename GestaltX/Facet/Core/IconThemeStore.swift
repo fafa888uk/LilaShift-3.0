@@ -691,7 +691,7 @@ final class IconThemeStore {
             "com.apple.Health": "Health · 健康",
             "com.apple.facetime": "FaceTime",
         ]
-        if let name = known[bundleID] { return name }
+        if let name = known[bundleID] { return ArText.d(name) }
         let last = bundleID.split(separator: ".").last.map(String.init) ?? bundleID
         return last
     }

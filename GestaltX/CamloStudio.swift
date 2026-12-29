@@ -74,12 +74,12 @@ enum CamloMorphPreset: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .curtainRise: return "上滑揭幕"
-        case .burstAwaken: return "破屏觉醒"
-        case .silkCrossfade: return "丝滑叠化"
-        case .flashMorph: return "圣光瞬变"
-        case .holoFlip: return "光栅幻卡"
-        case .aodGaze: return "暗夜睁眼"
+        case .curtainRise: return ArText.d("上滑揭幕")
+        case .burstAwaken: return ArText.d("破屏觉醒")
+        case .silkCrossfade: return ArText.d("丝滑叠化")
+        case .flashMorph: return ArText.d("圣光瞬变")
+        case .holoFlip: return ArText.d("光栅幻卡")
+        case .aodGaze: return ArText.d("暗夜睁眼")
         }
     }
 
@@ -256,14 +256,14 @@ enum CamloParticleStyle: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .starfall: return "星河流星"
-        case .tyndall: return "丁达尔晨光"
-        case .aurora: return "幻彩流光"
-        case .petals: return "落樱缤纷"
-        case .snow: return "冰晶飞雪"
-        case .starburst: return "十字星芒"
-        case .embers: return "流火飞星"
-        case .fireflies: return "森系流萤"
+        case .starfall: return ArText.d("星河流星")
+        case .tyndall: return ArText.d("丁达尔晨光")
+        case .aurora: return ArText.d("幻彩流光")
+        case .petals: return ArText.d("落樱缤纷")
+        case .snow: return ArText.d("冰晶飞雪")
+        case .starburst: return ArText.d("十字星芒")
+        case .embers: return ArText.d("流火飞星")
+        case .fireflies: return ArText.d("森系流萤")
         }
     }
 
@@ -461,8 +461,8 @@ enum CamloVideoBudget {
         /// Chinese source name; views show `displayTitle`.
         var title: String {
             switch self {
-            case .pingPong: return "无缝乒乓往返"
-            case .standard: return "标准单向循环"
+            case .pingPong: return ArText.d("无缝乒乓往返")
+            case .standard: return ArText.d("标准单向循环")
             }
         }
 

@@ -110,8 +110,16 @@ enum LilaCopy {
         // Arabic has no Chinese intermediate: the English source string
         // is the key in the Arabic table, so the same pair of arguments
         // serves every language instead of leaning on the Chinese copy.
-        if selection.hasPrefix("ar"), let arabic = LilaArabicCatalog.text(english, table: "LilaCopy") {
-            return arabic
+        if selection.hasPrefix("ar") {
+            if let arabic = LilaArabicCatalog.text(english, table: "LilaCopy") {
+                return arabic
+            }
+            // The data layer keeps its keys in the source language, so a
+            // caller that passes the same string twice (the MobileGestalt
+            // name/description accessors do) still resolves here.
+            if let arabic = LilaArabicData.table[english] ?? LilaArabicData.table[chinese] {
+                return arabic
+            }
         }
         guard selection.hasPrefix("zh") else { return english }
         guard selection == "zh-Hant" else { return chinese }

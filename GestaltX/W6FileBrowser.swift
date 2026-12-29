@@ -858,267 +858,267 @@ enum W6SplashAdPathTable {
     /// them on its own device yet.
     static let entries: [W6SplashAdPathEntry] = [
         W6SplashAdPathEntry(
-            bundleID: "com.sina.weibo", appName: "微博",
+            bundleID: "com.sina.weibo", appName: ArText.d("微博"),
             relativePath: "Documents/wb_ad_cache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.sina.weibo", appName: "微博",
+            bundleID: "com.sina.weibo", appName: ArText.d("微博"),
             relativePath: "Library/Caches/wb_ad_cache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.sina.weibo", appName: "微博",
+            bundleID: "com.sina.weibo", appName: ArText.d("微博"),
             relativePath: "Documents/WBAdCache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.sina.weibo", appName: "微博",
+            bundleID: "com.sina.weibo", appName: ArText.d("微博"),
             relativePath: "Library/Caches/WBAdCache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.sina.weibo", appName: "微博",
+            bundleID: "com.sina.weibo", appName: ArText.d("微博"),
             relativePath: "Library/Caches/wbad_splash",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.sina.weibolite", appName: "微博轻享版",
+            bundleID: "com.sina.weibolite", appName: ArText.d("微博轻享版"),
             relativePath: "Documents/wb_ad_cache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.sina.weibolite", appName: "微博轻享版",
+            bundleID: "com.sina.weibolite", appName: ArText.d("微博轻享版"),
             relativePath: "Library/Caches/wb_ad_cache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.sina.weibolite", appName: "微博轻享版",
+            bundleID: "com.sina.weibolite", appName: ArText.d("微博轻享版"),
             relativePath: "Library/Caches/WBAdCache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.zhihu.ios", appName: "知乎",
+            bundleID: "com.zhihu.ios", appName: ArText.d("知乎"),
             relativePath: "Library/Caches/ZHAdCache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.zhihu.ios", appName: "知乎",
+            bundleID: "com.zhihu.ios", appName: ArText.d("知乎"),
             relativePath: "Library/Caches/ZHSplashAd",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.zhihu.ios", appName: "知乎",
+            bundleID: "com.zhihu.ios", appName: ArText.d("知乎"),
             relativePath: "Documents/ZHAdCache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.zhihu.ios", appName: "知乎",
+            bundleID: "com.zhihu.ios", appName: ArText.d("知乎"),
             relativePath: "Library/Caches/LaunchAdCache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.netease.cloudmusic", appName: "网易云音乐",
+            bundleID: "com.netease.cloudmusic", appName: ArText.d("网易云音乐"),
             relativePath: "Library/Caches/NEAdCache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.netease.cloudmusic", appName: "网易云音乐",
+            bundleID: "com.netease.cloudmusic", appName: ArText.d("网易云音乐"),
             relativePath: "Library/Caches/AdCache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.netease.cloudmusic", appName: "网易云音乐",
+            bundleID: "com.netease.cloudmusic", appName: ArText.d("网易云音乐"),
             relativePath: "Documents/AdCache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.tencent.QQMusic", appName: "QQ音乐",
+            bundleID: "com.tencent.QQMusic", appName: ArText.d("QQ音乐"),
             relativePath: "Library/Caches/QMAdCache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.tencent.QQMusic", appName: "QQ音乐",
+            bundleID: "com.tencent.QQMusic", appName: ArText.d("QQ音乐"),
             relativePath: "Documents/QMAdCache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.tencent.QQMusic", appName: "QQ音乐",
+            bundleID: "com.tencent.QQMusic", appName: ArText.d("QQ音乐"),
             relativePath: "Library/Caches/TADCache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "tv.danmaku.bilianime", appName: "哔哩哔哩",
+            bundleID: "tv.danmaku.bilianime", appName: ArText.d("哔哩哔哩"),
             relativePath: "Library/Caches/SplashAd",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "tv.danmaku.bilianime", appName: "哔哩哔哩",
+            bundleID: "tv.danmaku.bilianime", appName: ArText.d("哔哩哔哩"),
             relativePath: "Library/Caches/BiliSplashAd",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "tv.danmaku.bilianime", appName: "哔哩哔哩",
+            bundleID: "tv.danmaku.bilianime", appName: ArText.d("哔哩哔哩"),
             relativePath: "Documents/SplashAd",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.bilibili.app.in", appName: "哔哩哔哩国际版",
+            bundleID: "com.bilibili.app.in", appName: ArText.d("哔哩哔哩国际版"),
             relativePath: "Library/Caches/SplashAd",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.xingin.discover", appName: "小红书",
+            bundleID: "com.xingin.discover", appName: ArText.d("小红书"),
             relativePath: "Library/Caches/XYAdCache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.xingin.discover", appName: "小红书",
+            bundleID: "com.xingin.discover", appName: ArText.d("小红书"),
             relativePath: "Library/Caches/XHSSplashAd",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.taobao.taobao4iphone", appName: "淘宝",
+            bundleID: "com.taobao.taobao4iphone", appName: ArText.d("淘宝"),
             relativePath: "Documents/TBDocuments/bootImagebiz",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.taobao.taobao4iphone", appName: "淘宝",
+            bundleID: "com.taobao.taobao4iphone", appName: ArText.d("淘宝"),
             relativePath: "Documents/TBDocuments/bootImageDoc",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.taobao.taobao4iphone", appName: "淘宝",
+            bundleID: "com.taobao.taobao4iphone", appName: ArText.d("淘宝"),
             relativePath: "Documents/TBDocuments/bootImagesDoc",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.taobao.taobao4iphone", appName: "淘宝",
+            bundleID: "com.taobao.taobao4iphone", appName: ArText.d("淘宝"),
             relativePath: "Library/Caches/TanxAd",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.taobao.taobao4iphone", appName: "淘宝",
+            bundleID: "com.taobao.taobao4iphone", appName: ArText.d("淘宝"),
             relativePath: "Library/Caches/TanxSDK",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.taobao.taobao4iphone", appName: "淘宝",
+            bundleID: "com.taobao.taobao4iphone", appName: ArText.d("淘宝"),
             relativePath: "Documents/SplashAd",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.taobao.fleamarket", appName: "闲鱼",
+            bundleID: "com.taobao.fleamarket", appName: ArText.d("闲鱼"),
             relativePath: "Library/Caches/TanxAd",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.taobao.fleamarket", appName: "闲鱼",
+            bundleID: "com.taobao.fleamarket", appName: ArText.d("闲鱼"),
             relativePath: "Library/Caches/SplashAd",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.360buy.jdmobile", appName: "京东",
+            bundleID: "com.360buy.jdmobile", appName: ArText.d("京东"),
             relativePath: "Library/Caches/startADImage",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.360buy.jdmobile", appName: "京东",
+            bundleID: "com.360buy.jdmobile", appName: ArText.d("京东"),
             relativePath: "Library/Caches/JADYun",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.360buy.jdmobile", appName: "京东",
+            bundleID: "com.360buy.jdmobile", appName: ArText.d("京东"),
             relativePath: "Library/Caches/JDAdSDK",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.jingdong.app.mall", appName: "京东",
+            bundleID: "com.jingdong.app.mall", appName: ArText.d("京东"),
             relativePath: "Library/Caches/startADImage",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.jingdong.app.mall", appName: "京东",
+            bundleID: "com.jingdong.app.mall", appName: ArText.d("京东"),
             relativePath: "Library/Caches/JADYun",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.jingdong.app.mall", appName: "京东",
+            bundleID: "com.jingdong.app.mall", appName: ArText.d("京东"),
             relativePath: "Library/Caches/JDAdSDK",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.meituan.imeituan", appName: "美团",
+            bundleID: "com.meituan.imeituan", appName: ArText.d("美团"),
             relativePath: "Library/Caches/MTSplashAd",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.meituan.imeituan", appName: "美团",
+            bundleID: "com.meituan.imeituan", appName: ArText.d("美团"),
             relativePath: "Library/Caches/SplashAd",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.dianping.dpscope", appName: "大众点评",
+            bundleID: "com.dianping.dpscope", appName: ArText.d("大众点评"),
             relativePath: "Documents/splashes_new",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.dianping.dpscope", appName: "大众点评",
+            bundleID: "com.dianping.dpscope", appName: ArText.d("大众点评"),
             relativePath: "Library/Caches/DPSplashAd",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.dianping.dpscope", appName: "大众点评",
+            bundleID: "com.dianping.dpscope", appName: ArText.d("大众点评"),
             relativePath: "Library/Caches/SplashAd",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "cn.10086.app", appName: "中国移动",
+            bundleID: "cn.10086.app", appName: ArText.d("中国移动"),
             relativePath: "Library/DownloadCenter",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.tencent.live4iphone", appName: "腾讯视频",
+            bundleID: "com.tencent.live4iphone", appName: ArText.d("腾讯视频"),
             relativePath: "Library/Caches/QAD/PreloadImageAdOrderCache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.tencent.live4iphone", appName: "腾讯视频",
+            bundleID: "com.tencent.live4iphone", appName: ArText.d("腾讯视频"),
             relativePath: "Library/Caches/QAD/QADWatchHistoryAdCache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.tencent.live4iphone", appName: "腾讯视频",
+            bundleID: "com.tencent.live4iphone", appName: ArText.d("腾讯视频"),
             relativePath: "Library/Caches/QAD/maxViewAdCacheFolderName",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.tencent.live4iphone", appName: "腾讯视频",
+            bundleID: "com.tencent.live4iphone", appName: ArText.d("腾讯视频"),
             relativePath: "Library/Caches/TAD/PushAdPendantCache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.tencent.live4iphone", appName: "腾讯视频",
+            bundleID: "com.tencent.live4iphone", appName: ArText.d("腾讯视频"),
             relativePath: "Library/Caches/TADCache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.tencent.live4iphone", appName: "腾讯视频",
+            bundleID: "com.tencent.live4iphone", appName: ArText.d("腾讯视频"),
             relativePath: "Documents/TADCache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.dragon.read", appName: "番茄小说",
+            bundleID: "com.dragon.read", appName: ArText.d("番茄小说"),
             relativePath: "Documents/TTAdSplashSimpleCache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "ctrip.com", appName: "携程旅行",
+            bundleID: "ctrip.com", appName: ArText.d("携程旅行"),
             relativePath: "Library/Caches/LoadingImages",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "ctrip.wireless", appName: "携程旅行",
+            bundleID: "ctrip.wireless", appName: ArText.d("携程旅行"),
             relativePath: "Library/Caches/LoadingImages",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.autonavi.amap", appName: "高德地图",
+            bundleID: "com.autonavi.amap", appName: ArText.d("高德地图"),
             relativePath: "Library/Caches/AmapSplashAd",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.autonavi.amap", appName: "高德地图",
+            bundleID: "com.autonavi.amap", appName: ArText.d("高德地图"),
             relativePath: "Library/Caches/SplashAd",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.baidu.BaiduMobile", appName: "百度",
+            bundleID: "com.baidu.BaiduMobile", appName: ArText.d("百度"),
             relativePath: "Library/Caches/BaiduMobAd",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.baidu.BaiduMobile", appName: "百度",
+            bundleID: "com.baidu.BaiduMobile", appName: ArText.d("百度"),
             relativePath: "Library/Caches/BDAdCache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.baidu.tieba", appName: "百度贴吧",
+            bundleID: "com.baidu.tieba", appName: ArText.d("百度贴吧"),
             relativePath: "Library/Caches/BaiduMobAd",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.baidu.tieba", appName: "百度贴吧",
+            bundleID: "com.baidu.tieba", appName: ArText.d("百度贴吧"),
             relativePath: "Library/Caches/TBAdCache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.baidu.netdisk", appName: "百度网盘",
+            bundleID: "com.baidu.netdisk", appName: ArText.d("百度网盘"),
             relativePath: "Library/Caches/BaiduMobAd",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.baidu.netdisk", appName: "百度网盘",
+            bundleID: "com.baidu.netdisk", appName: ArText.d("百度网盘"),
             relativePath: "Library/Caches/BDSplashAd",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.gemd.iting", appName: "喜马拉雅",
+            bundleID: "com.gemd.iting", appName: ArText.d("喜马拉雅"),
             relativePath: "Library/Caches/XMLYAdCache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.gemd.iting", appName: "喜马拉雅",
+            bundleID: "com.gemd.iting", appName: ArText.d("喜马拉雅"),
             relativePath: "Documents/XMLYAdCache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.hupu.games", appName: "虎扑",
+            bundleID: "com.hupu.games", appName: ArText.d("虎扑"),
             relativePath: "Library/Caches/HupuAdCache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.douban.frodo", appName: "豆瓣",
+            bundleID: "com.douban.frodo", appName: ArText.d("豆瓣"),
             relativePath: "Library/Caches/DoubanAdCache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
         W6SplashAdPathEntry(
-            bundleID: "com.cainiao.cnwireless", appName: "菜鸟",
+            bundleID: "com.cainiao.cnwireless", appName: ArText.d("菜鸟"),
             relativePath: "Library/Caches/com.pinterest.PINDiskCache.CNLaunchSplashFileDiskCache",
             source: "内置路径表", verification: .pendingVerification, note: ""),
     ]

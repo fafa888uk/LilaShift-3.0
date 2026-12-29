@@ -137,17 +137,20 @@ def main(argv):
     if len(argv) < 2:
         raise SystemExit(__doc__)
     bundle = argv[1]
-    extras = EXTRAS
+    extras = [EXTRAS]
     for extra in argv[2:]:
         if not extra.startswith("--"):
-            extras = extra
+            extras.append(extra)
     if not os.path.isdir(bundle):
         raise SystemExit("not a bundle: %s" % bundle)
     tables = read_tables()
-    added = merge_extras(tables, extras)
+    added = 0
+    for extras_path in extras:
+        added += merge_extras(tables, extras_path)
     written, targets = install(bundle, tables)
     total = sum(len(v) for v in tables.values())
-    print("arabic tables: %d keys (%d added from %s)" % (total, added, os.path.basename(extras)))
+    print("arabic tables: %d keys (%d added from %s)"
+          % (total, added, ", ".join(os.path.basename(p) for p in extras)))
     print("targets: %d (%s)" % (len(targets), ", ".join(os.path.basename(t) for t in targets)))
     for name, count in sorted(written.items()):
         print("  ar.lproj/%s.strings: %d keys" % (name, count))

@@ -257,7 +257,7 @@ jobs:
           # though the same sentences were translated. This writes the
           # compiled-in tables out as resources, and merges the literals
           # that only exist in the source (scripts/ar_extras.json).
-          python3 scripts/write_ar_lproj.py "$app" scripts/ar_extras.json
+          python3 scripts/write_ar_lproj.py "$app" scripts/ar_extras.json scripts/ar_data/data_ar_table.json
           for table in Localizable Aurora NetworkHub W7Report W8Monitoring W9Studio W11Appearance; do
             test -s "$app/ar.lproj/$table.strings"
           done

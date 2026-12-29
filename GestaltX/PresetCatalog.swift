@@ -254,30 +254,39 @@ enum PresetSharedContent {
     /// Evidence: the key mapping is cross-checked against MGKeys,
     /// Nugget and mond (see the `Capabilities.swift` header).
     static let keyMappingEvidence = PresetEvidence(
+<<<<<<< HEAD
         text: "键映射已经过交叉对照核实。",
+=======
+        text: ArText.d("键映射对照 MGKeys、Nugget、mond（见 GestaltX/Capabilities.swift）。"),
+>>>>>>> 7244e72d (ar: translate the data layer (645 source strings) and route it through ArText)
         kind: .code)
     /// Evidence: the region value was rebuilt at boot on 17 Pro Max.
     static let regionRevertedEvidence = PresetEvidence(
-        text: "2026-11-13 在 iPhone 17 Pro Max（A3527）上观察到：写入并验证成功，重启后地区恢复为 CH。",
+        text: ArText.d("2026-11-13 在 iPhone 17 Pro Max（A3527）上观察到：写入并验证成功，重启后地区恢复为 CH。"),
         kind: .observed)
     /// Evidence: the cache-discard hypothesis, labelled as one.
     static let cacheDiscardHypothesis = PresetEvidence(
+<<<<<<< HEAD
         text: "监管型号与硬件对不上可能导致系统在启动时丢弃整个缓存——假设，尚未证实；与已知的面容 ID 修复方向一致。",
+=======
+        text: ArText.d("监管型号与硬件对不上可能导致系统在启动时丢弃整个缓存——假设，尚未证实；上游 GestaltX #128 的面容 ID 修复方向与此一致。"),
+>>>>>>> 7244e72d (ar: translate the data layer (645 source strings) and route it through ArText)
         kind: .hypothesis)
     /// Evidence: the #178 CacheExtra/Slot conflict on Air.
     static let audioSlotEvidence = PresetEvidence(
-        text: "2026-11-13 在 iPhone Air（A3518）上观察到：CacheExtra 音频智能键已暂存为 1，CacheData 插槽 #178 读数为原生 0。",
+        text: ArText.d("2026-11-13 在 iPhone Air（A3518）上观察到：CacheExtra 音频智能键已暂存为 1，CacheData 插槽 #178 读数为原生 0。"),
         kind: .observed)
     /// Evidence: the #178 slot unresolvable on 17 Pro Max.
     static let audioSlotUnresolvableEvidence = PresetEvidence(
-        text: "2026-11-13 在 iPhone 17 Pro Max（A3527）上：#178 插槽无法解析，守卫拒绝自动暂存。",
+        text: ArText.d("2026-11-13 在 iPhone 17 Pro Max（A3527）上：#178 插槽无法解析，守卫拒绝自动暂存。"),
         kind: .observed)
     /// Evidence: the eSIM slots resolved dynamically on 17 Pro Max.
     static let esimSlotsEvidence = PresetEvidence(
-        text: "2026-11-13 在 iPhone 17 Pro Max（A3527）上：eSIM 槽位实际解析为 382/505（动态解析，非兜底 383/506）。",
+        text: ArText.d("2026-11-13 在 iPhone 17 Pro Max（A3527）上：eSIM 槽位实际解析为 382/505（动态解析，非兜底 383/506）。"),
         kind: .observed)
     /// Evidence: changing hardware-identity fields breaks Face ID.
     static let faceIDUpstreamEvidence = PresetEvidence(
+<<<<<<< HEAD
         text: "已知案例：改硬件身份字段会破坏面容 ID。",
         kind: .upstream)
     /// Evidence: siriOnDevice is kept by design (upstream #102).
@@ -287,15 +296,34 @@ enum PresetSharedContent {
     /// Evidence: upstream GestaltX ships siriAIMode (SiriMode=2).
     static let siriModeUpstreamEvidence = PresetEvidence(
         text: "siriAIMode（SiriMode=2，不伪装硬件；实验性）。",
+=======
+        text: ArText.d("上游 GestaltX #128：改硬件身份字段会破坏面容 ID。"),
+        kind: .upstream)
+    /// Evidence: siriOnDevice is kept by design (upstream #102).
+    static let siriKeepUpstreamEvidence = PresetEvidence(
+        text: ArText.d("上游 GestaltX #102：保留设备专属的 Siri 值。"),
+        kind: .upstream)
+    /// Evidence: upstream GestaltX ships siriAIMode (SiriMode=2).
+    static let siriModeUpstreamEvidence = PresetEvidence(
+        text: ArText.d("上游 GestaltX：siriAIMode（SiriMode=2，不伪装硬件；实验性）。"),
+>>>>>>> 7244e72d (ar: translate the data layer (645 source strings) and route it through ArText)
         kind: .upstream)
     /// Evidence: media/camera/health CacheData slot keys come from
     /// Erosion-CN's MGCacheLayout (Kianuni, GPL-3.0).
     static let erosionMGCacheEvidence = PresetEvidence(
+<<<<<<< HEAD
         text: "键映射已经过交叉对照核实。",
         kind: .code)
     /// Evidence: spatial audio recording needs four microphones.
     static let spatialAudioFourMicEvidence = PresetEvidence(
         text: "四麦克风机型表（iPhone17,1–5、iPhone18,1/2/3/5）；iPhone Air（iPhone18,4）不在其中，强开可能破坏语音备忘录录音室模式。",
+=======
+        text: ArText.d("键映射来自 Erosion-CN MGCacheLayout.swift（Kianuni，GPL-3.0）。"),
+        kind: .code)
+    /// Evidence: spatial audio recording needs four microphones.
+    static let spatialAudioFourMicEvidence = PresetEvidence(
+        text: ArText.d("四麦克风机型表来自 Erosion-CN GestaltHelpers.fourMicPhones（iPhone17,1–5、iPhone18,1/2/3/5）；iPhone Air（iPhone18,4）不在其中，强开可能破坏语音备忘录录音室模式。"),
+>>>>>>> 7244e72d (ar: translate the data layer (645 source strings) and route it through ArText)
         kind: .code)
 }
 
@@ -402,15 +430,15 @@ enum PresetCatalog {
             featureID: "lockScreenText",
             kind: .virtual,
             category: .display,
-            chineseName: "锁屏文字",
+            chineseName: ArText.d("锁屏文字"),
             englishTitle: "Lock Screen Text",
-            chineseDescription: "在锁屏底部显示自定义文字（写入系统配置描述文件 SharedDeviceConfiguration.plist 的 LockScreenFootnote）。只改这一项文字，不改 MobileGestalt 缓存、不改壁纸与启动图。预设本身不暂存文字：点开后进入工具页，在「系统设置」里输入并应用；重启设备不需要，但文字是否立即显示须真机验收。恢复须在「系统设置」页点还原，全局恢复不包含此项。",
-            scope: .unknown(reason: "各机型未经逐一验证，仅确认 iOS 27 可访问系统配置组。"),
-            scopeNote: "仅确认 iOS 27 可访问系统配置组；各机型未经逐一验证。",
+            chineseDescription: ArText.d("在锁屏底部显示自定义文字（写入系统配置描述文件 SharedDeviceConfiguration.plist 的 LockScreenFootnote）。只改这一项文字，不改 MobileGestalt 缓存、不改壁纸与启动图。预设本身不暂存文字：点开后进入工具页，在「系统设置」里输入并应用；重启设备不需要，但文字是否立即显示须真机验收。恢复须在「系统设置」页点还原，全局恢复不包含此项。"),
+            scope: .unknown(reason: ArText.d("各机型未经逐一验证，仅确认 iOS 27 可访问系统配置组。")),
+            scopeNote: ArText.d("仅确认 iOS 27 可访问系统配置组；各机型未经逐一验证。"),
             minSystem: .known("iOS 27"),
             riskLevel: .low,
-            riskReason: "只改锁屏底部文字；写入前有备份与原文记录。文字过长或含换行会被拒绝；生效时机未经逐机型验证。",
-            restoreMethod: "在「系统设置」页点还原可恢复记录的原文；全局恢复（备份页的全部恢复）不包含此项。",
+            riskReason: ArText.d("只改锁屏底部文字；写入前有备份与原文记录。文字过长或含换行会被拒绝；生效时机未经逐机型验证。"),
+            restoreMethod: ArText.d("在「系统设置」页点还原可恢复记录的原文；全局恢复（备份页的全部恢复）不包含此项。"),
             evidence: [PresetEvidence(text: "GestaltX/SystemSettingsStore.swift (upstream v1.0.6, GPL-3.0)", kind: .code)],
             memberIDs: [],
             keys: ["LockScreenFootnote"],
@@ -428,12 +456,12 @@ enum PresetCatalog {
             category: .device,
             chineseName: "WAPI",
             englishTitle: "WAPI",
-            chineseDescription: "关闭 WAPI（将 CacheData WAPI 插槽暂存为 false）。不改变 Wi-Fi 硬件；关闭后可显示为 Wi-Fi，部分联网选项可能随之变化，重启后生效。",
-            scope: .unknown(reason: "WAPI 插槽的存在取决于缓存布局，各机型未经逐一验证。"),
-            scopeNote: "WAPI 插槽是否存在取决于本机缓存布局；布局无法解析时适用情况未知。",
+            chineseDescription: ArText.d("关闭 WAPI（将 CacheData WAPI 插槽暂存为 false）。不改变 Wi-Fi 硬件；关闭后可显示为 Wi-Fi，部分联网选项可能随之变化，重启后生效。"),
+            scope: .unknown(reason: ArText.d("WAPI 插槽的存在取决于缓存布局，各机型未经逐一验证。")),
+            scopeNote: ArText.d("WAPI 插槽是否存在取决于本机缓存布局；布局无法解析时适用情况未知。"),
             minSystem: .unknown(reason: PresetSharedContent.unknownMinSystemReason),
             riskLevel: .medium,
-            riskReason: "只改 WAPI 缓存插槽；不改变 Wi-Fi 硬件，重启后生效情况未经逐一验证。",
+            riskReason: ArText.d("只改 WAPI 缓存插槽；不改变 Wi-Fi 硬件，重启后生效情况未经逐一验证。"),
             restoreMethod: PresetSharedContent.restoreCapability,
             evidence: [PresetEvidence(text: "GestaltX/DeviceCacheOptions.swift", kind: .code)],
             memberIDs: [],
@@ -452,15 +480,15 @@ enum PresetCatalog {
             featureID: "modelNumber",
             kind: .virtual,
             category: .intelligence,
-            chineseName: "监管型号",
+            chineseName: ArText.d("监管型号"),
             englishTitle: "Model Number",
-            chineseDescription: "更改监管型号（A 编号）。此项只在手动模式中使用，一键解锁不改监管型号。改动监管型号可能导致系统在启动时丢弃整个缓存。",
+            chineseDescription: ArText.d("更改监管型号（A 编号）。此项只在手动模式中使用，一键解锁不改监管型号。改动监管型号可能导致系统在启动时丢弃整个缓存。"),
             scope: .verifiedModels(CompatibilityEntry.productTypes),
-            scopeNote: "仅限有已验证对照表的机型（iPhone 14,7–19,8，共 26 个产品类型）；表外机型未知，绝不推测。",
+            scopeNote: ArText.d("仅限有已验证对照表的机型（iPhone 14,7–19,8，共 26 个产品类型）；表外机型未知，绝不推测。"),
             minSystem: .unknown(reason: PresetSharedContent.unknownMinSystemReason),
             riskLevel: .high,
-            riskReason: "监管型号与硬件对不上可能导致系统在启动时丢弃整个缓存；改硬件身份字段会破坏面容 ID（上游 #128）。",
-            restoreMethod: "仅通过「恢复原值」还原记录的监管型号；切勿手动填一个未验证的型号。",
+            riskReason: ArText.d("监管型号与硬件对不上可能导致系统在启动时丢弃整个缓存；改硬件身份字段会破坏面容 ID（上游 #128）。"),
+            restoreMethod: ArText.d("仅通过「恢复原值」还原记录的监管型号；切勿手动填一个未验证的型号。"),
             evidence: [PresetSharedContent.faceIDUpstreamEvidence,
                        PresetSharedContent.cacheDiscardHypothesis,
                        PresetEvidence(text: "GestaltX/USRegulatoryModelMapping.swift", kind: .code)],
@@ -480,19 +508,19 @@ enum PresetCatalog {
                 featureID: "preset.oneTap",
                 kind: .group,
                 category: .group,
-                chineseName: "一键解锁（中国）",
+                chineseName: ArText.d("一键解锁（中国）"),
                 englishTitle: "China Unlock (One-Tap)",
-                chineseDescription: "为国行 eSIM 设备一键暂存 10 项：2 个 eSIM 缓存标记、地区码 LL、7 个 Apple 智能键。原生支持 Apple Intelligence 的机型跳过 7 个 Apple 智能键，只暂存 3 项。不改监管型号与销售地区。siriOnDevice 刻意保留原值。重启后须重新读取验收；系统可能在重启时还原地区值。",
-                scope: .unknown(reason: "组合包含不同适用范围的项目：eSIM 仅限中国大陆市场设备，AI 功能依赖原生硬件或地区 LL。"),
-                scopeNote: "eSIM 仅限中国大陆市场设备（地区码 CH）；AI 功能依赖原生硬件或地区 LL；地区码暂存不依赖机型。",
+                chineseDescription: ArText.d("为国行 eSIM 设备一键暂存 10 项：2 个 eSIM 缓存标记、地区码 LL、7 个 Apple 智能键。原生支持 Apple Intelligence 的机型跳过 7 个 Apple 智能键，只暂存 3 项。不改监管型号与销售地区。siriOnDevice 刻意保留原值。重启后须重新读取验收；系统可能在重启时还原地区值。"),
+                scope: .unknown(reason: ArText.d("组合包含不同适用范围的项目：eSIM 仅限中国大陆市场设备，AI 功能依赖原生硬件或地区 LL。")),
+                scopeNote: ArText.d("eSIM 仅限中国大陆市场设备（地区码 CH）；AI 功能依赖原生硬件或地区 LL；地区码暂存不依赖机型。"),
                 minSystem: .known("iOS 27"),
                 riskLevel: .high,
-                riskReason: "组合内含高风险项：地区值可能在重启后还原（已在 iPhone 17 Pro Max A3527 上观察到），音频智能在原生 AI 硬件上有插槽冲突。",
+                riskReason: ArText.d("组合内含高风险项：地区值可能在重启后还原（已在 iPhone 17 Pro Max A3527 上观察到），音频智能在原生 AI 硬件上有插槽冲突。"),
                 restoreMethod: PresetSharedContent.restoreGroup,
                 evidence: [PresetSharedContent.regionRevertedEvidence,
                            PresetSharedContent.audioSlotEvidence,
                            PresetSharedContent.esimSlotsEvidence,
-                           PresetEvidence(text: "GestaltX/Capabilities.swift（10 项定义）", kind: .code)],
+                           PresetEvidence(text: ArText.d("GestaltX/Capabilities.swift（10 项定义）"), kind: .code)],
                 memberIDs: [FeatureEligibilityEvaluator.esimFeatureID,
                             FeatureEligibilityEvaluator.regionCodeFeatureID]
                     + ChinaUnlock.aiCapabilityIDs,
@@ -506,15 +534,15 @@ enum PresetCatalog {
                 category: .group,
                 chineseName: "Apple Intelligence",
                 englishTitle: "Apple Intelligence",
-                chineseDescription: "只暂存 7 个 Apple 智能键，不动国行 eSIM 突破。注意：AI 功能依赖地区为 LL；单独使用此预设而不改地区时，依赖分析会报告缺少地区前置条件。",
+                chineseDescription: ArText.d("只暂存 7 个 Apple 智能键，不动国行 eSIM 突破。注意：AI 功能依赖地区为 LL；单独使用此预设而不改地区时，依赖分析会报告缺少地区前置条件。"),
                 scope: .nativeAIHardware,
-                scopeNote: "原生支持 Apple 智能的机型可直接使用；其他机型须暂存开启，且地区须为 LL。",
+                scopeNote: ArText.d("原生支持 Apple 智能的机型可直接使用；其他机型须暂存开启，且地区须为 LL。"),
                 minSystem: .known("iOS 27"),
                 riskLevel: .medium,
-                riskReason: "仅改 7 个 AI 能力标记；实际可用还取决于机型、地区与 Apple 服务器；单独使用时须先把地区改为 LL。",
+                riskReason: ArText.d("仅改 7 个 AI 能力标记；实际可用还取决于机型、地区与 Apple 服务器；单独使用时须先把地区改为 LL。"),
                 restoreMethod: PresetSharedContent.restoreGroup,
                 evidence: [PresetSharedContent.audioSlotEvidence,
-                           PresetEvidence(text: "GestaltX/Capabilities.swift（AI 预设）", kind: .code)],
+                           PresetEvidence(text: ArText.d("GestaltX/Capabilities.swift（AI 预设）"), kind: .code)],
                 memberIDs: ChinaUnlock.aiCapabilityIDs,
                 keys: [],
                 underlyingKeyOrSlot: "7 AI CacheExtra keys",
@@ -524,17 +552,17 @@ enum PresetCatalog {
                 featureID: "preset.siriAIMode",
                 kind: .group,
                 category: .group,
-                chineseName: "仅 Siri AI 模式",
+                chineseName: ArText.d("仅 Siri AI 模式"),
                 englishTitle: "Siri AI Mode Only",
-                chineseDescription: "只暂存 Siri AI 模式（SiriMode=2），不动 eSIM、地区与其他 AI 能力。原生 Apple Intelligence 机型也可显式开启（实验性；原生机型上 Siri AI 已可用，通常不需要）。未知机型拒绝暂存。",
+                chineseDescription: ArText.d("只暂存 Siri AI 模式（SiriMode=2），不动 eSIM、地区与其他 AI 能力。原生 Apple Intelligence 机型也可显式开启（实验性；原生机型上 Siri AI 已可用，通常不需要）。未知机型拒绝暂存。"),
                 scope: .nativeAIHardware,
-                scopeNote: "原生机型可显式开启（实验性）；其他已知机型须暂存开启，且地区须为 LL；未知机型拒绝暂存。",
+                scopeNote: ArText.d("原生机型可显式开启（实验性）；其他已知机型须暂存开启，且地区须为 LL；未知机型拒绝暂存。"),
                 minSystem: .known("iOS 27"),
                 riskLevel: .high,
-                riskReason: "实验性单项：只改 SiriMode 一个标记；资源下载与可用性不保证。原生机型上 Siri AI 已可用，通常不需要；未知机型拒绝暂存。",
+                riskReason: ArText.d("实验性单项：只改 SiriMode 一个标记；资源下载与可用性不保证。原生机型上 Siri AI 已可用，通常不需要；未知机型拒绝暂存。"),
                 restoreMethod: PresetSharedContent.restoreGroup,
                 evidence: [PresetSharedContent.siriModeUpstreamEvidence,
-                           PresetEvidence(text: "GestaltX/Capabilities.swift（Siri AI 模式单项预设）", kind: .code)],
+                           PresetEvidence(text: ArText.d("GestaltX/Capabilities.swift（Siri AI 模式单项预设）"), kind: .code)],
                 memberIDs: [ChinaUnlock.siriAIModeID],
                 keys: [],
                 underlyingKeyOrSlot: "SiriMode CacheExtra key (a3n5T9sFtlyQ74NEp9ESxg = 2)",
@@ -544,18 +572,18 @@ enum PresetCatalog {
                 featureID: "preset.esimRegion",
                 kind: .group,
                 category: .group,
-                chineseName: "国行 eSIM 突破",
+                chineseName: ArText.d("国行 eSIM 突破"),
                 englishTitle: "China eSIM Unlock",
-                chineseDescription: "只暂存 2 个 eSIM 缓存标记与地区码 LL，不动 AI。适用于只想开 eSIM 与改地区的用户。",
+                chineseDescription: ArText.d("只暂存 2 个 eSIM 缓存标记与地区码 LL，不动 AI。适用于只想开 eSIM 与改地区的用户。"),
                 scope: .chinaMarketDevices,
-                scopeNote: "仅中国大陆市场设备（地区码 CH）且缓存布局可解析时适用。",
+                scopeNote: ArText.d("仅中国大陆市场设备（地区码 CH）且缓存布局可解析时适用。"),
                 minSystem: .known("iOS 27"),
                 riskLevel: .medium,
-                riskReason: "地区值可能在重启后还原（已在 iPhone 17 Pro Max A3527 上观察到）；eSIM 标记不证明 eSIM 硬件存在。",
+                riskReason: ArText.d("地区值可能在重启后还原（已在 iPhone 17 Pro Max A3527 上观察到）；eSIM 标记不证明 eSIM 硬件存在。"),
                 restoreMethod: PresetSharedContent.restoreGroup,
                 evidence: [PresetSharedContent.regionRevertedEvidence,
                            PresetSharedContent.esimSlotsEvidence,
-                           PresetEvidence(text: "GestaltX/Capabilities.swift（国行 eSIM 突破预设）", kind: .code)],
+                           PresetEvidence(text: ArText.d("GestaltX/Capabilities.swift（国行 eSIM 突破预设）"), kind: .code)],
                 memberIDs: [FeatureEligibilityEvaluator.esimFeatureID,
                             FeatureEligibilityEvaluator.regionCodeFeatureID],
                 keys: [],
@@ -594,134 +622,134 @@ extension PresetCatalog {
         // MARK: Virtual entries
         "esim": PresetContent(
             chineseName: "eSIM",
-            chineseDescription: "启用或关闭 eSIM 相关系统选项：green-tea 改为 false、not-green-tea 改为 true。暂存只改 eSIM 缓存标记，不证明 eSIM 硬件存在。布局无法解析时整组拒绝暂存。",
+            chineseDescription: ArText.d("启用或关闭 eSIM 相关系统选项：green-tea 改为 false、not-green-tea 改为 true。暂存只改 eSIM 缓存标记，不证明 eSIM 硬件存在。布局无法解析时整组拒绝暂存。"),
             scope: .chinaMarketDevices,
-            scopeNote: "仅中国大陆市场设备（地区码 CH）且缓存布局可解析时适用；与具体机型无关。",
+            scopeNote: ArText.d("仅中国大陆市场设备（地区码 CH）且缓存布局可解析时适用；与具体机型无关。"),
             minSystem: .known("iOS 27"),
-            riskReason: "只改 eSIM 缓存标记，不证明 eSIM 硬件存在；布局无法解析时整组拒绝暂存。",
+            riskReason: ArText.d("只改 eSIM 缓存标记，不证明 eSIM 硬件存在；布局无法解析时整组拒绝暂存。"),
             evidence: [PresetSharedContent.esimSlotsEvidence]),
         "regionCode": PresetContent(
-            chineseName: "地区码",
-            chineseDescription: "为受地区限制的功能设置设备地区码（一键解锁暂存为 LL）。更改地区后需要重新启动设备。系统可能在重启时重建缓存的地区值，而不是保留暂存值。",
-            scope: .unknown(reason: "各机型与系统构建上的实际生效情况未经逐一验证。"),
-            scopeNote: "地区码暂存不依赖机型；已在 iPhone Air（A3518）上观察到暂存生效，在 iPhone 17 Pro Max（A3527）上观察到重启后还原。其他机型未经验证。",
+            chineseName: ArText.d("地区码"),
+            chineseDescription: ArText.d("为受地区限制的功能设置设备地区码（一键解锁暂存为 LL）。更改地区后需要重新启动设备。系统可能在重启时重建缓存的地区值，而不是保留暂存值。"),
+            scope: .unknown(reason: ArText.d("各机型与系统构建上的实际生效情况未经逐一验证。")),
+            scopeNote: ArText.d("地区码暂存不依赖机型；已在 iPhone Air（A3518）上观察到暂存生效，在 iPhone 17 Pro Max（A3527）上观察到重启后还原。其他机型未经验证。"),
             minSystem: .known("iOS 27"),
-            riskReason: "系统可能在重启时重建缓存的地区值，而不是保留暂存值（已在 iPhone 17 Pro Max A3527 上观察到）。",
+            riskReason: ArText.d("系统可能在重启时重建缓存的地区值，而不是保留暂存值（已在 iPhone 17 Pro Max A3527 上观察到）。"),
             evidence: [PresetSharedContent.regionRevertedEvidence,
                        PresetSharedContent.cacheDiscardHypothesis]),
         // MARK: Apple Intelligence
         "ai": PresetContent(
-            chineseName: "Apple 智能",
-            chineseDescription: "启用 Apple 智能生成式模型。需要重新启动设备。Apple 智能还取决于机型与地区（须为 LL）。只改能力标记，不增加生成式模型硬件。",
+            chineseName: ArText.d("Apple 智能"),
+            chineseDescription: ArText.d("启用 Apple 智能生成式模型。需要重新启动设备。Apple 智能还取决于机型与地区（须为 LL）。只改能力标记，不增加生成式模型硬件。"),
             scope: .nativeAIHardware,
-            scopeNote: "原生支持 Apple 智能的机型可直接使用；其他机型须暂存开启，且地区须为 LL。",
+            scopeNote: ArText.d("原生支持 Apple 智能的机型可直接使用；其他机型须暂存开启，且地区须为 LL。"),
             minSystem: .known("iOS 27"),
-            riskReason: "仅改 Apple 智能能力标记；实际可用还取决于机型、地区（须为 LL）与 Apple 服务器，标记本身不保证功能可用。",
+            riskReason: ArText.d("仅改 Apple 智能能力标记；实际可用还取决于机型、地区（须为 LL）与 Apple 服务器，标记本身不保证功能可用。"),
             evidence: [PresetSharedContent.keyMappingEvidence]),
         "siriAIMode": PresetContent(
-            chineseName: "Siri AI 模式",
-            chineseDescription: "将 Siri 模式设为 2（SiriMode=2），让 Siri 本身切到新版 AI 模式，不伪装硬件。实验性：资源下载与可用性不保证。只改 SiriMode 一个标记，不动其他 AI 能力；原生 AI 机型上 Siri AI 已可用，此项通常不需要。",
+            chineseName: ArText.d("Siri AI 模式"),
+            chineseDescription: ArText.d("将 Siri 模式设为 2（SiriMode=2），让 Siri 本身切到新版 AI 模式，不伪装硬件。实验性：资源下载与可用性不保证。只改 SiriMode 一个标记，不动其他 AI 能力；原生 AI 机型上 Siri AI 已可用，此项通常不需要。"),
             scope: .nativeAIHardware,
-            scopeNote: "原生支持 Apple 智能的机型上 Siri AI 已可用，此项通常不需要；作为单项开关可在原生机型上显式开启（实验性）。其他机型须暂存开启，且地区须为 LL。",
+            scopeNote: ArText.d("原生支持 Apple 智能的机型上 Siri AI 已可用，此项通常不需要；作为单项开关可在原生机型上显式开启（实验性）。其他机型须暂存开启，且地区须为 LL。"),
             minSystem: .known("iOS 27"),
-            riskReason: "实验性：只改 SiriMode 一个标记；资源下载与可用性不保证，实际可用还取决于机型、地区与 Apple 服务器。原生机型上通常不需要。",
+            riskReason: ArText.d("实验性：只改 SiriMode 一个标记；资源下载与可用性不保证，实际可用还取决于机型、地区与 Apple 服务器。原生机型上通常不需要。"),
             evidence: [PresetSharedContent.siriModeUpstreamEvidence,
                        PresetSharedContent.keyMappingEvidence]),
         "siriOnDevice": PresetContent(
-            chineseName: "设备端 Siri",
-            chineseDescription: "在设备上运行 Siri 处理。此项使用设备专属的能力类型；改动可能影响 Apple 智能 Siri 界面，请保留当前值或恢复记录的原始值。一键解锁刻意保留此项，不参与暂存。",
-            scope: .unknown(reason: "此项仅保留，不参与暂存；适用范围无意义。"),
-            scopeNote: "此项仅保留原值，不参与任何暂存。",
-            riskReason: "此项使用设备专属的 Siri 能力类型；强制改值可能使 Apple 智能 Siri 界面还原（上游 #102），因此一键解锁刻意保留原值。",
+            chineseName: ArText.d("设备端 Siri"),
+            chineseDescription: ArText.d("在设备上运行 Siri 处理。此项使用设备专属的能力类型；改动可能影响 Apple 智能 Siri 界面，请保留当前值或恢复记录的原始值。一键解锁刻意保留此项，不参与暂存。"),
+            scope: .unknown(reason: ArText.d("此项仅保留，不参与暂存；适用范围无意义。")),
+            scopeNote: ArText.d("此项仅保留原值，不参与任何暂存。"),
+            riskReason: ArText.d("此项使用设备专属的 Siri 能力类型；强制改值可能使 Apple 智能 Siri 界面还原（上游 #102），因此一键解锁刻意保留原值。"),
             evidence: [PresetSharedContent.siriKeepUpstreamEvidence]),
         "audioIntelligence": PresetContent(
-            chineseName: "音频智能",
-            chineseDescription: "声明 iOS 27 音频智能能力。需要重新启动设备。Apple 智能还取决于机型与地区。具体入口取决于机型与系统版本。此项暂存 CacheExtra 键；CacheData 插槽是另一个独立的值。",
+            chineseName: ArText.d("音频智能"),
+            chineseDescription: ArText.d("声明 iOS 27 音频智能能力。需要重新启动设备。Apple 智能还取决于机型与地区。具体入口取决于机型与系统版本。此项暂存 CacheExtra 键；CacheData 插槽是另一个独立的值。"),
             scope: .nativeAIHardware,
-            scopeNote: "原生支持 Apple 智能的机型可直接使用；其他机型须暂存开启，且地区须为 LL。",
+            scopeNote: ArText.d("原生支持 Apple 智能的机型可直接使用；其他机型须暂存开启，且地区须为 LL。"),
             minSystem: .known("iOS 27"),
-            riskReason: "CacheExtra 键与 CacheData 插槽是两个独立的值：在原生 AI 硬件上插槽原生为 0，单独暂存 CacheExtra 键的安全性未经验证。",
+            riskReason: ArText.d("CacheExtra 键与 CacheData 插槽是两个独立的值：在原生 AI 硬件上插槽原生为 0，单独暂存 CacheExtra 键的安全性未经验证。"),
             evidence: [PresetSharedContent.audioSlotEvidence,
                        PresetSharedContent.audioSlotUnresolvableEvidence]),
         "personalTranslator": PresetContent(
-            chineseName: "个人翻译",
-            chineseDescription: "声明个人翻译能力。需要重新启动设备。Apple 智能还取决于机型与地区。此项暂存 CacheExtra 键；CacheData 插槽是另一个独立的值。",
+            chineseName: ArText.d("个人翻译"),
+            chineseDescription: ArText.d("声明个人翻译能力。需要重新启动设备。Apple 智能还取决于机型与地区。此项暂存 CacheExtra 键；CacheData 插槽是另一个独立的值。"),
             scope: .nativeAIHardware,
-            scopeNote: "原生支持 Apple 智能的机型可直接使用；其他机型须暂存开启，且地区须为 LL。",
+            scopeNote: ArText.d("原生支持 Apple 智能的机型可直接使用；其他机型须暂存开启，且地区须为 LL。"),
             minSystem: .known("iOS 27"),
-            riskReason: "与音频智能相同：CacheExtra 键与 CacheData 插槽是两个独立的值；插槽无法解析时守卫会拒绝暂存。",
-            evidence: [PresetEvidence(text: "GestaltX/DeviceAIEligibility.swift（原生 AdvAI 插槽基线）", kind: .code)]),
+            riskReason: ArText.d("与音频智能相同：CacheExtra 键与 CacheData 插槽是两个独立的值；插槽无法解析时守卫会拒绝暂存。"),
+            evidence: [PresetEvidence(text: ArText.d("GestaltX/DeviceAIEligibility.swift（原生 AdvAI 插槽基线）"), kind: .code)]),
         "photosCleanUp": PresetContent(
-            chineseName: "照片清理",
-            chineseDescription: "声明照片清理（Clean Up）能力。需要重新启动设备。Apple 智能还取决于机型与地区。实际效果取决于应用与系统支持。",
+            chineseName: ArText.d("照片清理"),
+            chineseDescription: ArText.d("声明照片清理（Clean Up）能力。需要重新启动设备。Apple 智能还取决于机型与地区。实际效果取决于应用与系统支持。"),
             scope: .nativeAIHardware,
-            scopeNote: "原生支持 Apple 智能的机型可直接使用；其他机型须暂存开启，且地区须为 LL。",
+            scopeNote: ArText.d("原生支持 Apple 智能的机型可直接使用；其他机型须暂存开启，且地区须为 LL。"),
             minSystem: .known("iOS 27"),
-            riskReason: "仅改照片清理能力标记；实际可用取决于机型、地区与应用支持。",
+            riskReason: ArText.d("仅改照片清理能力标记；实际可用取决于机型、地区与应用支持。"),
             evidence: [PresetSharedContent.keyMappingEvidence]),
         "handwritingSynthesis": PresetContent(
-            chineseName: "手写合成",
-            chineseDescription: "声明手写合成模型能力。需要重新启动设备。Apple 智能还取决于机型与地区。实际效果取决于应用与系统支持。",
+            chineseName: ArText.d("手写合成"),
+            chineseDescription: ArText.d("声明手写合成模型能力。需要重新启动设备。Apple 智能还取决于机型与地区。实际效果取决于应用与系统支持。"),
             scope: .nativeAIHardware,
-            scopeNote: "原生支持 Apple 智能的机型可直接使用；其他机型须暂存开启，且地区须为 LL。",
+            scopeNote: ArText.d("原生支持 Apple 智能的机型可直接使用；其他机型须暂存开启，且地区须为 LL。"),
             minSystem: .known("iOS 27"),
-            riskReason: "仅改手写合成模型能力标记；实际可用取决于机型、地区与应用支持。",
+            riskReason: ArText.d("仅改手写合成模型能力标记；实际可用取决于机型、地区与应用支持。"),
             evidence: [PresetSharedContent.keyMappingEvidence]),
         "alwaysListeningSiri": PresetContent(
-            chineseName: "随时聆听 Siri",
-            chineseDescription: "声明随时聆听「嘿 Siri」支持。需要重新启动设备。Apple 智能还取决于机型与地区。",
+            chineseName: ArText.d("随时聆听 Siri"),
+            chineseDescription: ArText.d("声明随时聆听「嘿 Siri」支持。需要重新启动设备。Apple 智能还取决于机型与地区。"),
             scope: .nativeAIHardware,
-            scopeNote: "原生支持 Apple 智能的机型可直接使用；其他机型须暂存开启，且地区须为 LL。",
+            scopeNote: ArText.d("原生支持 Apple 智能的机型可直接使用；其他机型须暂存开启，且地区须为 LL。"),
             minSystem: .known("iOS 27"),
-            riskReason: "仅改随时聆听 Siri 能力标记；实际可用取决于机型、地区与 Apple 服务器。",
+            riskReason: ArText.d("仅改随时聆听 Siri 能力标记；实际可用取决于机型、地区与 Apple 服务器。"),
             evidence: [PresetSharedContent.keyMappingEvidence]),
         // MARK: Display
         "dynamicIsland": PresetContent(
-            chineseName: "灵动岛",
-            chineseDescription: "开启备用灵动岛能力。先执行注销，若未生效则重新启动设备。只改能力标记，不增加灵动岛硬件；设备本身须具备灵动岛布局。",
-            riskReason: "只改灵动岛能力标记；设备本身须具备灵动岛布局（ArtworkDeviceSubType 为灵动岛布局值），否则无效果。",
-            evidence: [PresetEvidence(text: "GestaltX/ContentView.swift（灵动岛布局选择器）", kind: .code)]),
+            chineseName: ArText.d("灵动岛"),
+            chineseDescription: ArText.d("开启备用灵动岛能力。先执行注销，若未生效则重新启动设备。只改能力标记，不增加灵动岛硬件；设备本身须具备灵动岛布局。"),
+            riskReason: ArText.d("只改灵动岛能力标记；设备本身须具备灵动岛布局（ArtworkDeviceSubType 为灵动岛布局值），否则无效果。"),
+            evidence: [PresetEvidence(text: ArText.d("GestaltX/ContentView.swift（灵动岛布局选择器）"), kind: .code)]),
         "aod": PresetContent(
-            chineseName: "常亮显示",
-            chineseDescription: "让锁屏在屏幕关闭时保持可见。先执行注销，若未生效则重新启动设备。显示效果取决于屏幕面板，可能增加耗电与烧屏风险。",
-            riskReason: "常亮显示可能增加耗电与烧屏风险；显示效果取决于屏幕面板。"),
+            chineseName: ArText.d("常亮显示"),
+            chineseDescription: ArText.d("让锁屏在屏幕关闭时保持可见。先执行注销，若未生效则重新启动设备。显示效果取决于屏幕面板，可能增加耗电与烧屏风险。"),
+            riskReason: ArText.d("常亮显示可能增加耗电与烧屏风险；显示效果取决于屏幕面板。")),
         "aodVibrancy": PresetContent(
-            chineseName: "常亮鲜明度",
-            chineseDescription: "调整常亮显示的渲染能力。先执行注销，若未生效则重新启动设备。",
-            riskReason: "只改常亮渲染能力标记；实际渲染效果取决于屏幕面板。"),
+            chineseName: ArText.d("常亮鲜明度"),
+            chineseDescription: ArText.d("调整常亮显示的渲染能力。先执行注销，若未生效则重新启动设备。"),
+            riskReason: ArText.d("只改常亮渲染能力标记；实际渲染效果取决于屏幕面板。")),
         "aodHighLuminance": PresetContent(
-            chineseName: "常亮高亮",
-            chineseDescription: "允许常亮显示达到更高亮度。可能需要重新启动设备才能生效。",
-            riskReason: "只改常亮亮度上限标记；实际亮度取决于屏幕面板。"),
+            chineseName: ArText.d("常亮高亮"),
+            chineseDescription: ArText.d("允许常亮显示达到更高亮度。可能需要重新启动设备才能生效。"),
+            riskReason: ArText.d("只改常亮亮度上限标记；实际亮度取决于屏幕面板。")),
         "aodFlipbook": PresetContent(
-            chineseName: "常亮翻页小组件",
-            chineseDescription: "在锁屏上启用常亮翻页小组件。先执行注销，若未生效则重新启动设备。",
-            riskReason: "只改常亮翻页小组件标记；须锁屏支持该小组件。"),
+            chineseName: ArText.d("常亮翻页小组件"),
+            chineseDescription: ArText.d("在锁屏上启用常亮翻页小组件。先执行注销，若未生效则重新启动设备。"),
+            riskReason: ArText.d("只改常亮翻页小组件标记；须锁屏支持该小组件。")),
         "aodFlipbookCount": PresetContent(
-            chineseName: "常亮翻页数量",
-            chineseDescription: "设置允许的常亮翻页条目数量（改为 3）。可能需要重新启动设备才能生效。实验性功能；可接受的范围因 iOS 构建而异。",
-            riskReason: "实验性功能；可接受的数量范围因 iOS 构建而异，超出范围可能不生效。"),
+            chineseName: ArText.d("常亮翻页数量"),
+            chineseDescription: ArText.d("设置允许的常亮翻页条目数量（改为 3）。可能需要重新启动设备才能生效。实验性功能；可接受的范围因 iOS 构建而异。"),
+            riskReason: ArText.d("实验性功能；可接受的数量范围因 iOS 构建而异，超出范围可能不生效。")),
         "parallax": PresetContent(
-            chineseName: "壁纸视差",
-            chineseDescription: "让壁纸不再随设备移动而移动（改为 0，即关闭视差）。先执行注销，若未生效则重新启动设备。",
-            riskReason: "只改壁纸视差标记；不改变壁纸本身。"),
+            chineseName: ArText.d("壁纸视差"),
+            chineseDescription: ArText.d("让壁纸不再随设备移动而移动（改为 0，即关闭视差）。先执行注销，若未生效则重新启动设备。"),
+            riskReason: ArText.d("只改壁纸视差标记；不改变壁纸本身。")),
         "hdrPhotoDisplay": PresetContent(
-            chineseName: "HDR 照片显示",
-            chineseDescription: "为照片启用真正的 HDR 渲染。先执行注销，若未生效则重新启动设备。",
-            riskReason: "只改 HDR 渲染能力标记；实际渲染取决于屏幕面板是否支持 HDR。"),
+            chineseName: ArText.d("HDR 照片显示"),
+            chineseDescription: ArText.d("为照片启用真正的 HDR 渲染。先执行注销，若未生效则重新启动设备。"),
+            riskReason: ArText.d("只改 HDR 渲染能力标记；实际渲染取决于屏幕面板是否支持 HDR。")),
         "pwm": PresetContent(
-            chineseName: "脉宽调制",
-            chineseDescription: "声明支持 PWM 调光。可能需要重新启动设备才能生效。实际调光行为取决于屏幕面板。",
-            riskReason: "只声明支持 PWM；实际调光行为取决于屏幕面板，标记本身不改变调光硬件。"),
+            chineseName: ArText.d("脉宽调制"),
+            chineseDescription: ArText.d("声明支持 PWM 调光。可能需要重新启动设备才能生效。实际调光行为取决于屏幕面板。"),
+            riskReason: ArText.d("只声明支持 PWM；实际调光行为取决于屏幕面板，标记本身不改变调光硬件。")),
         "displayPort": PresetContent(
-            chineseName: "DisplayPort 输出",
-            chineseDescription: "声明支持 DisplayPort 输出。可能需要重新启动设备才能生效。仍需要兼容的硬件。",
-            riskReason: "只声明支持 DisplayPort 输出；仍需要兼容的硬件，标记本身不增加输出能力。"),
+            chineseName: ArText.d("DisplayPort 输出"),
+            chineseDescription: ArText.d("声明支持 DisplayPort 输出。可能需要重新启动设备才能生效。仍需要兼容的硬件。"),
+            riskReason: ArText.d("只声明支持 DisplayPort 输出；仍需要兼容的硬件，标记本身不增加输出能力。")),
         "liquidGlass": PresetContent(
-            chineseName: "液态玻璃低功耗渲染",
-            chineseDescription: "使用低功耗液态玻璃渲染。先执行注销，若未生效则重新启动设备。要求 iOS 26 或更高版本。",
+            chineseName: ArText.d("液态玻璃低功耗渲染"),
+            chineseDescription: ArText.d("使用低功耗液态玻璃渲染。先执行注销，若未生效则重新启动设备。要求 iOS 26 或更高版本。"),
             minSystem: .known("iOS 26"),
-            riskReason: "只改液态玻璃渲染模式标记；要求 iOS 26 或更高版本。"),
+            riskReason: ArText.d("只改液态玻璃渲染模式标记；要求 iOS 26 或更高版本。")),
     ]
 }
 
@@ -733,62 +761,63 @@ extension PresetCatalog {
     fileprivate static let chineseContentDeviceAndAdvanced: [String: PresetContent] = [
         // MARK: Device
         "bootChime": PresetContent(
-            chineseName: "开关机提示音",
-            chineseDescription: "显示开关机提示音能力。可能需要重新启动设备才能生效。",
-            riskReason: "只改开关机提示音能力标记；实际发声取决于设备扬声器。"),
+            chineseName: ArText.d("开关机提示音"),
+            chineseDescription: ArText.d("显示开关机提示音能力。可能需要重新启动设备才能生效。"),
+            riskReason: ArText.d("只改开关机提示音能力标记；实际发声取决于设备扬声器。")),
         "chargeLimit": PresetContent(
-            chineseName: "充电上限",
-            chineseDescription: "显示充电上限设置。可能需要重新启动设备才能生效。实际充电控制取决于硬件。",
-            riskReason: "只改充电上限设置显示；实际充电控制取决于硬件。"),
+            chineseName: ArText.d("充电上限"),
+            chineseDescription: ArText.d("显示充电上限设置。可能需要重新启动设备才能生效。实际充电控制取决于硬件。"),
+            riskReason: ArText.d("只改充电上限设置显示；实际充电控制取决于硬件。")),
         "tapToWake": PresetContent(
-            chineseName: "轻点唤醒",
-            chineseDescription: "显示轻点唤醒功能。可能需要重新启动设备才能生效。仅在轻点唤醒被隐藏的设备上显示。",
-            riskReason: "只改轻点唤醒显示；仅在该功能被隐藏的设备上有意义。"),
+            chineseName: ArText.d("轻点唤醒"),
+            chineseDescription: ArText.d("显示轻点唤醒功能。可能需要重新启动设备才能生效。仅在轻点唤醒被隐藏的设备上显示。"),
+            riskReason: ArText.d("只改轻点唤醒显示；仅在该功能被隐藏的设备上有意义。")),
         "cameraControl": PresetContent(
-            chineseName: "相机控制",
-            chineseDescription: "显示相机控制设置。可能需要重新启动设备才能生效。这不会增加实体按钮。",
-            riskReason: "只改相机控制设置显示；不会增加实体按钮。"),
+            chineseName: ArText.d("相机控制"),
+            chineseDescription: ArText.d("显示相机控制设置。可能需要重新启动设备才能生效。这不会增加实体按钮。"),
+            riskReason: ArText.d("只改相机控制设置显示；不会增加实体按钮。")),
         "actionButton": PresetContent(
-            chineseName: "操作按钮",
-            chineseDescription: "显示操作按钮设置页面。可能需要重新启动设备才能生效。",
-            riskReason: "只改操作按钮设置页显示；设备本身须有操作按钮硬件。"),
+            chineseName: ArText.d("操作按钮"),
+            chineseDescription: ArText.d("显示操作按钮设置页面。可能需要重新启动设备才能生效。"),
+            riskReason: ArText.d("只改操作按钮设置页显示；设备本身须有操作按钮硬件。")),
         "collisionSOS": PresetContent(
-            chineseName: "碰撞检测 SOS",
-            chineseDescription: "在 SOS 紧急联络设置中显示碰撞检测。可能需要重新启动设备才能生效。仍需要硬件支持。",
-            riskReason: "只改碰撞检测设置显示；仍需要硬件支持，标记本身不增加检测能力。"),
+            chineseName: ArText.d("碰撞检测 SOS"),
+            chineseDescription: ArText.d("在 SOS 紧急联络设置中显示碰撞检测。可能需要重新启动设备才能生效。仍需要硬件支持。"),
+            riskReason: ArText.d("只改碰撞检测设置显示；仍需要硬件支持，标记本身不增加检测能力。")),
         "audioMix": PresetContent(
-            chineseName: "音频混合",
-            chineseDescription: "为支持的媒体启用音频混合能力。可能需要重新启动设备才能生效。",
-            riskReason: "只改音频混合能力标记；仅对支持的媒体生效。"),
+            chineseName: ArText.d("音频混合"),
+            chineseDescription: ArText.d("为支持的媒体启用音频混合能力。可能需要重新启动设备才能生效。"),
+            riskReason: ArText.d("只改音频混合能力标记；仅对支持的媒体生效。")),
         "spatialFaceTimeAudio": PresetContent(
-            chineseName: "空间化 FaceTime 音频",
-            chineseDescription: "为 FaceTime 启用空间音频播放。可能需要重新启动设备才能生效。",
-            riskReason: "只改空间音频能力标记；实际播放取决于音频硬件与系统支持。"),
+            chineseName: ArText.d("空间化 FaceTime 音频"),
+            chineseDescription: ArText.d("为 FaceTime 启用空间音频播放。可能需要重新启动设备才能生效。"),
+            riskReason: ArText.d("只改空间音频能力标记；实际播放取决于音频硬件与系统支持。")),
         "spatialAudioRecording": PresetContent(
-            chineseName: "空间音频录制",
-            chineseDescription: "在语音备忘录中启用空间音频录制。需要四麦克风硬件（iPhone 16 系列及更新机型）；在三麦克风机型（含 iPhone Air）上强开可能破坏语音备忘录录音室模式。可能需要重新启动设备才能生效。",
+            chineseName: ArText.d("空间音频录制"),
+            chineseDescription: ArText.d("在语音备忘录中启用空间音频录制。需要四麦克风硬件（iPhone 16 系列及更新机型）；在三麦克风机型（含 iPhone Air）上强开可能破坏语音备忘录录音室模式。可能需要重新启动设备才能生效。"),
             scope: FeatureEligibilityEvaluator.spatialAudioScope,
-            scopeNote: "仅四麦克风机型（iPhone17,1–5、iPhone18,1/2/3/5）；iPhone Air（iPhone18,4）不在其中。",
-            riskReason: "只改空间音频录制能力标记；在三麦克风机型上强开可能破坏语音备忘录录音室模式，关掉并应用、重启即可恢复。",
+            scopeNote: ArText.d("仅四麦克风机型（iPhone17,1–5、iPhone18,1/2/3/5）；iPhone Air（iPhone18,4）不在其中。"),
+            riskReason: ArText.d("只改空间音频录制能力标记；在三麦克风机型上强开可能破坏语音备忘录录音室模式，关掉并应用、重启即可恢复。"),
             evidence: [PresetSharedContent.erosionMGCacheEvidence, PresetSharedContent.spatialAudioFourMicEvidence]),
         "responsiveShutter": PresetContent(
-            chineseName: "灵敏快门",
-            chineseDescription: "降低相机快门到成像的延迟，实现即时拍摄。可能需要重新启动设备才能生效。",
-            riskReason: "只改快门响应能力标记；实际拍摄延迟取决于相机硬件与系统支持。",
+            chineseName: ArText.d("灵敏快门"),
+            chineseDescription: ArText.d("降低相机快门到成像的延迟，实现即时拍摄。可能需要重新启动设备才能生效。"),
+            riskReason: ArText.d("只改快门响应能力标记；实际拍摄延迟取决于相机硬件与系统支持。"),
             evidence: [PresetSharedContent.erosionMGCacheEvidence]),
         "hypertensionNotifications": PresetContent(
-            chineseName: "高血压通知",
-            chineseDescription: "在健康 App 中启用高血压趋势评估与通知。可能需要重新启动设备才能生效。",
-            riskReason: "只改高血压通知能力标记；健康数据的评估取决于系统与健康 App 支持。",
+            chineseName: ArText.d("高血压通知"),
+            chineseDescription: ArText.d("在健康 App 中启用高血压趋势评估与通知。可能需要重新启动设备才能生效。"),
+            riskReason: ArText.d("只改高血压通知能力标记；健康数据的评估取决于系统与健康 App 支持。"),
             evidence: [PresetSharedContent.erosionMGCacheEvidence]),
         // MARK: iPad
         "pencil": PresetContent(
             chineseName: "Apple Pencil",
-            chineseDescription: "显示 Apple Pencil 设置。重新启动设备后再打开「设置」。仍需要 Apple Pencil 硬件支持。",
+            chineseDescription: ArText.d("显示 Apple Pencil 设置。重新启动设备后再打开「设置」。仍需要 Apple Pencil 硬件支持。"),
             scope: .ipadHardware,
-            scopeNote: "仅 iPad 硬件；仍需要 Apple Pencil 硬件支持。",
-            riskReason: "只改 Apple Pencil 设置显示；仍需要 Apple Pencil 硬件支持。"),
+            scopeNote: ArText.d("仅 iPad 硬件；仍需要 Apple Pencil 硬件支持。"),
+            riskReason: ArText.d("只改 Apple Pencil 设置显示；仍需要 Apple Pencil 硬件支持。")),
         "stageManager": PresetContent(
+<<<<<<< HEAD
             chineseName: "多任务小窗（iPadOS 模式）",
             chineseDescription: "写入完整的 iPadOS 模式写集：CacheExtra 七键（多任务总开关、浮动/悬浮/固定/画中画四项能力、设备类别键、iPad 应用数组），并同步修补 CacheData 中的设备类别标记（iPhone 类别 1 改为 iPad 类别 3）。只写总闸单键没有效果——系统先看 CacheData 设备类别，再看能力键。实验性功能：可能造成系统不稳定或启动循环（bootloop）；不要与字母数字密码同时使用；开启后不要关闭系统「台前调度」设置中的「显示程序坞」。CacheData 补丁带五重守卫，任一不过整体拒绝、不写任何字节。写入前备份原始 CacheExtra 与 CacheData 标记原值，还原时一次恢复。需要重新启动设备才能生效。",
             scope: .unknown(reason: "在 iPhone 上启用 iPadOS 窗口化多任务；完整写集已有 iOS 27.0–27.3 真机可用实证；紫序自身写入通道下 CacheData 补丁的存活未经真机验证。"),
@@ -798,29 +827,36 @@ extension PresetCatalog {
             evidence: [PresetSharedContent.keyMappingEvidence,
                        PresetEvidence(text: "完整写集为 CacheExtra 七键加 CacheData 设备类别标记补丁，补丁带五重守卫、任一失败整体拒绝、不写任何字节。", kind: .code),
                        PresetEvidence(text: "此功能属实验性：可能不稳定，极端情况下可能导致启动循环（boot loop）。", kind: .upstream)]),
+=======
+            chineseName: ArText.d("台前调度"),
+            chineseDescription: ArText.d("显示台前调度支持。可能需要重新启动设备才能生效。布局行为因设备而异。"),
+            scope: .ipadHardware,
+            scopeNote: ArText.d("仅 iPad 硬件；布局行为因设备而异。"),
+            riskReason: ArText.d("只改台前调度支持标记；布局行为因设备而异，iPhone 上的实际表现未经逐一验证。")),
+>>>>>>> 7244e72d (ar: translate the data layer (645 source strings) and route it through ArText)
         "ipadApps": PresetContent(
-            chineseName: "iPad 应用兼容",
-            chineseDescription: "允许 iPhone 使用 iPad 应用兼容类型。先执行注销，若未生效则重新启动设备。",
-            scope: .unknown(reason: "在 iPhone 上启用 iPad 应用兼容类型；各机型上的实际表现未经逐一验证。"),
-            scopeNote: "在 iPhone 上启用 iPad 应用兼容类型；各机型上的实际表现未经逐一验证。",
-            riskReason: "只改 iPad 应用兼容类型标记；不改变应用本身的兼容性。"),
+            chineseName: ArText.d("iPad 应用兼容"),
+            chineseDescription: ArText.d("允许 iPhone 使用 iPad 应用兼容类型。先执行注销，若未生效则重新启动设备。"),
+            scope: .unknown(reason: ArText.d("在 iPhone 上启用 iPad 应用兼容类型；各机型上的实际表现未经逐一验证。")),
+            scopeNote: ArText.d("在 iPhone 上启用 iPad 应用兼容类型；各机型上的实际表现未经逐一验证。"),
+            riskReason: ArText.d("只改 iPad 应用兼容类型标记；不改变应用本身的兼容性。")),
         // MARK: Advanced
         "internal": PresetContent(
-            chineseName: "Apple 内部功能",
-            chineseDescription: "显示内部菜单。可能需要重新启动设备才能生效。部分系统服务的行为可能不同。",
-            riskReason: "显示 Apple 内部菜单；部分系统服务的行为可能不同，误改内部设置可能影响系统。"),
+            chineseName: ArText.d("Apple 内部功能"),
+            chineseDescription: ArText.d("显示内部菜单。可能需要重新启动设备才能生效。部分系统服务的行为可能不同。"),
+            riskReason: ArText.d("显示 Apple 内部菜单；部分系统服务的行为可能不同，误改内部设置可能影响系统。")),
         "storage": PresetContent(
-            chineseName: "内部版本",
-            chineseDescription: "将设备标记为内部版本。可能需要重新启动设备才能生效。这会改动全系统的 InternalBuild 标记，不只是存储信息。系统服务的行为可能不同。还原时会恢复记录的原始值。",
-            riskReason: "改动的是全系统 InternalBuild 标记，不只是存储信息；系统服务的行为可能不同。"),
+            chineseName: ArText.d("内部版本"),
+            chineseDescription: ArText.d("将设备标记为内部版本。可能需要重新启动设备才能生效。这会改动全系统的 InternalBuild 标记，不只是存储信息。系统服务的行为可能不同。还原时会恢复记录的原始值。"),
+            riskReason: ArText.d("改动的是全系统 InternalBuild 标记，不只是存储信息；系统服务的行为可能不同。")),
         "srd": PresetContent(
-            chineseName: "安全研究设备",
-            chineseDescription: "更改安全研究设备能力标记。可能需要重新启动设备才能生效。这不会把设备变成 Apple 安全研究设备。",
-            riskReason: "只改安全研究设备能力标记；这不会把设备变成真正的 Apple 安全研究设备。"),
+            chineseName: ArText.d("安全研究设备"),
+            chineseDescription: ArText.d("更改安全研究设备能力标记。可能需要重新启动设备才能生效。这不会把设备变成 Apple 安全研究设备。"),
+            riskReason: ArText.d("只改安全研究设备能力标记；这不会把设备变成真正的 Apple 安全研究设备。")),
         "internalSettings": PresetContent(
-            chineseName: "内部设置",
-            chineseDescription: "显示 Apple 内部设置包。可能需要重新启动设备才能生效。部分系统服务的行为可能不同。",
-            riskReason: "显示 Apple 内部设置包；部分系统服务的行为可能不同，误改内部设置可能影响系统。"),
+            chineseName: ArText.d("内部设置"),
+            chineseDescription: ArText.d("显示 Apple 内部设置包。可能需要重新启动设备才能生效。部分系统服务的行为可能不同。"),
+            riskReason: ArText.d("显示 Apple 内部设置包；部分系统服务的行为可能不同，误改内部设置可能影响系统。")),
     ]
 
     /// The full Chinese content table: the main table plus the

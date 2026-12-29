@@ -36,15 +36,15 @@ enum W4Registration {
     static let features: [Feature] = [
         Feature(
             id: "w4.appleWikiKeyTable",
-            chineseTitle: "Apple Wiki 键值表",
+            chineseTitle: ArText.d("Apple Wiki 键值表"),
             category: .deviceDiagnostics,
             viewKind: .keyTableSearch,
-            summary: "943 个 Apple Wiki 键值（人类可读名与英文描述）接入 MG 字段编辑器搜索。"),
+            summary: ArText.d("943 个 Apple Wiki 键值（人类可读名与英文描述）接入 MG 字段编辑器搜索。")),
         Feature(
             id: "w4.chineseKeyNames",
-            chineseTitle: "键名中文翻译",
+            chineseTitle: ArText.d("键名中文翻译"),
             category: .deviceDiagnostics,
             viewKind: .keyRowDisplay,
-            summary: "122 个常用键的人工审校中文名与中文描述；冷门键显示“暂无中文名”。"),
+            summary: ArText.d("122 个常用键的人工审校中文名与中文描述；冷门键显示“暂无中文名”。")),
     ]
 }

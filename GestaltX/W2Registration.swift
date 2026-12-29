@@ -29,12 +29,12 @@ enum W2Registration {
     static let features: [W2FeatureMetadata] = [
         W2FeatureMetadata(
             id: "w2.structured-log-viewer",
-            title: "结构化日志查看",
+            title: ArText.d("结构化日志查看"),
             category: category,
             viewType: "StructuredLogView"),
         W2FeatureMetadata(
             id: "w2.log-export-share",
-            title: "日志导出分享",
+            title: ArText.d("日志导出分享"),
             category: category,
             viewType: "StructuredLogView"),
     ]

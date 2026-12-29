@@ -47,7 +47,7 @@ enum W7AppleLensRegistration {
     static let items: [Item] = [
         Item(
             id: "w7.reportLens",
-            chineseTitle: "透明报告解码",
+            chineseTitle: ArText.d("透明报告解码"),
             englishTitle: "Transparent Report Decoder",
             category: .deviceDiagnostics,
             viewType: viewType,
@@ -55,7 +55,7 @@ enum W7AppleLensRegistration {
             description: "Decodes an imported Apple Intelligence Report JSON or .ips diagnostic report into readable counts and summaries. Read-only; nothing is uploaded or retained."),
         Item(
             id: "w7.faultTranslator",
-            chineseTitle: "故障翻译器",
+            chineseTitle: ArText.d("故障翻译器"),
             englishTitle: "Fault Translator",
             category: .deviceDiagnostics,
             viewType: viewType,
@@ -63,7 +63,7 @@ enum W7AppleLensRegistration {
             description: "Translates pasted system-log text against eight known fault patterns into structured explanations, including UAF model-download progress."),
         Item(
             id: "w7.egressProbe",
-            chineseTitle: "出口与 QUIC / TLS 探针",
+            chineseTitle: ArText.d("出口与 QUIC / TLS 探针"),
             englishTitle: "Egress, QUIC and TLS Probe",
             category: .deviceDiagnostics,
             viewType: viewType,

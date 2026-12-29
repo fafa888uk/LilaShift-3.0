@@ -256,7 +256,7 @@ struct OTAUpdateView: View {
     private func changelogSection(_ manifest: OTAReleaseManifest) -> some View {
         Section {
             Picker(AL("Release Notes Language"), selection: $changelogEnglish) {
-                Text(verbatim: "中文").tag(false)
+                Text(verbatim: ArText.d("中文")).tag(false)
                 Text("English").tag(true)
             }
             .pickerStyle(.segmented)

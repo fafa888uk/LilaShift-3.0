@@ -20,9 +20,9 @@ enum CardStoreError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .lease(let s): return L("Could not obtain a lease:") + " " + s
-        case .list(let s): return L("Could not list cards:") + " " + s
-        case .io(let s): return L("Read/write failed:") + " " + s
+        case .lease(let s): return L("Could not obtain a lease:") + " " + ArText.d(s)
+        case .list(let s): return L("Could not list cards:") + " " + ArText.d(s)
+        case .io(let s): return L("Read/write failed:") + " " + ArText.d(s)
         case .noCards: return L("No .pkpass found in the Passes directory")
         }
     }

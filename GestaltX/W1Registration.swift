@@ -40,7 +40,7 @@ enum W1DeviceDiagnosticsRegistration {
     static let items: [Item] = [
         Item(
             id: "w1.screenMetrics",
-            chineseTitle: "屏幕物理指标",
+            chineseTitle: ArText.d("屏幕物理指标"),
             englishTitle: "Screen Physical Metrics",
             category: .deviceDiagnostics,
             viewType: viewType,
@@ -48,7 +48,7 @@ enum W1DeviceDiagnosticsRegistration {
             description: "PPI, screen size, aspect ratio and Display Zoom, from UIScreen and the model table."),
         Item(
             id: "w1.biometrics",
-            chineseTitle: "生物识别硬件",
+            chineseTitle: ArText.d("生物识别硬件"),
             englishTitle: "Biometric Hardware",
             category: .deviceDiagnostics,
             viewType: viewType,
@@ -56,7 +56,7 @@ enum W1DeviceDiagnosticsRegistration {
             description: "Face ID / Touch ID hardware detection, from LocalAuthentication."),
         Item(
             id: "w1.lowPowerMode",
-            chineseTitle: "低电量模式",
+            chineseTitle: ArText.d("低电量模式"),
             englishTitle: "Low Power Mode",
             category: .deviceDiagnostics,
             viewType: viewType,
@@ -64,7 +64,7 @@ enum W1DeviceDiagnosticsRegistration {
             description: "Whether Low Power Mode is on, from ProcessInfo."),
         Item(
             id: "w1.screenBrightness",
-            chineseTitle: "屏幕亮度",
+            chineseTitle: ArText.d("屏幕亮度"),
             englishTitle: "Screen Brightness",
             category: .deviceDiagnostics,
             viewType: viewType,
@@ -72,7 +72,7 @@ enum W1DeviceDiagnosticsRegistration {
             description: "Current screen brightness, from UIScreen."),
         Item(
             id: "w1.diskCapacity",
-            chineseTitle: "可用磁盘容量",
+            chineseTitle: ArText.d("可用磁盘容量"),
             englishTitle: "Available Disk Space",
             category: .deviceDiagnostics,
             viewType: viewType,

@@ -39,32 +39,32 @@ enum W3Registration {
     static let features: [W3FeatureRegistration] = [
         W3FeatureRegistration(
             id: "w3.macho",
-            title: "Mach-O 解析",
+            title: ArText.d("Mach-O 解析"),
             category: .deviceDiagnostics,
             viewKind: .ipaAudit),
         W3FeatureRegistration(
             id: "w3.csblob",
-            title: "双槽签名解析",
+            title: ArText.d("双槽签名解析"),
             category: .deviceDiagnostics,
             viewKind: .ipaAudit),
         W3FeatureRegistration(
             id: "w3.ipa-scan",
-            title: "IPA 安全拆包审查",
+            title: ArText.d("IPA 安全拆包审查"),
             category: .deviceDiagnostics,
             viewKind: .ipaAudit),
         W3FeatureRegistration(
             id: "w3.threat-catalog",
-            title: "威胁特征库与四级裁决",
+            title: ArText.d("威胁特征库与四级裁决"),
             category: .deviceDiagnostics,
             viewKind: .ipaAudit),
         W3FeatureRegistration(
             id: "w3.cve-radar",
-            title: "CVE 雷达",
+            title: ArText.d("CVE 雷达"),
             category: .deviceDiagnostics,
             viewKind: .ipaAudit),
         W3FeatureRegistration(
             id: "w3.report-export",
-            title: "审计报告导出",
+            title: ArText.d("审计报告导出"),
             category: .deviceDiagnostics,
             viewKind: .ipaAudit),
     ]
