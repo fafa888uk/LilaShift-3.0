@@ -290,6 +290,14 @@ final class FreeFullVariantTests: XCTestCase {
             componentIDs: SigningPolicy.componentIDs(variant: .free)), .free)
         XCTAssertEqual(SigningPolicy.variant(
             componentIDs: SigningPolicy.componentIDs(variant: .full)), .full)
+        // Legacy shapes (built before the Widgets extension):
+        // still describe their variant so existing packages keep
+        // renewing under the new engine.
+        XCTAssertEqual(SigningPolicy.variant(
+            componentIDs: [bundle, bundle + ".ShareExtension"]), .free)
+        XCTAssertEqual(SigningPolicy.variant(
+            componentIDs: [bundle, bundle + ".ShareExtension",
+                           bundle + ".PacketTunnel"]), .full)
         // Neither shape: fail closed, never guess.
         XCTAssertNil(SigningPolicy.variant(componentIDs: [bundle]))
         XCTAssertNil(SigningPolicy.variant(

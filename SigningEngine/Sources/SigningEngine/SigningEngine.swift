@@ -244,8 +244,21 @@ public enum SigningPolicy {
     /// set is neither shape (missing share extension, tunnel
     /// without share, unknown extra component). Callers must
     /// fail closed on nil instead of guessing.
+    ///
+    /// Packages built before the Widgets extension existed carry
+    /// one of the two legacy shapes (no Widgets component). Those
+    /// still describe their variant, so an already-signed copy of
+    /// LilaShift keeps renewing and inspecting under the new
+    /// engine instead of failing closed; only packages produced
+    /// now must contain Widgets, which `componentIDs(variant:)`
+    /// and the packaging verifiers keep enforcing.
     public static func variant(componentIDs ids: Set<String>) -> BuildVariant? {
-        BuildVariant.allCases.first { $0.componentIDs == ids }
+        if let current = BuildVariant.allCases.first(where: { $0.componentIDs == ids }) {
+            return current
+        }
+        if ids == [aurora, shareID] { return .free }
+        if ids == [aurora, shareID, tunnelID] { return .full }
+        return nil
     }
 
     /// Full-package component set. Kept for callers that
