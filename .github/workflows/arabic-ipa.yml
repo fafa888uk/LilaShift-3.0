@@ -18,6 +18,7 @@ on:
       - ar-5.8.0
       - ar-5.8.0b
       - ar-5.8.0c
+      - ar-5.8.0d
   workflow_dispatch:
     inputs:
       runner:
@@ -51,28 +52,34 @@ jobs:
         id: xcode
         shell: bash
         run: |
-          set -euo pipefail
+          set +e
+          shopt -s nullglob
+          # The image ships several Xcodes (26.0.1 ... 26.6). Picking by major
+          # version alone lands on 26.0.1, whose simulator SDK (23A339) has no
+          # matching runtime on the image, and actool then refuses to compile
+          # the asset catalog at all. Sort by full version and take the highest.
           best=""
-          best_ver="0"
           for app in /Applications/Xcode*.app; do
-            [ -d "$app" ] || continue
             dev="$app/Contents/Developer"
             [ -d "$dev" ] || continue
-            ver="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist" 2>/dev/null || echo 0)"
+            ver="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist" 2>/dev/null | tr -d '\r')"
+            case "$ver" in ''|*[!0-9.]*) continue ;; esac
             major="${ver%%.*}"
-            case "$major" in ''|*[!0-9]*) continue ;; esac
-            if [ "$major" -lt 26 ]; then continue; fi
-            if [ "$major" -gt "${best_ver%%.*}" ]; then best="$dev"; best_ver="$ver"; fi
-          done
+            [ "$major" -ge 26 ] 2>/dev/null || continue
+            printf '%s\t%s\n' "$(printf '%05d%05d%05d' $(echo "$ver" | awk -F. '{print $1, $2, $3}'))" "$dev"
+          done > /tmp/xcodes.txt
+          best="$(sort -r /tmp/xcodes.txt | head -1 | cut -f2)"
           if [ -z "$best" ]; then
             echo "::error::This runner has no Xcode 26 or newer, and the app needs the iOS 26 SDK (MinimumOSVersion 26.0). Set the runner input to an image that ships Xcode 26+."
-            ls -d /Applications/Xcode*.app 2>/dev/null || true
-            xcodebuild -version || true
+            ls -d /Applications/Xcode*.app 2>/dev/null
             exit 1
           fi
-          echo "Using $best ($best_ver)"
+          echo "Using $best ($(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$best/../Info.plist" 2>/dev/null))"
           echo "DEVELOPER_DIR=$best" >> "$GITHUB_ENV"
           echo "path=$best" >> "$GITHUB_OUTPUT"
+          "$best/usr/bin/xcodebuild" -version
+          ls /Library/Developer/CoreSimulator/Profiles/Runtimes 2>/dev/null
+          exit 0
 
       - name: Toolchain versions
         run: |
