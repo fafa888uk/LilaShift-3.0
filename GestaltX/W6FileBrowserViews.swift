@@ -91,6 +91,8 @@ struct W6FileBrowserView: View {
     @State private var importResult: W6ImportResult?
     @State private var importError: String?
     @State private var shareURLs: [URL] = []
+    @State private var viewerEntry: W6FileEntry?
+    @State private var infoEntry: W6FileEntry?
     @State private var archiveError: String?
     @State private var isWorking = false
     /// Bumped by every roots/listing request: a slower earlier
@@ -153,8 +155,11 @@ struct W6FileBrowserView: View {
                                     pathComponents.append(entry.name)
                                     selection.deselectAll()
                                     refresh()
+                                } else {
+                                    viewerEntry = entry
                                 }
-                            })
+                            },
+                            onInfo: { infoEntry = entry })
                     }
                 }
                 .refreshable { refresh() }
@@ -204,6 +209,16 @@ struct W6FileBrowserView: View {
             set: { if !$0 { shareURLs = [] } }
         )) {
             W6ShareSheet(urls: shareURLs)
+        }
+        .sheet(item: $viewerEntry) { entry in
+            NavigationStack {
+                W6FileViewerHubView(entry: entry)
+            }
+        }
+        .sheet(item: $infoEntry) { entry in
+            NavigationStack {
+                W6FileInfoView(url: entry.url)
+            }
         }
         .alert(
             L("Import finished"),
@@ -446,6 +461,7 @@ private struct W6EntryRow: View {
     let selected: Bool
     let onToggle: () -> Void
     let onOpen: () -> Void
+    let onInfo: () -> Void
 
     var body: some View {
         Button {
@@ -472,6 +488,12 @@ private struct W6EntryRow: View {
             }
         }
         .buttonStyle(.plain)
+        .contextMenu {
+            if !entry.isDirectory {
+                Button(L("Open As…")) { onOpen() }
+            }
+            Button(L("Get Info")) { onInfo() }
+        }
     }
 }
 

@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The "Open As…" hub for one W6 file row: every viewer and
+// editor in this line hangs off this menu, so a file row always
+// offers the same entry point and each viewer registers in one
+// place. Viewers that cannot handle the file are not listed.
+import SwiftUI
+
+struct W6FileViewerHubView: View {
+    let entry: W6FileEntry
+
+    private var url: URL { entry.url }
+
+    var body: some View {
+        List {
+            Section {
+                NavigationLink {
+                    W6FileInfoView(url: url)
+                } label: {
+                    Label(L("Get Info"), systemImage: "info.circle")
+                }
+            }
+        }
+        .navigationTitle(entry.name)
+    }
+}
