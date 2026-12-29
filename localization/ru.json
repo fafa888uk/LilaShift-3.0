@@ -3395,5 +3395,15 @@
   "Signature": "Подпись",
   "Signed": "Подписан",
   "Thin Binary": "Обычный бинарник",
-  "Unsigned": "Не подписан"
+  "Unsigned": "Не подписан",
+  "A tar entry runs past the end of the archive.": "Запись tar выходит за конец архива.",
+  "A tar header checksum did not match.": "Контрольная сумма заголовка tar не совпала.",
+  "Extract Archive": "Распаковать архив",
+  "Extracted %d files.": "Распаковано файлов: %d.",
+  "The compressed stream could not be opened.": "Не удалось открыть сжатый поток.",
+  "The compressed stream ended early.": "Сжатый поток завершился раньше времени.",
+  "The deb container has no data archive.": "В этом контейнере deb нет архива данных.",
+  "The deb container is not an ar archive.": "Этот контейнер deb не является архивом ar.",
+  "The gzip header is invalid.": "Заголовок gzip недопустим.",
+  "This archive type is not supported.": "Этот тип архива не поддерживается."
 }

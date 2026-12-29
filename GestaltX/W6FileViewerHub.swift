@@ -50,6 +50,13 @@ struct W6FileViewerHubView: View {
                         Label(L("SQLite Browser"), systemImage: "tablecells")
                     }
                 }
+                if W6ArchiveKind.of(url) != nil {
+                    NavigationLink {
+                        W6ArchiveExtractView(url: url)
+                    } label: {
+                        Label(L("Extract Archive"), systemImage: "archivebox")
+                    }
+                }
                 if ["dylib", "a", "o", "so"].contains(entry.url.pathExtension.lowercased()) || entry.url.pathExtension.isEmpty {
                     NavigationLink {
                         W6MachOInfoView(url: url)

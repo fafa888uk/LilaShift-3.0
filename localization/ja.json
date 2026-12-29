@@ -3395,5 +3395,15 @@
   "Signature": "署名",
   "Signed": "署名済み",
   "Thin Binary": "シンバイナリ",
-  "Unsigned": "未署名"
+  "Unsigned": "未署名",
+  "A tar entry runs past the end of the archive.": "tarエントリがアーカイブの末尾を超えています。",
+  "A tar header checksum did not match.": "tarヘッダーのチェックサムが一致しませんでした。",
+  "Extract Archive": "アーカイブを展開",
+  "Extracted %d files.": "%d個のファイルを展開しました。",
+  "The compressed stream could not be opened.": "圧縮ストリームを開けませんでした。",
+  "The compressed stream ended early.": "圧縮ストリームが途中で終了しました。",
+  "The deb container has no data archive.": "このdebコンテナにはデータアーカイブがありません。",
+  "The deb container is not an ar archive.": "このdebコンテナはarアーカイブではありません。",
+  "The gzip header is invalid.": "gzipヘッダーが無効です。",
+  "This archive type is not supported.": "このアーカイブ形式はサポートされていません。"
 }

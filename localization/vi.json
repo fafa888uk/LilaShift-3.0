@@ -3395,5 +3395,15 @@
   "Signature": "Chữ ký",
   "Signed": "Đã ký",
   "Thin Binary": "Nhị phân thin",
-  "Unsigned": "Chưa ký"
+  "Unsigned": "Chưa ký",
+  "A tar entry runs past the end of the archive.": "Một mục tar vượt quá cuối lưu trữ.",
+  "A tar header checksum did not match.": "Tổng kiểm tra tiêu đề tar không khớp.",
+  "Extract Archive": "Giải nén lưu trữ",
+  "Extracted %d files.": "Đã giải nén %d tệp.",
+  "The compressed stream could not be opened.": "Không thể mở luồng nén.",
+  "The compressed stream ended early.": "Luồng nén kết thúc sớm.",
+  "The deb container has no data archive.": "Bộ chứa deb này không có lưu trữ dữ liệu.",
+  "The deb container is not an ar archive.": "Bộ chứa deb này không phải là lưu trữ ar.",
+  "The gzip header is invalid.": "Tiêu đề gzip không hợp lệ.",
+  "This archive type is not supported.": "Loại lưu trữ này không được hỗ trợ."
 }

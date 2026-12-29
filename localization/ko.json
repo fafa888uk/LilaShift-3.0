@@ -3395,5 +3395,15 @@
   "Signature": "서명",
   "Signed": "서명됨",
   "Thin Binary": "씬 바이너리",
-  "Unsigned": "서명 없음"
+  "Unsigned": "서명 없음",
+  "A tar entry runs past the end of the archive.": "tar 항목이 아카이브 끝을 넘어갑니다.",
+  "A tar header checksum did not match.": "tar 헤더 체크섬이 일치하지 않습니다.",
+  "Extract Archive": "아카이브 압축 풀기",
+  "Extracted %d files.": "%d개의 파일을 풀었습니다.",
+  "The compressed stream could not be opened.": "압축 스트림을 열 수 없습니다.",
+  "The compressed stream ended early.": "압축 스트림이 일찍 종료되었습니다.",
+  "The deb container has no data archive.": "이 deb 컨테이너에는 데이터 아카이브가 없습니다.",
+  "The deb container is not an ar archive.": "이 deb 컨테이너는 ar 아카이브가 아닙니다.",
+  "The gzip header is invalid.": "gzip 헤더가 유효하지 않습니다.",
+  "This archive type is not supported.": "이 아카이브 형식은 지원되지 않습니다."
 }

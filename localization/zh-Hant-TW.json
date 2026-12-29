@@ -3395,5 +3395,15 @@
   "Signature": "簽名",
   "Signed": "已簽名",
   "Thin Binary": "單架構二進位",
-  "Unsigned": "未簽名"
+  "Unsigned": "未簽名",
+  "A tar entry runs past the end of the archive.": "某個 tar 條目超出歸檔末尾。",
+  "A tar header checksum did not match.": "tar 頭校驗和不匹配。",
+  "Extract Archive": "解壓歸檔",
+  "Extracted %d files.": "已解壓 %d 個檔案。",
+  "The compressed stream could not be opened.": "無法開啟壓縮流。",
+  "The compressed stream ended early.": "壓縮流提前結束。",
+  "The deb container has no data archive.": "此 deb 容器沒有資料歸檔。",
+  "The deb container is not an ar archive.": "此 deb 容器不是 ar 歸檔。",
+  "The gzip header is invalid.": "gzip 頭無效。",
+  "This archive type is not supported.": "不支援這種歸檔類型。"
 }

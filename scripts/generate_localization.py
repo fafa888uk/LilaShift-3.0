@@ -3399,6 +3399,16 @@ Signature	签名
 Signed	已签名
 Thin Binary	单架构二进制
 Unsigned	未签名
+A tar entry runs past the end of the archive.	某个 tar 条目超出归档末尾。
+A tar header checksum did not match.	tar 头校验和不匹配。
+Extract Archive	解压归档
+Extracted %d files.	已解压 %d 个文件。
+The compressed stream could not be opened.	无法打开压缩流。
+The compressed stream ended early.	压缩流提前结束。
+The deb container has no data archive.	此 deb 容器没有数据归档。
+The deb container is not an ar archive.	此 deb 容器不是 ar 归档。
+The gzip header is invalid.	gzip 头无效。
+This archive type is not supported.	不支持这种归档类型。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

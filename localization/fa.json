@@ -3395,5 +3395,15 @@
   "Signature": "امضا",
   "Signed": "امضاشده",
   "Thin Binary": "باینری Thin",
-  "Unsigned": "بدون امضا"
+  "Unsigned": "بدون امضا",
+  "A tar entry runs past the end of the archive.": "یک ورودی tar از پایان آرشیو فراتر می‌رود.",
+  "A tar header checksum did not match.": "چک‌سام سربرگ tar مطابقت نداشت.",
+  "Extract Archive": "استخراج آرشیو",
+  "Extracted %d files.": "%d فایل استخراج شد.",
+  "The compressed stream could not be opened.": "جریان فشرده باز نشد.",
+  "The compressed stream ended early.": "جریان فشرده زودتر به پایان رسید.",
+  "The deb container has no data archive.": "این محفظه deb آرشیو داده ندارد.",
+  "The deb container is not an ar archive.": "این محفظه deb یک آرشیو ar نیست.",
+  "The gzip header is invalid.": "سربرگ gzip نامعتبر است.",
+  "This archive type is not supported.": "این نوع آرشیو پشتیبانی نمی‌شود."
 }

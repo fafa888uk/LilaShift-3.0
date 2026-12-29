@@ -3395,5 +3395,15 @@
   "Signature": "Firma",
   "Signed": "Firmado",
   "Thin Binary": "Binario simple",
-  "Unsigned": "Sin firmar"
+  "Unsigned": "Sin firmar",
+  "A tar entry runs past the end of the archive.": "Una entrada tar sobrepasa el final del archivo.",
+  "A tar header checksum did not match.": "Una suma de verificación de cabecera tar no coincidió.",
+  "Extract Archive": "Extraer archivo",
+  "Extracted %d files.": "Se extrajeron %d archivos.",
+  "The compressed stream could not be opened.": "No se pudo abrir el flujo comprimido.",
+  "The compressed stream ended early.": "El flujo comprimido terminó antes de tiempo.",
+  "The deb container has no data archive.": "Este contenedor deb no tiene archivo de datos.",
+  "The deb container is not an ar archive.": "Este contenedor deb no es un archivo ar.",
+  "The gzip header is invalid.": "La cabecera gzip no es válida.",
+  "This archive type is not supported.": "Este tipo de archivo no es compatible."
 }
