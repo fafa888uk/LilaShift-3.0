@@ -1356,19 +1356,19 @@ struct NetworkHubTunnelView: View {
         let formatEnglish: String
         switch result.sourceFormat {
         case .shadowrocketSurge:
-            formatChinese = "Shadowrocket/Surge/Loon 配置"
+            formatChinese = ArText.d("Shadowrocket/Surge/Loon 配置")
             formatEnglish = "a Shadowrocket/Surge/Loon configuration"
         case .clashYAML:
-            formatChinese = "Clash YAML 配置"
+            formatChinese = ArText.d("Clash YAML 配置")
             formatEnglish = "a Clash YAML configuration"
         case .plainText:
-            formatChinese = "纯规则文本"
+            formatChinese = ArText.d("纯规则文本")
             formatEnglish = "plain rule text"
         case .quantumultX:
-            formatChinese = "Quantumult X 配置"
+            formatChinese = ArText.d("Quantumult X 配置")
             formatEnglish = "a Quantumult X configuration"
         case .singBoxJSON:
-            formatChinese = "sing-box 规则 JSON"
+            formatChinese = ArText.d("sing-box 规则 JSON")
             formatEnglish = "a sing-box rule JSON document"
         }
         var chinese = partial
@@ -1378,29 +1378,29 @@ struct NetworkHubTunnelView: View {
             ? "Only the first \(result.importedCount) rules from \(formatEnglish) fit; \(result.truncatedCapacityCount) more exceed the 20,000-rule / 4 MiB limit. Confirming replaces the existing rules; cancelling keeps them"
             : "Imported \(result.importedCount) rules from \(formatEnglish)"
         if result.skippedCount > 0 {
-            chinese += "；跳过 \(result.skippedCount) 条（不支持类型 \(result.unsupportedTypeCount)、无效 \(result.invalidCount)、重复 \(result.duplicateCount)、位于 FINAL 之后 \(result.truncatedAfterFinalCount)、容量截断 \(result.truncatedCapacityCount)）"
+            chinese += ArText.d("；跳过 \(result.skippedCount) 条（不支持类型 \(result.unsupportedTypeCount)、无效 \(result.invalidCount)、重复 \(result.duplicateCount)、位于 FINAL 之后 \(result.truncatedAfterFinalCount)、容量截断 \(result.truncatedCapacityCount)）")
             english += "; skipped \(result.skippedCount) (\(result.unsupportedTypeCount) unsupported types, \(result.invalidCount) invalid, \(result.duplicateCount) duplicates, \(result.truncatedAfterFinalCount) after FINAL, \(result.truncatedCapacityCount) capacity-truncated)"
         }
         if result.mappedPolicyCount > 0 {
             let names = result.mappedPolicies.prefix(5).joined(separator: "、")
             let moreChinese = result.mappedPolicies.count > 5 ? " 等 \(result.mappedPolicies.count) 个" : ""
             let moreEnglish = result.mappedPolicies.count > 5 ? ", \(result.mappedPolicies.count) in total" : ""
-            chinese += "；\(result.mappedPolicyCount) 条策略已映射（\(names)\(moreChinese)：节点组等映射为 PROXY，REJECT 类映射为 REJECT）"
+            chinese += ArText.d("；\(result.mappedPolicyCount) 条策略已映射（\(names)\(moreChinese)：节点组等映射为 PROXY，REJECT 类映射为 REJECT）")
             english += "; \(result.mappedPolicyCount) policies mapped (\(names)\(moreEnglish): groups map to PROXY, REJECT variants to REJECT)"
         }
         if result.referenceCount > 0 {
-            chinese += "；\(result.referenceCount) 条 GEOIP/GEOSITE/RULE-SET 规则需要在下方配置同名规则集来源（\(result.referencedFeedNames.joined(separator: "、"))），否则连接会失败（GEOIP 的 cn 中国地址集已内置，无需配置）"
+            chinese += ArText.d("；\(result.referenceCount) 条 GEOIP/GEOSITE/RULE-SET 规则需要在下方配置同名规则集来源（\(result.referencedFeedNames.joined(separator: ")、"))），否则连接会失败（GEOIP 的 cn 中国地址集已内置，无需配置）"
             english += "; \(result.referenceCount) GEOIP/GEOSITE/RULE-SET rules need a rule-set source of the same name below (\(result.referencedFeedNames.joined(separator: ", "))), or connecting will fail (the China GEOIP set “cn” is built in)"
         }
         if !result.ignoredSections.isEmpty {
-            chinese += "；文件中的 \(result.ignoredSections.joined(separator: "、")) 等非规则段未导入"
+            chinese += ArText.d("；文件中的 \(result.ignoredSections.joined(separator: ")、")) 等非规则段未导入"
             english += "; non-rule sections (\(result.ignoredSections.joined(separator: ", "))) were not imported"
         }
         let deliveryChinese = report.needsSharedFile
             ? "经共享容器完整交付" : "可直接启动"
         let deliveryEnglish = report.needsSharedFile
             ? "delivered complete via the shared container" : "starts inline"
-        chinese += "；生成的 VPN 配置约 \(report.generatedBytes) 字节\(report.isEstimate ? "（含规则集预留估算）" : "")，\(deliveryChinese)"
+        chinese += ArText.d("；生成的 VPN 配置约 \(report.generatedBytes) 字节\(report.isEstimate ? ")（含规则集预留估算）" : "")，\(deliveryChinese)"
         english += "; the generated VPN configuration is about \(report.generatedBytes) bytes\(report.isEstimate ? " (including rule-set reserve)" : ""), \(deliveryEnglish)"
         return hubText(chinese + "。", english + ".")
     }

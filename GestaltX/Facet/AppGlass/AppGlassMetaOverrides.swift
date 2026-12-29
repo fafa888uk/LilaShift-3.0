@@ -35,11 +35,11 @@ struct FacebookOverrides {
     let values: [Int: Bool]
     var enabled: Bool { values[0] == true && values[139] == true }
     var status: String {
-        if enabled { return "已设置系统原生底栏覆盖" }
-        if values.isEmpty { return "未设置本地覆盖，跟随 Facebook 灰度" }
-        if values[0] == false && values[139] == false { return "已设置关闭覆盖" }
-        if values[0] == true && values[139] == false { return "已有自定义浮动底栏覆盖" }
-        return "已有部分底栏覆盖"
+        if enabled { return ArText.d("已设置系统原生底栏覆盖") }
+        if values.isEmpty { return ArText.d("未设置本地覆盖，跟随 Facebook 灰度") }
+        if values[0] == false && values[139] == false { return ArText.d("已设置关闭覆盖") }
+        if values[0] == true && values[139] == false { return ArText.d("已有自定义浮动底栏覆盖") }
+        return ArText.d("已有部分底栏覆盖")
     }
 
     init(data: Data?) throws {
@@ -240,11 +240,11 @@ struct MessengerOverrides {
     let values: [Int: Bool]
     var enabled: Bool { values[176] == true }
     var status: String {
-        if enabled { return "已设置浮动底栏交互覆盖" }
-        if values.isEmpty { return "未设置本地覆盖，跟随 Messenger 灰度" }
-        if values[176] == false { return "已设置关闭覆盖" }
+        if enabled { return ArText.d("已设置浮动底栏交互覆盖") }
+        if values.isEmpty { return ArText.d("未设置本地覆盖，跟随 Messenger 灰度") }
+        if values[176] == false { return ArText.d("已设置关闭覆盖") }
 
-        return "已有部分底栏覆盖"
+        return ArText.d("已有部分底栏覆盖")
     }
 
     init(data: Data?) throws {

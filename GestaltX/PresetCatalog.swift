@@ -249,7 +249,7 @@ enum PresetSharedContent {
     /// Standard "does not change hardware" clause, reused from the
     /// existing localized string (capability flags cannot add missing
     /// hardware).
-    static let noHardwareChange = "只改功能标记，不增加硬件。"
+    static let noHardwareChange = ArText.d("只改功能标记，不增加硬件。")
 
     /// Evidence: the key mapping is cross-checked against MGKeys,
     /// Nugget and mond (see the `Capabilities.swift` header).
@@ -604,7 +604,7 @@ fileprivate struct PresetContent {
     let chineseName: String
     let chineseDescription: String
     var scope: PresetScope = .unknown(reason: PresetSharedContent.unknownScopeReason)
-    var scopeNote: String = "各机型与系统构建上的实际生效情况未经逐一验证。"
+    var scopeNote: String = ArText.d("各机型与系统构建上的实际生效情况未经逐一验证。")
     var minSystem: PresetMinSystem = .unknown(reason: PresetSharedContent.unknownMinSystemReason)
     let riskReason: String
     var restoreMethod: String = PresetSharedContent.restoreCapability

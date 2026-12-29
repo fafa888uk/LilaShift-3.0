@@ -26,7 +26,7 @@ enum MGKeyChineseNames {
     /// a name — see `MGKeysTable.matching`). UI surfaces that want
     /// the label in the interface language use
     /// `displayMissingChineseNameLabel`.
-    static let missingChineseNameLabel = "暂无中文名"
+    static let missingChineseNameLabel = ArText.d("暂无中文名")
 
     /// `missingChineseNameLabel` localized for display.
     static var displayMissingChineseNameLabel: String {

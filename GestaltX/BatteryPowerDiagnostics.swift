@@ -530,7 +530,7 @@ enum HIDSensors {
     private static let lock = NSLock()
     private static var client: CFTypeRef?
     private static var services: [Service] = []
-    private static var setupDiagnostic = "HID传感器：未初始化"
+    private static var setupDiagnostic = ArText.d("HID传感器：未初始化")
     private static var copyEventFn: CopyEventFn?
     private static var getFloatFn: GetFloatFn?
 
@@ -540,7 +540,7 @@ enum HIDSensors {
         guard client == nil else { return }
         guard let handle = dlopen("/System/Library/Frameworks/IOKit.framework/IOKit",
                                   RTLD_NOW) else {
-            setupDiagnostic = "HID传感器：IOKit 加载失败"
+            setupDiagnostic = ArText.d("HID传感器：IOKit 加载失败")
             return
         }
         func sym<T>(_ name: String, _ type: T.Type) -> T? {
@@ -553,11 +553,11 @@ enum HIDSensors {
               let copyEvent = sym("IOHIDServiceClientCopyEvent", CopyEventFn.self),
               let getFloat = sym("IOHIDEventGetFloatValue", GetFloatFn.self)
         else {
-            setupDiagnostic = "HID传感器：符号缺失"
+            setupDiagnostic = ArText.d("HID传感器：符号缺失")
             return
         }
         guard let created = create(kCFAllocatorDefault)?.takeRetainedValue() else {
-            setupDiagnostic = "HID传感器：客户端创建失败（沙盒拒绝）"
+            setupDiagnostic = ArText.d("HID传感器：客户端创建失败（沙盒拒绝）")
             return
         }
         client = created

@@ -45,11 +45,11 @@ enum PluginKind: String, Codable, CaseIterable, Sendable {
 
     var titleZH: String {
         switch self {
-        case .dylib: return "动态库"
-        case .deb: return "插件包 deb"
-        case .framework: return "框架"
-        case .bundle: return "资源包"
-        case .appex: return "扩展 appex"
+        case .dylib: return ArText.d("动态库")
+        case .deb: return ArText.d("插件包 deb")
+        case .framework: return ArText.d("框架")
+        case .bundle: return ArText.d("资源包")
+        case .appex: return ArText.d("扩展 appex")
         }
     }
     var titleEN: String {

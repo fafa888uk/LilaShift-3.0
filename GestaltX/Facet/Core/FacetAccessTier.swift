@@ -79,10 +79,10 @@ enum FacetAccessTier: Equatable {
     /// had granted access that never involved a token).
     var channelLabel: String {
         switch self {
-        case .unsandboxed: return "无沙盒直达"
-        case .direct: return "签名自授权通道"
-        case .tokenRequired: return "令牌通道"
-        case .unread: return "通道未定"
+        case .unsandboxed: return ArText.d("无沙盒直达")
+        case .direct: return ArText.d("签名自授权通道")
+        case .tokenRequired: return ArText.d("令牌通道")
+        case .unread: return ArText.d("通道未定")
         }
     }
 
