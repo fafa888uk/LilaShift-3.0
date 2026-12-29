@@ -245,6 +245,9 @@ struct SupervisionAuditView: View {
                 Text(L("Checks whether this device carries a genuine MDM supervision profile or only a leftover fake-supervision residue file. Genuine MDM is never touched. Cleanup deletes only the residue file."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                Text(L("Guard: supervision cannot be switched on from this app. On a device without a genuine MDM enrollment, writing IsSupervised is refused everywhere, so a retail device cannot be pushed into the Setup Assistant 403 loop. Switching supervision off is never blocked."))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
                 if isLoading {
                     ProgressView(L("Auditing supervision state…"))
                 } else if let audit {

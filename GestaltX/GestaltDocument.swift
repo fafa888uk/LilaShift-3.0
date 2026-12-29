@@ -1637,6 +1637,15 @@ actor GestaltFileStore {
         }
         if record == nil && !recordingRestoredHardware {
             try DeviceCacheOptions.validateEdit(from: expected.document, to: edited)
+            // Line I1 / T-06: boot-safety classification gate —
+            // a boot capability may only be newly enabled on a
+            // verified machine (or by a reviewed catalog preset);
+            // turning one off is always allowed. Local files are
+            // exempt, like the allowlist gate below.
+            if expected.source == .device {
+                try GestaltBootSafetyPolicy.validateCommit(
+                    from: expected.document, to: edited)
+            }
             // §3.4 allowlist gate: the apply path may only change
             // keys a feature stages (SecurityEngine). The Face ID
             // hardware-identity restore path skips this gate: its

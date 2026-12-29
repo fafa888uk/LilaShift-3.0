@@ -24321,6 +24321,70 @@
         }
       }
     },
+    "Boot-safety gate refused key %@: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boot-safety gate refused key %@: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开机安全门已拒绝键 %@: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La puerta de seguridad de arranque rechazó la clave %@: %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دروازه ایمنی بوت کلید %@ را رد کرد: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ブート安全ゲートがキー %@ を拒否しました: %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "부팅 안전 게이트가 키 %@를 거부했습니다: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шлюз безопасности загрузки отклонил ключ %@: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cổng an toàn khởi động đã từ chối khóa %@: %@"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開機安全門已拒絕鍵 %@: %@"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開機安全門已拒絕鍵 %@: %@"
+          }
+        }
+      }
+    },
     "Both slots go back to their original bindings and the directory permission is restored. The changes only take effect after a restart.": {
       "localizations": {
         "en": {
@@ -68477,6 +68541,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "群組"
+          }
+        }
+      }
+    },
+    "Guard: supervision cannot be switched on from this app. On a device without a genuine MDM enrollment, writing IsSupervised is refused everywhere, so a retail device cannot be pushed into the Setup Assistant 403 loop. Switching supervision off is never blocked.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guard: supervision cannot be switched on from this app. On a device without a genuine MDM enrollment, writing IsSupervised is refused everywhere, so a retail device cannot be pushed into the Setup Assistant 403 loop. Switching supervision off is never blocked."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "护栏：本应用无法开启监督模式。没有真实 MDM 注册记录的设备在任何位置写 IsSupervised 都会被拒绝，零售设备不会被推进设置助理 403 循环。关闭监督永远不受拦截。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protección: la supervisión no se puede activar desde esta app. En un dispositivo sin una inscripción MDM genuina, escribir IsSupervised se rechaza en todas partes, así un dispositivo minorista no puede caer en el bucle 403 del Asistente de Configuración. Desactivar la supervisión nunca se bloquea."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محافظ: نظارت از این برنامه قابل فعال‌سازی نیست. در دستگاهی بدون ثبت‌نام واقعی MDM، نوشتن IsSupervised در همه جا رد می‌شود تا دستگاه خرده‌فروشی وارد حلقه 403 دستیار راه‌اندازی نشود. خاموش کردن نظارت هرگز مسدود نمی‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ガード：このアプリから監視モードを有効にはできません。正規のMDM登録がないデバイスでは IsSupervised の書き込みがすべて拒否され、小売デバイスが設定アシスタントの403ループに陥ることはありません。監視をオフにすることは決してブロックされません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가드: 이 앱에서는 감독 모드를 켤 수 없습니다. 정품 MDM 등록이 없는 기기에서는 IsSupervised 쓰기가 모두 거부되어 소매 기기가 설정 지원 403 루프에 빠지지 않습니다. 감독 끄기는 절대 차단되지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Защита: режим супервизии нельзя включить из этого приложения. На устройстве без подлинной регистрации MDM запись IsSupervised отклоняется везде, поэтому розничное устройство не попадёт в цикл 403 Ассистента настройки. Отключение супервизии никогда не блокируется."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bảo vệ: không thể bật chế độ giám sát từ ứng dụng này. Trên thiết bị không có đăng ký MDM thật, việc ghi IsSupervised bị từ chối ở mọi nơi, nên thiết bị bán lẻ không bị đẩy vào vòng lặp 403 của Trợ lý Cài đặt. Tắt giám sát không bao giờ bị chặn."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "護欄：本應用無法開啟監督模式。沒有真實 MDM 註冊記錄的裝置在任何位置寫 IsSupervised 都會被拒絕，零售裝置不會被推進設定助理 403 循環。關閉監督永遠不受攔截。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "護欄：本應用無法開啟監督模式。沒有真實 MDM 註冊記錄的裝置在任何位置寫 IsSupervised 都會被拒絕，零售裝置不會被推進設定助理 403 循環。關閉監督永遠不受攔截。"
           }
         }
       }
@@ -168513,6 +168641,70 @@
         }
       }
     },
+    "The sandbox denied the lookup of the VoiceShortcuts service (mach-lookup). Check the signing entitlements and that the app is not running inside a host sandbox such as LiveContainer.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sandbox denied the lookup of the VoiceShortcuts service (mach-lookup). Check the signing entitlements and that the app is not running inside a host sandbox such as LiveContainer."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沙盒拒绝了对 VoiceShortcuts 服务的查找（mach-lookup）。请检查签名权限，并确认本应用没有运行在 LiveContainer 等宿主沙盒内。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El sandbox denegó la búsqueda del servicio VoiceShortcuts (mach-lookup). Comprueba los permisos de firma y que la app no se esté ejecutando dentro de un sandbox anfitrión como LiveContainer."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سندباکس جستجوی سرویس VoiceShortcuts (mach-lookup) را رد کرد. مجوزهای امضا را بررسی کنید و مطمئن شوید برنامه داخل سندباکس میزبانی مانند LiveContainer اجرا نمی‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サンドボックスが VoiceShortcuts サービスの検索（mach-lookup）を拒否しました。署名のエンタイトルメントと、LiveContainer のようなホストサンドボックス内で実行していないか確認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "샌드박스가 VoiceShortcuts 서비스 조회(mach-lookup)를 거부했습니다. 서명 권한과 LiveContainer 같은 호스트 샌드박스 안에서 실행 중이 아닌지 확인하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Песочница отклонила поиск службы VoiceShortcuts (mach-lookup). Проверьте права подписи и убедитесь, что приложение не запущено внутри хост-песочницы, такой как LiveContainer."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sandbox đã từ chối tra cứu dịch vụ VoiceShortcuts (mach-lookup). Hãy kiểm tra quyền ký và đảm bảo ứng dụng không chạy bên trong sandbox máy chủ như LiveContainer."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沙盒拒絕了對 VoiceShortcuts 服務的查找（mach-lookup）。請檢查簽名權限，並確認本應用沒有運行在 LiveContainer 等宿主沙盒內。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沙盒拒絕了對 VoiceShortcuts 服務的查找（mach-lookup）。請檢查簽名權限，並確認本應用沒有運行在 LiveContainer 等宿主沙盒內。"
+          }
+        }
+      }
+    },
     "The sandbox query was denied.": {
       "localizations": {
         "en": {
@@ -169153,6 +169345,134 @@
         }
       }
     },
+    "The signature carries no application-identifier, so the VoiceShortcuts service will not answer. Re-sign with a profile that includes an application identifier.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The signature carries no application-identifier, so the VoiceShortcuts service will not answer. Re-sign with a profile that includes an application identifier."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前签名缺少 application-identifier，VoiceShortcuts 服务不会应答。请使用包含 application-identifier 的描述文件重新签名。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La firma no incluye application-identifier, por lo que el servicio VoiceShortcuts no responderá. Vuelve a firmar con un perfil que incluya un application identifier."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "امضا فاقد application-identifier است، بنابراین سرویس VoiceShortcuts پاسخ نمی‌دهد. با پروفایلی که شامل application identifier باشد دوباره امضا کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "署名に application-identifier が含まれていないため、VoiceShortcuts サービスは応答しません。application identifier を含むプロファイルで再署名してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "서명에 application-identifier가 없어 VoiceShortcuts 서비스가 응답하지 않습니다. application identifier를 포함하는 프로파일로 다시 서명하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В подписи отсутствует application-identifier, поэтому служба VoiceShortcuts не ответит. Переподпишите с профилем, включающим application identifier."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chữ ký không có application-identifier nên dịch vụ VoiceShortcuts sẽ không phản hồi. Hãy ký lại bằng hồ sơ có application identifier."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前簽名缺少 application-identifier，VoiceShortcuts 服務不會回應。請使用包含 application-identifier 的描述檔案重新簽名。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前簽名缺少 application-identifier，VoiceShortcuts 服務不會回應。請使用包含 application-identifier 的描述檔案重新簽名。"
+          }
+        }
+      }
+    },
+    "The signature's application-identifier belongs to a different bundle id, so the VoiceShortcuts service refused the connection (4097). Re-sign using the certificate's own bundle id.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The signature's application-identifier belongs to a different bundle id, so the VoiceShortcuts service refused the connection (4097). Re-sign using the certificate's own bundle id."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "签名的 application-identifier 属于另一个包名，VoiceShortcuts 服务拒绝了连接（4097）。请使用证书自身的 Bundle ID 重新签名。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El application-identifier de la firma pertenece a otro bundle id, por lo que el servicio VoiceShortcuts rechazó la conexión (4097). Vuelve a firmar usando el bundle id propio del certificado."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "application-identifier امضا متعلق به bundle id دیگری است، بنابراین سرویس VoiceShortcuts اتصال را رد کرد (4097). با bundle id خود گواهی دوباره امضا کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "署名の application-identifier は別のバンドル ID のものなので、VoiceShortcuts サービスが接続を拒否しました（4097）。証明書自身のバンドル ID で再署名してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "서명의 application-identifier가 다른 번들 ID에 속해 있어 VoiceShortcuts 서비스가 연결을 거부했습니다(4097). 인증서 자체의 번들 ID로 다시 서명하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "application-identifier подписи принадлежит другому bundle id, поэтому служба VoiceShortcuts отклонила подключение (4097). Переподпишите, используя собственный bundle id сертификата."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "application-identifier của chữ ký thuộc về một bundle id khác nên dịch vụ VoiceShortcuts đã từ chối kết nối (4097). Hãy ký lại bằng bundle id của chính chứng chỉ."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "簽名的 application-identifier 屬於另一個包名，VoiceShortcuts 服務拒絕了連接（4097）。請使用憑證自身的 Bundle ID 重新簽名。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "簽名的 application-identifier 屬於另一個包名，VoiceShortcuts 服務拒絕了連接（4097）。請使用憑證自身的 Bundle ID 重新簽名。"
+          }
+        }
+      }
+    },
     "The signed app has no usable App Group. Enable its App Group capability and sign it again.": {
       "localizations": {
         "en": {
@@ -169213,6 +169533,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "當前簽名沒有可用的 App Group，請啟用對應能力後重新簽名。"
+          }
+        }
+      }
+    },
+    "The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "签名身份看起来一致，但 VoiceShortcuts 服务未应答或连接已中断。请确认系统「快捷指令」App 存在且至少打开过一次，然后重试。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La identidad de firma parece coherente, pero el servicio VoiceShortcuts no respondió o la conexión se interrumpió. Asegúrate de que la app Atajos esté presente y se haya abierto al menos una vez, y vuelve a intentarlo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هویت امضا سازگار به نظر می‌رسد، اما سرویس VoiceShortcuts پاسخ نداد یا اتصال قطع شد. مطمئن شوید برنامه Shortcuts وجود دارد و دست‌کم یک بار باز شده است، سپس دوباره تلاش کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "署名の身元は一致しているようですが、VoiceShortcuts サービスが応答しないか接続が中断されました。「ショートカット」App が存在し、少なくとも一度開いたことがあるか確認して、再試行してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "서명 신원은 일치하는 것 같지만 VoiceShortcuts 서비스가 응답하지 않았거나 연결이 중단되었습니다. 단축어 앱이 있고 최소 한 번 실행한 적이 있는지 확인한 뒤 다시 시도하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Идентичность подписи выглядит согласованной, но служба VoiceShortcuts не ответила или подключение было прервано. Убедитесь, что приложение «Быстрые команды» присутствует и открывалось хотя бы раз, затем повторите."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danh tính ký có vẻ nhất quán, nhưng dịch vụ VoiceShortcuts không phản hồi hoặc kết nối bị gián đoạn. Hãy đảm bảo ứng dụng Phím tắt có mặt và đã được mở ít nhất một lần, rồi thử lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "簽名身份看起來一致，但 VoiceShortcuts 服務未回應或連接已中斷。請確認系統「快捷指令」App 存在且至少打開過一次，然後重試。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "簽名身份看起來一致，但 VoiceShortcuts 服務未回應或連接已中斷。請確認系統「快捷指令」App 存在且至少打開過一次，然後重試。"
           }
         }
       }
@@ -210301,262 +210685,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "陀螺儀視差，立體深度 25%–100% 可調；匯出靜態 PNG。"
-          }
-        }
-      }
-    },
-    "The sandbox denied the lookup of the VoiceShortcuts service (mach-lookup). Check the signing entitlements and that the app is not running inside a host sandbox such as LiveContainer.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The sandbox denied the lookup of the VoiceShortcuts service (mach-lookup). Check the signing entitlements and that the app is not running inside a host sandbox such as LiveContainer."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "沙盒拒绝了对 VoiceShortcuts 服务的查找（mach-lookup）。请检查签名权限，并确认本应用没有运行在 LiveContainer 等宿主沙盒内。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "沙盒拒絕了對 VoiceShortcuts 服務的查找（mach-lookup）。請檢查簽名權限，並確認本應用沒有運行在 LiveContainer 等宿主沙盒內。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "沙盒拒絕了對 VoiceShortcuts 服務的查找（mach-lookup）。請檢查簽名權限，並確認本應用沒有運行在 LiveContainer 等宿主沙盒內。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El sandbox denegó la búsqueda del servicio VoiceShortcuts (mach-lookup). Comprueba los permisos de firma y que la app no se esté ejecutando dentro de un sandbox anfitrión como LiveContainer."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "سندباکس جستجوی سرویس VoiceShortcuts (mach-lookup) را رد کرد. مجوزهای امضا را بررسی کنید و مطمئن شوید برنامه داخل سندباکس میزبانی مانند LiveContainer اجرا نمی‌شود."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "サンドボックスが VoiceShortcuts サービスの検索（mach-lookup）を拒否しました。署名のエンタイトルメントと、LiveContainer のようなホストサンドボックス内で実行していないか確認してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "샌드박스가 VoiceShortcuts 서비스 조회(mach-lookup)를 거부했습니다. 서명 권한과 LiveContainer 같은 호스트 샌드박스 안에서 실행 중이 아닌지 확인하세요."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Песочница отклонила поиск службы VoiceShortcuts (mach-lookup). Проверьте права подписи и убедитесь, что приложение не запущено внутри хост-песочницы, такой как LiveContainer."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sandbox đã từ chối tra cứu dịch vụ VoiceShortcuts (mach-lookup). Hãy kiểm tra quyền ký và đảm bảo ứng dụng không chạy bên trong sandbox máy chủ như LiveContainer."
-          }
-        }
-      }
-    },
-    "The signature carries no application-identifier, so the VoiceShortcuts service will not answer. Re-sign with a profile that includes an application identifier.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The signature carries no application-identifier, so the VoiceShortcuts service will not answer. Re-sign with a profile that includes an application identifier."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "当前签名缺少 application-identifier，VoiceShortcuts 服务不会应答。请使用包含 application-identifier 的描述文件重新签名。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "目前簽名缺少 application-identifier，VoiceShortcuts 服務不會回應。請使用包含 application-identifier 的描述檔案重新簽名。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "目前簽名缺少 application-identifier，VoiceShortcuts 服務不會回應。請使用包含 application-identifier 的描述檔案重新簽名。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La firma no incluye application-identifier, por lo que el servicio VoiceShortcuts no responderá. Vuelve a firmar con un perfil que incluya un application identifier."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "امضا فاقد application-identifier است، بنابراین سرویس VoiceShortcuts پاسخ نمی‌دهد. با پروفایلی که شامل application identifier باشد دوباره امضا کنید."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "署名に application-identifier が含まれていないため、VoiceShortcuts サービスは応答しません。application identifier を含むプロファイルで再署名してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "서명에 application-identifier가 없어 VoiceShortcuts 서비스가 응답하지 않습니다. application identifier를 포함하는 프로파일로 다시 서명하세요."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "В подписи отсутствует application-identifier, поэтому служба VoiceShortcuts не ответит. Переподпишите с профилем, включающим application identifier."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chữ ký không có application-identifier nên dịch vụ VoiceShortcuts sẽ không phản hồi. Hãy ký lại bằng hồ sơ có application identifier."
-          }
-        }
-      }
-    },
-    "The signature's application-identifier belongs to a different bundle id, so the VoiceShortcuts service refused the connection (4097). Re-sign using the certificate's own bundle id.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The signature's application-identifier belongs to a different bundle id, so the VoiceShortcuts service refused the connection (4097). Re-sign using the certificate's own bundle id."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "签名的 application-identifier 属于另一个包名，VoiceShortcuts 服务拒绝了连接（4097）。请使用证书自身的 Bundle ID 重新签名。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "簽名的 application-identifier 屬於另一個包名，VoiceShortcuts 服務拒絕了連接（4097）。請使用憑證自身的 Bundle ID 重新簽名。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "簽名的 application-identifier 屬於另一個包名，VoiceShortcuts 服務拒絕了連接（4097）。請使用憑證自身的 Bundle ID 重新簽名。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El application-identifier de la firma pertenece a otro bundle id, por lo que el servicio VoiceShortcuts rechazó la conexión (4097). Vuelve a firmar usando el bundle id propio del certificado."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "application-identifier امضا متعلق به bundle id دیگری است، بنابراین سرویس VoiceShortcuts اتصال را رد کرد (4097). با bundle id خود گواهی دوباره امضا کنید."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "署名の application-identifier は別のバンドル ID のものなので、VoiceShortcuts サービスが接続を拒否しました（4097）。証明書自身のバンドル ID で再署名してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "서명의 application-identifier가 다른 번들 ID에 속해 있어 VoiceShortcuts 서비스가 연결을 거부했습니다(4097). 인증서 자체의 번들 ID로 다시 서명하세요."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "application-identifier подписи принадлежит другому bundle id, поэтому служба VoiceShortcuts отклонила подключение (4097). Переподпишите, используя собственный bundle id сертификата."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "application-identifier của chữ ký thuộc về một bundle id khác nên dịch vụ VoiceShortcuts đã từ chối kết nối (4097). Hãy ký lại bằng bundle id của chính chứng chỉ."
-          }
-        }
-      }
-    },
-    "The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "签名身份看起来一致，但 VoiceShortcuts 服务未应答或连接已中断。请确认系统「快捷指令」App 存在且至少打开过一次，然后重试。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "簽名身份看起來一致，但 VoiceShortcuts 服務未回應或連接已中斷。請確認系統「快捷指令」App 存在且至少打開過一次，然後重試。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "簽名身份看起來一致，但 VoiceShortcuts 服務未回應或連接已中斷。請確認系統「快捷指令」App 存在且至少打開過一次，然後重試。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La identidad de firma parece coherente, pero el servicio VoiceShortcuts no respondió o la conexión se interrumpió. Asegúrate de que la app Atajos esté presente y se haya abierto al menos una vez, y vuelve a intentarlo."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "هویت امضا سازگار به نظر می‌رسد، اما سرویس VoiceShortcuts پاسخ نداد یا اتصال قطع شد. مطمئن شوید برنامه Shortcuts وجود دارد و دست‌کم یک بار باز شده است، سپس دوباره تلاش کنید."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "署名の身元は一致しているようですが、VoiceShortcuts サービスが応答しないか接続が中断されました。「ショートカット」App が存在し、少なくとも一度開いたことがあるか確認して、再試行してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "서명 신원은 일치하는 것 같지만 VoiceShortcuts 서비스가 응답하지 않았거나 연결이 중단되었습니다. 단축어 앱이 있고 최소 한 번 실행한 적이 있는지 확인한 뒤 다시 시도하세요."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Идентичность подписи выглядит согласованной, но служба VoiceShortcuts не ответила или подключение было прервано. Убедитесь, что приложение «Быстрые команды» присутствует и открывалось хотя бы раз, затем повторите."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Danh tính ký có vẻ nhất quán, nhưng dịch vụ VoiceShortcuts không phản hồi hoặc kết nối bị gián đoạn. Hãy đảm bảo ứng dụng Phím tắt có mặt và đã được mở ít nhất một lần, rồi thử lại."
           }
         }
       }
