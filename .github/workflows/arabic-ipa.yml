@@ -19,6 +19,7 @@ on:
       - ar-5.8.0b
       - ar-5.8.0c
       - ar-5.8.0d
+      - ar-5.8.0e
   workflow_dispatch:
     inputs:
       runner:
@@ -149,19 +150,19 @@ jobs:
           fi
           cbindgen --version
 
-      - name: Cache the DVT framework
-        if: ${{ inputs.keep_frameworks }}
-        uses: actions/cache@v4
+      # The runner's network drops at random, and the two Rust/Go frameworks
+      # are ~30 minutes of work. Save them as soon as they exist so a retry
+      # goes straight to the app build.
+      - name: Restore the prebuilt frameworks
+        id: fw
+        uses: actions/cache/restore@v4
         with:
-          path: GestaltX/DVTPort/FFI/IDevice.xcframework
-          key: idevice-xcframework-${{ runner.os }}-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v4
-
-      - name: Cache the tunnel framework
-        if: ${{ inputs.keep_frameworks }}
-        uses: actions/cache@v4
-        with:
-          path: NetworkHubPacketTunnel/HubPacketFlow.xcframework
-          key: packet-flow-${{ runner.os }}-${{ hashFiles('NetworkHubTunnelCore/**') }}
+          path: |
+            GestaltX/DVTPort/FFI/IDevice.xcframework
+            NetworkHubPacketTunnel/HubPacketFlow.xcframework
+          key: frameworks-${{ runner.os }}-${{ hashFiles('NetworkHubTunnelCore/go.sum') }}
+          restore-keys: |
+            frameworks-${{ runner.os }}-
 
       - name: Build the DVT (IDevice) framework
         timeout-minutes: 45
@@ -169,6 +170,9 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="$HOME/.cargo/bin:$PATH"
+          if [ -d GestaltX/DVTPort/FFI/IDevice.xcframework ]; then
+            echo "IDevice.xcframework already present, skipping the build"; exit 0
+          fi
           bash .github/scripts/build-idevice-xcframework.sh
 
       - name: Build the tunnel framework
@@ -176,7 +180,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if [ -d NetworkHubPacketTunnel/HubPacketFlow.xcframework ]; then
+            echo "HubPacketFlow.xcframework already present, skipping the build"; exit 0
+          fi
           bash .github/scripts/build-network-hub-tunnel.sh
+
+      - name: Save the frameworks for the next attempt
+        if: always() && steps.fw.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            GestaltX/DVTPort/FFI/IDevice.xcframework
+            NetworkHubPacketTunnel/HubPacketFlow.xcframework
+          key: frameworks-${{ runner.os }}-${{ hashFiles('NetworkHubTunnelCore/go.sum') }}
 
       - name: Prepare the bundled ZSign sources
         timeout-minutes: 10
