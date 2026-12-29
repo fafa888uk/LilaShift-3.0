@@ -113,5 +113,17 @@ class LineHWebClipPostProcessTests(unittest.TestCase):
         self.assertIn("WebClipPostProcessSection()", tool)
 
 
+class LineHSubjectCutoutTests(unittest.TestCase):
+    def test_s33_vision_subject_cutout(self):
+        svc = read("GestaltX/SubjectCutoutService.swift")
+        self.assertIn("VNGenerateForegroundInstanceMaskRequest", svc)
+        self.assertIn("generateScaledMaskForImage", svc)
+        self.assertIn("CIBlendWithMask", svc)
+        self.assertIn("aspectFillCrop", svc)
+        view = read("GestaltX/W9WallpaperStudioView.swift")
+        self.assertIn("cutoutForeground", view)
+        self.assertIn("SubjectCutoutService.extractForegroundSubject", view)
+
+
 if __name__ == "__main__":
     unittest.main()
