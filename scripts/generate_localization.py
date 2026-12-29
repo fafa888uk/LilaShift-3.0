@@ -3544,6 +3544,238 @@ Last OS version	上一个系统版本
 The last OS version recorded by the Software Update UI. State value.	软件更新界面记录的上一个系统版本。状态值。
 Software update state	软件更新状态
 Overrides the Software Update UI state value. Experimental; may show an inaccurate state.	覆盖软件更新界面的状态值。实验性；可能显示不准确的状态。
+Load all settings bundles	加载全部设置包
+Shows Settings panels for apps that ship a settings bundle but are normally hidden.	显示那些带有设置包但通常隐藏的应用的设置面板。
+Index internal settings for search	为搜索索引内部设置
+Lets Spotlight index internal and hidden Settings pages so they appear in search.	让聚焦搜索索引内部与隐藏的设置页面，使其出现在搜索结果中。
+Desktop-style navigation bar	桌面式导航栏
+Uses the wide desktop-style navigation bar layout in Settings. On by default on some layouts — turn off to force the standard bar.	在设置中使用宽幅桌面式导航栏布局。某些布局默认开启——关闭可强制使用标准栏。
+Always re-index settings search	总是重新索引设置搜索
+Forces the Settings Spotlight indexer to rebuild its index on every launch.	强制设置的聚焦索引器在每次启动时重建索引。
+Disable settings search indexing	禁用设置搜索索引
+Stops the Settings Spotlight indexer from running. Don't combine with the Always option.	停止运行设置的聚焦索引器。不要与「总是」选项同时使用。
+Skip legacy specifier actions	跳过旧版说明符动作
+Advanced: makes Settings ignore legacy specifier actions. Some rows may stop responding — leave off unless you need it.	高级：让设置忽略旧版说明符动作。部分行可能停止响应——非必要请保持关闭。
+Show class-name overlay	显示类名覆盖层
+Overlays the private class name on each Settings list and cell. Only visible on internal (debug) builds.	在每个设置列表与单元格上覆盖显示私有类名。仅在内部（调试）构建可见。
+Highlight cell text labels	高亮单元格文字标签
+Tints Settings cell title and detail labels to debug their layout.	为设置单元格的标题与详情标签着色，以调试其布局。
+Write federated-stats strings	写入联合统计字符串
+Developer flag that makes the Settings indexer emit federated-statistics strings.	开发者标志，让设置索引器输出联合统计字符串。
+Always show Weibo settings	总是显示微博设置
+Forces the Weibo sharing settings to appear regardless of region.	无论地区如何，强制显示微博分享设置。
+Section path in search results	搜索结果中的分区路径
+Shows the section breadcrumb under each Settings search result. On by default — turn off to hide it.	在每个设置搜索结果下方显示分区面包屑。默认开启——关闭可隐藏。
+Settings search	设置搜索
+Search is on by default — turn off to disable it. Only read on internal (debug) builds; no effect on release iOS.	搜索默认开启——关闭可禁用。仅在内部（调试）构建读取；对正式版 iOS 无效。
+Show toggles in search results	在搜索结果中显示开关
+Shows inline switches in Settings search results. Only read on internal (debug) builds.	在设置搜索结果中显示内嵌开关。仅在内部（调试）构建读取。
+Force Face ID interlock (test)	强制 Face ID 互锁（测试）
+Makes Settings treat Face ID as bio-locked out (affects the passcode/Face ID flow). Only read on internal (debug) builds — no effect on release iOS.	让设置将 Face ID 视为生物识别已锁定（影响密码/Face ID 流程）。仅在内部（调试）构建读取——对正式版 iOS 无效。
+Hide conference calls in Recents	在最近通话中隐藏会议通话
+Leaves multiway (conference) calls out of the Recents list. Mainly affects the CarPlay Recents view.	将多方（会议）通话排除在最近通话列表之外。主要影响 CarPlay 的最近通话视图。
+Force CarPlay hardware interface	强制 CarPlay 硬件界面
+CarPlay (Stark) debug flag that forces the hardware interface. No effect unless connected to CarPlay.	CarPlay（Stark）调试标志，强制使用硬件界面。未连接 CarPlay 时无效。
+Raise to answer	抬起接听
+Answer an incoming call by raising the phone to your ear. Read by callservicesd from the telephony defaults — domain may vary by build.	将手机抬到耳边接听来电。由 callservicesd 从电话默认值读取——域可能因构建而异。
+Disable call proximity sensor	禁用通话接近传感器
+Keeps the screen on during a call instead of blanking it near your face. Only read on internal (debug) builds — no effect on release iOS.	通话时保持屏幕亮起，而不是靠近脸部时熄屏。仅在内部（调试）构建读取——对正式版 iOS 无效。
+Always render aperture fill on GPU	总是在 GPU 上渲染光圈填充
+Forces the system aperture (Dynamic Island) fill to always render on the GPU.	强制系统光圈（灵动岛）填充总是在 GPU 上渲染。
+Never render aperture fill on GPU	从不在 GPU 上渲染光圈填充
+Forces the system aperture (Dynamic Island) fill to never render on the GPU.	强制系统光圈（灵动岛）填充从不在 GPU 上渲染。
+Show aperture on cloned displays	在克隆显示器上显示光圈
+Keeps the system aperture (Dynamic Island) visible when the display is mirrored/cloned.	显示器镜像/克隆时保持系统光圈（灵动岛）可见。
+Dynamic Island state logging	灵动岛状态日志
+Diagnostics flag that adds the system aperture to state captures (sysdiagnose). On by default — turn off to stop collecting it.	诊断标志，将系统光圈加入状态捕获（sysdiagnose）。默认开启——关闭可停止收集。
+Minimum Lock Screen idle time	锁屏最小空闲时间
+Minimum time the Lock Screen stays idle before it dims/locks. Stored in seconds; set it in seconds below.	锁屏变暗/锁定前保持空闲的最短时间。以秒存储；在下方以秒设置。
+Enable gestures	启用手势
+Writes the GesturesEnabled preference.	写入 GesturesEnabled 偏好。
+Wake gesture haptic	唤醒手势触感
+Plays a haptic tap when the raise-to-wake gesture fires (CoreMotion).	抬起唤醒手势触发时播放触感轻点（CoreMotion）。
+App Store debug gesture	App Store 调试手势
+Enables the hidden debug gesture in the App Store app.	启用 App Store 应用中隐藏的调试手势。
+iMessage diagnostics	iMessage 诊断
+Enables the iMessage diagnostics logging preference.	启用 iMessage 诊断日志偏好。
+IDS diagnostics	IDS 诊断
+Enables the Identity Services (IDS) diagnostics logging preference.	启用身份服务（IDS）诊断日志偏好。
+VC diagnostics	VC 诊断
+Enables the FaceTime/VideoConference diagnostics logging preference.	启用 FaceTime/视频会议诊断日志偏好。
+Force right-to-left layout	强制从右到左布局
+Forces the whole system UI into right-to-left writing direction, regardless of language. Refresh SpringBoard after applying.	无论语言如何，强制整个系统界面使用从右到左的书写方向。应用后刷新 SpringBoard。
+Force left-to-right layout	强制从左到右布局
+Forces the whole system UI into left-to-right writing direction, regardless of language. Refresh SpringBoard after applying.	无论语言如何，强制整个系统界面使用从左到右的书写方向。应用后刷新 SpringBoard。
+Store demo app lock	商店演示应用锁
+Locks the device to the demo app. Combine with other demo flags for full store-demo behaviour.	将设备锁定到演示应用。结合其他演示标志实现完整的商店演示行为。
+Allow testing store demo mode	允许测试商店演示模式
+Permits SpringBoard's store-demo code paths to run.	允许 SpringBoard 的商店演示代码路径运行。
+Menu bar demo mode	菜单栏演示模式
+Enables a menu-bar demo mode (iPad). Numeric value.	启用菜单栏演示模式（iPad）。数值。
+Store demo mode	商店演示模式
+Turns Apple Store demo mode on. May lock the Home Screen and delete web clips on reboot.	开启 Apple Store 演示模式。重启后可能锁定主屏幕并删除网页剪辑。
+Lock Home Screen icons	锁定主屏幕图标
+While demo mode is on, prevents rearranging or editing Home Screen icons.	演示模式开启时，阻止重新排列或编辑主屏幕图标。
+Demo program number	演示项目编号
+Demo program ID (numeric).	演示项目 ID（数值）。
+Nano press demo mode	Nano 按压演示模式
+Apple Watch press/demo mode. iOS 27 only.	Apple Watch 按压/演示模式。仅 iOS 27。
+Disable app snapshots	禁用应用快照
+Stops SpringBoard from taking the App Switcher preview snapshots when you leave an app.	阻止 SpringBoard 在离开应用时拍摄应用切换器预览快照。
+Disable icon fly-in animation	禁用图标飞入动画
+Skips the animation of Home Screen icons flying in after unlocking or closing an app.	跳过解锁或关闭应用后主屏幕图标飞入的动画。
+Force all apps to support limited resizing	强制全部应用支持有限缩放
+Lets every app be resized into the new limited window sizes, even apps that do not opt in.	让每个应用都能缩放到新的有限窗口尺寸，即使应用未选择加入。
+Force Butterfly	强制 Butterfly
+Forces the internal “Butterfly” layout mode on.	强制开启内部「Butterfly」布局模式。
+Show Home Screen search button	显示主屏幕搜索按钮
+Shows the Search button above the dock on the Home Screen.	在主屏幕 Dock 上方显示搜索按钮。
+Horizontal Reachability	水平便捷访问
+Enables horizontal Reachability on devices that support it.	在支持的设备上启用水平便捷访问。
+Require fresh touch	需要全新触摸
+Requires a new, fresh touch before certain gestures are recognized.	某些手势被识别前需要一次全新的触摸。
+Show hinge angle HUD	显示铰链角度 HUD
+Shows a developer overlay with the device hinge angle (foldable hardware).	显示带有设备铰链角度的开发者覆盖层（折叠硬件）。
+Corner Pocket	Corner Pocket
+Writes the undocumented CornerPocket flag to SpringBoard as a dictionary ({ Enabled = true }). Experimental — test whether it has any effect on your build. Refresh SpringBoard after applying.	将未公开的 CornerPocket 标志以字典形式（{ Enabled = true }）写入 SpringBoard。实验性——请测试它在你的构建上是否有效。应用后刷新 SpringBoard。
+System aperture edge insets	系统光圈边缘边距
+Experimental — the Dynamic Island's edge insets. iOS normally computes this at runtime, so a typed value may be ignored. Format: {top, left, bottom, right}. Leave empty to remove. Refresh SpringBoard after applying.	实验性——灵动岛的边缘边距。iOS 通常在运行时计算，输入值可能被忽略。格式：{top, left, bottom, right}。留空可删除。应用后刷新 SpringBoard。
+System aperture frames	系统光圈帧
+Experimental — the Dynamic Island's frame. iOS normally derives this from the hardware cutout, so a typed value may be ignored. Format: {{x, y}, {w, h}}. Leave empty to remove. Refresh SpringBoard after applying.	实验性——灵动岛的帧。iOS 通常从硬件开孔推导，输入值可能被忽略。格式：{{x, y}, {w, h}}。留空可删除。应用后刷新 SpringBoard。
+Visualize touches	可视化触摸
+Shows on-screen touch points system-wide (backboardd).	在整个系统显示屏幕触摸点（backboardd）。
+Hide Apple logo on launch	启动时隐藏 Apple 标志
+Hides the Apple logo shown during boot/launch (backboardd).	隐藏开机/启动时显示的 Apple 标志（backboardd）。
+Visualize hit-test regions	可视化命中测试区域
+Outlines touch hit-test regions on screen system-wide (backboardd).	在整个系统屏幕上勾勒触摸命中测试区域（backboardd）。
+Visualize mouse pointer	可视化鼠标指针
+Shows a debug overlay for the mouse/trackpad pointer (backboardd).	显示鼠标/触控板指针的调试覆盖层（backboardd）。
+Show build number	显示构建号
+Shows the iOS build number overlaid on screen (backboardd).	在屏幕上覆盖显示 iOS 构建号（backboardd）。
+Show Wi-Fi Aware UI	显示 Wi-Fi Aware 界面
+Reveals the hidden Wi-Fi Aware interface in Settings.	显示设置中隐藏的 Wi-Fi Aware 界面。
+Show Wi-Fi UI	显示 Wi-Fi 界面
+Reveals additional hidden Wi-Fi interface options in Settings.	显示设置中其他隐藏的 Wi-Fi 界面选项。
+Disable Spotlight shortcuts	禁用聚焦快捷指令
+Turns off suggested app shortcuts in Spotlight search.	关闭聚焦搜索中建议的应用快捷指令。
+Disable Spotlight search domains	禁用聚焦搜索域
+Excludes certain result categories from Spotlight search.	将某些结果类别排除在聚焦搜索之外。
+Disable malloc stack logging	禁用 malloc 栈日志
+Stops SpringBoard from auto-recording memory allocation stacks (a debugging aid).	阻止 SpringBoard 自动记录内存分配栈（调试辅助）。
+Dynamic Jetsam memory limits	动态 Jetsam 内存限制
+Lets SpringBoard vary per-app memory (Jetsam) limits dynamically.	让 SpringBoard 动态调整每应用内存（Jetsam）限制。
+Suppress alerts during Keynote	Keynote 期间抑制提醒
+Hides system alerts while a Keynote presentation is running.	Keynote 演示运行时隐藏系统提醒。
+Suppress “No SIM” alert	抑制「无 SIM」提醒
+Stops the “No SIM Card Installed” alert from appearing.	阻止「未安装 SIM 卡」提醒出现。
+Hardware button hint droplets	硬件按钮提示水滴
+Shows the hint droplets near the hardware buttons (e.g. Action button / Camera Control).	在硬件按钮附近显示提示水滴（例如操作按钮/相机控制）。
+Keep button hints in screenshots	在截图中保留按钮提示
+Keeps the hardware-button hint droplets visible in snapshots and screenshots.	让硬件按钮提示水滴在快照与截图中保持可见。
+Allow notifications while screen sharing	屏幕共享时允许通知
+Shows notification banners even while the screen is being shared or recorded.	即使屏幕正在共享或录制，也显示通知横幅。
+Show internal widgets	显示内部小组件
+Enables internal and debug widgets in the widget gallery.	在小组件库中启用内部与调试小组件。
+Oneness unlock prototyping	Oneness 解锁原型
+Internal unlock-flow prototyping flag from SpringBoardFoundation; effect is gated to internal builds.	来自 SpringBoardFoundation 的内部解锁流程原型标志；效果仅限内部构建。
+Disable Home button	禁用 Home 按钮
+Disables the Home button. Use with caution on devices that rely on it.	禁用 Home 按钮。在依赖它的设备上请谨慎使用。
+Disable Home double-press	禁用 Home 双击
+Turns off the double-press Home button shortcut.	关闭双击 Home 按钮快捷方式。
+Enable system gestures	启用系统手势
+Enables the system edge and multitasking gestures.	启用系统边缘与多任务手势。
+Hide Lock Screen notifications	隐藏锁屏通知
+Hides notifications on the Lock Screen.	隐藏锁屏上的通知。
+Show legal text on Lock Screen	在锁屏显示法律文本
+Shows regulatory/legal text on the Lock Screen.	在锁屏上显示监管/法律文本。
+Battery widget always available	电池小组件总是可用
+Keeps the battery widget available regardless of device support.	无论设备支持如何，保持电池小组件可用。
+Use Duet in Notification Center	在通知中心使用 Duet
+Uses the Duet suggestion engine inside Notification Center.	在通知中心内使用 Duet 建议引擎。
+Show internal apps	显示内部应用
+Reveals internal/hidden Apple system apps on the Home Screen.	在主屏幕上显示内部/隐藏的苹果系统应用。
+Play sound on wake	唤醒时播放声音
+Plays a sound each time the device wakes.	设备每次唤醒时播放声音。
+Disable Photos diagnostics	禁用照片诊断
+Turns off the Photos diagnostics logging switch.	关闭照片诊断日志开关。
+Location override	位置覆盖
+Overrides whether Photos location uses the app or the General setting.	覆盖照片位置使用应用设置还是通用设置。
+Include Screenshots	包含截屏
+Includes screenshots in the main Photos library.	将截屏包含在照片主图库中。
+Include Shared with You	包含与你共享
+Includes Shared with You items in the library.	将「与你共享」项目包含在图库中。
+Include from My Mac	包含来自我的 Mac
+Includes items synced from your Mac.	包含从你的 Mac 同步的项目。
+Shared album comment badges	共享相簿评论角标
+Shows comment badges on shared albums.	在共享相簿上显示评论角标。
+Disable internal Photos UI	禁用照片内部界面
+Hides the Photos internal (debug) UI.	隐藏照片的内部（调试）界面。
+All Photos aspect fit	所有照片纵横比适应
+Fits items to aspect ratio in the All Photos grid.	在所有照片网格中按纵横比适应项目。
+All Photos aspect fit (compact)	所有照片纵横比适应（紧凑）
+Aspect-fits the All Photos grid in compact width.	在紧凑宽度下按纵横比适应所有照片网格。
+Photos grid aspect fit	照片网格纵横比适应
+Fits items to aspect ratio in the photos grid.	在照片网格中按纵横比适应项目。
+Photos grid aspect fit (compact)	照片网格纵横比适应（紧凑）
+Aspect-fits the photos grid in compact width.	在紧凑宽度下按纵横比适应照片网格。
+Curation footer shown	精选页脚已显示
+Marks the curation footer as already shown.	将精选页脚标记为已显示。
+Curation footer animation shown	精选页脚动画已显示
+Marks the completed-curation footer animation as shown.	将精选完成页脚动画标记为已显示。
+Curated library zoom level	精选图库缩放级别
+Zoom level for the curated library view.	精选图库视图的缩放级别。
+All Photos columns	所有照片列数
+Number of columns in the All Photos grid.	所有照片网格的列数。
+Library item columns	图库项目列数
+Preferred individual-item columns in the library.	图库中偏好的单项列数。
+Photos grid columns	照片网格列数
+Number of columns in the photos grid.	照片网格的列数。
+Grid item columns	网格项目列数
+Preferred individual-item columns in the grid.	网格中偏好的单项列数。
+Search item columns	搜索项目列数
+Preferred individual-item columns in search.	搜索中偏好的单项列数。
+Radar prompt answered count	Radar 提示已答数量
+Number of answered questions in the last feedback prompt.	上次反馈提示中已回答问题的数量。
+Info panel last widget	信息面板上次小组件
+Identifier of the last snapped info-panel widget.	上次吸附的信息面板小组件标识符。
+Phone layout	电话布局
+Layout mode for the Phone app.	电话应用的布局模式。
+Tap Recents to call	点按最近通话即拨号
+Tapping a recent entry places the call directly.	点按最近通话条目直接拨打电话。
+Load data without UI	无界面加载数据
+Loads Phone data without showing its UI.	加载电话数据而不显示其界面。
+Phone safe mode	电话安全模式
+Runs the Phone app in safe mode.	以安全模式运行电话应用。
+Force Recents crash (debug)	强制最近通话崩溃（调试）
+Debug: forces a crash in Recents. Internal use.	调试：强制最近通话崩溃。内部使用。
+Finished loading content	内容加载完成
+Marks Phone content as finished loading.	将电话内容标记为加载完成。
+Keypad debug	拨号键盘调试
+Debug: shows keypad debug labels. Internal use.	调试：显示拨号键盘调试标签。内部使用。
+Wi-Fi calling alert count	Wi-Fi 通话提醒次数
+How many times the Wi-Fi calling failure alert has shown.	Wi-Fi 通话失败提醒已显示的次数。
+Filter unknown callers as new	将未知来电者过滤为新来电
+Treats unknown callers as new callers when filtering.	过滤时将未知来电者视为新来电者。
+Debug allowed handle	调试允许句柄
+Debug: an allowed call handle. Internal use.	调试：一个允许的通话句柄。内部使用。
+Max junk level	最大垃圾级别
+Junk-call filtering threshold.	垃圾通话过滤阈值。
+Disable Business Connect calling	禁用 Business Connect 通话
+Disables Business Connect calling (1 to disable).	禁用 Business Connect 通话（1 为禁用）。
+Show subscription list	显示订阅列表
+Shows the carrier subscription list.	显示运营商订阅列表。
+Disable Continuity Capture	禁用接续捕获
+Disables Continuity Capture during calls.	通话期间禁用接续捕获。
+Sensitive UI during calls	通话期间敏感界面
+Allows sensitive UI during calls instead of hiding it.	通话期间允许敏感界面，而不是隐藏它。
+Call history iCloud sync	通话记录 iCloud 同步
+Enables iCloud sync for call history.	启用通话记录的 iCloud 同步。
+Keep calls interval	通话保留间隔
+How long call history is kept (interval type).	通话记录保留时长（间隔类型）。
+Enable Tap to Radar	启用 Tap to Radar
+Enables the Tap-to-Radar diagnostics shortcut.	启用 Tap-to-Radar 诊断快捷方式。
+Skip internal Spotlight manifests	跳过内部聚焦清单
+Skips internal manifests during Settings Spotlight indexing.	在设置聚焦索引期间跳过内部清单。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

@@ -351,11 +351,6 @@ final class KeyCatalogModel: ObservableObject {
     }
 }
 
-// Batch data (filled by the batch files; kept as separate static
-// arrays so each batch lands and is pinned independently). The
-// mechanism batch ships both arrays empty; the SU and system
-// batch commits move the real definitions into
-// KeyCatalogSU.swift / KeyCatalogSystem.swift.
-extension KeyCatalog {
-    static let systemEntries: [KeyCatalogEntry] = []
-}
+// Batch data lives in KeyCatalogSU.swift and
+// KeyCatalogSystem.swift as separate static arrays, so each
+// batch lands and is pinned independently.
