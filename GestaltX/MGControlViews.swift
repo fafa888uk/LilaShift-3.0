@@ -8,6 +8,7 @@ struct FieldsView: View {
     @State private var draft: FieldDraft?
     @State private var topDraft: FieldDraft?
     @State private var deletesKey: String?
+    @State private var deletesTopKey: String?
     /// Debounced search text: the key list filters on the published
     /// value, so fast typing rebuilds the filtered list once per
     /// pause instead of once per keystroke.
@@ -106,6 +107,7 @@ struct FieldsView: View {
                                     }
                                 }.padding(.vertical, 5)
                             }
+                            .swipeActions(allowsFullSwipe: false) { Button(L("Delete")) { deletesTopKey = key }.tint(.red) }
                         }
                     } header: { Text(L("Top Level")) }
                 }
@@ -127,6 +129,10 @@ struct FieldsView: View {
         .alert(L("Delete this field?"), isPresented: Binding(get: { deletesKey != nil }, set: { if !$0 { deletesKey = nil } })) {
             Button(L("Cancel"), role: .cancel) { deletesKey = nil }
             Button(L("Delete"), role: .destructive) { if let key = deletesKey { model.removeField(key) }; deletesKey = nil }
+        } message: { Text(L("The deletion is staged. The device file changes only after you apply.")) }
+        .alert(L("Delete this top-level key?"), isPresented: Binding(get: { deletesTopKey != nil }, set: { if !$0 { deletesTopKey = nil } })) {
+            Button(L("Cancel"), role: .cancel) { deletesTopKey = nil }
+            Button(L("Delete"), role: .destructive) { if let key = deletesTopKey { model.removeTopLevelField(key) }; deletesTopKey = nil }
         } message: { Text(L("The deletion is staged. The device file changes only after you apply.")) }
     }
 
@@ -229,8 +235,11 @@ struct TopLevelFieldEditorView: View {
         NavigationStack {
             Form {
                 Section(L("Key")) {
-                    Text(draft.key).font(.system(.subheadline, design: .monospaced))
-                    Text(L("Top-level keys cannot be renamed or deleted.")).font(.footnote).foregroundStyle(.secondary)
+                    // Line I2: top-level keys may be renamed here; the
+                    // rename is staged and guarded like any other edit.
+                    TextField(L("Field Key"), text: $draft.key).font(.system(.subheadline, design: .monospaced))
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    Text(L("Renaming a top-level key is staged. The device file changes only after you apply.")).font(.footnote).foregroundStyle(.secondary)
                 }
                 Section(L("Value")) {
                     Picker(L("Type"), selection: $draft.kind) { ForEach(PlistValueKind.allCases) { Text(L($0.rawValue)).tag($0) } }
@@ -238,7 +247,7 @@ struct TopLevelFieldEditorView: View {
                         .frame(minHeight: 150).textInputAutocapitalization(.never).autocorrectionDisabled()
                 }
                 if draft.kind == .data {
-                    Section { Text(L("Data values use Base64 encoding.")).font(.footnote).foregroundStyle(.secondary) }
+                    Section { Text(L("Data values use Base64 encoding, or a json: prefix followed by JSON text.")).font(.footnote).foregroundStyle(.secondary) }
                 }
                 if let error { Section { Text(error).foregroundStyle(.red).font(.footnote) } }
             }
@@ -274,9 +283,9 @@ struct FieldEditorView: View {
                         .frame(minHeight: 150).textInputAutocapitalization(.never).autocorrectionDisabled()
                 }
                 if draft.kind == .array || draft.kind == .dictionary {
-                    Section { Text(L("Use an XML plist fragment, including the array or dict tags. Nested data and numeric types are preserved.")).font(.footnote).foregroundStyle(.secondary) }
+                    Section { Text(L("Use JSON or an XML plist fragment, including the array or dict tags. Nested data and numeric types are preserved.")).font(.footnote).foregroundStyle(.secondary) }
                 } else if draft.kind == .data {
-                    Section { Text(L("Data values use Base64 encoding.")).font(.footnote).foregroundStyle(.secondary) }
+                    Section { Text(L("Data values use Base64 encoding, or a json: prefix followed by JSON text.")).font(.footnote).foregroundStyle(.secondary) }
                 }
                 if let error { Section { Text(error).foregroundStyle(.red).font(.footnote) } }
             }

@@ -766,6 +766,8 @@ struct SiriHubGuardView: View {
 // MARK: - A22 MG keys table
 
 struct MGKeysTableView: View {
+    @EnvironmentObject private var model: GestaltManager
+    @State private var catalogDraft: FieldDraft?
     @State private var query = ""
     /// Debounced search text (TASKBOOK §8.2, Stage 3 pattern): the
     /// full-table filter runs on the debounced value, so fast typing
@@ -783,13 +785,27 @@ struct MGKeysTableView: View {
                 .autocapitalization(.none)
                 .disableAutocorrection(true)
                 .onChange(of: query) { _, newValue in searchDebouncer.submit(newValue) }
+            // Line I2 (worstgestalt parity): tapping a catalog row
+            // starts a staged edit prefilled with that key — including
+            // keys not present in the loaded cache — through the
+            // existing FieldDraft staging flow.
             List(MGKeysTable.matching(searchDebouncer.debounced)) { entry in
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(entry.name).font(.subheadline)
-                    Text(entry.key).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
-                    Text(entry.meaning).font(.caption).foregroundStyle(.secondary)
-                    Text(entry.source).font(.caption2).foregroundStyle(.tertiary)
+                Button {
+                    if let value = model.preview?.extra[entry.key] {
+                        let kind = PlistValueKind.detect(value)
+                        catalogDraft = FieldDraft(originalKey: entry.key, key: entry.key, kind: kind, text: kind.text(for: value), originalValue: value)
+                    } else {
+                        catalogDraft = FieldDraft(key: entry.key)
+                    }
+                } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(entry.name).font(.subheadline)
+                        Text(entry.key).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                        Text(entry.meaning).font(.caption).foregroundStyle(.secondary)
+                        Text(entry.source).font(.caption2).foregroundStyle(.tertiary)
+                    }
                 }
+                .buttonStyle(.plain)
             }
             .listStyle(.plain)
         }
@@ -797,6 +813,7 @@ struct MGKeysTableView: View {
         .background(GlassBackground())
         .navigationTitle(L("MobileGestalt Keys"))
         .navigationBarTitleDisplayMode(.large)
+        .sheet(item: $catalogDraft) { FieldEditorView(draft: $0).environmentObject(model) }
     }
 }
 
