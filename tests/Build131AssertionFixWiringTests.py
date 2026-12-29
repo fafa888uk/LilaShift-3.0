@@ -132,7 +132,9 @@ class CatalogGrowthTests(unittest.TestCase):
                         "page.installedWallpapers", "page.controlCenterLayout",
                         "page.watchPairing"):
             self.assertIn(f'page(id: "{page_id}"', src, page_id)
-        self.assertEqual(len(re.findall(r'page\(id: "page\.', src)), 107)
+        # 106 since R4 (2026-12-29): page.watchGestalt taken offline
+        # with the Watch shell page; see WatchShellOfflineTests.
+        self.assertEqual(len(re.findall(r'page\(id: "page\.', src)), 106)
 
 
 class RegionPersistenceAlignmentTests(unittest.TestCase):
