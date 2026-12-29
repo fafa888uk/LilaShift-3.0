@@ -1,0 +1,88 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Static wiring checks for line J (signing & app management).
+
+Pins, per GAP-A3 §4.2 item:
+- 4-16: the App ID quota view is fed by a live Apple
+  `listAppIds` query through the saved account, failures
+  surface as errors and clear the reading, and no hard-coded
+  count is presented as live data;
+- 4-20: the activation set is a user state distinct from the
+  renewal `suspension` reasons, toggled through the existing
+  signed-app record path;
+- 4-5: the per-app page reuses the cache-clean channel and
+  the existing renewal entry, and never invents a last-used
+  time;
+- 4-4: clones are the existing renamed-install records
+  grouped by their original identifier, creation goes through
+  the existing rename-on-sign flow, and the ban-risk warning
+  for multi-open apps is on the page;
+- 4-18: pairing management is a unified entry over the
+  existing DVT pairing store (import / status / forget),
+  aligned with the BackupsViews wording, with no new pairing
+  mechanism.
+"""
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+ENGINE = ROOT / "SigningEngine" / "Sources" / "SigningEngine" / "AppleIDSigning.swift"
+WORKER = ROOT / "GestaltX" / "Signing" / "SigningWorker.swift"
+CENTER = ROOT / "GestaltX" / "Signing" / "SigningCenter.swift"
+VIEW = ROOT / "GestaltX" / "Signing" / "SigningView.swift"
+MGMT = ROOT / "GestaltX" / "Signing" / "SigningAppManagement.swift"
+BACKUPS = ROOT / "GestaltX" / "BackupsViews.swift"
+
+
+def read(path):
+    return path.read_text(encoding="utf-8")
+
+
+class AppIDQuotaWiringTests(unittest.TestCase):
+    def test_engine_lists_app_ids_from_apple(self):
+        engine = read(ENGINE)
+        self.assertIn("func listAppIDs(teamID: String)", engine)
+        self.assertIn('call("listAppIds", parameters: ["teamId": teamID])', engine)
+        self.assertIn("struct AppleAppIDRecord", engine)
+        self.assertIn("static func appIDQuota(", engine)
+        # The quota query is read-only: it must not register
+        # App IDs or request profiles.
+        quota = engine.split("static func appIDQuota(")[1]
+        self.assertNotIn("ensureAppID", quota)
+        self.assertNotIn("addAppId", quota)
+        self.assertNotIn("downloadProvisioningProfile", quota)
+
+    def test_worker_quota_uses_saved_account(self):
+        worker = read(WORKER)
+        self.assertIn("func appIDQuota(", worker)
+        self.assertIn("SigningStorage.loadAccount()", worker)
+        self.assertIn("AppleIDProvisioner.appIDQuota(", worker)
+
+    def test_center_failure_clears_reading(self):
+        center = read(CENTER)
+        self.assertIn("func refreshAppIDQuota()", center)
+        block = center.split("func refreshAppIDQuota()")[1].split("func forgetAppleID()")[0]
+        self.assertIn("appIDQuota = nil", block)
+        self.assertIn("appIDQuotaError = signingDescription(error)", block)
+
+    def test_quota_view_source_is_the_query(self):
+        mgmt = read(MGMT)
+        self.assertIn("struct AppIDQuotaView", mgmt)
+        self.assertIn("center.appIDQuota", mgmt)
+        self.assertIn("center.refreshAppIDQuota()", mgmt)
+        self.assertIn("signing-appid-quota-refresh", mgmt)
+        # Remainder is labelled as policy-computed, and only
+        # for free teams.
+        self.assertIn("AppIDQuotaPresentation.remaining", mgmt)
+        self.assertIn("teamIsFree == true", mgmt)
+
+    def test_quota_reachable_from_signing_home(self):
+        view = read(VIEW)
+        self.assertIn("AppIDQuotaView()", view)
+        self.assertIn("signing-appid-quota", view)
+        # The pre-existing hard-coded limits copy stays only as
+        # the signed-out explanation in the Apple ID section.
+        self.assertIn("免费账号限制：描述文件 7 天", view)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1008,6 +1008,48 @@ actor SigningWorker {
         try SigningStorage.eraseAccount()
     }
 
+    /// Live App ID quota for the saved Apple ID account. The
+    /// records come from Apple's `listAppIds` answer during
+    /// this call; the per-identifier expiry map is read from
+    /// the profiles already saved on this device (Apple's
+    /// App ID list itself carries no expiry). Throws when no
+    /// usable account is saved or the query fails — callers
+    /// must show that error, never a cached or assumed count.
+    func appIDQuota(twoFactor: @escaping @Sendable (TwoFactorKind) async throws -> String)
+        async throws -> (records: [AppleAppIDRecord], teamIsFree: Bool,
+                         profileExpiryByID: [String: Date]) {
+        guard !busy else { throw DVTInstallError.alreadyInProgress }
+        guard let account = SigningStorage.loadAccount(),
+              !account.username.isEmpty, !account.teamID.isEmpty else {
+            throw AppleIDError.localValidation("username")
+        }
+        busy = true
+        defer { busy = false }
+        let result = try await AppleIDProvisioner.appIDQuota(
+            username: account.username, password: account.password,
+            deviceUDID: account.deviceUDID, teamID: account.teamID,
+            state: account.state,
+            onState: { updated in
+                if var saved = SigningStorage.loadAccount() {
+                    saved.state = updated
+                    try? SigningStorage.saveAccount(saved)
+                }
+            },
+            twoFactor: twoFactor)
+        var expiryByID: [String: Date] = [:]
+        if let material = try? SigningStorage.load() {
+            for raw in material.profiles {
+                guard let profile = try? SigningProfile(data: raw) else { continue }
+                if let known = expiryByID[profile.identifier] {
+                    expiryByID[profile.identifier] = min(known, profile.expiration)
+                } else {
+                    expiryByID[profile.identifier] = profile.expiration
+                }
+            }
+        }
+        return (result.records, result.teamIsFree, expiryByID)
+    }
+
     private func existingMaterial() -> (archive: Data, password: String, teamID: String)? {
         guard let account = SigningStorage.loadAccount(),
               let material = try? SigningStorage.load() else { return nil }

@@ -1035,6 +1035,27 @@ struct DeveloperServices {
         return parsed
     }
 
+    /// Read-only listing of the App IDs Apple currently holds
+    /// for this team (the `listAppIds` developer-services
+    /// action). This is the only source the App ID quota view
+    /// may use: counts shown to the user come from this query,
+    /// never from a locally assumed number. Apple returns no
+    /// expiry for an App ID itself, so `expirationDate` is
+    /// populated only when Apple actually sends one.
+    func listAppIDs(teamID: String) async throws -> [AppleAppIDRecord] {
+        let response = try await call("listAppIds", parameters: ["teamId": teamID])
+        let appIDs = (response["appIds"] as? [[String: Any]]) ?? []
+        return appIDs.compactMap { entry -> AppleAppIDRecord? in
+            guard let identifier = entry["identifier"] as? String,
+                  let recordID = entry["appIdId"] as? String else { return nil }
+            var expiry: Date?
+            if let date = entry["expirationDate"] as? Date { expiry = date }
+            return AppleAppIDRecord(identifier: identifier, recordID: recordID,
+                                    name: (entry["name"] as? String) ?? identifier,
+                                    expirationDate: expiry)
+        }.sorted { $0.identifier < $1.identifier }
+    }
+
     func ensureDevice(teamID: String, udid: String, name: String) async throws {
         let response = try await call("listDevices", parameters: ["teamId": teamID])
         let devices = (response["devices"] as? [[String: Any]]) ?? []
@@ -1114,6 +1135,25 @@ struct DeveloperServices {
             throw AppleIDError.invalidResponse
         }
         return content
+    }
+}
+
+/// One App ID as Apple currently reports it for a team.
+/// `expirationDate` is nil unless Apple returned one: App IDs
+/// themselves carry no expiry in the developer-services
+/// response (the 7-day lifetime belongs to profiles), and a
+/// missing value must be shown as unknown, never invented.
+public struct AppleAppIDRecord: Sendable, Equatable, Identifiable {
+    public let identifier: String
+    public let recordID: String
+    public let name: String
+    public let expirationDate: Date?
+    public var id: String { recordID }
+    public init(identifier: String, recordID: String, name: String, expirationDate: Date?) {
+        self.identifier = identifier
+        self.recordID = recordID
+        self.name = name
+        self.expirationDate = expirationDate
     }
 }
 
@@ -1351,5 +1391,61 @@ public enum AppleIDProvisioner {
                                       profiles: profiles, teamID: team.id, teamName: team.name,
                                       teamIsFree: team.isFree,
                                       state: anisette.state, appGroupGranted: granted)
+    }
+}
+
+extension AppleIDProvisioner {
+    /// Read-only App ID quota query for an already saved
+    /// account: signs in with the saved anisette state (the
+    /// state is only read and reported back through `onState`,
+    /// never modified here beyond what sign-in itself does),
+    /// exchanges the Xcode token and lists the saved team's
+    /// App IDs from Apple. No App ID is registered, no profile
+    /// is requested and nothing is revoked. Any failure —
+    /// network, two-factor, Apple rejection — throws, so the
+    /// caller can show the real error instead of stale or
+    /// assumed numbers.
+    public static func appIDQuota(
+        username: String, password: String, deviceUDID: String,
+        teamID: String, state: AnisetteState,
+        onState: @escaping @Sendable (AnisetteState) -> Void,
+        twoFactor: @escaping @Sendable (TwoFactorKind) async throws -> String
+    ) async throws -> (records: [AppleAppIDRecord], teamIsFree: Bool) {
+        if username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            throw AppleIDError.localValidation("username")
+        }
+        if password.isEmpty { throw AppleIDError.localValidation("password") }
+        let anisette = AnisetteClient(state: state, onState: onState)
+        let headers = anisette.provider()
+        _ = try await headers()
+        var (session, authTypeValue) = try await GrandSlam.signIn(
+            username: username, password: password, headers: headers)
+        if let authType = authTypeValue, authType.lowercased().contains("secondaryauth") {
+            let smsOptions = try await GrandSlam.beginTwoFactor(session: session, headers: headers)
+            if let sms = smsOptions.first, authType == "secondaryAuth" {
+                try await GrandSlam.sendSMS(session: session, phoneID: sms.id, headers: headers)
+                let code = try await twoFactor(.sms(sms.label))
+                try await GrandSlam.submitTwoFactor(session: session, code: code, phoneID: sms.id,
+                                                    headers: headers)
+            } else {
+                let code = try await twoFactor(.trustedDevice)
+                try await GrandSlam.submitTwoFactor(session: session, code: code, phoneID: nil,
+                                                    headers: headers)
+            }
+            (session, authTypeValue) = try await GrandSlam.signIn(
+                username: username, password: password, headers: headers)
+            if let authType = authTypeValue, authType.lowercased().contains("secondaryauth") {
+                throw AppleIDError.twoFactorRejected
+            }
+        }
+        let token = try await GrandSlam.xcodeToken(session: session, headers: headers)
+        let developer = DeveloperServices(adsid: session.adsid, token: token, headers: headers)
+        let teams = try await developer.teams()
+        guard let team = teams.first(where: { $0.id == teamID }) else {
+            throw AppleIDError.teamChoiceRequired
+        }
+        _ = deviceUDID
+        let records = try await developer.listAppIDs(teamID: team.id)
+        return (records, team.isFree)
     }
 }

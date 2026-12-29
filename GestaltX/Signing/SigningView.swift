@@ -735,6 +735,26 @@ struct SigningView: View {
                       systemImage: "checkmark.shield")
             }
             .accessibilityIdentifier("signing-capability")
+            // App ID quota lives on the signing centre's home
+            // section: the used count is visible here after a
+            // live query, and the link opens the full view.
+            // Before any successful query it says so instead
+            // of showing an assumed number.
+            if let records = center.appIDQuota {
+                LabeledContent(signCopy("App ID 已用（实时查询）", "App IDs used (live query)"),
+                               value: "\(records.count)")
+                    .accessibilityIdentifier("signing-appid-quota-summary")
+            } else if !center.appIDQuotaError.isEmpty {
+                LabeledContent(signCopy("App ID 已用", "App IDs used"),
+                               value: signCopy("查询失败，见余量页", "Query failed; see the quota page"))
+            }
+            NavigationLink {
+                AppIDQuotaView()
+            } label: {
+                Label(signCopy("App ID 余量", "App ID quota"),
+                      systemImage: "number.square")
+            }
+            .accessibilityIdentifier("signing-appid-quota")
         } header: {
             Text(signCopy("续签中心", "Renewal centre"))
         } footer: {
