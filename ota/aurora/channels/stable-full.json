@@ -3,7 +3,7 @@
   "version": "6.3",
   "buildNumber": 60000036,
   "channel": "stable",
-  "releaseDate": "2026-12-29T14:58:05Z",
+  "releaseDate": "2026-12-29T23:34:22Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
   "keyID": "ota-2026-01",
@@ -20,10 +20,10 @@
   "resourceManifestURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
   "bundleIdentifier": "com.fafa.lilashift.aurora",
   "status": "published",
-  "sequence": 32,
+  "sequence": 33,
   "variant": "full",
-  "fileSize": 42355185,
-  "sha256": "8eace7cbea9bba87e5e7ecf4d010b56c5676719ee44eb1779fe85b481993aff0",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.3-60000036/LilaShift_Full_6.3_60000036_resign.ipa",
-  "signature": "uaXf0JSbRGs4wb3WaZSs66kTjIOROu8KYWQse1Jgv6fm3c4F8s4XSQD1ns/woEGwMJpP/z4aViDNYLY7PTV+CA=="
+  "fileSize": 40275253,
+  "sha256": "879375dbbb9187c4037bb24c873e62a3f3f3dffb82adf195729c860f5f085a32",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/ota-fix-60000036/LilaShift_Full_6.3_60000036_resign.ipa",
+  "signature": "1X3wT9TvoTNXEzfQslQYfXyjjCvldf9koZf2XWkJKvof6XR2Jq80KexOCoO1RK0o5zFTruUTOSuJObiyoCW6Cw=="
 }
