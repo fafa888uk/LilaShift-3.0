@@ -98,6 +98,7 @@ final class StageManagerRestoreFixTests: XCTestCase {
                        "CacheData must be byte-identical to the pre-enable bytes", file: file, line: line)
     }
 
+    @MainActor
     private func logContains(_ model: GestaltManager, anyOf phrases: [String]) -> Bool {
         phrases.contains { phrase in model.logs.contains { $0.contains(phrase) } }
     }
