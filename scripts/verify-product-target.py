@@ -38,10 +38,11 @@ def require(condition, message):
         raise SystemExit(message)
 
 
-# Embed App Extensions phase entries: share extension and
-# Packet Tunnel extension build files.
+# Embed App Extensions phase entries: share extension,
+# Packet Tunnel extension and widgets extension build files.
 SHARE_EMBED = "2A78BFEA3F79682B43C6174D"
 TUNNEL_EMBED = "B52000000000000000000001"
+WIDGETS_EMBED = "C62000000000000000000019"
 
 
 def package_variant(name):
@@ -65,6 +66,11 @@ def check_sources(variant="full", project=None):
                       r'dstSubfolderSpec = 13;\s*files = \((.*?)\);', project, re.S)
     require(phase and SHARE_EMBED in phase[1],
             "A required extension is not embedded")
+    # The widgets extension (Control Center controls) ships in
+    # both variants, like the share extension: Free strips only
+    # the tunnel at packaging time.
+    require(phase and WIDGETS_EMBED in phase[1],
+            "A required extension is not embedded")
     if variant == "full":
         require(TUNNEL_EMBED in phase[1],
                 "A required extension is not embedded")
@@ -74,6 +80,8 @@ def check_bundle(app, variant="full"):
     binary = app / "GestaltX"
     require(binary.is_file(), "Missing expected main executable")
     require((app / "PlugIns" / "GestaltXShare.appex").is_dir(),
+            "Missing required embedded extension")
+    require((app / "PlugIns" / "LilaShiftWidgets.appex").is_dir(),
             "Missing required embedded extension")
     tunnel = app / "PlugIns" / "LilaShiftPacketTunnel.appex"
     if variant == "full":

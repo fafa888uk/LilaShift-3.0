@@ -2,8 +2,9 @@
 """Verify the Aurora device IPA and its artifact metadata without signing it.
 
 Two package variants share one source tree: Free embeds the
-share extension only and must not contain the Packet Tunnel
-extension; Full embeds both. ``--variant`` selects the exact
+share extension and the widgets extension (Control Center
+controls) and must not contain the Packet Tunnel extension;
+Full embeds all three. ``--variant`` selects the exact
 component set and signing requirements; the default stays
 Full so existing callers keep the strict complete-package
 check. Filenames are LilaShift_Free_<version>_<build>_unsigned.ipa
@@ -26,20 +27,24 @@ BUNDLE = "com.fafa.lilashift.aurora"
 SHARE = ("GestaltXShare.appex", BUNDLE + ".ShareExtension", "com.apple.share-services")
 TUNNEL = ("LilaShiftPacketTunnel.appex", BUNDLE + ".PacketTunnel",
           "com.apple.networkextension.packet-tunnel")
+WIDGETS = ("LilaShiftWidgets.appex", BUNDLE + ".Widgets",
+           "com.apple.widgetkit-extension")
 VARIANTS = {
     "free": {
-        "plugins": {SHARE[0]: SHARE[1:]},
+        "plugins": {SHARE[0]: SHARE[1:], WIDGETS[0]: WIDGETS[1:]},
         "entitlements": {
             BUNDLE: "GestaltX/GestaltXFree.entitlements",
             BUNDLE + ".ShareExtension": "ShareExtension/GestaltXShare.entitlements",
+            BUNDLE + ".Widgets": "LilaShiftWidgets/LilaShiftWidgets.entitlements",
         },
         "names": ("LilaShift_Free_{version}_{build}_unsigned.ipa",),
     },
     "full": {
-        "plugins": {SHARE[0]: SHARE[1:], TUNNEL[0]: TUNNEL[1:]},
+        "plugins": {SHARE[0]: SHARE[1:], WIDGETS[0]: WIDGETS[1:], TUNNEL[0]: TUNNEL[1:]},
         "entitlements": {
             BUNDLE: "GestaltX/GestaltX.entitlements",
             BUNDLE + ".ShareExtension": "ShareExtension/GestaltXShare.entitlements",
+            BUNDLE + ".Widgets": "LilaShiftWidgets/LilaShiftWidgets.entitlements",
             BUNDLE + ".PacketTunnel": "NetworkHubPacketTunnel/PacketTunnel.entitlements",
         },
         "names": ("LilaShift_Full_{version}_{build}_unsigned.ipa",
@@ -83,9 +88,9 @@ def inspect(ipa, version, build, source, variant="full"):
         if plugins != spec["plugins"].keys():
             if variant == "free":
                 raise ValueError(
-                    "The Free IPA must contain exactly the Share extension "
-                    "and no Packet Tunnel extension")
-            raise ValueError("The IPA must contain the Aurora Share and Packet Tunnel extensions")
+                    "The Free IPA must contain exactly the Share and Widgets "
+                    "extensions and no Packet Tunnel extension")
+            raise ValueError("The IPA must contain the Aurora Share, Widgets and Packet Tunnel extensions")
 
         def read_bundle(path, bundle_id, extension_point=None):
             info = plistlib.loads(archive.read(f"{path}/Info.plist"))

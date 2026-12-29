@@ -95,6 +95,11 @@ if [[ -d "$appex" ]]; then
   codesign -f -s - --entitlements ShareExtension/GestaltXShare.entitlements "$appex"
   bundles+=("$appex")
 fi
+widgets="$app/PlugIns/LilaShiftWidgets.appex"
+if [[ -d "$widgets" ]]; then
+  codesign -f -s - --entitlements LilaShiftWidgets/LilaShiftWidgets.entitlements "$widgets"
+  bundles+=("$widgets")
+fi
 app_entitlements=GestaltX/GestaltX.entitlements
 if [[ "$main_id" == "com.fafa.lilashift.aurora" ]]; then
   # Free variant entitlements: App Groups only, no Network
@@ -180,13 +185,21 @@ with zipfile.ZipFile(ipa) as archive:
     main_apps = [path for path in info_paths if "/PlugIns/" not in path]
     if len(main_apps) != 1:
         raise SystemExit("Expected exactly one app Info.plist in the IPA")
-    if main_id == "com.fafa.lilashift.aurora" and len(info_paths) != 2:
-        raise SystemExit("Expected one Aurora app and one share extension")
+    if main_id == "com.fafa.lilashift.aurora" and len(info_paths) != 3:
+        raise SystemExit("Expected one Aurora app, one share extension and one widgets extension")
+    extension_ids = {"GestaltXShare.appex": ".ShareExtension",
+                     "LilaShiftWidgets.appex": ".Widgets"}
     for path in info_paths:
         info = plistlib.loads(archive.read(path))
         if info.get("CFBundleShortVersionString") != version or str(info.get("CFBundleVersion")) != build:
             raise SystemExit(f"Packaged version/build does not match project: {path}")
-        expected_id = main_id + ".ShareExtension" if "/PlugIns/" in path else main_id
+        if "/PlugIns/" in path:
+            suffix = extension_ids.get(path.split("/")[-2])
+            if suffix is None:
+                raise SystemExit(f"Unexpected extension in package: {path}")
+            expected_id = main_id + suffix
+        else:
+            expected_id = main_id
         if info.get("CFBundleIdentifier") != expected_id:
             raise SystemExit(f"Unexpected Bundle ID: {path}")
         if main_id == "com.fafa.lilashift.aurora":

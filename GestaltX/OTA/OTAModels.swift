@@ -46,16 +46,17 @@ enum OTAPackageVariant: String, Codable, CaseIterable, Sendable {
         }
     }
 
-    /// 由已安装包的组件标识集合判定包型：主程序+分享扩展为
-    /// Free，再加隧道扩展为 Full；其他组合（缺分享扩展、隧道
-    /// 无分享、未知组件）返回 nil，调用方必须失败关闭、不得
-    /// 猜测。组件标识口径与签名侧 SigningPolicy 一致。
+    /// 由已安装包的组件标识集合判定包型：主程序+分享扩展+
+    /// 小组件扩展（控制中心控件）为 Free，再加隧道扩展为
+    /// Full；其他组合（缺分享扩展、隧道无分享、未知组件）
+    /// 返回 nil，调用方必须失败关闭、不得猜测。组件标识
+    /// 口径与签名侧 SigningPolicy 一致。
     static func installed(componentIDs: Set<String>) -> OTAPackageVariant? {
         let aurora = OTAConfig.releaseBundleIdentifier
         switch componentIDs {
-        case [aurora, aurora + ".ShareExtension"]:
+        case [aurora, aurora + ".ShareExtension", aurora + ".Widgets"]:
             return .free
-        case [aurora, aurora + ".ShareExtension", aurora + ".PacketTunnel"]:
+        case [aurora, aurora + ".ShareExtension", aurora + ".Widgets", aurora + ".PacketTunnel"]:
             return .full
         default:
             return nil

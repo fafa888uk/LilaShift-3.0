@@ -283,9 +283,9 @@ final class FreeFullVariantTests: XCTestCase {
 
     func testVariantComponentSets() {
         XCTAssertEqual(SigningPolicy.componentIDs(variant: .free),
-                       [bundle, bundle + ".ShareExtension"])
+                       [bundle, bundle + ".ShareExtension", bundle + ".Widgets"])
         XCTAssertEqual(SigningPolicy.componentIDs(variant: .full),
-                       [bundle, bundle + ".ShareExtension", bundle + ".PacketTunnel"])
+                       [bundle, bundle + ".ShareExtension", bundle + ".Widgets", bundle + ".PacketTunnel"])
         XCTAssertEqual(SigningPolicy.variant(
             componentIDs: SigningPolicy.componentIDs(variant: .free)), .free)
         XCTAssertEqual(SigningPolicy.variant(

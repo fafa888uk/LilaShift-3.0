@@ -214,13 +214,18 @@ public enum SigningPolicy {
     public static let aurora = "com.fafa.lilashift.aurora"
     public static let shareID = aurora + ".ShareExtension"
     public static let tunnelID = aurora + ".PacketTunnel"
+    public static let widgetsID = aurora + ".Widgets"
     public static let sharedGroup = "group." + aurora
 
     /// One source tree, two packages. Free embeds no Packet
     /// Tunnel extension and never requests the Network
     /// Extension entitlement, so a free personal team can sign
     /// and renew it. Full embeds the tunnel and keeps every
-    /// capability check. The variant is read from the package
+    /// capability check. Both shapes embed the share extension
+    /// and the widgets extension (Control Center controls);
+    /// the widgets extension is a plain App Group component
+    /// like the share extension — no Network Extension, no
+    /// system group. The variant is read from the package
     /// itself (its component set), never assumed, so the same
     /// binary renews correctly in either shape and a Free
     /// install is never blocked by a missing tunnel grant.
@@ -232,7 +237,7 @@ public enum SigningPolicy {
     }
 
     public static func componentIDs(variant: BuildVariant) -> Set<String> {
-        variant == .full ? [aurora, shareID, tunnelID] : [aurora, shareID]
+        variant == .full ? [aurora, shareID, widgetsID, tunnelID] : [aurora, shareID, widgetsID]
     }
 
     /// The variant a component set describes, or nil when the
@@ -580,7 +585,13 @@ public enum SigningPolicy {
                 throw SigningFailure.missingCapability
             }
             var selected = groups.contains(sharedGroup) ? [sharedGroup] : []
-            if id != shareID {
+            // Only the main app and the tunnel carry the Network
+            // Extension entitlement and the MobileGestalt system
+            // group. The share and widgets extensions are plain
+            // App Group components: stamping packet-tunnel
+            // rights onto them would break their install, so
+            // they take the share path (shared group only).
+            if id == aurora || id == tunnelID {
                 if variant.includesTunnel {
                     let tunnelKey = "com.apple.developer.networking.networkextension"
                     let hasTunnel = (allowed[tunnelKey] as? [String])?.contains("packet-tunnel-provider") == true
