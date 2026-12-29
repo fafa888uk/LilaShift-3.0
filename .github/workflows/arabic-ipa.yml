@@ -17,6 +17,7 @@ on:
     branches:
       - ar-5.8.0
       - ar-5.8.0b
+      - ar-5.8.0c
   workflow_dispatch:
     inputs:
       runner:
@@ -117,6 +118,15 @@ jobs:
           echo "::error::could not install go${want}"
           exit 1
 
+      - name: Cache the Go module graph
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/Library/Caches/go-build
+          key: gomod-${{ runner.os }}-${{ hashFiles('NetworkHubTunnelCore/go.sum') }}
+          restore-keys: gomod-${{ runner.os }}-
+
       - name: Install Rust and the iOS targets
         shell: bash
         run: |
@@ -181,8 +191,18 @@ jobs:
           if [ -f .github/locks/xcode-27.2-Package.resolved ]; then
             cp .github/locks/xcode-27.2-Package.resolved GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
           fi
-          xcodebuild -project GestaltX.xcodeproj -resolvePackageDependencies -disableAutomaticPackageResolution || \
-            xcodebuild -project GestaltX.xcodeproj -resolvePackageDependencies
+          # The runner's network is flaky; a single DNS hiccup on the package
+          # fetch used to kill the whole run. Retry a few times before failing.
+          resolve() {
+            xcodebuild -project GestaltX.xcodeproj -resolvePackageDependencies -disableAutomaticPackageResolution \
+              || xcodebuild -project GestaltX.xcodeproj -resolvePackageDependencies
+          }
+          for attempt in 1 2 3 4; do
+            if resolve; then break; fi
+            if [ "$attempt" = "4" ]; then echo "::error::package resolution failed"; exit 1; fi
+            echo "package resolution attempt $attempt failed, retrying"
+            sleep $(( attempt * 15 ))
+          done
           xcodebuild -list -project GestaltX.xcodeproj
 
       - name: Build the app (Release, unsigned)
