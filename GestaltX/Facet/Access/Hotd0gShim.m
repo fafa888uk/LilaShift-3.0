@@ -1214,12 +1214,18 @@ NSDictionary *hd_write_file(NSString *path, NSData *data) {
     if (![grant[@"ok"] boolValue]) return GrantFailure(grant);
 
     const char *filePath = canonical.fileSystemRepresentation;
-    int fd = filePath ? open(filePath, O_WRONLY | O_TRUNC) : -1;
+    // In-place write protocol (persistence audit, line E,
+    // 2026-12-29): open WITHOUT O_TRUNC, land every byte first,
+    // ftruncate only a shorter tail, then F_FULLFSYNC. The old
+    // O_TRUNC open zeroed the target before any byte landed, and
+    // replacing a system file (new inode / changed owner) can
+    // make iOS 27 discard the edit at the next boot.
+    int fd = filePath ? open(filePath, O_WRONLY) : -1;
     if (fd < 0 && (errno == EACCES || errno == EPERM)) {
         MarkGranted(directory, NO);
         grant = EnsureGranted(directory);
         if ([grant[@"ok"] boolValue]) {
-            fd = filePath ? open(filePath, O_WRONLY | O_TRUNC) : -1;
+            fd = filePath ? open(filePath, O_WRONLY) : -1;
         }
     }
     if (fd < 0) {
@@ -1241,7 +1247,16 @@ NSDictionary *hd_write_file(NSString *path, NSData *data) {
         bytes += count;
         remaining -= (NSUInteger)count;
     }
-    fsync(fd);
+    struct stat writtenStat;
+    if (fstat(fd, &writtenStat) == 0 && writtenStat.st_size > (off_t)data.length) {
+        if (ftruncate(fd, (off_t)data.length) != 0) {
+            int code = errno;
+            close(fd);
+            return @{ @"ok": @NO, @"stage": @"write", @"errnoValue": @(code),
+                      @"detail": ErrnoDetail(code) };
+        }
+    }
+    if (fcntl(fd, F_FULLFSYNC) != 0) fsync(fd);
     close(fd);
     L(@"write %@: %lu bytes", canonical, (unsigned long)data.length);
     return @{ @"ok": @YES, @"stage": @"done" };
