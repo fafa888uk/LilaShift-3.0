@@ -42,6 +42,20 @@ struct DiagnosticsCentreView: View {
 
     var body: some View {
         List {
+            // Line I2 diagnostics-zone tools.
+            Section {
+                NavigationLink { AdvancedPathToolView(share: share) } label: {
+                    Label(L("Advanced Path Tool"), systemImage: "folder.badge.gearshape")
+                }
+                NavigationLink { JailbreakDetectionView() } label: {
+                    Label(L("Jailbreak Environment Check"), systemImage: "lock.open")
+                }
+                NavigationLink {
+                    DiagnosticReaderView(title: L("Session Log"), text: FacetLog.shared.text, share: share)
+                } label: {
+                    Label(L("Diagnostic Reader"), systemImage: "doc.text.magnifyingglass")
+                }
+            } header: { Text(L("Tools")) }
             if let report {
                 Section {
                     VStack(alignment: .leading, spacing: 4) {
