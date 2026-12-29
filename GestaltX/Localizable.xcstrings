@@ -46465,6 +46465,70 @@
         }
       }
     },
+    "Custom Inspectors": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom Inspectors"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义检查器"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspectores personalizados"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازرس‌های سفارشی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カスタムインスペクタ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용자 지정 검사기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пользовательские инспекторы"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trình kiểm tra tùy chỉnh"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自訂檢查器"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自訂檢查器"
+          }
+        }
+      }
+    },
     "Custom Order": {
       "localizations": {
         "en": {
@@ -95873,6 +95937,70 @@
         }
       }
     },
+    "New Inspector": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Inspector"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建检查器"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspector nuevo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازرس جدید"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新規インスペクタ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 검사기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новый инспектор"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trình kiểm tra mới"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建檢查器"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建檢查器"
+          }
+        }
+      }
+    },
     "New Key": {
       "localizations": {
         "en": {
@@ -136769,6 +136897,70 @@
         }
       }
     },
+    "Run": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "运行"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejecutar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اجرا"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実行"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실행"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запустить"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạy"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "運行"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "運行"
+          }
+        }
+      }
+    },
     "Run Siri processing on the device.": {
       "localizations": {
         "en": {
@@ -141373,6 +141565,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "螢幕、生物辨識、低耗電模式、亮度和磁碟空間——唯讀，來自公開 iOS API。"
+          }
+        }
+      }
+    },
+    "Script": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Script"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "脚本"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Script"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسکریپت"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スクリプト"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스크립트"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрипт"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tập lệnh"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "腳本"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "腳本"
           }
         }
       }
@@ -173505,6 +173761,134 @@
         }
       }
     },
+    "The script runs in a sandbox with a 2 second limit. It receives the file content read-only as content (text) or contentBase64, plus fileName and byteLength. Set result or end with an expression.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The script runs in a sandbox with a 2 second limit. It receives the file content read-only as content (text) or contentBase64, plus fileName and byteLength. Set result or end with an expression."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "脚本在沙箱中运行，限时 2 秒。它以只读方式接收文件内容：文本形式为 content，二进制为 contentBase64，另有 fileName 与 byteLength。设置 result 或以表达式结尾即可输出。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El script se ejecuta en un entorno aislado con un límite de 2 segundos. Recibe el contenido del archivo de solo lectura como content (texto) o contentBase64, además de fileName y byteLength. Asigna result o termina con una expresión."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسکریپت در یک سندباکس با محدودیت 2 ثانیه اجرا می‌شود. محتوای فایل را فقط خواندنی دریافت می‌کند: متن به صورت content و دودویی به صورت contentBase64، به همراه fileName و byteLength. result را تنظیم کنید یا با یک عبارت پایان دهید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スクリプトはサンドボックスで実行され、制限は2秒です。ファイル内容は読み取り専用で、テキストはcontent、バイナリはcontentBase64として、さらにfileNameとbyteLengthが渡されます。resultを設定するか、式で終えてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스크립트는 샌드박스에서 2초 제한으로 실행됩니다. 파일 내용을 읽기 전용으로 받습니다. 텍스트는 content, 바이너리는 contentBase64이며 fileName과 byteLength도 제공됩니다. result를 설정하거나 식으로 끝내세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрипт выполняется в песочнице с лимитом 2 секунды. Он получает содержимое файла только для чтения: текст как content, бинарные данные как contentBase64, а также fileName и byteLength. Установите result или завершите выражением."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tập lệnh chạy trong hộp cát với giới hạn 2 giây. Nó nhận nội dung tệp chỉ đọc dưới dạng content (văn bản) hoặc contentBase64, cùng với fileName và byteLength. Đặt result hoặc kết thúc bằng một biểu thức."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "腳本在沙箱中運行，限時 2 秒。它以唯讀方式接收檔案內容：文字形式為 content，二進位為 contentBase64，另有 fileName 與 byteLength。設定 result 或以表達式結尾即可輸出。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "腳本在沙箱中運行，限時 2 秒。它以唯讀方式接收檔案內容：文字形式為 content，二進位為 contentBase64，另有 fileName 與 byteLength。設定 result 或以表達式結尾即可輸出。"
+          }
+        }
+      }
+    },
+    "The script timed out after 2 seconds.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The script timed out after 2 seconds."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "脚本在 2 秒后超时。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El script superó los 2 segundos."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسکریپت پس از 2 ثانیه به پایان زمان رسید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スクリプトは2秒でタイムアウトしました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스크립트가 2초 후에 시간 초과되었습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрипт превысил лимит в 2 секунды."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tập lệnh đã hết thời gian sau 2 giây."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "腳本在 2 秒後超時。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "腳本在 2 秒後超時。"
+          }
+        }
+      }
+    },
     "The selected added fields must be removed before applying.": {
       "localizations": {
         "en": {
@@ -188605,6 +188989,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "不支援"
+          }
+        }
+      }
+    },
+    "Untitled": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untitled"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未命名"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin título"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بدون عنوان"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無題"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제목 없음"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без названия"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa đặt tên"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未命名"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未命名"
           }
         }
       }

@@ -3368,5 +3368,12 @@
   "Media Player": "Медиаплеер",
   "Pause": "Пауза",
   "Play": "Играть",
-  "Quick Look": "Быстрый просмотр"
+  "Quick Look": "Быстрый просмотр",
+  "Custom Inspectors": "Пользовательские инспекторы",
+  "New Inspector": "Новый инспектор",
+  "Run": "Запустить",
+  "Script": "Скрипт",
+  "The script runs in a sandbox with a 2 second limit. It receives the file content read-only as content (text) or contentBase64, plus fileName and byteLength. Set result or end with an expression.": "Скрипт выполняется в песочнице с лимитом 2 секунды. Он получает содержимое файла только для чтения: текст как content, бинарные данные как contentBase64, а также fileName и byteLength. Установите result или завершите выражением.",
+  "The script timed out after 2 seconds.": "Скрипт превысил лимит в 2 секунды.",
+  "Untitled": "Без названия"
 }

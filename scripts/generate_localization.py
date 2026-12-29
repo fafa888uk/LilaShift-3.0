@@ -3372,6 +3372,13 @@ Media Player	媒体播放
 Pause	暂停
 Play	播放
 Quick Look	快速查看
+Custom Inspectors	自定义检查器
+New Inspector	新建检查器
+Run	运行
+Script	脚本
+The script runs in a sandbox with a 2 second limit. It receives the file content read-only as content (text) or contentBase64, plus fileName and byteLength. Set result or end with an expression.	脚本在沙箱中运行，限时 2 秒。它以只读方式接收文件内容：文本形式为 content，二进制为 contentBase64，另有 fileName 与 byteLength。设置 result 或以表达式结尾即可输出。
+The script timed out after 2 seconds.	脚本在 2 秒后超时。
+Untitled	未命名
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

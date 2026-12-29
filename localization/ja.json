@@ -3368,5 +3368,12 @@
   "Media Player": "メディアプレーヤー",
   "Pause": "一時停止",
   "Play": "再生",
-  "Quick Look": "クイックルック"
+  "Quick Look": "クイックルック",
+  "Custom Inspectors": "カスタムインスペクタ",
+  "New Inspector": "新規インスペクタ",
+  "Run": "実行",
+  "Script": "スクリプト",
+  "The script runs in a sandbox with a 2 second limit. It receives the file content read-only as content (text) or contentBase64, plus fileName and byteLength. Set result or end with an expression.": "スクリプトはサンドボックスで実行され、制限は2秒です。ファイル内容は読み取り専用で、テキストはcontent、バイナリはcontentBase64として、さらにfileNameとbyteLengthが渡されます。resultを設定するか、式で終えてください。",
+  "The script timed out after 2 seconds.": "スクリプトは2秒でタイムアウトしました。",
+  "Untitled": "無題"
 }

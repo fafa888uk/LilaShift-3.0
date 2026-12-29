@@ -64,6 +64,13 @@ struct W6FileViewerHubView: View {
                 } label: {
                     Label(L("Quick Look"), systemImage: "eye")
                 }
+                if !entry.isDirectory {
+                    NavigationLink {
+                        W6CustomInspectorsView(url: url)
+                    } label: {
+                        Label(L("Custom Inspectors"), systemImage: "chevron.left.forwardslash.chevron.right")
+                    }
+                }
                 if W6MediaKind.of(url) == .image {
                     NavigationLink {
                         W6ImagePreviewView(url: url)

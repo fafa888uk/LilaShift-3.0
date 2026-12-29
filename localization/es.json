@@ -3368,5 +3368,12 @@
   "Media Player": "Reproductor multimedia",
   "Pause": "Pausar",
   "Play": "Reproducir",
-  "Quick Look": "Vista rápida"
+  "Quick Look": "Vista rápida",
+  "Custom Inspectors": "Inspectores personalizados",
+  "New Inspector": "Inspector nuevo",
+  "Run": "Ejecutar",
+  "Script": "Script",
+  "The script runs in a sandbox with a 2 second limit. It receives the file content read-only as content (text) or contentBase64, plus fileName and byteLength. Set result or end with an expression.": "El script se ejecuta en un entorno aislado con un límite de 2 segundos. Recibe el contenido del archivo de solo lectura como content (texto) o contentBase64, además de fileName y byteLength. Asigna result o termina con una expresión.",
+  "The script timed out after 2 seconds.": "El script superó los 2 segundos.",
+  "Untitled": "Sin título"
 }

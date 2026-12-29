@@ -3368,5 +3368,12 @@
   "Media Player": "پخش‌کننده رسانه",
   "Pause": "توقف",
   "Play": "پخش",
-  "Quick Look": "نگاه سریع"
+  "Quick Look": "نگاه سریع",
+  "Custom Inspectors": "بازرس‌های سفارشی",
+  "New Inspector": "بازرس جدید",
+  "Run": "اجرا",
+  "Script": "اسکریپت",
+  "The script runs in a sandbox with a 2 second limit. It receives the file content read-only as content (text) or contentBase64, plus fileName and byteLength. Set result or end with an expression.": "اسکریپت در یک سندباکس با محدودیت 2 ثانیه اجرا می‌شود. محتوای فایل را فقط خواندنی دریافت می‌کند: متن به صورت content و دودویی به صورت contentBase64، به همراه fileName و byteLength. result را تنظیم کنید یا با یک عبارت پایان دهید.",
+  "The script timed out after 2 seconds.": "اسکریپت پس از 2 ثانیه به پایان زمان رسید.",
+  "Untitled": "بدون عنوان"
 }
