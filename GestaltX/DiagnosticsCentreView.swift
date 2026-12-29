@@ -45,15 +45,15 @@ struct DiagnosticsCentreView: View {
             // Line I2 diagnostics-zone tools.
             Section {
                 NavigationLink { AdvancedPathToolView(share: share) } label: {
-                    Label(L("Advanced Path Tool"), systemImage: "folder.badge.gearshape")
+                    Label(LilaCopy.localized("高级路径工具", "Advanced Path Tool"), systemImage: "folder.badge.gearshape")
                 }
                 NavigationLink { JailbreakDetectionView() } label: {
-                    Label(L("Jailbreak Environment Check"), systemImage: "lock.open")
+                    Label(LilaCopy.localized("越狱环境检测", "Jailbreak Environment Check"), systemImage: "lock.open")
                 }
                 NavigationLink {
                     DiagnosticReaderView(title: L("Session Log"), text: FacetLog.shared.text, share: share)
                 } label: {
-                    Label(L("Diagnostic Reader"), systemImage: "doc.text.magnifyingglass")
+                    Label(LilaCopy.localized("诊断阅读器", "Diagnostic Reader"), systemImage: "doc.text.magnifyingglass")
                 }
             } header: { Text(L("Tools")) }
             if let report {

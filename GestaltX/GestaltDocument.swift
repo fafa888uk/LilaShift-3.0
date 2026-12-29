@@ -78,7 +78,7 @@ enum PlistValueKind: String, CaseIterable, Identifiable, Sendable {
                    (self == .array && value is [Any]) || (self == .dictionary && value is [String: Any]) {
                     return value
                 }
-                throw GestaltFailure("Enter valid JSON, an XML plist fragment, or Base64 data.")
+                throw GestaltFailure("Enter an XML plist array or dictionary fragment.")
             }
             // An XML plist fragment preserves nested Data, Boolean and integer types.
             let xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\">\(text)</plist>"
@@ -96,7 +96,7 @@ enum PlistValueKind: String, CaseIterable, Identifiable, Sendable {
     static func parseJSONPlist(_ text: String) throws -> Any {
         guard let data = text.data(using: .utf8),
               let value = try? JSONSerialization.jsonObject(with: data, options: []) else {
-            throw GestaltFailure("Enter valid JSON, an XML plist fragment, or Base64 data.")
+            throw GestaltFailure("Enter an XML plist array or dictionary fragment.")
         }
         return value
     }

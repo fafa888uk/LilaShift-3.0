@@ -658,7 +658,7 @@ enum Hotd0g {
     static func grant(_ path: String) throws {
         if isUnsandboxed { return }
         if circuitBreakerBlocksWork {
-            throw Hotd0gError.access(L("The 4097 circuit breaker is open after repeated connection failures; cooling down before retrying. Check the signing diagnosis in Diagnostics."))
+            throw Hotd0gError.access(LilaCopy.localized("4097 熔断已打开：多次连接失败后正在冷却，稍后再试。请在诊断区查看签名诊断。", "The 4097 circuit breaker is open after repeated connection failures; cooling down before retrying. Check the signing diagnosis in Diagnostics."))
         }
         let target = normalizePath(path)
         if hasTokenCoverage(for: target) { return }

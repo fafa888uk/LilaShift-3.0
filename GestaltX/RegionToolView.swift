@@ -39,7 +39,7 @@ struct RegionToolView: View {
     var body: some View {
         List {
             Section {
-                Text(L("Pick a country to stage its region code and the linked sales region together. Changes are staged only — review and apply them like any other change; a restart may be required."))
+                Text(LilaCopy.localized("选择一个国家，同时暂存其地区码与联动的销售地区。改动只是暂存——像其他改动一样审查并应用；可能需要重启。", "Pick a country to stage its region code and the linked sales region together. Changes are staged only — review and apply them like any other change; a restart may be required."))
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section {
@@ -62,15 +62,15 @@ struct RegionToolView: View {
 
             Section {
                 if let originals {
-                    LabeledContent(L("Original Region Code"), value: originals.regionCode ?? L("Not Set"))
-                    LabeledContent(L("Original Sales Region"), value: originals.regionInfo ?? originals.legacyRegionInfo ?? L("Not Set"))
-                    Button(L("Restore Original Region")) { restoreOriginals() }
+                    LabeledContent(LilaCopy.localized("原地区码", "Original Region Code"), value: originals.regionCode ?? LilaCopy.localized("未设置", "Not Set"))
+                    LabeledContent(LilaCopy.localized("原销售地区", "Original Sales Region"), value: originals.regionInfo ?? originals.legacyRegionInfo ?? LilaCopy.localized("未设置", "Not Set"))
+                    Button(LilaCopy.localized("恢复原地区", "Restore Original Region")) { restoreOriginals() }
                 } else {
-                    Text(L("No region backup yet. The first change made on this page records the current values here."))
+                    Text(LilaCopy.localized("尚无地区备份。本页第一次改动时会把当前值记录在这里。", "No region backup yet. The first change made on this page records the current values here."))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 if let message { Text(message).font(.footnote).foregroundStyle(.secondary) }
-            } header: { Text(L("Original Values")) }
+            } header: { Text(LilaCopy.localized("原值", "Original Values")) }
 
             // 3-13 EU eligibility: the alternative-marketplace /
             // browser-engine eligibility domain is not reachable
@@ -78,11 +78,11 @@ struct RegionToolView: View {
             // writes, so it is labelled unavailable rather than
             // presented as a working switch.
             Section {
-                LabeledContent(L("EU Eligibility (Alternative Stores / Browser Engines)"),
+                LabeledContent(LilaCopy.localized("欧盟资格（替代商店 / 浏览器引擎）", "EU Eligibility (Alternative Stores / Browser Engines)"),
                                value: L("Unavailable"))
-                Text(L("This eligibility is decided in a separate system eligibility domain that the region-code write path cannot reach. Changing the region code alone does not grant it, so this page does not offer a switch for it."))
+                Text(LilaCopy.localized("这项资格由单独的系统资格域决定，地区码写入路径够不到。只改地区码不会授予这项资格，因此本页不提供它的开关。", "This eligibility is decided in a separate system eligibility domain that the region-code write path cannot reach. Changing the region code alone does not grant it, so this page does not offer a switch for it."))
                     .font(.footnote).foregroundStyle(.secondary)
-            } header: { Text(L("European Union")) }
+            } header: { Text(LilaCopy.localized("欧盟", "European Union")) }
         }
         .navigationTitle(L("Region"))
         .navigationBarTitleDisplayMode(.inline)
@@ -100,7 +100,7 @@ struct RegionToolView: View {
         // Sales-region linkage: both pickers move together on this page.
         model.regionCodeID = preset.id
         model.regionID = preset.id
-        message = L("Region staged. Review and apply to write it.")
+        message = LilaCopy.localized("地区已暂存。审查并应用后写入。", "Region staged. Review and apply to write it.")
     }
 
     private func restoreOriginals() {
@@ -120,6 +120,6 @@ struct RegionToolView: View {
                                         kind: .string, text: legacy, originalValue: legacy as NSString))
         } else { model.removeField(GestaltKeys.legacyRegionInfo) }
         model.regionCodeID = "keep"; model.regionID = "keep"
-        message = L("Original region staged. Review and apply to write it.")
+        message = LilaCopy.localized("原地区已暂存。审查并应用后写入。", "Original region staged. Review and apply to write it.")
     }
 }

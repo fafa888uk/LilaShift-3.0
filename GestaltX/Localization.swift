@@ -43,7 +43,6 @@ enum LilaLanguage {
         ("zh-Hans", "简体中文"), ("zh-Hant-TW", "繁體中文（台灣）"), ("zh-Hant-HK", "繁體中文（香港）"), ("en", "English"),
         ("ja", "日本語"), ("ko", "한국어"), ("es", "Español"),
         ("vi", "Tiếng Việt"), ("ru", "Русский"), ("fa", "فارسی"),
-        ("tr", "Türkçe"), ("ar", "العربية"),
     ]
     static var options: [(code: String, title: String)] {
         [("system", localized("Follow System", table: "W11Appearance"))] + languages

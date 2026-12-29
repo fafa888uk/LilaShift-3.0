@@ -14,6 +14,7 @@
 // domain is reported as unsupported instead of being faked.
 import Foundation
 import SwiftUI
+import UIKit
 import ZIPFoundation
 
 struct BatterOption: Equatable {
@@ -41,13 +42,13 @@ enum BatterTemplateError: LocalizedError {
     case notAZip, missingConfig, badConfig(String), unsupportedDomain(String), sparseRestoreRefused
     var errorDescription: String? {
         switch self {
-        case .notAZip: return L("The file is not a readable ZIP archive (.batter).")
-        case .missingConfig: return L("The .batter file has no config.json at its root.")
-        case .badConfig(let detail): return String(format: L("Invalid .batter config: %@"), detail)
+        case .notAZip: return LilaCopy.localized("该文件不是可读的 ZIP 压缩包（.batter）。", "The file is not a readable ZIP archive (.batter).")
+        case .missingConfig: return LilaCopy.localized(".batter 文件根目录没有 config.json。", "The .batter file has no config.json at its root.")
+        case .badConfig(let detail): return String(format: LilaCopy.localized(".batter 配置无效：%@", "Invalid .batter config: %@"), detail)
         case .unsupportedDomain(let domain):
-            return String(format: L("This template targets %@, which has no write path in this app. Only PosterBoard templates can be applied here."), domain)
+            return String(format: LilaCopy.localized("该模板面向 %@，本应用没有对应的写入路径。这里只能套用 PosterBoard 模板。", "This template targets %@, which has no write path in this app. Only PosterBoard templates can be applied here."), domain)
         case .sparseRestoreRefused:
-            return L("This template uses a Sparserestore domain. That restore channel is not supported, so the template was refused.")
+            return LilaCopy.localized("该模板使用 Sparserestore 域。该恢复通道不受支持，模板已被拒绝。", "This template uses a Sparserestore domain. That restore channel is not supported, so the template was refused.")
         }
     }
 }
@@ -122,23 +123,23 @@ struct BatterTemplatesView: View {
     var body: some View {
         List {
             Section {
-                Text(L("Import a .batter template file. The whole file is parsed and validated first; a template that fails validation is rejected with the reason and nothing is written."))
+                Text(LilaCopy.localized("导入 .batter 模板文件。会先解析并校验整包；校验失败的模板会被拒绝并说明原因，不写入任何内容。", "Import a .batter template file. The whole file is parsed and validated first; a template that fails validation is rejected with the reason and nothing is written."))
                     .font(.footnote).foregroundStyle(.secondary)
-                Button(L("Import .batter Template")) { importing = true }
+                Button(LilaCopy.localized("导入 .batter 模板", "Import .batter Template")) { importing = true }
             }
             if let template {
                 Section {
-                    LabeledContent(L("Title"), value: template.title)
+                    LabeledContent(LilaCopy.localized("标题", "Title"), value: template.title)
                     LabeledContent(L("Author"), value: template.author)
-                    LabeledContent(L("Domain"), value: template.domain)
-                    LabeledContent(L("Format Version"), value: template.formatVersion)
+                    LabeledContent(LilaCopy.localized("域", "Domain"), value: template.domain)
+                    LabeledContent(LilaCopy.localized("格式版本", "Format Version"), value: template.formatVersion)
                     ForEach(Array(template.options.enumerated()), id: \.offset) { _, option in
                         LabeledContent(option.label, value: option.type)
                     }
                 }
                 Section {
                     if template.isPosterBoard {
-                        Button(L("Apply Template")) { applyPosterBoard() }
+                        Button(LilaCopy.localized("套用模板", "Apply Template")) { applyPosterBoard() }
                     } else {
                         Text(BatterTemplateError.unsupportedDomain(template.domain).errorDescription ?? "")
                             .font(.footnote).foregroundStyle(.secondary)
@@ -147,7 +148,7 @@ struct BatterTemplatesView: View {
                 }
             }
         }
-        .navigationTitle(L("Templates"))
+        .navigationTitle(LilaCopy.localized("模板", "Templates"))
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $importing, allowedContentTypes: [.zip, .data]) { result in
             guard case .success(let url) = result,
@@ -167,8 +168,8 @@ struct BatterTemplatesView: View {
         let url = sourceURL
         Task.detached {
             do {
-                _ = try CustomizationStore().importWallpaper(url)
-                await MainActor.run { message = L("Template imported into the wallpaper library. Apply it from the wallpaper page.") }
+                _ = try await CustomizationStore(storage: AppDirectories.customizationStorage, device: UIDevice.current.identifierForVendor?.uuidString ?? "local").importWallpaper(url)
+                await MainActor.run { message = LilaCopy.localized("模板已导入壁纸库。请到壁纸页套用。", "Template imported into the wallpaper library. Apply it from the wallpaper page.") }
             } catch {
                 await MainActor.run { message = error.localizedDescription }
             }

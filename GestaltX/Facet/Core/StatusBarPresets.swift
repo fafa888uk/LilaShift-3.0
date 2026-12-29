@@ -62,11 +62,11 @@ enum PortableSettingsError: LocalizedError {
     case tooLarge, badVersion, unknownTweakKey(String), emptyPresetName, undecodable
     var errorDescription: String? {
         switch self {
-        case .tooLarge: return L("The settings file is larger than 2 MB.")
-        case .badVersion: return L("Unsupported settings format version.")
-        case .unknownTweakKey(let key): return String(format: L("Unknown tweak key in settings file: %@"), key)
-        case .emptyPresetName: return L("A preset in the settings file has no name.")
-        case .undecodable: return L("The settings file could not be read.")
+        case .tooLarge: return LilaCopy.localized("设置文件超过 2 MB。", "The settings file is larger than 2 MB.")
+        case .badVersion: return LilaCopy.localized("不支持的设置格式版本。", "Unsupported settings format version.")
+        case .unknownTweakKey(let key): return String(format: LilaCopy.localized("设置文件中有未知微调键：%@", "Unknown tweak key in settings file: %@"), key)
+        case .emptyPresetName: return LilaCopy.localized("设置文件中有预设没有名称。", "A preset in the settings file has no name.")
+        case .undecodable: return LilaCopy.localized("设置文件无法读取。", "The settings file could not be read.")
         }
     }
 }

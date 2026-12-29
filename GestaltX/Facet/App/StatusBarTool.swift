@@ -155,8 +155,8 @@ struct StatusBarTool: View {
             // into the editor; Apply still writes via StatusBarStore.
             Section {
                 HStack {
-                    TextField(L("Preset name"), text: $newPresetName).textInputAutocapitalization(.never)
-                    Button(L("Save as Preset")) {
+                    TextField(LilaCopy.localized("预设名称", "Preset name"), text: $newPresetName).textInputAutocapitalization(.never)
+                    Button(LilaCopy.localized("存为预设", "Save as Preset")) {
                         let name = newPresetName.trimmingCharacters(in: .whitespaces)
                         if !name.isEmpty, let saved = try? StatusBarPresetStore.add(name: name, config: model.config) {
                             presets = saved; newPresetName = ""
@@ -175,11 +175,11 @@ struct StatusBarTool: View {
             } header: { Text(L("Presets")) }
 
             Section {
-                Button(L("Export Settings")) { exportingSettings = true }
-                Button(L("Import Settings")) { importingSettings = true }
+                Button(LilaCopy.localized("导出设置", "Export Settings")) { exportingSettings = true }
+                Button(LilaCopy.localized("导入设置", "Import Settings")) { importingSettings = true }
                 if let transferMessage { Text(transferMessage).font(.footnote).foregroundStyle(.secondary) }
-            } header: { Text(L("Transfer Settings")) } footer: {
-                Text(L("Exports the status bar configuration, named presets and tweak preferences as one JSON file (max 2 MB). Import validates the whole file before anything is written."))
+            } header: { Text(LilaCopy.localized("转移设置", "Transfer Settings")) } footer: {
+                Text(LilaCopy.localized("把状态栏配置、命名预设与微调偏好导出为一个 JSON 文件（最大 2 MB）。导入会先校验整包，校验通过才写入。", "Exports the status bar configuration, named presets and tweak preferences as one JSON file (max 2 MB). Import validates the whole file before anything is written."))
             }
 
             Section {
@@ -213,7 +213,7 @@ struct StatusBarTool: View {
                     presets = bundle.presets
                     model.config = bundle.statusBar
                     try PortableSettingsCodec.applyTweakPreferences(bundle.tweakPreferences)
-                    transferMessage = L("Settings imported.")
+                    transferMessage = LilaCopy.localized("设置已导入。", "Settings imported.")
                 } catch { transferMessage = error.localizedDescription }
                 url.stopAccessingSecurityScopedResource()
             }

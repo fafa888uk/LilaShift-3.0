@@ -17,7 +17,7 @@ class T(unittest.TestCase):
     def test_batter(self):
         s = read("GestaltX/BatterTemplate.swift")
         self.assertIn("BatterTemplateParser", s); self.assertIn("sparseRestoreRefused", s)
-        self.assertIn("CustomizationStore().importWallpaper", s)
+        self.assertIn("CustomizationStore(storage: AppDirectories.customizationStorage", s)
         self.assertIn("BatterTemplatesView()", read("GestaltX/ContentView.swift"))
     def test_resolution_reachable(self):
         # Already wired before this line: catalog + directory + host.

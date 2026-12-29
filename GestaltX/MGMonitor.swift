@@ -125,22 +125,22 @@ enum VersionSentinel {
     static func splorkRouteDescription(for state: VersionSentinelState) -> String {
         switch state {
         case .supported:
-            return L("Through iOS 27.3 beta 1 (before build 24C5049d) both lines run: cross-app container access and the MobileGestalt line.")
+            return LilaCopy.localized("iOS 27.3 beta 1 及之前（构建号 24C5049d 之前）两条线都可用：跨应用容器访问与 MobileGestalt 线。", "Through iOS 27.3 beta 1 (before build 24C5049d) both lines run: cross-app container access and the MobileGestalt line.")
         case .blocked:
-            return L("From iOS 27.3 beta 2 (build 24C5049d) on, cross-app container access is blocked, but the MobileGestalt read/write line continues. LilaShift's support range is iOS 26.0–27.4 Beta.")
+            return LilaCopy.localized("自 iOS 27.3 beta 2（构建号 24C5049d）起，跨应用容器访问被封，但 MobileGestalt 读写线继续可用。紫序支持范围为 iOS 26.0–27.4 Beta。", "From iOS 27.3 beta 2 (build 24C5049d) on, cross-app container access is blocked, but the MobileGestalt read/write line continues. LilaShift's support range is iOS 26.0–27.4 Beta.")
         case .unknownBuild:
-            return L("The iOS build could not be confirmed, so the channel split cannot be classified for this device.")
+            return LilaCopy.localized("无法确认 iOS 构建号，因此不能为本机判定通道分路。", "The iOS build could not be confirmed, so the channel split cannot be classified for this device.")
         }
     }
 
     static func splorkRouteDescription(forBuild build: String?) -> String {
         switch splorkRoute(forBuild: build) {
         case .crossAppAndMG:
-            return L("Through iOS 27.3 beta 1 (before build 24C5049d) both lines run: cross-app container access and the MobileGestalt line.")
+            return LilaCopy.localized("iOS 27.3 beta 1 及之前（构建号 24C5049d 之前）两条线都可用：跨应用容器访问与 MobileGestalt 线。", "Through iOS 27.3 beta 1 (before build 24C5049d) both lines run: cross-app container access and the MobileGestalt line.")
         case .mgOnly:
-            return L("From iOS 27.3 beta 2 (build 24C5049d) on, cross-app container access is blocked, but the MobileGestalt read/write line continues. LilaShift's support range is iOS 26.0–27.4 Beta.")
+            return LilaCopy.localized("自 iOS 27.3 beta 2（构建号 24C5049d）起，跨应用容器访问被封，但 MobileGestalt 读写线继续可用。紫序支持范围为 iOS 26.0–27.4 Beta。", "From iOS 27.3 beta 2 (build 24C5049d) on, cross-app container access is blocked, but the MobileGestalt read/write line continues. LilaShift's support range is iOS 26.0–27.4 Beta.")
         case .unknownBuild:
-            return L("The iOS build could not be confirmed, so the channel split cannot be classified for this device.")
+            return LilaCopy.localized("无法确认 iOS 构建号，因此不能为本机判定通道分路。", "The iOS build could not be confirmed, so the channel split cannot be classified for this device.")
         }
     }
 

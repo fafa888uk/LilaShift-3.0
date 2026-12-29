@@ -57,7 +57,7 @@ struct DangerLongPressConfirmView: View {
                 .onChange(of: pressing) { _, isPressing in
                     if !isPressing { withAnimation(.easeOut(duration: 0.15)) { progress = 0 } }
                 }
-                Text(L("Press and hold for 1.2 seconds to confirm."))
+                Text(LilaCopy.localized("长按 1.2 秒确认。", "Press and hold for 1.2 seconds to confirm."))
                     .font(.caption).foregroundStyle(.white.opacity(0.8))
                 Button(L("Cancel"), role: .cancel) { onCancel() }
                     .buttonStyle(.bordered).tint(.white)
@@ -177,26 +177,26 @@ struct LineI2SettingsSection: View {
 
     var body: some View {
         Section {
-            Toggle(L("Auto-refresh SpringBoard after a successful apply"), isOn: $autoRespring)
+            Toggle(LilaCopy.localized("应用成功后自动刷新 SpringBoard", "Auto-refresh SpringBoard after a successful apply"), isOn: $autoRespring)
         } header: { Text(L("Apply")) } footer: {
-            Text(L("Off by default. When on, a successful device apply automatically refreshes SpringBoard (NeoSpring) instead of asking."))
+            Text(LilaCopy.localized("默认关闭。开启后，设备应用成功会自动刷新 SpringBoard（NeoSpring），不再询问。", "Off by default. When on, a successful device apply automatically refreshes SpringBoard (NeoSpring) instead of asking."))
         }
         Section {
-            Toggle(L("Keep backups"), isOn: $keepBackups)
+            Toggle(LilaCopy.localized("保留备份", "Keep backups"), isOn: $keepBackups)
             if resetPending {
-                LabeledContent(L("Reset on next launch"), value: L("Scheduled"))
-                Button(L("Cancel Scheduled Reset"), role: .destructive) { AppDataReset.cancel() }
+                LabeledContent(LilaCopy.localized("下次启动执行重置", "Reset on next launch"), value: LilaCopy.localized("已排定", "Scheduled"))
+                Button(LilaCopy.localized("取消已排定的重置", "Cancel Scheduled Reset"), role: .destructive) { AppDataReset.cancel() }
             } else {
-                Button(L("Reset App Data on Next Launch"), role: .destructive) { confirmingReset = true }
+                Button(LilaCopy.localized("下次启动重置应用数据", "Reset App Data on Next Launch"), role: .destructive) { confirmingReset = true }
             }
-        } header: { Text(L("Reset App Data")) } footer: {
-            Text(L("Deletes this app's local data at the next launch, optionally keeping backups. Changes already applied to the system are NOT rolled back by this reset."))
+        } header: { Text(LilaCopy.localized("重置应用数据", "Reset App Data")) } footer: {
+            Text(LilaCopy.localized("下次启动时删除本应用的本地数据，可选择保留备份。此重置不会回滚已应用到系统的改动。", "Deletes this app's local data at the next launch, optionally keeping backups. Changes already applied to the system are NOT rolled back by this reset."))
         }
         .fullScreenCover(isPresented: $confirmingReset) {
             DangerLongPressConfirmView(
-                title: L("Reset App Data?"),
-                detail: L("At the next launch this app's local data will be deleted. Changes already applied to the system are NOT rolled back."),
-                actionLabel: L("Hold to Schedule Reset"),
+                title: LilaCopy.localized("重置应用数据？", "Reset App Data?"),
+                detail: LilaCopy.localized("下次启动时将删除本应用的本地数据。已应用到系统的改动不会回滚。", "At the next launch this app's local data will be deleted. Changes already applied to the system are NOT rolled back."),
+                actionLabel: LilaCopy.localized("长按排定重置", "Hold to Schedule Reset"),
                 onConfirm: {
                     AppDataReset.schedule(keepBackups: keepBackups)
                     confirmingReset = false

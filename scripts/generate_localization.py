@@ -3309,16 +3309,10 @@ for translation_file in sorted((ROOT / 'localization').glob('*.json')):
     locale = translation_file.stem
     translations = json.loads(translation_file.read_text(encoding='utf-8'))
     missing = set(entries) - set(translations)
-    # Line I2: tr/ar are synced from the upstream catalog, which
-    # covers only part of this app's key set. Partial locales are
-    # allowed: untranslated keys simply carry no tr/ar unit and the
-    # catalog falls back to the English source. Every other locale
-    # stays strict.
-    if missing and locale not in ("tr", "ar"):
+    if missing:
         raise ValueError(f'{locale}: missing {len(missing)} translations')
     for key in entries:
-        if key in translations:
-            entries[key]['localizations'][locale] = {'stringUnit': {'state': 'translated', 'value': translations[key]}}
+        entries[key]['localizations'][locale] = {'stringUnit': {'state': 'translated', 'value': translations[key]}}
 # The committed catalog keeps keys in sorted order (Xcode convention);
 # emit sorted so a regeneration is byte-identical (see D-35).
 (ROOT / 'GestaltX/Localizable.xcstrings').write_text(json.dumps({'sourceLanguage': 'en', 'strings': dict(sorted(entries.items())), 'version': '1.0'}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')

@@ -1649,7 +1649,7 @@ struct ToolGroupView: View {
                             Divider()
                             NavigationLink { BatterTemplatesView() } label: {
                                 HStack {
-                                    Label(L("Templates"), systemImage: "doc.badge.gearshape")
+                                    Label(LilaCopy.localized("模板", "Templates"), systemImage: "doc.badge.gearshape")
                                     Spacer(minLength: 8)
                                     Image(systemName: "chevron.right")
                                         .font(.subheadline.weight(.semibold))
@@ -1899,9 +1899,9 @@ struct ToolGroupView: View {
             // ArtworkDeviceSubType value, staged through the exact
             // same write set as the six fixed presets above.
             HStack {
-                TextField(L("Custom subtype value"), text: $customSubtypeText)
+                TextField(LilaCopy.localized("自定义子类型值", "Custom subtype value"), text: $customSubtypeText)
                     .keyboardType(.numberPad).autocorrectionDisabled()
-                Button(L("Use Custom")) {
+                Button(LilaCopy.localized("使用自定义", "Use Custom")) {
                     if let value = Int(customSubtypeText), value > 0 {
                         model.subtype = value
                         model.choices["dynamicIsland"] = .keep
@@ -1910,7 +1910,7 @@ struct ToolGroupView: View {
                 .disabled(Int(customSubtypeText) == nil)
             }
             if ![0, 2436, 2556, 2796, 2736, 2622, 2868].contains(model.subtype) {
-                Text(String(format: L("Custom subtype %lld is staged."), Int64(model.subtype))).font(.caption).foregroundStyle(.secondary)
+                Text(String(format: LilaCopy.localized("自定义子类型 %lld 已暂存。", "Custom subtype %lld is staged."), Int64(model.subtype))).font(.caption).foregroundStyle(.secondary)
             }
             if let error = model.artworkEditingError {
                 Text(error.localizedDescription).font(.caption).foregroundStyle(.secondary)

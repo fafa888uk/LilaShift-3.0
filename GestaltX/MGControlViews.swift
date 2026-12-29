@@ -130,7 +130,7 @@ struct FieldsView: View {
             Button(L("Cancel"), role: .cancel) { deletesKey = nil }
             Button(L("Delete"), role: .destructive) { if let key = deletesKey { model.removeField(key) }; deletesKey = nil }
         } message: { Text(L("The deletion is staged. The device file changes only after you apply.")) }
-        .alert(L("Delete this top-level key?"), isPresented: Binding(get: { deletesTopKey != nil }, set: { if !$0 { deletesTopKey = nil } })) {
+        .alert(LilaCopy.localized("删除这个顶层键？", "Delete this top-level key?"), isPresented: Binding(get: { deletesTopKey != nil }, set: { if !$0 { deletesTopKey = nil } })) {
             Button(L("Cancel"), role: .cancel) { deletesTopKey = nil }
             Button(L("Delete"), role: .destructive) { if let key = deletesTopKey { model.removeTopLevelField(key) }; deletesTopKey = nil }
         } message: { Text(L("The deletion is staged. The device file changes only after you apply.")) }
@@ -239,7 +239,7 @@ struct TopLevelFieldEditorView: View {
                     // rename is staged and guarded like any other edit.
                     TextField(L("Field Key"), text: $draft.key).font(.system(.subheadline, design: .monospaced))
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
-                    Text(L("Renaming a top-level key is staged. The device file changes only after you apply.")).font(.footnote).foregroundStyle(.secondary)
+                    Text(LilaCopy.localized("顶层键改名只是暂存。应用后才改动设备文件。", "Renaming a top-level key is staged. The device file changes only after you apply.")).font(.footnote).foregroundStyle(.secondary)
                 }
                 Section(L("Value")) {
                     Picker(L("Type"), selection: $draft.kind) { ForEach(PlistValueKind.allCases) { Text(L($0.rawValue)).tag($0) } }
@@ -247,7 +247,7 @@ struct TopLevelFieldEditorView: View {
                         .frame(minHeight: 150).textInputAutocapitalization(.never).autocorrectionDisabled()
                 }
                 if draft.kind == .data {
-                    Section { Text(L("Data values use Base64 encoding, or a json: prefix followed by JSON text.")).font(.footnote).foregroundStyle(.secondary) }
+                    Section { Text(LilaCopy.localized("数据值使用 Base64 编码，或使用 json: 前缀加 JSON 文本。", "Data values use Base64 encoding, or a json: prefix followed by JSON text.")).font(.footnote).foregroundStyle(.secondary) }
                 }
                 if let error { Section { Text(error).foregroundStyle(.red).font(.footnote) } }
             }
@@ -283,9 +283,9 @@ struct FieldEditorView: View {
                         .frame(minHeight: 150).textInputAutocapitalization(.never).autocorrectionDisabled()
                 }
                 if draft.kind == .array || draft.kind == .dictionary {
-                    Section { Text(L("Use JSON or an XML plist fragment, including the array or dict tags. Nested data and numeric types are preserved.")).font(.footnote).foregroundStyle(.secondary) }
+                    Section { Text(LilaCopy.localized("使用 JSON 或 XML plist 片段（包含 array 或 dict 标签）。嵌套数据与数字类型会保留。", "Use JSON or an XML plist fragment, including the array or dict tags. Nested data and numeric types are preserved.")).font(.footnote).foregroundStyle(.secondary) }
                 } else if draft.kind == .data {
-                    Section { Text(L("Data values use Base64 encoding, or a json: prefix followed by JSON text.")).font(.footnote).foregroundStyle(.secondary) }
+                    Section { Text(LilaCopy.localized("数据值使用 Base64 编码，或使用 json: 前缀加 JSON 文本。", "Data values use Base64 encoding, or a json: prefix followed by JSON text.")).font(.footnote).foregroundStyle(.secondary) }
                 }
                 if let error { Section { Text(error).foregroundStyle(.red).font(.footnote) } }
             }
