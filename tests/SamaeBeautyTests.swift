@@ -117,6 +117,32 @@ final class SamaeBeautyTests: XCTestCase {
             original)
     }
 
+    func testPasscodeDualLayerApplyUsesPerGroupLayer() throws {
+        // Cache with both appearance groups for every digit.
+        let caches = root.appendingPathComponent("CachesDual", isDirectory: true)
+        let cache = caches.appendingPathComponent("TelephonyUI-10", isDirectory: true)
+        try fm.createDirectory(at: cache, withIntermediateDirectories: true)
+        for digit in 0...9 {
+            try png(red: 0.1).write(to: cache.appendingPathComponent("en-\(digit)-X--white.png"))
+            try png(red: 0.2).write(to: cache.appendingPathComponent("en-\(digit)-X--black.png"))
+        }
+        let store = SamaePasscodeThemeStore(
+            io: LocalSamaeFileIO(), cachesRoot: caches.path,
+            backupDirectory: root.appendingPathComponent("backupDual").path)
+        let layers = SamaePasscodeThemeStore.DualLayerDigits(
+            light: digits(red: 0.4), dark: digits(red: 0.9))
+        let report = try store.applyDualLayer(layers)
+        XCTAssertEqual(report.writtenCount, 20)
+        // White group got the dark layer, black group the light.
+        let white1 = try Data(contentsOf: cache.appendingPathComponent("en-1-X--white.png"))
+        let black1 = try Data(contentsOf: cache.appendingPathComponent("en-1-X--black.png"))
+        XCTAssertNotEqual(white1, black1)
+        // Incomplete layer refused, nothing written.
+        var partial = layers
+        partial.dark.removeValue(forKey: "3")
+        XCTAssertThrowsError(try store.applyDualLayer(partial))
+    }
+
     func testPasscodeApplyRefusesIncompleteSetAndMissingCache() throws {
         let (store, _) = try makePasscodeStore()
         var partial = digits(red: 0.8)

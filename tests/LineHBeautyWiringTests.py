@@ -54,6 +54,10 @@ class LineHDualLayerImportTests(unittest.TestCase):
         store = read("GestaltX/SamaeBeauty/SamaePasscodeThemeStore.swift")
         self.assertIn("classifyDualLayer", store)
         self.assertIn("func dualLayerDigits(fromFolder", store)
+        self.assertIn("func applyDualLayer(", store)
+        views = read("GestaltX/SamaeBeauty/SamaeBeautyViews.swift")
+        self.assertIn("samae-passcode.folder-import", views)
+        self.assertIn("dualLayerDigits(fromFolder: url)", views)
 
 
 class LineHBatchIconImportTests(unittest.TestCase):
