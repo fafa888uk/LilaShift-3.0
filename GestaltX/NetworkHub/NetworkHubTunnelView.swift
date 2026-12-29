@@ -1389,18 +1389,18 @@ struct NetworkHubTunnelView: View {
             english += "; \(result.mappedPolicyCount) policies mapped (\(names)\(moreEnglish): groups map to PROXY, REJECT variants to REJECT)"
         }
         if result.referenceCount > 0 {
-            chinese += ArText.d("；\(result.referenceCount) 条 GEOIP/GEOSITE/RULE-SET 规则需要在下方配置同名规则集来源（\(result.referencedFeedNames.joined(separator: ")、"))），否则连接会失败（GEOIP 的 cn 中国地址集已内置，无需配置）"
+            chinese += ArText.d("；\(result.referenceCount) 条 GEOIP/GEOSITE/RULE-SET 规则需要在下方配置同名规则集来源（\(result.referencedFeedNames.joined(separator: ")、"))），否则连接会失败（GEOIP 的 cn 中国地址集已内置，无需配置）")
             english += "; \(result.referenceCount) GEOIP/GEOSITE/RULE-SET rules need a rule-set source of the same name below (\(result.referencedFeedNames.joined(separator: ", "))), or connecting will fail (the China GEOIP set “cn” is built in)"
         }
         if !result.ignoredSections.isEmpty {
-            chinese += ArText.d("；文件中的 \(result.ignoredSections.joined(separator: ")、")) 等非规则段未导入"
+            chinese += ArText.d("；文件中的 \(result.ignoredSections.joined(separator: ")、")) 等非规则段未导入")
             english += "; non-rule sections (\(result.ignoredSections.joined(separator: ", "))) were not imported"
         }
         let deliveryChinese = report.needsSharedFile
             ? "经共享容器完整交付" : "可直接启动"
         let deliveryEnglish = report.needsSharedFile
             ? "delivered complete via the shared container" : "starts inline"
-        chinese += ArText.d("；生成的 VPN 配置约 \(report.generatedBytes) 字节\(report.isEstimate ? ")（含规则集预留估算）" : "")，\(deliveryChinese)"
+        chinese += ArText.d("；生成的 VPN 配置约 \(report.generatedBytes) 字节\(report.isEstimate ? ")（含规则集预留估算）" : "")，\(deliveryChinese)")
         english += "; the generated VPN configuration is about \(report.generatedBytes) bytes\(report.isEstimate ? " (including rule-set reserve)" : ""), \(deliveryEnglish)"
         return hubText(chinese + "。", english + ".")
     }
