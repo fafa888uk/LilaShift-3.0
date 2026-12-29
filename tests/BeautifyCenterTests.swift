@@ -71,7 +71,7 @@ final class BeautifyCenterTests: XCTestCase {
             "beauty.aodHighLuminance", "beauty.aodFlipbook",
             "beauty.parallax", "beauty.hdrPhotoDisplay",
             // 壁纸与创作
-            "beauty.wallpaperStudio", "beauty.camloMorph",
+            "beauty.wallpaperStudio", "beauty.installedWallpaperGallery", "beauty.camloMorph",
             "beauty.camloParallax", "beauty.camloCutout",
             "beauty.camloParticles", "beauty.camloDayNight",
             "beauty.camloVideo", "beauty.camloInstalled",

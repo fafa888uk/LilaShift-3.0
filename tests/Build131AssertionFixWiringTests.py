@@ -142,12 +142,18 @@ class RegionPersistenceAlignmentTests(unittest.TestCase):
 
 
 class SnapshotRerecordTests(unittest.TestCase):
-    def test_stale_references_intentionally_absent(self):
+    def test_rerecorded_references_backfilled_from_build132(self):
+        # The stale references were deleted for build #131 so CI would
+        # re-record them; build #132 recorded fresh references and they
+        # were backfilled from its recorded-snapshots artifact.
         base = ROOT / "tests/__Snapshots__/DashboardV3SnapshotTests"
-        self.assertFalse((base / "testV3DiagnosticsDestinationSnapshot"
-                          ".v3-diagnostics-populated.png").exists())
-        self.assertFalse((base / "testV3PresetsDestinationSnapshot"
-                          ".aurora-presets-populated.png").exists())
+        for name in ("testV3DiagnosticsDestinationSnapshot"
+                     ".v3-diagnostics-populated.png",
+                     "testV3PresetsDestinationSnapshot"
+                     ".aurora-presets-populated.png"):
+            path = base / name
+            self.assertTrue(path.exists(), name)
+            self.assertGreater(path.stat().st_size, 1_000_000, name)
 
 
 if __name__ == "__main__":
