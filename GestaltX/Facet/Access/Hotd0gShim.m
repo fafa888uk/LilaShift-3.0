@@ -1035,28 +1035,58 @@ static NSDictionary *GrantPath(NSString *path, BOOL forced) {
     // EPERM (NSPOSIXErrorDomain 1) even when the XPC channel itself
     // is accepted — that broke cross-container tools such as WeChat
     // Liquid Glass while Library-based Facet tools kept working.
+    //
+    // Per-root route order follows Hotd0gPathPolicy (the Swift
+    // policy in GestaltX/Hotd0gPathPolicy.swift is the source of
+    // truth; this ObjC side only mirrors its root split with the
+    // literal root paths below — do not grow a second classifier
+    // here). Library takes the fid (local) route FIRST: the GX
+    // route's Photos traversal must not serve Library paths (on
+    // 27.3 it poisons the shared XPC connection for later local
+    // grants), so GX is only the fallback there. Containers and
+    // Media keep the GX route first (the Photos traversal those
+    // roots live on), with fid as the fallback. The root fallback
+    // below mirrors the same per-root order.
     for (NSString *root in @[@"/private/var/mobile/Library",
                              @"/private/var/mobile/Containers",
                              @"/private/var/mobile/Media"]) {
         if ([canonical isEqualToString:root] ||
             [canonical hasPrefix:[root stringByAppendingString:@"/"]]) {
-            // GX route first (60000010, fix 2): the same
-            // siriactionsd channel the core write path uses,
-            // with the stronger route/connection strategy.
-            // Only a GX decline falls back to this shim's
-            // fid/bookmark routes below.
-            NSDictionary *gxGrant = GrantViaGXRoute(canonical);
-            if (gxGrant) return gxGrant;
-            NSDictionary *grant = hd_fid_grant(canonical);
+            BOOL isLibraryRoot = [root isEqualToString:@"/private/var/mobile/Library"];
+            NSDictionary *grant = nil;
+            if (isLibraryRoot) {
+                grant = hd_fid_grant(canonical);
+                if (![grant[@"ok"] boolValue] && !ConnectionLost()) {
+                    NSDictionary *gxGrant = GrantViaGXRoute(canonical);
+                    if (gxGrant) return gxGrant;
+                }
+            } else {
+                // GX route first (60000010, fix 2): the same
+                // siriactionsd channel the core write path uses,
+                // with the stronger route/connection strategy.
+                // Only a GX decline falls back to this shim's
+                // fid route below.
+                NSDictionary *gxGrant = GrantViaGXRoute(canonical);
+                if (gxGrant) return gxGrant;
+                grant = hd_fid_grant(canonical);
+            }
             // FileProvider refuses some items (EPERM, e.g. hidden
             // .facet-backups); the root token covers every
             // descendant, so fall back to the root grant.
             if (![grant[@"ok"] boolValue] && !ConnectionLost() &&
                 ![canonical isEqualToString:root]) {
                 L(@"grant %@ failed (%@), falling back to %@", canonical, grant[@"detail"], root);
-                NSDictionary *rootGrant = GrantViaGXRoute(root);
-                if (rootGrant) return rootGrant;
-                grant = hd_fid_grant(root);
+                if (isLibraryRoot) {
+                    grant = hd_fid_grant(root);
+                    if (![grant[@"ok"] boolValue] && !ConnectionLost()) {
+                        NSDictionary *rootGrant = GrantViaGXRoute(root);
+                        if (rootGrant) return rootGrant;
+                    }
+                } else {
+                    NSDictionary *rootGrant = GrantViaGXRoute(root);
+                    if (rootGrant) return rootGrant;
+                    grant = hd_fid_grant(root);
+                }
                 if ([grant[@"ok"] boolValue]) MarkGranted(root, YES);
             }
             if ([grant[@"ok"] boolValue]) {
