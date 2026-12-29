@@ -1780,6 +1780,13 @@ actor GestaltFileStore {
             do { try journal.save(to: writeJournalURL) }
             catch { eventSink("Device write journal completion could not be recorded") }
             eventSink("Readback: verified")
+            // Persistence self-check fingerprint (line E,
+            // 2026-12-29): this commit is the one unified entry
+            // every device cache write passes through, and the
+            // readback just verified — record what was written
+            // so the P-02 probe can later tell a system-side
+            // revert (e.g. at reboot) from a write that landed.
+            PersistenceFingerprint.recordMGCacheWrite(edited: edited, original: expected.document)
             return DocumentSnapshot(data: readback, document: edited, source: .device, name: expected.name,
                                     originals: originals.fields, cachedOptionsOriginal: originals.cachedOptions,
                                     wapiOriginal: originals.wapi, advAISlotOriginals: originals.advAISlots,
