@@ -25,6 +25,8 @@ struct PosterBoardView: View {
     @State private var videoItem: PhotosPickerItem?
     @State private var showVideoPicker = false
     @State private var pendingRestoreAll = false
+    @State private var dataBackups: [PosterBoardDataBackupInfo] = []
+    @State private var pendingDataRestore: PosterBoardDataBackupInfo?
 
     private var tendiesType: UTType {
         UTType(filenameExtension: "tendies") ?? .data
@@ -118,6 +120,40 @@ struct PosterBoardView: View {
             }
 
             Section {
+                Button {
+                    Task { await backupData() }
+                } label: {
+                    Label(LilaCopy.localized("备份 PosterBoard 全部数据",
+                                             "Back Up All PosterBoard Data"),
+                          systemImage: "externaldrive.badge.plus")
+                }
+                .disabled(busy)
+                ForEach(dataBackups) { backup in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(backup.name).font(.caption.monospaced()).lineLimit(1)
+                            Text(backup.createdAt, style: .date)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button(LilaCopy.localized("恢复", "Restore")) {
+                            pendingDataRestore = backup
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .disabled(busy)
+                    }
+                }
+            } header: {
+                Text(LilaCopy.localized("应用数据备份", "App Data Backup"))
+            } footer: {
+                Text(LilaCopy.localized(
+                    "整份 PosterBoard 数据（含系统与其它来源的壁纸）打包备份到本应用内，带逐文件哈希校验；恢复前会再自动备份当前状态，恢复后回读校验。",
+                    "The whole PosterBoard data store (including system and other sources' wallpapers) is archived into this app with per-file hash verification. Restoring first backs up the current state again and verifies by read-back afterwards."))
+            }
+
+            Section {
                 Button(role: .destructive) {
                     pendingRestoreAll = true
                 } label: {
@@ -146,6 +182,23 @@ struct PosterBoardView: View {
             guard let item else { return }
             videoItem = nil
             Task { await importVideo(item) }
+        }
+        .alert(LilaCopy.localized("恢复这份数据备份？", "Restore this data backup?"),
+               isPresented: Binding(get: { pendingDataRestore != nil },
+                                    set: { if !$0 { pendingDataRestore = nil } })) {
+            Button(LilaCopy.localized("恢复", "Restore"), role: .destructive) {
+                if let pendingDataRestore {
+                    Task { await restoreData(pendingDataRestore) }
+                }
+                pendingDataRestore = nil
+            }
+            Button(LilaCopy.localized("取消", "Cancel"), role: .cancel) {
+                pendingDataRestore = nil
+            }
+        } message: {
+            Text(LilaCopy.localized(
+                "当前 PosterBoard 数据会被这份备份整体替换；恢复前会自动再备份一次当前状态。",
+                "The current PosterBoard data will be replaced wholesale by this backup; the current state is backed up once more automatically before restoring."))
         }
         .alert(LilaCopy.localized("恢复默认？", "Restore defaults?"),
                isPresented: $pendingRestoreAll) {
@@ -195,6 +248,49 @@ struct PosterBoardView: View {
         case .failure(let error):
             status = nil
             probeError = error.localizedDescription
+        }
+        dataBackups = PosterBoardDataBackup.listBackups(
+            in: PosterBoardDataBackup.backupsDirectory)
+    }
+
+    private func backupData() async {
+        busy = true
+        busyTitle = LilaCopy.localized("正在备份 PosterBoard 数据…",
+                                       "Backing up PosterBoard data…")
+        defer { busy = false }
+        let result = await WorkDeadline.run(stage: "poster-data-backup", seconds: 120) {
+            try PosterBoardDataBackup.backupOnDevice()
+        }
+        switch result {
+        case .success(let info):
+            dataBackups = PosterBoardDataBackup.listBackups(
+                in: PosterBoardDataBackup.backupsDirectory)
+            message = LilaCopy.localized(
+                "备份完成：\(info.fileCount) 个文件已打包并回读校验通过。",
+                "Backup done: \(info.fileCount) files archived and verified by read-back.")
+        case .failure(let error):
+            message = error.localizedDescription
+        }
+    }
+
+    private func restoreData(_ backup: PosterBoardDataBackupInfo) async {
+        busy = true
+        busyTitle = LilaCopy.localized("正在恢复 PosterBoard 数据…",
+                                       "Restoring PosterBoard data…")
+        defer { busy = false }
+        let result = await WorkDeadline.run(stage: "poster-data-restore", seconds: 120) {
+            try PosterBoardDataBackup.restoreOnDevice(backupName: backup.name)
+        }
+        switch result {
+        case .success:
+            dataBackups = PosterBoardDataBackup.listBackups(
+                in: PosterBoardDataBackup.backupsDirectory)
+            message = LilaCopy.localized(
+                "恢复完成并回读校验通过；重启或注销后在锁屏查看效果。",
+                "Restore done and verified by read-back. Restart or respring to see it on the Lock Screen.")
+            await probe()
+        case .failure(let error):
+            message = error.localizedDescription
         }
     }
 

@@ -167,5 +167,21 @@ class LineHInstalledGalleryTests(unittest.TestCase):
                       read("GestaltX/AuroraClassicPageHost.swift"))
 
 
+class LineHPosterDataBackupTests(unittest.TestCase):
+    def test_s36_whole_store_backup_restore(self):
+        src = read("GestaltX/PosterBoardDataBackup.swift")
+        self.assertIn("PRBPosterExtensionDataStore", src)
+        self.assertIn("struct Manifest", src)
+        self.assertIn("sha256", src)
+        self.assertIn("static func verify(store:", src)
+        # Restore makes a safety backup first.
+        restore = src.split("static func restore(backupName:")[1]
+        self.assertLess(restore.index("backup(container:"),
+                        restore.index("unzipItem"))
+        view = read("GestaltX/PosterBoardView.swift")
+        self.assertIn("backupData()", view)
+        self.assertIn("restoreData(", view)
+
+
 if __name__ == "__main__":
     unittest.main()
