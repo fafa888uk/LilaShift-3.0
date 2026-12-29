@@ -110,6 +110,11 @@ struct FunRingtoneView: View {
                                 Text(tone.name)
                                 Text(FunToolsPaths.bytes(tone.size))
                                     .font(.caption).foregroundStyle(.secondary)
+                                Text(tone.plistUpdated
+                                    ? ft("已写入铃声索引", "Indexed in the ringtone list")
+                                    : ft("未写入铃声索引，可能不会出现在设置列表",
+                                         "Not indexed; may not appear in Settings"))
+                                    .font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
                             Button(role: .destructive) { pendingDelete = tone } label: {
@@ -359,6 +364,15 @@ struct FunCacheCleanView: View {
             // design reference). The sections below keep the
             // earlier own-cache and per-container tools.
             CacheCleanSections()
+            Section {
+                NavigationLink {
+                    DeepSlimView()
+                } label: {
+                    Label(ft("深度瘦身", "Deep Slimming"), systemImage: "scissors")
+                }
+            } header: {
+                Text(ft("深度瘦身", "Deep Slimming"))
+            }
             Section(ft("紫序自身缓存", "LilaShift's own cache")) {
                 if let ownReport {
                     LabeledContent(ft("可清理", "Cleanable"),

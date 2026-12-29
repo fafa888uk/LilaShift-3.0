@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Read-only CSStore reader. Record layout facts were checked against WQ Files;
 // the parser and its bounds checks are independently implemented here.
+// Line I1 / T-04: the 0x260 record-size family (iOS 27.3 confirmed
+// layouts, cross-checked in 3106 v3.2.14 LaunchServicesStore —
+// 27.3s/27.3r/27.3t: bundleSize 0x260, identifier at 0x0c, name
+// 0x70, display 0x78, container 0x6c, plugin record 0x0f4) is
+// appended after the 0x25c family, mirroring the existing
+// identifier/bundle-offset spread so the layout that maps the
+// most containers still wins by the existing scoring.
 #import "GXLaunchServicesParser.h"
 
 @implementation GXLaunchServicesSnapshot
@@ -15,7 +22,11 @@ static const GXLSLayout GXLSLayouts[]={
     {0x25c,0x0c,0x70,0x78,0x6c,0},
     {0x25c,0x10,0x70,0x78,0x6c,4},
     {0x25c,0x0c,0x70,0x78,0x6c,4},
-    {0x25c,0x10,0x70,0x78,0x6c,0}
+    {0x25c,0x10,0x70,0x78,0x6c,0},
+    {0x260,0x0c,0x70,0x78,0x6c,0},
+    {0x260,0x10,0x70,0x78,0x6c,4},
+    {0x260,0x0c,0x70,0x78,0x6c,4},
+    {0x260,0x10,0x70,0x78,0x6c,0}
 };
 static uint32_t GXLSWord(const uint8_t *p){uint32_t v;memcpy(&v,p,4);return CFSwapInt32LittleToHost(v);}
 static NSString *GXLSString(uint32_t reference,NSDictionary<NSNumber *,NSString *> *strings){

@@ -23,6 +23,30 @@ import Foundation
 /// Writing `IsSupervised=true` is permanently refused here: forcing
 /// supervision on a personal retail device is what creates the
 /// deadlock in the first place.
+/// Line I1 / T-05: the retail-device supervision guard.
+///
+/// Direction matters: this guard exists to PREVENT supervision
+/// from being switched on by mistake — enabling supervision is a
+/// settled exclusion (see the audit header above). Turning
+/// `IsSupervised` OFF is always allowed (it is the recovery
+/// direction). Turning it ON is allowed only when the existing
+/// file already proves a genuine MDM enrollment; on a retail
+/// device with no MDM certificate chain the write is refused
+/// outright, because a self-declared supervised state is what
+/// loops Setup Assistant on a 403 after an OTA update.
+enum SupervisionGuard {
+    static func allowsEnablingSupervision(currentRoot: NSDictionary) -> Bool {
+        SupervisionAudit.isGenuineMDMCloudConfiguration(currentRoot)
+    }
+
+    /// Pure decision for one proposed `IsSupervised` value against
+    /// the current file contents.
+    static func allows(isSupervised requested: Bool, currentRoot: NSDictionary) -> Bool {
+        if !requested { return true }
+        return allowsEnablingSupervision(currentRoot: currentRoot)
+    }
+}
+
 enum SupervisionAuditState: Equatable {
     case clean
     case genuineMDM(organization: String)

@@ -391,6 +391,10 @@ final class AppSourceCenter: ObservableObject {
         "https://alt.getutm.app",
         "https://provenance-emu.com/apps.json",
         "https://altstore.oatmealdome.me",
+        // Line I1 / T-19: community app-gallery catalog source
+        // (AltGallery all-apps directory, fetched and parsed with
+        // the same AltStore-format pipeline as the entries above).
+        "https://raw.githubusercontent.com/bebound/AltGallery/refs/heads/master/all-apps.json",
     ]
 
     init(defaults: UserDefaults = .standard) {

@@ -44,6 +44,20 @@ enum ProxyRuleInjector {
         "Documents",
     ]
 
+    /// Per-format candidate directories (Line I1 / T-09): the
+    /// first existing directory wins, `Documents` is the fallback
+    /// for every client.
+    static func subpaths(for format: ProxyRuleFormat) -> [String] {
+        switch format {
+        case .surgeModule, .stashOverride:
+            return moduleSubpaths
+        case .quantumultX:
+            return ["Documents/Profiles", "Profiles", "Documents"]
+        case .loonPlugin:
+            return ["Documents/Plugins", "Plugins", "Documents"]
+        }
+    }
+
     /// Runs `body` with write access to the proxy client's group
     /// container: on a device, while holding the device-access
     /// lease for the container path; off-device (simulator, tests)
@@ -66,19 +80,30 @@ enum ProxyRuleInjector {
     /// access cannot be granted or the write fails; the container is
     /// otherwise untouched.
     static func inject(content: String, into group: AppGroupContainer) throws -> URL {
+        try inject(content: content, format: .surgeModule, into: group)
+    }
+
+    /// Format-aware injection (Line I1 / T-09). Three-piece set:
+    /// an existing target file is first copied to a `.bak` sibling
+    /// in the same directory, the new file is written atomically,
+    /// and the result is verified by reading it back and comparing
+    /// bytes — a mismatch restores the backup and throws.
+    static func inject(content: String, format: ProxyRuleFormat,
+                       into group: AppGroupContainer) throws -> URL {
         guard let data = content.data(using: .utf8), !data.isEmpty else {
             throw InjectionError.writeFailed(L("The generated module text is empty."))
         }
         guard AppGroupDiscovery.knownProxyGroups[group.groupID] != nil else {
             throw InjectionError.accessDenied(L("This AppGroup does not belong to a known proxy client."))
         }
-        return try leased(group) { try writeModule(data: data, into: group) }
+        return try leased(group) { try writeModule(data: data, format: format, into: group) }
     }
 
-    private static func writeModule(data: Data, into group: AppGroupContainer) throws -> URL {
+    private static func writeModule(data: Data, format: ProxyRuleFormat = .surgeModule,
+                                    into group: AppGroupContainer) throws -> URL {
         let fm = FileManager.default
         var targetDir = group.url.appendingPathComponent("Documents")
-        for sub in moduleSubpaths {
+        for sub in subpaths(for: format) {
             let candidate = group.url.appendingPathComponent(sub)
             var isDir: ObjCBool = false
             if fm.fileExists(atPath: candidate.path, isDirectory: &isDir), isDir.boolValue {
@@ -88,8 +113,23 @@ enum ProxyRuleInjector {
         }
         do {
             try fm.createDirectory(at: targetDir, withIntermediateDirectories: true)
-            let targetFile = targetDir.appendingPathComponent(ProxyRuleFormat.surgeModule.fileName)
+            let targetFile = targetDir.appendingPathComponent(format.fileName)
+            let backupFile = targetDir.appendingPathComponent(format.fileName + ".bak")
+            if fm.fileExists(atPath: targetFile.path) {
+                if fm.fileExists(atPath: backupFile.path) {
+                    try fm.removeItem(at: backupFile)
+                }
+                try fm.copyItem(at: targetFile, to: backupFile)
+            }
             try data.write(to: targetFile, options: .atomic)
+            guard let back = try? Data(contentsOf: targetFile), back == data else {
+                // Roll back rather than leave an unverified file.
+                if fm.fileExists(atPath: backupFile.path) {
+                    try? fm.removeItem(at: targetFile)
+                    try? fm.copyItem(at: backupFile, to: targetFile)
+                }
+                throw InjectionError.writeFailed(L("Read-back verification of the injected file failed; the previous file was restored."))
+            }
             return targetFile
         } catch let error as InjectionError {
             throw error
@@ -106,14 +146,17 @@ enum ProxyRuleInjector {
 
     private static func removeModule(from group: AppGroupContainer) throws -> Bool {
         let fm = FileManager.default
-        for sub in moduleSubpaths {
-            let candidate = group.url.appendingPathComponent(sub)
-                .appendingPathComponent(ProxyRuleFormat.surgeModule.fileName)
-            if fm.fileExists(atPath: candidate.path) {
-                try fm.removeItem(at: candidate)
-                return true
+        var removed = false
+        for format in ProxyRuleFormat.allCases {
+            for sub in subpaths(for: format) {
+                let candidate = group.url.appendingPathComponent(sub)
+                    .appendingPathComponent(format.fileName)
+                if fm.fileExists(atPath: candidate.path) {
+                    try fm.removeItem(at: candidate)
+                    removed = true
+                }
             }
         }
-        return false
+        return removed
     }
 }

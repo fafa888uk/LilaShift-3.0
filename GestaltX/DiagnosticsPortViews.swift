@@ -245,6 +245,9 @@ struct SupervisionAuditView: View {
                 Text(L("Checks whether this device carries a genuine MDM supervision profile or only a leftover fake-supervision residue file. Genuine MDM is never touched. Cleanup deletes only the residue file."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                Text(L("Guard: supervision cannot be switched on from this app. On a device without a genuine MDM enrollment, writing IsSupervised is refused everywhere, so a retail device cannot be pushed into the Setup Assistant 403 loop. Switching supervision off is never blocked."))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
                 if isLoading {
                     ProgressView(L("Auditing supervision state…"))
                 } else if let audit {
@@ -393,15 +396,13 @@ struct ProxyRulesView: View {
                                     Spacer()
                                     Button(L("Inject")) { asksInject = group }
                                         .buttonStyle(GlassPrimaryButtonStyle())
-                                        .disabled(isInjecting || format != .surgeModule)
+                                        .disabled(isInjecting)
                                 }
                                 Divider()
                             }
-                            if format != .surgeModule {
-                                Text(L("Injection is only available for the Surge (.sgmodule) format."))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
+                            Text(L("Injection writes the selected format's native file. An existing file is backed up next to it first, and the written file is verified by reading it back."))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
                         }
                         Button(L("Scan Again")) { scan() }
                             .buttonStyle(.plain)
@@ -425,7 +426,7 @@ struct ProxyRulesView: View {
                 asksInject = nil
             }
         } message: {
-            Text(L("This writes one file (LilaShift-AppleIntelligence-CN.sgmodule) into the proxy client's own shared container. You still need to enable the module inside the proxy app. Removing the file fully reverses it."))
+            Text(String(format: L("This writes one file (%@) into the proxy client's own shared container. You still need to enable the module inside the proxy app. Removing the file fully reverses it."), format.fileName))
         }
         .sheet(item: $export) { ShareSheet(export: $0) }
     }
@@ -452,9 +453,10 @@ struct ProxyRulesView: View {
     private func inject(into group: AppGroupContainer) {
         isInjecting = true
         let rules = content
+        let chosenFormat = format
         Task.detached(priority: .userInitiated) {
             do {
-                let file = try ProxyRuleInjector.inject(content: rules, into: group)
+                let file = try ProxyRuleInjector.inject(content: rules, format: chosenFormat, into: group)
                 await MainActor.run {
                     message = String(format: L("Module written: %@. Open %@ and enable it in the module list."), file.lastPathComponent, group.clientName ?? group.groupID)
                     isInjecting = false

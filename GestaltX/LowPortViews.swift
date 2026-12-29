@@ -30,6 +30,15 @@ struct VoiceMemoExportView: View {
                 Text(L("Your own Voice Memos recordings, read-only. Only the recordings the app can legitimately reach through the Voice Memos container are listed; nothing is deleted or modified. Export writes a ZIP of the selected recordings so you can share or back them up."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                NavigationLink { VoiceMemoAICheckView() } label: {
+                    Label(L("Voice Memo AI Model Check"), systemImage: "waveform.badge.magnifyingglass")
+                }
+                .buttonStyle(.plain)
+                if !recordings.isEmpty {
+                    Button(L("Export all, de-duplicated (flat names)")) { dedupExport() }
+                        .buttonStyle(GlassPrimaryButtonStyle())
+                        .disabled(isExporting)
+                }
                 if isScanning {
                     ProgressView(L("Scanning recordings…"))
                 } else if recordings.isEmpty {
@@ -99,6 +108,27 @@ struct VoiceMemoExportView: View {
             exportTask?.cancel()
             if let pendingResult {
                 VoiceMemoExport.cleanupTask(pendingResult.taskID)
+            }
+        }
+    }
+
+    /// Line I1 / T-10: hard-link de-duplicated flat export of
+    /// every recording into a Documents folder.
+    private func dedupExport() {
+        isExporting = true
+        let all = recordings
+        Task.detached(priority: .userInitiated) {
+            let outcome = try? VoiceMemoDedupExport.exportAll(recordings: all)
+            await MainActor.run {
+                isExporting = false
+                if let outcome {
+                    message = String(format: L("Exported %d recordings (%d hard-link duplicates skipped), %@ copied to %@."),
+                                     outcome.exported, outcome.duplicatesSkipped,
+                                     ByteCountFormatter.string(fromByteCount: outcome.bytesCopied, countStyle: .file),
+                                     outcome.directory.lastPathComponent)
+                } else {
+                    message = L("The de-duplicated export failed; no partial folder was kept as a result.")
+                }
             }
         }
     }

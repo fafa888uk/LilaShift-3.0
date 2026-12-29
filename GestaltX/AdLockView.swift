@@ -80,6 +80,17 @@ struct AdLockView: View {
                 }
             }
             Section {
+                NavigationLink {
+                    AdSnifferView()
+                } label: {
+                    Label(L("Ad SDK Sniffer"), systemImage: "waveform.path.ecg")
+                }
+                Text(L("Finds splash-ad SDK folders that are not in the path table yet, and manages custom rules (JSON import/export)."))
+                    .font(.caption).foregroundStyle(.secondary)
+            } header: {
+                Text(L("Not in the table?"))
+            }
+            Section {
                 if installedTableApps.isEmpty {
                     // Three different facts used to share
                     // one two-way sentence; they are told

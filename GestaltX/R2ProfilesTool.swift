@@ -128,6 +128,17 @@ enum R2ProfilesStore {
                 restricted[key] = entry
             }
         case .cloudConfig:
+            // Line I1 / T-05: supervision guard. Enabling
+            // `IsSupervised` on a device whose current file shows
+            // no genuine MDM enrollment is refused before any
+            // write (retail devices hard-blocked; see
+            // SupervisionGuard). Disabling is always allowed.
+            if changes["IsSupervised"] == true,
+               !SupervisionGuard.allows(isSupervised: true, currentRoot: root) {
+                throw Hotd0gError.io(LilaCopy.localized(
+                    "已拦截：本机没有真实的 MDM 注册记录，禁止开启监督模式，以免 OTA 后卡在设置助理 403 循环。关闭监督不受此限制。",
+                    "Blocked: this device has no genuine MDM enrollment, so supervision cannot be switched on (it can loop Setup Assistant on a 403 after an OTA update). Switching supervision off is never blocked."))
+            }
             for (key, value) in changes { root[key] = NSNumber(value: value) }
         }
         guard let out = try? PropertyListSerialization.data(

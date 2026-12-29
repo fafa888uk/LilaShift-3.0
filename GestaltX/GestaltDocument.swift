@@ -1392,6 +1392,45 @@ actor GestaltFileStore {
         return (vault, readVaultProvenance())
     }
 
+    /// Line I1 / 2-48: read-only status of the system vault for
+    /// the dual-vault page. Reports exactly what verifies: file
+    /// presence, SHA-256 sidecar agreement, the recorded
+    /// provenance and the 4-check gate against the live document.
+    /// A vault that fails any check is reported as failed, never
+    /// as healthy.
+    func systemVaultStatus() -> (exists: Bool, digestOK: Bool,
+                                 provenance: BackupProvenance,
+                                 matchesLive: Bool, byteCount: Int) {
+        guard let data = try? Data(contentsOf: systemVaultPlistURL) else {
+            return (false, false, .unknown, false, 0)
+        }
+        let digest = (try? String(contentsOf: systemVaultSHA256URL, encoding: .utf8))?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let digestOK = digest == Self.sha256Hex(of: data)
+        var matches = false
+        if digestOK, let live = try? loadDevice().document {
+            matches = Self.vaultMatchesLive(vaultData: data, live: live)
+        }
+        return (true, digestOK, readVaultProvenance(), matches, data.count)
+    }
+
+    /// Line I1 / 2-48: explicitly (re)establish the system-vault
+    /// mirror from the earliest sandbox backup. Delegates to the
+    /// existing no-overwrite sync: a valid earlier vault is kept,
+    /// only a missing/corrupt one is replaced, and the candidate
+    /// must pass the 4-check gate. Returns the post-sync status.
+    func ensureSystemVaultMirror() -> (exists: Bool, digestOK: Bool,
+                                       provenance: BackupProvenance,
+                                       matchesLive: Bool, byteCount: Int) {
+        if let live = try? loadDevice().document,
+           let records = try? backups(),
+           let earliest = records.last,
+           let data = try? readBackupForSandboxRestore(earliest) {
+            syncSystemVault(data: data, live: live, provenance: earliest.provenance)
+        }
+        return systemVaultStatus()
+    }
+
     func deleteBackup(_ record: BackupRecord) throws {
         // Keep the listing metadata until the payload is gone. If removal is
         // denied, the complete backup must remain visible and recoverable.
@@ -1667,6 +1706,15 @@ actor GestaltFileStore {
         }
         if record == nil && !recordingRestoredHardware {
             try DeviceCacheOptions.validateEdit(from: expected.document, to: edited)
+            // Line I1 / T-06: boot-safety classification gate —
+            // a boot capability may only be newly enabled on a
+            // verified machine (or by a reviewed catalog preset);
+            // turning one off is always allowed. Local files are
+            // exempt, like the allowlist gate below.
+            if expected.source == .device {
+                try GestaltBootSafetyPolicy.validateCommit(
+                    from: expected.document, to: edited)
+            }
             // §3.4 allowlist gate: the apply path may only change
             // keys a feature stages (SecurityEngine). The Face ID
             // hardware-identity restore path skips this gate: its

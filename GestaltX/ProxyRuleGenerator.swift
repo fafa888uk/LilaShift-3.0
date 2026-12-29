@@ -19,6 +19,13 @@ import Foundation
 enum ProxyRuleFormat: String, CaseIterable, Identifiable {
     case surgeModule = "surge"
     case stashOverride = "stash"
+    /// Line I1 / T-09: Quantumult X rule snippet (HOST-SUFFIX
+    /// syntax), injected as a .conf file the client imports from
+    /// its profile directory.
+    case quantumultX = "quantumultx"
+    /// Line I1 / T-09: Loon plugin (.plugin, Surge-like sections),
+    /// injected into the client's plugin directory.
+    case loonPlugin = "loon"
 
     var id: String { rawValue }
 
@@ -26,6 +33,8 @@ enum ProxyRuleFormat: String, CaseIterable, Identifiable {
         switch self {
         case .surgeModule: return L("Surge / Loon / Shadowrocket (.sgmodule)")
         case .stashOverride: return L("Stash override rules (.stoverride / YAML)")
+        case .quantumultX: return L("Quantumult X rules (.conf)")
+        case .loonPlugin: return L("Loon plugin (.plugin)")
         }
     }
 
@@ -33,6 +42,8 @@ enum ProxyRuleFormat: String, CaseIterable, Identifiable {
         switch self {
         case .surgeModule: return "LilaShift-AppleIntelligence-CN.sgmodule"
         case .stashOverride: return "LilaShift-AppleIntelligence-CN.stoverride"
+        case .quantumultX: return "LilaShift-AppleIntelligence-CN.conf"
+        case .loonPlugin: return "LilaShift-AppleIntelligence-CN.plugin"
         }
     }
 }
@@ -47,7 +58,80 @@ enum ProxyRuleGenerator {
         switch format {
         case .surgeModule: return buildSGModuleContent(policy: sanitizedPolicy(policy))
         case .stashOverride: return buildStashOverrideContent(policy: sanitizedPolicy(policy))
+        case .quantumultX: return buildQuantumultXContent(policy: sanitizedPolicy(policy))
+        case .loonPlugin: return buildLoonPluginContent(policy: sanitizedPolicy(policy))
         }
+    }
+
+    /// The shared domain split every format renders: Siri voice
+    /// stays on a real-IP direct connection; AI region checks,
+    /// PCC relay and extensions go to the policy group.
+    static let directDomains: [(kind: String, value: String)] = [
+        ("DOMAIN-SUFFIX", "guzzoni.apple.com"),
+        ("DOMAIN-SUFFIX", "siri.apple.com"),
+        ("DOMAIN", "dejavu.apple.com"),
+        ("DOMAIN", "sequoia.apple.com"),
+        ("DOMAIN-SUFFIX", "smoot.apple.com"),
+    ]
+    static let policyDomains: [(kind: String, value: String)] = [
+        ("DOMAIN", "gspe1-ssl.ls.apple.com"),
+        ("DOMAIN-SUFFIX", "issuer.apple.com"),
+        ("DOMAIN-SUFFIX", "ropes.apple.com"),
+        ("DOMAIN", "mask-api.icloud.com"),
+        ("DOMAIN", "mask.icloud.com"),
+        ("DOMAIN", "mask-h2.icloud.com"),
+        ("DOMAIN-SUFFIX", "app.apple.com"),
+        ("DOMAIN-SUFFIX", "apple-relay.apple.com"),
+        ("DOMAIN-SUFFIX", "apple-relay.cloudflare.com"),
+        ("DOMAIN-SUFFIX", "apple-relay.fastly-edge.com"),
+        ("DOMAIN-SUFFIX", "apple-relay.akamaized.net"),
+        ("DOMAIN-SUFFIX", "cp4.cloudflare.com"),
+        ("DOMAIN-SUFFIX", "openai.com"),
+        ("DOMAIN-SUFFIX", "chatgpt.com"),
+        ("DOMAIN-SUFFIX", "sora.com"),
+        ("DOMAIN-SUFFIX", "oaistatic.com"),
+        ("DOMAIN-SUFFIX", "oaiusercontent.com"),
+        ("DOMAIN-SUFFIX", "chatgpt.livekit.cloud"),
+        ("DOMAIN", "lens.google.com"),
+        ("DOMAIN-SUFFIX", "gemini.google.com"),
+        ("DOMAIN", "gemini.gstatic.com"),
+        ("DOMAIN", "generativelanguage.googleapis.com"),
+        ("DOMAIN-SUFFIX", "anthropic.com"),
+        ("DOMAIN-SUFFIX", "claude.ai"),
+        ("DOMAIN-SUFFIX", "claudeusercontent.com"),
+    ]
+
+    /// Quantumult X filter snippet: HOST / HOST-SUFFIX rules in
+    /// the client's own syntax, for its [filter_local] section.
+    static func buildQuantumultXContent(policy: String) -> String {
+        var lines = ["# LilaShift: China Siri direct, Apple Intelligence via \(policy)"]
+        for domain in directDomains {
+            let kind = domain.kind == "DOMAIN" ? "HOST" : "HOST-SUFFIX"
+            lines.append("\(kind),\(domain.value),DIRECT")
+        }
+        for domain in policyDomains {
+            let kind = domain.kind == "DOMAIN" ? "HOST" : "HOST-SUFFIX"
+            lines.append("\(kind),\(domain.value),\(policy)")
+        }
+        return lines.joined(separator: "\n") + "\n"
+    }
+
+    /// Loon plugin: same section shape as a Surge module, which
+    /// is the format Loon imports for rule plugins.
+    static func buildLoonPluginContent(policy: String) -> String {
+        var lines = [
+            "#!name=LilaShift Apple Intelligence Routing",
+            "#!desc=China Siri direct; Apple Intelligence via \(policy)",
+            "",
+            "[Rule]",
+        ]
+        for domain in directDomains {
+            lines.append("\(domain.kind),\(domain.value),DIRECT")
+        }
+        for domain in policyDomains {
+            lines.append("\(domain.kind),\(domain.value),\(policy)")
+        }
+        return lines.joined(separator: "\n") + "\n"
     }
 
     static func buildSGModuleContent(policy: String) -> String {
