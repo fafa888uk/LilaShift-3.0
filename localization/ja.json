@@ -3363,5 +3363,10 @@
   "Views": "ビュー",
   "Not valid UTF-8; shown as Latin-1.": "有効なUTF-8ではありません。Latin-1として表示しています。",
   "Text Editor": "テキストエディタ",
-  "This file is read-only in the text editor (too large or not UTF-8).": "このファイルはテキストエディタでは読み取り専用です（大きすぎるか、UTF-8ではありません）。"
+  "This file is read-only in the text editor (too large or not UTF-8).": "このファイルはテキストエディタでは読み取り専用です（大きすぎるか、UTF-8ではありません）。",
+  "Image Preview": "画像プレビュー",
+  "Media Player": "メディアプレーヤー",
+  "Pause": "一時停止",
+  "Play": "再生",
+  "Quick Look": "クイックルック"
 }

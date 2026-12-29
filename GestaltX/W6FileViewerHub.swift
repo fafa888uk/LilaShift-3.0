@@ -58,6 +58,27 @@ struct W6FileViewerHubView: View {
                     }
                 }
             }
+            Section {
+                NavigationLink {
+                    W6QuickLookView(url: url)
+                } label: {
+                    Label(L("Quick Look"), systemImage: "eye")
+                }
+                if W6MediaKind.of(url) == .image {
+                    NavigationLink {
+                        W6ImagePreviewView(url: url)
+                    } label: {
+                        Label(L("Image Preview"), systemImage: "photo")
+                    }
+                }
+                if W6MediaKind.of(url) == .video || W6MediaKind.of(url) == .audio {
+                    NavigationLink {
+                        W6MediaPlayerView(url: url)
+                    } label: {
+                        Label(L("Media Player"), systemImage: "play.circle")
+                    }
+                }
+            }
         }
         .navigationTitle(entry.name)
     }

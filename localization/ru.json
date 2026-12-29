@@ -3363,5 +3363,10 @@
   "Views": "Представления",
   "Not valid UTF-8; shown as Latin-1.": "Не является допустимым UTF-8; показано как Latin-1.",
   "Text Editor": "Текстовый редактор",
-  "This file is read-only in the text editor (too large or not UTF-8).": "Этот файл доступен только для чтения в текстовом редакторе (слишком большой или не UTF-8)."
+  "This file is read-only in the text editor (too large or not UTF-8).": "Этот файл доступен только для чтения в текстовом редакторе (слишком большой или не UTF-8).",
+  "Image Preview": "Предпросмотр изображения",
+  "Media Player": "Медиаплеер",
+  "Pause": "Пауза",
+  "Play": "Играть",
+  "Quick Look": "Быстрый просмотр"
 }

@@ -3363,5 +3363,10 @@
   "Views": "Khung nhìn",
   "Not valid UTF-8; shown as Latin-1.": "Không phải UTF-8 hợp lệ; hiển thị dưới dạng Latin-1.",
   "Text Editor": "Trình sửa văn bản",
-  "This file is read-only in the text editor (too large or not UTF-8).": "Tệp này chỉ đọc trong trình sửa văn bản (quá lớn hoặc không phải UTF-8)."
+  "This file is read-only in the text editor (too large or not UTF-8).": "Tệp này chỉ đọc trong trình sửa văn bản (quá lớn hoặc không phải UTF-8).",
+  "Image Preview": "Xem trước hình ảnh",
+  "Media Player": "Trình phát phương tiện",
+  "Pause": "Tạm dừng",
+  "Play": "Phát",
+  "Quick Look": "Xem nhanh"
 }

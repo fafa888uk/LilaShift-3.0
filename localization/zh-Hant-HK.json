@@ -3363,5 +3363,10 @@
   "Views": "視圖",
   "Not valid UTF-8; shown as Latin-1.": "不是有效的 UTF-8；按 Latin-1 顯示。",
   "Text Editor": "文字編輯器",
-  "This file is read-only in the text editor (too large or not UTF-8).": "此檔案在文字編輯器中為唯讀（過大或不是 UTF-8）。"
+  "This file is read-only in the text editor (too large or not UTF-8).": "此檔案在文字編輯器中為唯讀（過大或不是 UTF-8）。",
+  "Image Preview": "圖片預覽",
+  "Media Player": "媒體播放",
+  "Pause": "暫停",
+  "Play": "播放",
+  "Quick Look": "快速查看"
 }

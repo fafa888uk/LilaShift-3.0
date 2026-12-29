@@ -3363,5 +3363,10 @@
   "Views": "نماها",
   "Not valid UTF-8; shown as Latin-1.": "UTF-8 معتبر نیست؛ به صورت Latin-1 نشان داده می‌شود.",
   "Text Editor": "ویرایشگر متن",
-  "This file is read-only in the text editor (too large or not UTF-8).": "این فایل در ویرایشگر متن فقط خواندنی است (بیش از حد بزرگ است یا UTF-8 نیست)."
+  "This file is read-only in the text editor (too large or not UTF-8).": "این فایل در ویرایشگر متن فقط خواندنی است (بیش از حد بزرگ است یا UTF-8 نیست).",
+  "Image Preview": "پیش‌نمایش تصویر",
+  "Media Player": "پخش‌کننده رسانه",
+  "Pause": "توقف",
+  "Play": "پخش",
+  "Quick Look": "نگاه سریع"
 }

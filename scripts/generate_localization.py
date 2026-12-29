@@ -3367,6 +3367,11 @@ Views	视图
 Not valid UTF-8; shown as Latin-1.	不是有效的 UTF-8；按 Latin-1 显示。
 Text Editor	文本编辑器
 This file is read-only in the text editor (too large or not UTF-8).	此文件在文本编辑器中为只读（过大或不是 UTF-8）。
+Image Preview	图片预览
+Media Player	媒体播放
+Pause	暂停
+Play	播放
+Quick Look	快速查看
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():
