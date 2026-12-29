@@ -32,7 +32,7 @@ class LineI1Group4WiringTests(unittest.TestCase):
         src = read("AITriChannelDiagnostics.swift")
         for token in ["AITriChannelID", "case baseline, network, runtime",
                       "primaryBlocker",
-                      "case unknown", "AITriChannelDiagnosticsView",
+                      "case pass, warn, fail, unknown", "AITriChannelDiagnosticsView",
                       "probeTLS"]:
             self.assertIn(token, src)
 

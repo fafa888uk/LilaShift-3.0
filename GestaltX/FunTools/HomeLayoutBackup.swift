@@ -34,6 +34,12 @@ struct HomeLayoutManifest: Codable, Equatable, Sendable {
     /// File name ("IconState.plist" / "DesiredIconState.plist") → SHA-256 hex.
     var sha256: [String: String]
     var automatic: Bool = false
+    /// Line I1 / 2-29: page and Dock counts parsed from the
+    /// IconState at capture time, so the snapshot list shows
+    /// what a switch will actually restore. Optional: slots
+    /// written before this field existed simply omit the counts.
+    var pageCount: Int? = nil
+    var dockCount: Int? = nil
 }
 
 struct HomeLayoutSlot: Identifiable, Equatable, Sendable {
@@ -136,6 +142,28 @@ enum HomeLayoutStore {
 
     /// Counts icon identifier strings under buttonBar + iconLists,
     /// descending into folder dictionaries.
+    /// Line I1 / 2-29: page / Dock counts from an IconState
+    /// dictionary ("iconLists" pages, "buttonBar" Dock).
+    /// Non-throwing: unknown shapes yield nil counts.
+    static func layoutCounts(iconData: Data) -> (pages: Int?, dock: Int?) {
+        guard let object = try? PropertyListSerialization.propertyList(
+                from: iconData, options: [], format: nil),
+              let dict = object as? [String: Any] else { return (nil, nil) }
+        return ((dict["iconLists"] as? [Any])?.count,
+                (dict["buttonBar"] as? [Any])?.count)
+    }
+
+    /// Line I1 / 2-29: true when the slot's stored IconState is
+    /// byte-identical to the live one — i.e. this snapshot is
+    /// the layout currently in use, so switching to it is a
+    /// no-op and the list marks it instead of offering it.
+    static func isCurrentLayout(_ slot: HomeLayoutSlot) -> Bool {
+        guard let stored = slot.manifest.sha256[iconStateName],
+              let live = try? Hotd0g.readOptional(iconStatePath),
+              let liveData = live else { return false }
+        return BackupEngine.sha256Hex(of: liveData) == stored
+    }
+
     static func iconCount(in dict: [String: Any]) -> Int {
         func count(_ value: Any?) -> Int {
             if value is String { return 1 }
@@ -233,10 +261,12 @@ enum HomeLayoutStore {
         if let desiredData {
             hashes[desiredName] = BackupEngine.sha256Hex(of: desiredData)
         }
+        let counts = layoutCounts(iconData: iconData)
         let manifest = HomeLayoutManifest(
             id: id, name: name, createdAt: createdAt,
             iosVersion: iosVersion, iconCount: iconCount,
-            sha256: hashes, automatic: automatic)
+            sha256: hashes, automatic: automatic,
+            pageCount: counts.pages, dockCount: counts.dock)
         do {
             try Hotd0g.ensureDirectory(dir)
             try Hotd0g.writeCreating(dir + "/" + iconStateName, iconData)
@@ -512,6 +542,13 @@ enum HomeLayoutStore {
 // MARK: - View
 
 @MainActor
+/// Line I1 / 2-29: one refresh pass result — the slot list
+/// plus which of them is the layout currently in use.
+private struct LayoutSlotListing: Sendable {
+    let slots: [HomeLayoutSlot]
+    let currentIDs: Set<UUID>
+}
+
 private final class HomeLayoutRunner: ObservableObject {
     @Published var busy = false
     @Published var status: String?
@@ -547,6 +584,10 @@ struct FunHomeLayoutView: View {
     @State private var renameDraft = ""
     @State private var exportURL: URL?
     @State private var offerRespring = false
+    /// Line I1 / 2-29: slots whose IconState is byte-identical
+    /// to the live layout (the one-tap switch list marks them
+    /// "In use" and does not offer a no-op switch).
+    @State private var currentSlotIDs: Set<UUID> = []
 
     var body: some View {
         List {
@@ -625,13 +666,20 @@ struct FunHomeLayoutView: View {
                                     .padding(.horizontal, 6).padding(.vertical, 2)
                                     .background(Color.secondary.opacity(0.2), in: Capsule())
                             }
+                            if currentSlotIDs.contains(slot.id) {
+                                Text(hlText("使用中", "In use"))
+                                    .font(.caption2.bold())
+                                    .padding(.horizontal, 6).padding(.vertical, 2)
+                                    .background(Color.green.opacity(0.25), in: Capsule())
+                            }
                         }
-                        Text(hlText("\(slot.manifest.createdAt.formatted(date: .abbreviated, time: .shortened)) · iOS \(slot.manifest.iosVersion) · \(slot.manifest.iconCount) 个图标\(slot.hasDesired ? "" : " · 无 Desired 文件")",
-                                    "\(slot.manifest.createdAt.formatted(date: .abbreviated, time: .shortened)) · iOS \(slot.manifest.iosVersion) · \(slot.manifest.iconCount) icons\(slot.hasDesired ? "" : " · no Desired file")"))
+                        Text(hlText("\(slot.manifest.createdAt.formatted(date: .abbreviated, time: .shortened)) · iOS \(slot.manifest.iosVersion) · \(slot.manifest.iconCount) 个图标\(slot.manifest.pageCount.map { " · \($0) 页" } ?? "")\(slot.manifest.dockCount.map { " · Dock \($0)" } ?? "")\(slot.hasDesired ? "" : " · 无 Desired 文件")",
+                                    "\(slot.manifest.createdAt.formatted(date: .abbreviated, time: .shortened)) · iOS \(slot.manifest.iosVersion) · \(slot.manifest.iconCount) icons\(slot.manifest.pageCount.map { " · \($0) pages" } ?? "")\(slot.manifest.dockCount.map { " · Dock \($0)" } ?? "")\(slot.hasDesired ? "" : " · no Desired file")"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         HStack(spacing: 16) {
-                            Button(hlText("恢复", "Restore")) { pendingRestore = slot }
+                            Button(hlText("切换到此布局", "Switch to this layout")) { pendingRestore = slot }
+                                .disabled(currentSlotIDs.contains(slot.id))
                             Button(hlText("导出", "Export")) {
                                 runner.run({ try HomeLayoutStore.exportZip(slot) }) { url in
                                     exportURL = url
@@ -747,6 +795,13 @@ struct FunHomeLayoutView: View {
     }
 
     private func refresh() {
-        runner.run({ try HomeLayoutStore.listSlots() }) { slots = $0 }
+        runner.run({ () throws -> LayoutSlotListing in
+            let listed = try HomeLayoutStore.listSlots()
+            let current = Set(listed.filter { HomeLayoutStore.isCurrentLayout($0) }.map(\.id))
+            return LayoutSlotListing(slots: listed, currentIDs: current)
+        }) { result in
+            slots = result.slots
+            currentSlotIDs = result.currentIDs
+        }
     }
 }

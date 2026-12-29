@@ -519,6 +519,14 @@ struct BackupsView: View {
                     .font(.subheadline).foregroundStyle(.secondary)
             } header: { Text(L("Backup Coverage")) }
             Section {
+                NavigationLink { FullBackupPackageView() } label: {
+                    Label(L("Full Backup Package"), systemImage: "archivebox")
+                }
+                NavigationLink { DualVaultBackupView() } label: {
+                    Label(L("Dual-Vault Backup"), systemImage: "lock.shield")
+                }
+            } header: { Text(L("Packages & Vaults")) }
+            Section {
                 Button { Task { await model.backup() } } label: { Label(L("Create Backup"), systemImage: "plus.circle.fill") }
                     .disabled(!model.hasDocument || model.isBusy)
                 Button(AL("Choose a configuration backup file"), systemImage: "folder") {

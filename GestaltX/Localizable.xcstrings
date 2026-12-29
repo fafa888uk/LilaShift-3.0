@@ -257,6 +257,70 @@
         }
       }
     },
+    "%@ backups, %@ total": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ backups, %@ total"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 份备份，共 %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ copias, %@ en total"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ پشتیبان، مجموعاً %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップ %@ 件、合計 %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백업 %@개, 총 %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копий: %@, всего %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bản sao lưu, tổng %@"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 份備份，共 %@"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 份備份，共 %@"
+          }
+        }
+      }
+    },
     "%@ conflicts with %@": {
       "localizations": {
         "en": {
@@ -509,6 +573,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · 評分 %d · %@"
+          }
+        }
+      }
+    },
+    "%@, provenance %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, provenance %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@，来源 %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, procedencia %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@، منشأ %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@、来歴 %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, 출처 %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, происхождение %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, nguồn gốc %@"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@，來源 %@"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@，來源 %@"
           }
         }
       }
@@ -20289,6 +20417,70 @@
         }
       }
     },
+    "Audit both vaults": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audit both vaults"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "审计双金库"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auditar ambas bóvedas"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ممیزی هر دو خزانه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "両ボールトを監査"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "두 금고 모두 감사"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить оба хранилища"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm toán cả hai kho"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稽核雙金庫"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稽核雙金庫"
+          }
+        }
+      }
+    },
     "Auditing supervision state…": {
       "localizations": {
         "en": {
@@ -25473,6 +25665,134 @@
         }
       }
     },
+    "Both vaults hold a digest-verified copy.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Both vaults hold a digest-verified copy."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "双金库都持有摘要校验通过的副本。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ambas bóvedas tienen una copia verificada por resumen."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هر دو خزانه یک کپی تأییدشده با هش دارند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "両ボールトともダイジェスト検証済みのコピーを保持しています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "두 금고 모두 다이제스트 검증된 복사본을 보유하고 있습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оба хранилища содержат копию, проверенную по хешу."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cả hai kho đều giữ một bản sao đã xác minh bằng hàm băm."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雙金庫都持有摘要校驗通過的副本。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雙金庫都持有摘要校驗通過的副本。"
+          }
+        }
+      }
+    },
+    "Both vaults verified": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Both vaults verified"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "双金库均已校验"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ambas bóvedas verificadas"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هر دو خزانه تأیید شدند"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "両ボールト検証済み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "두 금고 모두 검증됨"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оба хранилища проверены"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cả hai kho đã xác minh"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雙金庫均已校驗"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雙金庫均已校驗"
+          }
+        }
+      }
+    },
     "Bound carrier profile": {
       "localizations": {
         "en": {
@@ -26365,6 +26685,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "組建 %@：已封鎖——此組建為 24C5049d（iOS 27.3 beta 2）或更新版本，Apple 自該版本起已封鎖此機制。%@"
+          }
+        }
+      }
+    },
+    "Build full backup package": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build full backup package"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建全量备份包"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crear paquete de copia completa"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ساخت بسته پشتیبان کامل"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完全バックアップパッケージを作成"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전체 백업 패키지 만들기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создать полный пакет резервной копии"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tạo gói sao lưu đầy đủ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "構建全量備份包"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "構建全量備份包"
           }
         }
       }
@@ -53953,6 +54337,70 @@
         }
       }
     },
+    "Digest mismatch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digest mismatch"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "摘要不一致"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resumen no coincide"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عدم تطابق هش"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダイジェスト不一致"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다이제스트 불일치"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хеш не совпадает"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hàm băm không khớp"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "摘要不一致"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "摘要不一致"
+          }
+        }
+      }
+    },
     "Digital SIM": {
       "localizations": {
         "en": {
@@ -56509,6 +56957,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "前後雙攝同錄"
+          }
+        }
+      }
+    },
+    "Dual-Vault Backup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dual-Vault Backup"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "双金库备份"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia de doble bóveda"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پشتیبان دوخزانه‌ای"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デュアルボールトバックアップ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이중 금고 백업"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Двойное хранилище резервных копий"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sao lưu hai kho"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雙金庫備份"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雙金庫備份"
           }
         }
       }
@@ -69825,6 +70337,70 @@
         }
       }
     },
+    "Full Backup Package": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full Backup Package"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全量备份包"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paquete de copia completa"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بسته پشتیبان کامل"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完全バックアップパッケージ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전체 백업 패키지"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Полный пакет резервной копии"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gói sao lưu đầy đủ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全量備份包"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全量備份包"
+          }
+        }
+      }
+    },
     "Full Image": {
       "localizations": {
         "en": {
@@ -78721,6 +79297,70 @@
         }
       }
     },
+    "Incomplete": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incomplete"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不完整"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incompleto"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ناقص"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不完全"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "불완전"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Неполно"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa đầy đủ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不完整"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不完整"
+          }
+        }
+      }
+    },
     "Incorrect system values can affect device behavior. A verified backup will be kept. No restart is triggered automatically.": {
       "localizations": {
         "en": {
@@ -79293,6 +79933,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "注入會寫入所選格式的原生檔案。已有檔案會先在同目錄備份，寫入後會回讀校驗。"
+          }
+        }
+      }
+    },
+    "Inspect a full backup package": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspect a full backup package"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查全量备份包"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspeccionar un paquete completo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازرسی بسته پشتیبان کامل"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完全バックアップパッケージを検査"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전체 백업 패키지 검사"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить полный пакет"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm tra gói sao lưu đầy đủ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查全量備份包"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查全量備份包"
+          }
+        }
+      }
+    },
+    "Inspecting validates the manifest and every item's SHA-256 and parses each backup. Extracted backups land in Documents for the standard backup-import flow; the live cache is not written.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspecting validates the manifest and every item's SHA-256 and parses each backup. Extracted backups land in Documents for the standard backup-import flow; the live cache is not written."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查会校验清单与每个条目的 SHA-256 并解析每份备份。解出的备份落在 Documents 中，走标准备份导入流程；不会写入实时缓存。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La inspección valida el manifiesto y el SHA-256 de cada elemento y analiza cada copia. Las copias extraídas quedan en Documents para el flujo estándar de importación; la caché en vivo no se escribe."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازرسی مانیفست و SHA-256 هر مورد را تأیید و هر پشتیبان را تجزیه می‌کند. پشتیبان‌های استخراج‌شده در Documents قرار می‌گیرند تا با جریان استاندارد ورود پشتیبان استفاده شوند؛ کش زنده نوشته نمی‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "検査ではマニフェストと各項目の SHA-256 を検証し、各バックアップを解析します。抽出されたバックアップは Documents に置かれ、標準のバックアップ読み込みフローで使われます。ライブキャッシュは書き込まれません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "검사는 매니페스트와 각 항목의 SHA-256을 검증하고 각 백업을 파싱합니다. 추출된 백업은 Documents에 놓여 표준 백업 가져오기 흐름으로 사용되며, 라이브 캐시는 쓰지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка валидирует манифест и SHA-256 каждого элемента и разбирает каждую копию. Извлечённые копии попадают в Documents для стандартного импорта; живой кэш не записывается."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Việc kiểm tra xác thực bản kê và SHA-256 của từng mục và phân tích từng bản sao lưu. Các bản sao lưu đã trích xuất nằm trong Documents cho quy trình nhập sao lưu tiêu chuẩn; bộ nhớ đệm trực tiếp không bị ghi."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查會校驗清單與每個條目的 SHA-256 並解析每份備份。解出的備份落在 Documents 中，走標準備份匯入流程；不會寫入即時快取。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查會校驗清單與每個條目的 SHA-256 並解析每份備份。解出的備份落在 Documents 中，走標準備份匯入流程；不會寫入即時快取。"
           }
         }
       }
@@ -92289,6 +93057,134 @@
         }
       }
     },
+    "Mirror earliest backup to system vault": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mirror earliest backup to system vault"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将最早备份镜像到系统金库"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reflejar la copia más antigua en la bóveda del sistema"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آینه‌سازی قدیمی‌ترین پشتیبان در خزانه سیستم"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最古のバックアップをシステムボールトへミラー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가장 오래된 백업을 시스템 금고에 미러링"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зеркалировать самую раннюю копию в системное хранилище"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phản chiếu bản sao lưu sớm nhất vào kho hệ thống"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將最早備份鏡像到系統金庫"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將最早備份鏡像到系統金庫"
+          }
+        }
+      }
+    },
+    "Missing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缺失"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falta"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مفقود"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "なし"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "없음"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отсутствует"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thiếu"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缺失"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缺失"
+          }
+        }
+      }
+    },
     "Missing Keys": {
       "localizations": {
         "en": {
@@ -101885,6 +102781,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "尚無測量記錄。執行備份、還原、監測重新整理或套用變更後，此處會顯示耗時。"
+          }
+        }
+      }
+    },
+    "No mirrored copy yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No mirrored copy yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚无镜像副本"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay copia reflejada"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنوز کپی آینه‌ای نیست"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ミラーコピーはまだありません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 미러 복사본 없음"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зеркальной копии пока нет"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có bản sao phản chiếu"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚無鏡像副本"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚無鏡像副本"
           }
         }
       }
@@ -115393,6 +116353,262 @@
         }
       }
     },
+    "Package built and verified by read-back.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Package built and verified by read-back."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份包已构建并回读校验通过。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paquete creado y verificado por lectura."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بسته ساخته شد و با خواندن مجدد تأیید شد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パッケージを作成し、読み戻して検証しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "패키지를 만들고 다시 읽어 검증했습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пакет создан и проверен обратным чтением."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gói đã được tạo và xác minh bằng cách đọc lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份包已構建並回讀校驗通過。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份包已構建並回讀校驗通過。"
+          }
+        }
+      }
+    },
+    "Package verified: %d items, %@ total. Backups extracted to %@ for import.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Package verified: %d items, %@ total. Backups extracted to %@ for import."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份包校验通过：%d 个条目，共 %@。备份已解出到 %@ 以供导入。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paquete verificado: %d elementos, %@ en total. Copias extraídas a %@ para importar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بسته تأیید شد: %d مورد، مجموعاً %@. پشتیبان‌ها برای ورود به %@ استخراج شدند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パッケージを検証しました：%d 項目、合計 %@。バックアップを %@ に抽出しました（読み込み用）。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "패키지 검증 완료: 항목 %d개, 총 %@. 가져오기용으로 백업을 %@에 추출했습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пакет проверен: элементов %d, всего %@. Копии извлечены в %@ для импорта."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gói đã xác minh: %d mục, tổng %@. Đã trích xuất bản sao lưu tới %@ để nhập."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份包校驗通過：%d 個條目，共 %@。備份已解出到 %@ 以供匯入。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份包校驗通過：%d 個條目，共 %@。備份已解出到 %@ 以供匯入。"
+          }
+        }
+      }
+    },
+    "Packages & Vaults": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Packages & Vaults"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份包与金库"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paquetes y bóvedas"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بسته‌ها و خزانه‌ها"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パッケージとボールト"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "패키지와 금고"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пакеты и хранилища"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gói và kho"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份包與金庫"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份包與金庫"
+          }
+        }
+      }
+    },
+    "Packs all of this app's own backups — every Gestalt backup in the sandbox vault and the Home Screen layout snapshot index — into one self-describing package with a SHA-256 manifest. The finished package is verified by reading it back before it can be shared. Other apps' data is never included.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Packs all of this app's own backups — every Gestalt backup in the sandbox vault and the Home Screen layout snapshot index — into one self-describing package with a SHA-256 manifest. The finished package is verified by reading it back before it can be shared. Other apps' data is never included."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把本应用自己的全部备份——沙盒金库中的每份 Gestalt 备份与桌面布局快照索引——打包成一个带 SHA-256 清单的自描述包。成品包在分享前会回读校验。绝不包含其他应用的数据。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empaqueta todas las copias propias de esta app — cada copia Gestalt de la bóveda aislada y el índice de instantáneas de diseño — en un paquete autodescriptivo con manifiesto SHA-256. El paquete terminado se verifica leyéndolo antes de compartirlo. Nunca se incluyen datos de otras apps."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "همه پشتیبان‌های خود این اپ — هر پشتیبان Gestalt در خزانه سندباکس و نمایه اسنپ‌شات‌های چیدمان — را در یک بسته خودتوصیف با مانیفست SHA-256 بسته‌بندی می‌کند. بسته نهایی پیش از اشتراک‌گذاری با خواندن مجدد تأیید می‌شود. داده اپ‌های دیگر هرگز شامل نمی‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアプリ自身のバックアップすべて（サンドボックスボールト内の各 Gestalt バックアップとホーム画面レイアウトスナップショットの索引）を、SHA-256 マニフェスト付きの自己記述パッケージにまとめます。完成したパッケージは共有前に読み戻して検証されます。他のアプリのデータは決して含まれません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 앱 자체의 모든 백업(샌드박스 금고의 각 Gestalt 백업과 홈 화면 레이아웃 스냅샷 인덱스)을 SHA-256 매니페스트가 있는 자기 기술 패키지 하나로 묶습니다. 완성된 패키지는 공유 전에 다시 읽어 검증합니다. 다른 앱의 데이터는 절대 포함되지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Упаковывает все собственные копии этого приложения — каждую копию Gestalt из песочного хранилища и индекс снимков раскладки — в один самоописывающийся пакет с манифестом SHA-256. Готовый пакет проверяется обратным чтением перед отправкой. Данные других приложений никогда не включаются."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đóng gói mọi bản sao lưu của chính ứng dụng này — mọi bản sao lưu Gestalt trong kho hộp cát và chỉ mục ảnh chụp bố cục Màn hình chính — vào một gói tự mô tả với bản kê SHA-256. Gói hoàn chỉnh được xác minh bằng cách đọc lại trước khi chia sẻ. Dữ liệu của ứng dụng khác không bao giờ được bao gồm."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把本應用自己的全部備份——沙盒金庫中的每份 Gestalt 備份與桌面布局快照索引——打包成一個帶 SHA-256 清單的自描述包。成品包在分享前會回讀校驗。絕不包含其他應用的數據。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把本應用自己的全部備份——沙盒金庫中的每份 Gestalt 備份與桌面布局快照索引——打包成一個帶 SHA-256 清單的自描述包。成品包在分享前會回讀校驗。絕不包含其他應用的數據。"
+          }
+        }
+      }
+    },
     "Pair once: LilaShift reuses the saved record whenever a device service needs the tunnel, including notification-sound capture. To remove it, use Forget Pairing on the DVT Virtual Location page.": {
       "localizations": {
         "en": {
@@ -128321,6 +129537,134 @@
         }
       }
     },
+    "Redundancy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redundancy"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "冗余状态"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redundancia"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افزونگی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "冗長性"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "중복성"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Резервность"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dự phòng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "冗餘狀態"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "冗餘狀態"
+          }
+        }
+      }
+    },
+    "Redundancy is incomplete — see the vault status above.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redundancy is incomplete — see the vault status above."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "冗余不完整——见上方金库状态。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La redundancia está incompleta: consulta el estado anterior."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افزونگی ناقص است — وضعیت خزانه بالا را ببینید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "冗長性が不完全です — 上記のボールト状態をご覧ください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "중복성이 불완전합니다 — 위의 금고 상태를 확인하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Резервность неполная — см. состояние хранилищ выше."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dự phòng chưa đầy đủ — xem trạng thái kho ở trên."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "冗餘不完整——見上方金庫狀態。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "冗餘不完整——見上方金庫狀態。"
+          }
+        }
+      }
+    },
     "Refresh": {
       "localizations": {
         "en": {
@@ -135425,6 +136769,70 @@
         }
       }
     },
+    "Restore from package": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore from package"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从备份包恢复"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar desde paquete"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازیابی از بسته"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パッケージから復元"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "패키지에서 복원"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановление из пакета"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khôi phục từ gói"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從備份包恢復"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從備份包恢復"
+          }
+        }
+      }
+    },
     "Restore from the Backups page.": {
       "localizations": {
         "en": {
@@ -140989,6 +142397,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "沙盒權杖"
+          }
+        }
+      }
+    },
+    "Sandbox vault": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sandbox vault"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沙盒金库"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bóveda aislada"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خزانه سندباکس"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サンドボックスボールト"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "샌드박스 금고"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Песочное хранилище"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kho hộp cát"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沙盒金庫"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沙盒金庫"
           }
         }
       }
@@ -146813,6 +148285,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "分享匯出的規則"
+          }
+        }
+      }
+    },
+    "Share full backup package": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share full backup package"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享全量备份包"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir paquete completo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اشتراک بسته کامل"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完全バックアップパッケージを共有"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전체 백업 패키지 공유"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поделиться полным пакетом"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chia sẻ gói sao lưu đầy đủ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享全量備份包"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享全量備份包"
           }
         }
       }
@@ -159805,6 +161341,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "寫入後無法驗證系統設定。"
+          }
+        }
+      }
+    },
+    "System vault": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System vault"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统金库"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bóveda del sistema"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خزانه سیستم"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システムボールト"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 금고"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Системное хранилище"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kho hệ thống"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統金庫"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統金庫"
+          }
+        }
+      }
+    },
+    "System vault matches live cache": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System vault matches live cache"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统金库与实时缓存匹配"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La bóveda del sistema coincide con la caché en vivo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خزانه سیستم با کش زنده مطابقت دارد"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システムボールトがライブキャッシュと一致"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 금고가 라이브 캐시와 일치"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Системное хранилище совпадает с живым кэшем"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kho hệ thống khớp với bộ nhớ đệm trực tiếp"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統金庫與即時快取匹配"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統金庫與即時快取匹配"
           }
         }
       }
@@ -176385,6 +178049,70 @@
         }
       }
     },
+    "The selected file is not a valid full backup package, or an item failed its SHA-256 check.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected file is not a valid full backup package, or an item failed its SHA-256 check."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所选文件不是有效的全量备份包，或某个条目未通过 SHA-256 校验。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo seleccionado no es un paquete completo válido, o un elemento no pasó su comprobación SHA-256."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فایل انتخاب‌شده بسته پشتیبان کامل معتبر نیست، یا یک مورد در بررسی SHA-256 رد شد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択したファイルは有効な完全バックアップパッケージではないか、項目が SHA-256 チェックに失敗しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택한 파일이 유효한 전체 백업 패키지가 아니거나 항목이 SHA-256 검사를 통과하지 못했습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбранный файл не является допустимым полным пакетом, или элемент не прошёл проверку SHA-256."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp đã chọn không phải là gói sao lưu đầy đủ hợp lệ, hoặc một mục không qua kiểm tra SHA-256."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所選檔案不是有效的全量備份包，或某個條目未通過 SHA-256 校驗。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所選檔案不是有效的全量備份包，或某個條目未通過 SHA-256 校驗。"
+          }
+        }
+      }
+    },
     "The selection is too large to pack into one archive.": {
       "localizations": {
         "en": {
@@ -188801,6 +190529,70 @@
         }
       }
     },
+    "Two independent copies of the earliest known-good state are kept: the sandbox vault inside this app, and the system vault stored next to the system cache, which survives uninstalling and reinstalling the app. Both copies are verified by SHA-256 here; a copy that fails verification is shown as failed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two independent copies of the earliest known-good state are kept: the sandbox vault inside this app, and the system vault stored next to the system cache, which survives uninstalling and reinstalling the app. Both copies are verified by SHA-256 here; a copy that fails verification is shown as failed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最早已知良好状态保留两份独立副本：本应用内的沙盒金库，以及存放在系统缓存旁边的系统金库——卸载重装应用后仍在。这里对两份副本做 SHA-256 校验，校验失败的副本会如实显示为失败。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se guardan dos copias independientes del estado bueno más antiguo conocido: la bóveda aislada dentro de esta app y la bóveda del sistema junto a la caché del sistema, que sobrevive a desinstalar y reinstalar la app. Ambas copias se verifican aquí por SHA-256; una copia que no pasa se muestra como fallida."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دو کپی مستقل از قدیمی‌ترین وضعیت سالم شناخته‌شده نگه داشته می‌شود: خزانه سندباکس داخل این اپ و خزانه سیستم کنار کش سیستم که پس از حذف و نصب مجدد اپ باقی می‌ماند. هر دو کپی اینجا با SHA-256 تأیید می‌شوند؛ کپی ناموفق همان‌طور نشان داده می‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最も古い既知の良好な状態は2つの独立したコピーで保持されます：このアプリ内のサンドボックスボールトと、システムキャッシュの横に保存されアプリの再インストール後も残るシステムボールトです。両コピーはここで SHA-256 検証され、失敗したコピーは失敗として表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가장 오래된 알려진 정상 상태는 두 개의 독립 복사본으로 유지됩니다: 이 앱 안의 샌드박스 금고와, 앱을 삭제하고 다시 설치해도 남는 시스템 캐시 옆의 시스템 금고입니다. 두 복사본 모두 여기서 SHA-256으로 검증되며, 검증에 실패한 복사본은 실패로 표시됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хранятся две независимые копии самого раннего известного исправного состояния: песочное хранилище внутри приложения и системное хранилище рядом с системным кэшем, переживающее удаление и переустановку приложения. Обе копии проверяются здесь по SHA-256; непрошедшая копия показывается как неудавшаяся."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hai bản sao độc lập của trạng thái tốt đã biết sớm nhất được giữ: kho hộp cát bên trong ứng dụng này và kho hệ thống lưu cạnh bộ nhớ đệm hệ thống, tồn tại sau khi gỡ và cài lại ứng dụng. Cả hai bản sao đều được xác minh bằng SHA-256 tại đây; bản sao không đạt sẽ hiển thị là thất bại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最早已知良好狀態保留兩份獨立副本：本應用內的沙盒金庫，以及存放在系統快取旁邊的系統金庫——卸載重裝應用後仍在。這裏對兩份副本做 SHA-256 校驗，校驗失敗的副本會如實顯示為失敗。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最早已知良好狀態保留兩份獨立副本：本應用內的沙盒金庫，以及存放在系統快取旁邊的系統金庫——卸載重裝應用後仍在。這裏對兩份副本做 SHA-256 校驗，校驗失敗的副本會如實顯示為失敗。"
+          }
+        }
+      }
+    },
     "Two-stage device identity for the Siri AI route: back up the original identity, stage a supported spoof target, then restore only the identity keys after the model download.": {
       "localizations": {
         "en": {
@@ -192829,6 +194621,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "值"
+          }
+        }
+      }
+    },
+    "Vault status": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vault status"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金库状态"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estado de las bóvedas"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وضعیت خزانه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ボールト状態"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "금고 상태"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Состояние хранилищ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trạng thái kho"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金庫狀態"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金庫狀態"
           }
         }
       }

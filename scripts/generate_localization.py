@@ -3414,6 +3414,35 @@ This writes one file (%@) into the proxy client's own shared container. You stil
 Three channels are checked separately: the on-device baseline (region and gates), the network path to Apple's AI gateways, and the runtime assets. The first failing item is named as the primary blocker, with the action that addresses it. A channel that cannot be probed is reported as unknown, never as passing.	三个通道分别检查：端侧基线（地区与门禁）、到苹果 AI 网关的网络路径、运行时资源。第一个失败项会被点名为主阻塞项，并给出对应操作。无法探测的通道报未知，永不报通过。
 Unknown use case	未知用例
 Voice Memo AI Model Check	语音备忘录 AI 模型体检
+%@ backups, %@ total	%@ 份备份，共 %@
+%@, provenance %@	%@，来源 %@
+Audit both vaults	审计双金库
+Both vaults hold a digest-verified copy.	双金库都持有摘要校验通过的副本。
+Both vaults verified	双金库均已校验
+Build full backup package	构建全量备份包
+Digest mismatch	摘要不一致
+Dual-Vault Backup	双金库备份
+Full Backup Package	全量备份包
+Incomplete	不完整
+Inspect a full backup package	检查全量备份包
+Inspecting validates the manifest and every item's SHA-256 and parses each backup. Extracted backups land in Documents for the standard backup-import flow; the live cache is not written.	检查会校验清单与每个条目的 SHA-256 并解析每份备份。解出的备份落在 Documents 中，走标准备份导入流程；不会写入实时缓存。
+Mirror earliest backup to system vault	将最早备份镜像到系统金库
+Missing	缺失
+No mirrored copy yet	尚无镜像副本
+Package built and verified by read-back.	备份包已构建并回读校验通过。
+Package verified: %d items, %@ total. Backups extracted to %@ for import.	备份包校验通过：%d 个条目，共 %@。备份已解出到 %@ 以供导入。
+Packages & Vaults	备份包与金库
+Packs all of this app's own backups — every Gestalt backup in the sandbox vault and the Home Screen layout snapshot index — into one self-describing package with a SHA-256 manifest. The finished package is verified by reading it back before it can be shared. Other apps' data is never included.	把本应用自己的全部备份——沙盒金库中的每份 Gestalt 备份与桌面布局快照索引——打包成一个带 SHA-256 清单的自描述包。成品包在分享前会回读校验。绝不包含其他应用的数据。
+Redundancy	冗余状态
+Redundancy is incomplete — see the vault status above.	冗余不完整——见上方金库状态。
+Restore from package	从备份包恢复
+Sandbox vault	沙盒金库
+Share full backup package	分享全量备份包
+System vault	系统金库
+System vault matches live cache	系统金库与实时缓存匹配
+The selected file is not a valid full backup package, or an item failed its SHA-256 check.	所选文件不是有效的全量备份包，或某个条目未通过 SHA-256 校验。
+Two independent copies of the earliest known-good state are kept: the sandbox vault inside this app, and the system vault stored next to the system cache, which survives uninstalling and reinstalling the app. Both copies are verified by SHA-256 here; a copy that fails verification is shown as failed.	最早已知良好状态保留两份独立副本：本应用内的沙盒金库，以及存放在系统缓存旁边的系统金库——卸载重装应用后仍在。这里对两份副本做 SHA-256 校验，校验失败的副本会如实显示为失败。
+Vault status	金库状态
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():
