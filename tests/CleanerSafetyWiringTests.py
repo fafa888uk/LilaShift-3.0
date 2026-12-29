@@ -14,9 +14,12 @@ POLICY = ROOT / "GestaltX" / "CleanerSafetyPolicy.swift"
 ENGINE = ROOT / "GestaltX" / "CacheCleanEngine.swift"
 VIEW = ROOT / "GestaltX" / "CacheCleanView.swift"
 NOTICES = ROOT / "THIRD_PARTY_NOTICES.md"
-UPSTREAM = (Path.home() / "workspace" / "research_notes"
-            / "ios-tweak-new-20261229" / "upstream" / "3106"
-            / "ThreeOneOSSix" / "helpers" / "CleanerSafetyPolicy.swift")
+# Vendored verbatim copy of the upstream policy (provenance in the
+# fixture's header): the entry-by-entry reconciliation must run on
+# any checkout, including CI runners with no maintainer-local
+# research folders (build #115 failed on exactly that).
+UPSTREAM = (ROOT / "tests" / "fixtures"
+            / "upstream-3106-CleanerSafetyPolicy.swift")
 
 
 def read(path):
