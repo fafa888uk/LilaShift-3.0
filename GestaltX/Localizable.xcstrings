@@ -5057,6 +5057,134 @@
         }
       }
     },
+    "A cloud backup exists for this device, but its encryption key is not in this Keychain, so it cannot be decrypted here. Import the key file from your old install, or export a fresh backup file from it instead.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A cloud backup exists for this device, but its encryption key is not in this Keychain, so it cannot be decrypted here. Import the key file from your old install, or export a fresh backup file from it instead."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备有一份云备份，但它的加密密钥不在本机钥匙串里，在这里无法解密。请从旧安装导入密钥文件，或从旧安装重新导出一份备份文件。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Existe una copia en la nube para este dispositivo, pero su clave de cifrado no está en este llavero, así que no se puede descifrar aquí. Importa el archivo de clave desde tu instalación anterior, o exporta desde ella un archivo de copia nuevo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برای این دستگاه یک نسخهٔ پشتیبان ابری وجود دارد، اما کلید رمزگذاری آن در این Keychain نیست و اینجا قابل رمزگشایی نیست. فایل کلید را از نصب قبلی وارد کنید، یا از همان نصب یک فایل پشتیبان تازه خروجی بگیرید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスにはクラウドバックアップがありますが、その暗号化キーがこのキーチェーンにないため、ここでは復号できません。以前のインストールからキーファイルをインポートするか、以前のインストールから新しいバックアップファイルをエクスポートしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기에 대한 클라우드 백업이 있지만 암호화 키가 이 키체인에 없어 여기에서 복호화할 수 없습니다. 이전 설치에서 키 파일을 가져오거나 이전 설치에서 새 백업 파일을 내보내세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для этого устройства есть облачная копия, но её ключ шифрования отсутствует в этой связке ключей, поэтому расшифровать её здесь нельзя. Импортируйте файл ключа из прежней установки или экспортируйте из неё новый файл копии."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thiết bị này có một bản sao lưu đám mây, nhưng khóa mã hóa của nó không có trong Keychain này nên không thể giải mã tại đây. Hãy nhập tệp khóa từ bản cài đặt cũ, hoặc xuất một tệp sao lưu mới từ bản cài đặt đó."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台裝置有一份雲端備份，但它的加密金鑰不在本機鑰匙圈裡，在這裡無法解密。請從舊安裝匯入密鑰文件，或從舊安裝重新匯出一份備份文件。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台裝置有一份雲端備份，但它的加密金鑰不在本機鑰匙圈裡，在這裡無法解密。請從舊安裝匯入密鑰文件，或從舊安裝重新匯出一份備份文件。"
+          }
+        }
+      }
+    },
+    "A cloud backup from %@ is available for this device. Restoring adds its backups to the backup list.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A cloud backup from %@ is available for this device. Restoring adds its backups to the backup list."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备有一份 %@ 的云备份可用。恢复会把其中的备份加入备份列表。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hay una copia en la nube del %@ disponible para este dispositivo. Al restaurarla, sus copias se añaden a la lista de copias."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک نسخهٔ پشتیبان ابری از %@ برای این دستگاه موجود است. بازیابی، نسخه‌های آن را به فهرست پشتیبان‌ها اضافه می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ のクラウドバックアップがこのデバイスで利用できます。復元すると、そのバックアップがバックアップ一覧に追加されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@의 클라우드 백업을 이 기기에서 사용할 수 있습니다. 복원하면 그 백업이 백업 목록에 추가됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для этого устройства доступна облачная копия от %@. При восстановлении её резервные копии добавятся в список копий."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có một bản sao lưu đám mây từ %@ cho thiết bị này. Khôi phục sẽ thêm các bản sao của nó vào danh sách sao lưu."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台裝置有一份 %@ 的雲端備份可用。還原會把其中的備份加入備份清單。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台裝置有一份 %@ 的雲端備份可用。還原會把其中的備份加入備份清單。"
+          }
+        }
+      }
+    },
     "A code signature blob lies outside the file.": {
       "localizations": {
         "en": {
@@ -26113,6 +26241,70 @@
         }
       }
     },
+    "Automatic backup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic backup"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动备份"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia automática"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پشتیبان‌گیری خودکار"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動バックアップ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자동 백업"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Автоматическая копия"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sao lưu tự động"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動備份"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動備份"
+          }
+        }
+      }
+    },
     "Automatic selection": {
       "localizations": {
         "en": {
@@ -27265,6 +27457,70 @@
         }
       }
     },
+    "Back up now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back up now"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即备份"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hacer copia ahora"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "همین حالا پشتیبان بگیر"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今すぐバックアップ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금 백업"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Создать копию сейчас"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sao lưu ngay"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即備份"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即備份"
+          }
+        }
+      }
+    },
     "Back up your device before making changes, and export a copy of the original plist.": {
       "localizations": {
         "en": {
@@ -27389,6 +27645,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "Backed up"
+          }
+        }
+      }
+    },
+    "Backed up %@ · %@. Current local records stay untouched; restored backups appear in the backup list.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backed up %@ · %@. Current local records stay untouched; restored backups appear in the backup list."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份于 %@ · %@。本机现有记录不会被动；恢复出的备份会出现在备份列表里。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia del %@ · %@. Los registros locales actuales no se tocan; las copias restauradas aparecen en la lista de copias."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پشتیبان‌گیری در %@ · %@. سوابق فعلی دستگاه دست‌نخورده می‌مانند؛ نسخه‌های بازیابی‌شده در فهرست پشتیبان‌ها ظاهر می‌شوند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@ にバックアップされました。このデバイスの既存の記録には触れません。復元されたバックアップはバックアップ一覧に表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@에 백업되었습니다. 이 기기의 기존 기록은 그대로 유지되며, 복원된 백업은 백업 목록에 나타납니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копия от %@ · %@. Текущие локальные записи не затрагиваются; восстановленные копии появятся в списке копий."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã sao lưu vào %@ · %@. Các bản ghi cục bộ hiện tại không bị thay đổi; các bản sao được khôi phục sẽ xuất hiện trong danh sách sao lưu."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份於 %@ · %@。本機現有記錄不會被動；還原出的備份會出現在備份清單裡。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份於 %@ · %@。本機現有記錄不會被動；還原出的備份會出現在備份清單裡。"
           }
         }
       }
@@ -27837,6 +28157,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "備份無法通過驗證"
+          }
+        }
+      }
+    },
+    "Backup file": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup file"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份文件"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivo de copia"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فایل پشتیبان"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップファイル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백업 파일"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл копии"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp sao lưu"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份文件"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份文件"
           }
         }
       }
@@ -28349,6 +28733,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "備份來源"
+          }
+        }
+      }
+    },
+    "Backup uploaded.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup uploaded."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份已上传。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia subida."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پشتیبان بارگذاری شد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップをアップロードしました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백업이 업로드되었습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копия загружена."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã tải bản sao lưu lên."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份已上傳。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份已上傳。"
           }
         }
       }
@@ -30913,6 +31361,134 @@
         }
       }
     },
+    "Bind this device": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bind this device"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "绑定这台设备"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vincular este dispositivo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیوند دادن این دستگاه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスを連携"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기 연결"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Привязать это устройство"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liên kết thiết bị này"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "綁定這台裝置"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "綁定這台裝置"
+          }
+        }
+      }
+    },
+    "Binding code": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Binding code"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "绑定码"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código de vinculación"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کد پیوند"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連携コード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결 코드"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Код привязки"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mã liên kết"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "綁定碼"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "綁定碼"
+          }
+        }
+      }
+    },
     "Biometric hardware is not available on this device.": {
       "localizations": {
         "en": {
@@ -31937,6 +32513,70 @@
         }
       }
     },
+    "Bound device": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bound device"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已绑定设备"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dispositivo vinculado"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دستگاه پیوندشده"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連携済みデバイス"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결된 기기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Привязанное устройство"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thiết bị đã liên kết"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已綁定裝置"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已綁定裝置"
+          }
+        }
+      }
+    },
     "Bound to a carrier profile that cannot be positively identified, so no cross-carrier change is recommended for this slot.": {
       "localizations": {
         "en": {
@@ -31997,6 +32637,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "這張卡綁定的是無法確切識別的電信業者設定，因此不建議為它跨業者變更。"
+          }
+        }
+      }
+    },
+    "Bound to this device (…%@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bound to this device (…%@)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已绑定这台设备（…%@）。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vinculado a este dispositivo (…%@)."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "به این دستگاه پیوند شد (…%@)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスに連携しました（…%@）。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기에 연결되었습니다(…%@)."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Привязано к этому устройству (…%@)."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã liên kết với thiết bị này (…%@)."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已綁定這台裝置（…%@）。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已綁定這台裝置（…%@）。"
           }
         }
       }
@@ -47613,6 +48317,198 @@
           "stringUnit": {
             "state": "translated",
             "value": "關閉"
+          }
+        }
+      }
+    },
+    "Cloud Backup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cloud Backup"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "云备份"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia en la nube"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پشتیبان ابری"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラウドバックアップ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "클라우드 백업"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Облачная копия"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sao lưu đám mây"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雲端備份"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雲端備份"
+          }
+        }
+      }
+    },
+    "Cloud backup encrypts your backups on this device before uploading. The server only stores ciphertext — it never sees your data or your key.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cloud backup encrypts your backups on this device before uploading. The server only stores ciphertext — it never sees your data or your key."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "云备份会先在本机加密你的备份再上传。服务器只存密文——它看不到你的数据，也看不到你的密钥。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La copia en la nube cifra tus copias en este dispositivo antes de subirlas. El servidor solo guarda el texto cifrado: nunca ve tus datos ni tu clave."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پشتیبان ابری نسخه‌های شما را پیش از بارگذاری روی همین دستگاه رمزگذاری می‌کند. سرور فقط متن رمز را نگه می‌دارد — هرگز داده یا کلید شما را نمی‌بیند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラウドバックアップは、アップロード前にこのデバイス上でバックアップを暗号化します。サーバーは暗号文だけを保存し、あなたのデータもキーも見ることはありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "클라우드 백업은 업로드 전에 이 기기에서 백업을 암호화합니다. 서버는 암호문만 저장하며, 사용자의 데이터나 키를 볼 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Облачная копия шифрует ваши резервные копии на этом устройстве перед загрузкой. Сервер хранит только шифротекст — он не видит ни ваши данные, ни ваш ключ."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sao lưu đám mây mã hóa các bản sao của bạn trên thiết bị này trước khi tải lên. Máy chủ chỉ lưu bản mã — không bao giờ thấy dữ liệu hay khóa của bạn."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雲端備份會先在本機加密你的備份再上傳。伺服器只存密文——它看不到你的資料，也看不到你的金鑰。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雲端備份會先在本機加密你的備份再上傳。伺服器只存密文——它看不到你的資料，也看不到你的金鑰。"
+          }
+        }
+      }
+    },
+    "Cloud versions": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cloud versions"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "云端版本"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versiones en la nube"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نسخه‌های ابری"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラウドのバージョン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "클라우드 버전"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Облачные версии"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các phiên bản đám mây"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雲端版本"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雲端版本"
           }
         }
       }
@@ -76545,6 +77441,70 @@
         }
       }
     },
+    "Encrypted backup file is ready to share.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encrypted backup file is ready to share."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加密备份文件已生成，可以分享了。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo de copia cifrado está listo para compartir."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فایل پشتیبان رمزگذاری‌شده آمادهٔ اشتراک‌گذاری است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暗号化バックアップファイルの共有準備ができました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "암호화된 백업 파일을 공유할 준비가 되었습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зашифрованный файл копии готов к отправке."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp sao lưu đã mã hóa sẵn sàng để chia sẻ."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加密備份文件已產生，可以分享了。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加密備份文件已產生，可以分享了。"
+          }
+        }
+      }
+    },
     "English": {
       "localizations": {
         "en": {
@@ -81409,6 +82369,70 @@
         }
       }
     },
+    "Export encrypted backup file": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export encrypted backup file"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出加密备份文件"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportar archivo de copia cifrado"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خروجی گرفتن فایل پشتیبان رمزگذاری‌شده"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暗号化バックアップファイルを書き出す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "암호화된 백업 파일 내보내기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспорт зашифрованного файла копии"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xuất tệp sao lưu đã mã hóa"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出加密備份文件"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出加密備份文件"
+          }
+        }
+      }
+    },
     "Export failed: %@": {
       "localizations": {
         "en": {
@@ -81469,6 +82493,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "匯出失敗：%@"
+          }
+        }
+      }
+    },
+    "Export key file": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export key file"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出密钥文件"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportar archivo de clave"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خروجی گرفتن فایل کلید"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーファイルを書き出す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키 파일 내보내기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспорт файла ключа"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xuất tệp khóa"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出密鑰文件"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出密鑰文件"
           }
         }
       }
@@ -91709,6 +92797,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "檔案資訊"
+          }
+        }
+      }
+    },
+    "Get a binding code from your device page on the install site (it recognises this device), then enter it here. Codes work once and expire in 10 minutes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get a binding code from your device page on the install site (it recognises this device), then enter it here. Codes work once and expire in 10 minutes."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在安装站的本机设备页（它能认出这台设备）生成一个绑定码，再回到这里输入。绑定码只能用一次，10 分钟内有效。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obtén un código de vinculación en la página de tu dispositivo del sitio de instalación (reconoce este dispositivo) e introdúcelo aquí. Los códigos se usan una vez y caducan en 10 minutos."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "از صفحهٔ دستگاه خود در سایت نصب (که این دستگاه را می‌شناسد) یک کد پیوند بگیرید و اینجا وارد کنید. کد فقط یک‌بار قابل استفاده است و پس از ۱۰ دقیقه منقضی می‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インストールサイトのこのデバイスのページ（このデバイスを認識します）で連携コードを取得し、ここに入力してください。コードは一度だけ使え、10分で期限切れになります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설치 사이트의 이 기기 페이지(이 기기를 인식합니다)에서 연결 코드를 발급받아 여기에 입력하세요. 코드는 한 번만 사용할 수 있고 10분 후 만료됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Получите код привязки на странице вашего устройства на сайте установки (она узнает это устройство) и введите его здесь. Код одноразовый и действует 10 минут."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lấy mã liên kết từ trang thiết bị của bạn trên trang cài đặt (trang đó nhận ra thiết bị này), rồi nhập vào đây. Mã chỉ dùng được một lần và hết hạn sau 10 phút."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在安裝站的本機裝置頁（它能認出這台裝置）產生一個綁定碼，再回到這裡輸入。綁定碼只能用一次，10 分鐘內有效。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在安裝站的本機裝置頁（它能認出這台裝置）產生一個綁定碼，再回到這裡輸入。綁定碼只能用一次，10 分鐘內有效。"
           }
         }
       }
@@ -103169,6 +104321,70 @@
         }
       }
     },
+    "Import backup file": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import backup file"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入备份文件"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importar archivo de copia"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وارد کردن فایل پشتیبان"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップファイルを読み込む"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백업 파일 가져오기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импорт файла копии"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhập tệp sao lưu"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入備份文件"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入備份文件"
+          }
+        }
+      }
+    },
     "Import custom rules (JSON)": {
       "localizations": {
         "en": {
@@ -103485,6 +104701,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "從「照片」匯入"
+          }
+        }
+      }
+    },
+    "Import key file": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import key file"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入密钥文件"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importar archivo de clave"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وارد کردن فایل کلید"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーファイルを読み込む"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키 파일 가져오기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импорт файла ключа"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhập tệp khóa"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入密鑰文件"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入密鑰文件"
           }
         }
       }
@@ -108097,6 +109377,70 @@
         }
       }
     },
+    "Keep the exported file somewhere safe. It is encrypted with the same key; without the key it cannot be opened.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the exported file somewhere safe. It is encrypted with the same key; without the key it cannot be opened."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把导出的文件存放在安全的地方。它用同一把密钥加密；没有密钥就打不开。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarda el archivo exportado en un lugar seguro. Está cifrado con la misma clave; sin ella no se puede abrir."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فایل خروجی را در جای امنی نگه دارید. با همان کلید رمزگذاری شده است؛ بدون کلید باز نمی‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出したファイルは安全な場所に保管してください。同じキーで暗号化されており、キーがなければ開けません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내보낸 파일은 안전한 곳에 보관하세요. 같은 키로 암호화되어 있어 키가 없으면 열 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Храните экспортированный файл в безопасном месте. Он зашифрован тем же ключом; без ключа его не открыть."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy giữ tệp đã xuất ở nơi an toàn. Nó được mã hóa bằng cùng một khóa; không có khóa thì không mở được."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把匯出的文件存放在安全的地方。它用同一把金鑰加密；沒有金鑰就打不開。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把匯出的文件存放在安全的地方。它用同一把金鑰加密；沒有金鑰就打不開。"
+          }
+        }
+      }
+    },
     "Keeps China Siri and Mandarin call screening on a real-IP direct connection, while routing Apple Intelligence private cloud compute, region checks and visual intelligence to %@ (make sure the selected US node has udp: true).": {
       "localizations": {
         "en": {
@@ -109245,6 +110589,198 @@
           "stringUnit": {
             "state": "translated",
             "value": "鍵對比"
+          }
+        }
+      }
+    },
+    "Key file is ready to share. Store it like a password.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key file is ready to share. Store it like a password."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密钥文件已生成。像保管密码一样保管它。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo de clave está listo para compartir. Guárdalo como una contraseña."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فایل کلید آمادهٔ اشتراک‌گذاری است. آن را مثل گذرواژه نگه دارید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーファイルの共有準備ができました。パスワードのように保管してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키 파일을 공유할 준비가 되었습니다. 비밀번호처럼 보관하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл ключа готов к отправке. Храните его как пароль."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp khóa sẵn sàng để chia sẻ. Hãy giữ nó như một mật khẩu."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密鑰文件已產生。像保管密碼一樣保管它。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密鑰文件已產生。像保管密碼一樣保管它。"
+          }
+        }
+      }
+    },
+    "Key imported. Cloud and exported backups can now be decrypted on this device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key imported. Cloud and exported backups can now be decrypted on this device."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密钥已导入。云备份和导出的备份文件现在可以在这台设备上解密了。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clave importada. Las copias en la nube y los archivos de copia exportados ya se pueden descifrar en este dispositivo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کلید وارد شد. حالا نسخه‌های ابری و فایل‌های پشتیبان خروجی‌گرفته روی این دستگاه قابل رمزگشایی‌اند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーをインポートしました。クラウドバックアップと書き出したバックアップファイルをこのデバイスで復号できるようになりました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키를 가져왔습니다. 이제 이 기기에서 클라우드 백업과 내보낸 백업 파일을 복호화할 수 있습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключ импортирован. Облачные копии и экспортированные файлы копий теперь можно расшифровать на этом устройстве."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã nhập khóa. Giờ có thể giải mã các bản sao lưu đám mây và tệp sao lưu đã xuất trên thiết bị này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密鑰已匯入。雲端備份和匯出的備份文件現在可以在這台裝置上解密了。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密鑰已匯入。雲端備份和匯出的備份文件現在可以在這台裝置上解密了。"
+          }
+        }
+      }
+    },
+    "Key missing on this device": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key missing on this device"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机缺少密钥"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falta la clave en este dispositivo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کلید در این دستگاه نیست"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスにキーがありません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기에 키가 없음"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На этом устройстве нет ключа"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thiết bị này thiếu khóa"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機缺少金鑰"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機缺少金鑰"
           }
         }
       }
@@ -139201,6 +140737,70 @@
         }
       }
     },
+    "Not now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not now"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂不"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora no"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الان نه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今はしない"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "나중에"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не сейчас"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Để sau"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫不"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫不"
+          }
+        }
+      }
+    },
     "Not offered on this device": {
       "localizations": {
         "en": {
@@ -141949,6 +143549,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "官方介面工具"
+          }
+        }
+      }
+    },
+    "Official install (dedicated ID): full support. With other signing, a reinstall under a different Keychain group can make the key unreadable; this page detects that and points you to the export-file route below.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Official install (dedicated ID): full support. With other signing, a reinstall under a different Keychain group can make the key unreadable; this page detects that and points you to the export-file route below."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "官网直装（专属 ID）：完整支持。其他签名方式重装后可能落到不同的钥匙串分组，导致密钥读不到；本页会检测出这种情况，并指引你走下方的导出文件路线。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalación oficial (ID dedicado): soporte completo. Con otras firmas, una reinstalación bajo otro grupo de llavero puede hacer la clave ilegible; esta página lo detecta y te dirige a la ruta de exportar archivo de abajo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نصب رسمی (شناسهٔ اختصاصی): پشتیبانی کامل. با امضاهای دیگر، نصب مجدد زیر یک گروه Keychain متفاوت ممکن است کلید را ناخوانا کند؛ این صفحه آن را تشخیص می‌دهد و شما را به مسیر خروجی فایل در پایین راهنمایی می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公式インストール（専用ID）：完全対応です。その他の署名では、再インストール後に別のキーチェーングループになり、キーが読めなくなることがあります。このページはそれを検出し、下のファイル書き出しの方法へ案内します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공식 설치(전용 ID): 완전히 지원됩니다. 다른 서명 방식에서는 재설치 후 키체인 그룹이 달라져 키를 읽지 못할 수 있습니다. 이 페이지는 그 경우를 감지하고 아래의 파일 내보내기 방법을 안내합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Официальная установка (выделенный ID): полная поддержка. При других подписях переустановка в другой группе связки ключей может сделать ключ нечитаемым; эта страница обнаружит это и направит вас к экспорту файла ниже."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cài đặt chính thức (ID chuyên dụng): hỗ trợ đầy đủ. Với các cách ký khác, cài đặt lại dưới một nhóm Keychain khác có thể khiến khóa không đọc được; trang này sẽ phát hiện điều đó và hướng bạn tới cách xuất tệp ở dưới."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "官網直裝（專屬 ID）：完整支援。其他簽名方式重裝後可能落到不同的鑰匙圈群組，導致金鑰讀不到；本頁會偵測出這種情況，並指引你走下方的匯出文件路線。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "官網直裝（專屬 ID）：完整支援。其他簽名方式重裝後可能落到不同的鑰匙圈群組，導致金鑰讀不到；本頁會偵測出這種情況，並指引你走下方的匯出文件路線。"
           }
         }
       }
@@ -174145,6 +175809,70 @@
         }
       }
     },
+    "Restore cloud backup?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore cloud backup?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复云备份？"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Restaurar la copia en la nube?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پشتیبان ابری بازیابی شود؟"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラウドバックアップを復元しますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "클라우드 백업을 복원할까요?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановить облачную копию?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khôi phục bản sao lưu đám mây?"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還原雲端備份？"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還原雲端備份？"
+          }
+        }
+      }
+    },
     "Restore complete.": {
       "localizations": {
         "en": {
@@ -174973,6 +176701,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "恢復原生分辨率"
+          }
+        }
+      }
+    },
+    "Restore now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore now"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即恢复"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar ahora"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "همین حالا بازیابی کن"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今すぐ復元"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금 복원"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановить сейчас"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khôi phục ngay"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即還原"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即還原"
           }
         }
       }
@@ -176381,6 +178173,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "已還原"
+          }
+        }
+      }
+    },
+    "Restored %d backups into the backup list. Apply one from the Backups page to write it back to the device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restored %d backups into the backup list. Apply one from the Backups page to write it back to the device."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已把 %d 份备份恢复进备份列表。到备份页选一份应用，才会真正写回设备。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se restauraron %d copias en la lista de copias. Aplica una desde la página de copias para escribirla de nuevo en el dispositivo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d نسخه به فهرست پشتیبان‌ها بازیابی شد. برای نوشتن دوباره روی دستگاه، یکی را از صفحهٔ پشتیبان‌ها اعمال کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 件のバックアップをバックアップ一覧に復元しました。デバイスへ書き戻すには、バックアップページで1件を選んで適用してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백업 %d개를 백업 목록으로 복원했습니다. 기기에 다시 쓰려면 백업 페이지에서 하나를 선택해 적용하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановлено копий в список: %d. Чтобы записать копию обратно на устройство, примените её на странице копий."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã khôi phục %d bản sao vào danh sách sao lưu. Hãy áp dụng một bản từ trang Sao lưu để ghi lại vào thiết bị."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已把 %d 份備份還原進備份清單。到備份頁選一份套用，才會真正寫回裝置。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已把 %d 份備份還原進備份清單。到備份頁選一份套用，才會真正寫回裝置。"
           }
         }
       }
@@ -189825,6 +191681,70 @@
         }
       }
     },
+    "Share backup file": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share backup file"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享备份文件"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir archivo de copia"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اشتراک‌گذاری فایل پشتیبان"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップファイルを共有"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백업 파일 공유"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поделиться файлом копии"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chia sẻ tệp sao lưu"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享備份文件"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享備份文件"
+          }
+        }
+      }
+    },
     "Share exported rules": {
       "localizations": {
         "en": {
@@ -189949,6 +191869,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "分享全量備份包"
+          }
+        }
+      }
+    },
+    "Share key file": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share key file"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享密钥文件"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir archivo de clave"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اشتراک‌گذاری فایل کلید"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーファイルを共有"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키 파일 공유"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поделиться файлом ключа"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chia sẻ tệp khóa"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享密鑰文件"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享密鑰文件"
           }
         }
       }
@@ -212609,6 +214593,70 @@
         }
       }
     },
+    "That file is not a valid key file.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That file is not a valid key file."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个文件不是有效的密钥文件。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese archivo no es un archivo de clave válido."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آن فایل، فایل کلید معتبری نیست."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "そのファイルは有効なキーファイルではありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "유효한 키 파일이 아닙니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот файл не является допустимым файлом ключа."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp đó không phải là tệp khóa hợp lệ."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個文件不是有效的密鑰文件。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個文件不是有效的密鑰文件。"
+          }
+        }
+      }
+    },
     "That item is protected and cannot be imported.": {
       "localizations": {
         "en": {
@@ -216769,6 +218817,70 @@
         }
       }
     },
+    "The backup could not be decrypted. No changes were made.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup could not be decrypted. No changes were made."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份无法解密。没有做任何改动。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo descifrar la copia. No se hizo ningún cambio."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پشتیبان رمزگشایی نشد. هیچ تغییری اعمال نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップを復号できませんでした。変更は行われていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백업을 복호화할 수 없습니다. 변경된 사항은 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось расшифровать копию. Изменения не вносились."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể giải mã bản sao lưu. Không có thay đổi nào được thực hiện."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份無法解密。沒有做任何變更。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份無法解密。沒有做任何變更。"
+          }
+        }
+      }
+    },
     "The backup could not be restored.": {
       "localizations": {
         "en": {
@@ -217981,6 +220093,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "剪貼簿中沒有可貼上的文字。請先複製節點或訂閱地址。"
+          }
+        }
+      }
+    },
+    "The cloud backup key is not available in this device's Keychain.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The cloud backup key is not available in this device's Keychain."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "云备份密钥不在本机钥匙串里。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La clave de la copia en la nube no está en el llavero de este dispositivo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کلید پشتیبان ابری در Keychain این دستگاه موجود نیست."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラウドバックアップのキーがこのデバイスのキーチェーンにありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "클라우드 백업 키가 이 기기의 키체인에 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключ облачной копии отсутствует в связке ключей этого устройства."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khóa sao lưu đám mây không có trong Keychain của thiết bị này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雲端備份金鑰不在本機鑰匙圈裡。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雲端備份金鑰不在本機鑰匙圈裡。"
+          }
+        }
+      }
+    },
+    "The cloud backup server returned an error (%d).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The cloud backup server returned an error (%d)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "云备份服务器返回错误（%d）。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor de copias en la nube devolvió un error (%d)."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سرور پشتیبان ابری خطا برگرداند (%d)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラウドバックアップサーバーがエラー（%d）を返しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "클라우드 백업 서버가 오류(%d)를 반환했습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сервер облачных копий вернул ошибку (%d)."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ sao lưu đám mây trả về lỗi (%d)."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雲端備份伺服器傳回錯誤（%d）。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雲端備份伺服器傳回錯誤（%d）。"
           }
         }
       }
@@ -221889,6 +224129,70 @@
         }
       }
     },
+    "The encryption key stays in this device's Keychain and syncs through iCloud Keychain when it is on. If the key is lost, cloud backups cannot be decrypted — not even by us.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The encryption key stays in this device's Keychain and syncs through iCloud Keychain when it is on. If the key is lost, cloud backups cannot be decrypted — not even by us."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加密密钥只保存在本机钥匙串里，开启 iCloud 钥匙串时会同步过去。密钥一旦丢失，云备份就无法解密——我们也不行。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La clave de cifrado se queda en el llavero de este dispositivo y se sincroniza mediante el llavero de iCloud cuando está activado. Si pierdes la clave, las copias en la nube no se pueden descifrar, ni siquiera por nosotros."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کلید رمزگذاری فقط در Keychain این دستگاه می‌ماند و وقتی iCloud Keychain روشن باشد همگام می‌شود. اگر کلید گم شود، نسخه‌های ابری قابل رمزگشایی نیستند — حتی توسط ما."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暗号化キーはこのデバイスのキーチェーンだけに保存され、iCloudキーチェーンがオンのときは同期されます。キーを失うと、クラウドバックアップは復号できません — 私たちでもできません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "암호화 키는 이 기기의 키체인에만 저장되며, iCloud 키체인이 켜져 있으면 동기화됩니다. 키를 잃으면 클라우드 백업을 복호화할 수 없습니다 — 저희도 할 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключ шифрования хранится только в связке ключей этого устройства и синхронизируется через связку ключей iCloud, когда она включена. Если ключ потерян, облачные копии расшифровать нельзя — даже мы не сможем."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khóa mã hóa chỉ ở trong Keychain của thiết bị này và đồng bộ qua iCloud Keychain khi bật. Nếu mất khóa, các bản sao lưu đám mây không thể giải mã — kể cả chúng tôi cũng không làm được."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加密金鑰只保存在本機鑰匙圈裡，開啟 iCloud 鑰匙圈時會同步過去。金鑰一旦遺失，雲端備份就無法解密——我們也不行。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加密金鑰只保存在本機鑰匙圈裡，開啟 iCloud 鑰匙圈時會同步過去。金鑰一旦遺失，雲端備份就無法解密——我們也不行。"
+          }
+        }
+      }
+    },
     "The enhanced version is distributed under the GNU GPL v3.0. Its complete corresponding source is distributed with the release.": {
       "localizations": {
         "en": {
@@ -224829,6 +227133,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "內核拒絕了此路徑的沙盒擴展令牌。"
+          }
+        }
+      }
+    },
+    "The key file unlocks every cloud and exported backup. Anyone who has it can read your backups — store it like a password.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The key file unlocks every cloud and exported backup. Anyone who has it can read your backups — store it like a password."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密钥文件能解开全部云备份和导出的备份。谁拿到它都能读你的备份——像保管密码一样保管它。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo de clave abre todas las copias en la nube y exportadas. Quien lo tenga puede leer tus copias: guárdalo como una contraseña."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فایل کلید همهٔ نسخه‌های ابری و خروجی‌گرفته را باز می‌کند. هر کس آن را داشته باشد می‌تواند پشتیبان‌های شما را بخواند — مثل گذرواژه نگهش دارید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーファイルはすべてのクラウドバックアップと書き出したバックアップを開けます。持っている人は誰でもあなたのバックアップを読めます — パスワードのように保管してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키 파일은 모든 클라우드 백업과 내보낸 백업을 엽니다. 가진 사람은 누구나 백업을 읽을 수 있으니 비밀번호처럼 보관하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл ключа открывает все облачные и экспортированные копии. Любой, у кого он есть, может читать ваши копии — храните его как пароль."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp khóa mở được mọi bản sao lưu đám mây và đã xuất. Ai có nó cũng đọc được bản sao của bạn — hãy giữ nó như một mật khẩu."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密鑰文件能解開全部雲端備份和匯出的備份。誰拿到它都能讀你的備份——像保管密碼一樣保管它。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密鑰文件能解開全部雲端備份和匯出的備份。誰拿到它都能讀你的備份——像保管密碼一樣保管它。"
           }
         }
       }
@@ -229761,6 +232129,70 @@
         }
       }
     },
+    "The selected file is not a valid cloud backup, or an item failed its SHA-256 check.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected file is not a valid cloud backup, or an item failed its SHA-256 check."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所选文件不是有效的云备份，或某个条目未通过 SHA-256 校验。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo seleccionado no es una copia en la nube válida, o un elemento no superó su comprobación SHA-256."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فایل انتخاب‌شده پشتیبان ابری معتبری نیست، یا یکی از موارد از بررسی SHA-256 رد شد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択したファイルは有効なクラウドバックアップではないか、項目がSHA-256チェックに失敗しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택한 파일이 유효한 클라우드 백업이 아니거나, 항목이 SHA-256 검사를 통과하지 못했습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбранный файл не является допустимой облачной копией, или элемент не прошёл проверку SHA-256."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp đã chọn không phải là bản sao lưu đám mây hợp lệ, hoặc một mục không qua được kiểm tra SHA-256."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所選文件不是有效的雲端備份，或某個條目未通過 SHA-256 校驗。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所選文件不是有效的雲端備份，或某個條目未通過 SHA-256 校驗。"
+          }
+        }
+      }
+    },
     "The selected file is not a valid full backup package, or an item failed its SHA-256 check.": {
       "localizations": {
         "en": {
@@ -229885,6 +232317,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "所選內容太大，無法打包為單一壓縮檔。"
+          }
+        }
+      }
+    },
+    "The server did not accept this device's cloud backup token. Bind the device again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server did not accept this device's cloud backup token. Bind the device again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务器没有接受这台设备的云备份令牌。请重新绑定设备。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor no aceptó el token de copia en la nube de este dispositivo. Vuelve a vincular el dispositivo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سرور توکن پشتیبان ابری این دستگاه را نپذیرفت. دستگاه را دوباره پیوند دهید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバーがこのデバイスのクラウドバックアップトークンを受け付けませんでした。デバイスをもう一度連携してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "서버가 이 기기의 클라우드 백업 토큰을 받아들이지 않았습니다. 기기를 다시 연결하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сервер не принял токен облачной копии этого устройства. Привяжите устройство заново."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ không chấp nhận mã thông báo sao lưu đám mây của thiết bị này. Hãy liên kết lại thiết bị."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伺服器沒有接受這台裝置的雲端備份權杖。請重新綁定裝置。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伺服器沒有接受這台裝置的雲端備份權杖。請重新綁定裝置。"
           }
         }
       }
@@ -235773,6 +238269,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "本裝置裝有真正的 MDM 監管設定檔，本功能絕不會刪除它。"
+          }
+        }
+      }
+    },
+    "This device is no longer bound for cloud backup.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device is no longer bound for cloud backup."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备已解除云备份绑定。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo ya no está vinculado para la copia en la nube."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این دستگاه دیگر برای پشتیبان ابری پیوند ندارد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスのクラウドバックアップ連携を解除しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기의 클라우드 백업 연결이 해제되었습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это устройство больше не привязано к облачным копиям."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thiết bị này không còn liên kết sao lưu đám mây nữa."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台裝置已解除雲端備份綁定。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台裝置已解除雲端備份綁定。"
+          }
+        }
+      }
+    },
+    "This device is not bound for cloud backup yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device is not bound for cloud backup yet."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备还没有绑定云备份。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo aún no está vinculado para la copia en la nube."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این دستگاه هنوز برای پشتیبان ابری پیوند نشده است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスはまだクラウドバックアップに連携されていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기는 아직 클라우드 백업에 연결되지 않았습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это устройство ещё не привязано к облачным копиям."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thiết bị này chưa được liên kết sao lưu đám mây."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台裝置還沒有綁定雲端備份。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台裝置還沒有綁定雲端備份。"
           }
         }
       }
@@ -244545,6 +247169,70 @@
         }
       }
     },
+    "Unbind": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbind"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解绑"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desvincular"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لغو پیوند"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連携を解除"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결 해제"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отвязать"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hủy liên kết"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解除綁定"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解除綁定"
+          }
+        }
+      }
+    },
     "Unchanged since snapshot": {
       "localizations": {
         "en": {
@@ -252989,6 +255677,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "出了什麼問題、為什麼、以及可以嘗試什麼——僅基於真實讀取。"
+          }
+        }
+      }
+    },
+    "When on, changes are uploaded (encrypted) the next time you return to the app.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When on, changes are uploaded (encrypted) the next time you return to the app."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启后，有改动时会在你下次回到 App 时（加密）上传。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando está activado, los cambios se suben (cifrados) la próxima vez que vuelvas a la app."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وقتی روشن باشد، تغییرات دفعهٔ بعد که به برنامه برگردید (به‌صورت رمزگذاری‌شده) بارگذاری می‌شوند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オンにすると、変更があった場合に次にアプリへ戻ったとき（暗号化して）アップロードされます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "켜면 변경 사항이 있을 때 다음에 앱으로 돌아오면 (암호화되어) 업로드됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Когда включено, изменения загружаются (в зашифрованном виде) при следующем возвращении в приложение."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi bật, các thay đổi sẽ được tải lên (đã mã hóa) vào lần tới bạn quay lại ứng dụng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟後，有變更時會在你下次回到 App 時（加密）上傳。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟後，有變更時會在你下次回到 App 時（加密）上傳。"
           }
         }
       }

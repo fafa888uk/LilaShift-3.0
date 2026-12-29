@@ -16,6 +16,10 @@ struct AuroraRootView: View {
     @AppStorage(LilaLanguage.storageKey) private var appLanguage = "system"
     @State private var languageToConfirm: String?
     @State private var bridgeRespringPresented = false
+    /// 6.4 cloud backup: after a reinstall, the first launch that
+    /// finds a bound device with cloud versions but an empty local
+    /// backup library offers the restore once, here at the root.
+    @State private var cloudRestoreCandidate: CloudBackupService.RemoteVersion?
     @State private var navigation: AuroraProductNavigation
     @ObservedObject private var document: GestaltManager
     @ObservedObject private var diagnostics: HomeDiagnosticsCache
@@ -73,6 +77,22 @@ struct AuroraRootView: View {
             // below both fire on a cold launch, and only one
             // coordinated round may run.
             await ForegroundChecksCoordinator.shared.runDueChecks()
+            if cloudRestoreCandidate == nil {
+                cloudRestoreCandidate = await CloudBackupAuto.availableRestore()
+            }
+        }
+        .alert(L("Restore cloud backup?"),
+               isPresented: Binding(get: { cloudRestoreCandidate != nil },
+                                    set: { if !$0 { cloudRestoreCandidate = nil } }),
+               presenting: cloudRestoreCandidate) { candidate in
+            Button(L("Restore now")) {
+                cloudRestoreCandidate = nil
+                Task { _ = try? await CloudBackupService.restore(version: candidate.version) }
+            }
+            Button(L("Not now"), role: .cancel) { cloudRestoreCandidate = nil }
+        } message: { candidate in
+            Text(String(format: L("A cloud backup from %@ is available for this device. Restoring adds its backups to the backup list."),
+                        candidate.date.formatted(date: .abbreviated, time: .shortened)))
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             // Any tab returning to the foreground continues

@@ -33,11 +33,14 @@ final class ForegroundChecksCoordinator {
 
     private init() {}
 
-    /// One coordinated round of the three due checks, in the
+    /// One coordinated round of the due checks, in the
     /// established order: source auto-update first (a due app
     /// with a newer source version updates before renewal
     /// would re-sign the old cached package), then the
-    /// signing renewal check, then sideload tracking.
+    /// signing renewal check, then sideload tracking, then
+    /// the cloud-backup pass (6.4: uploads the encrypted
+    /// backup set only when it changed since the last upload;
+    /// a no-op unless the device is bound and the toggle is on).
     func runDueChecks(now: Date = Date()) async {
         guard !running else { return }
         if let lastRunStartedAt,
@@ -50,5 +53,6 @@ final class ForegroundChecksCoordinator {
         await AppSourceCenter.shared.autoUpdateDue()
         _ = await SigningCenter.shared.checkDue()
         await SideloadCenter.shared.refreshIfDue()
+        await CloudBackupAuto.uploadIfChanged()
     }
 }

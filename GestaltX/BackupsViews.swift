@@ -526,6 +526,9 @@ struct BackupsView: View {
                 NavigationLink { DualVaultBackupView() } label: {
                     Label(L("Dual-Vault Backup"), systemImage: "lock.shield")
                 }
+                NavigationLink { CloudBackupView() } label: {
+                    Label(L("Cloud Backup"), systemImage: "icloud")
+                }
             } header: { Text(L("Packages & Vaults")) }
             Section {
                 Button { Task { await model.backup() } } label: { Label(L("Create Backup"), systemImage: "plus.circle.fill") }

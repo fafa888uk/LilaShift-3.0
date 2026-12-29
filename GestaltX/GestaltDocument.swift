@@ -1259,6 +1259,102 @@ actor GestaltFileStore {
         return data
     }
 
+    // MARK: Cloud backup library transfer (6.4)
+
+    /// Every file that makes up the sandbox backup library, for the
+    /// cloud-backup payload: each record's payload (digest-verified
+    /// through `backupData`, never raw file bytes) plus its JSON
+    /// sidecar, and the OriginalValues.plist snapshot when present.
+    /// Filenames are the on-disk names inside the backup directory.
+    func cloudBackupLibraryFiles() throws -> [(filename: String, data: Data)] {
+        var files: [(filename: String, data: Data)] = []
+        for record in try backups() {
+            let payload = try backupData(record)
+            let sidecarURL = backupDirectory.appendingPathComponent(record.id.uuidString + ".json")
+            let sidecar = try LocalPlistWorkspace.readAppBackupFile(sidecarURL)
+            files.append((record.filename, payload))
+            files.append((record.id.uuidString + ".json", sidecar))
+        }
+        if FileManager.default.fileExists(atPath: originalsURL.path),
+           let originals = try? LocalPlistWorkspace.readAppBackupFile(originalsURL) {
+            files.append(("OriginalValues.plist", originals))
+        }
+        return files
+    }
+
+    /// Installs cloud-restored library files. Gestalt records are
+    /// installed only as verified pairs (sidecar decodes, payload
+    /// parses, byte count and recorded digest match) and never
+    /// overwrite an existing record. OriginalValues.plist is
+    /// installed only when this install has none and the snapshot
+    /// belongs to this store's device ID — a foreign or stale
+    /// originals file is skipped, never forced in (the records
+    /// above let `recoverOriginals` rebuild originals instead).
+    /// Returns the filenames installed and skipped.
+    func installCloudBackupLibraryFiles(
+        _ files: [(filename: String, data: Data)]
+    ) throws -> (installed: [String], skipped: [String]) {
+        var installed: [String] = []
+        var skipped: [String] = []
+        var sidecars: [UUID: (record: BackupRecord, data: Data)] = [:]
+        var payloads: [UUID: Data] = [:]
+        var originals: Data?
+        for file in files {
+            if file.filename == "OriginalValues.plist" {
+                originals = file.data
+            } else if file.filename.hasSuffix(".json"),
+                      let record = try? JSONDecoder().decode(BackupRecord.self, from: file.data),
+                      file.filename == record.id.uuidString + ".json" {
+                sidecars[record.id] = (record, file.data)
+            } else if file.filename.hasSuffix(".plist"),
+                      let id = UUID(uuidString: (file.filename as NSString).deletingPathExtension) {
+                payloads[id] = file.data
+            } else {
+                skipped.append(file.filename)
+            }
+        }
+        try FileManager.default.createDirectory(at: backupDirectory, withIntermediateDirectories: true)
+        for (id, entry) in sidecars {
+            let record = entry.record
+            guard let payload = payloads[id],
+                  payload.count == record.byteCount,
+                  record.sha256.map({ $0 == backupDigest(payload) }) ?? true,
+                  (try? GestaltDocument(data: payload)) != nil else {
+                skipped.append(record.filename)
+                skipped.append(id.uuidString + ".json")
+                continue
+            }
+            let payloadURL = backupDirectory.appendingPathComponent(record.filename)
+            let sidecarURL = backupDirectory.appendingPathComponent(id.uuidString + ".json")
+            if FileManager.default.fileExists(atPath: payloadURL.path)
+                || FileManager.default.fileExists(atPath: sidecarURL.path) {
+                skipped.append(record.filename)
+                skipped.append(id.uuidString + ".json")
+                continue
+            }
+            try payload.write(to: payloadURL, options: [.atomic])
+            try entry.data.write(to: sidecarURL, options: [.atomic])
+            installed.append(record.filename)
+            installed.append(id.uuidString + ".json")
+        }
+        for id in payloads.keys where sidecars[id] == nil {
+            skipped.append(id.uuidString + ".plist")
+        }
+        if let originals {
+            let plist = try? PropertyListSerialization.propertyList(from: originals, options: [], format: nil) as? [String: Any]
+            if FileManager.default.fileExists(atPath: originalsURL.path) {
+                skipped.append("OriginalValues.plist")
+            } else if let plist, plist["version"] as? Int == 1,
+                      plist["deviceID"] as? String == deviceID {
+                try originals.write(to: originalsURL, options: [.atomic])
+                installed.append("OriginalValues.plist")
+            } else {
+                skipped.append("OriginalValues.plist")
+            }
+        }
+        return (installed, skipped)
+    }
+
     /// Reads an app-owned backup for an offline restore. This path
     /// never acquires device access or resolves a caller-supplied target.
     func readBackupForSandboxRestore(_ record: BackupRecord) throws -> Data {
