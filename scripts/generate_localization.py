@@ -3317,6 +3317,24 @@ Haptic tap on Raise to Wake	抬起唤醒时触感轻点
 Plays a subtle haptic tap whenever Raise to Wake turns on the screen.	抬起唤醒点亮屏幕时播放轻微触感反馈。
 Show hidden internal system widgets	显示隐藏的内部系统小组件
 Unlocks internal system diagnostic widgets in the Home Screen widget gallery.	在主屏幕小组件库中解锁内部系统诊断小组件。
+Large app icons	大图标
+Uses the larger default icon size on the Home Screen.	在主屏幕使用更大的默认图标尺寸。
+Disable live icons	关闭动态图标
+Stops live icon updates (such as Clock and Calendar) on the Home Screen.	停止主屏幕动态图标（如时钟、日历）的实时更新。
+Dim Home Screen wallpaper	主屏幕壁纸变暗
+Darkens the wallpaper behind the Home Screen icons.	调暗主屏幕图标背后的壁纸。
+App Library in dock (iPad)	App 资源库进 Dock（iPad）
+Shows the App Library button in the iPad dock.	在 iPad 的 Dock 中显示 App 资源库按钮。
+Pin Home Screen sidebar (iPad)	固定主屏幕侧边栏（iPad）
+Keeps the iPad Home Screen sidebar pinned open.	让 iPad 主屏幕侧边栏保持固定展开。
+Never sleep	永不睡眠
+Stops the screen from auto-locking or sleeping on idle. Can increase battery drain and burn-in risk.	空闲时屏幕不自动锁定或睡眠。可能增加耗电与烧屏风险。
+Screen longevity auto-dim	屏幕长寿自动变暗
+Allows the display to auto-dim for screen longevity after the dim interval.	在变暗间隔后允许显示屏为屏幕长寿自动变暗。
+Disable auto-dim	关闭自动变暗
+Stops the screen from automatically dimming before it locks.	屏幕在锁定前不再自动变暗。
+Low battery warning level	低电量提醒阈值
+Sets the battery percentage at which the low-battery alert appears to 20%.	把低电量提醒出现的电量百分比设为 20%。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

@@ -12161,6 +12161,70 @@
         }
       }
     },
+    "Allows the display to auto-dim for screen longevity after the dim interval.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allows the display to auto-dim for screen longevity after the dim interval."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在变暗间隔后允许显示屏为屏幕长寿自动变暗。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permite que la pantalla se atenúe automáticamente por longevidad tras el intervalo de atenuación."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "به نمایشگر اجازه می‌دهد پس از فاصله کم‌نورشدن، برای طول عمر صفحه به‌طور خودکار کم‌نور شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "減光間隔の後、画面寿命のためにディスプレイが自動で暗くなることを許可します."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "어둡게 간격 이후 화면 수명을 위해 디스플레이가 자동으로 어두워지도록 허용합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Позволяет экрану автоматически затемняться ради долговечности после интервала затемнения."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cho phép màn hình tự làm tối để bảo vệ tuổi thọ sau khoảng thời gian làm tối."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在變暗間隔後允許顯示屏為屏幕長壽自動變暗。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在變暗間隔後允許顯示屏為屏幕長壽自動變暗。"
+          }
+        }
+      }
+    },
     "Already on from the factory — no change needed.": {
       "localizations": {
         "en": {
@@ -14781,6 +14845,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "應用啟動圖"
+          }
+        }
+      }
+    },
+    "App Library in dock (iPad)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Library in dock (iPad)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 资源库进 Dock（iPad）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biblioteca de apps en el Dock (iPad)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کتابخانه برنامه در داک (iPad)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DockにAppライブラリ（iPad）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dock에 앱 보관함(iPad)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Библиотека приложений в Dock (iPad)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thư viện ứng dụng trong Dock (iPad)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 資源庫進 Dock（iPad）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 資源庫進 Dock（iPad）"
           }
         }
       }
@@ -46785,6 +46913,70 @@
         }
       }
     },
+    "Darkens the wallpaper behind the Home Screen icons.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Darkens the wallpaper behind the Home Screen icons."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "调暗主屏幕图标背后的壁纸。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oscurece el fondo detrás de los iconos de la pantalla de inicio."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کاغذدیواری پشت نمادهای صفحه اصلی را تیره می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホーム画面のアイコンの後ろの壁紙を暗くします."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "홈 화면 아이콘 뒤의 배경화면을 어둡게 합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Затемняет обои за значками главного экрана."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Làm tối hình nền phía sau các biểu tượng trên Màn hình chính."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "調暗主屏幕圖標背後的壁紙。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "調暗主屏幕圖標背後的壁紙。"
+          }
+        }
+      }
+    },
     "Data": {
       "localizations": {
         "en": {
@@ -52353,6 +52545,70 @@
         }
       }
     },
+    "Dim Home Screen wallpaper": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dim Home Screen wallpaper"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主屏幕壁纸变暗"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atenuar el fondo de la pantalla de inicio"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کم‌نورکردن کاغذدیواری صفحه اصلی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホーム画面の壁紙を暗くする"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "홈 화면 배경화면 어둡게"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Затемнять обои главного экрана"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Làm tối hình nền Màn hình chính"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主屏幕壁紙變暗"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主屏幕壁紙變暗"
+          }
+        }
+      }
+    },
     "Direct (no sandbox)": {
       "localizations": {
         "en": {
@@ -53053,6 +53309,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "關閉桌布視差"
+          }
+        }
+      }
+    },
+    "Disable auto-dim": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disable auto-dim"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭自动变暗"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivar la atenuación automática"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "غیرفعال‌کردن کم‌نورشدن خودکار"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動減光を無効化"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자동 어둡게 비활성화"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отключить автозатемнение"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tắt tự động làm tối"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉自動變暗"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉自動變暗"
+          }
+        }
+      }
+    },
+    "Disable live icons": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disable live icons"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭动态图标"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivar iconos dinámicos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "غیرفعال‌کردن نمادهای زنده"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライブアイコンを無効化"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실시간 아이콘 비활성화"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отключить живые значки"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tắt biểu tượng động"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉動態圖標"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉動態圖標"
           }
         }
       }
@@ -78401,6 +78785,70 @@
         }
       }
     },
+    "Keeps the iPad Home Screen sidebar pinned open.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeps the iPad Home Screen sidebar pinned open."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "让 iPad 主屏幕侧边栏保持固定展开。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantiene fija y abierta la barra lateral de la pantalla de inicio del iPad."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نوار کناری صفحه اصلی iPad را باز و پین‌شده نگه می‌دارد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPadのホーム画面サイドバーを開いたまま固定します."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPad 홈 화면 사이드바를 열린 상태로 고정합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Держит боковую панель главного экрана iPad закреплённой открытой."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ thanh bên Màn hình chính của iPad luôn ghim mở."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讓 iPad 主屏幕側邊欄保持固定展開。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讓 iPad 主屏幕側邊欄保持固定展開。"
+          }
+        }
+      }
+    },
     "Keeps the live exposure duration visible in the viewfinder.": {
       "localizations": {
         "en": {
@@ -79485,6 +79933,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "語言"
+          }
+        }
+      }
+    },
+    "Large app icons": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Large app icons"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大图标"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iconos de apps grandes"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمادهای بزرگ برنامه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大きいアプリアイコン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "큰 앱 아이콘"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Крупные значки приложений"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biểu tượng ứng dụng lớn"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大圖標"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大圖標"
           }
         }
       }
@@ -86589,6 +87101,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "低耗電模式"
+          }
+        }
+      }
+    },
+    "Low battery warning level": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low battery warning level"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "低电量提醒阈值"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nivel de aviso de batería baja"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سطح هشدار باتری کم"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "低バッテリー警告レベル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "배터리 부족 경고 수준"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уровень предупреждения о низком заряде"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mức cảnh báo pin yếu"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "低電量提醒閾值"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "低電量提醒閾值"
           }
         }
       }
@@ -94205,6 +94781,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "網路無法連線。請檢查網路連線或飛航模式。"
+          }
+        }
+      }
+    },
+    "Never sleep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Never sleep"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "永不睡眠"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No suspender nunca"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هرگز نخواب"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スリープしない"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "절대 잠자기 안 함"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Никогда не засыпать"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không bao giờ ngủ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "永不睡眠"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "永不睡眠"
           }
         }
       }
@@ -114301,6 +114941,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "所選檔案"
+          }
+        }
+      }
+    },
+    "Pin Home Screen sidebar (iPad)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pin Home Screen sidebar (iPad)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "固定主屏幕侧边栏（iPad）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fijar la barra lateral de la pantalla de inicio (iPad)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پین‌کردن نوار کناری صفحه اصلی (iPad)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホーム画面のサイドバーを固定（iPad）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "홈 화면 사이드바 고정(iPad)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрепить боковую панель главного экрана (iPad)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghim thanh bên Màn hình chính (iPad)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "固定主屏幕側邊欄（iPad）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "固定主屏幕側邊欄（iPad）"
           }
         }
       }
@@ -138497,6 +139201,70 @@
         }
       }
     },
+    "Screen longevity auto-dim": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen longevity auto-dim"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏幕长寿自动变暗"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atenuación automática por longevidad de pantalla"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کم‌نورشدن خودکار برای طول عمر صفحه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面寿命のための自動減光"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면 수명 자동 어둡게"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Автозатихание для долговечности экрана"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tự động làm tối để bảo vệ màn hình"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏幕長壽自動變暗"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏幕長壽自動變暗"
+          }
+        }
+      }
+    },
     "Screen size": {
       "localizations": {
         "en": {
@@ -140861,6 +141629,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "設定 AppleICUTimeFormatStrings，使系統時間顯示秒數。套用後需強制重新啟動。"
+          }
+        }
+      }
+    },
+    "Sets the battery percentage at which the low-battery alert appears to 20%.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sets the battery percentage at which the low-battery alert appears to 20%."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把低电量提醒出现的电量百分比设为 20%。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fija en 20 % el porcentaje de batería al que aparece el aviso de batería baja."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "درصد باتری برای نمایش هشدار باتری کم را روی ۲۰٪ تنظیم می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "低バッテリー警告が表示される電池残量を20%に設定します."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "배터리 부족 경고가 표시되는 배터리 비율을 20%로 설정합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Устанавливает уровень заряда для предупреждения о низком заряде на 20%."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đặt phần trăm pin xuất hiện cảnh báo pin yếu thành 20%."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把低電量提醒出現的電量百分比設為 20%。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把低電量提醒出現的電量百分比設為 20%。"
           }
         }
       }
@@ -143357,6 +144189,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "長按主屏幕應用圖標時顯示完整的快捷操作標題。"
+          }
+        }
+      }
+    },
+    "Shows the App Library button in the iPad dock.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows the App Library button in the iPad dock."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 iPad 的 Dock 中显示 App 资源库按钮。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra el botón de la Biblioteca de apps en el Dock del iPad."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دکمه کتابخانه برنامه را در داک iPad نشان می‌دهد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPadのDockにAppライブラリボタンを表示します."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPad Dock에 앱 보관함 버튼을 표시합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывает кнопку Библиотеки приложений в Dock на iPad."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiển thị nút Thư viện ứng dụng trong Dock của iPad."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 iPad 的 Dock 中顯示 App 資源庫按鈕。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 iPad 的 Dock 中顯示 App 資源庫按鈕。"
           }
         }
       }
@@ -151233,6 +152129,70 @@
         }
       }
     },
+    "Stops live icon updates (such as Clock and Calendar) on the Home Screen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stops live icon updates (such as Clock and Calendar) on the Home Screen."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止主屏幕动态图标（如时钟、日历）的实时更新。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detiene las actualizaciones en vivo de iconos (como Reloj y Calendario) en la pantalla de inicio."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "به‌روزرسانی زنده نمادها (مانند ساعت و تقویم) را در صفحه اصلی متوقف می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホーム画面のライブアイコン（時計やカレンダーなど）の更新を停止します."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "홈 화면의 실시간 아이콘(시계, 캘린더 등) 업데이트를 중지합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Останавливает живые обновления значков (таких как Часы и Календарь) на главном экране."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dừng cập nhật trực tiếp của biểu tượng (như Đồng hồ và Lịch) trên Màn hình chính."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止主屏幕動態圖標（如時鐘、日曆）的實時更新。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止主屏幕動態圖標（如時鐘、日曆）的實時更新。"
+          }
+        }
+      }
+    },
     "Stops the live second hand on the Clock app icon.": {
       "localizations": {
         "en": {
@@ -151293,6 +152253,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "停止「時鐘」App 圖示上即時轉動的秒針。"
+          }
+        }
+      }
+    },
+    "Stops the screen from auto-locking or sleeping on idle. Can increase battery drain and burn-in risk.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stops the screen from auto-locking or sleeping on idle. Can increase battery drain and burn-in risk."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空闲时屏幕不自动锁定或睡眠。可能增加耗电与烧屏风险。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impide que la pantalla se bloquee o suspenda por inactividad. Puede aumentar el consumo de batería y el riesgo de quemado."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "از قفل یا خواب خودکار صفحه هنگام بی‌کاری جلوگیری می‌کند. ممکن است مصرف باتری و خطر سوختن صفحه را افزایش دهد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アイドル時に画面が自動ロックやスリープしなくなります。電池消費と焼き付きのリスクが高まる場合があります."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "유휴 상태에서 화면이 자동으로 잠기거나 잠자기 상태가 되지 않습니다. 배터리 소모와 번인 위험이 커질 수 있습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экран не блокируется и не засыпает при простое. Может повысить расход батареи и риск выгорания."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngăn màn hình tự khóa hoặc ngủ khi không dùng. Có thể tăng hao pin và nguy cơ lưu ảnh."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空閒時屏幕不自動鎖定或睡眠。可能增加耗電與燒屏風險。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空閒時屏幕不自動鎖定或睡眠。可能增加耗電與燒屏風險。"
+          }
+        }
+      }
+    },
+    "Stops the screen from automatically dimming before it locks.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stops the screen from automatically dimming before it locks."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏幕在锁定前不再自动变暗。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impide que la pantalla se atenúe automáticamente antes de bloquearse."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "از کم‌نورشدن خودکار صفحه پیش از قفل‌شدن جلوگیری می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック前に画面が自動で暗くなるのを停止します."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠기기 전에 화면이 자동으로 어두워지지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экран перестаёт автоматически затемняться перед блокировкой."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngăn màn hình tự làm tối trước khi khóa."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏幕在鎖定前不再自動變暗。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏幕在鎖定前不再自動變暗。"
           }
         }
       }
@@ -186557,6 +187645,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "在相機中使用備用 iPhone 佈局。"
+          }
+        }
+      }
+    },
+    "Uses the larger default icon size on the Home Screen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uses the larger default icon size on the Home Screen."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在主屏幕使用更大的默认图标尺寸。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa el tamaño de icono predeterminado más grande en la pantalla de inicio."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "از اندازه پیش‌فرض بزرگ‌تر نمادها در صفحه اصلی استفاده می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホーム画面で大きいデフォルトのアイコンサイズを使います."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "홈 화면에서 더 큰 기본 아이콘 크기를 사용합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Использует увеличенный размер значков по умолчанию на главном экране."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dùng kích thước biểu tượng mặc định lớn hơn trên Màn hình chính."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在主屏幕使用更大的默認圖標尺寸。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在主屏幕使用更大的默認圖標尺寸。"
           }
         }
       }
