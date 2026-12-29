@@ -25,7 +25,12 @@ final class TunnelConfigurationTests: XCTestCase {
         // forever with no liveness signal.
         let input = "trojan://fixture@example.test:443"
         let node = try XCTUnwrap(HubSubscriptionParser.parse(Data(input.utf8)).nodes.first)
-        let config = try configuration(input, mode: .proxy)
+        // Build from this very node instance: HubNode.id is a fresh
+        // UUID per parse, so re-parsing through the configuration()
+        // helper would mint a different member tag than node.id and
+        // the assertions below could never match.
+        let data = try HubTunnelConfiguration.make(mode: .proxy, node: node)
+        let config = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         let outbounds = try XCTUnwrap(config["outbounds"] as? [[String: Any]])
         let proxy = try XCTUnwrap(outbounds.first(where: { $0["tag"] as? String == "proxy" }))
         XCTAssertEqual(proxy["type"] as? String, "urltest")
