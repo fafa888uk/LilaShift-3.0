@@ -62,6 +62,67 @@
             "state": "translated",
             "value": "アプリの起動画面を写真ライブラリに保存します。"
           }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حفظ صور بدء التشغيل في مكتبة الصور."
+          }
+        }
+      }
+    },
+    "NSCameraUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسح رموز QR للعقد والاشتراكات."
+          }
+        }
+      }
+    },
+    "NSFaceIDUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فتح مركز شبكة LilaShift."
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يستخدم LilaShift الشبكة المحلية لبثّ خدمة الاقتران من هذا الجهاز حتى يكتشفها وضع المطوّر في iOS ويتصل بها؛ وتُستخدم مصادقة الاقتران ومحاكاة موقع المطوّر أيضًا عبر اتصال LocalDevVPN العائد بخدمات المطوّر المحلية (10.7.0.1)."
+          }
+        }
+      }
+    },
+    "NSLocationAlwaysAndWhenInUseUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يحتاج الموقع الوهمي إلى العمل في الخلفية باستمرار للحفاظ على الموقع المحاكى: عند الانتقال إلى تطبيق آخر أو قفل الشاشة يلزم إرسال الموقع وفق الإحداثيات المحددة، وإلا عاد الموقع إلى الحقيقي."
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يحتاج الموقع الوهمي إلى إذن الموقع لقراءة الموقع الحقيقي ومعايرة الموقع المحاكى والبقاء نشطًا في الخلفية؛ وبدون تشغيله لا يمكن بدء الموقع الوهمي."
+          }
         }
       }
     }

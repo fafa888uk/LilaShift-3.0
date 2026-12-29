@@ -1278,7 +1278,14 @@ final class NetworkHubModel {
 nonisolated func hubText(_ chinese: String, _ english: String, localizationKey: String? = nil) -> String {
     let language = LilaLanguage.selected
     if language.hasPrefix("zh-Hant") { return hubLocalized(localizationKey ?? english) }
-    if language.hasPrefix("ar") { return LilaArabicCatalog.text(localizationKey ?? english, table: "NetworkHub") ?? english }
+    if language.hasPrefix("ar") {
+        // The Network Hub catalog first, then the shared Arabic table (where
+        // the copy that is shared with the rest of the app lives), then the
+        // English source so a missing entry never shows a raw key.
+        return LilaArabicCatalog.text(localizationKey ?? english, table: "NetworkHub")
+            ?? LilaArabicCatalog.text(english, table: "LilaCopy")
+            ?? english
+    }
     return language.hasPrefix("zh") ? chinese : english
 }
 
