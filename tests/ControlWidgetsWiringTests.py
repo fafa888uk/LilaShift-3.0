@@ -116,6 +116,21 @@ class ProjectTargetTests(unittest.TestCase):
         self.assertFalse((WIDGETS / "BadgeStore.swift").exists())
         self.assertFalse((WIDGETS / "Hotd0g.swift").exists())
 
+    def test_widgets_sources_are_exactly_the_pinned_set(self):
+        # No more, no less than the seven pinned sources: a new
+        # file swept into the extension (or one dropped) changes
+        # what the extension process compiles, and the extension
+        # must never grow app-only sources by accident.
+        project = self.project
+        sources = re.search(
+            r"C62000000000000000000022 /\* Sources \*/ = \{(.*?)\n\t\t\};",
+            project, re.S)
+        self.assertIsNotNone(sources)
+        found = re.findall(r"(C6200000000000000000001[1-9]) /\*", sources.group(1))
+        self.assertEqual(
+            sorted(found),
+            [f"C6200000000000000000001{i}" for i in range(1, 8)])
+
     def test_widgets_resources_carry_the_generated_catalog(self):
         project = self.project
         resources = re.search(
@@ -202,6 +217,72 @@ class ExtensionContentTests(unittest.TestCase):
         self.assertIn('L("Control Center Controls")', tool)
         self.assertIn("apps cannot add them for you", tool)
         self.assertIn("tap Add a Control, then search for LilaShift", tool)
+
+
+class SharedSourceGuardTests(unittest.TestCase):
+    """The sources shared with the widget extension must keep
+    their app-only references behind `#if !WIDGET_EXTENSION` —
+    the guard BadgeStore.swift already uses for IconThemeStore /
+    BadgeModel. Build #116 failed exactly here: Hotd0g.swift
+    called DeviceAccessProvider (defined in the app-only
+    GestaltManager.swift) unguarded, and the type is not in the
+    extension's scope."""
+
+    @staticmethod
+    def _widget_excluded_lines(text):
+        """Line numbers compiled OUT of the widget extension:
+        lines inside a `#if !WIDGET_EXTENSION` branch (or the
+        `#else` branch of `#if WIDGET_EXTENSION`)."""
+        excluded = set()
+        stack = []  # frames: (kind, in_else); kind in {"notw", "w", "other"}
+        for lineno, raw in enumerate(text.splitlines(), 1):
+            line = raw.strip()
+            if re.match(r"#if\s+!WIDGET_EXTENSION\b", line):
+                stack.append(("notw", False))
+                continue
+            if re.match(r"#if\s+WIDGET_EXTENSION\b", line):
+                stack.append(("w", False))
+                continue
+            if line.startswith("#if"):
+                stack.append(("other", False))
+                continue
+            if line.startswith("#else") or line.startswith("#elseif"):
+                if stack:
+                    kind, _ = stack[-1]
+                    stack[-1] = (kind, True)
+                continue
+            if line.startswith("#endif"):
+                if stack:
+                    stack.pop()
+                continue
+            if any((kind == "notw" and not in_else) or
+                   (kind == "w" and in_else)
+                   for kind, in_else in stack):
+                excluded.add(lineno)
+        return excluded
+
+    def test_hotd0g_device_access_provider_is_widget_guarded(self):
+        hotd0g = read(ROOT / "GestaltX/Facet/Core/Hotd0g.swift")
+        excluded = self._widget_excluded_lines(hotd0g)
+        hits = [n for n, line in enumerate(hotd0g.splitlines(), 1)
+                if "DeviceAccessProvider" in line
+                and not line.strip().startswith("//")]
+        self.assertTrue(hits, "expected the token-path invalidation calls")
+        for n in hits:
+            self.assertIn(
+                n, excluded,
+                f"Hotd0g.swift:{n} references DeviceAccessProvider "
+                "outside a #if !WIDGET_EXTENSION guard")
+
+    def test_device_access_provider_stays_app_only(self):
+        manager = read(ROOT / "GestaltX/GestaltManager.swift")
+        self.assertIn("enum DeviceAccessProvider", manager)
+        # Its home file is not one of the widget sources.
+        project = read(PROJECT)
+        sources = re.search(
+            r"C62000000000000000000022 /\* Sources \*/ = \{(.*?)\n\t\t\};",
+            project, re.S)
+        self.assertNotIn("GestaltManager", sources.group(1))
 
 
 class PackagingChainTests(unittest.TestCase):

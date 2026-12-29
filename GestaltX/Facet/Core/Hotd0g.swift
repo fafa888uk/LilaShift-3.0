@@ -312,7 +312,15 @@ enum Hotd0g {
             // The core access layer caches its failure verdicts
             // briefly; a fresh token changes the inputs, so those
             // verdicts must not be replayed against it (D-08).
+            // DeviceAccessProvider lives in the app process only
+            // (GestaltManager.swift is not compiled into the
+            // widget extension, which holds no verdict cache of
+            // its own), so the invalidation is app-only — the
+            // same guard BadgeStore.swift uses for its app-only
+            // sections.
+            #if !WIDGET_EXTENSION
             DeviceAccessProvider.invalidateCachedAccessVerdicts()
+            #endif
         }
         return (consumedCount, addedPaths, candidates.count, lastErrno)
     }
@@ -385,7 +393,12 @@ enum Hotd0g {
         tokenLock.unlock()
         // grantedRoots stays: extensions already consumed in this
         // process cannot be un-consumed, access is still held.
+        // App-only cache invalidation: see importTokens (the
+        // widget extension compiles this file without
+        // DeviceAccessProvider and keeps no verdict cache).
+        #if !WIDGET_EXTENSION
         DeviceAccessProvider.invalidateCachedAccessVerdicts()
+        #endif
     }
 
     // MARK: - Connection
