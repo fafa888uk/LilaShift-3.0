@@ -3306,5 +3306,17 @@
   "Tap a row to copy its value.": "Toca una fila para copiar su valor.",
   "(%@ failed: errno %d — %@)": "(%@ falló: errno %d — %@)",
   "The backup copy did not verify, so nothing was changed.": "La copia de seguridad no se verificó, así que no se cambió nada.",
-  "Path": "Ruta"
+  "Path": "Ruta",
+  "%@ %@ permission is missing — add bit %@.": "Falta el permiso de %@ de %@ — añade el bit %@.",
+  "Apply Permissions": "Aplicar permisos",
+  "Diagnosis": "Diagnóstico",
+  "Enter an octal value between 0000 and 7777.": "Introduce un valor octal entre 0000 y 7777.",
+  "Execute": "Ejecutar",
+  "Fix Permissions in One Tap": "Corregir permisos con un toque",
+  "Octal": "Octal",
+  "Permissions are now %@.": "Los permisos ahora son %@.",
+  "The original permissions are recorded in the operation log before every change, and the result is verified by reading the file back.": "Los permisos originales se registran antes de cada cambio y el resultado se verifica releyendo el archivo.",
+  "The permissions read back as %@ instead of %@, so the change did not take effect.": "Los permisos se leyeron como %@ en lugar de %@, así que el cambio no surtió efecto.",
+  "This file can be read.": "Este archivo se puede leer.",
+  "This file cannot be opened for reading.": "Este archivo no se puede abrir para lectura."
 }

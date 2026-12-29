@@ -3306,5 +3306,17 @@
   "Tap a row to copy its value.": "行をタップすると値をコピーできます。",
   "(%@ failed: errno %d — %@)": "(%@ が失敗しました: errno %d — %@)",
   "The backup copy did not verify, so nothing was changed.": "バックアップのコピーを検証できなかったため、何も変更されていません。",
-  "Path": "パス"
+  "Path": "パス",
+  "%@ %@ permission is missing — add bit %@.": "%@の%@権限がありません — ビット%@を追加してください。",
+  "Apply Permissions": "権限を適用",
+  "Diagnosis": "診断",
+  "Enter an octal value between 0000 and 7777.": "0000から7777の間の8進値を入力してください。",
+  "Execute": "実行",
+  "Fix Permissions in One Tap": "ワンタップで権限を修復",
+  "Octal": "8進数",
+  "Permissions are now %@.": "権限は%@になりました。",
+  "The original permissions are recorded in the operation log before every change, and the result is verified by reading the file back.": "変更のたびに元の権限を操作ログに記録し、結果はファイルを読み戻して検証します。",
+  "The permissions read back as %@ instead of %@, so the change did not take effect.": "権限は%@ではなく%@と読み戻されたため、変更は反映されていません。",
+  "This file can be read.": "このファイルは読み取れます。",
+  "This file cannot be opened for reading.": "このファイルは読み取り用に開けません。"
 }

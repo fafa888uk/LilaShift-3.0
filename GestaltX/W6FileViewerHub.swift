@@ -18,6 +18,11 @@ struct W6FileViewerHubView: View {
                 } label: {
                     Label(L("Get Info"), systemImage: "info.circle")
                 }
+                NavigationLink {
+                    W6PermissionEditorView(url: url)
+                } label: {
+                    Label(L("Permissions"), systemImage: "lock.shield")
+                }
             }
         }
         .navigationTitle(entry.name)

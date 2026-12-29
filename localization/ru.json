@@ -3306,5 +3306,17 @@
   "Tap a row to copy its value.": "Коснитесь строки, чтобы скопировать значение.",
   "(%@ failed: errno %d — %@)": "(%@ не выполнено: errno %d — %@)",
   "The backup copy did not verify, so nothing was changed.": "Резервная копия не прошла проверку, поэтому ничего не изменено.",
-  "Path": "Путь"
+  "Path": "Путь",
+  "%@ %@ permission is missing — add bit %@.": "Отсутствует право %@ для %@ — добавьте бит %@.",
+  "Apply Permissions": "Применить права",
+  "Diagnosis": "Диагностика",
+  "Enter an octal value between 0000 and 7777.": "Введите восьмеричное значение от 0000 до 7777.",
+  "Execute": "Исполнение",
+  "Fix Permissions in One Tap": "Исправить права одним касанием",
+  "Octal": "Восьмеричное",
+  "Permissions are now %@.": "Права теперь %@.",
+  "The original permissions are recorded in the operation log before every change, and the result is verified by reading the file back.": "Исходные права записываются в журнал операций перед каждым изменением, а результат проверяется повторным чтением файла.",
+  "The permissions read back as %@ instead of %@, so the change did not take effect.": "Права прочитаны как %@ вместо %@, поэтому изменение не вступило в силу.",
+  "This file can be read.": "Этот файл можно прочитать.",
+  "This file cannot be opened for reading.": "Этот файл нельзя открыть для чтения."
 }

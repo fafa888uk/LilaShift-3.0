@@ -3306,5 +3306,17 @@
   "Tap a row to copy its value.": "برای کپی مقدار، روی یک ردیف بزنید.",
   "(%@ failed: errno %d — %@)": "(%@ ناموفق بود: errno %d — %@)",
   "The backup copy did not verify, so nothing was changed.": "کپی پشتیبان تأیید نشد، پس چیزی تغییر نکرد.",
-  "Path": "مسیر"
+  "Path": "مسیر",
+  "%@ %@ permission is missing — add bit %@.": "مجوز %@ برای %@ وجود ندارد — بیت %@ را اضافه کنید.",
+  "Apply Permissions": "اعمال مجوزها",
+  "Diagnosis": "تشخیص",
+  "Enter an octal value between 0000 and 7777.": "یک مقدار هشت‌هشتی بین 0000 و 7777 وارد کنید.",
+  "Execute": "اجرا",
+  "Fix Permissions in One Tap": "رفع مجوزها با یک لمس",
+  "Octal": "هشت‌هشتی",
+  "Permissions are now %@.": "مجوزها اکنون %@ هستند.",
+  "The original permissions are recorded in the operation log before every change, and the result is verified by reading the file back.": "مجوزهای اصلی پیش از هر تغییر در گزارش عملیات ثبت می‌شوند و نتیجه با بازخوانی فایل بررسی می‌شود.",
+  "The permissions read back as %@ instead of %@, so the change did not take effect.": "مجوزها %@ به جای %@ خوانده شدند، پس تغییر اعمال نشد.",
+  "This file can be read.": "این فایل قابل خواندن است.",
+  "This file cannot be opened for reading.": "این فایل برای خواندن باز نمی‌شود."
 }

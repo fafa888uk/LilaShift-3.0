@@ -3306,5 +3306,17 @@
   "Tap a row to copy its value.": "행을 탭하면 값이 복사됩니다.",
   "(%@ failed: errno %d — %@)": "(%@ 실패: errno %d — %@)",
   "The backup copy did not verify, so nothing was changed.": "백업 복사본이 확인되지 않아 아무것도 변경되지 않았습니다.",
-  "Path": "경로"
+  "Path": "경로",
+  "%@ %@ permission is missing — add bit %@.": "%@의 %@ 권한이 없습니다 — %@ 비트를 추가하세요.",
+  "Apply Permissions": "권한 적용",
+  "Diagnosis": "진단",
+  "Enter an octal value between 0000 and 7777.": "0000에서 7777 사이의 8진수 값을 입력하세요.",
+  "Execute": "실행",
+  "Fix Permissions in One Tap": "한 번에 권한 복구",
+  "Octal": "8진수",
+  "Permissions are now %@.": "권한이 이제 %@입니다.",
+  "The original permissions are recorded in the operation log before every change, and the result is verified by reading the file back.": "변경할 때마다 원래 권한을 작업 로그에 기록하고 결과를 파일을 다시 읽어 확인합니다.",
+  "The permissions read back as %@ instead of %@, so the change did not take effect.": "권한이 %@가 아닌 %@로 다시 읽혀 변경이 적용되지 않았습니다.",
+  "This file can be read.": "이 파일을 읽을 수 있습니다.",
+  "This file cannot be opened for reading.": "이 파일을 읽기용으로 열 수 없습니다."
 }

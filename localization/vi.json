@@ -3306,5 +3306,17 @@
   "Tap a row to copy its value.": "Chạm vào một hàng để sao chép giá trị.",
   "(%@ failed: errno %d — %@)": "(%@ thất bại: errno %d — %@)",
   "The backup copy did not verify, so nothing was changed.": "Bản sao lưu không xác minh được nên không có gì thay đổi.",
-  "Path": "Đường dẫn"
+  "Path": "Đường dẫn",
+  "%@ %@ permission is missing — add bit %@.": "Thiếu quyền %@ của %@ — hãy thêm bit %@.",
+  "Apply Permissions": "Áp dụng quyền",
+  "Diagnosis": "Chẩn đoán",
+  "Enter an octal value between 0000 and 7777.": "Nhập giá trị bát phân từ 0000 đến 7777.",
+  "Execute": "Thực thi",
+  "Fix Permissions in One Tap": "Sửa quyền bằng một chạm",
+  "Octal": "Bát phân",
+  "Permissions are now %@.": "Quyền bây giờ là %@.",
+  "The original permissions are recorded in the operation log before every change, and the result is verified by reading the file back.": "Quyền gốc được ghi vào nhật ký thao tác trước mỗi lần thay đổi và kết quả được xác minh bằng cách đọc lại tệp.",
+  "The permissions read back as %@ instead of %@, so the change did not take effect.": "Quyền được đọc lại là %@ thay vì %@ nên thay đổi không có hiệu lực.",
+  "This file can be read.": "Có thể đọc tệp này.",
+  "This file cannot be opened for reading.": "Không thể mở tệp này để đọc."
 }

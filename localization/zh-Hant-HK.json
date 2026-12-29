@@ -3306,5 +3306,17 @@
   "Tap a row to copy its value.": "點按任意一行即可複製其內容。",
   "(%@ failed: errno %d — %@)": "(%@ 失敗：errno %d — %@)",
   "The backup copy did not verify, so nothing was changed.": "備份副本驗證未通過，未做任何更改。",
-  "Path": "路徑"
+  "Path": "路徑",
+  "%@ %@ permission is missing — add bit %@.": "%@的%@權限缺失——請加入權限位 %@。",
+  "Apply Permissions": "套用權限",
+  "Diagnosis": "診斷",
+  "Enter an octal value between 0000 and 7777.": "請輸入 0000 到 7777 之間的八進位值。",
+  "Execute": "執行",
+  "Fix Permissions in One Tap": "一鍵修復權限",
+  "Octal": "八進位",
+  "Permissions are now %@.": "權限現在是 %@。",
+  "The original permissions are recorded in the operation log before every change, and the result is verified by reading the file back.": "每次更改前都會把原始權限記入操作日誌，更改後回讀檔案驗證結果。",
+  "The permissions read back as %@ instead of %@, so the change did not take effect.": "回讀到的權限是 %@ 而不是 %@，更改未生效。",
+  "This file can be read.": "此檔案可以讀取。",
+  "This file cannot be opened for reading.": "此檔案無法開啟讀取。"
 }

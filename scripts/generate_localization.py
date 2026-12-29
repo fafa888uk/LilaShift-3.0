@@ -3310,6 +3310,18 @@ Tap a row to copy its value.	点按任意一行即可复制其内容。
 (%@ failed: errno %d — %@)	(%@ 失败：errno %d — %@)
 The backup copy did not verify, so nothing was changed.	备份副本校验未通过，未做任何更改。
 Path	路径
+%@ %@ permission is missing — add bit %@.	%@的%@权限缺失——请添加权限位 %@。
+Apply Permissions	应用权限
+Diagnosis	诊断
+Enter an octal value between 0000 and 7777.	请输入 0000 到 7777 之间的八进制值。
+Execute	执行
+Fix Permissions in One Tap	一键修复权限
+Octal	八进制
+Permissions are now %@.	权限现在是 %@。
+The original permissions are recorded in the operation log before every change, and the result is verified by reading the file back.	每次更改前都会把原始权限记入操作日志，更改后回读文件校验结果。
+The permissions read back as %@ instead of %@, so the change did not take effect.	回读到的权限是 %@ 而不是 %@，更改未生效。
+This file can be read.	此文件可以读取。
+This file cannot be opened for reading.	此文件无法打开读取。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():
