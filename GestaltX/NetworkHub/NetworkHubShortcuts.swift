@@ -16,7 +16,11 @@ struct OpenLilaShiftNetworkHub: AppIntent {
 
 /// The app's single AppShortcutsProvider (iOS allows one):
 /// the Network Hub entry plus the four 快捷指令动作集 actions
-/// from GestaltX/Shortcuts/LilaShiftShortcuts.swift.
+/// from GestaltX/Shortcuts/LilaShiftShortcuts.swift, plus the
+/// four badge / SpringBoard actions from
+/// GestaltX/Facet/App/BadgeIntents.swift (the same intents the
+/// Control Center controls in the LilaShiftWidgets extension
+/// run). Nine entries, under the ten-shortcut system limit.
 struct LilaShiftNetworkShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -60,6 +64,40 @@ struct LilaShiftNetworkShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Sideload Expiry Check",
             systemImageName: "calendar.badge.clock"
+        )
+        AppShortcut(
+            intent: ClearBadgesAndRespringIntent(),
+            phrases: [
+                "Clear badges and respring in \(.applicationName)"
+            ],
+            shortTitle: "Clear Badges & Respring",
+            systemImageName: "bell.slash.circle"
+        )
+        AppShortcut(
+            intent: ClearAllBadgesIntent(),
+            phrases: [
+                "Clear all app badges in \(.applicationName)",
+                "Clear badges with \(.applicationName)"
+            ],
+            shortTitle: "Clear All App Badges",
+            systemImageName: "bell.slash"
+        )
+        AppShortcut(
+            intent: ClearAppBadgeIntent(),
+            phrases: [
+                "Clear app badge in \(.applicationName)"
+            ],
+            shortTitle: "Clear App Badge",
+            systemImageName: "app.badge"
+        )
+        AppShortcut(
+            intent: RefreshSpringBoardIntent(),
+            phrases: [
+                "Refresh SpringBoard in \(.applicationName)",
+                "Respring with \(.applicationName)"
+            ],
+            shortTitle: "Refresh SpringBoard",
+            systemImageName: "arrow.triangle.2.circlepath"
         )
     }
 }
