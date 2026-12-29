@@ -183,5 +183,26 @@ class LineHPosterDataBackupTests(unittest.TestCase):
         self.assertIn("restoreData(", view)
 
 
+class LineHVideoAndCollectionsTests(unittest.TestCase):
+    def test_video_batch_five_and_duration_switch(self):
+        store = read("GestaltX/PosterBoardStore.swift")
+        self.assertIn("extendedMaxVideoSeconds = 60.0", store)
+        self.assertIn("maximumBatchVideos = 5", store)
+        self.assertIn("static func importVideos(", store)
+        self.assertIn("ignoreLimit: Bool = false", store)
+        view = read("GestaltX/PosterBoardView.swift")
+        self.assertIn("maxSelectionCount: PosterBoardStore.maximumBatchVideos", view)
+        self.assertIn("ignoreVideoLimit", view)
+
+    def test_clear_collections(self):
+        store = read("GestaltX/PosterBoardStore.swift")
+        self.assertIn("static func clearCollections() -> Bool", store)
+        self.assertIn("IPSettingsUtilities", store)
+        self.assertIn("setLanguage:", store)
+        view = read("GestaltX/PosterBoardView.swift")
+        self.assertIn("pendingClearCollections", view)
+        self.assertIn("PosterBoardStore.clearCollections()", view)
+
+
 if __name__ == "__main__":
     unittest.main()
