@@ -1098,19 +1098,52 @@ enum AppGlassStore {
                         detail: backupErrorDetail(stage: stage, error: error))
                 }
             }
-            var expected: [String: NSNumber] = [:]
-            for uin in plist.uins {
-                plist.dict[qqKeyPrefix + uin] = NSNumber(value: enabled)
-                expected[qqKeyPrefix + uin] = NSNumber(value: enabled)
+            // Disable with a snapshot on file writes the
+            // recorded originals back (assignments restored,
+            // keys the snapshot lists as absent removed)
+            // instead of forcing false everywhere: the record
+            // is the only honest target, and the force path
+            // also appended a gray-MMKV 0 for accounts that
+            // never had the key. The snapshot stays on file —
+            // Restore is the path that consumes it — and the
+            // gray append is skipped entirely on this path.
+            // Without a readable snapshot the legacy
+            // force-value path below still applies.
+            var restoredFromSnapshot = false
+            if !enabled,
+               let data = try? Data(contentsOf: stateURL),
+               let record = try? PropertyListSerialization.propertyList(
+                   from: data, options: [], format: nil) as? [String: Any] {
+                let plan = qqBackupRestorePlan(record: record)
+                var expected: [String: NSNumber] = [:]
+                for key in plan.absentKeys {
+                    plist.dict.removeValue(forKey: key)
+                }
+                for (key, value) in plan.assignments {
+                    plist.dict[key] = value
+                    if let number = value as? NSNumber {
+                        expected[key] = number
+                    }
+                }
+                try writeQQ(plist, expected: expected,
+                            absentKeys: plan.absentKeys)
+                restoredFromSnapshot = true
             }
-            try writeQQ(plist, expected: expected, absentKeys: [])
-            // Legacy gray switch in each account's UnitedConfig
-            // MMKV: best-effort only (the pref key is the main
-            // switch on current QQ). A gray failure must not
-            // report the whole write as failed after the pref
-            // already landed.
-            for uin in plist.uins {
-                try? setQQGray(container: plist.container, uin: uin, enabled: enabled)
+            if !restoredFromSnapshot {
+                var expected: [String: NSNumber] = [:]
+                for uin in plist.uins {
+                    plist.dict[qqKeyPrefix + uin] = NSNumber(value: enabled)
+                    expected[qqKeyPrefix + uin] = NSNumber(value: enabled)
+                }
+                try writeQQ(plist, expected: expected, absentKeys: [])
+                // Legacy gray switch in each account's UnitedConfig
+                // MMKV: best-effort only (the pref key is the main
+                // switch on current QQ). A gray failure must not
+                // report the whole write as failed after the pref
+                // already landed.
+                for uin in plist.uins {
+                    try? setQQGray(container: plist.container, uin: uin, enabled: enabled)
+                }
             }
             changed += 1
         }

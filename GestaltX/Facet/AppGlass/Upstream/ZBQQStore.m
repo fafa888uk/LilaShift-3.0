@@ -36,6 +36,15 @@
 //  写入中顺序落盘（先灰度后样式）、缺失即追加插入、写后回读
 //  双键校验、失败整文件回滚。还原仍走整文件基线备份恢复，天
 //  然覆盖样式键。
+//
+//  ── LilaShift 关闭目标补丁（2026-12-30）────────────────────
+//  原禁用分支对 MMKV 两键无条件写 0：开启前不存在的键（由我
+//  们插入）关闭后留 0 值残条目，开启前本为 1（服务端灰度）
+//  的键被误关——OriginalSettings 里记了 mmkvPresent /
+//  mmkvValue / stylePresent / styleValue 却从不读。现关闭目
+//  标由纯决策方法 qqTargetValueForEnabled:original:… 按原
+//  始记录逐键给出（原本存在回记录字节、原本不存在或无记录
+//  则该键应不存在、走零长删除条目），与偏好侧口径一致。
 
 #import "ZBQQStore.h"
 #import "ZBGlassCompat.h"
@@ -230,9 +239,29 @@ static NSMutableDictionary *QQLoadMutablePlist(NSData *data, NSPropertyListForma
     return [obj isKindOfClass:NSDictionary.class] ? [obj mutableCopy] : [NSMutableDictionary dictionary];
 }
 
+/// 当前值是否已达到目标：目标为 nil 表示该键应不存在，
+/// 当前值也为 nil 才算达到。
+static BOOL QQTargetMatches(NSData *current, NSData *target) {
+    return target ? [target isEqualToData:current] : (current == nil);
+}
+
 #pragma mark - Implementation
 
 @implementation ZBQQStore
+
++ (NSData *)qqTargetValueForEnabled:(BOOL)enabled
+                           original:(NSDictionary *)original
+                        presentFlag:(NSString *)presentFlag
+                           valueKey:(NSString *)valueKey {
+    if (enabled) {
+        uint8_t one = 1;
+        return [NSData dataWithBytes:&one length:1];
+    }
+    if (![original[presentFlag] boolValue]) return nil;
+    NSData *recorded = original[valueKey];
+    if (![recorded isKindOfClass:NSData.class] || recorded.length != 1) return nil;
+    return recorded;
+}
 
 + (ZBResult *)inspectWithLog:(NSMutableString *)log {
     NSString *container = QQContainer(log);
@@ -375,28 +404,37 @@ static NSMutableDictionary *QQLoadMutablePlist(NSData *data, NSPropertyListForma
             if (v && (v.length != 1 || ((const uint8_t *)v.bytes)[0] > 1)) mmkvBadFormat = YES;
         }
 
+        // 关闭目标一律取首次修改前的原始记录（OriginalSettings），
+        // 且必须在本次调用可能新建备份之前读定：新建备份记录的
+        // 是当前值，不能反过来当关闭目标。
+        NSDictionary *recordedOrig = nil;
+        if (!enabled) {
+            NSString *origPath = [[backup stringByAppendingPathComponent:uin] stringByAppendingPathComponent:@"OriginalSettings.plist"];
+            NSData *od = ZBReadData(origPath, nil);
+            NSDictionary *parsed = od.length ? [NSPropertyListSerialization propertyListWithData:od options:0 format:NULL error:nil] : nil;
+            if ([parsed isKindOfClass:NSDictionary.class]) recordedOrig = parsed;
+        }
         // 目标偏好值
         id targetPref = nil; BOOL removePref = NO;
         if (enabled) {
             targetPref = @YES;
+        } else if (recordedOrig && [recordedOrig[@"prefPresent"] boolValue] && recordedOrig[@"prefValue"]) {
+            targetPref = recordedOrig[@"prefValue"];
         } else {
-            NSString *origPath = [[backup stringByAppendingPathComponent:uin] stringByAppendingPathComponent:@"OriginalSettings.plist"];
-            NSData *od = ZBReadData(origPath, nil);
-            NSDictionary *orig = od.length ? [NSPropertyListSerialization propertyListWithData:od options:0 format:NULL error:nil] : nil;
-            if ([orig isKindOfClass:NSDictionary.class] && [orig[@"prefPresent"] boolValue] && orig[@"prefValue"]) {
-                targetPref = orig[@"prefValue"];
-            } else {
-                removePref = YES;
-            }
+            removePref = YES;
         }
         BOOL prefNeedsChange = removePref ? (oldPref != nil) : !(oldPref && [oldPref isEqual:targetPref]);
-        uint8_t val = enabled ? 1 : 0;
-        // 三件套口径（blzs 对账）：灰度键与样式键缺失即需插入，
-        // 不再是「不存在就跳过」。
-        BOOL grayNeedsChange = !mmkvBadFormat &&
-            !(oldMMKV.length == 1 && ((const uint8_t *)oldMMKV.bytes)[0] == val);
-        BOOL styleNeedsChange = !mmkvBadFormat &&
-            !(oldStyle.length == 1 && ((const uint8_t *)oldStyle.bytes)[0] == val);
+        // MMKV 两键目标由纯决策方法逐键给出：开启恒为字节 1
+        // （开启侧仍守三件套口径，blzs 对账：灰度键与样式键
+        // 缺失即需插入，不再是「不存在就跳过」）；关闭按原始
+        // 记录——原本存在则回记录字节，原本不存在或无记录则
+        // 为 nil（该键应不存在），不再无条件写 0。
+        NSData *grayTarget = [ZBQQStore qqTargetValueForEnabled:enabled original:recordedOrig
+                                                     presentFlag:@"mmkvPresent" valueKey:@"mmkvValue"];
+        NSData *styleTarget = [ZBQQStore qqTargetValueForEnabled:enabled original:recordedOrig
+                                                      presentFlag:@"stylePresent" valueKey:@"styleValue"];
+        BOOL grayNeedsChange = !mmkvBadFormat && !QQTargetMatches(oldMMKV, grayTarget);
+        BOOL styleNeedsChange = !mmkvBadFormat && !QQTargetMatches(oldStyle, styleTarget);
         BOOL mmkvNeedsChange = grayNeedsChange || styleNeedsChange;
 
         // 首次修改前建立备份（MMKV 原始文件 + 偏好原值）
@@ -435,8 +473,9 @@ static NSMutableDictionary *QQLoadMutablePlist(NSData *data, NSPropertyListForma
         }
 
         // 2) MMKV 三件套中的两键（灰度键 + 样式键）：同一次文件
-        // 写入顺序落盘，缺失即追加插入；写后回读双键校验，失败
-        // 整文件回滚。失败不影响偏好主路径，但如实计数上报。
+        // 写入顺序落盘（目标为 nil 的键以零长条目删除）；写后
+        // 回读按同一目标逐键核对，失败整文件回滚。失败不影响
+        // 偏好主路径，但如实计数上报。
         if (!storage) {
             [log appendFormat:@"账号 %@：无 MMKV 存储，跳过三件套 MMKV 侧\n", uin];
         } else if (!entries) {
@@ -447,14 +486,13 @@ static NSMutableDictionary *QQLoadMutablePlist(NSData *data, NSPropertyListForma
         } else if (!mmkvNeedsChange) {
             [log appendFormat:@"账号 %@：MMKV 灰度键与样式键已是目标状态\n", uin];
         } else {
-            NSData *targetVal = [NSData dataWithBytes:&val length:1];
             NSData *cd = d, *cm = m; NSString *e2 = nil; BOOL didAny = NO, seqOK = YES;
             BOOL did = NO;
-            if (!QQKVSetEntry(cd, cm, kQQKeySwitch, targetVal, &cd, &cm, &did, &e2)) seqOK = NO;
+            if (!QQKVSetEntry(cd, cm, kQQKeySwitch, grayTarget, &cd, &cm, &did, &e2)) seqOK = NO;
             else didAny = didAny || did;
             if (seqOK) {
                 did = NO;
-                if (!QQKVSetEntry(cd, cm, kQQStyleSwitch, targetVal, &cd, &cm, &did, &e2)) seqOK = NO;
+                if (!QQKVSetEntry(cd, cm, kQQStyleSwitch, styleTarget, &cd, &cm, &did, &e2)) seqOK = NO;
                 else didAny = didAny || did;
             }
             if (!seqOK) {
@@ -468,8 +506,8 @@ static NSMutableDictionary *QQLoadMutablePlist(NSData *data, NSPropertyListForma
                     NSData *rd = ZBReadData(storage.path, nil);
                     NSData *rm = ZBReadData([storage.path stringByAppendingString:@".crc"], nil);
                     if (!rd.length || !rm.length || !QQKVDecode(rd, rm, &chk, &e3) ||
-                        ![(NSData *)chk[kQQKeySwitch] isEqualToData:targetVal] ||
-                        ![(NSData *)chk[kQQStyleSwitch] isEqualToData:targetVal]) wok = NO;
+                        !QQTargetMatches(chk[kQQKeySwitch], grayTarget) ||
+                        !QQTargetMatches(chk[kQQStyleSwitch], styleTarget)) wok = NO;
                 }
                 if (!wok) {
                     [log appendFormat:@"账号 %@：MMKV 写入校验失败（%@），已回滚\n", uin, e3 ?: @"回读不一致"];
@@ -478,7 +516,8 @@ static NSMutableDictionary *QQLoadMutablePlist(NSData *data, NSPropertyListForma
                     failed++;
                 } else {
                     [log appendFormat:@"账号 %@：已同步 MMKV 灰度键与样式键%@\n", uin,
-                        (oldMMKV.length != 1 || oldStyle.length != 1) ? @"（含缺失键插入）" : @""];
+                        enabled ? ((oldMMKV.length != 1 || oldStyle.length != 1) ? @"（含缺失键插入）" : @"")
+                                : @"（按原始记录写回）"];
                     mmkvChanged++;
                 }
             }

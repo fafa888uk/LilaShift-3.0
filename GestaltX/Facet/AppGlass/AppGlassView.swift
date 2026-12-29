@@ -421,6 +421,13 @@ struct AppGlassView: View {
                         .buttonStyle(.bordered)
                         .disabled(model.busyID != nil)
                     }
+                    if target.id == AppGlassCatalog.qq.id {
+                        Text(LilaCopy.localized(
+                            "需 iOS 27 及以上、非 SE 机型、当前主题支持才生效；基于 QQ 9.3.95 验证，其他版本不保证。",
+                            "Requires iOS 27 or later, a non-SE model and a theme that supports it; verified against QQ 9.3.95 — other versions are not guaranteed."))
+                            .font(.footnote)
+                            .foregroundStyle(LilaColors.muted)
+                    }
                     actionRow(for: target)
                     if target.id == AppGlassCatalog.douyin.id {
                         Button(L("Probe Douyin (read-only)")) { model.probeDouyin() }
