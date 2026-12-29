@@ -11,6 +11,11 @@ name: Arabic IPA (unsigned)
 # package; it never rewrites source.
 
 on:
+  # Pushing to the Arabic branch builds it: the fork owner's token only
+  # needs contents: write, so no Actions permission is required to start it.
+  push:
+    branches:
+      - ar-5.8.0
   workflow_dispatch:
     inputs:
       runner:
