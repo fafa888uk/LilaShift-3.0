@@ -128,7 +128,7 @@ struct SystemOverwriteView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { refreshAll() }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.item]) { result in
-            if case .success(let urls) = result, let url = urls.first {
+            if case .success(let url) = result {
                 let scoped = url.startAccessingSecurityScopedResource()
                 defer { if scoped { url.stopAccessingSecurityScopedResource() } }
                 if let data = try? Data(contentsOf: url) {
