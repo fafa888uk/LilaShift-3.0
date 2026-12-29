@@ -2,6 +2,10 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [6.3.1] - Build 60000037 · Stage Manager restore fix
+
+- Stage Manager (iPadOS mode): turning the mode off from the presets, or restoring it from its tool page, now writes back every recorded original value — including the device-class marker — so the mode can be fully turned off again. Devices that enabled the mode on an older version and no longer have recorded originals are restored to the verified factory state instead of being silently left on, and the restore result now says which of the two was applied.
+
 ## [6.3] - Build 60000036 · Toolbox integration, VPN auto-reconnect, large IPA import fix
 
 - VPN: auto-reconnect is now backed by a persisted connection intent. If the tunnel drops or the extension is killed, on-demand is re-armed from the saved intent even after an app relaunch, the tunnel extension handles sleep/wake, and a probe-first watchdog revives a proven-dead core without disturbing an idle healthy tunnel.
