@@ -137,9 +137,14 @@ enum WatchSiriAIRegionLinkage {
 
     /// The linkage writes for a watch whose own region settings
     /// are given (never the paired iPhone's locale or GPS):
-    /// region code LL always; sales region LL/A on the current
-    /// key when it exists or the legacy key is absent; LL/A on
-    /// the legacy key only when it already exists.
+    /// region code LL always; sales region LL/A only on a key
+    /// that already exists in the watch's cache. Persistence
+    /// audit (line E, 2026-12-29): the previous rule also wrote
+    /// the current key when BOTH sales keys were absent — that
+    /// injects a RegionInfo key the cache never held, the exact
+    /// shape that can make the system reset the whole cache at
+    /// boot on iOS 27 and revert every staged change. Creating
+    /// keys is never this linkage's job; existing keys only.
     static func writes(watchRegionCode: String?, watchExtra: [String: Any]) -> [(key: String, value: WatchGestaltValue)] {
         let regionHit = watchRegionCode.map { unsupportedRegions.contains($0.uppercased()) } ?? false
         let chinaHit = regionKeys.contains { key in
@@ -147,7 +152,7 @@ enum WatchSiriAIRegionLinkage {
         }
         guard regionHit || chinaHit else { return [] }
         var result: [(key: String, value: WatchGestaltValue)] = [(regionCodeKey, .string("LL"))]
-        if watchExtra[regionInfoKey] != nil || watchExtra[legacyRegionInfoKey] == nil {
+        if watchExtra[regionInfoKey] != nil {
             result.append((regionInfoKey, .string("LL/A")))
         }
         if watchExtra[legacyRegionInfoKey] != nil {
