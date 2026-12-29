@@ -100,5 +100,18 @@ class LineHControlCenterTests(unittest.TestCase):
                       read("GestaltX/BeautifyCenter.swift"))
 
 
+class LineHWebClipPostProcessTests(unittest.TestCase):
+    def test_s23_shortcut_banner_and_app_clip(self):
+        src = read("GestaltX/Facet/App/WebClipPostProcess.swift")
+        self.assertIn('"ShortcutIdentifier"', src)
+        self.assertIn('"IsAppClip"', src)
+        self.assertIn("transformedInfoPlist", src)
+        # Backup before rewrite + restore path present.
+        self.assertIn("func restore(clipID:", src)
+        self.assertIn("backupURL", src)
+        tool = read("GestaltX/Facet/App/IconThemeTool.swift")
+        self.assertIn("WebClipPostProcessSection()", tool)
+
+
 if __name__ == "__main__":
     unittest.main()
