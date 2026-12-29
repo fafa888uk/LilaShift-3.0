@@ -323,7 +323,18 @@ enum R2SiriAISpoof {
     /// write go back to the backup's recorded originals (or are
     /// removed when originally absent), and the region code
     /// goes back to its recorded original when this stage does
-    /// not stage it. Pure and detection-key-free — the diff is
+    /// not stage it — with one exception (audit round 2
+    /// A-P1-1): a current value that already IS the unlock
+    /// region code is never written back. `regionStage`
+    /// returns nil for an already-LL document ("nothing
+    /// staged"), which used to make this branch read the
+    /// situation as "region not staged" and silently stage
+    /// the recorded China original back over the LL the F1
+    /// fix had staged — undoing the eligibility region input
+    /// on every re-stage. Stage two deliberately keeps the
+    /// unlock code as well (see the region note in
+    /// `stageSpoof`), so clearing must not restore over it
+    /// either. Pure and detection-key-free — the diff is
     /// computed against the backup, so it holds even when the
     /// read-only detection key is missing and `isSpoofed`
     /// cannot fire.
@@ -342,7 +353,8 @@ enum R2SiriAISpoof {
             }
         }
         if !regionStaged, let regionOriginal = backup.regionCodeOriginal,
-           (current[regionCodeKey] as? String) != regionOriginal {
+           (current[regionCodeKey] as? String) != regionOriginal,
+           (current[regionCodeKey] as? String) != unlockRegionCode {
             fields.append((key: regionCodeKey, value: regionOriginal))
         }
         return (fields, removals)
@@ -1162,7 +1174,9 @@ struct R2SiriAISpoofView: View {
             // backup's recorded original (or removed when it was
             // originally absent); the region code likewise goes
             // back to its recorded original when this stage does
-            // not stage it. The diff is computed against the
+            // not stage it — unless it already holds the unlock
+            // code, which is never written back (A-P1-1). The
+            // diff is computed against the
             // BACKUP, not against `isSpoofed`, so the clearing
             // works even when the read-only detection key is
             // missing and the page's spoofed flag cannot fire —

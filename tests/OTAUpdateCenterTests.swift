@@ -2069,7 +2069,12 @@ final class OTAUpdateHandoffTests: XCTestCase {
 
     /// 构造自家包 IPA：主程序 Info.plist（aurora 标识）＋
     /// 极小 Mach-O（cryptid 0）＋按 full 决定是否带隧道
-    /// 扩展的 appex Info.plist。
+    /// 扩展的 appex。每个 appex 与真实包一样带
+    /// CFBundleExecutable 与同名可执行文件：导入管线的
+    /// SigningArchive.verifyExecutables 对每个 bundle 的
+    /// Info.plist 都要求具名可执行文件且能解析为未加密
+    /// Mach-O，缺了会在解压阶段先以 invalidArchive 被拒，
+    /// 根本到不了自家包守卫（此前夹具正因此全灭）。
     private func makeSelfIPA(full: Bool) throws -> URL {
         let main = OTAConfig.releaseBundleIdentifier
         var machO = Data()
@@ -2105,11 +2110,16 @@ final class OTAUpdateHandoffTests: XCTestCase {
             ("Payload/Aurora.app/Aurora", machO),
             ("Payload/Aurora.app/PlugIns/GestaltXShare.appex/Info.plist", try plist([
                 "CFBundleIdentifier": main + ".ShareExtension",
+                "CFBundleExecutable": "GestaltXShare",
             ])),
+            ("Payload/Aurora.app/PlugIns/GestaltXShare.appex/GestaltXShare", machO),
         ]
         if full {
             entries.append(("Payload/Aurora.app/PlugIns/LilaShiftPacketTunnel.appex/Info.plist",
-                            try plist(["CFBundleIdentifier": main + ".PacketTunnel"])))
+                            try plist(["CFBundleIdentifier": main + ".PacketTunnel",
+                                       "CFBundleExecutable": "LilaShiftPacketTunnel"])))
+            entries.append(("Payload/Aurora.app/PlugIns/LilaShiftPacketTunnel.appex/LilaShiftPacketTunnel",
+                            machO))
         }
         let url = tempDirectory.appendingPathComponent("self-\(UUID().uuidString).ipa")
         let archive = try Archive(url: url, accessMode: .create)
@@ -2265,8 +2275,13 @@ final class OTAUpdateHandoffTests: XCTestCase {
             profiles: exact, identityValidUntil: expiry,
             receiptTeam: "TEAMAAAA", receiptExpiry: now.addingTimeInterval(30 * 86400),
             requiredComponents: components))
-        // 通配描述文件按模式覆盖全部组件，同样放行。
-        let wildcard = [profileTerms(identifier: main + ".*", team: "TEAMAAAA", expiration: expiry)]
+        // 通配描述文件按模式覆盖全部组件，同样放行。注意
+        // 通配口径与续签通道一致（SigningPolicy.matches）：
+        // 模式按前缀匹配，「aurora.*」只覆盖 aurora 之下的
+        // 子标识、不覆盖 aurora 本身；覆盖全家（含主程序）
+        // 要用上一级前缀。
+        let familyWildcard = main.split(separator: ".").dropLast().joined(separator: ".") + ".*"
+        let wildcard = [profileTerms(identifier: familyWildcard, team: "TEAMAAAA", expiration: expiry)]
         XCTAssertNil(OTAHandoffTerms.rejection(
             profiles: wildcard, identityValidUntil: expiry,
             receiptTeam: "TEAMAAAA", receiptExpiry: now.addingTimeInterval(30 * 86400),

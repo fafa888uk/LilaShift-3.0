@@ -68,10 +68,24 @@ final class AuditBatch2Tests: XCTestCase {
                        "Keys outside the new mode's write set return to the backup originals")
         XCTAssert(cleared.removals.isEmpty)
         // Same switch without a region stage: the region code
-        // returns to its recorded original too.
+        // still is NOT written back — the current value already
+        // is the unlock code, and clearing never restores over
+        // it (audit round 2 A-P1-1: regionStage returns nil for
+        // an already-LL document, which must not be read as
+        // "region free to restore"; the earlier version of this
+        // test pinned exactly that confused reading).
         let clearedNoRegion = R2SiriAISpoof.stageClearing(backup: backup, current: current, writeSet: light, regionStaged: false)
-        XCTAssertEqual(clearedNoRegion.fields.first { $0.key == R2SiriAISpoof.regionCodeKey }?.value, "CH",
-                       "Region code returns to the recorded original when the new stage does not stage it")
+        XCTAssertNil(clearedNoRegion.fields.first { $0.key == R2SiriAISpoof.regionCodeKey },
+                     "An already-unlock region code is never restored back to the China original")
+        // A region value that is neither the original nor the
+        // unlock code (staged by some other flow) still returns
+        // to the recorded original when this stage does not
+        // stage the region.
+        var foreignRegion = current
+        foreignRegion[R2SiriAISpoof.regionCodeKey] = "JP"
+        let clearedForeign = R2SiriAISpoof.stageClearing(backup: backup, current: foreignRegion, writeSet: light, regionStaged: false)
+        XCTAssertEqual(clearedForeign.fields.first { $0.key == R2SiriAISpoof.regionCodeKey }?.value, "CH",
+                       "A foreign region value returns to the recorded original when the new stage does not stage it")
         // Capability-only (writes no identity key): the product
         // type is cleared back as well.
         let capabilityOnly: Set<String> = [R2SiriAISpoof.groupFlagKey, R2SiriAISpoof.siriModeKey]
@@ -83,13 +97,27 @@ final class AuditBatch2Tests: XCTestCase {
     func testSpoofClearingRemovesOriginallyAbsentKeys() {
         // The hardware model key did not exist before the first
         // spoof; clearing must REMOVE it, not write a value.
+        // The current document models that first (full) spoof
+        // faithfully: every identity key holds the target's
+        // value, including the one that was originally absent.
+        // (An earlier version of this fixture put only the
+        // hardware key in `current`, which made the CPU key
+        // look untouched and contradicted the function's
+        // contract — every non-written key returns to its
+        // recorded state, value or absence.)
         let backup = spoofBackup(absent: [R2SiriAISpoof.hardwareModelKey])
-        let current: [String: Any] = [R2SiriAISpoof.hardwareModelKey: "D83AP"]
+        let current: [String: Any] = [
+            R2SiriAISpoof.productTypeKey: "iPhone16,1",
+            R2SiriAISpoof.hardwareModelKey: "D83AP",
+            R2SiriAISpoof.cpuModelKey: "t8130",
+        ]
         let light: Set<String> = [R2SiriAISpoof.groupFlagKey, R2SiriAISpoof.productTypeKey, R2SiriAISpoof.siriModeKey]
         let cleared = R2SiriAISpoof.stageClearing(backup: backup, current: current, writeSet: light, regionStaged: true)
         XCTAssertEqual(cleared.removals, [R2SiriAISpoof.hardwareModelKey],
                        "Originally absent keys are removed, never value-restored")
-        XCTAssert(cleared.fields.isEmpty)
+        XCTAssertEqual(Dictionary(uniqueKeysWithValues: cleared.fields.map { ($0.key, $0.value) }),
+                       [R2SiriAISpoof.cpuModelKey: "t8112"],
+                       "The other non-written key still returns to its recorded original")
     }
 
     // MARK: P2-4 — a subset re-stage un-stages what it deselects
