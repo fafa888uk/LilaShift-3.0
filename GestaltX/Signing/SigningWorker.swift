@@ -113,6 +113,20 @@ struct SignedAppRecord: Codable, Sendable, Equatable, Identifiable {
     var suspendedAt: Date?
     /// nil means enabled (records from older builds).
     var autoRenewEnabled: Bool?
+    /// When the user removed this app from the active set
+    /// (free-account slot management). This is a user state,
+    /// deliberately distinct from `suspension`: suspension is
+    /// a renewal pause the system recorded with a reason
+    /// (not installed, cache missing, …), while deactivation
+    /// is the user's own choice and clears only by the user
+    /// re-activating. Optional so older records decode.
+    var deactivatedAt: Date?
+    /// Whether this record currently occupies an active
+    /// slot. Suspended records still occupy their slot —
+    /// suspension pauses renewal, it does not free the slot —
+    /// only an explicit user deactivation removes a record
+    /// from the active set.
+    var slotActive: Bool { deactivatedAt == nil }
     /// Original IPA identifier when this app was installed
     /// renamed to the certificate's bound identifier;
     /// `bundleID` is always the installed identifier.
@@ -132,7 +146,9 @@ struct SignedAppRecord: Codable, Sendable, Equatable, Identifiable {
     var pluginIDs: [String]?
     var pluginWeakDowngrade: Bool?
     var id: String { bundleID }
-    var autoRenewActive: Bool { suspension == nil && autoRenewEnabled != false }
+    var autoRenewActive: Bool {
+        suspension == nil && autoRenewEnabled != false && deactivatedAt == nil
+    }
     var snapshot: SigningPolicy.AppSnapshot {
         SigningPolicy.AppSnapshot(bundleID: bundleID, version: version, build: build)
     }
@@ -500,6 +516,20 @@ actor SigningWorker {
     func setAutoRenew(_ bundleID: String, enabled: Bool) throws {
         guard !busy else { throw DVTInstallError.alreadyInProgress }
         try updateRecord(bundleID) { $0.autoRenewEnabled = enabled }
+    }
+
+    /// Moves one recorded app in or out of the active set.
+    /// Goes through the same record store as every other
+    /// signed-app control (`updateRecord`), and touches
+    /// neither the installed app nor any install channel.
+    /// Suspension state is left exactly as recorded: a
+    /// suspended app that is re-activated is still suspended
+    /// until renewal is resumed separately.
+    func setSignedAppActive(_ bundleID: String, active: Bool) throws {
+        guard !busy else { throw DVTInstallError.alreadyInProgress }
+        try updateRecord(bundleID) {
+            $0.deactivatedAt = active ? nil : Date()
+        }
     }
 
     func resumeSignedApp(_ bundleID: String) throws {

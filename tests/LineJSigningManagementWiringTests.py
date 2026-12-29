@@ -84,5 +84,38 @@ class AppIDQuotaWiringTests(unittest.TestCase):
         self.assertIn("免费账号限制：描述文件 7 天", view)
 
 
+class ActivationSetWiringTests(unittest.TestCase):
+    def test_deactivation_is_distinct_from_suspension(self):
+        worker = read(WORKER)
+        self.assertIn("var deactivatedAt: Date?", worker)
+        self.assertIn("var slotActive: Bool { deactivatedAt == nil }", worker)
+        # A deactivated record leaves automatic renewal; a
+        # suspended one was already excluded for its own reason.
+        self.assertIn("suspension == nil && autoRenewEnabled != false && deactivatedAt == nil",
+                      worker)
+
+    def test_toggle_goes_through_record_store(self):
+        worker = read(WORKER)
+        self.assertIn("func setSignedAppActive(_ bundleID: String, active: Bool)", worker)
+        block = worker.split("func setSignedAppActive")[1].split("func resumeSignedApp")[0]
+        self.assertIn("updateRecord(bundleID)", block)
+        self.assertIn("$0.deactivatedAt = active ? nil : Date()", block)
+        # The toggle never touches suspension state.
+        self.assertNotIn("suspension", block)
+        center = read(CENTER)
+        self.assertIn("func setSignedAppActive(_ app: SignedAppRecord, active: Bool)", center)
+        self.assertIn("worker.setSignedAppActive(app.bundleID, active: active)", center)
+
+    def test_activation_page_and_entry(self):
+        mgmt = read(MGMT)
+        self.assertIn("struct SignedAppActivationView", mgmt)
+        self.assertIn("ActivationSetPresentation.activeCount", mgmt)
+        self.assertIn("center.setSignedAppActive(app, active: value)", mgmt)
+        self.assertIn("signingSuspensionDescription(suspension)", mgmt)
+        view = read(VIEW)
+        self.assertIn("SignedAppActivationView()", view)
+        self.assertIn("signing-activation", view)
+
+
 if __name__ == "__main__":
     unittest.main()

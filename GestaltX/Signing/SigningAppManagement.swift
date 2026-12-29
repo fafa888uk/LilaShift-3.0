@@ -119,3 +119,97 @@ struct AppIDQuotaView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 }
+
+// MARK: - Activation set (free-account slots)
+
+/// Slot accounting for the activation page. The free-team
+/// app cap is 3 concurrently active apps; which records count
+/// toward it is decided by `SignedAppRecord.slotActive`, so a
+/// suspended record (a system-recorded renewal pause) still
+/// counts and only a user deactivation frees a slot.
+enum ActivationSetPresentation {
+    static let freeAppLimit = 3
+
+    static func activeCount(_ records: [SignedAppRecord]) -> Int {
+        records.filter(\.slotActive).count
+    }
+
+    static func freeSlots(_ records: [SignedAppRecord], teamIsFree: Bool?) -> Int? {
+        guard teamIsFree == true else { return nil }
+        return max(0, freeAppLimit - activeCount(records))
+    }
+}
+
+struct SignedAppActivationView: View {
+    @ObservedObject private var center = SigningCenter.shared
+
+    var body: some View {
+        Form {
+            Section {
+                let records = center.overview.signedApps
+                LabeledContent(signCopy("激活集（当前记录）", "Active set (current records)"),
+                               value: "\(ActivationSetPresentation.activeCount(records))")
+                    .accessibilityIdentifier("signing-activation-count")
+                if let free = ActivationSetPresentation.freeSlots(
+                    records, teamIsFree: center.overview.appleIDTeamIsFree) {
+                    LabeledContent(signCopy("免费账号剩余槽位（上限 3 个应用）",
+                                            "Free-account slots left (cap: 3 apps)"),
+                                   value: "\(free)")
+                        .accessibilityIdentifier("signing-activation-free-slots")
+                } else {
+                    Text(signCopy("当前团队不是免费个人团队，或团队类型未读取到：3 个应用的槽位上限只适用于免费账号，这里仍可管理激活集。",
+                                  "The current team is not a free personal team, or its type could not be read: the 3-app slot cap applies to free accounts only; the active set can still be managed here."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                if center.overview.registryUnreadable {
+                    Text(signCopy("续签记录无法读取，下方列表不完整。",
+                                  "Renewal records could not be read; the list below is incomplete."))
+                        .font(.footnote).foregroundStyle(.orange)
+                }
+            } header: {
+                Text(signCopy("激活集", "Active set"))
+            } footer: {
+                Text(signCopy("停用只是把应用移出激活集并停止其自动续签：记录、续签缓存与设备上已安装的应用都保留。续签已暂停（suspended）的应用是系统因未安装、缓存缺失等原因记录的暂停，与手动停用是两回事：它仍占槽位，重新激活也不会自动解除暂停，需在签名页用「恢复续签」处理。",
+                              "Deactivating only removes an app from the active set and stops its auto-renewal: the record, renewal cache and the installed app are all kept. A renewal-paused (suspended) app is a system-recorded pause (not installed, cache missing, …) and is different from a manual deactivation: it still occupies a slot, and re-activating does not clear the pause — resume it from the Signing page."))
+            }
+            Section {
+                if center.overview.signedApps.isEmpty {
+                    Text(signCopy("暂无已签应用记录。先在签名页导入并安装其他应用，这里才会出现可管理的记录。",
+                                  "No signed-app records yet. Import and install another app from the Signing page first."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                ForEach(center.overview.signedApps) { app in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(app.bundleID).font(.footnote.monospaced())
+                        Text(signCopy("版本 \(app.version) (\(app.build)) · 到期 ",
+                                      "Version \(app.version) (\(app.build)) · expires ")
+                             + app.expiry.formatted(date: .abbreviated, time: .shortened)
+                             + "（" + signingRemainingText(expiry: app.expiry) + "）")
+                            .font(.footnote).foregroundStyle(.secondary)
+                        if let suspension = app.suspension {
+                            Text(signCopy("续签已暂停：", "Renewal paused: ")
+                                 + signingSuspensionDescription(suspension))
+                                .font(.footnote).foregroundStyle(.orange)
+                        }
+                        Toggle(app.slotActive
+                               ? signCopy("已激活（占槽位）", "Active (occupies a slot)")
+                               : signCopy("已停用（不占槽位）", "Deactivated (no slot)"),
+                               isOn: Binding(
+                                   get: { app.slotActive },
+                                   set: { value in
+                                       Task { await center.setSignedAppActive(app, active: value) }
+                                   }))
+                            .disabled(center.busy)
+                            .accessibilityIdentifier("signing-activation-toggle")
+                    }
+                }
+            } header: {
+                Text(signCopy("已签应用", "Signed apps"))
+            }
+        }
+        .lilaPageBackground()
+        .navigationTitle(signCopy("应用激活管理", "App activation"))
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await center.readOverview() }
+    }
+}

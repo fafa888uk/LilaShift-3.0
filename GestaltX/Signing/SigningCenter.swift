@@ -1585,6 +1585,29 @@ final class SigningCenter: ObservableObject {
         }
     }
 
+    /// Activates or deactivates one recorded app in the
+    /// free-account slot set, through the existing record
+    /// management path. Deactivation keeps the record, cache
+    /// and installed app; it only leaves the active set (and
+    /// therefore automatic renewal).
+    func setSignedAppActive(_ app: SignedAppRecord, active: Bool) async {
+        guard !busy else {
+            record(signingDescription(DVTInstallError.alreadyInProgress), failed: true)
+            return
+        }
+        do {
+            try await worker.setSignedAppActive(app.bundleID, active: active)
+            record(active
+                ? signCopy("\(app.bundleID) 已加入激活集。", "\(app.bundleID) joined the active set.")
+                : signCopy("\(app.bundleID) 已停用并移出激活集，记录与缓存保留，设备上的应用未受影响。",
+                           "\(app.bundleID) deactivated and removed from the active set; record and cache kept, the installed app is untouched."))
+        } catch { record(signingDescription(error), failed: true) }
+        await readOverview()
+        if let schedulingFailure = await syncScheduling(), !messageFailed {
+            record(schedulingFailure, failed: true)
+        }
+    }
+
     func resumeSignedApp(_ app: SignedAppRecord) async {
         guard !busy else {
             record(signingDescription(DVTInstallError.alreadyInProgress), failed: true)

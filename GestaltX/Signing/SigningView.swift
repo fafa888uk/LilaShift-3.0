@@ -755,6 +755,13 @@ struct SigningView: View {
                       systemImage: "number.square")
             }
             .accessibilityIdentifier("signing-appid-quota")
+            NavigationLink {
+                SignedAppActivationView()
+            } label: {
+                Label(signCopy("应用激活管理", "App activation"),
+                      systemImage: "switch.2")
+            }
+            .accessibilityIdentifier("signing-activation")
         } header: {
             Text(signCopy("续签中心", "Renewal centre"))
         } footer: {
