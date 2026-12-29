@@ -1333,3 +1333,44 @@ copied.
   Gester-MIT.txt). The Watch interface-restart step of the
   Watch write protocol follows the same project's respring
   design reference; no Gester code is copied.
+
+## Line F1 key batches and tweak completion (2026-12-29)
+
+- **Facet v0.2.6** (key catalog completion, GPL-3.0) — Copyright
+  (C) 2026 huami. Source:
+  https://github.com/huami1314/Facet/releases/tag/v0.2.6
+  License: GNU GPL v3; full text:
+  GestaltX/Licenses/GestaltX-GPL-3.0.txt (identical to LICENSE).
+  The eleven catalog tweaks the local SpringBoard catalog was
+  missing (status-bar RSSI and single-tap, no-SIM alert
+  suppression, screen-sharing notifications, window resizing,
+  icon fly-in, App Switcher snapshots, parallax, Quick Action
+  truncation, Raise-to-Wake haptics, internal widgets), the
+  `companionDomains` paired-domain mechanism and the `chronod`
+  and `coreMotion` preference domains are implemented in
+  GestaltX/Facet/Core/SpringBoard.swift and
+  GestaltX/Facet/Core/PlistStore.swift, following the source
+  catalog's key/domain pairings. The icon fly-in entry also
+  covers the Erosion GlobalPrefs item of the same key; no
+  duplicate entry is kept.
+
+- **Samae** (key catalog data, GPL-3.0) — by Mikasa-san.
+  Source: https://github.com/Mikasa-san/Samae (see the earlier
+  Samae entries for the per-file license check). Key/domain
+  pairings reused as data: the status-bar preference catalog
+  (17 keys across the global, UIKit, system-status,
+  system-status-UI and performance-trace domains), the
+  SpringBoard formal batch (global-domain Home Screen and
+  Power keys), the 25 device-gated Camera user preferences in
+  GestaltX/Facet/Core/SpringBoard.swift, the five status-bar
+  hide switches (config fields and disabled archive entries in
+  GestaltX/Facet/Core/StatusBarStore.swift and
+  StatusBarArchive.swift, including the tethering entry and its
+  strict subclass validation), the eight UIKit boolean keys in
+  GestaltX/R2UIKitKeys.swift, and the
+  `SolariumDisableOuterRefraction` global-domain key (the same
+  key the Erosion-CN GlobalPrefs write set carries). All
+  implementations are LilaShift's own over the existing
+  PlistStore / StatusBarArchive / R2UIKit write paths with
+  their per-key snapshots, read-back verification and restore;
+  no Samae or Erosion-CN code is copied in this line.
