@@ -3363,6 +3363,32 @@ Hide date in status bar (iPad)	隐藏状态栏日期（iPad）
 Hides the date in the iPad status bar of UIKit apps.	隐藏 UIKit 应用中 iPad 状态栏的日期。
 Hide AM/PM in status bar (iPad)	隐藏状态栏上午/下午（iPad）
 Hides the AM/PM suffix in the iPad status bar of UIKit apps.	隐藏 UIKit 应用中 iPad 状态栏的上午/下午后缀。
+Device-gated Camera feature. Forces this Camera feature on where supported; no effect on devices without it.	受设备能力门控的相机功能。在支持的设备上强制开启；不支持的设备上无效果。
+ProRes video control	ProRes 视频控制
+RAW (Linear DNG) control	RAW（线性 DNG）控制
+Photo format control (RAW/HEIF)	照片格式控制（RAW/HEIF）
+PAL video formats	PAL 视频制式
+Responsive (zero-lag) shutter	响应式（零延迟）快门
+Enhanced video stabilization	增强视频防抖
+Action mode low-light	运动模式弱光
+Auto low-light video	自动弱光视频
+Mix audio with other apps	与其他应用混音
+Audio wind removal	音频风噪消除
+Lock white balance in video	视频中锁定白平衡
+Content-aware distortion correction	内容感知畸变校正
+Mirror front camera	镜像前置摄像头
+Semantic development (RAW styling)	语义显影（RAW 风格）
+Depth suggestion in Photo mode	照片模式景深建议
+HDR 10-bit video	HDR 10 位视频
+Super-wide auto macro	超广角自动微距
+Live Text / image analysis in viewfinder	取景器实况文本/图像分析
+Modern HDR behavior	现代 HDR 行为
+HDR keep normal photo	HDR 保留普通照片
+Smart framing auto-zoom	智能取景自动变焦
+Smart framing auto-rotation	智能取景自动旋转
+Lock button as shutter	锁定按钮作快门
+Debug transient assets	调试临时资源
+Debug burst respects encoding	调试连拍遵循编码设置
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():
