@@ -95,6 +95,55 @@ enum VersionSentinel {
     /// 27.3 beta 1 — the build just before `blockedFromBuild`.
     static let supportedThroughLabel = "iOS 27.3 beta 1"
 
+    // MARK: - 2-21 Splork split route (line I2)
+
+    /// The split-route verdict for the hotd0g/Splork channel,
+    /// stated per line instead of as one blanket verdict:
+    /// - through iOS 27.3 beta 1 (builds before 24C5049d): both the
+    ///   cross-app container line and the MG line run;
+    /// - from iOS 27.3 beta 2 (24C5049d) on: cross-app container
+    ///   access is blocked, while the MG read/write line continues
+    ///   to run — LilaShift's support range stays iOS 26.0–27.4
+    ///   Beta, so a "blocked" cross-app verdict must never be read
+    ///   as the whole app being unsupported on that build.
+    enum SplorkRoute: Equatable, Sendable {
+        case crossAppAndMG
+        case mgOnly
+        case unknownBuild
+    }
+
+    static func splorkRoute(forBuild build: String?) -> SplorkRoute {
+        guard let build, !build.isEmpty else { return .unknownBuild }
+        guard parse(build) != nil else { return .unknownBuild }
+        switch state(forBuild: build) {
+        case .supported: return .crossAppAndMG
+        case .blocked: return .mgOnly
+        case .unknownBuild: return .unknownBuild
+        }
+    }
+
+    static func splorkRouteDescription(for state: VersionSentinelState) -> String {
+        switch state {
+        case .supported:
+            return L("Through iOS 27.3 beta 1 (before build 24C5049d) both lines run: cross-app container access and the MobileGestalt line.")
+        case .blocked:
+            return L("From iOS 27.3 beta 2 (build 24C5049d) on, cross-app container access is blocked, but the MobileGestalt read/write line continues. LilaShift's support range is iOS 26.0–27.4 Beta.")
+        case .unknownBuild:
+            return L("The iOS build could not be confirmed, so the channel split cannot be classified for this device.")
+        }
+    }
+
+    static func splorkRouteDescription(forBuild build: String?) -> String {
+        switch splorkRoute(forBuild: build) {
+        case .crossAppAndMG:
+            return L("Through iOS 27.3 beta 1 (before build 24C5049d) both lines run: cross-app container access and the MobileGestalt line.")
+        case .mgOnly:
+            return L("From iOS 27.3 beta 2 (build 24C5049d) on, cross-app container access is blocked, but the MobileGestalt read/write line continues. LilaShift's support range is iOS 26.0–27.4 Beta.")
+        case .unknownBuild:
+            return L("The iOS build could not be confirmed, so the channel split cannot be classified for this device.")
+        }
+    }
+
     /// Why a build is blocked: at or past the known threshold, or
     /// from a newer train whose threshold has not been reviewed
     /// (blocked fail-closed, not known-blocked).

@@ -709,6 +709,10 @@ private struct W6SentinelBanner: View {
                         .font(.headline)
                     Text(VersionSentinel.supportedRangeDescription(for: state))
                         .font(.subheadline).foregroundStyle(.secondary)
+                    // 2-21 split route: cross-app containers are
+                    // blocked, the MG line continues — say both.
+                    Text(VersionSentinel.splorkRouteDescription(for: state))
+                        .font(.subheadline).foregroundStyle(.secondary)
                     if let guidance = VersionSentinel.guidance(for: state) {
                         Text(guidance).font(.subheadline).foregroundStyle(.secondary)
                     }

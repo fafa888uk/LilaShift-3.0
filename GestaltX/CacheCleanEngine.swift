@@ -234,6 +234,9 @@ enum CacheCleanEngine {
     /// Unreachable roots contribute nothing; containers under
     /// the report floor are skipped, per Samae's rule.
     static func scanOtherContainers() -> [OtherContainer] {
+        // 2-23: a tripped 4097 circuit breaker stops background
+        // scanning instead of hammering a dead channel.
+        if Hotd0g.circuitBreakerBlocksWork { return [] }
         var found: [OtherContainer] = []
         for (kind, rootPath) in otherContainerRoots {
             let scanned: [OtherContainer]? = withAccess(path: rootPath) {

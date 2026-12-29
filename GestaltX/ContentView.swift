@@ -1647,6 +1647,17 @@ struct ToolGroupView: View {
                             }
                             .buttonStyle(.plain)
                             Divider()
+                            NavigationLink { BatterTemplatesView() } label: {
+                                HStack {
+                                    Label(L("Templates"), systemImage: "doc.badge.gearshape")
+                                    Spacer(minLength: 8)
+                                    Image(systemName: "chevron.right")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.tertiary)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            Divider()
                             NavigationLink { RegionToolView() } label: {
                                 HStack {
                                     Label(L("Region"), systemImage: "globe")
