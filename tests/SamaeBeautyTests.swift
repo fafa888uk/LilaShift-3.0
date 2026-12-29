@@ -341,6 +341,45 @@ final class SamaeBeautyTests: XCTestCase {
         XCTAssertEqual(planned.skippedExcluded, 2)
     }
 
+    func testIconSkipSwitchesComposeExclusionSet() {
+        XCTAssertEqual(
+            SamaeIconThemeRepo.excludedBundleIDs(skipClock: true, skipCalendar: false),
+            ["com.apple.mobiletimer"])
+        XCTAssertEqual(
+            SamaeIconThemeRepo.excludedBundleIDs(skipClock: false, skipCalendar: true),
+            ["com.apple.mobilecal"])
+        XCTAssertTrue(SamaeIconThemeRepo.excludedBundleIDs(
+            skipClock: false, skipCalendar: false).isEmpty)
+        // With only the Calendar switch on, the Clock is themed.
+        let icons = [
+            SamaeImportedIcon(bundleID: "com.apple.mobiletimer", title: "Clock", png: Data()),
+            SamaeImportedIcon(bundleID: "com.apple.mobilecal", title: "Calendar", png: Data()),
+        ]
+        let planned = SamaeIconThemeRepo.plan(
+            icons: icons,
+            installedBundleIDs: ["com.apple.mobiletimer", "com.apple.mobilecal"],
+            excludedBundleIDs: SamaeIconThemeRepo.excludedBundleIDs(
+                skipClock: false, skipCalendar: true))
+        XCTAssertEqual(planned.targets.map(\.bundleID), ["com.apple.mobiletimer"])
+        XCTAssertEqual(planned.skippedExcluded, 1)
+    }
+
+    func testPasscodeDualLayerClassification() {
+        let plain = png(red: 0.3)
+        let bold = png(red: 0.8)
+        let layers = SamaePasscodeThemeStore.classifyDualLayer(files: [
+            (name: "en-1---black.png", data: plain),
+            (name: "en-1---black-bold.png", data: bold),
+            (name: "en-1---white.png", data: bold),
+            (name: "en-2-A B C--white.png", data: plain),
+            (name: "en-2-A B C--mask.png", data: plain),
+        ])
+        XCTAssertEqual(layers.light["1"], plain)
+        XCTAssertEqual(layers.dark["1"], bold)
+        XCTAssertEqual(layers.dark["2"], plain)
+        XCTAssertNil(layers.light["2"])
+    }
+
     // MARK: Registration
 
     func testFourPagesRegisteredEverywhere() {

@@ -129,6 +129,37 @@ final class DialerSkinTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: telephonyDir(in: container).appendingPathComponent("other-1---mask.png")), original)
     }
 
+    func testDualLayerClassification() {
+        let plain = pngData(color: .red)
+        let bold = pngData(color: .blue)
+        let theme = DialerSkin.classifyDualLayer(files: [
+            (name: "other-1---mask.png", data: plain),
+            (name: "other-1---mask-bold.png", data: bold),
+            (name: "other-1---white.png", data: bold),
+            (name: "other-2---white.png", data: plain),
+            (name: "notes.txt", data: plain),
+        ])
+        // Plain file wins over the bold variant in its layer.
+        XCTAssertEqual(theme.light[.one], plain)
+        XCTAssertEqual(theme.dark[.one], bold)
+        XCTAssertEqual(theme.dark[.two], plain)
+        XCTAssertNil(theme.light[.two])
+    }
+
+    func testDualLayerFolderImport() throws {
+        let fm = FileManager.default
+        let folder = fm.temporaryDirectory
+            .appendingPathComponent("DialerFolder_\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: folder) }
+        try pngData().write(to: folder.appendingPathComponent("other-3---mask.png"))
+        try pngData().write(to: folder.appendingPathComponent("other-3---white.png"))
+        let theme = try DialerSkin.dualLayerTheme(fromFolder: folder)
+        XCTAssertNotNil(theme.light[.three])
+        XCTAssertNotNil(theme.dark[.three])
+        XCTAssertEqual(try DialerSkin.importTheme(fromFolder: folder, dark: true).count, 1)
+    }
+
     func testResize() {
         let resized = DialerSkin.resize(pngData(), to: CGSize(width: 250, height: 250), circle: true)
         XCTAssertTrue(DialerSkin.isValidPNGData(resized))

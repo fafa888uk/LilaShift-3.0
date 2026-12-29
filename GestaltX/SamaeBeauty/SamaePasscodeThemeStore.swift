@@ -127,6 +127,64 @@ final class SamaePasscodeThemeStore: @unchecked Sendable {
         DialerSkin.isValidPNGData(data)
     }
 
+    // MARK: - Dual-layer import (line H, S-04 / S-05)
+
+    /// Passcode digit files sorted into both appearance layers
+    /// in one pass: `--black` files are the light-appearance
+    /// layer, `--white` files the dark-appearance layer (the
+    /// naming follows the cached artwork, where the light
+    /// keypad draws black glyphs). Bold variants rank below the
+    /// plain file for the same digit and layer. Pure.
+    struct DualLayerDigits: Equatable, Sendable {
+        var light: [String: Data]
+        var dark: [String: Data]
+    }
+
+    static func classifyDualLayer(
+        files: [(name: String, data: Data)]
+    ) -> DualLayerDigits {
+        var light: [String: (bold: Bool, data: Data)] = [:]
+        var dark: [String: (bold: Bool, data: Data)] = [:]
+        for file in files {
+            guard let key = keyName(for: file.name),
+                  isValidPNG(file.data) else { continue }
+            let isDark = key.group.hasSuffix(":white")
+                || key.group.hasSuffix(":white-bold")
+            let bold = key.group.hasSuffix("-bold")
+            let slot = isDark ? dark[key.digit] : light[key.digit]
+            if slot == nil || (slot!.bold && !bold) {
+                if isDark { dark[key.digit] = (bold, file.data) }
+                else { light[key.digit] = (bold, file.data) }
+            }
+        }
+        return DualLayerDigits(
+            light: light.mapValues(\.data), dark: dark.mapValues(\.data))
+    }
+
+    /// Dual-layer import from a plain folder (third import
+    /// shape beside zip and .passthm packs): every PNG in the
+    /// folder is classified by its file name.
+    static func dualLayerDigits(fromFolder folder: URL) throws -> DualLayerDigits {
+        let scoped = folder.startAccessingSecurityScopedResource()
+        defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+        let items = (try? FileManager.default.contentsOfDirectory(
+            at: folder, includingPropertiesForKeys: nil,
+            options: .skipsHiddenFiles)) ?? []
+        var files: [(name: String, data: Data)] = []
+        for item in items where item.pathExtension.lowercased() == "png" {
+            guard let data = try? Data(contentsOf: item),
+                  data.count <= maximumFileBytes else { continue }
+            files.append((name: item.lastPathComponent, data: data))
+        }
+        let layers = classifyDualLayer(files: files)
+        guard !layers.light.isEmpty || !layers.dark.isEmpty else {
+            throw SamaeBeautyError.message(LilaCopy.localized(
+                "这个文件夹里没有可识别的密码按键图，未导入。",
+                "No recognisable passcode key images in that folder; nothing imported."))
+        }
+        return layers
+    }
+
     /// Pixel size of a PNG, from its header only.
     static func pngPixelSize(_ data: Data) -> (width: Int, height: Int)? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),

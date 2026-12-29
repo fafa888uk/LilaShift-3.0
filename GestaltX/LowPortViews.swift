@@ -453,6 +453,7 @@ struct DialerSkinView: View {
     @State private var pickerItem: PhotosPickerItem?
     @State private var showsPicker = false
     @State private var importingTheme = false
+    @State private var importingFolder = false
     @State private var isBusy = false
     @State private var message: String?
 
@@ -523,6 +524,9 @@ struct DialerSkinView: View {
                             .buttonStyle(GlassPrimaryButtonStyle())
                             .disabled(isBusy)
                         Button(L("Import Theme")) { importingTheme = true }
+                            .buttonStyle(GlassPrimaryButtonStyle())
+                            .disabled(isBusy)
+                        Button(LilaCopy.localized("导入文件夹", "Import Folder")) { importingFolder = true }
                             .buttonStyle(GlassPrimaryButtonStyle())
                             .disabled(isBusy)
                     }
@@ -606,14 +610,45 @@ struct DialerSkinView: View {
             // scoped access stays open until the detached work
             // finishes; state is published back on the main actor.
             isBusy = true
-            let dark = showDarkKeypads
             Task.detached(priority: .userInitiated) {
                 defer { url.stopAccessingSecurityScopedResource() }
                 do {
-                    let matched = try DialerSkin.importTheme(from: url, dark: dark)
+                    // One import sorts both appearance layers
+                    // (line H, S-04): light files land in the
+                    // light draft, dark files in the dark draft.
+                    let theme = try DialerSkin.dualLayerTheme(fromZipAt: url)
                     await MainActor.run {
-                        replacements.merge(matched) { _, new in new }
-                        message = L("Theme imported. Review the images, then tap Apply.")
+                        adoptDualLayer(theme)
+                        isBusy = false
+                    }
+                } catch {
+                    await MainActor.run {
+                        message = PickedFileFeedback.describe(error)
+                        isBusy = false
+                    }
+                }
+            }
+        }
+        .fileImporter(isPresented: $importingFolder, allowedContentTypes: [.folder], allowsMultipleSelection: false) { result in
+            guard case .success(let urls) = result, let url = urls.first else {
+                if case .failure(let error) = result,
+                   let text = PickedFileFeedback.failureMessage(
+                       error, chineseAction: "选择拨号盘主题文件夹", englishAction: "Picking a dialer theme folder") {
+                    message = text
+                }
+                return
+            }
+            guard !isBusy else {
+                message = LilaCopy.localized("上一项还在处理中，请等它完成后再导入主题，本次未处理。",
+                                             "The previous item is still processing; import the theme after it finishes. Nothing was processed.")
+                return
+            }
+            isBusy = true
+            Task.detached(priority: .userInitiated) {
+                do {
+                    let theme = try DialerSkin.dualLayerTheme(fromFolder: url)
+                    await MainActor.run {
+                        adoptDualLayer(theme)
                         isBusy = false
                     }
                 } catch {
@@ -625,6 +660,28 @@ struct DialerSkinView: View {
             }
         }
         .task { load() }
+    }
+
+    /// Splits a dual-layer import into the two appearance
+    /// drafts: the layer matching the current appearance goes
+    /// into `replacements`, the other into `otherDraft`, and
+    /// both are persisted so switching appearance keeps them.
+    private func adoptDualLayer(_ theme: DialerSkin.DualLayerTheme) {
+        if showDarkKeypads {
+            replacements = theme.dark
+            otherDraft = theme.light
+        } else {
+            replacements = theme.light
+            otherDraft = theme.dark
+        }
+        let light = theme.light, dark = theme.dark
+        Task.detached(priority: .utility) {
+            try? DialerDraftStore.save(light, dark: false)
+            try? DialerDraftStore.save(dark, dark: true)
+        }
+        message = LilaCopy.localized(
+            "主题已按明暗分拣导入：浅色 \(theme.light.count) 个、深色 \(theme.dark.count) 个按键。检查后点应用。",
+            "Theme imported with layers sorted: \(theme.light.count) light and \(theme.dark.count) dark keys. Review, then tap Apply.")
     }
 
     private func persistDraft(read: Bool) {

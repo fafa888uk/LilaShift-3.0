@@ -36,5 +36,25 @@ class LineHIconSkipTests(unittest.TestCase):
         self.assertIn("samae-icon-repo.skip-calendar", views)
 
 
+class LineHDualLayerImportTests(unittest.TestCase):
+    def test_s04_s05_dialer_dual_layer_and_folder(self):
+        skin = read("GestaltX/DialerSkin.swift")
+        self.assertIn("classifyDualLayer", skin)
+        self.assertIn("dualLayerTheme(fromZipAt:", skin)
+        self.assertIn("dualLayerTheme(fromFolder:", skin)
+        self.assertIn("importTheme(fromFolder:", skin)
+        # Single-appearance import keeps its original entry point.
+        self.assertIn("static func importTheme(from zipURL: URL, dark: Bool)", skin)
+        views = read("GestaltX/LowPortViews.swift")
+        self.assertIn("adoptDualLayer", views)
+        self.assertIn("importingFolder", views)
+        self.assertIn("dualLayerTheme(fromFolder: url)", views)
+
+    def test_s04_passcode_dual_layer(self):
+        store = read("GestaltX/SamaeBeauty/SamaePasscodeThemeStore.swift")
+        self.assertIn("classifyDualLayer", store)
+        self.assertIn("dualLayerDigits(fromFolder:", store)
+
+
 if __name__ == "__main__":
     unittest.main()
