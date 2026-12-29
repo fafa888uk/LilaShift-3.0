@@ -2,7 +2,7 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
-## [6.3] - Build 60000036 · Toolbox integration, VPN auto-reconnect, large IPA import fix
+## [6.3.0] - Build 60000036 · Toolbox integration, VPN auto-reconnect, large IPA import fix
 
 - VPN: auto-reconnect is now backed by a persisted connection intent. If the tunnel drops or the extension is killed, on-demand is re-armed from the saved intent even after an app relaunch, the tunnel extension handles sleep/wake, and a probe-first watchdog revives a proven-dead core without disturbing an idle healthy tunnel.
 - Toolbox: a large integration pass — expanded system tweak catalog (status bar, SpringBoard, UIKit, Camera and more), full file operations (favourites, recents, recursive search, large-file finder, safe backup and recently deleted, ZIP extraction), Control Center widgets (clear badges, respring), beautification (installed-wallpaper gallery, Control Center layout editor, Vision cutout, video wallpapers), signing App ID quota, deep slim, ad-rule sniffing and import/export, full backup packages, and more.
