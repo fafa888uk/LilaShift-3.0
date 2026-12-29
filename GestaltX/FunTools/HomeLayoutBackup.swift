@@ -159,9 +159,8 @@ enum HomeLayoutStore {
     /// no-op and the list marks it instead of offering it.
     static func isCurrentLayout(_ slot: HomeLayoutSlot) -> Bool {
         guard let stored = slot.manifest.sha256[iconStateName],
-              let live = try? Hotd0g.readOptional(iconStatePath),
-              let liveData = live else { return false }
-        return BackupEngine.sha256Hex(of: liveData) == stored
+              let live = try? Hotd0g.readOptional(iconStatePath) else { return false }
+        return BackupEngine.sha256Hex(of: live) == stored
     }
 
     static func iconCount(in dict: [String: Any]) -> Int {
@@ -566,7 +565,7 @@ private final class HomeLayoutRunner: ObservableObject {
             }.value
             busy = false
             switch result {
-            case .success(let value): done(value)
+            case .success(let value): await done(value)
             case .failure(let error): status = PickedFileFeedback.describe(error)
             }
         }

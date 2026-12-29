@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Wiring guard for the Swift MemberImportVisibility diagnostic.
+
+Xcode 26.5 / the Swift 6 compiler no longer lets a file use another
+module's static members through a merely transitive import: a file
+that touches `UTType` members (`.json`, `.plainText`, `.data`,
+`.propertyList`, ...) must import UniformTypeIdentifiers itself.
+Codemagic build #121 failed with 13 errors of exactly this class
+(plus files the compiler never reached, e.g. BatterTemplate.swift),
+so pin it here: any Swift file referencing UTType static members
+must carry the import.
+"""
+import re
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+REFERENCE = re.compile(
+    r"\bUTType\b"
+    r"|allowedContentTypes\s*:"
+    r"|contentType\s*:"
+    r"|exportedContentTypes\b"
+    r"|importedContentTypes\b"
+)
+IMPORT = re.compile(r"^\s*import\s+UniformTypeIdentifiers\b", re.MULTILINE)
+SKIP_DIRS = {".git", ".build", "DerivedData", ".swiftpm"}
+
+
+def swift_files():
+    for path in sorted(ROOT.rglob("*.swift")):
+        if any(part in SKIP_DIRS for part in path.parts):
+            continue
+        yield path
+
+
+class UTTypeImportWiringTests(unittest.TestCase):
+    def test_files_referencing_uttype_members_import_uniform_type_identifiers(self):
+        offenders = []
+        for path in swift_files():
+            text = path.read_text(encoding="utf-8", errors="replace")
+            if REFERENCE.search(text) and not IMPORT.search(text):
+                offenders.append(str(path.relative_to(ROOT)))
+        self.assertEqual(offenders, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

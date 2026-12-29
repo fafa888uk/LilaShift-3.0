@@ -23,6 +23,7 @@
 
 import Foundation
 import SwiftUI
+import UniformTypeIdentifiers
 import ZIPFoundation
 
 enum FullBackupPackage {

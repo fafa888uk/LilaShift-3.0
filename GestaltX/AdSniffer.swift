@@ -23,6 +23,7 @@
 
 import Foundation
 import SwiftUI
+import UniformTypeIdentifiers
 
 // MARK: - Media magic classification
 

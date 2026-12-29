@@ -15,6 +15,7 @@
 import Foundation
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 import ZIPFoundation
 
 struct BatterOption: Equatable {

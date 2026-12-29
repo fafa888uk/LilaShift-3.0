@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct StatusBarTool: View {
     @State private var expanded = false

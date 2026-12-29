@@ -15,6 +15,7 @@
 
 import Foundation
 import SwiftUI
+import UniformTypeIdentifiers
 
 enum AITriCheckStatus: String, CaseIterable, Equatable, Sendable {
     case pass, warn, fail, unknown
@@ -280,7 +281,7 @@ enum AITriChannelDiagnostics {
             maskAPITLS: mask,
             modelAssetsReadable: readable,
             modelAssetsFound: found,
-            freeBytes: free.map(Int64.init))
+            freeBytes: free.map { Int64($0) })
     }
 }
 

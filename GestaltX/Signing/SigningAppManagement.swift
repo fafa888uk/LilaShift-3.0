@@ -2,6 +2,7 @@
 import Foundation
 import SigningEngine
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Signing-centre management pages (App ID quota, activation
 /// set, per-app detail, data containers, pairing records).
