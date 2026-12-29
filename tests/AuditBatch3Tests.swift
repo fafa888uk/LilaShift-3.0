@@ -57,18 +57,32 @@ final class AuditBatch3Tests: XCTestCase {
 
     // MARK: - Stability #3: DVT Info.plist bounded read
 
-    func testAppendBoundedAccumulatesUpToLimit() {
-        let base = Data("ab".utf8)
-        XCTAssertEqual(
-            DVTIPAPackageInspector.appendBounded(base, Data("cd".utf8), limit: 10),
-            Data("abcd".utf8))
-        XCTAssertEqual(
-            DVTIPAPackageInspector.appendBounded(base, Data("cd".utf8), limit: 4),
-            Data("abcd".utf8))
-        XCTAssertNil(DVTIPAPackageInspector.appendBounded(base, Data("cd".utf8), limit: 3))
-        XCTAssertNil(DVTIPAPackageInspector.appendBounded(base, Data("c".utf8), limit: 2))
-        XCTAssertEqual(
-            DVTIPAPackageInspector.appendBounded(Data(), Data(), limit: 0), Data())
+    func testAppendBoundedAccumulatesUpToLimit() throws {
+        // appendBounded accumulates into the buffer in place
+        // (inout, throws): under the limit the chunk lands,
+        // crossing it throws and leaves the buffer untouched.
+        var accumulated = Data("ab".utf8)
+        try DVTIPAPackageInspector.appendBounded(&accumulated, Data("cd".utf8), limit: 10)
+        XCTAssertEqual(accumulated, Data("abcd".utf8))
+
+        var atLimit = Data("ab".utf8)
+        try DVTIPAPackageInspector.appendBounded(&atLimit, Data("cd".utf8), limit: 4)
+        XCTAssertEqual(atLimit, Data("abcd".utf8))
+
+        var overLimit = Data("ab".utf8)
+        XCTAssertThrowsError(
+            try DVTIPAPackageInspector.appendBounded(&overLimit, Data("cd".utf8), limit: 3))
+        XCTAssertEqual(overLimit, Data("ab".utf8),
+                       "A refused chunk leaves the buffer untouched")
+        var overByOne = Data("ab".utf8)
+        XCTAssertThrowsError(
+            try DVTIPAPackageInspector.appendBounded(&overByOne, Data("c".utf8), limit: 2))
+        XCTAssertEqual(overByOne, Data("ab".utf8),
+                       "A refused chunk leaves the buffer untouched")
+
+        var empty = Data()
+        try DVTIPAPackageInspector.appendBounded(&empty, Data(), limit: 0)
+        XCTAssertEqual(empty, Data())
     }
 
     // MARK: - Stability #5: orphan sweep decisions

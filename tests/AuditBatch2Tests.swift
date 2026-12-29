@@ -40,7 +40,7 @@ final class AuditBatch2Tests: XCTestCase {
         ]
         for key in absent { values[key] = nil }
         return R2IdentityBackup(
-            purpose: R2IdentityBackup.purpose,
+            purpose: R2SiriAISpoof.backupPurpose,
             savedAt: Date(timeIntervalSince1970: 1_700_000_000),
             detectedProductType: "iPhone14,7",
             valuesJSON: values, absentKeys: absent,
