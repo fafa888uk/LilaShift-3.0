@@ -687,6 +687,38 @@ static BOOL FPCarrier(NSData **outBookmark, NSString **outBlob, NSString **outDo
     static NSString *domain = nil;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
+        // Visible self-built carrier first (3106 v3.2.14 / Samae
+        // carrier finding): on iOS 27.3 the LocalStorage
+        // FileProvider does not index hidden dotfiles, so a
+        // carrier must be a VISIBLE file in the app's own
+        // Documents. An existing file is reused as-is, never
+        // recreated. Only a carrier whose bookmark carries a
+        // full 0x2070 fp record (parts >= 4) is accepted; any
+        // failure falls through to the CloudDocs carrier below.
+        NSString *documents = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents"];
+        NSString *marker = [documents stringByAppendingPathComponent:@"LilaShift.carrier"];
+        NSFileManager *fileManager = [NSFileManager defaultManager];
+        if (![fileManager fileExistsAtPath:marker]) {
+            [fileManager createFileAtPath:marker
+                                 contents:[@"LilaShift" dataUsingEncoding:NSUTF8StringEncoding]
+                               attributes:nil];
+        }
+        NSString *localError = nil;
+        NSData *localBookmark = BookmarkFor(marker, &localError);
+        NSData *localRecord = BMRecordFor(localBookmark, 0x2070, NULL);
+        NSString *localFpid = localRecord ? [[NSString alloc] initWithData:localRecord encoding:NSUTF8StringEncoding] : nil;
+        NSArray *localParts = [localFpid componentsSeparatedByString:@"/"];
+        if (localParts.count >= 4) {
+            carrier = localBookmark;
+            blob = localParts[1];
+            domain = localParts[3];
+            L(@"carrier: visible local file ready (%lu bytes, blob %lu chars)",
+              (unsigned long)localBookmark.length, (unsigned long)blob.length);
+        } else {
+            L(@"carrier: visible local file unusable (%@), trying CloudDocs",
+              localError ?: @"missing key 0x2070");
+        }
+        if (carrier) return;
         NSString *cloudDocs = @"/private/var/mobile/Library/Mobile Documents/com~apple~CloudDocs";
         NSString *error = nil;
         NSData *bookmark = BookmarkFor(cloudDocs, &error);
@@ -1035,28 +1067,58 @@ static NSDictionary *GrantPath(NSString *path, BOOL forced) {
     // EPERM (NSPOSIXErrorDomain 1) even when the XPC channel itself
     // is accepted — that broke cross-container tools such as WeChat
     // Liquid Glass while Library-based Facet tools kept working.
+    //
+    // Per-root route order follows Hotd0gPathPolicy (the Swift
+    // policy in GestaltX/Hotd0gPathPolicy.swift is the source of
+    // truth; this ObjC side only mirrors its root split with the
+    // literal root paths below — do not grow a second classifier
+    // here). Library takes the fid (local) route FIRST: the GX
+    // route's Photos traversal must not serve Library paths (on
+    // 27.3 it poisons the shared XPC connection for later local
+    // grants), so GX is only the fallback there. Containers and
+    // Media keep the GX route first (the Photos traversal those
+    // roots live on), with fid as the fallback. The root fallback
+    // below mirrors the same per-root order.
     for (NSString *root in @[@"/private/var/mobile/Library",
                              @"/private/var/mobile/Containers",
                              @"/private/var/mobile/Media"]) {
         if ([canonical isEqualToString:root] ||
             [canonical hasPrefix:[root stringByAppendingString:@"/"]]) {
-            // GX route first (60000010, fix 2): the same
-            // siriactionsd channel the core write path uses,
-            // with the stronger route/connection strategy.
-            // Only a GX decline falls back to this shim's
-            // fid/bookmark routes below.
-            NSDictionary *gxGrant = GrantViaGXRoute(canonical);
-            if (gxGrant) return gxGrant;
-            NSDictionary *grant = hd_fid_grant(canonical);
+            BOOL isLibraryRoot = [root isEqualToString:@"/private/var/mobile/Library"];
+            NSDictionary *grant = nil;
+            if (isLibraryRoot) {
+                grant = hd_fid_grant(canonical);
+                if (![grant[@"ok"] boolValue] && !ConnectionLost()) {
+                    NSDictionary *gxGrant = GrantViaGXRoute(canonical);
+                    if (gxGrant) return gxGrant;
+                }
+            } else {
+                // GX route first (60000010, fix 2): the same
+                // siriactionsd channel the core write path uses,
+                // with the stronger route/connection strategy.
+                // Only a GX decline falls back to this shim's
+                // fid route below.
+                NSDictionary *gxGrant = GrantViaGXRoute(canonical);
+                if (gxGrant) return gxGrant;
+                grant = hd_fid_grant(canonical);
+            }
             // FileProvider refuses some items (EPERM, e.g. hidden
             // .facet-backups); the root token covers every
             // descendant, so fall back to the root grant.
             if (![grant[@"ok"] boolValue] && !ConnectionLost() &&
                 ![canonical isEqualToString:root]) {
                 L(@"grant %@ failed (%@), falling back to %@", canonical, grant[@"detail"], root);
-                NSDictionary *rootGrant = GrantViaGXRoute(root);
-                if (rootGrant) return rootGrant;
-                grant = hd_fid_grant(root);
+                if (isLibraryRoot) {
+                    grant = hd_fid_grant(root);
+                    if (![grant[@"ok"] boolValue] && !ConnectionLost()) {
+                        NSDictionary *rootGrant = GrantViaGXRoute(root);
+                        if (rootGrant) return rootGrant;
+                    }
+                } else {
+                    NSDictionary *rootGrant = GrantViaGXRoute(root);
+                    if (rootGrant) return rootGrant;
+                    grant = hd_fid_grant(root);
+                }
                 if ([grant[@"ok"] boolValue]) MarkGranted(root, YES);
             }
             if ([grant[@"ok"] boolValue]) {

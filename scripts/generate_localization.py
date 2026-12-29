@@ -3288,6 +3288,10 @@ One tap runs a real access attempt and reports every channel: signing, route, to
 Hide apps smaller than	隐藏小于此体积的应用
 %d apps are hidden by the size filter and will not be cleaned.	%d 个应用被体积筛选隐藏，不会被清理。
 Viewfinder pro indicators	取景器专业指示器
+The sandbox denied the lookup of the VoiceShortcuts service (mach-lookup). Check the signing entitlements and that the app is not running inside a host sandbox such as LiveContainer.	沙盒拒绝了对 VoiceShortcuts 服务的查找（mach-lookup）。请检查签名权限，并确认本应用没有运行在 LiveContainer 等宿主沙盒内。
+The signature carries no application-identifier, so the VoiceShortcuts service will not answer. Re-sign with a profile that includes an application identifier.	当前签名缺少 application-identifier，VoiceShortcuts 服务不会应答。请使用包含 application-identifier 的描述文件重新签名。
+The signature's application-identifier belongs to a different bundle id, so the VoiceShortcuts service refused the connection (4097). Re-sign using the certificate's own bundle id.	签名的 application-identifier 属于另一个包名，VoiceShortcuts 服务拒绝了连接（4097）。请使用证书自身的 Bundle ID 重新签名。
+The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry.	签名身份看起来一致，但 VoiceShortcuts 服务未应答或连接已中断。请确认系统「快捷指令」App 存在且至少打开过一次，然后重试。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

@@ -62,10 +62,17 @@ class SixFixWiringTests(unittest.TestCase):
         self.assertIn("[GXHotd0gAccess acquirePath:path", shim)
         grant = shim.split("static NSDictionary *GrantPath")[1]
         grant = grant.split("NSDictionary *hd_grant_path")[0]
-        # GX is attempted before the fid route inside the
-        # three-roots branch, and again for the root fallback.
-        self.assertLess(grant.index("GrantViaGXRoute(canonical)"),
-                        grant.index("hd_fid_grant(canonical)"))
+        # Line B per-root split (Hotd0gPathPolicy): the Library
+        # branch now attempts the fid route BEFORE the GX route
+        # (the 60000010 GX-first order survives only for the
+        # Containers/Media branch), and the GX route is still
+        # used for the root fallback.
+        self.assertIn("isLibraryRoot", grant)
+        self.assertLess(grant.index("hd_fid_grant(canonical)"),
+                        grant.index("GrantViaGXRoute(canonical)"))
+        non_library = grant.split("} else {", 1)[1]
+        self.assertLess(non_library.index("GrantViaGXRoute(canonical)"),
+                        non_library.index("hd_fid_grant(canonical)"))
         self.assertIn("GrantViaGXRoute(root)", grant)
 
     def test_fix3_evaluator_facet_exemption(self):

@@ -3284,5 +3284,9 @@
   "Hide apps smaller than": "다음 크기보다 작은 앱 숨기기",
   "%d apps are hidden by the size filter and will not be cleaned.": "%d개의 앱이 크기 필터로 숨겨져 있어 정리되지 않습니다.",
   "Access Probe": "액세스 프로브",
-  "One tap runs a real access attempt and reports every channel: signing, route, token layer, App Groups and the cache read. Results land in the session log.": "한 번 탭하면 실제 액세스를 한 번 시도하고 서명, 경로, 토큰 계층, 앱 그룹, 캐시 읽기 등 모든 채널을 보고합니다. 결과는 세션 로그에 기록됩니다."
+  "One tap runs a real access attempt and reports every channel: signing, route, token layer, App Groups and the cache read. Results land in the session log.": "한 번 탭하면 실제 액세스를 한 번 시도하고 서명, 경로, 토큰 계층, 앱 그룹, 캐시 읽기 등 모든 채널을 보고합니다. 결과는 세션 로그에 기록됩니다.",
+  "The sandbox denied the lookup of the VoiceShortcuts service (mach-lookup). Check the signing entitlements and that the app is not running inside a host sandbox such as LiveContainer.": "샌드박스가 VoiceShortcuts 서비스 조회(mach-lookup)를 거부했습니다. 서명 권한과 LiveContainer 같은 호스트 샌드박스 안에서 실행 중이 아닌지 확인하세요.",
+  "The signature carries no application-identifier, so the VoiceShortcuts service will not answer. Re-sign with a profile that includes an application identifier.": "서명에 application-identifier가 없어 VoiceShortcuts 서비스가 응답하지 않습니다. application identifier를 포함하는 프로파일로 다시 서명하세요.",
+  "The signature's application-identifier belongs to a different bundle id, so the VoiceShortcuts service refused the connection (4097). Re-sign using the certificate's own bundle id.": "서명의 application-identifier가 다른 번들 ID에 속해 있어 VoiceShortcuts 서비스가 연결을 거부했습니다(4097). 인증서 자체의 번들 ID로 다시 서명하세요.",
+  "The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry.": "서명 신원은 일치하는 것 같지만 VoiceShortcuts 서비스가 응답하지 않았거나 연결이 중단되었습니다. 단축어 앱이 있고 최소 한 번 실행한 적이 있는지 확인한 뒤 다시 시도하세요."
 }

@@ -480,6 +480,120 @@ enum Hotd0g {
         return box.result
     }
 
+    // MARK: - 4097 / interrupted: reconnect once + signature diagnosis
+
+    /// When the VoiceShortcuts XPC connection is interrupted
+    /// (NSCocoaErrorDomain 4097), the shim's hd_connect already
+    /// rebuilds the connection on the next call — what was
+    /// missing is the policy around it (3106 v3.2.14 / Erosion-CN
+    /// v1.0.19 route plan): record the failure, reset and
+    /// reconnect ONCE, then retry the grant; never loop. A
+    /// successful grant re-arms the guard, so a later, separate
+    /// interruption gets its own single reconnect.
+    private static let reconnectGuardLock = NSLock()
+    private static var lastInterruptedFailureAt: Date?
+    private static var reconnectAttemptsSinceSuccess = 0
+    private static var totalReconnectAttempts = 0
+
+    /// Most recent 4097/interrupted grant failure, for diagnostics.
+    static var lastInterruptionFailureDate: Date? {
+        reconnectGuardLock.lock()
+        defer { reconnectGuardLock.unlock() }
+        return lastInterruptedFailureAt
+    }
+
+    /// Total reconnects performed by the guard in this process.
+    static var reconnectAttemptCount: Int {
+        reconnectGuardLock.lock()
+        defer { reconnectGuardLock.unlock() }
+        return totalReconnectAttempts
+    }
+
+    private static func isInterruptedGrantFailure(_ result: [String: Any]) -> Bool {
+        let stage = result["stage"] as? String ?? ""
+        let detail = result["detail"] as? String ?? ""
+        return stage == "interrupted" || detail.contains("4097")
+    }
+
+    /// Records an interrupted failure and, if the guard has not
+    /// already spent its one reconnect since the last successful
+    /// grant, resets the connection via hd_connect (which drops
+    /// an interrupted connection and rebuilds it). Returns true
+    /// when the caller should retry its grant exactly once.
+    private static func reconnectOnceAfterInterruption() -> Bool {
+        reconnectGuardLock.lock()
+        lastInterruptedFailureAt = Date()
+        guard reconnectAttemptsSinceSuccess == 0 else {
+            reconnectGuardLock.unlock()
+            FacetLog.shared.append(
+                "[hotd0g] interrupted grant: reconnect already spent, not retrying")
+            return false
+        }
+        reconnectAttemptsSinceSuccess += 1
+        totalReconnectAttempts += 1
+        reconnectGuardLock.unlock()
+        FacetLog.shared.append(
+            "[hotd0g] interrupted grant: resetting the connection once and retrying")
+        return connect()
+    }
+
+    private static func noteGrantSuccessForReconnectGuard() {
+        reconnectGuardLock.lock()
+        reconnectAttemptsSinceSuccess = 0
+        reconnectGuardLock.unlock()
+    }
+
+    /// The four 4097 signature failure shapes (3106 v3.2.14
+    /// diagnostic categories). Classification uses ONLY fields
+    /// the existing diagnostics already produce: the failure
+    /// detail string and hd_signing_info's applicationIdentifier
+    /// / bundleMismatch. Anything the fields cannot prove falls
+    /// back to `serviceUnresponsive` — no invented evidence.
+    enum Hotd0g4097Diagnosis: String {
+        case machLookupDenied
+        case missingApplicationIdentifier
+        case bundleIDMismatch
+        case serviceUnresponsive
+
+        var message: String {
+            switch self {
+            case .machLookupDenied:
+                return L("The sandbox denied the lookup of the VoiceShortcuts service (mach-lookup). Check the signing entitlements and that the app is not running inside a host sandbox such as LiveContainer.")
+            case .missingApplicationIdentifier:
+                return L("The signature carries no application-identifier, so the VoiceShortcuts service will not answer. Re-sign with a profile that includes an application identifier.")
+            case .bundleIDMismatch:
+                return L("The signature's application-identifier belongs to a different bundle id, so the VoiceShortcuts service refused the connection (4097). Re-sign using the certificate's own bundle id.")
+            case .serviceUnresponsive:
+                return L("The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry.")
+            }
+        }
+    }
+
+    static func classify4097(detail: String, signing: [String: Any]) -> Hotd0g4097Diagnosis {
+        let lowered = detail.lowercased()
+        if lowered.contains("mach") {
+            // The only mach evidence available is the error text
+            // the shim already records (e.g. NSMachErrorDomain or
+            // an explicit mach-lookup denial in the detail).
+            return .machLookupDenied
+        }
+        if (signing["bundleMismatch"] as? NSNumber)?.boolValue == true {
+            return .bundleIDMismatch
+        }
+        let appID = signing["applicationIdentifier"] as? String ?? ""
+        if appID.isEmpty {
+            return .missingApplicationIdentifier
+        }
+        return .serviceUnresponsive
+    }
+
+    static func diagnose4097(detail: String) -> Hotd0g4097Diagnosis {
+        guard let signing = timedShimCall("signing info", timeout: 8, {
+            dict(hd_signing_info())
+        }) else { return .serviceUnresponsive }
+        return classify4097(detail: detail, signing: signing)
+    }
+
     private static func timedShimGrantResult(_ path: String,
                                         timeout: TimeInterval = 8) throws -> [String: Any] {
         guard let result = timedShimCall("grant", timeout: timeout, {
@@ -523,8 +637,18 @@ enum Hotd0g {
         // grants the Containers root directly, so falling through
         // is the correct behaviour.
         do {
-            try check(timedShimGrantResult(path))
+            let firstResult = try timedShimGrantResult(path)
+            if isInterruptedGrantFailure(firstResult),
+               reconnectOnceAfterInterruption() {
+                // Connection was interrupted (4097): the guard
+                // has reset and reconnected once — retry the
+                // grant exactly once, never in a loop.
+                try check(timedShimGrantResult(path))
+            } else {
+                try check(firstResult)
+            }
             recordGranted(target)
+            noteGrantSuccessForReconnectGuard()
         } catch {
             // The shim may report a consume failure for an
             // extension this process already holds; if the
@@ -875,6 +999,68 @@ enum Hotd0g {
             return result["detail"] as? String ?? "granted"
         }
         return result["detail"] as? String ?? "grant failed"
+    }
+
+    // MARK: - Storage-class grant (WebClips, P-05)
+
+    /// `/private/var/mobile/Library/WebClips` is a storage-class
+    /// root: broad token coverage reports the path as covered,
+    /// yet writes still fail with EPERM (Samae's
+    /// docs/webclips-storage-class.md records the same failure
+    /// shape on device). Storage-class paths therefore get their
+    /// own grant entry — a forced grant that bypasses the
+    /// coverage early return, plus a denial cooldown in the
+    /// shape of Samae's grantStorageClassPath: a refused grant
+    /// is cached for 20 seconds and repeat calls inside the
+    /// cooldown fail fast with the cached detail instead of
+    /// hammering the daemon for every clip in a batch.
+    static let storageClassWebClipsRoot = "/private/var/mobile/Library/WebClips"
+    private static let storageClassDenialCooldown: TimeInterval = 20
+    private static let storageClassLock = NSLock()
+    private static var storageClassDenial: (at: Date, detail: String)?
+
+    static func isStorageClassPath(_ path: String) -> Bool {
+        let target = normalizePath(path)
+        return target == storageClassWebClipsRoot
+            || target.hasPrefix(storageClassWebClipsRoot + "/")
+    }
+
+    /// Forced grant for a storage-class (WebClips) path.
+    /// Returns the grant detail like `grantForced`; a denial
+    /// inside the 20-second cooldown returns the cached denial
+    /// detail without asking the daemon again.
+    @discardableResult
+    static func grantStorageClass(_ path: String) -> String {
+        if isUnsandboxed { return "unsandboxed" }
+        let target = normalizePath(path)
+        storageClassLock.lock()
+        if let denial = storageClassDenial,
+           Date().timeIntervalSince(denial.at) < storageClassDenialCooldown {
+            storageClassLock.unlock()
+            return "storage-class grant denied \(Int(Date().timeIntervalSince(denial.at)))s ago, "
+                + "in 20s cooldown: \(denial.detail)"
+        }
+        storageClassLock.unlock()
+        consumeSavedTokens()
+        guard let result = grantPathForcedResult(target) else {
+            let detail = "grant request timed out after 8 seconds"
+            storageClassLock.lock()
+            storageClassDenial = (Date(), detail)
+            storageClassLock.unlock()
+            return detail
+        }
+        if result["ok"] as? Bool == true {
+            recordGranted(target)
+            storageClassLock.lock()
+            storageClassDenial = nil
+            storageClassLock.unlock()
+            return result["detail"] as? String ?? "granted"
+        }
+        let detail = result["detail"] as? String ?? "grant failed"
+        storageClassLock.lock()
+        storageClassDenial = (Date(), detail)
+        storageClassLock.unlock()
+        return detail
     }
 
     static func removeDirectoryRecursive(_ path: String) {

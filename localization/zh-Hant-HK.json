@@ -3284,5 +3284,9 @@
   "Hide apps smaller than": "隱藏小於此體積的應用程式",
   "%d apps are hidden by the size filter and will not be cleaned.": "%d 個應用程式已被體積篩選隱藏，不會被清理。",
   "Access Probe": "存取探測",
-  "One tap runs a real access attempt and reports every channel: signing, route, token layer, App Groups and the cache read. Results land in the session log.": "點一次即執行一次真實存取嘗試，逐通道報告：簽名、路線、令牌層、App Group 與快取讀取。結果寫入工作階段日誌。"
+  "One tap runs a real access attempt and reports every channel: signing, route, token layer, App Groups and the cache read. Results land in the session log.": "點一次即執行一次真實存取嘗試，逐通道報告：簽名、路線、令牌層、App Group 與快取讀取。結果寫入工作階段日誌。",
+  "The sandbox denied the lookup of the VoiceShortcuts service (mach-lookup). Check the signing entitlements and that the app is not running inside a host sandbox such as LiveContainer.": "沙盒拒絕了對 VoiceShortcuts 服務的查找（mach-lookup）。請檢查簽名權限，並確認本應用沒有運行在 LiveContainer 等宿主沙盒內。",
+  "The signature carries no application-identifier, so the VoiceShortcuts service will not answer. Re-sign with a profile that includes an application identifier.": "目前簽名缺少 application-identifier，VoiceShortcuts 服務不會回應。請使用包含 application-identifier 的描述檔案重新簽名。",
+  "The signature's application-identifier belongs to a different bundle id, so the VoiceShortcuts service refused the connection (4097). Re-sign using the certificate's own bundle id.": "簽名的 application-identifier 屬於另一個包名，VoiceShortcuts 服務拒絕了連接（4097）。請使用憑證自身的 Bundle ID 重新簽名。",
+  "The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry.": "簽名身份看起來一致，但 VoiceShortcuts 服務未回應或連接已中斷。請確認系統「快捷指令」App 存在且至少打開過一次，然後重試。"
 }
