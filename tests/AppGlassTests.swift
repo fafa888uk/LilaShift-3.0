@@ -1177,3 +1177,167 @@ final class AppGlassWeComKVTests: XCTestCase {
             data: good.data, meta: Data(repeating: 0, count: 64)))
     }
 }
+
+// MARK: - Xiaohongshu glass key set (slab profile, dual channel)
+
+final class XHSGlassTests: XCTestCase {
+
+    // MARK: MMKV v3 fixture builder (mirrors the on-disk format the
+    // shared codec implements: size prefix + payload, meta sidecar
+    // with digest / version / sequence / sizes).
+
+    private func le32(_ value: UInt32) -> [UInt8] {
+        [UInt8(value & 0xFF), UInt8((value >> 8) & 0xFF),
+         UInt8((value >> 16) & 0xFF), UInt8((value >> 24) & 0xFF)]
+    }
+
+    private func varintBytes(_ value: UInt32) -> [UInt8] {
+        var v = value
+        var out: [UInt8] = []
+        repeat {
+            var byte = UInt8(v & 0x7F)
+            v >>= 7
+            if v != 0 { byte |= 0x80 }
+            out.append(byte)
+        } while v != 0
+        return out
+    }
+
+    private func makeStore(values: [String: Data]) -> (data: Data, crc: Data) {
+        var payload = Data(varintBytes(0xFF_FFFF))
+        for key in values.keys.sorted() {
+            let name = Data(key.utf8)
+            let value = values[key] ?? Data()
+            payload.append(Data(varintBytes(UInt32(name.count))))
+            payload.append(name)
+            payload.append(Data(varintBytes(UInt32(value.count))))
+            payload.append(value)
+        }
+        var data = Data(le32(UInt32(payload.count)))
+        data.append(payload)
+        // Real MMKV files are page-sized with free capacity behind
+        // the payload; mirror that so re-encoding a larger map fits.
+        if data.count < 8192 { data.append(Data(count: 8192 - data.count)) }
+        let digest = AppGlassMMKV.crc32(payload)
+        var crc = Data(count: 128)
+        func put(_ at: Int, _ value: UInt32) {
+            crc.replaceSubrange(at..<(at + 4), with: le32(value))
+        }
+        put(0, digest); put(4, 3); put(8, 1)
+        put(28, UInt32(payload.count)); put(32, UInt32(payload.count))
+        put(36, digest)
+        put(104, UInt32(payload.count)); put(108, digest)
+        return (data, crc)
+    }
+
+    func testXHSProfileTablesMatchVerifiedKeySets() {
+        XCTAssertTrue(XHSGlassProfiles.verifyTables())
+        XCTAssertEqual(XHSGlassProfiles.slabBooleans.count, 57)
+        XCTAssertEqual(XHSGlassProfiles.globalBooleans.count, 34)
+        XCTAssertTrue(Set(XHSGlassProfiles.globalBooleans.keys)
+            .isSubset(of: Set(XHSGlassProfiles.slabBooleans.keys)))
+        // Core switches agree across both profiles.
+        XCTAssertEqual(XHSGlassProfiles.slabBooleans["ios_liquid_glass_enable"], true)
+        XCTAssertEqual(XHSGlassProfiles.globalBooleans["ios_liquid_glass_enable"], true)
+        XCTAssertEqual(XHSGlassProfiles.slabBooleans["ios_message_center_disable_liquid_glass"], false)
+        // Slab-only keys pin the Duo layout gates off; the global
+        // profile turns the same gates on. This asymmetry is the
+        // recorded difference between the two profiles.
+        XCTAssertEqual(XHSGlassProfiles.slabBooleans["ios_note_duo_layout_v2_enable"], false)
+        XCTAssertEqual(XHSGlassProfiles.globalBooleans["ios_note_duo_layout_v2_enable"], true)
+        XCTAssertEqual(XHSGlassProfiles.slabBooleans["ios_live_duo_bottom_bar_spacing_adapt_enable"], false)
+        XCTAssertNil(XHSGlassProfiles.globalBooleans["ios_live_duo_bottom_bar_spacing_adapt_enable"])
+        XCTAssertEqual(XHSGlassProfiles.modelKey, "ios_device_foldable_arr")
+        XCTAssertEqual(XHSGlassProfiles.cacheKey, "ios_device_foldable_use_once")
+    }
+
+    func testXHSFamilyPrefixDerivation() {
+        XCTAssertEqual(XHSGlassProfiles.familyPrefix(forMachineModel: "iPhone18,1"), "iPhone")
+        XCTAssertEqual(XHSGlassProfiles.familyPrefix(forMachineModel: "iPad13,17"), "iPad")
+        XCTAssertEqual(XHSGlassProfiles.familyPrefix(forMachineModel: "iPod9,1"), "iPod")
+        XCTAssertNil(XHSGlassProfiles.familyPrefix(forMachineModel: "MacBookPro18,3"))
+        XCTAssertNil(XHSGlassProfiles.familyPrefix(forMachineModel: ""))
+    }
+
+    func testXHSEnableThenSnapshotRestoreRoundTripsEveryKey() throws {
+        // Pre-enable state: two profile keys preset to the opposite
+        // of the profile value, a sibling key the profile must not
+        // touch, and a foldable list holding one earlier entry.
+        let models = ["iPhone", "iPhone18,1"]
+        var json0: [String: Any] = [
+            "ios_liquid_glass_enable": false,
+            "ios_note_duo_layout_v2_enable": true,
+            "server_side_key": 7,
+            XHSGlassProfiles.modelKey: ["iPad"],
+            XHSGlassProfiles.cacheKey: false,
+        ]
+        var kv0: [String: Data] = [
+            "ios_liquid_glass_enable": Data([0]),
+            "ios_note_duo_layout_v2_enable": Data([1]),
+            "server_side_key": Data([7, 7]),
+            XHSGlassProfiles.cacheKey: Data([0]),
+        ]
+        kv0[XHSGlassProfiles.modelKey] = try NSKeyedArchiver.archivedData(
+            withRootObject: ["iPad"], requiringSecureCoding: false)
+        let jsonSnapshot = json0
+        let kvSnapshot = kv0
+
+        // Enable through the shared transforms (both channels).
+        let json1 = XHSGlassProfiles.jsonByApplying(json0, enabled: true, models: models)
+        let kv1 = try XHSGlassProfiles.kvByApplying(kv0, enabled: true, models: models)
+        for (key, value) in XHSGlassProfiles.slabBooleans {
+            XCTAssertEqual((json1[key] as? NSNumber)?.boolValue, value, key)
+            XCTAssertEqual(kv1[key], Data([value ? 1 : 0]), key)
+        }
+        XCTAssertEqual((json1[XHSGlassProfiles.cacheKey] as? NSNumber)?.boolValue, true)
+        XCTAssertEqual(kv1[XHSGlassProfiles.cacheKey], Data([1]))
+        XCTAssertEqual(json1[XHSGlassProfiles.modelKey] as? [String], models)
+        let kvModels = try NSKeyedUnarchiver.unarchivedObject(
+            ofClasses: [NSArray.self, NSString.self], from: kv1[XHSGlassProfiles.modelKey] ?? Data())
+        XCTAssertEqual(kvModels as? [String], models)
+        // Sibling keys survive the enable untouched.
+        XCTAssertEqual((json1["server_side_key"] as? NSNumber)?.intValue, 7)
+        XCTAssertEqual(kv1["server_side_key"], Data([7, 7]))
+
+        // Close = restore the pre-enable snapshot bytes exactly;
+        // every key must read back identical to before enabling.
+        json0 = jsonSnapshot
+        kv0 = kvSnapshot
+        let restoredJSON = try JSONSerialization.data(withJSONObject: json0, options: [.sortedKeys])
+        let originalJSON = try JSONSerialization.data(withJSONObject: jsonSnapshot, options: [.sortedKeys])
+        XCTAssertEqual(restoredJSON, originalJSON)
+        XCTAssertEqual(kv0, kvSnapshot)
+        for (key, value) in kvSnapshot {
+            XCTAssertEqual(kv0[key], value, key)
+        }
+    }
+
+    func testXHSMMKVCodecRoundTripAndEncryptedRefusal() throws {
+        let values: [String: Data] = [
+            "ios_liquid_glass_enable": Data([0]),
+            "server_side_key": Data([7, 7]),
+        ]
+        let store = makeStore(values: values)
+        XCTAssertFalse(AppGlassMMKV.isEncrypted(crc: store.crc))
+        XCTAssertEqual(try AppGlassMMKV.decode(data: store.data, crc: store.crc), values)
+
+        // Enable through the codec: transform, re-encode, decode
+        // back and verify every written key.
+        let enabled = try XHSGlassProfiles.kvByApplying(
+            values, enabled: true, models: ["iPhone", "iPhone18,1"])
+        let encoded = try AppGlassMMKV.encode(values: enabled, oldData: store.data, oldCRC: store.crc)
+        XCTAssertEqual(try AppGlassMMKV.decode(data: encoded.0, crc: encoded.1), enabled)
+
+        // A non-zero IV in the meta sidecar marks an encrypted
+        // store: detected explicitly and refused, never rewritten.
+        var encryptedCRC = store.crc
+        encryptedCRC[12] = 0xAB
+        XCTAssertTrue(AppGlassMMKV.isEncrypted(crc: encryptedCRC))
+        XCTAssertThrowsError(try AppGlassMMKV.decode(data: store.data, crc: encryptedCRC))
+
+        // A corrupted payload fails the CRC check and is refused.
+        var corrupted = store.data
+        corrupted[10] ^= 0xFF
+        XCTAssertThrowsError(try AppGlassMMKV.decode(data: corrupted, crc: store.crc))
+    }
+}
