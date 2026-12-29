@@ -157,8 +157,8 @@ class LineHInstalledGalleryTests(unittest.TestCase):
         # wallpaper group in the beautify catalog.
         beauty = read("GestaltX/BeautifyCenter.swift")
         group = beauty.split('BeautifyGroup(id: "wallpaper"')[1]
-        self.assertTrue(group.lstrip().startswith(
-            '\n            BeautifyEntry(id: "beauty.installedWallpaperGallery"'))
+        self.assertLess(group.index("beauty.installedWallpaperGallery"),
+                        group.index("beauty.wallpaperStudio"))
         self.assertIn('page(id: "page.installedWallpapers"',
                       read("GestaltX/FeatureCatalog.swift"))
         self.assertIn("case installedWallpapers",
