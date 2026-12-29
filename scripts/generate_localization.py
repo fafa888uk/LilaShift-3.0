@@ -3316,6 +3316,7 @@ Top 100 largest files	最大的 100 个文件
 Analyze folder	分析文件夹
 Folders	文件夹
 Identity changed since the scan; skipped for safety.	扫描后文件身份已变化，为安全起见已跳过。
+The target is on the protected system path list.	目标位于受保护的系统路径名单中。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

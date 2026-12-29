@@ -3312,5 +3312,6 @@
   "Top 100 largest files": "۱۰۰ فایل بزرگ‌تر",
   "Analyze folder": "تحلیل پوشه",
   "Folders": "پوشه‌ها",
-  "Identity changed since the scan; skipped for safety.": "هویت از زمان اسکن تغییر کرده است؛ برای ایمنی رد شد."
+  "Identity changed since the scan; skipped for safety.": "هویت از زمان اسکن تغییر کرده است؛ برای ایمنی رد شد.",
+  "The target is on the protected system path list.": "مقصد در فهرست مسیرهای محافظت‌شده سیستم است."
 }

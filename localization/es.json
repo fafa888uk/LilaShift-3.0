@@ -3312,5 +3312,6 @@
   "Top 100 largest files": "Los 100 archivos más grandes",
   "Analyze folder": "Analizar carpeta",
   "Folders": "Carpetas",
-  "Identity changed since the scan; skipped for safety.": "La identidad cambió desde el escaneo; se omitió por seguridad."
+  "Identity changed since the scan; skipped for safety.": "La identidad cambió desde el escaneo; se omitió por seguridad.",
+  "The target is on the protected system path list.": "El destino está en la lista de rutas del sistema protegidas."
 }

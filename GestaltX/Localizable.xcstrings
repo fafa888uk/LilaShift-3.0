@@ -172225,6 +172225,70 @@
         }
       }
     },
+    "The target is on the protected system path list.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The target is on the protected system path list."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标位于受保护的系统路径名单中。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El destino está en la lista de rutas del sistema protegidas."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مقصد در فهرست مسیرهای محافظت‌شده سیستم است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "対象は保護されたシステムパスの一覧に含まれています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대상이 보호된 시스템 경로 목록에 있습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цель входит в список защищённых системных путей."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mục tiêu nằm trong danh sách đường dẫn hệ thống được bảo vệ."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標位於受保護的系統路徑名單中。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目標位於受保護的系統路徑名單中。"
+          }
+        }
+      }
+    },
     "The target path does not exist.": {
       "localizations": {
         "en": {

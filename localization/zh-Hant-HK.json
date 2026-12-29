@@ -3312,5 +3312,6 @@
   "Top 100 largest files": "最大的 100 個檔案",
   "Analyze folder": "分析資料夾",
   "Folders": "資料夾",
-  "Identity changed since the scan; skipped for safety.": "掃描後檔案身分已變化，為安全起見已跳過。"
+  "Identity changed since the scan; skipped for safety.": "掃描後檔案身分已變化，為安全起見已跳過。",
+  "The target is on the protected system path list.": "目標位於受保護的系統路徑名單中。"
 }

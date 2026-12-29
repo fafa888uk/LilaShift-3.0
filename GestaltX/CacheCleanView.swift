@@ -66,6 +66,20 @@ struct CacheCleanSections: View {
     @State private var restoredNote: String?
     @State private var scanResumable = false
     @Environment(\.scenePhase) private var scenePhase
+    /// T-18: scan-time (dev, ino) identities per app, handed
+    /// back to the engine at clean time for re-validation,
+    /// and the three-stage confirmation gate for batch cleans.
+    @State private var scanIdentities:
+        [String: [String: CleanerSafetyPolicy.FileIdentitySnapshot]] = [:]
+    private let cleanGate = CleanerSafetyPolicy.ConfirmationGate()
+
+    /// The batch-clean operation identifier the confirmation
+    /// gate binds to: the sorted selected bundle IDs, so a
+    /// changed selection is a different operation and an old
+    /// acknowledgement can never authorize it.
+    private var cleanOperationID: String {
+        "batch:" + selection.sorted().joined(separator: ",")
+    }
 
     init() {
         self.osBuild = SystemDeviceIdentitySource().osBuild
@@ -186,7 +200,13 @@ struct CacheCleanSections: View {
                     .font(.subheadline)
                     .disabled(isWorking)
                     Button(L("Clean selected"), role: .destructive) {
-                        confirmsCleanSelected = true
+                        // T-18 three-stage gate, stage 1: the
+                        // operation presents its scope (the
+                        // current selection) and the confirmation
+                        // dialog opens only if the gate accepts.
+                        if cleanGate.begin(operationID: cleanOperationID) {
+                            confirmsCleanSelected = true
+                        }
                     }
                     .disabled(isWorking || selection.isEmpty)
                 }
@@ -365,8 +385,17 @@ struct CacheCleanSections: View {
         }
         .confirmationDialog(L("Clean selected"),
                             isPresented: $confirmsCleanSelected, titleVisibility: .visible) {
-            Button(L("Clean"), role: .destructive) { cleanSelected() }
-            Button(L("Cancel"), role: .cancel) {}
+            Button(L("Clean"), role: .destructive) {
+                // Stages 2 + 3: acknowledge the scope shown,
+                // then authorize this exact operation. Any
+                // stage mismatch and nothing runs.
+                if cleanGate.acknowledgeScope(operationID: cleanOperationID),
+                   cleanGate.authorize(operationID: cleanOperationID) {
+                    cleanSelected()
+                }
+                cleanGate.finish(operationID: cleanOperationID)
+            }
+            Button(L("Cancel"), role: .cancel) { cleanGate.cancel() }
         } message: {
             Text(L("tmp files cannot be recovered after cleaning. The app rebuilds its cache as needed."))
         }
@@ -508,15 +537,23 @@ struct CacheCleanSections: View {
                 // summary ("N apps skipped…") instead of the
                 // scan quietly measuring fewer apps than exist.
                 var result: (caches: Int64, tmp: Int64)?
+                var identities: [String: CleanerSafetyPolicy.FileIdentitySnapshot] = [:]
                 var skipped = false
                 if let root = app.containerURL {
-                    result = CacheCleanEngine.measureAppCache(containerRoot: root)
+                    if let full = CacheCleanEngine.measureAppCacheWithIdentities(
+                        containerRoot: root) {
+                        result = (full.caches, full.tmp)
+                        identities = full.identities
+                    }
                 } else {
                     skipped = true
                 }
                 await MainActor.run {
                     if skipped { skippedNoContainer += 1 }
-                    if let result { measured[app.bundleID] = result }
+                    if let result {
+                        measured[app.bundleID] = result
+                        scanIdentities[app.bundleID] = identities
+                    }
                     scannedCount += 1
                     hasScanned = true
                     // W-22: apps with an Always Select custom
@@ -594,7 +631,9 @@ struct CacheCleanSections: View {
             var logEntries: [CacheCleanLogEntry] = []
             for app in chosen {
                 guard let root = app.containerURL else { continue }
-                let result = CacheCleanEngine.cleanAppCache(containerRoot: root)
+                let result = CacheCleanEngine.cleanAppCache(
+                    containerRoot: root,
+                    expectedIdentities: scanIdentities[app.bundleID] ?? [:])
                 if result.bytesAfter != nil {
                     logEntries.append(CacheCleanLogEntry(
                         bundleID: app.bundleID, appName: app.name,
@@ -628,7 +667,9 @@ struct CacheCleanSections: View {
         guard let root = app.containerURL else { return }
         isWorking = true
         Task.detached(priority: .userInitiated) {
-            let result = CacheCleanEngine.cleanAppCache(containerRoot: root)
+            let result = CacheCleanEngine.cleanAppCache(
+                containerRoot: root,
+                expectedIdentities: scanIdentities[app.bundleID] ?? [:])
             let remeasured = CacheCleanEngine.measureAppCache(containerRoot: root)
             await MainActor.run {
                 if let remeasured {

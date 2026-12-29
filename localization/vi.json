@@ -3312,5 +3312,6 @@
   "Top 100 largest files": "100 tệp lớn nhất",
   "Analyze folder": "Phân tích thư mục",
   "Folders": "Thư mục",
-  "Identity changed since the scan; skipped for safety.": "Danh tính đã thay đổi kể từ lần quét; đã bỏ qua để an toàn."
+  "Identity changed since the scan; skipped for safety.": "Danh tính đã thay đổi kể từ lần quét; đã bỏ qua để an toàn.",
+  "The target is on the protected system path list.": "Mục tiêu nằm trong danh sách đường dẫn hệ thống được bảo vệ."
 }

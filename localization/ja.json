@@ -3312,5 +3312,6 @@
   "Top 100 largest files": "最大のファイル トップ 100",
   "Analyze folder": "フォルダを分析",
   "Folders": "フォルダ",
-  "Identity changed since the scan; skipped for safety.": "スキャン後に同一性が変わったため、安全のためスキップしました。"
+  "Identity changed since the scan; skipped for safety.": "スキャン後に同一性が変わったため、安全のためスキップしました。",
+  "The target is on the protected system path list.": "対象は保護されたシステムパスの一覧に含まれています。"
 }

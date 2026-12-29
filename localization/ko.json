@@ -3312,5 +3312,6 @@
   "Top 100 largest files": "가장 큰 파일 상위 100개",
   "Analyze folder": "폴더 분석하기",
   "Folders": "폴더",
-  "Identity changed since the scan; skipped for safety.": "스캔 이후 신원이 변경되어 안전을 위해 건너뛰었습니다."
+  "Identity changed since the scan; skipped for safety.": "스캔 이후 신원이 변경되어 안전을 위해 건너뛰었습니다.",
+  "The target is on the protected system path list.": "대상이 보호된 시스템 경로 목록에 있습니다."
 }

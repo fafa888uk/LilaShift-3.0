@@ -241,6 +241,22 @@ PIN (random per start, or fixed in the Keychain) and 64 KB
 streamed transfers; the legacy WiFiShare folder mode is kept.
 No upstream code is copied.
 
+6e. Cleaner safety depth (ported policy, GPL-3.0)
+Ported from the 3106 project's CleanerSafetyPolicy
+(QuinnTangO/3106, GPL-3.0; see also §"APFS staging vault"
+for the same project's route plan):
+GestaltX/CleanerSafetyPolicy.swift adapts its three defenses
+for the cache cleaner — the 16-entry protected absolute-path
+blacklist (taken verbatim, component-prefix matched),
+(st_dev, st_ino) identity snapshots re-validated immediately
+before deletion, and the three-stage confirmation gate bound
+to one operation identifier. The upstream entry naming the
+upstream app itself in the protected bundle-ID list is
+replaced with this app's own bundle ID, and upstream helper
+types are replaced by local equivalents. The policy is wired
+into CacheCleanPolicy.refusalReason and the engine's
+scan-time identity capture / pre-clean re-validation.
+
 6c. CarrierSwitch (design reference, GPL-3.0)
 Author: campsv — https://github.com/campsv/CarrierSwitch
 License: GNU GPL v3; full text: LICENSE (standard GPL v3 text).

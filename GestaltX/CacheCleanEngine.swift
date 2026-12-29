@@ -181,7 +181,25 @@ enum CacheCleanPolicy {
         guard targetPath.hasPrefix(rootPath + "/") else {
             return L("Target escapes the app container.")
         }
+        // T-18: the 16-entry protected absolute-path blacklist
+        // (CleanerSafetyPolicy) guards the resolved absolute
+        // target on top of the relative tier classification —
+        // the two lists are reconciled, neither replaces the
+        // other.
+        if CleanerSafetyPolicy.isProtectedSystemPath(targetPath) {
+            return L("The target is on the protected system path list.")
+        }
         return nil
+    }
+
+    /// Captures the (dev, ino) identity of a clean target at
+    /// scan time. Callers keep the snapshot and hand it back
+    /// at clean time; the engine re-validates it immediately
+    /// before deleting (T-18 TOCTOU protection).
+    static func identitySnapshot(containerRoot: URL, relativePath: String)
+        -> CleanerSafetyPolicy.FileIdentitySnapshot {
+        CleanerSafetyPolicy.FileIdentitySnapshot.captureResolved(
+            atPath: containerRoot.appendingPathComponent(relativePath).path)
     }
 }
 
@@ -293,6 +311,29 @@ enum CacheCleanEngine {
         }
     }
 
+    /// Measures one app's safe-tier roots and captures each
+    /// root's (dev, ino) identity inside the same lease, so
+    /// the snapshot describes exactly what was measured
+    /// (T-18). The clean path re-validates these snapshots
+    /// before deleting anything.
+    static func measureAppCacheWithIdentities(
+        containerRoot: URL
+    ) -> (caches: Int64, tmp: Int64,
+          identities: [String: CleanerSafetyPolicy.FileIdentitySnapshot])? {
+        withAccess(path: containerRoot.path) {
+            let caches = W6FileBrowser.measureDirectory(
+                containerRoot.appendingPathComponent("Library/Caches"))
+            let tmp = W6FileBrowser.measureDirectory(
+                containerRoot.appendingPathComponent("tmp"))
+            var identities: [String: CleanerSafetyPolicy.FileIdentitySnapshot] = [:]
+            for root in CacheCleanPolicy.safeRoots {
+                identities[root] = CleanerSafetyPolicy.FileIdentitySnapshot
+                    .captureResolved(atPath: containerRoot.appendingPathComponent(root).path)
+            }
+            return (caches.byteCount, tmp.byteCount, identities)
+        }
+    }
+
     /// Measures one crash-log directory. Returns nil when it
     /// cannot be opened at all.
     static func measureDirectory(atPath path: String) -> Int64? {
@@ -307,9 +348,17 @@ enum CacheCleanEngine {
     /// of one app container, then re-measures inside the same
     /// lease. Never-touch components inside the roots are
     /// skipped and reported, never deleted.
-    static func cleanAppCache(containerRoot: URL) -> CacheCleanResult {
+    /// `expectedIdentities` carries the scan-time (dev, ino)
+    /// snapshots (T-18): a target whose identity changed since
+    /// the scan is skipped with an identity-changed failure,
+    /// never deleted.
+    static func cleanAppCache(
+        containerRoot: URL,
+        expectedIdentities: [String: CleanerSafetyPolicy.FileIdentitySnapshot] = [:]
+    ) -> CacheCleanResult {
         clean(containerRoot: containerRoot,
-              relativePaths: CacheCleanPolicy.safeRoots)
+              relativePaths: CacheCleanPolicy.safeRoots,
+              expectedIdentities: expectedIdentities)
     }
 
     /// Cleans one cautious-tier folder inside a container.
@@ -337,13 +386,30 @@ enum CacheCleanEngine {
         }
     }
 
-    private static func clean(containerRoot: URL,
-                              relativePaths: [String]) -> CacheCleanResult {
+    private static func clean(
+        containerRoot: URL,
+        relativePaths: [String],
+        expectedIdentities: [String: CleanerSafetyPolicy.FileIdentitySnapshot] = [:]
+    ) -> CacheCleanResult {
         for relativePath in relativePaths {
             if let refusal = CacheCleanPolicy.refusalReason(
                 containerRoot: containerRoot, relativePath: relativePath) {
                 return CacheCleanResult(reachable: true, bytesBefore: 0,
                                         bytesAfter: nil, failures: [refusal])
+            }
+            // T-18: full pre-clean validation (blacklist,
+            // symlink containment, scan-time identity) for any
+            // target the caller pinned an identity for.
+            if let snapshot = expectedIdentities[relativePath] {
+                let targetPath = containerRoot.appendingPathComponent(relativePath).path
+                let check = CleanerSafetyPolicy.checkTarget(
+                    absolutePath: targetPath, containerRoot: containerRoot.path,
+                    bundleID: nil, snapshot: snapshot)
+                if check != .allowed {
+                    return CacheCleanResult(
+                        reachable: true, bytesBefore: 0, bytesAfter: nil,
+                        failures: [L("Identity changed since the scan; skipped for safety.")])
+                }
             }
         }
         let outcome = withAccess(path: containerRoot.path) { () -> CacheCleanResult in
