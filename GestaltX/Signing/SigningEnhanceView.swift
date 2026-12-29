@@ -527,6 +527,8 @@ struct SigningBatchView: View {
     @State private var results: [SigningCenter.BatchResult] = []
     @State private var problem = ""
     @State private var running = false
+    @State private var confirmBatch = false
+    @State private var batchTask: Task<Void, Never>?
 
     var body: some View {
         Form {
@@ -549,8 +551,8 @@ struct SigningBatchView: View {
             } header: {
                 Text(signCopy("批量应用", "Batch apps"))
             } footer: {
-                Text(signCopy("批量会逐个导入、签名并安装；当前待签的单个 IPA 会被批量导入替换。证书绑定包名与 IPA 不一致时自动改包名重签（每个扩展仍需自己的描述文件）。",
-                              "Each IPA is imported, signed and installed in turn; a pending single import is replaced. When the certificate is bound to another identifier the package is renamed (each extension still needs its own profile)."))
+                Text(signCopy("批量会逐个导入、签名并安装；当前待签的单个 IPA 会被批量导入替换。批量操作保留原包名；需要改包名时请逐个确认。",
+                              "Each IPA is imported, signed and installed in turn; a pending single import is replaced. Bundle IDs stay unchanged. Confirm any rename individually."))
             }
             Section {
                 TextField(signCopy("统一名称（{name} 原名，{n} 序号；留空不改名）",
@@ -595,11 +597,16 @@ struct SigningBatchView: View {
             Section {
                 Button(signCopy("开始批量签名并安装",
                                 "Start batch sign and install")) {
-                    start()
+                    confirmBatch = true
                 }
                 .disabled(urls.isEmpty || running || center.busy
                           || center.overview.certificateExpiry == nil)
                 .accessibilityIdentifier("signing-batch-start")
+                if running {
+                    Button(signCopy("取消批量任务", "Cancel batch"), role: .cancel) {
+                        batchTask?.cancel()
+                    }
+                }
                 if running || center.busy {
                     HStack(spacing: 8) {
                         ProgressView()
@@ -624,6 +631,11 @@ struct SigningBatchView: View {
                     .accessibilityIdentifier("signing-batch-result")
                 }
             }
+        }
+        .confirmationDialog(signCopy("按顺序安装所选应用并替换当前待签 IPA？",
+                                     "Install these apps in order and replace the pending IPA?"),
+                            isPresented: $confirmBatch, titleVisibility: .visible) {
+            Button(signCopy("确认安装", "Confirm installation")) { start() }
         }
         .navigationTitle(signCopy("批量改名改图标签名",
                                   "Batch rename, re-icon and sign"))
@@ -672,7 +684,8 @@ struct SigningBatchView: View {
             iconPNG: iconPNG)
         let template = nameTemplate
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        Task {
+        batchTask = Task {
+            defer { batchTask = nil }
             results = await center.installBatch(
                 urls: urls,
                 nameTemplate: template.isEmpty ? nil : template,

@@ -147,7 +147,13 @@ enum SecurityEngine {
 
     /// The keys whose values differ between two plist dictionaries
     /// (added, removed, or changed). Values are compared with
-    /// `NSObject.isEqual`, which is how plist values compare.
+    /// `NSObject.isEqual`, which is how plist values compare —
+    /// with one correction: a plist Boolean (CFBoolean) is a
+    /// different value from the numerically equal number
+    /// (CFNumber), exactly as `LegacyAITypedValue` distinguishes
+    /// them, but `NSNumber.isEqual` conflates the two. A type-only
+    /// change (integer 1 -> Boolean true) is a real change and
+    /// must not drop out of the diff.
     static func changedKeys(from before: [String: Any], to after: [String: Any]) -> Set<String> {
         var changed = Set<String>()
         for key in Set(before.keys).union(after.keys) {
@@ -157,6 +163,9 @@ enum SecurityEngine {
             case (nil, nil):
                 break
             case (nil, _), (_, nil):
+                changed.insert(key)
+            case let (x as NSNumber, y as NSNumber)
+                where (CFGetTypeID(x) == CFBooleanGetTypeID()) != (CFGetTypeID(y) == CFBooleanGetTypeID()):
                 changed.insert(key)
             case let (x as NSObject, y as NSObject):
                 if !x.isEqual(y) { changed.insert(key) }

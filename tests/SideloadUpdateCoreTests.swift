@@ -20,9 +20,9 @@ final class SideloadUpdateCoreTests: XCTestCase {
     func testNightlyMarkersOnlyReachNightly() {
         for tag in ["nightly-2026", "1.2.0-dev", "2.0-canary", "1.0-snapshot", "exp-experimental"] {
             XCTAssertEqual(SideloadChannelFilter.classify(tag: tag, prerelease: false, title: tag), .nightly)
-            XCTAssertFalse(SideloadChannelFilter.matches(tag: tag, prerelease: false, title: tag, userChannel: .stable))
-            XCTAssertFalse(SideloadChannelFilter.matches(tag: tag, prerelease: false, title: tag, userChannel: .beta))
-            XCTAssertTrue(SideloadChannelFilter.matches(tag: tag, prerelease: false, title: tag, userChannel: .nightly))
+            XCTAssertFalse(SideloadChannelFilter.matchesChannel(tag: tag, prerelease: false, title: tag, userChannel: .stable))
+            XCTAssertFalse(SideloadChannelFilter.matchesChannel(tag: tag, prerelease: false, title: tag, userChannel: .beta))
+            XCTAssertTrue(SideloadChannelFilter.matchesChannel(tag: tag, prerelease: false, title: tag, userChannel: .nightly))
         }
     }
 
@@ -30,14 +30,14 @@ final class SideloadUpdateCoreTests: XCTestCase {
         XCTAssertEqual(SideloadChannelFilter.classify(tag: "1.2.0", prerelease: true, title: "1.2.0"), .beta)
         XCTAssertEqual(SideloadChannelFilter.classify(tag: "1.2.0-beta.1", prerelease: false, title: "x"), .beta)
         XCTAssertEqual(SideloadChannelFilter.classify(tag: "1.2a", prerelease: false, title: "x"), .beta)
-        XCTAssertFalse(SideloadChannelFilter.matches(tag: "1.2.0-beta.1", prerelease: false, title: "x", userChannel: .stable))
-        XCTAssertTrue(SideloadChannelFilter.matches(tag: "1.2.0-beta.1", prerelease: false, title: "x", userChannel: .beta))
+        XCTAssertFalse(SideloadChannelFilter.matchesChannel(tag: "1.2.0-beta.1", prerelease: false, title: "x", userChannel: .stable))
+        XCTAssertTrue(SideloadChannelFilter.matchesChannel(tag: "1.2.0-beta.1", prerelease: false, title: "x", userChannel: .beta))
     }
 
     func testStableReachesEveryone() {
         XCTAssertEqual(SideloadChannelFilter.classify(tag: "v1.2.3", prerelease: false, title: "1.2.3"), .stable)
         for channel in SideloadChannel.allCases {
-            XCTAssertTrue(SideloadChannelFilter.matches(tag: "v1.2.3", prerelease: false, title: "1.2.3", userChannel: channel))
+            XCTAssertTrue(SideloadChannelFilter.matchesChannel(tag: "v1.2.3", prerelease: false, title: "1.2.3", userChannel: channel))
         }
     }
 

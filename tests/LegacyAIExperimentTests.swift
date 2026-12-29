@@ -274,7 +274,8 @@ final class LegacyAIExperimentTests: XCTestCase {
         XCTAssert(record.aiKeysBefore["rb2tKZxlj0Gm2tBmUQSLqQ"] == .integer(1),
                   "The pre-existing integer 1 is recorded as an integer, faithfully")
         XCTAssert(record.aiKeysBefore.keys.contains("A62OafQ85EJAiiqKn4agtg"))
-        XCTAssert(record.aiKeysBefore["A62OafQ85EJAiiqKn4agtg"] == nil,
+        let absentEntry = record.aiKeysBefore["A62OafQ85EJAiiqKn4agtg"]
+        XCTAssert(absentEntry != nil && absentEntry! == nil,
                   "An absent AI key is recorded as an explicit absent entry")
 
         // The rollback plan covers region + the seven AI keys only.

@@ -18,8 +18,7 @@ public struct DeveloperTeam: Codable, Sendable {
     }
 
     public static func isValidDeviceUDID(_ value: String) -> Bool {
-        value.range(of: #"^([a-fA-F0-9]{40}|[a-fA-F0-9]{8}-[a-fA-F0-9]{16})$"#,
-                    options: .regularExpression) != nil
+        SigningPolicy.isValidDeviceUDID(value)
     }
 
     public static func isValidTeamKeyPEM(_ value: String) -> Bool {

@@ -263,8 +263,9 @@ final class ModuleBoundaryTests: XCTestCase {
             }
         }
         XCTAssertEqual(implementers,
-                       ["GestaltX/BackupEngine.swift", "GestaltX/Facet/Core/CardStore.swift"],
-                       "SHA-256 implementers are pinned to BackupEngine plus the CardStore upstream-port exception: \(implementers.sorted())")
+                       ["GestaltX/BackupEngine.swift", "GestaltX/Facet/Core/CardStore.swift",
+                        "GestaltX/WatchGestalt/WatchGestaltWire.swift", "GestaltX/XHSGlassExtras.swift"],
+                       "SHA-256 implementers are pinned to BackupEngine plus the upstream-port exceptions (CardStore, WatchGestalt wire, XHS glass extras): \(implementers.sorted())")
     }
 
     func testDevicePlistWriterHasOneAppCaller() {

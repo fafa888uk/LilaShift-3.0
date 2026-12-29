@@ -131,7 +131,8 @@ enum WeChatExptEngine {
         if data.isEmpty { return Container(pairs: [], hasHeader: true) }
         let bytes = [UInt8](data)
         var offset = 0
-        if readVarint(bytes, offset: &offset) != nil,
+        if let header = readVarint(bytes, offset: &offset),
+           header <= UInt64(bytes.count - offset),
            let pairs = parsePairs(bytes, from: offset) {
             return Container(pairs: pairs, hasHeader: true)
         }
@@ -219,7 +220,8 @@ enum WeChatExptEngine {
         let bytes = [UInt8](payload)
         if let pairs = parsePairs(bytes, from: 0) { return (pairs, false) }
         var offset = 0
-        if readVarint(bytes, offset: &offset) != nil,
+        if let header = readVarint(bytes, offset: &offset),
+           header <= UInt64(bytes.count - offset),
            let pairs = parsePairs(bytes, from: offset) {
             return (pairs, true)
         }

@@ -1,6 +1,7 @@
 name: On-device signing tests
 on:
   workflow_call:
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -10,9 +11,11 @@ jobs:
   signing:
     if: >-
       github.repository == 'fafa888uk/LilaShift-3.0' &&
-      (github.ref == 'refs/heads/codex/5.7.0-aurora' ||
+      (github.ref == 'refs/heads/feat/signing-production-final-20261226' ||
+       github.ref == 'refs/heads/fix/signing-polish-20261226-r2' ||
+       github.ref == 'refs/heads/codex/5.7.0-aurora' ||
        (github.ref == 'refs/heads/codex/5.7.0-quality-final' && !github.event.repository.private))
-    runs-on: macos-26
+    runs-on: ${{ github.ref == 'refs/heads/feat/signing-production-final-20261226' && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -28,3 +31,19 @@ jobs:
         run: |
           set -euo pipefail
           xcodebuild -scheme SigningEngine -destination 'generic/platform=iOS' -disableAutomaticPackageResolution CODE_SIGNING_ALLOWED=NO build
+      - name: Exercise the app's actual encrypted vault on macOS
+        if: github.ref == 'refs/heads/feat/signing-production-final-20261226'
+        run: |
+          set -euo pipefail
+          # Mirror the production storage implementation in the ephemeral
+          # SwiftPM test target. No fake cryptography, no device secrets.
+          target=SigningEngine/Tests/SigningEngineTests
+          cp GestaltX/Signing/SigningStorage.swift "$target/"
+          sed -n '/^enum SignedAppSuspension:/,/^}/p' GestaltX/Signing/SigningWorker.swift >> "$target/SigningStorage.swift"
+          {
+            echo 'import XCTest'
+            echo 'import CryptoKit'
+            sed -n '/^final class SigningVaultTests:/,/^}/p' tests/SigningArchiveTests.swift
+          } > "$target/SigningVaultTests.swift"
+          swift test --package-path SigningEngine --force-resolved-versions --filter SigningVaultTests | tee "$RUNNER_TEMP/vault.log"
+          grep -Eq 'Executed [1-9][0-9]* tests?, with 0 failures' "$RUNNER_TEMP/vault.log"

@@ -123,6 +123,7 @@ enum DVTInstallError: Error, Sendable {
 enum DVTInstallExpectation: Equatable, Sendable {
     case any
     case renewal(version: String, build: String)
+    case reinstall(version: String, build: String)
 }
 
 /// Per-stage progress: `fraction` is 0...1 WITHIN the stage.
@@ -163,7 +164,7 @@ enum DVTIPAPackageInspector {
             throw DVTInstallError.invalidPackage("missing-app-info-plist")
         }
         let appPrefix = infoEntry.path.split(separator: "/").dropLast().joined(separator: "/")
-        let infoData = try entryData(archive, infoEntry.path)
+        let infoData = try entryData(archive, infoEntry.path, limit: 2 << 20)
         let plistObject: Any
         do {
             plistObject = try PropertyListSerialization.propertyList(
@@ -173,12 +174,15 @@ enum DVTIPAPackageInspector {
         }
         guard let info = plistObject as? [String: Any],
               let bundleID = info["CFBundleIdentifier"] as? String,
-              !bundleID.isEmpty,
+              !bundleID.isEmpty, bundleID.utf8.count <= 255,
+              !bundleID.contains("/"), !bundleID.contains("\\"), !bundleID.utf8.contains(0),
               let executable = info["CFBundleExecutable"] as? String,
-              !executable.isEmpty else {
+              !executable.isEmpty, !executable.contains("/"), !executable.contains("\\"),
+              !executable.utf8.contains(0), executable != ".", executable != ".." else {
             throw DVTInstallError.invalidPackage("info-plist-missing-keys")
         }
-        let executableData = try entryData(archive, appPrefix + "/" + executable)
+        let executableData = try entryData(archive, appPrefix + "/" + executable,
+                                            limit: 512 << 20, mapped: true)
         let reports: [IPAAuditMachOReport]
         do {
             reports = try IPAAuditMachOParser.parse(executableData)
@@ -192,17 +196,46 @@ enum DVTIPAPackageInspector {
             isFairPlayEncrypted: reports.contains { $0.isFairPlayEncrypted })
     }
 
-    private static func entryData(_ archive: Archive, _ path: String) throws -> Data {
-        guard let entry = archive[path], entry.type == .file else {
-            throw DVTInstallError.invalidPackage("missing-entry")
+    private static func entryData(_ archive: Archive, _ path: String, limit: Int,
+                                  mapped: Bool = false) throws -> Data {
+        guard let entry = archive[path], entry.type == .file,
+              entry.uncompressedSize > 0, entry.uncompressedSize <= limit else {
+            throw DVTInstallError.invalidPackage("missing-or-oversized-entry")
+        }
+        let fm = FileManager.default
+        let temporary = fm.temporaryDirectory.appendingPathComponent("inspect-" + UUID().uuidString)
+        var stream: FileHandle?
+        defer {
+            try? stream?.close()
+            if mapped { try? fm.removeItem(at: temporary) }
+        }
+        if mapped {
+            guard fm.createFile(atPath: temporary.path, contents: nil, attributes: [.posixPermissions: 0o600])
+            else { throw DVTInstallError.invalidPackage("entry-storage") }
+            stream = try FileHandle(forWritingTo: temporary)
         }
         var data = Data()
+        var size = 0
         do {
-            _ = try archive.extract(entry) { chunk in data.append(chunk) }
+            let crc = try archive.extract(entry, bufferSize: 65536) { chunk in
+                try Task.checkCancellation()
+                size += chunk.count
+                guard size <= entry.uncompressedSize else {
+                    throw DVTInstallError.invalidPackage("entry-size")
+                }
+                if let stream { try stream.write(contentsOf: chunk) }
+                else { data.append(chunk) }
+            }
+            guard size == entry.uncompressedSize, crc == entry.checksum else {
+                throw DVTInstallError.invalidPackage("entry-integrity")
+            }
+            if mapped { return try Data(contentsOf: temporary, options: .alwaysMapped) }
+            return data
+        } catch is CancellationError {
+            throw CancellationError()
         } catch {
             throw DVTInstallError.invalidPackage("entry-extract-failed")
         }
-        return data
     }
 }
 
@@ -273,6 +306,12 @@ final class DVTInstallPipeline: @unchecked Sendable {
             let before = try await stage(.lookupBefore) {
                 try await transport.lookupInstalledApp(bundleID: package.bundleID)
             }
+            if case .reinstall(let version, let build) = expectation, let before {
+                guard before.bundleID == package.bundleID, before.version == version,
+                      before.build == build else {
+                    throw DVTInstallError.installedMismatch(bundleID: package.bundleID)
+                }
+            }
             if case .renewal(let version, let build) = expectation {
                 guard let before, before.bundleID == package.bundleID else {
                     throw DVTInstallError.notInstalled(bundleID: package.bundleID)
@@ -320,15 +359,13 @@ final class DVTInstallPipeline: @unchecked Sendable {
             let after = try await stage(.lookupAfter) {
                 try await transport.lookupInstalledApp(bundleID: package.bundleID)
             }
-            guard let after else {
+            guard let after, after.bundleID == package.bundleID else {
                 throw DVTInstallError.lookupMismatch(detail: "not-found-after-install")
             }
-            if let expected = package.version, let found = after.version,
-               expected != found {
+            if let expected = package.version, after.version != expected {
                 throw DVTInstallError.lookupMismatch(detail: "version-mismatch")
             }
-            if let expected = package.build, let found = after.build,
-               expected != found {
+            if let expected = package.build, after.build != expected {
                 throw DVTInstallError.lookupMismatch(detail: "build-mismatch")
             }
             progress(DVTInstallProgress(stage: .lookupAfter, fraction: 1))

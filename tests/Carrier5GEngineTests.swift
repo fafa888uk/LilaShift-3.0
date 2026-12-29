@@ -272,8 +272,17 @@ final class Carrier5GEngineTests: XCTestCase {
         XCTAssertTrue(outcome.entitlementGateWasTrue)
         XCTAssertEqual(parsed["CarrierName"] as? String, "Unit Test Carrier")
         XCTAssertEqual(parsed["SomeUnrelatedKey"] as? Int, 42)
+        // The roaming group (2026-12-26 full integration) is
+        // part of the injection contract too: four boolean
+        // keys plus the exceptions array, which the sample
+        // does not carry, so it is created.
+        for key in CarrierLabBuilder.roamingBoolValues.map(\.key) {
+            XCTAssertEqual(parsed[key] as? Bool, true, key)
+        }
+        XCTAssertTrue(parsed[CarrierLabBuilder.roamingExceptionsKey] is [Any])
         XCTAssertEqual(outcome.keyCountAfter,
-                       outcome.keyCountBefore - 1 + CarrierLabBuilder.injectedKeys.count)
+                       outcome.keyCountBefore - 1 + CarrierLabBuilder.injectedKeys.count
+                           + CarrierLabBuilder.roamingBoolValues.count + 1)
     }
 
     func testLabInjectionXMLPlistKeepsFormat() throws {

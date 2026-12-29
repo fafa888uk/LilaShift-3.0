@@ -630,83 +630,85 @@ struct SigningHealthView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: LilaSpacing.large) {
-                // Overall verdict first (58000062 cleanup): one
-                // line that says whether signing works and what it
-                // affects, before any per-item detail.
-                LilaGlassCard {
-                    Label(verdictText, systemImage: verdictSymbol)
-                        .font(LilaTypography.cardTitle)
-                        .foregroundStyle(verdictColor)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                // Parent-grant state (60000003): when the D layer's
-                // last attempt recorded canRace == false, the device
-                // read failure is a signing-profile problem. Show
-                // the same dedicated copy the home device card uses
-                // here, where the user is already looking at the
-                // signature, instead of a generic "read failed".
-                if let parentGrantNote {
-                    Text(parentGrantNote)
-                        .font(.subheadline)
-                        .foregroundStyle(LilaColors.warning)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                // Token state + import live here too (2026-12-21
-                // group feedback: import was only reachable from
-                // the liquid-glass page). Same sheet the Facet
-                // pages use; importing updates the version-card
-                // section via the persisted-token defaults change.
-                LilaGlassCard {
-                    VStack(alignment: .leading, spacing: LilaSpacing.medium) {
-                        Label(LilaCopy.localized("沙盒令牌", "Sandbox Token"),
-                              systemImage: "key.horizontal")
+                LilaGlassCard { SigningHealthSummary() }
+                DisclosureGroup(LilaCopy.localized("本机访问与令牌管理（独立于应用签名）",
+                                                    "Device access and tokens (separate from app signing)")) {
+                    LilaGlassCard {
+                        Label(verdictText, systemImage: verdictSymbol)
                             .font(LilaTypography.cardTitle)
-                        Text(tokenStatusText)
+                            .foregroundStyle(verdictColor)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    // Parent-grant state (60000003): when the D layer's
+                    // last attempt recorded canRace == false, the device
+                    // read failure is a signing-profile problem. Show
+                    // the same dedicated copy the home device card uses
+                    // here, where the user is already looking at the
+                    // signature, instead of a generic "read failed".
+                    if let parentGrantNote {
+                        Text(parentGrantNote)
+                            .font(.subheadline)
+                            .foregroundStyle(LilaColors.warning)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    // Token state + import live here too (2026-12-21
+                    // group feedback: import was only reachable from
+                    // the liquid-glass page). Same sheet the Facet
+                    // pages use; importing updates the version-card
+                    // section via the persisted-token defaults change.
+                    LilaGlassCard {
+                        VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                            Label(LilaCopy.localized("沙盒令牌", "Sandbox Token"),
+                                  systemImage: "key.horizontal")
+                                .font(LilaTypography.cardTitle)
+                            Text(tokenStatusText)
+                                .font(.subheadline)
+                                .foregroundStyle(LilaColors.muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Button(LilaCopy.localized("导入令牌", "Import Token")) {
+                                showTokenImport = true
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .frame(minHeight: LilaSpacing.minTapTarget)
+                        }
+                    }
+                    LilaGlassCard {
+                        VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                            ForEach(rows, id: \.0) { row in
+                                checkRow(title: row.0, detail: row.1, state: row.2)
+                            }
+                            if expiryChecked {
+                                checkRow(title: LilaCopy.localized("签名到期", "Signing expiry"),
+                                         detail: expiryText ?? LilaCopy.localized("未读取到", "Not read"),
+                                         state: expiryResolved ? true : nil)
+                            }
+                            // Registration requirement (60000003),
+                            // aligned with the upstream signing guide:
+                            // the parent grant behind device reading
+                            // only takes effect when the App ID carries
+                            // these capabilities, so say so where the
+                            // certificate state is judged.
+                            Text(L("Registration requirement: the App ID used for signing must have Siri and App Groups enabled, or parent authorization cannot take effect."))
+                                .font(.subheadline)
+                                .foregroundStyle(LilaColors.muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    // A Bundle ID mismatch is only worth one plain
+                    // sentence when it actually costs the user
+                    // something — here, the expiry read (58000062).
+                    // Otherwise it is the normal state of a
+                    // random-bundle certificate and stays unmentioned.
+                    if expiryChecked, !expiryResolved, Hotd0g.bundleMismatch() {
+                        Text(LilaCopy.localized(
+                            "证书包名与紫序包名不一致，这个包的到期时间读不到；不影响令牌和其他功能使用。",
+                            "The certificate's bundle ID differs from LilaShift's, so this package's expiry cannot be read. Tokens and other features are unaffected."))
                             .font(.subheadline)
                             .foregroundStyle(LilaColors.muted)
                             .fixedSize(horizontal: false, vertical: true)
-                        Button(LilaCopy.localized("导入令牌", "Import Token")) {
-                            showTokenImport = true
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .frame(minHeight: LilaSpacing.minTapTarget)
                     }
                 }
-                LilaGlassCard {
-                    VStack(alignment: .leading, spacing: LilaSpacing.medium) {
-                        ForEach(rows, id: \.0) { row in
-                            checkRow(title: row.0, detail: row.1, state: row.2)
-                        }
-                        if expiryChecked {
-                            checkRow(title: LilaCopy.localized("签名到期", "Signing expiry"),
-                                     detail: expiryText ?? LilaCopy.localized("未读取到", "Not read"),
-                                     state: expiryResolved ? true : nil)
-                        }
-                        // Registration requirement (60000003),
-                        // aligned with the upstream signing guide:
-                        // the parent grant behind device reading
-                        // only takes effect when the App ID carries
-                        // these capabilities, so say so where the
-                        // certificate state is judged.
-                        Text(L("Registration requirement: the App ID used for signing must have Siri and App Groups enabled, or parent authorization cannot take effect."))
-                            .font(.subheadline)
-                            .foregroundStyle(LilaColors.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                // A Bundle ID mismatch is only worth one plain
-                // sentence when it actually costs the user
-                // something — here, the expiry read (58000062).
-                // Otherwise it is the normal state of a
-                // random-bundle certificate and stays unmentioned.
-                if expiryChecked, !expiryResolved, Hotd0g.bundleMismatch() {
-                    Text(LilaCopy.localized(
-                        "证书包名与紫序包名不一致，这个包的到期时间读不到；不影响令牌和其他功能使用。",
-                        "The certificate's bundle ID differs from LilaShift's, so this package's expiry cannot be read. Tokens and other features are unaffected."))
-                        .font(.subheadline)
-                        .foregroundStyle(LilaColors.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                .tint(LilaColors.brand)
             }
             .padding(LilaSpacing.large)
             .lilaContentWidth()
@@ -715,6 +717,7 @@ struct SigningHealthView: View {
         .navigationTitle(LilaCopy.localized("签名体检", "Signing Health Check"))
         .navigationBarTitleDisplayMode(.inline)
         .task {
+            await SigningCenter.shared.readOverview()
             rows = Self.check()
             verdict = Self.currentVerdict()
             parentGrantNote = Self.parentGrantFailureNote()
@@ -781,14 +784,14 @@ struct SigningHealthView: View {
     private var verdictText: String {
         switch verdict {
         case .notNeeded:
-            return LilaCopy.localized("签名状态正常，无需令牌，全部功能可直接使用。",
-                                      "Signing is healthy: no token needed, every feature works directly.")
+            return LilaCopy.localized("当前访问通道无需令牌。",
+                                      "This access channel needs no token.")
         case .notNeededForSigning:
-            return LilaCopy.localized("当前签名可直达，无需令牌，全部功能可直接使用。",
-                                      "This signing reaches the channel directly: no token needed, every feature works directly.")
+            return LilaCopy.localized("本机访问通道可直达，无需令牌。",
+                                      "Direct device access needs no token.")
         case .usable:
-            return LilaCopy.localized("签名状态正常，令牌可用，全部功能可正常使用。",
-                                      "Signing is healthy: the token works and every feature is available.")
+            return LilaCopy.localized("已验证令牌覆盖所需路径。",
+                                      "The token covers the required paths.")
         case .partial(let coveredCount):
             return LilaCopy.localized("令牌已导入（覆盖 \(coveredCount) 个路径），但缺 /private/var/mobile/Library 路径：需要 Library 的功能暂时用不了，回令牌助手补生成 Library 令牌再导入。",
                                       "Token imported (\(coveredCount) path(s) covered), but /private/var/mobile/Library is not covered: features that need Library stay unavailable until a Library token is minted in the helper and imported.")
@@ -826,7 +829,8 @@ struct SigningHealthView: View {
     /// the package expiry.
     private func loadExpiry() async {
         defer { expiryChecked = true }
-        guard let overview = try? await SigningWorker().overview(),
+        let overview = SigningCenter.shared.overview
+        guard !SigningCenter.shared.overviewStale,
               let resolved = HomeExpirySource.resolve(
                 installed: overview.installed?.expiry,
                 savedCertificate: overview.certificateExpiry,
@@ -892,7 +896,7 @@ struct SigningHealthView: View {
         let bundleID = Bundle.main.bundleIdentifier ?? "—"
         var entitlements: [String: Any]?
         if let executable = Bundle.main.executableURL,
-           let data = try? Data(contentsOf: executable) {
+           let data = try? Data(contentsOf: executable, options: .mappedIfSafe) {
             entitlements = GXEntitlementsReader.entitlements(inMachOData: data)
                 as? [String: Any]
         }

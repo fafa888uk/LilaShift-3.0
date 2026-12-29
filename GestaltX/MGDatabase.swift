@@ -4,7 +4,7 @@ import Foundation
 /// The unified MobileGestalt key database (Stage 4, ADR-2-07).
 ///
 /// Base table: MGKeys (PoomSmart, MIT, master `db9cf77f`, iOS 27.2
-/// baseline) — the used-keys subset only (77 records in
+/// baseline) — the used-keys subset only (82 records in
 /// `MGDatabaseSeed`); the 928-key full table never enters the app.
 /// Every record carries the 14 task-book fields (§3.2) plus the two
 /// Stage 1 additions (`readableViaMGCopyAnswer`, `slot`).

@@ -12,9 +12,9 @@ import Foundation
 /// `missingChineseNameLabel` ("暂无中文名") for them instead of
 /// inventing a translation.
 ///
-/// Coverage: all 77 curated keys (`MGKeysTable.all`) plus 45 widely
+/// Coverage: all 82 curated keys (`MGKeysTable.all`) plus 45 widely
 /// used Apple Wiki keys (device identity, radios, cameras, display),
-/// 122 keys in total. The remaining ~820 Apple Wiki keys keep their
+/// 127 keys in total. The remaining ~828 Apple Wiki keys keep their
 /// English plain name until a reviewer translates them.
 ///
 /// Keys are the obfuscated 22-character keys, except
@@ -107,6 +107,11 @@ enum MGKeyChineseNames {
         "/EVOCjM/Nmb2roP5ebtEFA": "空间 FaceTime 音频",
         "SjQQ07G8UacM7E69G7dPbg": "空间超取",
         "qeaj75wk3HF4DwQ8qbIi7g": "多任务小窗",
+        "mG0AnH/Vy1veoqoLRAIgTA": "Medusa 悬浮实时应用",
+        "UCG5MkVahJxG1YULbbd5Bg": "Medusa 悬浮应用",
+        "ZYqko/XM5zD3XBfN5RmaXA": "Medusa 固定应用",
+        "nVh/gwNpy7Jv1NOk00CMrw": "Medusa 画中画",
+        "uKc7FPnEO++lVhHWHFlGbQ": "iPad 设备标记",
         "YlK+0xmxNWhNn/+r8SM8kA": "立体声录制",
         "yZf3GTRMGTuwSV/lD7Cagw": "轻点唤醒",
         "8gVfz9/8R1OtWBBtI0o/+Q": "日光时长",
@@ -236,6 +241,11 @@ enum MGKeyChineseNames {
         "/EVOCjM/Nmb2roP5ebtEFA": "为 FaceTime 启用空间音频播放。",
         "SjQQ07G8UacM7E69G7dPbg": "是否支持空间超取。",
         "qeaj75wk3HF4DwQ8qbIi7g": "显示多任务小窗支持。",
+        "mG0AnH/Vy1veoqoLRAIgTA": "设备是否支持 Medusa 悬浮实时应用。",
+        "UCG5MkVahJxG1YULbbd5Bg": "设备是否支持 Medusa 悬浮应用。",
+        "ZYqko/XM5zD3XBfN5RmaXA": "设备是否支持 Medusa 固定应用。",
+        "nVh/gwNpy7Jv1NOk00CMrw": "设备是否支持 Medusa 画中画镜像。",
+        "uKc7FPnEO++lVhHWHFlGbQ": "设备是否为 iPad（该键最初名为 wildcat）。",
         "YlK+0xmxNWhNn/+r8SM8kA": "多个麦克风可立体声录音。",
         "yZf3GTRMGTuwSV/lD7Cagw": "轻点屏幕唤醒设备。",
         "8gVfz9/8R1OtWBBtI0o/+Q": "是否支持日光时长统计。",

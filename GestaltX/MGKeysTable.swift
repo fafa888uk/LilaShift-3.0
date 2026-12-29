@@ -134,7 +134,7 @@ enum MGKeysTable {
     /// every access — including every keystroke of a search, since
     /// `matching` reads `all` first.
     ///
-    /// This stays the 77 curated rows on purpose: `MGDatabaseSeed`
+    /// This stays the 82 curated rows on purpose: `MGDatabaseSeed`
     /// mirrors it exactly (see `MGDatabaseTests`), so the ~940-key
     /// Apple Wiki table is *not* merged here. It lives in
     /// `appleWikiEntries` and is searched together with `all` by
@@ -163,8 +163,8 @@ enum MGKeysTable {
             .map { withChinese($0) }
     }()
 
-    /// The Apple Wiki rows the curated table does not cover: 878 of the
-    /// 943 wiki keys (the other 65 are already curated rows above).
+    /// The Apple Wiki rows the curated table does not cover: 873 of the
+    /// 943 wiki keys (the other 70 are already curated rows above).
     /// Name is the wiki plain key name; meaning is the wiki English
     /// description, or a plain statement of the key when the wiki has
     /// no description. Sorted by name, like `all`.
@@ -232,7 +232,7 @@ enum MGKeysTable {
     /// camelCase feature name such as "DynamicIsland" finds the
     /// "Dynamic Island" row, and typing "灵动岛" finds it too.
     ///
-    /// An empty query returns the 77 curated rows only: that is the
+    /// An empty query returns the 82 curated rows only: that is the
     /// browse list, and `MGDatabaseSeed` mirrors it exactly. A
     /// non-empty query searches the full 955-row index, deduplicated
     /// by key (a curated row wins over the wiki row for the same key).

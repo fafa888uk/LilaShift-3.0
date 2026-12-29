@@ -8,14 +8,16 @@ final class AuroraNavigationUITests: XCTestCase {
         "aurora-screen-studio", "aurora-screen-profile"
     ]
 
-    private func launch(grid: Bool = false, defaultDirectory: Bool = false) -> XCUIApplication {
+    private func launch(grid: Bool = false, defaultDirectory: Bool = false,
+                        theme: String = "system", largeText: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-GestaltX.acceptedWelcome.v1", "YES",
                                 "-GestaltX.sharedImportNotice.v1", "YES",
                                 "-LilaShift.NetworkHub.LockEnabled", "NO",
                                 "-LilaShift.UITesting", "YES",
-                                "-LilaShift.aurora.themeMode.v1", "system",
+                                "-LilaShift.aurora.themeMode.v1", theme,
                                 "-AppleLanguages", "(zh-Hans)"]
+        if largeText { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"] }
         if grid { app.launchArguments += ["-LilaShift.aurora.home.grid.v1", "YES"] }
         if defaultDirectory {
             app.launchArguments += ["-LilaShift.aurora.tools.order.v1", "",
@@ -371,12 +373,9 @@ final class AuroraNavigationUITests: XCTestCase {
         XCTAssertTrue(feature.wait(for: \.isHittable, toEqual: true, timeout: 5))
         XCTAssertFalse(elements["aurora-catalog-feature.dash.aiOnly"].firstMatch.isHittable)
         feature.tap()
-        // Same deep-list reveal as the signing-page test: the
-        // import button sits pages below the signing page's
-        // fold (CI tree dump, build 6b2c47cb).
         let signingImport = app.buttons["signing-ipa"].firstMatch
         for _ in 0..<6 where !signingImport.exists { app.swipeUp() }
-        XCTAssertTrue(signingImport.waitForExistence(timeout: 8))
+        XCTAssertTrue(signingImport.wait(for: \.isHittable, toEqual: true, timeout: 4))
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(feature.wait(for: \.isHittable, toEqual: true, timeout: 5))
         open(0, in: app, round: 1)
@@ -477,7 +476,15 @@ final class AuroraNavigationUITests: XCTestCase {
     /// entry; the import button must be hittable within the
     /// strict 4-second window, no sleep or retry masking.
     func testSigningPageReachableFromHome() {
-        let app = launch()
+        verifySigningPage(theme: "light", largeText: false)
+    }
+
+    func testSigningPageDarkLargeText() {
+        verifySigningPage(theme: "dark", largeText: true)
+    }
+
+    private func verifySigningPage(theme: String, largeText: Bool) {
+        let app = launch(theme: theme, largeText: largeText)
         open(0, in: app, round: 1)
         let entry = app.descendants(matching: .any)[
             "aurora-home-core.home.signing"].firstMatch
@@ -493,16 +500,16 @@ final class AuroraNavigationUITests: XCTestCase {
         XCTAssertTrue(entry.isHittable, "home signing entry not hittable")
         entry.tap()
         let importButton = app.buttons["signing-ipa"].firstMatch
-        // The signing page is a long list (four pages in the
-        // CI tree dump) and the import button's section sits
-        // well below the fold: scroll until it exists, the
-        // same reveal pattern as the entry itself.
         for _ in 0..<6 where !importButton.exists { app.swipeUp() }
         XCTAssertTrue(importButton.waitForExistence(timeout: 4),
                       "signing import button missing")
         for _ in 0..<4 where !importButton.isHittable { app.swipeUp() }
-        XCTAssertTrue(importButton.isHittable,
+        XCTAssertTrue(importButton.wait(for: \.isHittable, toEqual: true, timeout: 4),
                       "signing import button not hittable")
+        let evidence = XCTAttachment(screenshot: app.screenshot())
+        evidence.name = "signing-center-" + theme
+        evidence.lifetime = .keepAlways
+        add(evidence)
     }
 
     /// Plugin injection lives in the home 签名与安装 section and
