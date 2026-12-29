@@ -220,7 +220,6 @@ enum W6RecursiveSearch {
             at: root, includingPropertiesForKeys: keys, options: [], errorHandler: nil) else {
             return W6SearchResult(entries: [], truncated: false, reachable: false)
         }
-        enumerator.maxDepth = maximumDepth
         var found: [W6FileEntry] = []
         var visited = 0
         var truncated = false
@@ -229,6 +228,18 @@ enum W6RecursiveSearch {
             if visited > maximumVisited { truncated = true; break }
             guard let values = try? url.resourceValues(forKeys: Set(keys)),
                   values.isSymbolicLink != true else { continue }
+            // Depth cap, applied by hand: `DirectoryEnumerator`
+            // has no settable depth limit, so a directory sitting
+            // at the cap is yielded (and matched/collected like
+            // any other entry) but never descended into — nothing
+            // deeper than `maximumDepth` is ever produced, which
+            // is exactly the result set a depth limit defines.
+            // `level` counts from the root: its direct children
+            // are level 1. Symlinked directories never reach this
+            // point and are never descended into either way.
+            if values.isDirectory == true, enumerator.level >= maximumDepth {
+                enumerator.skipDescendants()
+            }
             let name = url.lastPathComponent
             guard name.lowercased().contains(needle) else { continue }
             let isDir = values.isDirectory ?? false
