@@ -3803,6 +3803,123 @@ Enable Tap to Radar	启用 Tap to Radar
 Enables the Tap-to-Radar diagnostics shortcut.	启用 Tap-to-Radar 诊断快捷方式。
 Skip internal Spotlight manifests	跳过内部聚焦清单
 Skips internal manifests during Settings Spotlight indexing.	在设置聚焦索引期间跳过内部清单。
+Computing checksum…	正在计算校验和…
+Copied	已复制
+Could not read this item.	无法读取此项。
+Created	创建时间
+Directory	文件夹
+Get Info	文件信息
+Inode	Inode
+Links	硬链接数
+Modified	修改时间
+Open As…	打开方式…
+Owner	所有者
+Permissions	权限
+Regular File	普通文件
+Symbolic Link	符号链接
+Tap a row to copy its value.	点按任意一行即可复制其内容。
+(%@ failed: errno %d — %@)	(%@ 失败：errno %d — %@)
+The backup copy did not verify, so nothing was changed.	备份副本校验未通过，未做任何更改。
+Path	路径
+%@ %@ permission is missing — add bit %@.	%@的%@权限缺失——请添加权限位 %@。
+Apply Permissions	应用权限
+Diagnosis	诊断
+Enter an octal value between 0000 and 7777.	请输入 0000 到 7777 之间的八进制值。
+Execute	执行
+Fix Permissions in One Tap	一键修复权限
+Octal	八进制
+Permissions are now %@.	权限现在是 %@。
+The original permissions are recorded in the operation log before every change, and the result is verified by reading the file back.	每次更改前都会把原始权限记入操作日志，更改后回读文件校验结果。
+The permissions read back as %@ instead of %@, so the change did not take effect.	回读到的权限是 %@ 而不是 %@，更改未生效。
+This file can be read.	此文件可以读取。
+This file cannot be opened for reading.	此文件无法打开读取。
+Add Item	添加项
+Back	返回
+Binary	二进制
+False	否
+New Key	新键
+Number	数字
+Plist Editor	Plist 编辑器
+Save	保存
+Saved.	已保存。
+The original format and file are kept: saving writes in place after a backup.	保留原始格式与文件：保存前先备份，然后原位写入。
+The saved file did not read back with the same content, so the save is reported as failed.	保存后的文件回读内容不一致，因此本次保存报告为失败。
+True	是
+%d unsaved byte changes	%d 处未保存的字节更改
+Enter a hex pattern or text to find.	请输入要查找的十六进制模式或文本。
+Find	查找
+Find Next	查找下一个
+Hex Editor	十六进制编辑器
+Jump	跳转
+Next Page	下一页
+Not found.	未找到。
+Offset	偏移
+Offset %@	偏移 %@
+Previous Page	上一页
+The file size changed during the save, so the save is reported as failed.	保存期间文件大小发生变化，因此本次保存报告为失败。
+The file size never changes: edits overwrite bytes in place.	文件大小永不改变：编辑只原位覆写字节。
+The saved bytes did not read back as written, so the save is reported as failed.	保存的字节回读与写入不一致，因此本次保存报告为失败。
+Add Row	添加行
+Column	列
+Commit Changes	提交更改
+Editing works on a copy. Commit runs an integrity check first, backs up the original, then writes the copy back. If the original database has an uncheckpointed WAL file, commit is refused.	编辑在副本上进行。提交时先做完整性检查，再备份原件，然后把副本写回。如果原数据库带有未检查点的 WAL 文件，提交会被拒绝。
+Export CSV	导出 CSV
+Next	下一个
+Rows	数据行
+SQLite Browser	SQLite 浏览器
+Schema	表结构
+Set to NULL	设为 NULL
+Tables	数据表
+The database copy could not be opened for editing.	数据库副本无法打开编辑。
+The integrity check failed, so nothing was written back.	完整性检查未通过，未写回任何内容。
+The original database has an uncheckpointed WAL sidecar file, so the commit is refused. Open the database in its app once so it checkpoints, then try again.	原数据库带有未检查点的 WAL 附属文件，因此拒绝提交。请先在该数据库所属应用中打开一次使其完成检查点，然后重试。
+The written-back database did not pass its integrity check. The backup copy is kept in the backup folder.	写回后的数据库未通过完整性检查。备份副本保留在备份文件夹中。
+Views	视图
+Not valid UTF-8; shown as Latin-1.	不是有效的 UTF-8；按 Latin-1 显示。
+Text Editor	文本编辑器
+This file is read-only in the text editor (too large or not UTF-8).	此文件在文本编辑器中为只读（过大或不是 UTF-8）。
+Image Preview	图片预览
+Media Player	媒体播放
+Pause	暂停
+Play	播放
+Quick Look	快速查看
+Custom Inspectors	自定义检查器
+New Inspector	新建检查器
+Run	运行
+Script	脚本
+The script runs in a sandbox with a 2 second limit. It receives the file content read-only as content (text) or contentBase64, plus fileName and byteLength. Set result or end with an expression.	脚本在沙箱中运行，限时 2 秒。它以只读方式接收文件内容：文本形式为 content，二进制为 contentBase64，另有 fileName 与 byteLength。设置 result 或以表达式结尾即可输出。
+The script timed out after 2 seconds.	脚本在 2 秒后超时。
+Untitled	未命名
+Delete File Directly	直接删除文件
+Delete Media	删除媒体
+Delete from Photos Library	从 Photos 图库删除
+Deleting from the Photos library moves the item to Recently Deleted, where the system keeps it for about 30 days. Its thumbnails are removed too.	从 Photos 图库删除会把项目移到「最近删除」，系统在那里保留约 30 天。其缩略图也会一并移除。
+Deleting the file directly removes only the file. Thumbnails the Photos library generated can remain behind.	直接删除文件只移除文件本身。Photos 图库生成的缩略图可能残留。
+No matching item was found in the Photos library.	在 Photos 图库中未找到匹配的项目。
+Photos access is needed to delete from the library.	需要相册权限才能从图库删除。
+This folder is protected media storage and is never deleted.	此文件夹是受保护的媒体存储，永不删除。
+Ad Hoc	Ad Hoc 签名
+Architecture	架构
+Encrypted	已加密
+Entitlements	Entitlements
+Fat Binary	通用二进制（多架构）
+Linked Libraries	链接库
+Mach-O Info	Mach-O 信息
+Segments	段
+Signature	签名
+Signed	已签名
+Thin Binary	单架构二进制
+Unsigned	未签名
+A tar entry runs past the end of the archive.	某个 tar 条目超出归档末尾。
+A tar header checksum did not match.	tar 头校验和不匹配。
+Extract Archive	解压归档
+Extracted %d files.	已解压 %d 个文件。
+The compressed stream could not be opened.	无法打开压缩流。
+The compressed stream ended early.	压缩流提前结束。
+The deb container has no data archive.	此 deb 容器没有数据归档。
+The deb container is not an ar archive.	此 deb 容器不是 ar 归档。
+The gzip header is invalid.	gzip 头无效。
+This archive type is not supported.	不支持这种归档类型。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():
