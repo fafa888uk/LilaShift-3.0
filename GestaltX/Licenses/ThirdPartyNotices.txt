@@ -683,6 +683,19 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   GestaltX/Licenses/Reloc-AGPL-3.0.txt. No Facet widget or
   TrollStore (.tipa) entitlement material is bundled.
 
+## APFS staging vault (2026-12-29)
+
+- **3106 v3.2.14** (mechanism reference, GPL-3.0) — QuinnTangO/3106.
+  Source: https://github.com/QuinnTangO/3106/releases/tag/v3.2.14
+  License: GNU GPL v3; full text:
+  GestaltX/Licenses/GestaltX-GPL-3.0.txt (identical to LICENSE).
+  The staging-vault transaction policy — clonefile CoW
+  staging, a pre-replace backup sibling, read-back
+  verification and residue recovery — reimplemented as
+  GestaltX/APFSStagingVault.swift against LilaShift's own
+  file channels. No 3106 code is copied verbatim; the backup
+  sibling suffix and all copy are LilaShift's own.
+
 ## Watch cross-version pairing (2026-12-29)
 
 - **Facet v0.2.6** (write-set transplant, GPL-3.0) — Copyright (C) 2026 huami.
