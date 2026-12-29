@@ -76,10 +76,15 @@ class LineI1Group3WiringTests(unittest.TestCase):
 
     def test_deep_slim_no_documents_business_paths(self):
         src = read(SLIM)
-        for banned in ("MMResourceMgr", "IESVideoCache", "contents/miniapp",
-                       "com.tencent.xin\"]" ):
-            self.assertNotIn(banned if not banned.endswith('"]') else "Documents/com.tencent", src)
-        self.assertNotIn("Documents/MMResourceMgr", src)
+        # No static target may point into Documents (the upstream
+        # business-path specs live there); the header comment may
+        # name them as excluded, the target table may not use them.
+        table = src[src.index("staticCacheTargets"):]
+        table = table[:table.index("]\n")]
+        self.assertNotIn('"Documents/', table)
+        for banned in ('"Documents/MMResourceMgr"', '"Documents/IESVideoCache"',
+                       '"Documents/contents/miniapp"', '"Documents/Gecko"'):
+            self.assertNotIn(banned, src)
 
     def test_deep_slim_linked_from_cache_cleaner(self):
         self.assertIn("DeepSlimView()", read(FUNVIEWS))
