@@ -83,9 +83,10 @@ struct SigningView: View {
     @State private var copiedDeviceID = false
     /// Rename-to-bound-identifier confirmation for a manual
     /// import the saved certificate cannot sign as-is.
-    /// Default on; the confirm dialog still names the
-    /// original and new identifiers before anything runs.
-    @State private var renameEnabled = true
+    /// Default off (user decision, 2026-12-29); when the
+    /// user turns it on, the confirm dialog still names
+    /// the original and new identifiers before anything runs.
+    @State private var renameEnabled = false
     @State private var renameTargetSelection = ""
     /// Sign-time enhancements for the pending import
     /// (120 Hz, memory, rename, icon, Info.plist edits).
@@ -365,8 +366,10 @@ struct SigningView: View {
         .task { await center.readOverview(); refillDeviceIfNeeded() }
         .onChange(of: center.overview.pendingImport?.bundleID) { _, _ in
             // Each newly imported package starts from the
-            // default: rename on, first candidate selected.
-            renameEnabled = true
+            // default: rename off (user decision, 2026-12-29 —
+            // the user turns it on manually when needed),
+            // first candidate selected.
+            renameEnabled = false
             renameTargetSelection = ""
             enhanceDraft = SigningEnhanceDraft()
         }
