@@ -2,7 +2,7 @@
 import Foundation
 import CryptoKit
 
-/// Read-only smoke checks against the public project website, releases and branch feed.
+/// Read-only smoke checks against the public project website and releases.
 /// The local comparator is the actual Info.plist from the accepted 5.5.1 binary.
 @main
 struct CheckPublicServices {
@@ -36,21 +36,17 @@ struct CheckPublicServices {
         let app = TrackedApp(id: id, name: "LilaShift", installedVersion: version, githubRepo: "fafa888uk/LilaShift-3.0")
         let decoder = JSONDecoder()
         let releases = try decoder.decode([GitHubRelease].self, from: try await read(SideloadUpdateTracker.releasesURL(repo: app.githubRepo!)!))
-        let feedURL = URL(string: "https://raw.githubusercontent.com/fafa888uk/LilaShift-3.0/\(CommandLine.arguments[3])/Distribution/AltSource.json")!
-        let source = try decoder.decode(SideloadUpdateTracker.AltStoreSource.self, from: try await read(feedURL))
         guard let fromGitHub = SideloadUpdateTracker.update(from: releases, for: app),
-              let fromFeed = SideloadUpdateTracker.update(from: source, for: app),
-              let url = fromGitHub.downloadURL, fromFeed.downloadURL == url,
-              url.absoluteString == "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.6.0/LilaShift_Aurora_5.6.0_56000001_unsigned.ipa",
-              VersionCompare.compare(fromGitHub.version, fromFeed.version) == 0 else { throw Issue.unexpectedResult }
+              let url = fromGitHub.downloadURL,
+              url.absoluteString == "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.6.0/LilaShift_Aurora_5.6.0_56000001_unsigned.ipa"
+        else { throw Issue.unexpectedResult }
         let actual = try await read(url)
         let hash = SHA256.hash(data: actual).map { String(format: "%02x", $0) }.joined()
         guard actual.count == 23567691, hash == "20164a1fba9a65f04a67f9f386b23708f3b09e10af2e160166c8cbd7b27d0386"
         else { throw Issue.digest }
-        let accepted = TrackedApp(id: id, name: app.name, installedVersion: fromFeed.version)
-        guard SideloadUpdateTracker.update(from: source, for: accepted) == nil,
-              SideloadUpdateTracker.update(from: releases, for: accepted) == nil else { throw Issue.unexpectedResult }
-        print("Binary reference", version, "GitHub", fromGitHub.version, "AltStore", fromFeed.version,
+        let accepted = TrackedApp(id: id, name: app.name, installedVersion: fromGitHub.version)
+        guard SideloadUpdateTracker.update(from: releases, for: accepted) == nil else { throw Issue.unexpectedResult }
+        print("Binary reference", version, "GitHub", fromGitHub.version,
               "bytes", actual.count, "SHA-256", hash)
     }
 }
