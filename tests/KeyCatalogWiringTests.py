@@ -178,5 +178,99 @@ class KeyCatalogBatchTests(unittest.TestCase):
                       catalog)
 
 
+class KeyCatalogTargetMembershipTests(unittest.TestCase):
+    """Pin that the KeyCatalog definition files are actually compiled
+    into the GestaltX app target: they must be tracked by git and must
+    fall inside the target's effective Sources set. The GestaltX
+    target takes most of its sources from a
+    PBXFileSystemSynchronizedRootGroup over the GestaltX/ folder, so
+    membership is computed by expanding that folder on disk plus the
+    explicit Sources build phase entries (the same regex-based
+    project parsing style as TestTargetMembershipTests). A cloud
+    build failure report claimed `cannot find 'KeyCatalog' in scope`;
+    this test keeps the membership facts themselves under regression
+    so any future removal is caught locally instead of on CI.
+    """
+
+    DEFINITION_FILES = (
+        "GestaltX/Facet/Core/KeyCatalog.swift",
+        "GestaltX/Facet/Core/KeyCatalogSU.swift",
+        "GestaltX/Facet/Core/KeyCatalogSystem.swift",
+    )
+    REFERENCING_FILES = (
+        "GestaltX/KeyCatalogView.swift",
+        "GestaltX/AuroraClassicPageHost.swift",
+    )
+
+    @classmethod
+    def setUpClass(cls):
+        import subprocess
+
+        project = read(ROOT / "GestaltX.xcodeproj" / "project.pbxproj")
+        # Synchronized root groups: object id -> folder path.
+        sync_paths = dict(re.findall(
+            r"(\w+) /\* [^*]* \*/ = \{\s*isa = "
+            r"PBXFileSystemSynchronizedRootGroup;\s*path = ([^;]+);",
+            project))
+        # The GestaltX native target block.
+        target = re.search(
+            r"/\* GestaltX \*/ = \{\s*isa = PBXNativeTarget;(.*?)\n\t\t\};",
+            project, re.S).group(1)
+        sync_ids = re.findall(
+            r"(\w+) /\*", re.search(
+                r"fileSystemSynchronizedGroups = \((.*?)\);",
+                target, re.S).group(1))
+        members = set()
+        for gid in sync_ids:
+            base = (ROOT / sync_paths[gid]).resolve()
+            for path in base.rglob("*"):
+                if path.is_file():
+                    members.add(path.relative_to(ROOT.resolve()).as_posix())
+        # Explicit Sources phase entries, resolved build file ->
+        # file reference -> path (bare file names resolved by name).
+        phases = re.search(r"buildPhases = \((.*?)\);", target, re.S).group(1)
+        phase_id = re.search(r"(\w+) /\* Sources \*/", phases).group(1)
+        entries = re.search(
+            rf"{phase_id} /\* Sources \*/ = \{{.*?files = \((.*?)\);",
+            project, re.S).group(1)
+        build_files = dict(re.findall(
+            r"^\s*(\w+) = \{isa = PBXBuildFile; fileRef = (\w+)",
+            project, re.M))
+        file_refs = dict(re.findall(
+            r"^\s*(\w+) = \{isa = PBXFileReference; [^\n]*?"
+            r"path = \"?([^\";]+)", project, re.M))
+        for entry in re.findall(r"(\w+)\s*(?:/\*.*?\*/)?\s*,", entries):
+            ref = build_files.get(entry)
+            if ref in file_refs:
+                members.add(Path(file_refs[ref]).name)
+        cls.members = members
+        cls.member_names = {Path(name).name for name in members}
+        tracked = subprocess.run(
+            ["git", "ls-files"], cwd=ROOT, check=True,
+            capture_output=True, text=True).stdout.splitlines()
+        cls.tracked = set(tracked)
+
+    def test_definition_files_tracked_by_git(self):
+        for rel in self.DEFINITION_FILES:
+            with self.subTest(file=rel):
+                self.assertIn(rel, self.tracked)
+
+    def test_definition_files_in_gestaltx_target_sources(self):
+        for rel in self.DEFINITION_FILES:
+            with self.subTest(file=rel):
+                self.assertIn(rel, self.members)
+
+    def test_referencing_files_in_gestaltx_target_sources(self):
+        for rel in self.REFERENCING_FILES:
+            with self.subTest(file=rel):
+                self.assertIn(rel, self.members)
+                self.assertIn(Path(rel).name, self.member_names)
+
+    def test_definitions_still_live_in_the_member_files(self):
+        core = read(ROOT / self.DEFINITION_FILES[0])
+        self.assertIn("enum KeyCatalog {", core)
+        self.assertIn("struct KeyCatalogEntry", core)
+
+
 if __name__ == "__main__":
     unittest.main()
