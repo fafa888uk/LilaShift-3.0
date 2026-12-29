@@ -1438,6 +1438,7 @@ struct ToolGroupView: View {
     let share: (TemporaryExport) -> Void
     @EnvironmentObject private var model: GestaltManager
     @State private var asksInternalBuild = false
+    @State private var customSubtypeText = ""
 
     var body: some View {
         ScrollView {
@@ -1872,6 +1873,23 @@ struct ToolGroupView: View {
             .pickerStyle(.menu)
             .onChange(of: model.subtype) { _, value in if value != 0 { model.choices["dynamicIsland"] = .keep } }
             Text(L("Choose the Dynamic Island layout size.")).font(.caption).foregroundStyle(.secondary)
+            // Line I2 (Gester parity): custom subtype — any numeric
+            // ArtworkDeviceSubType value, staged through the exact
+            // same write set as the six fixed presets above.
+            HStack {
+                TextField(L("Custom subtype value"), text: $customSubtypeText)
+                    .keyboardType(.numberPad).autocorrectionDisabled()
+                Button(L("Use Custom")) {
+                    if let value = Int(customSubtypeText), value > 0 {
+                        model.subtype = value
+                        model.choices["dynamicIsland"] = .keep
+                    }
+                }
+                .disabled(Int(customSubtypeText) == nil)
+            }
+            if ![0, 2436, 2556, 2796, 2736, 2622, 2868].contains(model.subtype) {
+                Text(String(format: L("Custom subtype %lld is staged."), Int64(model.subtype))).font(.caption).foregroundStyle(.secondary)
+            }
             if let error = model.artworkEditingError {
                 Text(error.localizedDescription).font(.caption).foregroundStyle(.secondary)
             }

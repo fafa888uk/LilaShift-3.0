@@ -194,6 +194,7 @@ struct Capability: Identifiable, Equatable {
         .init(id: "storage", category: .advanced, title: "Internal Build", detail: "Mark the device as an internal build.", keys: ["LBJfwOEzExRxzlAnSuI7eg"], caution: true),
         .init(id: "srd", category: .advanced, title: "Security Research Device", detail: "Change the Security Research Device capability flag.", keys: ["XYlJKKkj2hztRP1NWWnhlw"], caution: true),
         .init(id: "internalSettings", category: .advanced, title: "Internal Settings Bundle", detail: "Expose Apple's internal settings bundle.", keys: ["Oji6HRoPi7rH7HPdWVakuw"], caution: true),
+        .init(id: "storeDemo", category: .advanced, title: "Store Demo Mode", detail: "Mark the device as set up for store demo. The original value is recorded and can be restored like any other preset.", keys: ["aadL+4GFBDe6DdsUD2HGGw"], caution: true),
     ]
 }
 
