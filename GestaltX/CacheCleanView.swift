@@ -52,6 +52,14 @@ struct CacheCleanSections: View {
     /// across launches. Apps below the threshold are hidden
     /// and cannot be cleaned from this page.
     @AppStorage("cacheCleanMinimumSizeMB") private var minimumSizeMB = 0
+    /// W-22: user-added custom folders, the batch selection
+    /// set, measured custom-folder sizes and the cleaning log.
+    @State private var customRules: [CacheCleanCustomRule] = []
+    @State private var selection: Set<String> = []
+    @State private var customMeasured: [String: Int64] = [:]
+    @State private var cleanLog: [CacheCleanLogEntry] = []
+    @State private var pendingCustomClean: CacheCleanCustomRule?
+    @State private var confirmsCleanSelected = false
 
     init() {
         self.osBuild = SystemDeviceIdentitySource().osBuild
@@ -143,11 +151,97 @@ struct CacheCleanSections: View {
                     Button(L("Scan more apps")) { scanBatch(first: false) }
                         .disabled(isWorking)
                 }
+                if !rankedApps.isEmpty {
+                    HStack {
+                        Button(L("Select All")) {
+                            selection = CacheCleanSelection.selectAll(
+                                ids: rankedApps.map(\.bundleID))
+                        }
+                        Button(L("Invert selection")) {
+                            selection = CacheCleanSelection.invert(
+                                ids: rankedApps.map(\.bundleID), selected: selection)
+                        }
+                        Button(L("Clear selection")) {
+                            selection = CacheCleanSelection.selectNone()
+                        }
+                        Button(L("Large caches over 50 MB")) {
+                            selection = CacheCleanSelection.largeCaches(
+                                totals: Dictionary(uniqueKeysWithValues:
+                                    rankedApps.map { ($0.bundleID, total(of: $0)) }))
+                        }
+                    }
+                    .font(.subheadline)
+                    .disabled(isWorking)
+                    Button(L("Clean selected"), role: .destructive) {
+                        confirmsCleanSelected = true
+                    }
+                    .disabled(isWorking || selection.isEmpty)
+                }
                 if isWorking { ProgressView() }
             } header: {
                 Text(L("Storage Analysis"))
             } footer: {
                 Text(L("tmp files cannot be recovered after cleaning. The app rebuilds its cache as needed."))
+            }
+
+            Section {
+                if customRules.isEmpty {
+                    Text(L("No custom cache folders yet. Long-press a folder in the cross-app browser to add one."))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Button(L("Refresh")) { measureCustomRules() }
+                    .disabled(isWorking || customRules.isEmpty)
+                ForEach(customRules) { rule in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(rule.appName).font(.subheadline)
+                        Text(rule.relativePath)
+                            .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                        Text(rule.mode == .alwaysSelect ? L("Always select") : L("Select by hand"))
+                            .font(.caption).foregroundStyle(.secondary)
+                        if let bytes = customMeasured[rule.id] {
+                            Text(Self.byteText(bytes))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        HStack {
+                            Button(L("Clean"), role: .destructive) {
+                                pendingCustomClean = rule
+                            }
+                            .font(.subheadline)
+                            .disabled(isWorking)
+                            Button(L("Delete"), role: .destructive) {
+                                customRules = CacheCleanCustomRuleStore.remove(id: rule.id)
+                            }
+                            .font(.subheadline)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+            } header: {
+                Text(L("Custom cache folders"))
+            }
+
+            Section {
+                if cleanLog.isEmpty {
+                    Text(L("No activity yet."))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                ForEach(cleanLog.prefix(50)) { entry in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(entry.appName).font(.subheadline)
+                        if !entry.relativePath.isEmpty {
+                            Text(entry.relativePath)
+                                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                        Text(String(format: L("Freed %@ (verified by read-back)."),
+                                    Self.byteText(entry.freedBytes)))
+                            .font(.caption).foregroundStyle(.secondary)
+                        Text(entry.date, style: .date)
+                            .font(.caption2).foregroundStyle(.tertiary)
+                    }
+                    .padding(.vertical, 2)
+                }
+            } header: {
+                Text(L("Cleaning log"))
             }
 
             Section {
@@ -256,12 +350,50 @@ struct CacheCleanSections: View {
         } message: {
             Text(L("tmp files cannot be recovered after cleaning. The app rebuilds its cache as needed."))
         }
+        .confirmationDialog(L("Clean selected"),
+                            isPresented: $confirmsCleanSelected, titleVisibility: .visible) {
+            Button(L("Clean"), role: .destructive) { cleanSelected() }
+            Button(L("Cancel"), role: .cancel) {}
+        } message: {
+            Text(L("tmp files cannot be recovered after cleaning. The app rebuilds its cache as needed."))
+        }
+        .confirmationDialog(L("Clean this app's cache?"),
+                            isPresented: Binding(get: { pendingCustomClean != nil },
+                                                 set: { if !$0 { pendingCustomClean = nil } }),
+                            titleVisibility: .visible) {
+            if let rule = pendingCustomClean {
+                Button(L("Clean"), role: .destructive) {
+                    pendingCustomClean = nil
+                    cleanCustom(rule)
+                }
+            }
+            Button(L("Cancel"), role: .cancel) { pendingCustomClean = nil }
+        }
+        .task {
+            customRules = CacheCleanCustomRuleStore.load()
+            cleanLog = CacheCleanLogStore.load()
+        }
     }
 
     @ViewBuilder
     private func appRow(_ app: W6CrossAppTarget) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(app.name).font(.subheadline)
+            HStack {
+                Text(app.name).font(.subheadline)
+                Spacer()
+                Button {
+                    if selection.contains(app.bundleID) {
+                        selection.remove(app.bundleID)
+                    } else {
+                        selection.insert(app.bundleID)
+                    }
+                } label: {
+                    Image(systemName: selection.contains(app.bundleID)
+                          ? "checkmark.circle.fill" : "circle")
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L("Clean selected"))
+            }
             Text(app.bundleID).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             if let m = measured[app.bundleID] {
                 Text(String(format: L("Caches %@ · tmp %@"),
@@ -313,6 +445,102 @@ struct CacheCleanSections: View {
                 scannedCount = newScanned
                 hasScanned = true
                 isWorking = false
+                // W-22: apps with an Always Select custom
+                // folder join the batch selection on their own;
+                // Select by Hand folders never do.
+                for app in apps where measured[app.bundleID] != nil {
+                    if !CacheCleanCustomRuleStore.alwaysSelectedPaths(
+                        forBundleID: app.bundleID, in: customRules).isEmpty {
+                        selection.insert(app.bundleID)
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - W-22 custom folders, selection, log
+
+    private func measureCustomRules() {
+        let rules = customRules
+        let targets = apps
+        isWorking = true
+        Task.detached(priority: .userInitiated) {
+            var sizes: [String: Int64] = [:]
+            for rule in rules {
+                // The rule follows the app: the container is
+                // resolved from the bundle ID right now, never
+                // from a stored absolute path.
+                guard let app = targets.first(where: { $0.bundleID == rule.bundleID })
+                        ?? W6CrossAppBrowser.installedApps()
+                            .first(where: { $0.bundleID == rule.bundleID }),
+                      let root = app.containerURL else { continue }
+                let target = root.appendingPathComponent(rule.relativePath)
+                sizes[rule.id] = W6FileBrowser.measureDirectory(target).byteCount
+            }
+            await MainActor.run {
+                customMeasured = sizes
+                isWorking = false
+            }
+        }
+    }
+
+    private func cleanCustom(_ rule: CacheCleanCustomRule) {
+        guard let app = apps.first(where: { $0.bundleID == rule.bundleID })
+                ?? W6CrossAppBrowser.installedApps()
+                    .first(where: { $0.bundleID == rule.bundleID }),
+              let root = app.containerURL else { return }
+        isWorking = true
+        Task.detached(priority: .userInitiated) {
+            let result = CacheCleanEngine.cleanFolder(
+                containerRoot: root, relativePath: rule.relativePath)
+            await MainActor.run {
+                if result.bytesAfter != nil {
+                    cleanLog = CacheCleanLogStore.append(CacheCleanLogEntry(
+                        bundleID: rule.bundleID, appName: rule.appName,
+                        relativePath: rule.relativePath,
+                        freedBytes: result.freedBytes, date: Date()))
+                }
+                measureCustomRules()
+                isWorking = false
+            }
+        }
+    }
+
+    private func cleanSelected() {
+        let chosen = rankedApps.filter { selection.contains($0.bundleID) }
+        guard !chosen.isEmpty else { return }
+        isWorking = true
+        let rules = customRules
+        Task.detached(priority: .userInitiated) {
+            var logEntries: [CacheCleanLogEntry] = []
+            for app in chosen {
+                guard let root = app.containerURL else { continue }
+                let result = CacheCleanEngine.cleanAppCache(containerRoot: root)
+                if result.bytesAfter != nil {
+                    logEntries.append(CacheCleanLogEntry(
+                        bundleID: app.bundleID, appName: app.name,
+                        relativePath: "", freedBytes: result.freedBytes,
+                        date: Date()))
+                }
+                for path in CacheCleanCustomRuleStore.alwaysSelectedPaths(
+                    forBundleID: app.bundleID, in: rules) {
+                    let folderResult = CacheCleanEngine.cleanFolder(
+                        containerRoot: root, relativePath: path)
+                    if folderResult.bytesAfter != nil {
+                        logEntries.append(CacheCleanLogEntry(
+                            bundleID: app.bundleID, appName: app.name,
+                            relativePath: path,
+                            freedBytes: folderResult.freedBytes, date: Date()))
+                    }
+                }
+            }
+            await MainActor.run {
+                for entry in logEntries.reversed() {
+                    cleanLog = CacheCleanLogStore.append(entry)
+                }
+                selection = []
+                isWorking = false
+                scanBatch(first: true)
             }
         }
     }
@@ -334,6 +562,10 @@ struct CacheCleanSections: View {
                     messages[app.bundleID] = String(
                         format: L("Freed %@ (verified by read-back)."),
                         Self.byteText(result.freedBytes))
+                    cleanLog = CacheCleanLogStore.append(CacheCleanLogEntry(
+                        bundleID: app.bundleID, appName: app.name,
+                        relativePath: "", freedBytes: result.freedBytes,
+                        date: Date()))
                 } else {
                     messages[app.bundleID] = String(
                         format: L("Clean failed: %@"),

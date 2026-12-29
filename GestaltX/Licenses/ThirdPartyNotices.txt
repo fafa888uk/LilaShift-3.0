@@ -212,6 +212,12 @@ Design reference for the cache cleaner: per-app measurement and
 cleaning of `Library/Caches` + `tmp` over the container access
 channels, a freed-space report, and crash-log clearing
 (GestaltX/CacheCleanEngine.swift, GestaltX/CacheCleanView.swift).
+The same reference covers the cleaner enhancements in
+GestaltX/CacheCleanCustom.swift: long-press "Add to Cache
+Cleaner" custom folders in Always Select / Select by Hand modes
+stored per app (following the app across container moves),
+Select All / Invert / None / Large Caches (50 MB+) selection
+sets, and a per-app cleaning log.
 No WQ Files code is copied; the engine is LilaShift's own
 implementation over its existing container lease, with a tiered
 safety policy (safe / cautious / never-touch) and read-back

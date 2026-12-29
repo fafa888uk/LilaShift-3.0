@@ -3292,6 +3292,30 @@ The sandbox denied the lookup of the VoiceShortcuts service (mach-lookup). Check
 The signature carries no application-identifier, so the VoiceShortcuts service will not answer. Re-sign with a profile that includes an application identifier.	当前签名缺少 application-identifier，VoiceShortcuts 服务不会应答。请使用包含 application-identifier 的描述文件重新签名。
 The signature's application-identifier belongs to a different bundle id, so the VoiceShortcuts service refused the connection (4097). Re-sign using the certificate's own bundle id.	签名的 application-identifier 属于另一个包名，VoiceShortcuts 服务拒绝了连接（4097）。请使用证书自身的 Bundle ID 重新签名。
 The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry.	签名身份看起来一致，但 VoiceShortcuts 服务未应答或连接已中断。请确认系统「快捷指令」App 存在且至少打开过一次，然后重试。
+Add to Cache Cleaner	加入缓存清理
+Always select	总是选中
+Select by hand	手动选择
+Custom cache folders	自定义缓存文件夹
+Large caches over 50 MB	50 MB 以上的大缓存
+Invert selection	反选
+Clear selection	清空选择
+Clean selected	清理所选
+Cleaning log	清理日志
+No custom cache folders yet. Long-press a folder in the cross-app browser to add one.	尚无自定义缓存文件夹。在跨应用浏览器中长按一个文件夹即可添加。
+Added to the cache cleaner.	已加入缓存清理。
+Last measured %@	上次测量 %@
+Scan restored from the last session (measured %@).	已恢复上次会话的扫描结果（测量于 %@）。
+Resume scan	继续扫描
+Container Fallback Scan	容器兜底扫描
+Fallback scan	兜底扫描
+From the app graph	来自应用图谱
+From the fallback scan	来自兜底扫描
+Scan fallback containers	扫描兜底容器
+Folder Analysis	文件夹深度分析
+Top 100 largest files	最大的 100 个文件
+Analyze folder	分析文件夹
+Folders	文件夹
+Identity changed since the scan; skipped for safety.	扫描后文件身份已变化，为安全起见已跳过。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():
