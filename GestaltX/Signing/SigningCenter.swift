@@ -589,6 +589,15 @@ final class SigningCenter: ObservableObject {
     @Published private(set) var lastBackgroundOutcome: SigningCheckOutcome? =
         UserDefaults.standard.string(forKey: SigningCenter.backgroundOutcomeKey)
             .flatMap(SigningCheckOutcome.init(rawValue:))
+    /// App ID quota from the last live Apple query. Nil until
+    /// a query succeeds; a failed query sets
+    /// `appIDQuotaError` and never fills this with assumed
+    /// numbers.
+    @Published private(set) var appIDQuota: [AppleAppIDRecord]?
+    @Published private(set) var appIDQuotaTeamIsFree: Bool?
+    @Published private(set) var appIDQuotaProfileExpiry: [String: Date] = [:]
+    @Published private(set) var appIDQuotaError = ""
+    @Published private(set) var appIDQuotaLoading = false
     @Published private(set) var twoFactorPrompt: String?
     private var twoFactorContinuation: CheckedContinuation<String, Error>?
     @Published private(set) var teamChoices: [AppleTeam]?
@@ -1576,6 +1585,29 @@ final class SigningCenter: ObservableObject {
         }
     }
 
+    /// Activates or deactivates one recorded app in the
+    /// free-account slot set, through the existing record
+    /// management path. Deactivation keeps the record, cache
+    /// and installed app; it only leaves the active set (and
+    /// therefore automatic renewal).
+    func setSignedAppActive(_ app: SignedAppRecord, active: Bool) async {
+        guard !busy else {
+            record(signingDescription(DVTInstallError.alreadyInProgress), failed: true)
+            return
+        }
+        do {
+            try await worker.setSignedAppActive(app.bundleID, active: active)
+            record(active
+                ? signCopy("\(app.bundleID) 已加入激活集。", "\(app.bundleID) joined the active set.")
+                : signCopy("\(app.bundleID) 已停用并移出激活集，记录与缓存保留，设备上的应用未受影响。",
+                           "\(app.bundleID) deactivated and removed from the active set; record and cache kept, the installed app is untouched."))
+        } catch { record(signingDescription(error), failed: true) }
+        await readOverview()
+        if let schedulingFailure = await syncScheduling(), !messageFailed {
+            record(schedulingFailure, failed: true)
+        }
+    }
+
     func resumeSignedApp(_ app: SignedAppRecord) async {
         guard !busy else {
             record(signingDescription(DVTInstallError.alreadyInProgress), failed: true)
@@ -2104,6 +2136,35 @@ final class SigningCenter: ObservableObject {
         } catch {
             record(signingDescription(error), failed: true)
             return false
+        }
+    }
+
+    /// Refreshes the App ID quota view from a live Apple
+    /// query through the saved account. Failure is recorded
+    /// verbatim in `appIDQuotaError` and the previous reading
+    /// is dropped, so the page can never present a stale or
+    /// assumed count as current.
+    func refreshAppIDQuota() async {
+        guard !busy, !appIDQuotaLoading else {
+            if busy { record(signingDescription(DVTInstallError.alreadyInProgress), failed: true) }
+            return
+        }
+        appIDQuotaLoading = true
+        defer { appIDQuotaLoading = false; cancelTwoFactor() }
+        do {
+            let outcome = try await worker.appIDQuota(twoFactor: { [weak self] kind in
+                guard let self else { throw AppleIDError.twoFactorRejected }
+                return try await self.requestTwoFactor(kind)
+            })
+            appIDQuota = outcome.records
+            appIDQuotaTeamIsFree = outcome.teamIsFree
+            appIDQuotaProfileExpiry = outcome.profileExpiryByID
+            appIDQuotaError = ""
+        } catch {
+            appIDQuota = nil
+            appIDQuotaTeamIsFree = nil
+            appIDQuotaProfileExpiry = [:]
+            appIDQuotaError = signingDescription(error)
         }
     }
 

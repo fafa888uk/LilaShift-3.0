@@ -274,6 +274,12 @@ struct SigningView: View {
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     HStack {
+                        NavigationLink {
+                            SignedAppDetailView(bundleID: app.bundleID)
+                        } label: {
+                            Text(signCopy("应用设置", "App settings"))
+                        }
+                        .accessibilityIdentifier("signing-app-detail")
                         Button(signCopy("立即续签", "Renew now")) {
                             Task { await center.renewSignedApp(app) }
                         }
@@ -735,6 +741,47 @@ struct SigningView: View {
                       systemImage: "checkmark.shield")
             }
             .accessibilityIdentifier("signing-capability")
+            // App ID quota lives on the signing centre's home
+            // section: the used count is visible here after a
+            // live query, and the link opens the full view.
+            // Before any successful query it says so instead
+            // of showing an assumed number.
+            if let records = center.appIDQuota {
+                LabeledContent(signCopy("App ID 已用（实时查询）", "App IDs used (live query)"),
+                               value: "\(records.count)")
+                    .accessibilityIdentifier("signing-appid-quota-summary")
+            } else if !center.appIDQuotaError.isEmpty {
+                LabeledContent(signCopy("App ID 已用", "App IDs used"),
+                               value: signCopy("查询失败，见余量页", "Query failed; see the quota page"))
+            }
+            NavigationLink {
+                AppIDQuotaView()
+            } label: {
+                Label(signCopy("App ID 余量", "App ID quota"),
+                      systemImage: "number.square")
+            }
+            .accessibilityIdentifier("signing-appid-quota")
+            NavigationLink {
+                SignedAppActivationView()
+            } label: {
+                Label(signCopy("应用激活管理", "App activation"),
+                      systemImage: "switch.2")
+            }
+            .accessibilityIdentifier("signing-activation")
+            NavigationLink {
+                DataContainerManagementView()
+            } label: {
+                Label(signCopy("数据容器管理", "Data containers"),
+                      systemImage: "square.stack.3d.up")
+            }
+            .accessibilityIdentifier("signing-containers")
+            NavigationLink {
+                PairingManagementView()
+            } label: {
+                Label(signCopy("配对文件管理", "Pairing file"),
+                      systemImage: "link.badge.plus")
+            }
+            .accessibilityIdentifier("signing-pairing")
         } header: {
             Text(signCopy("续签中心", "Renewal centre"))
         } footer: {

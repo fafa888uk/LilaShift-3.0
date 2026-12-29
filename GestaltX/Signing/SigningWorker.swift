@@ -113,6 +113,20 @@ struct SignedAppRecord: Codable, Sendable, Equatable, Identifiable {
     var suspendedAt: Date?
     /// nil means enabled (records from older builds).
     var autoRenewEnabled: Bool?
+    /// When the user removed this app from the active set
+    /// (free-account slot management). This is a user state,
+    /// deliberately distinct from `suspension`: suspension is
+    /// a renewal pause the system recorded with a reason
+    /// (not installed, cache missing, …), while deactivation
+    /// is the user's own choice and clears only by the user
+    /// re-activating. Optional so older records decode.
+    var deactivatedAt: Date?
+    /// Whether this record currently occupies an active
+    /// slot. Suspended records still occupy their slot —
+    /// suspension pauses renewal, it does not free the slot —
+    /// only an explicit user deactivation removes a record
+    /// from the active set.
+    var slotActive: Bool { deactivatedAt == nil }
     /// Original IPA identifier when this app was installed
     /// renamed to the certificate's bound identifier;
     /// `bundleID` is always the installed identifier.
@@ -132,7 +146,9 @@ struct SignedAppRecord: Codable, Sendable, Equatable, Identifiable {
     var pluginIDs: [String]?
     var pluginWeakDowngrade: Bool?
     var id: String { bundleID }
-    var autoRenewActive: Bool { suspension == nil && autoRenewEnabled != false }
+    var autoRenewActive: Bool {
+        suspension == nil && autoRenewEnabled != false && deactivatedAt == nil
+    }
     var snapshot: SigningPolicy.AppSnapshot {
         SigningPolicy.AppSnapshot(bundleID: bundleID, version: version, build: build)
     }
@@ -500,6 +516,20 @@ actor SigningWorker {
     func setAutoRenew(_ bundleID: String, enabled: Bool) throws {
         guard !busy else { throw DVTInstallError.alreadyInProgress }
         try updateRecord(bundleID) { $0.autoRenewEnabled = enabled }
+    }
+
+    /// Moves one recorded app in or out of the active set.
+    /// Goes through the same record store as every other
+    /// signed-app control (`updateRecord`), and touches
+    /// neither the installed app nor any install channel.
+    /// Suspension state is left exactly as recorded: a
+    /// suspended app that is re-activated is still suspended
+    /// until renewal is resumed separately.
+    func setSignedAppActive(_ bundleID: String, active: Bool) throws {
+        guard !busy else { throw DVTInstallError.alreadyInProgress }
+        try updateRecord(bundleID) {
+            $0.deactivatedAt = active ? nil : Date()
+        }
     }
 
     func resumeSignedApp(_ bundleID: String) throws {
@@ -1006,6 +1036,48 @@ actor SigningWorker {
     func forgetAppleID() throws {
         guard !busy else { throw DVTInstallError.alreadyInProgress }
         try SigningStorage.eraseAccount()
+    }
+
+    /// Live App ID quota for the saved Apple ID account. The
+    /// records come from Apple's `listAppIds` answer during
+    /// this call; the per-identifier expiry map is read from
+    /// the profiles already saved on this device (Apple's
+    /// App ID list itself carries no expiry). Throws when no
+    /// usable account is saved or the query fails — callers
+    /// must show that error, never a cached or assumed count.
+    func appIDQuota(twoFactor: @escaping @Sendable (TwoFactorKind) async throws -> String)
+        async throws -> (records: [AppleAppIDRecord], teamIsFree: Bool,
+                         profileExpiryByID: [String: Date]) {
+        guard !busy else { throw DVTInstallError.alreadyInProgress }
+        guard let account = SigningStorage.loadAccount(),
+              !account.username.isEmpty, !account.teamID.isEmpty else {
+            throw AppleIDError.localValidation("username")
+        }
+        busy = true
+        defer { busy = false }
+        let result = try await AppleIDProvisioner.appIDQuota(
+            username: account.username, password: account.password,
+            deviceUDID: account.deviceUDID, teamID: account.teamID,
+            state: account.state,
+            onState: { updated in
+                if var saved = SigningStorage.loadAccount() {
+                    saved.state = updated
+                    try? SigningStorage.saveAccount(saved)
+                }
+            },
+            twoFactor: twoFactor)
+        var expiryByID: [String: Date] = [:]
+        if let material = try? SigningStorage.load() {
+            for raw in material.profiles {
+                guard let profile = try? SigningProfile(data: raw) else { continue }
+                if let known = expiryByID[profile.identifier] {
+                    expiryByID[profile.identifier] = min(known, profile.expiration)
+                } else {
+                    expiryByID[profile.identifier] = profile.expiration
+                }
+            }
+        }
+        return (result.records, result.teamIsFree, expiryByID)
     }
 
     private func existingMaterial() -> (archive: Data, password: String, teamID: String)? {
