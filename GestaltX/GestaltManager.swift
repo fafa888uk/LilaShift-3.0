@@ -2947,7 +2947,17 @@ final class GestaltManager: ObservableObject {
         let outcome = await DeviceAccessProvider.probeLiveAccess()
         applyLiveProbeOutcome(outcome, access: access)
         guard access.canRead || outcome == .available else {
-            lastLiveReadError = deviceAccessNote
+            // Guidance batch (2026-12-29): only a denied round
+            // earns the "last read error" slot. A timed-out round
+            // proved nothing — the refresh path settles it as
+            // "not checked" (see applyLiveProbeOutcome), and
+            // connect() must land the same way: copying the
+            // timeout note into lastLiveReadError here is what
+            // made the home page render an unconfirmed probe as
+            // "Read Failed".
+            if outcome == .denied {
+                lastLiveReadError = deviceAccessNote
+            }
             await refreshLiveProbe()
             await reloadBackups()
             return
