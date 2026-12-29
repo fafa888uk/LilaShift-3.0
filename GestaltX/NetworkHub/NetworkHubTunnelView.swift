@@ -103,6 +103,34 @@ enum HubRuleSourceKeychain {
     }
 }
 
+/// Which surface started the connection whose configuration is
+/// saved in the system VPN profile. The unlock wizard's profile
+/// is a temporary download configuration (only Apple's model
+/// traffic proxied); the Network page must be able to tell it
+/// apart from a configuration the user built for daily use, or
+/// the wizard's leftovers look like the user's own VPN setup
+/// (audit P2-6). The marker rides in the profile's
+/// providerConfiguration under our own key; the extension only
+/// reads the keys it knows and ignores this one.
+enum HubConnectionOrigin: String, Sendable {
+    case networkHub
+    case unlockWizard
+
+    static let providerConfigurationKey = "LilaShift.connectionOrigin"
+
+    /// Reads the marker from a saved profile's
+    /// providerConfiguration. Anything missing or unrecognised
+    /// is a Network Hub configuration — every profile written
+    /// before the marker existed was one.
+    static func read(from providerConfiguration: [String: Any]?) -> HubConnectionOrigin {
+        guard let raw = providerConfiguration?[providerConfigurationKey] as? String,
+              let origin = HubConnectionOrigin(rawValue: raw) else {
+            return .networkHub
+        }
+        return origin
+    }
+}
+
 @MainActor @Observable
 final class NetworkHubTunnelController {
     var status: NEVPNStatus = .invalid
@@ -137,6 +165,19 @@ final class NetworkHubTunnelController {
     /// Cleared when the tunnel reports disconnected, so a failed switch
     /// never keeps presenting the old configuration as connected.
     private(set) var activeSettings: HubTunnelSessionSettings?
+    /// Which surface the saved profile belongs to, read back from
+    /// the profile itself on every load and set on every start.
+    /// Unlike `activeSettings` this survives disconnect: the
+    /// wizard's leftover profile is exactly what the Network page
+    /// banner needs to surface after the wizard is long gone.
+    private(set) var activeOrigin: HubConnectionOrigin = .networkHub
+
+    /// A wizard-origin profile is currently saved in system
+    /// preferences (connected or not): the Network page shows
+    /// its banner with a one-tap disconnect-and-restore.
+    var hasWizardConfiguration: Bool {
+        activeOrigin == .unlockWizard && (managerPresent ?? false)
+    }
     private var gate = HubOperationGate()
     /// Monotonic lifecycle counter: every connect attempt and every
     /// manual stop advances it. Deferred work (the auto-reconnect
@@ -305,6 +346,8 @@ final class NetworkHubTunnelController {
                 ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == identifier
             }
             manager = matches.first
+            activeOrigin = HubConnectionOrigin.read(
+                from: (manager?.protocolConfiguration as? NETunnelProviderProtocol)?.providerConfiguration)
             // Re-signed installs accumulate duplicate profiles with
             // the same provider identifier. The app drives the first
             // match while Settings displays the one the user selected,
@@ -454,7 +497,8 @@ final class NetworkHubTunnelController {
 
     func start(
         settings newSettings: HubTunnelSessionSettings, node: HubNode?, automaticNodes: [HubNode],
-        rules: String, filter: HubDNSFilter, presetFreeSubscriptionNodeIDs: Set<UUID> = []
+        rules: String, filter: HubDNSFilter, presetFreeSubscriptionNodeIDs: Set<UUID> = [],
+        origin: HubConnectionOrigin = .networkHub
     ) async {
         guard !busy else { return }
         guard let identifier = Self.providerIdentifier else {
@@ -624,6 +668,12 @@ final class NetworkHubTunnelController {
             case .exceedsGeneratedLimit, .sharedContainerUnavailable:
                 persistenceGeneration = nil
             }
+            // The origin marker rides along in every delivery
+            // form so any later load can tell whose profile this
+            // is (audit P2-6); the extension ignores unknown keys.
+            var profileConfiguration = proto.providerConfiguration ?? [:]
+            profileConfiguration[HubConnectionOrigin.providerConfigurationKey] = origin.rawValue
+            proto.providerConfiguration = profileConfiguration
             manager.protocolConfiguration = proto
             manager.localizedDescription = "LilaShift Network Hub"
             manager.isEnabled = true
@@ -651,6 +701,7 @@ final class NetworkHubTunnelController {
             }
             managerPresent = true
             loadFailed = false
+            activeOrigin = origin
             guard gate.isCurrent(token) else {
                 SharedTunnelConfiguration.rollback(published)
                 publication = nil

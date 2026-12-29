@@ -437,12 +437,21 @@ struct ChinaUnlockCard: View {
         let hub = NetworkHubSession.shared
         guard let node = hub.model.nodes.first(where: { $0.id == wizardNodeID })
             ?? hub.model.nodes.first else { return }
-        let settings = HubTunnelSessionSettings(mode: .rules, nodeID: node.id)
+        // Derive from the user's saved settings, changing only
+        // mode and node (audit P2-5): `start` remembers what it
+        // connects with, so a fresh default settings value here
+        // silently reset the DNS and rule sources the user had
+        // saved on the Network page. The connection is marked
+        // as the wizard's (audit P2-6) so it never arms
+        // on-demand and the Network page can banner it as the
+        // temporary configuration it is.
+        let settings = hub.tunnel.settings.replacingModeAndNode(.rules, node.id)
         Task {
             await hub.tunnel.start(
                 settings: settings, node: node, automaticNodes: [],
                 rules: AIDownloadRules.text, filter: HubDNSFilter(),
-                presetFreeSubscriptionNodeIDs: hub.model.library.presetFreeSubscriptionNodeIDs)
+                presetFreeSubscriptionNodeIDs: hub.model.library.presetFreeSubscriptionNodeIDs,
+                origin: .unlockWizard)
         }
     }
 }
