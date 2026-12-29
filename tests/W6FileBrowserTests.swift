@@ -289,9 +289,11 @@ final class W6FileBrowserTests: XCTestCase {
         // The bundled table was upgraded to the dedicated
         // 66-path table (49896b8, 58000061: 23 app groups /
         // 66 paths, v1.0.11) shared with the splash-ad lock;
-        // these counts pin the upgraded table, counted from
-        // the production entries.
-        XCTAssertEqual(W6SplashAdPathTable.entries.count, 66)
+        // the 6.3 integration's ad-rule reconciliation to
+        // v1.0.19 (line I1, T-02) added the Cainiao video
+        // splash path, bringing it to 67. These counts pin
+        // the table, counted from the production entries.
+        XCTAssertEqual(W6SplashAdPathTable.entries.count, 67)
         let bundleIDs = Set(W6SplashAdPathTable.entries.map(\.bundleID))
         XCTAssertEqual(bundleIDs.count, 27)
         // 25 apps: 携程旅行 ships under two bundle IDs.

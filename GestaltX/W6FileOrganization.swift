@@ -169,15 +169,22 @@ enum W6Sorting {
     /// with non-letter names grouped under "#". Only meaningful
     /// for the name sort; callers show the index only then.
     static func sections(_ entries: [W6FileEntry]) -> [(title: String, entries: [W6FileEntry])] {
+        // Sections follow the order the (already sorted) entries
+        // arrive in — directories sort first, so re-sorting the
+        // section titles alphabetically would bury the folder
+        // section behind file sections. The "#" bucket (names
+        // with no leading ASCII letter) always goes last, as in
+        // `indexTitles`.
         var grouped: [String: [W6FileEntry]] = [:]
+        var order: [String] = []
         for entry in entries {
-            grouped[sectionKey(for: entry.name), default: []].append(entry)
+            let key = sectionKey(for: entry.name)
+            if grouped[key] == nil { order.append(key) }
+            grouped[key, default: []].append(entry)
         }
-        return grouped.keys.sorted { a, b in
-            if a == "#" { return false }
-            if b == "#" { return true }
-            return a < b
-        }.map { (title: $0, entries: grouped[$0] ?? []) }
+        let ordered = order.filter { $0 != "#" }
+            + (order.contains("#") ? ["#"] : [])
+        return ordered.map { (title: $0, entries: grouped[$0] ?? []) }
     }
 
     static func sectionKey(for name: String) -> String {

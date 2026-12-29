@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // MGDatabase seed data (Stage 4, ADR-2-07).
 //
-// The 82 records below are the used-keys subset of MGKeys
+// The 83 records below are the used-keys subset of MGKeys
 // (PoomSmart, MIT, master db9cf77f, iOS 27.2 baseline): the
 // 56 Erosion-CN layout keys + 9 LilaShift identity keys + the
 // Capability keys, deduplicated by obfuscated key — exactly
 // `MGKeysTable.all`. (The Stage 0 audit said 76; the true
 // count was 77: 56 + 9 + 12 capability-only keys; the five
 // Medusa write-set keys added by the Stage Manager expansion
-// (60000026) bring it to 82. See
-// MGDatabaseTests.testSeedMatchesMGKeysTable.)
+// (60000026) bring it to 82, and the Store Demo Mode preset
+// (6.3 integration, line I2) adds the 13th capability-only
+// key, bringing it to 83. The StoreDemoMode record carries
+// `introduced: nil`: neither MGKeys version data nor The
+// Apple Wiki names the version that key first appeared in.
+// See MGDatabaseTests.testSeedMatchesMGKeysTable.)
 //
 // Per-record provenance:
 // - readableName / introduced / reintroduced: MGKeys
@@ -37,17 +41,17 @@
 //   two slot keys (Erosion-CN live probe, iPhone19,7 +
 //   iPhone16,2, iOS 27). Everything else is `unverified` —
 //   nothing is labelled verified without evidence.
-// - restorable: `true` for all 82 — Stage 5 records the two slot
+// - restorable: `true` for all 83 — Stage 5 records the two slot
 //   keys' originals in OriginalValues (ADR-2-02), so the slots are
 //   restorable like the 75 CacheExtra keys, whose originals the app
 //   records. A slot restores only when its original was actually
 //   recorded; an unrecorded slot is skipped, never guessed.
-// - readableViaMGCopyAnswer: `true` for all 82 — none of the
+// - readableViaMGCopyAnswer: `true` for all 83 — none of the
 //   used keys is a `// non-gestalt-key` (IODeviceTree) key.
 // - slot: only #178/#266. Green-tea / not-green-tea / WAPI
 //   slot numbers are resolved per layout at runtime, never
 //   recorded as constants, so their `slot` is `nil`.
-// - writable: `true` for all 82 (every seed key is a CacheExtra
+// - writable: `true` for all 83 (every seed key is a CacheExtra
 //   or CacheData key the app stages). Policy allowlisting is
 //   SecurityEngine's job (ADR-2-05), not this table's.
 import Foundation
@@ -185,6 +189,13 @@ enum MGDatabaseSeed {
             deviceScope: .all, iosScope: IOSVersionRange(introduced: "7.0", removed: nil, reintroduced: []),
             category: .advanced, riskLevel: .medium,
             upstreamSource: "LilaShift capability 'internal' (GPL-3.0-only); key cross-checked against MGKeys mapping-gestalt.h (MIT)", license: "GPL-3.0-only",
+            writable: true, restorable: true, verificationStatus: .unverified,
+            readableViaMGCopyAnswer: true, slot: nil),
+        MGKeyRecord(keyID: "StoreDemoMode", readableName: "StoreDemoMode",
+            obfuscatedName: "aadL+4GFBDe6DdsUD2HGGw", dataType: .bool, defaultValue: nil,
+            deviceScope: .all, iosScope: IOSVersionRange(introduced: nil, removed: nil, reintroduced: []),
+            category: .advanced, riskLevel: .medium,
+            upstreamSource: "LilaShift capability 'storeDemo' (GPL-3.0-only); key cross-checked against MGKeys mapping-gestalt.h (MIT)", license: "GPL-3.0-only",
             writable: true, restorable: true, verificationStatus: .unverified,
             readableViaMGCopyAnswer: true, slot: nil),
         MGKeyRecord(keyID: "DeviceSupportsCollisionSOS", readableName: "DeviceSupportsCollisionSOS",

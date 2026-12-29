@@ -16,7 +16,6 @@
 //  PosterBoard store layout already used by PosterBoardStore;
 //  implementation is LilaShift's own.
 //
-import CryptoKit
 import Foundation
 import ZIPFoundation
 
@@ -58,7 +57,7 @@ enum PosterBoardDataBackup {
     }
 
     static func sha256(_ data: Data) -> String {
-        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        BackupEngine.sha256Hex(of: data)
     }
 
     /// Builds the manifest for a store directory (pure walk +
@@ -126,7 +125,13 @@ enum PosterBoardDataBackup {
         try fm.createDirectory(at: backupsDir, withIntermediateDirectories: true)
         let stamp = ISO8601DateFormatter().string(from: createdAt)
             .replacingOccurrences(of: ":", with: "-")
-        let name = "posterboard-data-\(stamp)"
+        // The stamp has one-second precision: two backups made
+        // within the same second (a backup, then the safety copy
+        // a restore takes of the current state) would share one
+        // name, and the second would overwrite the first —
+        // including the very archive being restored. A unique
+        // suffix keeps every backup a distinct file.
+        let name = "posterboard-data-\(stamp)-\(UUID().uuidString.prefix(8).lowercased())"
         let zipURL = backupsDir.appendingPathComponent(name + ".zip")
         let staging = backupsDir.appendingPathComponent(name + "-staging", isDirectory: true)
         try? fm.removeItem(at: staging)

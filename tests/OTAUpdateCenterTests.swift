@@ -439,10 +439,12 @@ final class OTAUpdateCenterTests: XCTestCase {
                              uncompressedSize: Int64(plist.count)) { position, size in
             plist.subdata(in: Int(position)..<(Int(position) + size))
         }
-        // 历史 Aurora 正式包为 Full 形态：分享+隧道扩展齐全，
-        // 包型组件校验才放行。
+        // 历史 Aurora 正式包为 Full 形态：分享+小组件+隧道
+        // 扩展齐全，包型组件校验才放行（组件集口径与签名侧
+        // SigningPolicy 同步，线 K 5090a872）。
         for (appex, identifier) in [
             ("GestaltXShare", OTAConfig.releaseBundleIdentifier + ".ShareExtension"),
+            ("LilaShiftWidgets", OTAConfig.releaseBundleIdentifier + ".Widgets"),
             ("LilaShiftPacketTunnel", OTAConfig.releaseBundleIdentifier + ".PacketTunnel"),
         ] {
             let appexPlist = try PropertyListSerialization.data(fromPropertyList: [
@@ -1515,9 +1517,10 @@ final class OTAVariantTests: XCTestCase {
             return manifest
         }
         let share = aurora + ".ShareExtension"
+        let widgets = aurora + ".Widgets"
         let tunnel = aurora + ".PacketTunnel"
-        let freePackage = try package(appexes: [share])
-        let fullPackage = try package(appexes: [share, tunnel])
+        let freePackage = try package(appexes: [share, widgets])
+        let fullPackage = try package(appexes: [share, widgets, tunnel])
         try OTADownloader.validatePackage(
             freePackage, against: try manifest(.free, "Free", for: freePackage))
         try OTADownloader.validatePackage(

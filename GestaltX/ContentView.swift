@@ -1415,7 +1415,7 @@ enum ToolGroup: String, CaseIterable, Identifiable {
         case .personalization:
             []
         case .advancedDiagnostics:
-            [ToolGroupSection(title: L("Internal Features"), capabilityIDs: ["internal", "storage", "srd", "internalSettings"]),
+            [ToolGroupSection(title: L("Internal Features"), capabilityIDs: ["internal", "storage", "srd", "internalSettings", "storeDemo"]),
              ToolGroupSection(title: L("Diagnostics"), capabilityIDs: [])]
         }
     }

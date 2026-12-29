@@ -324,7 +324,7 @@ enum PresetCatalog {
         all.filter { $0.kind == .group }
     }
 
-    /// Builds the catalog: the 37 `CapabilityEntry` entries (35
+    /// Builds the catalog: the 40 `CapabilityEntry` entries (38
     /// capabilities + eSIM + region code), the WAPI, model-number,
     /// and lock-screen-text virtual entries, and the four preset
     /// groups.
@@ -821,6 +821,12 @@ extension PresetCatalog {
             chineseName: "内部设置",
             chineseDescription: "显示 Apple 内部设置包。可能需要重新启动设备才能生效。部分系统服务的行为可能不同。",
             riskReason: "显示 Apple 内部设置包；部分系统服务的行为可能不同，误改内部设置可能影响系统。"),
+        "storeDemo": PresetContent(
+            chineseName: "商店演示模式",
+            chineseDescription: "将设备标记为商店演示模式。原始值会被记录，可像其他预设一样还原。演示模式可能改变主屏幕与部分系统行为；各机型上的实际表现未经逐一验证。",
+            scope: .unknown(reason: "商店演示模式的实际表现因机型与系统版本而异，未经逐一验证。"),
+            scopeNote: "各机型上的实际表现未经逐一验证。",
+            riskReason: "设备被标记为商店演示后，部分系统行为可能不同（如主屏幕布局与内容限制）；还原时会恢复记录的原始值。"),
     ]
 
     /// The full Chinese content table: the main table plus the

@@ -119,7 +119,7 @@ final class ToolGroupMappingTests: XCTestCase {
         let grouped = Set(ToolGroup.allCases.flatMap { $0.sections.flatMap(\.capabilityIDs) })
         let all = Set(Capability.all.map(\.id))
         XCTAssertTrue(grouped.isSubset(of: all), "ToolGroup sections must only list real capabilities")
-        XCTAssertEqual(grouped.count, 33)
+        XCTAssertEqual(grouped.count, 34)
         let siriMode = PresetCatalog.entry(for: "siriAIMode")
         XCTAssertNotNil(siriMode, "The standalone Siri AI mode must remain in the catalog")
         XCTAssertEqual(siriMode.map { FeatureCatalog.destination(for: $0) }, .siriAIMode)

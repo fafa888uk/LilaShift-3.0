@@ -455,7 +455,16 @@ final class DocumentTests: XCTestCase {
             XCTAssert(try GestaltDocument(data: encoded).matches(regionDocument), "Code-only edit survives plist roundtrip")
             regionDocument.applyRegion(code: "CH", salesSuffix: "CH/A")
             XCTAssert(regionDocument.extra[GestaltKeys.regionCode] as? String == "CH", "Sales-region restore resets the region code")
-            let restoredSuffixKeys = suffixKeys.isEmpty ? [GestaltKeys.regionInfo] : suffixKeys
+            // When no suffix exists yet, the created key follows
+            // the line-E persistence rule (2026-12-29): on iOS 27
+            // RegionInfo is a non-cached key whose injection can
+            // reset the whole cache at boot, so only the legacy
+            // sysconfig suffix is created; below 27 the classic
+            // RegionInfo key is created.
+            let restoredSuffixKeys = suffixKeys.isEmpty
+                ? [ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27
+                    ? GestaltKeys.legacyRegionInfo : GestaltKeys.regionInfo]
+                : suffixKeys
             for key in restoredSuffixKeys {
                 XCTAssert(regionDocument.extra[key] as? String == "CH/A", "Sales-region restore retains the original suffix")
             }

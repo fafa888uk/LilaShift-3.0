@@ -119,7 +119,10 @@ class GeneratorTests(unittest.TestCase):
         descriptions = dict(
             re.findall(r'"((?:[^"\\]|\\.)*)": "((?:[^"\\]|\\.)*)",', descriptions_section)
         )
-        self.assertEqual(len(names), 127)
+        # 128 since the 6.3 integration's Store Demo Mode key
+        # (aadL+4GFBDe6DdsUD2HGGw, line I2) got its reviewed
+        # Chinese name and description with the capability.
+        self.assertEqual(len(names), 128)
         self.assertEqual(set(names), set(descriptions))
         self.assertTrue(all(value.strip() for value in names.values()))
         self.assertTrue(all(value.strip() for value in descriptions.values()))

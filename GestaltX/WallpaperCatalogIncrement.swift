@@ -497,8 +497,15 @@ enum WallpaperChannel: String, CaseIterable, Identifiable, Sendable {
     func packURL(for reference: String) -> URL? {
         let trimmed = reference.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
-        if let url = URL(string: trimmed), url.scheme == "https",
-           url.host != nil, url.user == nil, url.password == nil {
+        if let url = URL(string: trimmed), let scheme = url.scheme, !scheme.isEmpty {
+            // An absolute URL is accepted only as a credential-
+            // free https URL. Any other scheme (http included)
+            // is dropped outright — never reinterpreted as a
+            // relative repository path.
+            guard scheme == "https",
+                  url.host != nil, url.user == nil, url.password == nil else {
+                return nil
+            }
             return url
         }
         guard !trimmed.hasPrefix("/"), !trimmed.contains("..") else { return nil }

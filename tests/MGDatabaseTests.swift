@@ -10,19 +10,20 @@ import XCTest
 /// MGKeys version data, and the Erosion-CN probe evidence for the
 /// two slot keys. No test invents a key, a version or a baseline.
 final class MGDatabaseTests: XCTestCase {
-    func testSeedHas82Records() {
-        XCTAssertEqual(MGDatabase.all.count, 82,
-                       "The used-keys subset is 82 records: 56 Erosion-CN + 9 identity + 12 capability-only + 5 Medusa write-set")
-        XCTAssertEqual(Set(MGDatabase.all.map(\.obfuscatedName)).count, 82,
+    func testSeedHas83Records() {
+        XCTAssertEqual(MGDatabase.all.count, 83,
+                       "The used-keys subset is 83 records: 56 Erosion-CN + 9 identity + 13 capability-only + 5 Medusa write-set")
+        XCTAssertEqual(Set(MGDatabase.all.map(\.obfuscatedName)).count, 83,
                        "Seed keys are unique by obfuscated key")
-        XCTAssertEqual(Set(MGDatabase.all.map(\.keyID)).count, 82,
+        XCTAssertEqual(Set(MGDatabase.all.map(\.keyID)).count, 83,
                        "Seed key IDs are unique")
     }
 
     /// The seed is exactly `MGKeysTable.all`: same keys, no more,
     /// no fewer. (The Stage 0 audit said 76; the count was 77 —
-    /// 56 + 9 + 12 capability-only keys — and the Medusa write-set
-    /// expansion brought it to 82.) One key differs in form:
+    /// 56 + 9 + 12 capability-only keys — the Medusa write-set
+    /// expansion brought it to 82, and the Store Demo Mode preset
+    /// (6.3 integration, line I2) brought it to 83.) One key differs in form:
     /// the table stages the parallax key by its readable name
     /// (`UIParallaxCapability`); the DB stores its MG hash
     /// (`mmu76v66k1dAtghToInT8g`, mapping.h) as the obfuscated name.
@@ -128,7 +129,7 @@ final class MGDatabaseTests: XCTestCase {
         XCTAssertEqual(MGDatabase.records(in: .device).count, 36)
         XCTAssertEqual(MGDatabase.records(in: .ipad).count, 8)
         XCTAssertEqual(MGDatabase.records(in: .intelligence).count, 11)
-        XCTAssertEqual(MGDatabase.records(in: .advanced).count, 4)
+        XCTAssertEqual(MGDatabase.records(in: .advanced).count, 5)
     }
 
     func testHighRiskKeysAreExactlySix() {
@@ -142,7 +143,7 @@ final class MGDatabaseTests: XCTestCase {
     }
 
     func testSearch() {
-        XCTAssertEqual(MGDatabase.search("").count, 82)
+        XCTAssertEqual(MGDatabase.search("").count, 83)
         let island = MGDatabase.search("DynamicIsland")
         XCTAssertEqual(island.map(\.keyID), ["DeviceSupportsDynamicIsland"])
         let siri = MGDatabase.search("SiriMode")

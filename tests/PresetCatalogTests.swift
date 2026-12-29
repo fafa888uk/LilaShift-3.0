@@ -14,13 +14,14 @@ import XCTest
 final class PresetCatalogTests: XCTestCase {
     // MARK: - Catalog completeness
 
-    /// The catalog covers every preset the app offers: the 36
-    /// `CapabilityEntry` entries (37 capabilities + eSIM + region
-    /// code), WAPI, the model number, lock screen text, and the four
-    /// preset groups.
+    /// The catalog covers every preset the app offers: the 40
+    /// `CapabilityEntry` entries (38 capabilities + eSIM + region
+    /// code) minus the keep-only on-device Siri entry, WAPI, lock
+    /// screen text, and the four preset groups. (38 capabilities
+    /// since the 6.3 integration added Store Demo Mode, line I2.)
     func testCatalogEntryCount() {
-        XCTAssertEqual(PresetCatalog.all.count, 44,
-                       "Catalog must have 44 entries, got \(PresetCatalog.all.count)")
+        XCTAssertEqual(PresetCatalog.all.count, 45,
+                       "Catalog must have 45 entries, got \(PresetCatalog.all.count)")
     }
 
     /// Every `CapabilityEntry` id is covered by the catalog.
@@ -173,25 +174,27 @@ final class PresetCatalogTests: XCTestCase {
 
     // MARK: - Filters
 
-    /// Category filter counts: intelligence 10 (8 AI-family + region
-    /// + model number), display 12 (11 + lock screen text), device 13 (11 + eSIM + WAPI),
-    /// iPad 3, advanced 4, group 4.
+    /// Category filter counts: intelligence 8, display 12
+    /// (11 + lock screen text), device 13 (11 + eSIM + WAPI),
+    /// iPad 3, advanced 5 (the four internal-family entries +
+    /// store demo), group 4.
     func testFilterByCategory() {
         XCTAssertEqual(PresetCatalog.filtered(PresetCatalog.all, category: .intelligence).count, 8)
         XCTAssertEqual(PresetCatalog.filtered(PresetCatalog.all, category: .display).count, 12)
         XCTAssertEqual(PresetCatalog.filtered(PresetCatalog.all, category: .device).count, 13)
         XCTAssertEqual(PresetCatalog.filtered(PresetCatalog.all, category: .ipad).count, 3)
-        XCTAssertEqual(PresetCatalog.filtered(PresetCatalog.all, category: .advanced).count, 4)
+        XCTAssertEqual(PresetCatalog.filtered(PresetCatalog.all, category: .advanced).count, 5)
         XCTAssertEqual(PresetCatalog.filtered(PresetCatalog.all, category: .group).count, 4)
     }
 
-    /// Risk filter counts: high 21 (18 `caution: true`
-    /// capabilities + modelNumber + one-tap + the Siri AI Mode
-    /// group), medium 6 (the non-caution intelligence capability
+    /// Risk filter counts: high 20 (the `caution: true`
+    /// capabilities — store demo included since 6.3 — +
+    /// modelNumber + one-tap + the Siri AI Mode group),
+    /// medium 6 (the non-caution intelligence capability
     /// "ai" + eSIM + region code + WAPI + the two medium groups),
     /// low 19 (18 + lock screen text).
     func testFilterByRisk() {
-        XCTAssertEqual(PresetCatalog.filtered(PresetCatalog.all, riskLevel: .high).count, 19)
+        XCTAssertEqual(PresetCatalog.filtered(PresetCatalog.all, riskLevel: .high).count, 20)
         XCTAssertEqual(PresetCatalog.filtered(PresetCatalog.all, riskLevel: .medium).count, 6)
         XCTAssertEqual(PresetCatalog.filtered(PresetCatalog.all, riskLevel: .low).count, 19)
     }

@@ -33,7 +33,6 @@
 //  granted access to (a lease, a token, the app container);
 //  the vault itself acquires nothing.
 
-import CryptoKit
 import Foundation
 
 @_silgen_name("clonefile")
@@ -87,19 +86,16 @@ enum APFSStagingVault {
         return String(path.dropLast(backupSuffix.count))
     }
 
-    /// SHA-256 of a file's contents, read in chunks.
+    /// SHA-256 of a file's contents, read in chunks (delegates
+    /// to the app's one SHA-256 implementation in BackupEngine).
     static func sha256(ofFile path: String) throws -> String {
         guard let handle = FileHandle(forReadingAtPath: path) else {
             throw VaultError.sourceMissing(path)
         }
         defer { try? handle.close() }
-        var hasher = SHA256()
-        while true {
-            let chunk = try handle.read(upToCount: 1 << 20) ?? Data()
-            if chunk.isEmpty { break }
-            hasher.update(data: chunk)
+        return try BackupEngine.sha256Hex {
+            try handle.read(upToCount: 1 << 20) ?? Data()
         }
-        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
     /// Byte count of a file.
