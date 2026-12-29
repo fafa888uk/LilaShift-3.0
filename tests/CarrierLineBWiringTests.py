@@ -82,5 +82,33 @@ class VisibleCarrierTests(unittest.TestCase):
         self.assertIn("localParts.count >= 4", body)
 
 
+class ReconnectOnce4097Tests(unittest.TestCase):
+    def test_failure_timestamp_and_single_reconnect_guard(self):
+        swift = read(HOTDOG)
+        self.assertIn("lastInterruptedFailureAt", swift)
+        self.assertIn("reconnectAttemptsSinceSuccess", swift)
+        self.assertIn("reconnectAttemptCount", swift)
+        self.assertIn("func reconnectOnceAfterInterruption() -> Bool", swift)
+
+    def test_grant_entry_uses_the_guard(self):
+        swift = read(HOTDOG)
+        grant = swift.split("static func grant(_ path: String) throws")[1]
+        grant = grant.split("// MARK: - File I/O")[0]
+        self.assertIn("isInterruptedGrantFailure", grant)
+        self.assertIn("reconnectOnceAfterInterruption()", grant)
+        self.assertIn("noteGrantSuccessForReconnectGuard()", grant)
+
+    def test_four_way_4097_classification(self):
+        swift = read(HOTDOG)
+        self.assertIn("enum Hotd0g4097Diagnosis", swift)
+        for case_name in ("machLookupDenied", "missingApplicationIdentifier",
+                          "bundleIDMismatch", "serviceUnresponsive"):
+            self.assertIn(case_name, swift)
+        self.assertIn("func classify4097(detail: String, signing: [String: Any])",
+                      swift)
+        self.assertIn("func diagnose4097(detail: String) -> Hotd0g4097Diagnosis",
+                      swift)
+
+
 if __name__ == "__main__":
     unittest.main()

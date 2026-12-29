@@ -480,6 +480,120 @@ enum Hotd0g {
         return box.result
     }
 
+    // MARK: - 4097 / interrupted: reconnect once + signature diagnosis
+
+    /// When the VoiceShortcuts XPC connection is interrupted
+    /// (NSCocoaErrorDomain 4097), the shim's hd_connect already
+    /// rebuilds the connection on the next call — what was
+    /// missing is the policy around it (3106 v3.2.14 / Erosion-CN
+    /// v1.0.19 route plan): record the failure, reset and
+    /// reconnect ONCE, then retry the grant; never loop. A
+    /// successful grant re-arms the guard, so a later, separate
+    /// interruption gets its own single reconnect.
+    private static let reconnectGuardLock = NSLock()
+    private static var lastInterruptedFailureAt: Date?
+    private static var reconnectAttemptsSinceSuccess = 0
+    private static var totalReconnectAttempts = 0
+
+    /// Most recent 4097/interrupted grant failure, for diagnostics.
+    static var lastInterruptionFailureDate: Date? {
+        reconnectGuardLock.lock()
+        defer { reconnectGuardLock.unlock() }
+        return lastInterruptedFailureAt
+    }
+
+    /// Total reconnects performed by the guard in this process.
+    static var reconnectAttemptCount: Int {
+        reconnectGuardLock.lock()
+        defer { reconnectGuardLock.unlock() }
+        return totalReconnectAttempts
+    }
+
+    private static func isInterruptedGrantFailure(_ result: [String: Any]) -> Bool {
+        let stage = result["stage"] as? String ?? ""
+        let detail = result["detail"] as? String ?? ""
+        return stage == "interrupted" || detail.contains("4097")
+    }
+
+    /// Records an interrupted failure and, if the guard has not
+    /// already spent its one reconnect since the last successful
+    /// grant, resets the connection via hd_connect (which drops
+    /// an interrupted connection and rebuilds it). Returns true
+    /// when the caller should retry its grant exactly once.
+    private static func reconnectOnceAfterInterruption() -> Bool {
+        reconnectGuardLock.lock()
+        lastInterruptedFailureAt = Date()
+        guard reconnectAttemptsSinceSuccess == 0 else {
+            reconnectGuardLock.unlock()
+            FacetLog.shared.append(
+                "[hotd0g] interrupted grant: reconnect already spent, not retrying")
+            return false
+        }
+        reconnectAttemptsSinceSuccess += 1
+        totalReconnectAttempts += 1
+        reconnectGuardLock.unlock()
+        FacetLog.shared.append(
+            "[hotd0g] interrupted grant: resetting the connection once and retrying")
+        return connect()
+    }
+
+    private static func noteGrantSuccessForReconnectGuard() {
+        reconnectGuardLock.lock()
+        reconnectAttemptsSinceSuccess = 0
+        reconnectGuardLock.unlock()
+    }
+
+    /// The four 4097 signature failure shapes (3106 v3.2.14
+    /// diagnostic categories). Classification uses ONLY fields
+    /// the existing diagnostics already produce: the failure
+    /// detail string and hd_signing_info's applicationIdentifier
+    /// / bundleMismatch. Anything the fields cannot prove falls
+    /// back to `serviceUnresponsive` — no invented evidence.
+    enum Hotd0g4097Diagnosis: String {
+        case machLookupDenied
+        case missingApplicationIdentifier
+        case bundleIDMismatch
+        case serviceUnresponsive
+
+        var message: String {
+            switch self {
+            case .machLookupDenied:
+                return L("The sandbox denied the lookup of the VoiceShortcuts service (mach-lookup). Check the signing entitlements and that the app is not running inside a host sandbox such as LiveContainer.")
+            case .missingApplicationIdentifier:
+                return L("The signature carries no application-identifier, so the VoiceShortcuts service will not answer. Re-sign with a profile that includes an application identifier.")
+            case .bundleIDMismatch:
+                return L("The signature's application-identifier belongs to a different bundle id, so the VoiceShortcuts service refused the connection (4097). Re-sign using the certificate's own bundle id.")
+            case .serviceUnresponsive:
+                return L("The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry.")
+            }
+        }
+    }
+
+    static func classify4097(detail: String, signing: [String: Any]) -> Hotd0g4097Diagnosis {
+        let lowered = detail.lowercased()
+        if lowered.contains("mach") {
+            // The only mach evidence available is the error text
+            // the shim already records (e.g. NSMachErrorDomain or
+            // an explicit mach-lookup denial in the detail).
+            return .machLookupDenied
+        }
+        if (signing["bundleMismatch"] as? NSNumber)?.boolValue == true {
+            return .bundleIDMismatch
+        }
+        let appID = signing["applicationIdentifier"] as? String ?? ""
+        if appID.isEmpty {
+            return .missingApplicationIdentifier
+        }
+        return .serviceUnresponsive
+    }
+
+    static func diagnose4097(detail: String) -> Hotd0g4097Diagnosis {
+        guard let signing = timedShimCall("signing info", timeout: 8, {
+            dict(hd_signing_info())
+        }) else { return .serviceUnresponsive }
+        return classify4097(detail: detail, signing: signing)
+    }
+
     private static func timedShimGrantResult(_ path: String,
                                         timeout: TimeInterval = 8) throws -> [String: Any] {
         guard let result = timedShimCall("grant", timeout: timeout, {
@@ -523,8 +637,18 @@ enum Hotd0g {
         // grants the Containers root directly, so falling through
         // is the correct behaviour.
         do {
-            try check(timedShimGrantResult(path))
+            let firstResult = try timedShimGrantResult(path)
+            if isInterruptedGrantFailure(firstResult),
+               reconnectOnceAfterInterruption() {
+                // Connection was interrupted (4097): the guard
+                // has reset and reconnected once — retry the
+                // grant exactly once, never in a loop.
+                try check(timedShimGrantResult(path))
+            } else {
+                try check(firstResult)
+            }
             recordGranted(target)
+            noteGrantSuccessForReconnectGuard()
         } catch {
             // The shim may report a consume failure for an
             // extension this process already holds; if the
