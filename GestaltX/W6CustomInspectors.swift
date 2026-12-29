@@ -133,7 +133,7 @@ struct W6CustomInspectorsView: View {
             }
             if let output {
                 Section {
-                    Text(output).font(.system(.caption, design: .monospaced()))
+                    Text(output).font(.system(.caption, design: .monospaced))
                         .textSelection(.enabled)
                 } header: {
                     Text(L("Output"))

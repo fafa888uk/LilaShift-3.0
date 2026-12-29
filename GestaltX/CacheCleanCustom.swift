@@ -96,7 +96,7 @@ enum CacheCleanCustomRuleStore {
     /// batch selection automatically after each scan.
     static func alwaysSelectedPaths(forBundleID bundleID: String,
                                     in rules: [CacheCleanCustomRule]) -> [String] {
-        rules(forBundleID: bundleID, in: rules)
+        Self.rules(forBundleID: bundleID, in: rules)
             .filter { $0.mode == .alwaysSelect }
             .map(\.relativePath)
     }
