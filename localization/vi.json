@@ -3383,5 +3383,17 @@
   "Deleting the file directly removes only the file. Thumbnails the Photos library generated can remain behind.": "Xóa tệp trực tiếp chỉ xóa tệp. Hình thu nhỏ do thư viện Ảnh tạo ra có thể còn lại.",
   "No matching item was found in the Photos library.": "Không tìm thấy mục khớp trong thư viện Ảnh.",
   "Photos access is needed to delete from the library.": "Cần quyền truy cập Ảnh để xóa khỏi thư viện.",
-  "This folder is protected media storage and is never deleted.": "Thư mục này là bộ nhớ phương tiện được bảo vệ và không bao giờ bị xóa."
+  "This folder is protected media storage and is never deleted.": "Thư mục này là bộ nhớ phương tiện được bảo vệ và không bao giờ bị xóa.",
+  "Ad Hoc": "Ad Hoc",
+  "Architecture": "Kiến trúc",
+  "Encrypted": "Đã mã hóa",
+  "Entitlements": "Entitlements",
+  "Fat Binary": "Nhị phân fat",
+  "Linked Libraries": "Thư viện liên kết",
+  "Mach-O Info": "Thông tin Mach-O",
+  "Segments": "Phân đoạn",
+  "Signature": "Chữ ký",
+  "Signed": "Đã ký",
+  "Thin Binary": "Nhị phân thin",
+  "Unsigned": "Chưa ký"
 }

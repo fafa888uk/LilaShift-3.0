@@ -3387,6 +3387,18 @@ Deleting the file directly removes only the file. Thumbnails the Photos library 
 No matching item was found in the Photos library.	在 Photos 图库中未找到匹配的项目。
 Photos access is needed to delete from the library.	需要相册权限才能从图库删除。
 This folder is protected media storage and is never deleted.	此文件夹是受保护的媒体存储，永不删除。
+Ad Hoc	Ad Hoc 签名
+Architecture	架构
+Encrypted	已加密
+Entitlements	Entitlements
+Fat Binary	通用二进制（多架构）
+Linked Libraries	链接库
+Mach-O Info	Mach-O 信息
+Segments	段
+Signature	签名
+Signed	已签名
+Thin Binary	单架构二进制
+Unsigned	未签名
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

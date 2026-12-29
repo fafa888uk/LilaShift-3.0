@@ -3383,5 +3383,17 @@
   "Deleting the file directly removes only the file. Thumbnails the Photos library generated can remain behind.": "Прямое удаление файла удаляет только файл. Миниатюры, созданные медиатекой Фото, могут остаться.",
   "No matching item was found in the Photos library.": "В медиатеке Фото не найдено совпадающего элемента.",
   "Photos access is needed to delete from the library.": "Для удаления из медиатеки нужен доступ к Фото.",
-  "This folder is protected media storage and is never deleted.": "Эта папка является защищённым хранилищем медиа и никогда не удаляется."
+  "This folder is protected media storage and is never deleted.": "Эта папка является защищённым хранилищем медиа и никогда не удаляется.",
+  "Ad Hoc": "Ad Hoc",
+  "Architecture": "Архитектура",
+  "Encrypted": "Зашифрован",
+  "Entitlements": "Entitlements",
+  "Fat Binary": "Универсальный бинарник",
+  "Linked Libraries": "Связанные библиотеки",
+  "Mach-O Info": "Сведения Mach-O",
+  "Segments": "Сегменты",
+  "Signature": "Подпись",
+  "Signed": "Подписан",
+  "Thin Binary": "Обычный бинарник",
+  "Unsigned": "Не подписан"
 }

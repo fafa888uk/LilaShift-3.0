@@ -3383,5 +3383,17 @@
   "Deleting the file directly removes only the file. Thumbnails the Photos library generated can remain behind.": "Eliminar el archivo directamente solo elimina el archivo. Las miniaturas que generó la fototeca pueden quedar atrás.",
   "No matching item was found in the Photos library.": "No se encontró ningún elemento coincidente en la fototeca.",
   "Photos access is needed to delete from the library.": "Se necesita acceso a Fotos para eliminar de la biblioteca.",
-  "This folder is protected media storage and is never deleted.": "Esta carpeta es almacenamiento multimedia protegido y nunca se elimina."
+  "This folder is protected media storage and is never deleted.": "Esta carpeta es almacenamiento multimedia protegido y nunca se elimina.",
+  "Ad Hoc": "Ad hoc",
+  "Architecture": "Arquitectura",
+  "Encrypted": "Cifrado",
+  "Entitlements": "Entitlements",
+  "Fat Binary": "Binario universal",
+  "Linked Libraries": "Bibliotecas enlazadas",
+  "Mach-O Info": "Información Mach-O",
+  "Segments": "Segmentos",
+  "Signature": "Firma",
+  "Signed": "Firmado",
+  "Thin Binary": "Binario simple",
+  "Unsigned": "Sin firmar"
 }

@@ -3383,5 +3383,17 @@
   "Deleting the file directly removes only the file. Thumbnails the Photos library generated can remain behind.": "ファイルを直接削除するとファイルだけが削除されます。写真ライブラリが生成したサムネイルが残ることがあります。",
   "No matching item was found in the Photos library.": "写真ライブラリに一致する項目が見つかりませんでした。",
   "Photos access is needed to delete from the library.": "ライブラリから削除するには写真へのアクセスが必要です。",
-  "This folder is protected media storage and is never deleted.": "このフォルダは保護されたメディアストレージであり、削除されることはありません。"
+  "This folder is protected media storage and is never deleted.": "このフォルダは保護されたメディアストレージであり、削除されることはありません。",
+  "Ad Hoc": "Ad Hoc",
+  "Architecture": "アーキテクチャ",
+  "Encrypted": "暗号化",
+  "Entitlements": "Entitlements",
+  "Fat Binary": "ファットバイナリ",
+  "Linked Libraries": "リンクライブラリ",
+  "Mach-O Info": "Mach-O情報",
+  "Segments": "セグメント",
+  "Signature": "署名",
+  "Signed": "署名済み",
+  "Thin Binary": "シンバイナリ",
+  "Unsigned": "未署名"
 }

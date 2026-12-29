@@ -3383,5 +3383,17 @@
   "Deleting the file directly removes only the file. Thumbnails the Photos library generated can remain behind.": "حذف مستقیم فایل فقط خود فایل را حذف می‌کند. تصاویر بندانگشتی ساخته‌شده توسط کتابخانه عکس‌ها ممکن است باقی بمانند.",
   "No matching item was found in the Photos library.": "مورد منطبقی در کتابخانه عکس‌ها یافت نشد.",
   "Photos access is needed to delete from the library.": "برای حذف از کتابخانه به دسترسی عکس‌ها نیاز است.",
-  "This folder is protected media storage and is never deleted.": "این پوشه ذخیره‌سازی رسانه محافظت‌شده است و هرگز حذف نمی‌شود."
+  "This folder is protected media storage and is never deleted.": "این پوشه ذخیره‌سازی رسانه محافظت‌شده است و هرگز حذف نمی‌شود.",
+  "Ad Hoc": "Ad Hoc",
+  "Architecture": "معماری",
+  "Encrypted": "رمزگذاری‌شده",
+  "Entitlements": "Entitlements",
+  "Fat Binary": "باینری Fat",
+  "Linked Libraries": "کتابخانه‌های پیوندی",
+  "Mach-O Info": "اطلاعات Mach-O",
+  "Segments": "سگمنت‌ها",
+  "Signature": "امضا",
+  "Signed": "امضاشده",
+  "Thin Binary": "باینری Thin",
+  "Unsigned": "بدون امضا"
 }

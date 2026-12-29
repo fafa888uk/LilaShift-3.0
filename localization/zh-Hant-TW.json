@@ -3383,5 +3383,17 @@
   "Deleting the file directly removes only the file. Thumbnails the Photos library generated can remain behind.": "直接刪除檔案只移除檔案本身。Photos 圖庫生成的縮圖可能殘留。",
   "No matching item was found in the Photos library.": "在 Photos 圖庫中未找到匹配的項目。",
   "Photos access is needed to delete from the library.": "需要相簿權限才能從圖庫刪除。",
-  "This folder is protected media storage and is never deleted.": "此資料夾是受保護的媒體儲存，永不刪除。"
+  "This folder is protected media storage and is never deleted.": "此資料夾是受保護的媒體儲存，永不刪除。",
+  "Ad Hoc": "Ad Hoc 簽名",
+  "Architecture": "架構",
+  "Encrypted": "已加密",
+  "Entitlements": "Entitlements",
+  "Fat Binary": "通用二進位（多架構）",
+  "Linked Libraries": "連結庫",
+  "Mach-O Info": "Mach-O 資訊",
+  "Segments": "段",
+  "Signature": "簽名",
+  "Signed": "已簽名",
+  "Thin Binary": "單架構二進位",
+  "Unsigned": "未簽名"
 }

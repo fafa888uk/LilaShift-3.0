@@ -50,6 +50,13 @@ struct W6FileViewerHubView: View {
                         Label(L("SQLite Browser"), systemImage: "tablecells")
                     }
                 }
+                if ["dylib", "a", "o", "so"].contains(entry.url.pathExtension.lowercased()) || entry.url.pathExtension.isEmpty {
+                    NavigationLink {
+                        W6MachOInfoView(url: url)
+                    } label: {
+                        Label(L("Mach-O Info"), systemImage: "cpu")
+                    }
+                }
                 if entry.url.pathExtension.lowercased() == "plist" {
                     NavigationLink {
                         W6PlistEditorView(url: url)
