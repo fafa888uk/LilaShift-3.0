@@ -1557,6 +1557,87 @@ final class OTAVariantTests: XCTestCase {
         XCTAssertThrowsError(try OTADownloader.validatePackage(
             freePackage, against: try manifest(nil, "Aurora", for: freePackage)))
     }
+
+    /// 旧形态包（无小组件扩展）在下载器验包层先被拦下：
+    /// 真实流程里用户撞上的就是这一层，拒绝照旧失败
+    /// 关闭，但原因须指路官网直装，不得误报与清单不
+    /// 一致；非旧形态的未知组合维持原原因。
+    func testValidatePackageBlocksLegacyShapesWithWebsiteGuidance() throws {
+        func package(appexes: [String]) throws -> URL {
+            let url = tempDirectory.appendingPathComponent("fixture-\(UUID().uuidString).ipa")
+            let archive = try Archive(url: url, accessMode: .create)
+            let mainPlist = try PropertyListSerialization.data(fromPropertyList: [
+                "CFBundleIdentifier": aurora,
+                "CFBundleShortVersionString": "5.7.0",
+                "CFBundleVersion": "57000010",
+            ], format: .binary, options: 0)
+            try archive.addEntry(with: "Payload/Aurora.app/Info.plist", type: .file,
+                                 uncompressedSize: Int64(mainPlist.count)) { position, size in
+                mainPlist.subdata(in: Int(position)..<(Int(position) + size))
+            }
+            for identifier in appexes {
+                let plist = try PropertyListSerialization.data(fromPropertyList: [
+                    "CFBundleIdentifier": identifier,
+                ], format: .binary, options: 0)
+                let name = identifier.split(separator: ".").last.map(String.init) ?? "Appex"
+                try archive.addEntry(
+                    with: "Payload/Aurora.app/PlugIns/\(name).appex/Info.plist",
+                    type: .file, uncompressedSize: Int64(plist.count)) { position, size in
+                    plist.subdata(in: Int(position)..<(Int(position) + size))
+                }
+            }
+            return url
+        }
+        func manifest(_ variant: OTAPackageVariant?, _ named: String,
+                      for url: URL) throws -> OTAReleaseManifest {
+            var manifest = makeManifest(variant: variant, named: named)
+            manifest.bundleIdentifier = aurora
+            let bytes = try Data(contentsOf: url)
+            manifest.fileSize = Int64(bytes.count)
+            manifest.sha256 = OTASHA256.hexDigest(bytes)
+            return manifest
+        }
+        func variantMismatchReason(_ url: URL,
+                                   _ manifest: OTAReleaseManifest) throws -> String {
+            var thrown: Error?
+            do {
+                try OTADownloader.validatePackage(url, against: manifest)
+            } catch {
+                thrown = error
+            }
+            guard let thrown, let otaError = thrown as? OTAError,
+                  case .variantMismatch(let reason) = otaError else {
+                XCTFail("必须被 variantMismatch 拒绝，实际为 \(String(describing: thrown))")
+                return ""
+            }
+            return reason
+        }
+        UserDefaults.standard.set("zh-Hans", forKey: LilaLanguage.storageKey)
+        defer { UserDefaults.standard.removeObject(forKey: LilaLanguage.storageKey) }
+        let share = aurora + ".ShareExtension"
+        let tunnel = aurora + ".PacketTunnel"
+        // 旧形态 Free（主＋分享）与旧形态 Full（主＋分享
+        // ＋隧道）：清单与包本身对得上，仍被拦，但原因
+        // 指路官网直装。
+        let legacyFree = try package(appexes: [share])
+        let legacyFreeReason = try variantMismatchReason(
+            legacyFree, try manifest(.free, "Free", for: legacyFree))
+        XCTAssertTrue(legacyFreeReason.contains("官网直装"),
+                      "旧形态 Free 拒绝原因须指路官网直装，实际为：\(legacyFreeReason)")
+        let legacyFull = try package(appexes: [share, tunnel])
+        let legacyFullReason = try variantMismatchReason(
+            legacyFull, try manifest(.full, "Full", for: legacyFull))
+        XCTAssertTrue(legacyFullReason.contains("官网直装"),
+                      "旧形态 Full 拒绝原因须指路官网直装，实际为：\(legacyFullReason)")
+        // 非旧形态的未知组合（只有隧道、无分享）维持原
+        // 原因，不带官网直装指路。
+        let unknown = try package(appexes: [tunnel])
+        let unknownReason = try variantMismatchReason(
+            unknown, try manifest(.full, "Full", for: unknown))
+        XCTAssertTrue(unknownReason.contains("与更新清单不一致"),
+                      "未知组合须维持原原因，实际为：\(unknownReason)")
+        XCTAssertFalse(unknownReason.contains("官网直装"))
+    }
 }
 
 private actor LiveFixtureServer: LiveFetching {
@@ -2076,13 +2157,15 @@ final class OTAUpdateHandoffTests: XCTestCase {
     /// 极小 Mach-O（cryptid 0）＋分享扩展与小组件扩展
     /// （现行 Free/Full 两形态都必含，口径同 SigningPolicy
     /// 与 OTAPackageVariant.installed）＋按 full 决定是否
-    /// 带隧道扩展的 appex。每个 appex 与真实包一样带
+    /// 带隧道扩展的 appex。widgets 传 false 时不放小组件
+    /// 扩展，得到旧形态夹具（主＋分享，或主＋分享＋隧道），
+    /// 供交接旧形态用例使用。每个 appex 与真实包一样带
     /// CFBundleExecutable 与同名可执行文件：导入管线的
     /// SigningArchive.verifyExecutables 对每个 bundle 的
     /// Info.plist 都要求具名可执行文件且能解析为未加密
     /// Mach-O，缺了会在解压阶段先以 invalidArchive 被拒，
     /// 根本到不了自家包守卫（此前夹具正因此全灭）。
-    private func makeSelfIPA(full: Bool) throws -> URL {
+    private func makeSelfIPA(full: Bool, widgets: Bool = true) throws -> URL {
         let main = OTAConfig.releaseBundleIdentifier
         var machO = Data()
         func appendLE(_ value: UInt32) {
@@ -2120,12 +2203,14 @@ final class OTAUpdateHandoffTests: XCTestCase {
                 "CFBundleExecutable": "GestaltXShare",
             ])),
             ("Payload/Aurora.app/PlugIns/GestaltXShare.appex/GestaltXShare", machO),
-            ("Payload/Aurora.app/PlugIns/LilaShiftWidgets.appex/Info.plist", try plist([
-                "CFBundleIdentifier": main + ".Widgets",
-                "CFBundleExecutable": "LilaShiftWidgets",
-            ])),
-            ("Payload/Aurora.app/PlugIns/LilaShiftWidgets.appex/LilaShiftWidgets", machO),
         ]
+        if widgets {
+            entries.append(("Payload/Aurora.app/PlugIns/LilaShiftWidgets.appex/Info.plist",
+                            try plist(["CFBundleIdentifier": main + ".Widgets",
+                                       "CFBundleExecutable": "LilaShiftWidgets"])))
+            entries.append(("Payload/Aurora.app/PlugIns/LilaShiftWidgets.appex/LilaShiftWidgets",
+                            machO))
+        }
         if full {
             entries.append(("Payload/Aurora.app/PlugIns/LilaShiftPacketTunnel.appex/Info.plist",
                             try plist(["CFBundleIdentifier": main + ".PacketTunnel",
@@ -2411,6 +2496,64 @@ final class OTAUpdateHandoffTests: XCTestCase {
         } else {
             XCTFail("凭据包型与包形态不一致时必须被拒绝，实际未抛错")
         }
+        let after = await worker.pendingImport()
+        XCTAssertEqual(after, before)
+    }
+
+    func testHandoffImportRejectsLegacyFullShapeWithWebsiteGuidance() async throws {
+        let url = try makeSelfIPA(full: true, widgets: false)
+        let worker = SigningWorker()
+        let before = await worker.pendingImport()
+        // 凭据与文件 SHA、包型都对得上，但包是旧形态
+        // Full（主＋分享＋隧道、无小组件扩展）：交接以
+        // 独立原因拒绝并指路官网直装，不落到
+        // variantUnverifiable，更不放行。
+        let credential = OTAUpdateHandoffRegistry.shared.issue(
+            sha256: try OTASHA256.fileDigest(url), sequence: 31, variant: .full)
+        var importError: Error?
+        do {
+            try await worker.importOTAUpdateIPA(url, credential: credential)
+        } catch {
+            importError = error
+        }
+        if let importError {
+            XCTAssertEqual(importError as? OTAUpdateHandoffError, .legacyShape)
+            XCTAssertNotEqual(importError as? OTAUpdateHandoffError, .variantUnverifiable)
+        } else {
+            XCTFail("旧形态 Full 包必须被拒绝，实际未抛错")
+        }
+        UserDefaults.standard.set("zh-Hans", forKey: LilaLanguage.storageKey)
+        defer { UserDefaults.standard.removeObject(forKey: LilaLanguage.storageKey) }
+        XCTAssertTrue(OTAUpdateHandoffError.legacyShape.userMessage.contains("官网直装"),
+                      "旧形态拒绝文案须指路官网直装，实际为：\(OTAUpdateHandoffError.legacyShape.userMessage)")
+        let after = await worker.pendingImport()
+        XCTAssertEqual(after, before)
+    }
+
+    func testHandoffImportRejectsLegacyFreeShapeWithWebsiteGuidance() async throws {
+        let url = try makeSelfIPA(full: false, widgets: false)
+        let worker = SigningWorker()
+        let before = await worker.pendingImport()
+        // 旧形态 Free（只有主＋分享、无小组件扩展）：与
+        // 旧形态 Full 同口径，独立原因＋官网直装指路。
+        let credential = OTAUpdateHandoffRegistry.shared.issue(
+            sha256: try OTASHA256.fileDigest(url), sequence: 31, variant: .free)
+        var importError: Error?
+        do {
+            try await worker.importOTAUpdateIPA(url, credential: credential)
+        } catch {
+            importError = error
+        }
+        if let importError {
+            XCTAssertEqual(importError as? OTAUpdateHandoffError, .legacyShape)
+            XCTAssertNotEqual(importError as? OTAUpdateHandoffError, .variantUnverifiable)
+        } else {
+            XCTFail("旧形态 Free 包必须被拒绝，实际未抛错")
+        }
+        UserDefaults.standard.set("zh-Hans", forKey: LilaLanguage.storageKey)
+        defer { UserDefaults.standard.removeObject(forKey: LilaLanguage.storageKey) }
+        XCTAssertTrue(OTAUpdateHandoffError.legacyShape.userMessage.contains("官网直装"),
+                      "旧形态拒绝文案须指路官网直装，实际为：\(OTAUpdateHandoffError.legacyShape.userMessage)")
         let after = await worker.pendingImport()
         XCTAssertEqual(after, before)
     }

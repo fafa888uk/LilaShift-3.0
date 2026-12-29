@@ -530,8 +530,20 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
                 throw OTAError.packageIdentityMismatch
             }
         }
-        guard let packageVariant = OTAPackageVariant.installed(componentIDs: componentIDs),
+        let packageVariant = OTAPackageVariant.installed(componentIDs: componentIDs)
+        guard let packageVariant,
               manifest.effectiveVariant.accepts(installed: packageVariant) else {
+            // 组件集恰为旧形态时，包与清单并无矛盾（它就
+            // 是清单指向的旧版本包），只是形态走不了更新
+            // 通道：拦截照旧失败关闭，但原因给官网直装
+            // 指路，不再误报类型不一致。其余组合维持原
+            // 原因一字不变。
+            if packageVariant == nil,
+               OTALegacyPackageShape.isLegacy(componentIDs: componentIDs) {
+                throw OTAError.variantMismatch(LilaCopy.localized(
+                    "下载的更新包是旧版本形态，无法通过更新页安装，此版本请用官网直装。",
+                    "The downloaded update package is a legacy-format package and cannot be installed from the update page. Please use the official website direct install for this version."))
+            }
             throw OTAError.variantMismatch(LilaCopy.localized(
                 "下载的安装包类型与更新清单不一致，已拦截，不会交给安装器。",
                 "The downloaded package type does not match the update manifest and was blocked. It will not be handed to the installer."))

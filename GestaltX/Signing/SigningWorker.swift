@@ -1216,7 +1216,8 @@ actor SigningWorker {
     ///    未用过；消费成功即作废，之后每一步失败都要
     ///    回更新页重新校验下载、重新签发。
     /// 2. R4 包型——包内实际组件集按严格集合判定包型，
-    ///    必须与凭据包型一致，未知组合失败关闭。
+    ///    必须与凭据包型一致，未知组合失败关闭；组件集恰
+    ///    为旧形态时以 legacyShape 单独说明原因（仍拒绝）。
     /// 3. R2/R3 条款——按续签通道同口径：已存签名材料
     ///    的团队须与已安装收据团队一致，且描述文件/证书
     ///    须能把有效期延到收据到期之后并覆盖包内全部
@@ -1229,6 +1230,12 @@ actor SigningWorker {
         }
         let components = Set(Self.componentIDs(in: app, fallback: bundleID))
         guard let actual = OTAPackageVariant.installed(componentIDs: components) else {
+            // 组件集恰为旧形态时给独立原因并指路官网直装
+            // （识别只为说明原因，旧形态照旧失败关闭、绝
+            // 不放行）；其余未知组合维持无法判定包型。
+            if OTALegacyPackageShape.isLegacy(componentIDs: components) {
+                throw OTAUpdateHandoffError.legacyShape
+            }
             throw OTAUpdateHandoffError.variantUnverifiable
         }
         guard credential.variant.accepts(installed: actual) else {

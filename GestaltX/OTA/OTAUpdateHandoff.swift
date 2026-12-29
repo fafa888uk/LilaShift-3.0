@@ -52,6 +52,10 @@ enum OTAUpdateHandoffError: Error, Equatable {
     case packageMismatch
     /// 包内组件集不是已知的 Free/Full 组合，无法判定包型。
     case variantUnverifiable
+    /// 包内组件集恰为旧形态（双包拆分前、无小组件扩展的
+    /// Free/Full 组合）：包与清单并无矛盾，只是形态走不了
+    /// 更新通道，单独给原因并指路官网直装。
+    case legacyShape
     /// 包内实际组件集与凭据包型不一致。
     case variantMismatch
     /// 尚无已保存的签名材料（证书＋描述文件）。
@@ -83,6 +87,10 @@ enum OTAUpdateHandoffError: Error, Equatable {
             return LilaCopy.localized(
                 "无法确认更新包内的组件组合，已拒绝导入。",
                 "The update package's component set could not be identified, so the import was rejected.")
+        case .legacyShape:
+            return LilaCopy.localized(
+                "这个更新包是旧版本形态，无法通过更新页安装，此版本请用官网直装。",
+                "This update package is a legacy-format package and cannot be installed from the update page. Please use the official website direct install for this version.")
         case .variantMismatch:
             return LilaCopy.localized(
                 "更新包内的组件与清单声明的包类型（Free / Full）不一致，已拒绝导入。",
@@ -108,6 +116,21 @@ enum OTAUpdateHandoffError: Error, Equatable {
                 "已保存的描述文件没有覆盖更新包内的全部组件（主程序与扩展），请补齐描述文件后再更新。",
                 "The saved profiles do not cover every component in the update package (main app and extensions). Add the missing profiles first.")
         }
+    }
+}
+
+/// 旧形态组件集识别：双包拆分前的 Free/Full 组合（主程序
+/// ＋分享扩展、无小组件扩展，Full 再加隧道扩展）。只用于
+/// 在拒绝时给出准确原因（交接验包与下载器验包共用同一
+/// 识别），绝不用于放行——包型判定口径只有
+/// OTAPackageVariant.installed 一处，旧形态在它那里继续
+/// 失败关闭；标识常量复用 OTAConfig，与 installed 的拼法
+/// 保持一致。
+enum OTALegacyPackageShape {
+    static func isLegacy(componentIDs: Set<String>) -> Bool {
+        let main = OTAConfig.releaseBundleIdentifier
+        return componentIDs == [main, main + ".ShareExtension"]
+            || componentIDs == [main, main + ".ShareExtension", main + ".PacketTunnel"]
     }
 }
 
