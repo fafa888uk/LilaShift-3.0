@@ -2902,6 +2902,12 @@ final class GestaltManager: ObservableObject {
                         ? (changedCacheOption ? "Write verified. Some features require a device restart." : "Write verified. Some features require a device restart.")
                         : "Local changes saved. Export the plist to keep a copy.")
             log(L(status)); await reloadBackups()
+            // 2-19: global auto-respring after a successful device
+            // apply (default off). NeoSpring presentation is owned
+            // by the Facet module model.
+            if result.source == .device, AutoRespringGate.enabled {
+                FacetModuleModel.shared.respring()
+            }
         } catch { failed(error); await reloadBackups() }
     }
 

@@ -13,6 +13,7 @@ struct TemporaryExport: Identifiable, Sendable {
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             try data.write(to: url, options: .atomic)
+            TempSpaceRegistry.register(directory)
         } catch {
             try? FileManager.default.removeItem(at: directory)
             throw error
@@ -29,6 +30,7 @@ struct TemporaryExport: Identifiable, Sendable {
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             try FileManager.default.copyItem(at: source, to: url)
+            TempSpaceRegistry.register(directory)
         } catch {
             try? FileManager.default.removeItem(at: directory)
             throw error
@@ -36,6 +38,7 @@ struct TemporaryExport: Identifiable, Sendable {
     }
 
     func cleanUp() {
+        TempSpaceRegistry.unregister(directory)
         // The immutable directory belongs to this one export. Never remove the
         // shared root, another export, or a destination chosen in the activity.
         try? FileManager.default.removeItem(at: directory)

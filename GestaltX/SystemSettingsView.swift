@@ -120,6 +120,7 @@ struct SystemSettingsView: View {
 
     var body: some View {
         List {
+            LineI2SettingsSection()
             OTASettingsSections()
             Section {
                 ForEach(SystemSetting.allCases) { setting in

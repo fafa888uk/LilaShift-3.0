@@ -44,6 +44,10 @@ struct GestaltXApp: App {
         // covered paths. The Facet layer consumes the same saved set
         // through Hotd0g; consumption is process-wide, so whichever
         // layer consumes a token first grants it for both.
+        // Line I2: a scheduled local reset runs before anything
+        // reads the data it clears; expired tmp leases are swept.
+        AppDataReset.performIfScheduled()
+        TempSpaceRegistry.sweepExpired()
         GXSandboxToken.consumeSavedTokens()
         LilaThemeMode.migratePreviousAppearance(in: .standard)
         // DVT port (5.1.1, fix14): register the pairing
