@@ -67,7 +67,7 @@ enum AppGlassCatalog {
         id: "tiktok", name: "TikTok", bundleID: "com.zhiliaoapp.musically",
         symbol: "music.note.list", support: .writable,
         keySummary: "ttk_tabbar_liquid_glass_config (2 subkeys)",
-        pathSummary: "Library/AWEStorage/UnifyStorage.sqlite · UNIFYTABLE (com.aweme.AWEStorage.foundation)")
+        pathSummary: "Library/AWEStorage/UnifyStorage.sqlite · UNIFYTABLE (com.aweme.AWEStorage.foundation) · Documents/infra-filestorage/ab_chunk/regular")
 
     static let taobao = AppGlassTarget(
         id: "taobao", name: "Taobao", bundleID: "com.taobao.taobao4iphone",

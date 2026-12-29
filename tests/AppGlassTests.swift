@@ -5,6 +5,7 @@
 // lock, read-back) are not exercised here and stay unverified
 // until a real-device pass.
 import Foundation
+import SQLite3
 import XCTest
 @testable import GestaltX
 
@@ -996,6 +997,493 @@ final class AppGlassTests: XCTestCase {
         let onText = AppGlassStatusPresentation.accountText(for: on)
         XCTAssertTrue(onText.contains("待验证") || onText.contains("unverified"),
                       onText)
+    }
+
+    // MARK: - TikTok glass (native writer)
+
+    /// One temp TikTok container + a temp baseline dir.
+    /// persist root: group {enabled=false, nonFullscreen
+    /// absent, plus an unrelated array subkey}; settings root:
+    /// group {false, false}, ttzip-wrapped; groupData root:
+    /// no group at all; chunk pair in the requested mode.
+    private struct TikTokFixture {
+        let root: URL
+        let backupDir: URL
+        var container: String { root.path }
+    }
+
+    private func tiktokGroupDict(
+        _ enabled: Bool?, _ nonFullscreen: Bool?,
+        extra: [String: Any] = [:]
+    ) -> [String: Any] {
+        var group = extra
+        if let enabled {
+            group[TikTokGlassCodec.enabledSubkey] = NSNumber(value: enabled)
+        }
+        if let nonFullscreen {
+            group[TikTokGlassCodec.nonFullscreenSubkey] =
+                NSNumber(value: nonFullscreen)
+        }
+        return group
+    }
+
+    private func tiktokSQLite(
+        _ path: String, _ sql: String,
+        _ body: (OpaquePointer) throws -> Void
+    ) throws {
+        var db: OpaquePointer?
+        guard sqlite3_open(path, &db) == SQLITE_OK, let db else {
+            throw NSError(domain: "TikTokFixture", code: 1)
+        }
+        defer { sqlite3_close(db) }
+        if !sql.isEmpty {
+            XCTAssertEqual(sqlite3_exec(db, sql, nil, nil, nil), SQLITE_OK)
+        }
+        try body(db)
+    }
+
+    private func tiktokInsertRow(
+        _ db: OpaquePointer, _ key: String, _ data: Data?
+    ) {
+        var stmt: OpaquePointer?
+        XCTAssertEqual(sqlite3_prepare_v2(
+            db,
+            "INSERT OR REPLACE INTO UNIFYTABLE (DOMAIN, KEY, DATA, TYPE) VALUES (?1, ?2, ?3, 1)",
+            -1, &stmt, nil), SQLITE_OK)
+        guard let stmt else { return }
+        defer { sqlite3_finalize(stmt) }
+        let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+        sqlite3_bind_text(stmt, 1, TikTokGlassCodec.domain, -1, transient)
+        sqlite3_bind_text(stmt, 2, key, -1, transient)
+        if let data {
+            data.withUnsafeBytes { raw in
+                if let base = raw.baseAddress {
+                    sqlite3_bind_blob(stmt, 3, base, Int32(data.count), transient)
+                }
+            }
+        } else {
+            sqlite3_bind_null(stmt, 3)
+        }
+        XCTAssertEqual(sqlite3_step(stmt), SQLITE_DONE)
+    }
+
+    private func tiktokReadRow(
+        _ container: String, _ key: String
+    ) -> (exists: Bool, data: Data?) {
+        var result: (exists: Bool, data: Data?) = (false, nil)
+        let path = TikTokGlassEngine.databasePath(container)
+        try? tiktokSQLite(path, "") { db in
+            var stmt: OpaquePointer?
+            guard sqlite3_prepare_v2(
+                    db,
+                    "SELECT DATA FROM UNIFYTABLE WHERE DOMAIN=?1 AND KEY=?2",
+                    -1, &stmt, nil) == SQLITE_OK, let stmt else { return }
+            defer { sqlite3_finalize(stmt) }
+            let transient = unsafeBitCast(
+                -1, to: sqlite3_destructor_type.self)
+            sqlite3_bind_text(stmt, 1, TikTokGlassCodec.domain, -1, transient)
+            sqlite3_bind_text(stmt, 2, key, -1, transient)
+            guard sqlite3_step(stmt) == SQLITE_ROW else { return }
+            result.exists = true
+            if sqlite3_column_type(stmt, 0) == SQLITE_NULL { return }
+            let count = Int(sqlite3_column_bytes(stmt, 0))
+            if count > 0, let blob = sqlite3_column_blob(stmt, 0) {
+                result.data = Data(bytes: blob, count: count)
+            }
+        }
+        return result
+    }
+
+    private func makeTikTokFixture(
+        groupRowNull: Bool = false,
+        omitPersist: Bool = false,
+        chunkMode: TikTokChunkMode = .sync,
+        registeredSizeDelta: Int = 0
+    ) throws -> TikTokFixture {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(
+            "GX-TikTokTests-\(UUID().uuidString)", isDirectory: true)
+        let backupDir = fm.temporaryDirectory.appendingPathComponent(
+            "GX-TikTokBackup-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(
+            atPath: TikTokGlassEngine.storageDirectory(root.path),
+            withIntermediateDirectories: true)
+        try fm.createDirectory(
+            atPath: TikTokGlassEngine.chunkDirectory(root.path),
+            withIntermediateDirectories: true)
+
+        let persistRoot: [String: Any] = [
+            "experiment": "keep-me",
+            TikTokGlassCodec.groupKey: tiktokGroupDict(false, nil, extra: [
+                "ttk_tabbar_liquid_glass_full_bar_background_tabs": ["home"],
+            ]),
+        ]
+        let persistBlob = try XCTUnwrap(
+            TikTokGlassCodec.encodeArchiveRoot(persistRoot))
+        let settingsRoot: [String: Any] = [
+            TikTokGlassCodec.groupKey: tiktokGroupDict(false, false),
+        ]
+        let settingsPlist = try XCTUnwrap(
+            TikTokGlassCodec.encodeArchiveRoot(settingsRoot))
+        let settingsBlob = try XCTUnwrap(TikTokGlassCodec.wrap(
+            settingsPlist, as: .ttzip(version: 1)))
+        let groupRoot: [String: Any] = ["libra": "no-group-yet"]
+        let groupBlob = try XCTUnwrap(
+            TikTokGlassCodec.encodeArchiveRoot(groupRoot))
+
+        let dbPath = TikTokGlassEngine.databasePath(root.path)
+        try tiktokSQLite(
+            dbPath,
+            "CREATE TABLE UNIFYTABLE (DOMAIN TEXT, KEY TEXT, DATA BLOB, TYPE INTEGER, PRIMARY KEY (DOMAIN, KEY))"
+        ) { db in
+            if !omitPersist {
+                tiktokInsertRow(db, TikTokGlassCodec.persistRowKey, persistBlob)
+            }
+            tiktokInsertRow(db, TikTokGlassCodec.settingsRowKey, settingsBlob)
+            tiktokInsertRow(
+                db, TikTokGlassCodec.groupRowKey,
+                groupRowNull ? nil : groupBlob)
+        }
+
+        if chunkMode != .absent {
+            let chunkObject: [String: Any] = [
+                TikTokGlassCodec.groupKey: tiktokGroupDict(false, false),
+                "other": NSNumber(value: 1),
+            ]
+            let chunkBytes = try XCTUnwrap(
+                TikTokGlassCodec.encodeChunk(chunkObject))
+            let metadataObject: [String: Any]
+            switch chunkMode {
+            case .sync:
+                metadataObject = [
+                    "sizes": [TikTokGlassCodec.chunkFileName:
+                                NSNumber(value: chunkBytes.count
+                                            + registeredSizeDelta)],
+                    "status": NSNumber(value: 0),
+                    "keys": ["some-key"],
+                ]
+            case .cleared:
+                metadataObject = [
+                    "sizes": [TikTokGlassCodec.chunkFileName:
+                                NSNumber(value: 0)],
+                    "status": NSNumber(value: 0),
+                    "keys": [String](),
+                ]
+            case .absent:
+                metadataObject = [:]
+            }
+            let metadataBytes = try XCTUnwrap(
+                TikTokGlassCodec.encodeChunk(metadataObject))
+            try chunkBytes.write(
+                to: URL(fileURLWithPath:
+                    TikTokGlassEngine.chunkPath(root.path)))
+            try metadataBytes.write(
+                to: URL(fileURLWithPath:
+                    TikTokGlassEngine.metadataPath(root.path)))
+        }
+        return TikTokFixture(root: root, backupDir: backupDir)
+    }
+
+    func testTikTokRowKeysMatchSharedAwemeConstants() {
+        XCTAssertTrue(AppGlassStore.douyinStorageRows.contains(
+            TikTokGlassCodec.persistRowKey))
+        XCTAssertTrue(AppGlassStore.douyinStorageRows.contains(
+            TikTokGlassCodec.settingsRowKey))
+        XCTAssertTrue(AppGlassStore.douyinStorageRows.contains(
+            TikTokGlassCodec.groupRowKey))
+        XCTAssertEqual(TikTokGlassCodec.domain,
+                       AppGlassStore.douyinStorageDomain)
+        XCTAssertEqual(TikTokGlassCodec.groupKey,
+                       AppGlassStore.douyinGroupKey)
+        XCTAssertEqual(
+            [TikTokGlassCodec.enabledSubkey,
+             TikTokGlassCodec.nonFullscreenSubkey],
+            AppGlassStore.douyinGroupSubkeys)
+    }
+
+    func testTikTokCodecWrappersRoundTrip() throws {
+        let root: [String: Any] = [
+            TikTokGlassCodec.groupKey: tiktokGroupDict(true, false),
+            "plain": "value",
+        ]
+        let plist = try XCTUnwrap(TikTokGlassCodec.encodeArchiveRoot(root))
+        let plain = try XCTUnwrap(TikTokGlassCodec.unwrap(
+            TikTokGlassCodec.wrap(plist, as: .bplist)!))
+        XCTAssertEqual(plain.wrapper, .bplist)
+        XCTAssertEqual(plain.plist, plist)
+
+        let zipped = try XCTUnwrap(
+            TikTokGlassCodec.wrap(plist, as: .ttzip(version: 1)))
+        XCTAssertTrue(zipped.starts(with: Data("ttzip".utf8)))
+        XCTAssertEqual(zipped[5], 1)
+        let unzipped = try XCTUnwrap(TikTokGlassCodec.unwrap(zipped))
+        XCTAssertEqual(unzipped.wrapper, .ttzip(version: 1))
+        XCTAssertEqual(unzipped.plist, plist)
+        let backRoot = try XCTUnwrap(
+            TikTokGlassCodec.decodeArchiveRoot(unzipped.plist))
+        XCTAssertEqual(
+            TikTokGlassCodec.groupState(in: backRoot),
+            TikTokGlassGroupState(
+                groupPresent: true, enabled: true, nonFullscreen: false))
+    }
+
+    func testTikTokChunkEnvelopeRoundTrip() throws {
+        let object: [String: Any] = [
+            "b": NSNumber(value: 2),
+            "a": [TikTokGlassCodec.chunkFileName: NSNumber(value: 42)],
+        ]
+        let data = try XCTUnwrap(TikTokGlassCodec.encodeChunk(object))
+        XCTAssertEqual([UInt8](data.prefix(8)), TikTokGlassCodec.fvS1Header)
+        let declared = UInt32(data[8]) | UInt32(data[9]) << 8
+            | UInt32(data[10]) << 16 | UInt32(data[11]) << 24
+        XCTAssertEqual(Int(declared), data.count - 12)
+        // Sorted keys: "a" is serialised before "b".
+        let body = String(decoding: data.subdata(in: 12..<data.count),
+                          as: UTF8.self)
+        let aIndex = try XCTUnwrap(body.range(of: "\"a\"")?.lowerBound)
+        let bIndex = try XCTUnwrap(body.range(of: "\"b\"")?.lowerBound)
+        XCTAssertTrue(aIndex < bIndex, body)
+        let back = try XCTUnwrap(TikTokGlassCodec.decodeChunk(data))
+        XCTAssertEqual(
+            (back["a"] as? [String: Any])?[TikTokGlassCodec.chunkFileName]
+                as? NSNumber,
+            NSNumber(value: 42))
+        // A length that disagrees with the byte count is refused.
+        var tampered = data
+        tampered[8] = tampered[8] &+ 1
+        XCTAssertNil(TikTokGlassCodec.decodeChunk(tampered))
+    }
+
+    func testTikTokEnableThenDisableRestoresPerKey() throws {
+        let fixture = try makeTikTokFixture()
+        let log = NSMutableString()
+        try TikTokGlassEngine.setEnabled(
+            container: fixture.container, backupDir: fixture.backupDir,
+            enabled: true, log: log)
+        XCTAssertTrue(TikTokGlassEngine.baselineExists(
+            backupDir: fixture.backupDir))
+        var after = try TikTokGlassEngine.load(container: fixture.container)
+        let onState = TikTokGlassGroupState(
+            groupPresent: true, enabled: true, nonFullscreen: true)
+        XCTAssertEqual(after.persistState, onState)
+        XCTAssertEqual(after.settingsState, onState)
+        XCTAssertEqual(after.groupState, onState)
+        XCTAssertEqual(after.chunkState, onState)
+        // The sizes registration tracks the rewritten chunk.
+        XCTAssertEqual(
+            TikTokGlassCodec.registeredChunkSize(
+                try XCTUnwrap(after.metadataObject)),
+            after.chunkData?.count)
+        // Unrelated content survives the patch.
+        XCTAssertEqual(after.persistRoot["experiment"] as? String, "keep-me")
+        let group = try XCTUnwrap(
+            after.persistRoot[TikTokGlassCodec.groupKey] as? [String: Any])
+        XCTAssertEqual(
+            group["ttk_tabbar_liquid_glass_full_bar_background_tabs"]
+                as? [String],
+            ["home"])
+
+        try TikTokGlassEngine.setEnabled(
+            container: fixture.container, backupDir: fixture.backupDir,
+            enabled: false, log: log)
+        after = try TikTokGlassEngine.load(container: fixture.container)
+        // Per-key return to the baseline: persist had
+        // enabled=false + nonFullscreen absent; settings had
+        // both false; groupData and the chunk return to their
+        // own baselines (groupData's group disappears again).
+        XCTAssertEqual(
+            after.persistState,
+            TikTokGlassGroupState(
+                groupPresent: true, enabled: false, nonFullscreen: nil))
+        XCTAssertEqual(
+            after.settingsState,
+            TikTokGlassGroupState(
+                groupPresent: true, enabled: false, nonFullscreen: false))
+        XCTAssertEqual(after.groupState, .absent)
+        XCTAssertEqual(
+            after.chunkState,
+            TikTokGlassGroupState(
+                groupPresent: true, enabled: false, nonFullscreen: false))
+        XCTAssertEqual(after.persistRoot["experiment"] as? String, "keep-me")
+    }
+
+    func testTikTokCommitFailureRollsBackDatabase() throws {
+        let fixture = try makeTikTokFixture()
+        let originalPersist = tiktokReadRow(
+            fixture.container, TikTokGlassCodec.persistRowKey)
+        let snapshot = try TikTokGlassEngine.load(
+            container: fixture.container)
+        let plan = TikTokGlassPlan(
+            persist: .set(true), group: .set(true),
+            settings: .set(true), chunk: .set(true))
+        let staged = try TikTokGlassEngine.stage(snapshot, plan: plan)
+        // Sabotage the chunk landing point after staging: the
+        // database transaction will already have committed
+        // when the chunk write fails.
+        let chunkPath = TikTokGlassEngine.chunkPath(fixture.container)
+        try FileManager.default.removeItem(atPath: chunkPath)
+        try FileManager.default.createDirectory(
+            atPath: chunkPath, withIntermediateDirectories: false)
+        XCTAssertThrowsError(try TikTokGlassEngine.commit(
+            container: fixture.container, staged: staged,
+            original: snapshot, log: NSMutableString()))
+        // The database rows are back to the pre-write bytes
+        // (the chunk path is still sabotaged, so compare rows
+        // directly instead of going through load()).
+        let persistAfter = tiktokReadRow(
+            fixture.container, TikTokGlassCodec.persistRowKey)
+        XCTAssertEqual(persistAfter.data, originalPersist.data)
+        XCTAssertEqual(
+            tiktokReadRow(fixture.container, TikTokGlassCodec.settingsRowKey)
+                .data,
+            snapshot.settingsData)
+        let decoded = try XCTUnwrap(TikTokGlassCodec.decodeArchiveRoot(
+            try XCTUnwrap(
+                TikTokGlassCodec.unwrap(
+                    try XCTUnwrap(persistAfter.data)).plist)))
+        XCTAssertEqual(
+            TikTokGlassCodec.groupState(in: decoded), snapshot.persistState)
+    }
+
+    func testTikTokCommitFailureRollsBackChunk() throws {
+        let fixture = try makeTikTokFixture()
+        let chunkPath = TikTokGlassEngine.chunkPath(fixture.container)
+        let originalChunk = try Data(
+            contentsOf: URL(fileURLWithPath: chunkPath))
+        let snapshot = try TikTokGlassEngine.load(
+            container: fixture.container)
+        let plan = TikTokGlassPlan(
+            persist: .set(true), group: .set(true),
+            settings: .set(true), chunk: .set(true))
+        let staged = try TikTokGlassEngine.stage(snapshot, plan: plan)
+        // The chunk write succeeds, the metadata write fails:
+        // the chunk must be rolled back to its original bytes.
+        let metadataPath = TikTokGlassEngine.metadataPath(fixture.container)
+        let originalMetadata = try Data(
+            contentsOf: URL(fileURLWithPath: metadataPath))
+        try FileManager.default.removeItem(atPath: metadataPath)
+        try FileManager.default.createDirectory(
+            atPath: metadataPath, withIntermediateDirectories: false)
+        XCTAssertThrowsError(try TikTokGlassEngine.commit(
+            container: fixture.container, staged: staged,
+            original: snapshot, log: NSMutableString()))
+        XCTAssertEqual(
+            try Data(contentsOf: URL(fileURLWithPath: chunkPath)),
+            originalChunk)
+        // Undo the sabotage, then the whole store reads back
+        // as the pre-write state.
+        try FileManager.default.removeItem(atPath: metadataPath)
+        try originalMetadata.write(to: URL(fileURLWithPath: metadataPath))
+        let after = try TikTokGlassEngine.load(container: fixture.container)
+        XCTAssertEqual(after.persistState, snapshot.persistState)
+        XCTAssertEqual(after.chunkData, originalChunk)
+    }
+
+    func testTikTokPreconditionsRefuseBeforeWriting() throws {
+        // Missing persistDataKey row: refuse, nothing written.
+        let missing = try makeTikTokFixture(omitPersist: true)
+        let settingsBefore = tiktokReadRow(
+            missing.container, TikTokGlassCodec.settingsRowKey)
+        XCTAssertThrowsError(try TikTokGlassEngine.setEnabled(
+            container: missing.container, backupDir: missing.backupDir,
+            enabled: true, log: NSMutableString()))
+        XCTAssertEqual(
+            tiktokReadRow(missing.container, TikTokGlassCodec.settingsRowKey)
+                .data,
+            settingsBefore.data)
+        XCTAssertFalse(TikTokGlassEngine.baselineExists(
+            backupDir: missing.backupDir))
+
+        // Sizes registration that disagrees with the chunk
+        // (and is not the cleared state): refuse.
+        let mismatched = try makeTikTokFixture(registeredSizeDelta: 5)
+        XCTAssertThrowsError(try TikTokGlassEngine.setEnabled(
+            container: mismatched.container,
+            backupDir: mismatched.backupDir,
+            enabled: true, log: NSMutableString()))
+
+        // Cleared registration: the write goes ahead and the
+        // chunk pair stays byte-identical.
+        let cleared = try makeTikTokFixture(chunkMode: .cleared)
+        let chunkPath = TikTokGlassEngine.chunkPath(cleared.container)
+        let metadataPath = TikTokGlassEngine.metadataPath(cleared.container)
+        let chunkBefore = try Data(contentsOf: URL(fileURLWithPath: chunkPath))
+        let metadataBefore = try Data(
+            contentsOf: URL(fileURLWithPath: metadataPath))
+        try TikTokGlassEngine.setEnabled(
+            container: cleared.container, backupDir: cleared.backupDir,
+            enabled: true, log: NSMutableString())
+        XCTAssertEqual(
+            try Data(contentsOf: URL(fileURLWithPath: chunkPath)),
+            chunkBefore)
+        XCTAssertEqual(
+            try Data(contentsOf: URL(fileURLWithPath: metadataPath)),
+            metadataBefore)
+        let after = try TikTokGlassEngine.load(container: cleared.container)
+        XCTAssertEqual(after.chunkMode, .cleared)
+        XCTAssertEqual(after.persistState.enabled, true)
+    }
+
+    func testTikTokGroupDataPlaceholderStaysUntouched() throws {
+        let fixture = try makeTikTokFixture(groupRowNull: true)
+        try TikTokGlassEngine.setEnabled(
+            container: fixture.container, backupDir: fixture.backupDir,
+            enabled: true, log: NSMutableString())
+        var row = tiktokReadRow(
+            fixture.container, TikTokGlassCodec.groupRowKey)
+        XCTAssertTrue(row.exists)
+        XCTAssertNil(row.data)
+        let after = try TikTokGlassEngine.load(container: fixture.container)
+        XCTAssertEqual(after.persistState.enabled, true)
+        XCTAssertNil(after.groupData)
+        try TikTokGlassEngine.setEnabled(
+            container: fixture.container, backupDir: fixture.backupDir,
+            enabled: false, log: NSMutableString())
+        row = tiktokReadRow(fixture.container, TikTokGlassCodec.groupRowKey)
+        XCTAssertTrue(row.exists)
+        XCTAssertNil(row.data)
+    }
+
+    func testTikTokRestorePutsBackBaselineBytes() throws {
+        let fixture = try makeTikTokFixture()
+        let persistBefore = tiktokReadRow(
+            fixture.container, TikTokGlassCodec.persistRowKey)
+        let chunkPath = TikTokGlassEngine.chunkPath(fixture.container)
+        let chunkBefore = try Data(
+            contentsOf: URL(fileURLWithPath: chunkPath))
+        try TikTokGlassEngine.setEnabled(
+            container: fixture.container, backupDir: fixture.backupDir,
+            enabled: true, log: NSMutableString())
+        // Tamper with the live record, then restore.
+        let tampered = try XCTUnwrap(TikTokGlassCodec.encodeArchiveRoot([
+            TikTokGlassCodec.groupKey: tiktokGroupDict(false, false),
+            "tampered": NSNumber(value: 1),
+        ]))
+        try tiktokSQLite(
+            TikTokGlassEngine.databasePath(fixture.container), ""
+        ) { db in
+            tiktokInsertRow(db, TikTokGlassCodec.persistRowKey, tampered)
+        }
+        try TikTokGlassEngine.restore(
+            container: fixture.container, backupDir: fixture.backupDir,
+            log: NSMutableString())
+        XCTAssertEqual(
+            tiktokReadRow(fixture.container, TikTokGlassCodec.persistRowKey)
+                .data,
+            persistBefore.data)
+        XCTAssertEqual(
+            try Data(contentsOf: URL(fileURLWithPath: chunkPath)),
+            chunkBefore)
+        XCTAssertFalse(TikTokGlassEngine.baselineExists(
+            backupDir: fixture.backupDir))
+        XCTAssertThrowsError(try TikTokGlassEngine.restore(
+            container: fixture.container, backupDir: fixture.backupDir,
+            log: NSMutableString())) { error in
+            guard let appError = error as? AppGlassError,
+                  case .noBackup = appError else {
+                return XCTFail("expected noBackup, got \(error)")
+            }
+        }
     }
 }
 
