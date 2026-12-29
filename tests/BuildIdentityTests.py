@@ -11,6 +11,15 @@ POLICY = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/check
 ORIGINAL = json.loads(POLICY["LEDGER"].read_bytes())
 
 
+class ProjectIdentityTests(unittest.TestCase):
+    def test_current_project_identity_passes(self):
+        # The CI "Reject reserved Aurora build numbers" step runs this
+        # script with --project; the project's own identity must parse.
+        # Two-part versions (e.g. 6.3) are valid, matching the ledger
+        # version pattern used in reservation_index.
+        self.assertEqual(POLICY["project_identity"](), ("6.3", 60000036))
+
+
 class BuildIdentityTests(unittest.TestCase):
     def test_first_five_records_are_append_only(self):
         rows = ORIGINAL["records"][:5]

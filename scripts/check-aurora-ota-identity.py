@@ -209,7 +209,7 @@ def project_identity():
     text = project.read_text(encoding="utf-8")
     version, = set(re.findall(r"MARKETING_VERSION = ([^;]+);", text))
     build, = set(re.findall(r"CURRENT_PROJECT_VERSION = ([^;]+);", text))
-    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+    if not re.fullmatch(r"[0-9]+\.[0-9]+(?:\.[0-9]+)?", version):
         raise ValueError("Invalid project version")
     return version, int(build)
 
