@@ -469,6 +469,11 @@ enum SBCatalog {
         SBTweak(key: "StatusBarHidesAMPM", domain: .uiKit, group: "Status Bar",
                 titleKey: "Hide AM/PM in status bar (iPad)",
                 detailKey: "Hides the AM/PM suffix in the iPad status bar of UIKit apps."),
+        // Line F1 (2-24): outer-refraction glass key in the global
+        // domain, as in the Erosion GlobalPrefs write set.
+        SBTweak(key: "SolariumDisableOuterRefraction", domain: .globalPreferences, group: "Liquid Glass",
+                titleKey: "Disable outer refraction",
+                detailKey: "Removes the outer edge refraction on Liquid Glass surfaces."),
         SBTweak(key: "showInternalWidgets", domain: .chronod, group: "Developer",
                 titleKey: "Show hidden internal system widgets",
                 detailKey: "Unlocks internal system diagnostic widgets in the Home Screen widget gallery."),

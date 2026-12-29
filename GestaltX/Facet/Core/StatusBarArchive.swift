@@ -80,6 +80,12 @@ enum StatusBarArchive {
         "NSObject",
     ]
 
+    private static let tetheringChain = [
+        "STStatusBarDataTetheringEntry",
+        "STStatusBarDataEntry",
+        "NSObject",
+    ]
+
     private static func classDef(_ name: String, _ chain: [String]) -> BPValue {
         .dict([
             ("$classname", .string(name)),
@@ -109,7 +115,7 @@ enum StatusBarArchive {
             return .uid(idx)
         }
 
-        func addCellular(_ carrier: String?, badge: String? = nil, bars: Int?, type: Int = 0) -> Int {
+        func addCellular(_ carrier: String?, badge: String? = nil, bars: Int?, type: Int = 0, enabled: Bool = true) -> Int {
             let clamped = max(0, min(5, bars ?? 4))
             let clampedType = max(0, min(15, type))
             let textRef: BPValue
@@ -133,7 +139,7 @@ enum StatusBarArchive {
                 ("crossfadeString", textRef),
                 ("displayRawValue", .int(0)),
                 ("displayValue", .int(clamped)),
-                ("enabled", .bool(true)),
+                ("enabled", .bool(enabled)),
                 ("isBootstrapCellular", .bool(false)),
                 ("lowDataModeActive", .bool(false)),
                 ("numberSharingState", .int(0)),
@@ -160,12 +166,12 @@ enum StatusBarArchive {
             return add(.dict(pairs))
         }
 
-        func addBattery(_ percent: Int) -> Int {
+        func addBattery(_ percent: Int, enabled: Bool = true) -> Int {
             let clamped = max(0, min(100, percent))
             let pairs: [(String, BPValue)] = [
                 ("capacity", .int(clamped)),
                 ("detailString", .uid(0)),
-                ("enabled", .bool(true)),
+                ("enabled", .bool(enabled)),
                 ("prominentlyShowsDetailString", .int(0)),
                 ("saverModeActive", .int(0)),
                 ("state", .int(0)),
@@ -174,12 +180,12 @@ enum StatusBarArchive {
             return add(.dict(pairs))
         }
 
-        func addWifi(_ bars: Int) -> Int {
+        func addWifi(_ bars: Int, enabled: Bool = true) -> Int {
             let clamped = max(0, min(3, bars))
             let pairs: [(String, BPValue)] = [
                 ("displayRawValue", .int(0)),
                 ("displayValue", .int(clamped)),
-                ("enabled", .bool(true)),
+                ("enabled", .bool(enabled)),
                 ("lowDataModeActive", .bool(false)),
                 ("rawValue", .int(clamped)),
                 ("status", .int(5)),
@@ -237,29 +243,64 @@ enum StatusBarArchive {
             return add(.dict(pairs))
         }
 
-        let hasPrimaryCellular = (config.carrierOn && !config.carrier.isEmpty) || config.gsmOn || config.carrierBadgeOn
-        if hasPrimaryCellular {
-            let name = config.carrierOn ? config.carrier : nil
-            let badge = config.carrierBadgeOn ? config.carrierBadge : nil
-            let bars = config.gsmOn ? config.gsmBars : nil
-            dataPairs.append(("cellularEntry", .uid(addCellular(name, badge: badge, bars: bars, type: config.cellularType))))
+        func addDisabledStringEntry() -> Int {
+            let pairs: [(String, BPValue)] = [
+                ("enabled", .bool(false)),
+                ("stringValue", .uid(0)),
+                ("$class", classUID("STStatusBarDataStringEntry", stringChain)),
+            ]
+            return add(.dict(pairs))
         }
-        if (config.secondaryCarrierOn && !config.secondaryCarrier.isEmpty) || config.secondaryGsmOn || config.secondaryCarrierBadgeOn {
-            let name = config.secondaryCarrierOn ? config.secondaryCarrier : nil
-            let badge = config.secondaryCarrierBadgeOn ? config.secondaryCarrierBadge : nil
-            let bars = config.secondaryGsmOn ? config.secondaryGsmBars : nil
-            let secondaryType = hasPrimaryCellular ? 0 : config.cellularType
-            dataPairs.append(("secondaryCellularEntry", .uid(addCellular(name, badge: badge, bars: bars, type: secondaryType))))
+
+        func addDisabledTetheringEntry() -> Int {
+            let pairs: [(String, BPValue)] = [
+                ("connectionCount", .int(0)),
+                ("enabled", .bool(false)),
+                ("$class", classUID("STStatusBarDataTetheringEntry", tetheringChain)),
+            ]
+            return add(.dict(pairs))
         }
-        if config.timeOn && !config.time.isEmpty {
+
+        // Line F1 (S-10): hide switches take precedence over the
+        // matching value overrides, mirroring the source archive
+        // builder — a hidden entry is written disabled instead of
+        // the configured value entry.
+        if config.hideCellular {
+            dataPairs.append(("cellularEntry", .uid(addCellular(nil, bars: nil, type: 0, enabled: false))))
+            dataPairs.append(("secondaryCellularEntry", .uid(addCellular(nil, bars: nil, type: 0, enabled: false))))
+        } else {
+            let hasPrimaryCellular = (config.carrierOn && !config.carrier.isEmpty) || config.gsmOn || config.carrierBadgeOn
+            if hasPrimaryCellular {
+                let name = config.carrierOn ? config.carrier : nil
+                let badge = config.carrierBadgeOn ? config.carrierBadge : nil
+                let bars = config.gsmOn ? config.gsmBars : nil
+                dataPairs.append(("cellularEntry", .uid(addCellular(name, badge: badge, bars: bars, type: config.cellularType))))
+            }
+            if (config.secondaryCarrierOn && !config.secondaryCarrier.isEmpty) || config.secondaryGsmOn || config.secondaryCarrierBadgeOn {
+                let name = config.secondaryCarrierOn ? config.secondaryCarrier : nil
+                let badge = config.secondaryCarrierBadgeOn ? config.secondaryCarrierBadge : nil
+                let bars = config.secondaryGsmOn ? config.secondaryGsmBars : nil
+                let secondaryType = hasPrimaryCellular ? 0 : config.cellularType
+                dataPairs.append(("secondaryCellularEntry", .uid(addCellular(name, badge: badge, bars: bars, type: secondaryType))))
+            }
+        }
+        if config.hideClock {
+            let disabled = addDisabledStringEntry()
+            dataPairs.append(("timeEntry", .uid(disabled)))
+            dataPairs.append(("shortTimeEntry", .uid(disabled)))
+        } else if config.timeOn && !config.time.isEmpty {
             let entryIdx = addStringEntry(config.time)
             dataPairs.append(("timeEntry", .uid(entryIdx)))
             dataPairs.append(("shortTimeEntry", .uid(entryIdx)))
         }
-        if config.batteryOn {
+        if config.hideBattery {
+            dataPairs.append(("mainBatteryEntry", .uid(addBattery(0, enabled: false))))
+        } else if config.batteryOn {
             dataPairs.append(("mainBatteryEntry", .uid(addBattery(config.battery))))
         }
-        if config.wifiOn {
+        if config.hideWiFi {
+            dataPairs.append(("wifiEntry", .uid(addWifi(0, enabled: false))))
+        } else if config.wifiOn {
             dataPairs.append(("wifiEntry", .uid(addWifi(config.wifiBars))))
         }
         if config.breadcrumbOn && !config.breadcrumb.isEmpty {
@@ -285,6 +326,9 @@ enum StatusBarArchive {
         }
         if config.hideBluetooth {
             dataPairs.append(("bluetoothEntry", .uid(addDisabledBluetoothEntry())))
+        }
+        if config.hideTethering {
+            dataPairs.append(("tetheringEntry", .uid(addDisabledTetheringEntry())))
         }
 
         dataPairs.append(("$class", classUID("STStatusBarData", ["STStatusBarData", "NSObject"])))
@@ -382,6 +426,7 @@ enum StatusBarArchive {
         "ringerSilenceEntry": "STStatusBarDataBoolEntry",
         "quietModeEntry": "STStatusBarDataQuietModeEntry",
         "bluetoothEntry": "STStatusBarDataBluetoothEntry",
+        "tetheringEntry": "STStatusBarDataTetheringEntry",
     ]
 
     /// Pre-flight validation executed BEFORE touching SpringBoard's archive file.
@@ -468,6 +513,7 @@ enum StatusBarArchive {
         decoder.setClass(StrictBoolEntry.self, forClassName: "STStatusBarDataBoolEntry")
         decoder.setClass(StrictQuietModeEntry.self, forClassName: "STStatusBarDataQuietModeEntry")
         decoder.setClass(StrictBluetoothEntry.self, forClassName: "STStatusBarDataBluetoothEntry")
+        decoder.setClass(StrictTetheringEntry.self, forClassName: "STStatusBarDataTetheringEntry")
         let rec = decoder.decodeObject(of: StrictRecord.self, forKey: NSKeyedArchiveRootObjectKey)
         decoder.finishDecoding()
         if let err = decoder.error {
@@ -512,6 +558,7 @@ enum StatusBarArchive {
             _ = coder.decodeObject(of: StrictBoolEntry.self, forKey: "ringerSilenceEntry")
             _ = coder.decodeObject(of: StrictQuietModeEntry.self, forKey: "quietModeEntry")
             _ = coder.decodeObject(of: StrictBluetoothEntry.self, forKey: "bluetoothEntry")
+            _ = coder.decodeObject(of: StrictTetheringEntry.self, forKey: "tetheringEntry")
         }
         func encode(with coder: NSCoder) { coder.failWithError(CocoaError(.featureUnsupported)) }
     }
@@ -592,6 +639,13 @@ enum StatusBarArchive {
         required init?(coder: NSCoder) {
             _ = coder.decodeObject(of: StrictBatteryEntry.self, forKey: "batteryEntry")
         }
+        func encode(with coder: NSCoder) { coder.failWithError(CocoaError(.featureUnsupported)) }
+    }
+
+    @objc(FacetStrictTetheringEntry)
+    private final class StrictTetheringEntry: NSObject, NSSecureCoding {
+        static var supportsSecureCoding: Bool { true }
+        required init?(coder: NSCoder) {}
         func encode(with coder: NSCoder) { coder.failWithError(CocoaError(.featureUnsupported)) }
     }
 

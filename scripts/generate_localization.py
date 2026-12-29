@@ -3389,6 +3389,13 @@ Smart framing auto-rotation	智能取景自动旋转
 Lock button as shutter	锁定按钮作快门
 Debug transient assets	调试临时资源
 Debug burst respects encoding	调试连拍遵循编码设置
+Disable outer refraction	关闭外缘折射
+Removes the outer edge refraction on Liquid Glass surfaces.	移除液态玻璃表面的外缘折射。
+Hide Wi-Fi	隐藏 Wi-Fi
+Hide Cellular	隐藏蜂窝信号
+Hide Battery	隐藏电池
+Hide Clock	隐藏时钟
+Hide Personal Hotspot	隐藏个人热点
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():
