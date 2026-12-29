@@ -56,5 +56,20 @@ class LineHDualLayerImportTests(unittest.TestCase):
         self.assertIn("func dualLayerDigits(fromFolder", store)
 
 
+class LineHBatchIconImportTests(unittest.TestCase):
+    def test_facet_batch_png_folder_import(self):
+        batch = read("GestaltX/Facet/App/IconBatchImport.swift")
+        self.assertIn("enum IconBatchImport", batch)
+        # Reuses the repository parse/plan/apply pipeline: the
+        # write set stays the existing icon writer's, with its
+        # in-place layout backup and restore-all.
+        self.assertIn("SamaeIconThemeRepo.icons(fromFolder:", batch)
+        self.assertIn("SamaeIconThemeRepo.plan", batch)
+        self.assertIn("SamaeIconThemeRepo.applyTheme", batch)
+        self.assertIn("IconBatchImportSection", batch)
+        tool = read("GestaltX/Facet/App/IconThemeTool.swift")
+        self.assertIn("IconBatchImportSection()", tool)
+
+
 if __name__ == "__main__":
     unittest.main()

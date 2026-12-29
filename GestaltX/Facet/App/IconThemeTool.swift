@@ -27,6 +27,8 @@ struct IconThemeTool: View {
                 .disabled(model.busy)
             }
 
+            IconBatchImportSection()
+
             if !model.records.isEmpty {
                 Section(LilaCopy.localized("桌面预览", "Home screen preview")) {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 64))]) {
