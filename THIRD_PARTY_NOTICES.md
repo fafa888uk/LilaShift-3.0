@@ -216,6 +216,12 @@ No WQ Files code is copied; the engine is LilaShift's own
 implementation over its existing container lease, with a tiered
 safety policy (safe / cautious / never-touch) and read-back
 verification that upstream does not have.
+The W6 viewer line also follows WQ Files' documented behaviour
+for the Get Info panel, permission self-lock repair and the
+in-place plist / hex / SQLite editors (GestaltX/W6FileInfo.swift,
+W6Permissions.swift, W6PlistEditor.swift, W6HexEditor.swift,
+W6SQLiteBrowser.swift), again independently implemented with
+backup-before-save and read-back verification.
 
 6c. CarrierSwitch (design reference, GPL-3.0)
 Author: campsv — https://github.com/campsv/CarrierSwitch
@@ -231,6 +237,18 @@ the engine is LilaShift's own implementation over its existing
 Facet access layer, with a stronger backup policy (the first
 backup of each slot is kept permanently as the restore-default
 original and is never pruned or overwritten).
+
+6d. Regitela (design reference, GPL-3.0)
+Author: ichitaso — https://github.com/ichitaso/Regitela
+License: GNU GPL v3; full text: GestaltX-GPL-3.0.txt.
+Design reference for the W6 file viewer's viewer set: in-browser
+text / hex / plist / SQLite / Mach-O viewers, the Quick Look
+entry and the file information page (GestaltX/W6FileInfo.swift,
+W6HexEditor.swift, W6PlistEditor.swift, W6SQLiteBrowser.swift,
+W6MachOInfo.swift, W6MediaPreview.swift). No Regitela code is
+copied; the viewers are LilaShift's own implementations over its
+existing browser, backup and audit-parser infrastructure, with
+backup-before-save and read-back verification throughout.
 
 7. Gester (design reference, MIT)
 Author: sasobhabha; copyright (c) 2026 KAMUI contributors
