@@ -12545,6 +12545,70 @@
         }
       }
     },
+    "Always show Bluetooth indicator": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always show Bluetooth indicator"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "常显蓝牙指示"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar siempre el indicador de Bluetooth"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "همیشه نشانگر بلوتوث را نشان بده"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetoothインジケーターを常に表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth 표시기 항상 표시"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всегда показывать индикатор Bluetooth"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luôn hiển thị chỉ báo Bluetooth"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "常顯藍牙指示"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "常顯藍牙指示"
+          }
+        }
+      }
+    },
     "Always show Dual Capture PIP indicator": {
       "localizations": {
         "en": {
@@ -12861,6 +12925,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "始終顯示白平衡"
+          }
+        }
+      }
+    },
+    "Always shows the regulatory Bluetooth status indicator.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always shows the regulatory Bluetooth status indicator."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始终显示监管蓝牙状态指示。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra siempre el indicador regulatorio de estado de Bluetooth."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "همیشه نشانگر وضعیت نظارتی بلوتوث را نشان می‌دهد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "規制上のBluetoothステータスインジケーターを常に表示します."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "규제 Bluetooth 상태 표시기를 항상 표시합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всегда показывает нормативный индикатор состояния Bluetooth."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luôn hiển thị chỉ báo trạng thái Bluetooth theo quy định."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始終顯示監管藍牙狀態指示。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始終顯示監管藍牙狀態指示。"
           }
         }
       }
@@ -58561,6 +58689,70 @@
         }
       }
     },
+    "Enables internal status-bar item bundles.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enables internal status-bar item bundles."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启用内部状态栏项目包。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa los paquetes internos de elementos de la barra de estado."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "باندل‌های داخلی آیتم‌های نوار وضعیت را فعال می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内部ステータスバー項目バンドルを有効にします."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내부 상태 막대 항목 번들을 활성화합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включает внутренние пакеты элементов строки состояния."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật các gói mục thanh trạng thái nội bộ."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟用內部狀態欄項目包。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟用內部狀態欄項目包。"
+          }
+        }
+      }
+    },
     "Enables simultaneous front and rear video recording in Camera.": {
       "localizations": {
         "en": {
@@ -58817,6 +59009,70 @@
         }
       }
     },
+    "Enables the vertical status-bar layout where supported.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enables the vertical status-bar layout where supported."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在支持的设备上启用垂直状态栏布局。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa el diseño vertical de la barra de estado donde sea compatible."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "چیدمان عمودی نوار وضعیت را در دستگاه‌های پشتیبانی‌شده فعال می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "対応デバイスで縦型ステータスバーレイアウトを有効にします."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지원되는 기기에서 세로 상태 막대 레이아웃을 활성화합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включает вертикальную раскладку строки состояния на поддерживаемых устройствах."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật bố cục thanh trạng thái dọc trên thiết bị được hỗ trợ."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在支持的設備上啟用垂直狀態欄佈局。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在支持的設備上啟用垂直狀態欄佈局。"
+          }
+        }
+      }
+    },
     "Enables top-bar capture indicators in the Camera viewfinder.": {
       "localizations": {
         "en": {
@@ -58877,6 +59133,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "在相機觀景窗頂欄啟用拍攝指示器。"
+          }
+        }
+      }
+    },
+    "Enables unknown status-bar item bundles.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enables unknown status-bar item bundles."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启用未知状态栏项目包。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa los paquetes desconocidos de elementos de la barra de estado."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "باندل‌های ناشناخته آیتم‌های نوار وضعیت را فعال می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不明なステータスバー項目バンドルを有効にします."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "알 수 없는 상태 막대 항목 번들을 활성화합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включает неизвестные пакеты элементов строки состояния."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật các gói mục thanh trạng thái không xác định."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟用未知狀態欄項目包。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟用未知狀態欄項目包。"
           }
         }
       }
@@ -70401,6 +70721,70 @@
         }
       }
     },
+    "Hide AM/PM in status bar (iPad)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide AM/PM in status bar (iPad)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏状态栏上午/下午（iPad）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar AM/PM en la barra de estado (iPad)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پنهان‌کردن AM/PM در نوار وضعیت (iPad)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ステータスバーのAM/PMを非表示（iPad）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "상태 막대에서 AM/PM 숨기기(iPad)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрывать AM/PM в строке состояния (iPad)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn AM/PM trên thanh trạng thái (iPad)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏狀態欄上午/下午（iPad）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏狀態欄上午/下午（iPad）"
+          }
+        }
+      }
+    },
     "Hide Alarm": {
       "localizations": {
         "en": {
@@ -71169,6 +71553,70 @@
         }
       }
     },
+    "Hide date in status bar (iPad)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide date in status bar (iPad)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏状态栏日期（iPad）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar la fecha en la barra de estado (iPad)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پنهان‌کردن تاریخ در نوار وضعیت (iPad)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ステータスバーの日付を非表示（iPad）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "상태 막대에서 날짜 숨기기(iPad)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрывать дату в строке состояния (iPad)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn ngày trên thanh trạng thái (iPad)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏狀態欄日期（iPad）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏狀態欄日期（iPad）"
+          }
+        }
+      }
+    },
     "Hide low power alerts": {
       "localizations": {
         "en": {
@@ -71229,6 +71677,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "隱藏低電量提醒"
+          }
+        }
+      }
+    },
+    "Hide screen-sharing status bar override": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide screen-sharing status bar override"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏屏幕共享状态栏指示"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar el indicador de compartir pantalla en la barra de estado"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پنهان‌کردن نشانگر اشتراک‌گذاری صفحه در نوار وضعیت"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面共有のステータスバー表示を非表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면 공유 상태 막대 표시 숨기기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрывать индикатор демонстрации экрана в строке состояния"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn chỉ báo chia sẻ màn hình trên thanh trạng thái"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏屏幕共享狀態欄指示"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏屏幕共享狀態欄指示"
           }
         }
       }
@@ -71421,6 +71933,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "隱藏充電橫幅"
+          }
+        }
+      }
+    },
+    "Hides the AM/PM suffix in the iPad status bar of UIKit apps.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hides the AM/PM suffix in the iPad status bar of UIKit apps."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏 UIKit 应用中 iPad 状态栏的上午/下午后缀。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oculta el sufijo AM/PM en la barra de estado del iPad en las apps UIKit."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پسوند AM/PM را در نوار وضعیت iPad در برنامه‌های UIKit پنهان می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UIKitアプリのiPadステータスバーでAM/PMサフィックスを非表示にします."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UIKit 앱의 iPad 상태 막대에서 AM/PM 접미사를 숨깁니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрывает суффикс AM/PM в строке состояния iPad в приложениях UIKit."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn hậu tố AM/PM trên thanh trạng thái iPad trong ứng dụng UIKit."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏 UIKit 應用中 iPad 狀態欄的上午/下午後綴。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏 UIKit 應用中 iPad 狀態欄的上午/下午後綴。"
+          }
+        }
+      }
+    },
+    "Hides the date in the iPad status bar of UIKit apps.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hides the date in the iPad status bar of UIKit apps."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏 UIKit 应用中 iPad 状态栏的日期。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oculta la fecha en la barra de estado del iPad en las apps UIKit."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تاریخ را در نوار وضعیت iPad در برنامه‌های UIKit پنهان می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UIKitアプリのiPadステータスバーで日付を非表示にします."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UIKit 앱의 iPad 상태 막대에서 날짜를 숨깁니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрывает дату в строке состояния iPad в приложениях UIKit."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn ngày trên thanh trạng thái iPad trong ứng dụng UIKit."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏 UIKit 應用中 iPad 狀態欄的日期。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱藏 UIKit 應用中 iPad 狀態欄的日期。"
           }
         }
       }
@@ -113537,6 +114177,70 @@
         }
       }
     },
+    "Performance-trace status icon": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Performance-trace status icon"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "性能跟踪状态图标"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icono de estado de traza de rendimiento"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نماد وضعیت ردیابی عملکرد"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パフォーマンストレースのステータスアイコン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "성능 추적 상태 아이콘"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Значок состояния трассировки производительности"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biểu tượng trạng thái theo dõi hiệu năng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "性能跟蹤狀態圖標"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "性能跟蹤狀態圖標"
+          }
+        }
+      }
+    },
     "Permanently hides the “No SIM Card Installed” popup on SIM-free devices.": {
       "localizations": {
         "en": {
@@ -143169,6 +143873,70 @@
         }
       }
     },
+    "Show build number in UIKit apps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show build number in UIKit apps"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 UIKit 应用中显示构建号"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar el número de compilación en apps UIKit"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمایش شماره ساخت در برنامه‌های UIKit"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UIKitアプリでビルド番号を表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UIKit 앱에서 빌드 번호 표시"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывать номер сборки в приложениях UIKit"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiển thị số bản dựng trong ứng dụng UIKit"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 UIKit 應用中顯示構建號"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 UIKit 應用中顯示構建號"
+          }
+        }
+      }
+    },
     "Show build number in the status bar": {
       "localizations": {
         "en": {
@@ -143229,6 +143997,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "在狀態列顯示建置編號"
+          }
+        }
+      }
+    },
+    "Show cellular type with Wi-Fi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show cellular type with Wi-Fi"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi 下显示蜂窝类型"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar el tipo de red móvil con Wi-Fi"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمایش نوع سلولی هنگام Wi-Fi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi時にモバイル種別を表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi 사용 시 셀룰러 유형 표시"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывать тип сотовой сети при Wi-Fi"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiển thị loại mạng di động khi dùng Wi-Fi"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi 下顯示蜂窩類型"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi 下顯示蜂窩類型"
           }
         }
       }
@@ -143613,6 +144445,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "選擇在更多工具頁顯示哪些分組。進階診斷始終保留。"
+          }
+        }
+      }
+    },
+    "Show recording status bar override": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show recording status bar override"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示录屏状态栏指示"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar el indicador de grabación en la barra de estado"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمایش نشانگر ضبط در نوار وضعیت"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "録画ステータスバー表示を表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면 기록 상태 막대 표시 표시"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывать индикатор записи в строке состояния"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiển thị chỉ báo ghi hình trên thanh trạng thái"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示錄屏狀態欄指示"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示錄屏狀態欄指示"
+          }
+        }
+      }
+    },
+    "Show ringer state": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show ringer state"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示铃声状态"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar el estado del timbre"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمایش وضعیت زنگ"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "着信音の状態を表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "벨소리 상태 표시"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывать состояние звонка"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiển thị trạng thái chuông"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示鈴聲狀態"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示鈴聲狀態"
           }
         }
       }
@@ -144321,6 +145281,134 @@
         }
       }
     },
+    "Shows the Control Center performance-trace indicator in the status bar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows the Control Center performance-trace indicator in the status bar."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在状态栏显示控制中心性能跟踪指示。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra el indicador de traza de rendimiento del Centro de control en la barra de estado."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نشانگر ردیابی عملکرد مرکز کنترل را در نوار وضعیت نشان می‌دهد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ステータスバーにコントロールセンターのパフォーマンストレース表示を表示します."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "상태 막대에 제어 센터 성능 추적 표시기를 표시합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывает индикатор трассировки производительности Пункта управления в строке состояния."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiển thị chỉ báo theo dõi hiệu năng của Trung tâm điều khiển trên thanh trạng thái."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在狀態欄顯示控制中心性能跟蹤指示。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在狀態欄顯示控制中心性能跟蹤指示。"
+          }
+        }
+      }
+    },
+    "Shows the cellular type in the status bar while on Wi-Fi.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows the cellular type in the status bar while on Wi-Fi."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接 Wi-Fi 时在状态栏显示蜂窝网络类型。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra el tipo de red móvil en la barra de estado mientras estás en Wi-Fi."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنگام اتصال به Wi-Fi نوع شبکه سلولی را در نوار وضعیت نشان می‌دهد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi接続中にステータスバーへモバイル種別を表示します."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi 사용 중 상태 막대에 셀룰러 유형을 표시합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывает тип сотовой сети в строке состояния при подключении к Wi-Fi."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiển thị loại mạng di động trên thanh trạng thái khi đang dùng Wi-Fi."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接 Wi-Fi 時在狀態欄顯示蜂窩網絡類型。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接 Wi-Fi 時在狀態欄顯示蜂窩網絡類型。"
+          }
+        }
+      }
+    },
     "Shows the device-supervision line on the Lock Screen.": {
       "localizations": {
         "en": {
@@ -144381,6 +145469,326 @@
           "stringUnit": {
             "state": "translated",
             "value": "在鎖定畫面上顯示裝置監管文字行。"
+          }
+        }
+      }
+    },
+    "Shows the iOS build number in the status bar of UIKit apps.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows the iOS build number in the status bar of UIKit apps."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 UIKit 应用的状态栏显示 iOS 构建号。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra el número de compilación de iOS en la barra de estado de las apps UIKit."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شماره ساخت iOS را در نوار وضعیت برنامه‌های UIKit نشان می‌دهد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UIKitアプリのステータスバーにiOSビルド番号を表示します."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UIKit 앱의 상태 막대에 iOS 빌드 번호를 표시합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывает номер сборки iOS в строке состояния приложений UIKit."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiển thị số bản dựng iOS trên thanh trạng thái của ứng dụng UIKit."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 UIKit 應用的狀態欄顯示 iOS 構建號。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 UIKit 應用的狀態欄顯示 iOS 構建號。"
+          }
+        }
+      }
+    },
+    "Shows the silent/ringer state in the status bar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows the silent/ringer state in the status bar."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在状态栏显示静音/铃声状态。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra el estado de silencio/timbre en la barra de estado."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وضعیت بی‌صدا/زنگ را در نوار وضعیت نشان می‌دهد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ステータスバーに消音/着信音の状態を表示します."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "상태 막대에 무음/벨소리 상태를 표시합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывает состояние «без звука/звонок» в строке состояния."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiển thị trạng thái im lặng/chuông trên thanh trạng thái."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在狀態欄顯示靜音/鈴聲狀態。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在狀態欄顯示靜音/鈴聲狀態。"
+          }
+        }
+      }
+    },
+    "Shows the status bar override indicator while the screen is being recorded.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows the status bar override indicator while the screen is being recorded."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "录屏期间显示状态栏覆盖指示。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra el indicador de la barra de estado mientras se graba la pantalla."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنگام ضبط صفحه، نشانگر نوار وضعیت را نشان می‌دهد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面録画中にステータスバーのオーバーライド表示を表示します."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면을 기록하는 동안 상태 막대 오버라이드 표시기를 표시합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывает индикатор строки состояния во время записи экрана."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiển thị chỉ báo thanh trạng thái trong khi ghi màn hình."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "錄屏期間顯示狀態欄覆蓋指示。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "錄屏期間顯示狀態欄覆蓋指示。"
+          }
+        }
+      }
+    },
+    "Shows unknown background-activity status items.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows unknown background-activity status items."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示未知后台活动状态项。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra los elementos de estado de actividad en segundo plano desconocida."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آیتم‌های وضعیت فعالیت پس‌زمینه ناشناخته را نشان می‌دهد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不明なバックグラウンド活動のステータス項目を表示します."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "알 수 없는 백그라운드 활동 상태 항목을 표시합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывает элементы состояния неизвестной фоновой активности."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiển thị các mục trạng thái hoạt động nền không xác định."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示未知後台活動狀態項。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示未知後台活動狀態項。"
+          }
+        }
+      }
+    },
+    "Shows unknown status-bar items.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows unknown status-bar items."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示未知状态栏项。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra los elementos desconocidos de la barra de estado."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آیتم‌های ناشناخته نوار وضعیت را نشان می‌دهد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不明なステータスバー項目を表示します."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "알 수 없는 상태 막대 항목을 표시합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывает неизвестные элементы строки состояния."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiển thị các mục thanh trạng thái không xác định."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示未知狀態欄項。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示未知狀態欄項。"
           }
         }
       }
@@ -151169,6 +152577,262 @@
         }
       }
     },
+    "Status bar: internal bundles": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status bar: internal bundles"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "状态栏：内部包"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barra de estado: paquetes internos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نوار وضعیت: باندل‌های داخلی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ステータスバー：内部バンドル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "상태 막대: 내부 번들"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Строка состояния: внутренние пакеты"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thanh trạng thái: gói nội bộ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "狀態欄：內部包"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "狀態欄：內部包"
+          }
+        }
+      }
+    },
+    "Status bar: unknown background activities": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status bar: unknown background activities"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "状态栏：未知后台活动"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barra de estado: actividades en segundo plano desconocidas"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نوار وضعیت: فعالیت‌های پس‌زمینه ناشناخته"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ステータスバー：不明なバックグラウンド活動"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "상태 막대: 알 수 없는 백그라운드 활동"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Строка состояния: неизвестная фоновая активность"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thanh trạng thái: hoạt động nền không xác định"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "狀態欄：未知後台活動"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "狀態欄：未知後台活動"
+          }
+        }
+      }
+    },
+    "Status bar: unknown bundles": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status bar: unknown bundles"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "状态栏：未知包"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barra de estado: paquetes desconocidos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نوار وضعیت: باندل‌های ناشناخته"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ステータスバー：不明なバンドル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "상태 막대: 알 수 없는 번들"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Строка состояния: неизвестные пакеты"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thanh trạng thái: gói không xác định"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "狀態欄：未知包"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "狀態欄：未知包"
+          }
+        }
+      }
+    },
+    "Status bar: unknown items": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status bar: unknown items"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "状态栏：未知项"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barra de estado: elementos desconocidos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نوار وضعیت: آیتم‌های ناشناخته"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ステータスバー：不明な項目"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "상태 막대: 알 수 없는 항목"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Строка состояния: неизвестные элементы"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thanh trạng thái: mục không xác định"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "狀態欄：未知項"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "狀態欄：未知項"
+          }
+        }
+      }
+    },
     "Status-bar build number, Clock second-hand freeze and wallpaper parallax switches with original-value backup, read-back verification and restore. Items without a reliable iOS 27 write path are labelled not wired. Needs the token access channel; reboot to apply.": {
       "localizations": {
         "en": {
@@ -153281,6 +154945,70 @@
         }
       }
     },
+    "Support vertical bars": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Support vertical bars"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支持垂直状态栏"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Admitir barras verticales"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پشتیبانی از نوارهای عمودی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "縦型バーをサポート"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "세로 막대 지원"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поддержка вертикальных полос"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hỗ trợ thanh dọc"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支持垂直狀態欄"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支持垂直狀態欄"
+          }
+        }
+      }
+    },
     "Supported": {
       "localizations": {
         "en": {
@@ -153725,6 +155453,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "使用裝置時隱藏軟體層面的動態島，物理開孔保持不變。"
+          }
+        }
+      }
+    },
+    "Suppresses the status bar override that appears on this device during screen sharing.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suppresses the status bar override that appears on this device during screen sharing."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏幕共享期间抑制本机出现的状态栏覆盖指示。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suprime el indicador de la barra de estado que aparece en este dispositivo al compartir pantalla."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نشانگر نوار وضعیتی را که هنگام اشتراک‌گذاری صفحه روی این دستگاه ظاهر می‌شود، پنهان می‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面共有中にこのデバイスに表示されるステータスバーのオーバーライドを抑制します."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면 공유 중 이 기기에 나타나는 상태 막대 오버라이드를 억제합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подавляет индикатор строки состояния, появляющийся на этом устройстве при демонстрации экрана."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn chỉ báo thanh trạng thái xuất hiện trên thiết bị này khi chia sẻ màn hình."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏幕共享期間抑制本機出現的狀態欄覆蓋指示。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏幕共享期間抑制本機出現的狀態欄覆蓋指示。"
           }
         }
       }

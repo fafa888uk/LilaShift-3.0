@@ -3335,6 +3335,34 @@ Disable auto-dim	关闭自动变暗
 Stops the screen from automatically dimming before it locks.	屏幕在锁定前不再自动变暗。
 Low battery warning level	低电量提醒阈值
 Sets the battery percentage at which the low-battery alert appears to 20%.	把低电量提醒出现的电量百分比设为 20%。
+Show cellular type with Wi-Fi	Wi-Fi 下显示蜂窝类型
+Shows the cellular type in the status bar while on Wi-Fi.	连接 Wi-Fi 时在状态栏显示蜂窝网络类型。
+Always show Bluetooth indicator	常显蓝牙指示
+Always shows the regulatory Bluetooth status indicator.	始终显示监管蓝牙状态指示。
+Show ringer state	显示铃声状态
+Shows the silent/ringer state in the status bar.	在状态栏显示静音/铃声状态。
+Support vertical bars	支持垂直状态栏
+Enables the vertical status-bar layout where supported.	在支持的设备上启用垂直状态栏布局。
+Show recording status bar override	显示录屏状态栏指示
+Shows the status bar override indicator while the screen is being recorded.	录屏期间显示状态栏覆盖指示。
+Hide screen-sharing status bar override	隐藏屏幕共享状态栏指示
+Suppresses the status bar override that appears on this device during screen sharing.	屏幕共享期间抑制本机出现的状态栏覆盖指示。
+Status bar: internal bundles	状态栏：内部包
+Enables internal status-bar item bundles.	启用内部状态栏项目包。
+Status bar: unknown bundles	状态栏：未知包
+Enables unknown status-bar item bundles.	启用未知状态栏项目包。
+Status bar: unknown background activities	状态栏：未知后台活动
+Shows unknown background-activity status items.	显示未知后台活动状态项。
+Status bar: unknown items	状态栏：未知项
+Shows unknown status-bar items.	显示未知状态栏项。
+Performance-trace status icon	性能跟踪状态图标
+Shows the Control Center performance-trace indicator in the status bar.	在状态栏显示控制中心性能跟踪指示。
+Show build number in UIKit apps	在 UIKit 应用中显示构建号
+Shows the iOS build number in the status bar of UIKit apps.	在 UIKit 应用的状态栏显示 iOS 构建号。
+Hide date in status bar (iPad)	隐藏状态栏日期（iPad）
+Hides the date in the iPad status bar of UIKit apps.	隐藏 UIKit 应用中 iPad 状态栏的日期。
+Hide AM/PM in status bar (iPad)	隐藏状态栏上午/下午（iPad）
+Hides the AM/PM suffix in the iPad status bar of UIKit apps.	隐藏 UIKit 应用中 iPad 状态栏的上午/下午后缀。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():
