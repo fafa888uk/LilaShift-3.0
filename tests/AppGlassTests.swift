@@ -228,12 +228,12 @@ final class AppGlassTests: XCTestCase {
         // original — enable → 1; disable → the recorded byte,
         // or nil (key must not exist) when it was absent or
         // there is no record.
-        let absent: NSDictionary = ["mmkvPresent": NSNumber(value: false)]
-        let wasOn: NSDictionary = [
+        let absent: [AnyHashable: Any] = ["mmkvPresent": NSNumber(value: false)]
+        let wasOn: [AnyHashable: Any] = [
             "mmkvPresent": NSNumber(value: true),
             "mmkvValue": Data([1]),
         ]
-        let wasOff: NSDictionary = [
+        let wasOff: [AnyHashable: Any] = [
             "mmkvPresent": NSNumber(value: true),
             "mmkvValue": Data([0]),
         ]
@@ -1337,10 +1337,10 @@ final class AppGlassTests: XCTestCase {
             tiktokReadRow(fixture.container, TikTokGlassCodec.settingsRowKey)
                 .data,
             snapshot.settingsData)
+        let unwrapped = try XCTUnwrap(
+            TikTokGlassCodec.unwrap(try XCTUnwrap(persistAfter.data)))
         let decoded = try XCTUnwrap(TikTokGlassCodec.decodeArchiveRoot(
-            try XCTUnwrap(
-                TikTokGlassCodec.unwrap(
-                    try XCTUnwrap(persistAfter.data)).plist)))
+            unwrapped.plist))
         XCTAssertEqual(
             TikTokGlassCodec.groupState(in: decoded), snapshot.persistState)
     }
