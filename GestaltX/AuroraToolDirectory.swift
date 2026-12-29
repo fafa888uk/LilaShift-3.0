@@ -67,7 +67,8 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
             return ["page.wallpaperStudio", "page.wallpaperCatalog", "page.launchArtwork", "page.carPlayWallpaper",
                     "page.camloMorph", "page.camloParallax", "page.camloCutout", "page.camloParticles",
                     "page.camloVideo", "page.camloDayNight", "page.camloPreview",
-                    "page.camloInstalled", "page.camloXray", "page.posterBoard"]
+                    "page.camloInstalled", "page.camloXray", "page.posterBoard",
+                    "page.installedWallpapers"]
         case .files:
             return ["page.fileBrowser", "page.funCacheClean", "page.funContainers",
                     "page.funDuplicates", "page.funDataMigration", "page.funWiFiShare",

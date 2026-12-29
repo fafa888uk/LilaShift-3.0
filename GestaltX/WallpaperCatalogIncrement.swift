@@ -19,12 +19,64 @@
 
 import Foundation
 
+struct InstalledWallpaperAsset: Identifiable, Equatable, Sendable {
+    enum Kind: String, Equatable, Sendable {
+        case lockSnapshot
+        case homeSnapshot
+        case original
+        case portraitBackground
+
+        var titleZH: String {
+            switch self {
+            case .lockSnapshot: return "锁屏快照"
+            case .homeSnapshot: return "主屏快照"
+            case .original: return "原图"
+            case .portraitBackground: return "人像层背景"
+            }
+        }
+
+        var titleEN: String {
+            switch self {
+            case .lockSnapshot: return "Lock Screen Snapshot"
+            case .homeSnapshot: return "Home Screen Snapshot"
+            case .original: return "Original"
+            case .portraitBackground: return "Portrait Layer Background"
+            }
+        }
+    }
+
+    /// Path relative to the descriptor folder.
+    let relativePath: String
+    let kind: Kind
+    let byteCount: Int64
+    var id: String { relativePath }
+
+    /// Classifies one file inside a descriptor folder by name
+    /// (line H, S-35): `-lock.atx` / `-home.atx` are the
+    /// rendered snapshots, `Original.heic` and
+    /// `portrait-layer_background.HEIC` the source artwork.
+    static func kind(forFileName name: String) -> Kind? {
+        let lower = name.lowercased()
+        if lower.hasSuffix("-lock.atx") { return .lockSnapshot }
+        if lower.hasSuffix("-home.atx") { return .homeSnapshot }
+        if lower == "original.heic" { return .original }
+        if lower == "portrait-layer_background.heic" { return .portraitBackground }
+        return nil
+    }
+}
+
 struct InstalledWallpaperEntry: Identifiable, Equatable, Sendable {
     let provider: String
     let descriptorID: String?
     let folderName: String
     let fileCount: Int
     let byteCount: Int64
+    /// Previewable / exportable assets found in the descriptor
+    /// (line H, S-35 gallery).
+    var assets: [InstalledWallpaperAsset] = []
+    /// Absolute path of the descriptor folder on this device
+    /// (empty in fixtures that do not set it).
+    var folderPath: String = ""
     var id: String { provider + "/" + folderName }
 }
 
@@ -91,11 +143,95 @@ enum InstalledWallpaperInventory {
                         descriptorID: (descriptorID?.isEmpty == false) ? descriptorID : nil,
                         folderName: folder,
                         fileCount: measured.files,
-                        byteCount: measured.bytes))
+                        byteCount: measured.bytes,
+                        assets: assets(in: folderURL),
+                        folderPath: folderURL.path))
                 }
             }
         }
         return entries
+    }
+
+    /// Collects the gallery assets of one descriptor folder.
+    /// `Original.heic` / `portrait-layer_background.HEIC` are
+    /// taken from the newest `versions/<N>` only (older versions
+    /// are stale copies of the same artwork); snapshots are
+    /// collected wherever they sit in the folder.
+    static func assets(in folder: URL) -> [InstalledWallpaperAsset] {
+        let fm = FileManager.default
+        var found: [InstalledWallpaperAsset] = []
+        // Newest versioned artwork.
+        let versions = folder.appendingPathComponent("versions", isDirectory: true)
+        let versionNumbers = ((try? fm.contentsOfDirectory(atPath: versions.path)) ?? [])
+            .compactMap { Int($0) }
+        if let newest = versionNumbers.max() {
+            let dir = versions.appendingPathComponent(String(newest), isDirectory: true)
+            collectAssets(in: dir, prefix: "versions/\(newest)", into: &found,
+                          kinds: [.original, .portraitBackground])
+        }
+        // Snapshots anywhere in the descriptor folder.
+        collectAssets(in: folder, prefix: "", into: &found,
+                      kinds: [.lockSnapshot, .homeSnapshot])
+        return found.sorted { $0.relativePath < $1.relativePath }
+    }
+
+    private static func collectAssets(
+        in folder: URL, prefix: String,
+        into found: inout [InstalledWallpaperAsset],
+        kinds: Set<InstalledWallpaperAsset.Kind>
+    ) {
+        let fm = FileManager.default
+        guard let iterator = fm.enumerator(
+            at: folder, includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey],
+            options: [.skipsHiddenFiles]) else { return }
+        var visited = 0
+        for case let url as URL in iterator {
+            visited += 1
+            if visited > 4000 { break }
+            guard let kind = InstalledWallpaperAsset.kind(
+                    forFileName: url.lastPathComponent),
+                  kinds.contains(kind),
+                  let values = try? url.resourceValues(
+                    forKeys: [.isRegularFileKey, .fileSizeKey]),
+                  values.isRegularFile == true else { continue }
+            let relative: String
+            if prefix.isEmpty {
+                let base = folder.path.hasSuffix("/") ? folder.path : folder.path + "/"
+                relative = url.path.hasPrefix(base)
+                    ? String(url.path.dropFirst(base.count)) : url.lastPathComponent
+            } else {
+                relative = prefix + "/" + url.lastPathComponent
+            }
+            if !found.contains(where: { $0.relativePath == relative }) {
+                found.append(InstalledWallpaperAsset(
+                    relativePath: relative, kind: kind,
+                    byteCount: Int64(values.fileSize ?? 0)))
+            }
+        }
+    }
+
+    /// Reads one asset's bytes for preview / export. On device
+    /// the read runs under the container lease, like the scan.
+    static func assetData(entry: InstalledWallpaperEntry,
+                          asset: InstalledWallpaperAsset) throws -> Data {
+        guard !entry.folderPath.isEmpty else {
+            throw CustomizationFailure(chinese: "这项壁纸没有可读的文件夹路径。",
+                                       english: "This wallpaper has no readable folder path.")
+        }
+        let url = URL(fileURLWithPath: entry.folderPath)
+            .appendingPathComponent(asset.relativePath)
+        #if os(iOS) && !targetEnvironment(simulator)
+        var outcome: Result<Data, Error>!
+        guard GXCustomizationAccess.withLease(for: entry.folderPath, {
+            outcome = Result { try Data(contentsOf: url) }
+        }) else {
+            throw CustomizationFailure(chinese: "无法取得 PosterBoard 容器访问权，图片未读取。",
+                                       english: "Could not lease the PosterBoard container; image not read.")
+        }
+        return try outcome.get()
+        #else
+        return try Data(contentsOf: url)
+        #endif
     }
 
     private static func measure(_ folder: URL) -> (files: Int, bytes: Int64) {

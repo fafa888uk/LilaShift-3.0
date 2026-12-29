@@ -154,6 +154,9 @@ enum BeautifyCatalog {
                           symbol: "photo", channel: .mobileGestalt),
         ]),
         BeautifyGroup(id: "wallpaper", titleZH: "壁纸与创作", titleEN: "Wallpapers & Creation", entries: [
+            BeautifyEntry(id: "beauty.installedWallpaperGallery", targetID: "page.installedWallpapers",
+                          titleZH: "已装壁纸画廊", titleEN: "Installed Wallpapers",
+                          symbol: "photo.on.rectangle.angled", channel: .containerLease),
             BeautifyEntry(id: "beauty.wallpaperStudio", targetID: "page.wallpaperStudio",
                           titleZH: "壁纸工坊", titleEN: "Wallpaper Studio",
                           symbol: "photo.stack", channel: .local),

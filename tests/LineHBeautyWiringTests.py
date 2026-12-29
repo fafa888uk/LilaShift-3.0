@@ -142,5 +142,30 @@ class LineHCloudChannelsTests(unittest.TestCase):
         self.assertIn("loadChannel", view)
 
 
+class LineHInstalledGalleryTests(unittest.TestCase):
+    def test_s35_gallery_assets_and_first_screen_entry(self):
+        inv = read("GestaltX/WallpaperCatalogIncrement.swift")
+        self.assertIn("portrait-layer_background.heic", inv.lower())
+        self.assertIn("-lock.atx", inv)
+        self.assertIn("-home.atx", inv)
+        self.assertIn("static func assets(in folder:", inv)
+        self.assertIn("static func assetData(", inv)
+        view = read("GestaltX/InstalledWallpaperGalleryView.swift")
+        self.assertIn("PHPhotoLibrary", view)
+        self.assertIn("ShareLink", view)
+        # Headline placement: the gallery entry leads the
+        # wallpaper group in the beautify catalog.
+        beauty = read("GestaltX/BeautifyCenter.swift")
+        group = beauty.split('BeautifyGroup(id: "wallpaper"')[1]
+        self.assertTrue(group.lstrip().startswith(
+            '\n            BeautifyEntry(id: "beauty.installedWallpaperGallery"'))
+        self.assertIn('page(id: "page.installedWallpapers"',
+                      read("GestaltX/FeatureCatalog.swift"))
+        self.assertIn("case installedWallpapers",
+                      read("GestaltX/AuroraDestination.swift"))
+        self.assertIn("InstalledWallpaperGalleryView()",
+                      read("GestaltX/AuroraClassicPageHost.swift"))
+
+
 if __name__ == "__main__":
     unittest.main()

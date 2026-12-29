@@ -125,6 +125,9 @@ enum AuroraOfficialPage: String, Equatable {
     // controls, presets, legacy module switches over the two
     // ControlCenter plists, snapshot-first writes.
     case controlCenterLayout
+    // Installed-wallpaper gallery (line H, S-35): browse every
+    // PosterBoard descriptor with snapshot / original previews.
+    case installedWallpapers
     // R2 tools line (checklist 179/180/184/187).
     case profilesTool
     case otaBlock
