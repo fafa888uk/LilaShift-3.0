@@ -257,6 +257,21 @@ types are replaced by local equivalents. The policy is wired
 into CacheCleanPolicy.refusalReason and the engine's
 scan-time identity capture / pre-clean re-validation.
 
+6f. Regitela / pathleak (mechanism port, GPL-3.0)
+Author: ichitaso — https://github.com/ichitaso/Regitela
+(pathleak itself by Taj C (forcequit), 2026)
+License: GNU GPL v3; full text: LICENSE (standard GPL v3 text).
+The container fallback scan (GestaltX/PathleakContainerScan.swift
+and `pathleakChildPathsOfParent:` in
+GestaltX/GXCustomizationAccess.m) ports Regitela's
+ContainerBrowser mechanism: when the LaunchServices graph
+cannot name containers, brute-force inode enumeration via
+fsgetpath finds app / extension / system-service containers,
+results are cached for the session, merged with graph results,
+and every row is labelled with its source (graph / fallback).
+The enumeration adds the 45-second deadline used by this
+codebase's other fsgetpath scans.
+
 6c. CarrierSwitch (design reference, GPL-3.0)
 Author: campsv — https://github.com/campsv/CarrierSwitch
 License: GNU GPL v3; full text: LICENSE (standard GPL v3 text).

@@ -49,6 +49,13 @@ struct W6FileBrowserHomeView: View {
                         title: L("Cross-App Cache Usage"),
                         detail: L("Read-only cache statistics per app. No cleanup here."))
                 }
+                NavigationLink {
+                    PathleakContainerScanView()
+                } label: {
+                    W6HomeRow(
+                        title: L("Container Fallback Scan"),
+                        detail: L("Scan fallback containers"))
+                }
             } header: {
                 Text(L("File Browser"))
             } footer: {

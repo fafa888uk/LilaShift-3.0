@@ -53,5 +53,15 @@ NS_ASSUME_NONNULL_BEGIN
 + (nullable NSDictionary<NSString *, NSNumber *> *)leasedDirectoryMeasurementAtPath:(NSString *)path maximumFiles:(NSInteger)maximumFiles NS_SWIFT_NAME(leasedDirectoryMeasurement(atPath:maximumFiles:));
 + (NSDictionary<NSString *, id> *)launchApplicationInventory:(BOOL)discover;
 + (NSDictionary<NSString *, id> *)verifyLaunchApplication:(NSDictionary<NSString *, id> *)metadata;
+/// Fallback container enumeration ("pathleak" mechanism, GPL-3.0,
+/// forcequit / Regitela by ichitaso): brute-force inode scan via
+/// fsgetpath returning the DIRECT child paths of `parent` on the
+/// same filesystem. Used when the LaunchServices graph cannot
+/// name a container parent's children. The scan is bounded by a
+/// baseline inode taken from a probe file in the temporary
+/// directory (same volume) and by a 45-second deadline; an empty
+/// array means "nothing found / scan unavailable", never a
+/// fabricated result.
++ (NSArray<NSString *> *)pathleakChildPathsOfParent:(NSString *)parent NS_SWIFT_NAME(pathleakChildPaths(ofParent:));
 @end
 NS_ASSUME_NONNULL_END
