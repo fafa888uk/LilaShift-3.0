@@ -26,6 +26,27 @@ enum PlistDomain: String, CaseIterable {
     // NanoRegistry compatibility domain, read by the pairing
     // stack from this same file under Library/Preferences.
     case nanoRegistry = "com.apple.NanoRegistry"
+    // Line F2 key-catalog domains (preference-key batches): every
+    // domain below is a plain file under
+    // /private/var/mobile/Library/Preferences/, so the shared
+    // write path (grant, cfprefsd flush, read-back verify) applies
+    // as-is. Raw values are the on-disk domain identifiers.
+    case preferences = "com.apple.Preferences"
+    case mobilePhone = "com.apple.mobilephone"
+    case mobileSlideshow = "com.apple.mobileslideshow"
+    case backboardd = "com.apple.backboardd"
+    case demoSettings = "com.apple.demo-settings"
+    case softwareUpdateSettings = "com.apple.softwareupdatesettings"
+    case softwareUpdateServicesUIiOS = "com.apple.softwareupdateservices.ui.ios"
+    case telephonyUtilities = "com.apple.TelephonyUtilities"
+    case coreTelephony = "com.apple.coretelephony"
+    case wifiUI = "com.apple.wifi.ui"
+    case callHistory = "com.apple.CallHistory"
+    case coreMotion = "com.apple.CoreMotion"
+    case appStore = "com.apple.AppStore"
+    case chronod = "com.apple.chronod"
+    case telephonyPreferences = "com.apple.TelephonyPreferences"
+    case cameraCapture = "com.apple.cameracapture"
 
     var fileName: String { rawValue + ".plist" }
 }

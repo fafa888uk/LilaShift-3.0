@@ -1172,6 +1172,21 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   Hotd0g.grantStorageClass in GestaltX/Facet/Core/Hotd0g.swift
   and used by the Samae home-preset restore path; no Samae
   code is copied.
+  Line F2 addition (2026-12-29): the preference-key batch
+  catalog. The key tables of Samae's SpringBoard.swift
+  (SBTweak catalog) and SoftwareUpdateCatalog.swift were
+  extracted key-by-key — key names, target domains, value
+  kinds, slider ranges and descriptions — and re-expressed
+  as data in GestaltX/Facet/Core/KeyCatalogSU.swift (the
+  full software-update directory: 111 keys in 10 groups) and
+  GestaltX/Facet/Core/KeyCatalogSystem.swift (Photos 21,
+  Settings 16, Phone 19, Developer 11 and 49 further system
+  keys). The rendering, staging, backup, read-back and
+  restore mechanism (KeyCatalog.swift, KeyCatalogView.swift)
+  is LilaShift's own code over its existing PlistStore; keys
+  already carried by the Facet SpringBoard catalog and the
+  whole iOS 27.3 experimental segment of the source catalog
+  were deliberately not duplicated.
 - **Signer** (design reference, MIT) — by llamajose.
   Source: https://github.com/llamajose/signer (checked
   2026-12-21). License: MIT (full text in
@@ -1315,6 +1330,13 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   code or image assets are copied or bundled. The wallet gallery
   artwork is generated on device from LilaShift's own palette
   data.
+  Line F2 addition (2026-12-29): the same project's
+  SpringBoard.swift / SoftwareUpdateCatalog.swift key tables
+  were additionally extracted key-by-key for the
+  preference-key batch catalog; see the earlier Samae entry
+  for the full F2 note (KeyCatalogSU.swift /
+  KeyCatalogSystem.swift, 227 keys, data-only reuse over
+  LilaShift's own PlistStore mechanism).
 - **Facet** (bundled code and research reference, GPL-3.0) — by
   huami, https://github.com/huami1314/Facet (v0.2.3 transplant
   above; 0.2.6 checked as text this round). Reused facts:

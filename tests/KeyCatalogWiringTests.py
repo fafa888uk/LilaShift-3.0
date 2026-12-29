@@ -1,0 +1,182 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Static wiring checks for line F2: the data-driven preference-key
+batch catalog.
+
+Pins:
+- the catalog mechanism is data-driven (entries carry group,
+  domain, key, kind, default, title/detail) and writes through
+  PlistStore with the dedicated keyCatalog owner;
+- the generic page renders groups from the catalog, shows a
+  read-back value per row, and diagnostic groups start collapsed;
+- the page is registered end to end in the advanced tools
+  section;
+- the Settings & Phone preset entry is the same page with a
+  group filter, not a second write path;
+- the channel verdicts for the daemon-disable and skip-setup
+  items are recorded in the mechanism file instead of being
+  forced through as data.
+"""
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+CORE = ROOT / "GestaltX" / "Facet" / "Core" / "KeyCatalog.swift"
+VIEW = ROOT / "GestaltX" / "KeyCatalogView.swift"
+SU = ROOT / "GestaltX" / "Facet" / "Core" / "KeyCatalogSU.swift"
+SYS = ROOT / "GestaltX" / "Facet" / "Core" / "KeyCatalogSystem.swift"
+CATALOG = ROOT / "GestaltX" / "FeatureCatalog.swift"
+DEST = ROOT / "GestaltX" / "AuroraDestination.swift"
+HOST = ROOT / "GestaltX" / "AuroraClassicPageHost.swift"
+DIRECTORY = ROOT / "GestaltX" / "AuroraToolDirectory.swift"
+PLIST = ROOT / "GestaltX" / "Facet" / "Core" / "PlistStore.swift"
+SPRINGBOARD = ROOT / "GestaltX" / "Facet" / "Core" / "SpringBoard.swift"
+
+
+def read(path):
+    return path.read_text(encoding="utf-8")
+
+
+def entries_of(text):
+    return re.findall(r'KeyCatalogEntry\(key: "([^"]+)"', text)
+
+
+def groups_of(text):
+    counts = {}
+    for group in re.findall(r'group: "([^"]+)"', text):
+        counts[group] = counts.get(group, 0) + 1
+    return counts
+
+
+class KeyCatalogMechanismTests(unittest.TestCase):
+    def test_entry_shape_is_data_driven(self):
+        core = read(CORE)
+        for token in ("struct KeyCatalogEntry", "let domain: PlistDomain",
+                      "let group: String", "var kind: KeyCatalogKind",
+                      "var onValue: Any?", "var slider: KeyCatalogSliderSpec?",
+                      "defaultDescription", "struct KeyCatalogGroup",
+                      "var diagnostic: Bool"):
+            self.assertIn(token, core, token)
+
+    def test_writes_go_through_pliststore_with_own_owner(self):
+        core = read(CORE)
+        self.assertIn("store.write(domain, changes: changes, owner: .keyCatalog", core)
+        self.assertIn("store.restore(domain, keys: keys, owner: .keyCatalog", core)
+        self.assertIn("store.verifiedDictionary(for: domain)", core)
+        backup = read(ROOT / "GestaltX" / "Facet" / "Core" / "PreferenceBackup.swift")
+        self.assertIn("keyCatalog", backup)
+
+    def test_readback_is_recorded_per_entry(self):
+        core = read(CORE)
+        self.assertIn("@Published var readback: [String: String]", core)
+        view = read(VIEW)
+        self.assertIn("model.readback[entry.id]", view)
+
+    def test_page_is_generic_and_diagnostic_groups_collapse(self):
+        view = read(VIEW)
+        self.assertIn("KeyCatalog.groups(among: shownEntries)", view)
+        self.assertIn("group.diagnostic", view)
+        self.assertIn("expandedDiagnostics", view)
+        # No per-batch hand-written page: the view never names a
+        # concrete batch file or batch group list of its own.
+        self.assertNotIn("KeyCatalogSU", view)
+        self.assertNotIn("softwareUpdateEntries", view)
+
+    def test_registration_end_to_end(self):
+        self.assertIn("case keyCatalog", read(DEST))
+        self.assertIn("case .keyCatalog:", read(HOST))
+        self.assertIn("KeyCatalogView()", read(HOST))
+        catalog = read(CATALOG)
+        self.assertIn('page(id: "page.keyCatalog", category: .advancedTools', catalog)
+        self.assertIn('"page.keyCatalog"', read(DIRECTORY))
+
+    def test_new_domains_exist(self):
+        plist = read(PLIST)
+        for case in ("preferences", "mobilePhone", "mobileSlideshow",
+                     "backboardd", "demoSettings", "softwareUpdateSettings",
+                     "softwareUpdateServicesUIiOS", "telephonyUtilities",
+                     "coreTelephony", "wifiUI", "callHistory", "coreMotion",
+                     "appStore", "chronod", "telephonyPreferences",
+                     "cameraCapture"):
+            self.assertIn(f"case {case} =", plist, case)
+
+    def test_channel_verdicts_recorded_not_forced(self):
+        core = read(CORE)
+        self.assertIn("disabled.plist", core)
+        self.assertIn("SkipSetup", core)
+        self.assertIn("no label list is invented here", core)
+
+
+class KeyCatalogBatchTests(unittest.TestCase):
+    def test_su_batch_counts(self):
+        if not SU.exists():
+            self.skipTest("SU batch not landed yet")
+        counts = groups_of(read(SU))
+        self.assertEqual(counts, {
+            "Auto Update": 26, "Advanced & Testing": 21,
+            "Splat & Rollback": 12, "Version & MDM": 12,
+            "Space & Reserve": 11, "Battery & Power": 9,
+            "Install & Delay": 7, "Coming Soon Tip": 6,
+            "Update UI State": 3, "SSO & Personalization": 4,
+        })
+        self.assertEqual(sum(counts.values()), 111)
+
+    def test_system_batch_counts(self):
+        if not SYS.exists():
+            self.skipTest("system batch not landed yet")
+        counts = groups_of(read(SYS))
+        self.assertEqual(counts, {
+            "Photos": 21, "Phone": 19, "Settings": 16, "Developer": 11,
+            "Demo Mode": 7, "Experimental": 7, "Gestures": 5,
+            "Dynamic Island": 4, "Hardware Buttons": 4,
+            "Lock Screen": 3, "Diagnostics": 3, "Spotlight": 3,
+            "Notifications": 3, "Animations": 2, "Alerts": 2,
+            "Writing Direction": 2, "Wi-Fi": 2, "Call History": 2,
+        })
+        self.assertEqual(sum(counts.values()), 116)
+
+    def test_no_overlap_with_springboard_catalog(self):
+        existing = set(re.findall(r'SBTweak\(key: "([^"]+)"', read(SPRINGBOARD)))
+        for path in (SU, SYS):
+            if not path.exists():
+                continue
+            overlap = existing & set(entries_of(read(path)))
+            self.assertEqual(overlap, set(), f"{path.name}: {overlap}")
+
+    def test_no_experimental_27_3_segment_keys(self):
+        # The 27.3 experimental segment (DesignLibrary glass,
+        # Control Center icon layout, glass / CC diagnostics) is
+        # registered-only and must not land as catalog data.
+        forbidden = {"SolariumUseDisplayAngle", "CalistogaLargeRefraction",
+                     "ControlIconViewFontPointSize", "SolariumLiveTuning",
+                     "EnableDebugLabels", "showComplicationDataWhenPasscodeLocked"}
+        for path in (SU, SYS):
+            if not path.exists():
+                continue
+            self.assertEqual(forbidden & set(entries_of(read(path))), set())
+
+    def test_group_definitions_cover_batches(self):
+        core = read(CORE)
+        defined = set(re.findall(r'KeyCatalogGroup\(name: "([^"]+)"', core))
+        diagnostic = set(re.findall(
+            r'KeyCatalogGroup\(name: "([^"]+)", diagnostic: true\)', core))
+        self.assertIn("Advanced & Testing", diagnostic)
+        self.assertIn("Space & Reserve", diagnostic)
+        self.assertNotIn("Coming Soon Tip", diagnostic)
+        self.assertNotIn("Update UI State", diagnostic)
+        for path in (SU, SYS):
+            if not path.exists():
+                continue
+            self.assertLessEqual(set(groups_of(read(path))), defined)
+
+    def test_settings_phone_preset_entry(self):
+        self.assertIn("case keyCatalogSettingsPhone", read(DEST))
+        host = read(HOST)
+        self.assertIn('KeyCatalogView(presetGroups: ["Settings", "Phone"])', host)
+        catalog = read(CATALOG)
+        self.assertIn('page(id: "page.keyCatalogSettingsPhone", category: .advancedTools',
+                      catalog)
+
+
+if __name__ == "__main__":
+    unittest.main()

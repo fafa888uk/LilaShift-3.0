@@ -3319,6 +3319,490 @@ Identity changed since the scan; skipped for safety.	扫描后文件身份已变
 The target is on the protected system path list.	目标位于受保护的系统路径名单中。
 Totals were measured through the access channel; the largest-file list is not available on this route.	总量经访问通道测量；此路线无法提供最大文件列表。
 The walk hit the file cap; totals are a lower bound.	遍历已达文件上限；总量为下限值。
+Preference Key Catalog	偏好键批目录
+Grouped preference-key batches with original-value backup, per-group restore and read-back values on every row. Internal diagnostics groups start collapsed.	分组偏好键批：原值备份、按组还原、每行显示回读值。内部诊断组默认折叠。
+Off (key absent)	关（键不存在）
+Unset	未设置
+Applied. Read-back values are shown on each row; restart the device (or the owning app) for the system to pick the new values up.	已应用。每行显示回读值；重启设备（或对应应用）后系统才会采用新值。
+Coming Soon Tip	即将推出提示
+Update UI State	更新界面状态
+Auto Update	自动更新
+Install & Delay	安装与延迟
+Version & MDM	版本与设备管理
+Battery & Power	电池与电源
+SSO & Personalization	单点登录与个性化
+Space & Reserve	空间与预留
+Splat & Rollback	Splat 与回滚
+Advanced & Testing	高级与测试
+Photos	照片
+Settings	设置
+Phone	电话
+Demo Mode	演示模式
+Gestures	手势
+Hardware Buttons	硬件按钮
+Notifications	通知
+Spotlight	聚焦搜索
+Animations	动画
+Alerts	提醒
+Writing Direction	书写方向
+Wi-Fi	无线局域网
+Call History	通话记录
+Settings & Phone Hidden Options	设置与电话隐藏选项
+The Settings and Phone key batches from the preference key catalog, as one filtered list.	偏好键批目录中「设置」与「电话」两组键，合并为一个过滤列表。
+Auto download deleted build	自动下载已删除的构建
+Enabled auto download of deleted builds	启用已删除构建的自动下载
+Auto download override interval	自动下载覆盖间隔
+Overrides the auto download interval to a specified number of seconds	将自动下载间隔覆盖为指定秒数
+Auto install retry delay	自动安装重试延迟
+Delay before scheduling another auto installation	再次安排自动安装前的延迟
+Auto install security response	自动安装安全响应
+Auto install Rapid Security Response	自动安装快速安全响应
+Auto install security response force OFF	自动安装安全响应强制关闭
+Forces the auto install Rapid Security Reponse setting OFF for client option and asset attribute	为客户端选项与资源属性强制关闭自动安装快速安全响应
+Auto install security response force ON	自动安装安全响应强制开启
+Forces the auto install Rapid Security Reponse setting ON for client option and asset attribute	为客户端选项与资源属性强制开启自动安装快速安全响应
+Auto install security response (previous)	自动安装安全响应（先前）
+Auto install Rapid Security Response (previous user specified setting). Probably not what you're looking for. You likely want to use SUAutoInstallSecurityResponse	自动安装快速安全响应（先前用户指定的设置）。可能不是你想要的；你多半要使用 SUAutoInstallSecurityResponse
+Auto install system data files	自动安装系统数据文件
+Auto install system and data files	自动安装系统与数据文件
+Auto install system data files force OFF	自动安装系统数据文件强制关闭
+Forces the auto install system and data files setting OFF for client option and asset attribute	为客户端选项与资源属性强制关闭自动安装系统与数据文件
+Auto install system data files force ON	自动安装系统数据文件强制开启
+Forces the auto install system and data files setting ON for client option and asset attribute	为客户端选项与资源属性强制开启自动安装系统与数据文件
+Auto SU end delta	自动 SU 结束增量
+Sets automatic installation end time to N seconds after prepare completes	将自动安装结束时间设为准备完成后的 N 秒
+Auto SU start delta	自动 SU 开始增量
+Sets automatic installation start time to N seconds after prepare completes.	将自动安装开始时间设为准备完成后的 N 秒。
+Auto SU unlock end delta	自动 SU 解锁结束增量
+Sets automatic installation unlock end time to N seconds after prepare completes	将自动安装解锁结束时间设为准备完成后的 N 秒
+Auto SU unlock start delta	自动 SU 解锁开始增量
+Sets automatic installation unlock start time to N seconds after prepare completes	将自动安装解锁开始时间设为准备完成后的 N 秒
+Auto scan override interval	自动扫描覆盖间隔
+Overrides the auto scan interval to a specified number of seconds	将自动扫描间隔覆盖为指定秒数
+Auto update force OFF	自动更新强制关闭
+Forces the auto install setting OFF for client option and asset attribute	为客户端选项与资源属性强制关闭自动安装设置
+Auto update force ON	自动更新强制开启
+Forces the auto install setting ON for client option and asset attribute	为客户端选项与资源属性强制开启自动安装设置
+Automatic update V2 enabled	已启用自动更新 V2
+Enables/Disabled automatic update client setting	启用/禁用自动更新客户端设置
+Automatic update V2 enabled (previous)	已启用自动更新 V2（先前）
+Enables/Disabled automatic update client setting (previous user specified setting). Probably not what you're looking for. You likely want to use SUAutomaticUpdateV2Enabled	启用/禁用自动更新客户端设置（先前用户指定的设置）。可能不是你想要的；你多半要使用 SUAutomaticUpdateV2Enabled
+Banner delay	横幅延迟
+Sets the delay value in seconds for presenting auto update banner (30 minutes by default)	设置显示自动更新横幅的延迟秒数（默认 30 分钟）
+Buddy initiated scan	Buddy 发起的扫描
+If set to true, scans will be buddy-initiated	设为 true 时，扫描将由 buddy 发起
+Disable auto download	禁用自动下载
+Disabled automatic downloads of software update assets	禁用软件更新资源的自动下载
+Disable auto download jitter	禁用自动下载抖动
+If set to true, disable jitter for auto downloads	设为 true 时，禁用自动下载抖动
+Disable auto install jitter	禁用自动安装抖动
+If set to true, disable jitter for auto installations	设为 true 时，禁用自动安装抖动
+Inbox updaterd initiated scan	Inbox updaterd 发起的扫描
+if set to true, scans will be initiated with inboxupdaterd	设为 true 时，扫描将由 inboxupdaterd 发起
+Scan weekly internally	内部每周扫描
+Changes the auto scan interval to once a week for internal builds	将内部构建的自动扫描间隔改为每周一次
+Delay in minutes	以分钟计的延迟
+Sets the managed update delay period interval to be in minutes instead of days	将受管理更新延迟期的单位设为分钟而非天
+Disable full replacement fallback	禁用整包替换回退
+Disabled full replacement fallback if prepare fails with patching error	准备阶段出现补丁错误时禁用整包替换回退
+Force full replacement	强制整包替换
+Forces the device to only return full replacement update assets	强制设备只返回整包替换更新资源
+Should delay updates	应延迟更新
+Enables managed update delay period	启用受管理更新延迟期
+Skip apply	跳过应用阶段
+If set to true, skip the apply phase.	设为 true 时，跳过应用阶段。
+Skip download	跳过下载
+If set to true, skip the download and the apply phases.	设为 true 时，跳过下载与应用阶段。
+Update delay interval	更新延迟间隔
+Sets the managed update delay period to specified number of days. Requires SUShouldDelayUpdates = true	将受管理更新延迟期设为指定天数。需要 SUShouldDelayUpdates = true
+Allow same build updates	允许同构建更新
+Allows device to update to the same build version as currently installed version	允许设备更新到与当前安装相同的构建版本
+Check for update from factory	出厂时检查更新
+Sets mandatory update dictionary value SUMandatoryUpdateCheckForUpdateFromFactory	设置强制更新字典值 SUMandatoryUpdateCheckForUpdateFromFactory
+Check for update on erase	抹除时检查更新
+Sets mandatory update dictionary value SUMandatoryUpdateCheckForUpdateOnErase	设置强制更新字典值 SUMandatoryUpdateCheckForUpdateOnErase
+Disable availability alerts	禁用可用性提醒
+Disabled SU availability alerts	禁用 SU 可用性提醒
+Disable build number comparison	禁用构建号比较
+Disables build version number comparison	禁用构建版本号比较
+Disable managed request	禁用受管理请求
+Disables managed update requests	禁用受管理更新请求
+MDM software update path	MDM 软件更新路径
+Sets the MDM user initiated scan SU path 0 = Default 1 = slow lane 2 = fast lane	设置 MDM 用户发起扫描的 SU 路径：0 = 默认，1 = 慢通道，2 = 快通道
+Query customer builds	查询客户构建
+If set to true, MobileAsset query for SU, brain and doc asset will have NULL ReleaseType	设为 true 时，SU、brain 与 doc 资源的 MobileAsset 查询将使用 NULL ReleaseType
+Requested PMV	请求的 PMV
+Simulates an MDM administrator pushing a requested product marketing version	模拟 MDM 管理员推送请求的产品营销版本
+Update required from factory	出厂要求更新
+Sets mandatory update dictionary value SUMandatoryUpdateRequiredFromFactory	设置强制更新字典值 SUMandatoryUpdateRequiredFromFactory
+Update required on erase	抹除时要求更新
+Sets mandatory update dictionary value SUMandatoryUpdateRequiredOnErase	设置强制更新字典值 SUMandatoryUpdateRequiredOnErase
+Use empty patches	使用空补丁
+If set to true, MobileAsset query for SU, brain and doc asset will use Empty ReleaseType	设为 true 时，SU、brain 与 doc 资源的 MobileAsset 查询将使用 Empty ReleaseType
+Allow same splat update	允许同版本 Splat 更新
+Allow updating Splat to the same version as currently installed splat	允许将 Splat 更新到与当前安装相同的版本
+Allow splat update	允许 Splat 更新
+Allow Splat software updates	允许 Splat 软件更新
+Alternate audience	备用受众
+If set, use this audience to perform the alternate scan	设置后，使用该受众执行备用扫描
+Always promote alternate	总是提升备用更新
+If set to true, always promote the alternate update	设为 true 时，总是提升备用更新
+Disable alternate scan	禁用备用扫描
+If set to true, disable the alternate scan	设为 true 时，禁用备用扫描
+Disable rollback	禁用回滚
+Disabled Splat rollback	禁用 Splat 回滚
+Disable splombo	禁用 Splombo
+If set to false, enable splombo	设为 false 时，启用 splombo
+Fake splat installed	伪造 Splat 已安装
+Fake Splat installed	伪造 Splat 已安装
+Override splat combo build version	覆盖 Splat 组合构建版本
+Set to override the build version of the associated splat for a splombo	设置后覆盖 splombo 关联 Splat 的构建版本
+Preferences suggested rollback splat version	偏好建议的回滚 Splat 版本
+Suggested rollback splat version	建议的回滚 Splat 版本
+Splat follow up delay override	Splat 跟进延迟覆盖
+Override the 7-day follow-up delay for splat-only updates (in seconds). For testing purposes only.	覆盖仅 Splat 更新的 7 天跟进延迟（秒）。仅供测试。
+Splat scan interval	Splat 扫描间隔
+Auto-scan interval for splat updates	Splat 更新的自动扫描间隔
+Disable purge on newer update found	发现更新版本时禁用清除
+If set to true, prepared updates will not be purged if a newer update is located	设为 true 时，发现更新版本后不清除已准备的更新
+Software update reserve disabled	软件更新预留已禁用
+Enable/Disable the reserve space feature	启用/禁用预留空间功能
+Software update reserve size	软件更新预留大小
+override the reserve size for software update on the device	覆盖设备上软件更新的预留大小
+Space override cleanup time	空间覆盖清理时间
+Number of seconds for the cleanup to finish; even => success; odd => failure.	清理完成的秒数；偶数 => 成功；奇数 => 失败。
+Space override have enough space	空间覆盖：空间充足
+If set to false, the device will report an error of insufficient space	设为 false 时，设备将报告空间不足错误
+Space override max PSUS optional size	空间覆盖：PSUS 可选最大大小
+Number of bytes allowed to stage psus optional assets	允许暂存 psus 可选资源的字节数
+Space override need app offload	空间覆盖：需要卸载应用
+If set to true, AppOffload will be needed (if enabled)	设为 true 时，将需要 AppOffload（若已启用）
+Space override need cache delete	空间覆盖：需要删除缓存
+If set to true, CacheDelete will be needed (if enabled)	设为 true 时，将需要 CacheDelete（若已启用）
+Space override need mobile asset suspend	空间覆盖：需要挂起移动资源
+If set to true, MobileAssetSuspend will be needed (if enabled)	设为 true 时，将需要 MobileAssetSuspend（若已启用）
+System growth margin size	系统增长余量大小
+override the system growth estiamtion of the new software update	覆盖新软件更新的系统增长估算
+Use space overrides	使用空间覆盖
+If set to true, skip all actual space operations and use the overrides	设为 true 时，跳过全部实际空间操作并使用覆盖值
+Battery info override plugged in	电池信息覆盖：已接通电源
+If set to true, battery will be considered as plugged-in. If false, battery will be considered as not plugged in. This overrides SUIgnoreBatteryInfo	设为 true 时，电池将被视为已接通电源；设为 false 时视为未接通。覆盖 SUIgnoreBatteryInfo
+Battery info override wireless charging	电池信息覆盖：无线充电
+If set to true, battery will be considered as wirelessly charging. If false, battery will be considered as wirelessly charging. This overrides SUIgnoreBatteryInfo	设为 true 时，电池将被视为无线充电中；设为 false 时同样被视为无线充电中。覆盖 SUIgnoreBatteryInfo
+Battery level override	电池电量覆盖
+Set this to a numerical value from 0 to 100 to override the current battery level. This overrides SUIgnoreBatteryInfo	设为 0 到 100 的数值以覆盖当前电池电量。覆盖 SUIgnoreBatteryInfo
+Customer power policies	客户电源策略
+If set to true, customer power policies will be used on internal build	设为 true 时，内部构建将使用客户电源策略
+Disable user Wi-Fi only period	禁用用户仅 Wi-Fi 时段
+Disables wifi-only download period, allowing cellular download immediately	禁用仅 Wi-Fi 下载时段，允许立即使用蜂窝网络下载
+Ignore battery info	忽略电池信息
+If set to true, battery will be considered as plugged-in and fully charged	设为 true 时，电池将被视为已接通电源且已充满
+Network monitor override	网络监视器覆盖
+Set this to override the network monitor.	设置后覆盖网络监视器。
+Override allow auto download on battery	覆盖：允许电池供电时自动下载
+If set to true, allow auto-downloading on battery	设为 true 时，允许电池供电时自动下载
+Override auto download on battery delay	覆盖：电池供电时自动下载延迟
+Delay before auto-downloading on battery after the update is fully-unramped	更新完全解除限制后，电池供电时自动下载前的延迟
+SSO token for personalization	个性化 SSO 令牌
+If set, use this token for personalization	设置后，使用该令牌进行个性化
+SSO username for personalization	个性化 SSO 用户名
+If set, use this username for personalization	设置后，使用该用户名进行个性化
+Suppress SSO token in download	下载时抑制 SSO 令牌
+If set to true, suppress issuing apple connect SSO token when downloading SU asset.	设为 true 时，下载 SU 资源时不签发 Apple Connect SSO 令牌。
+Suppress SSO token in install	安装时抑制 SSO 令牌
+If set to true, suppress issuing apple connect SSO token when installing SU.	设为 true 时，安装 SU 时不签发 Apple Connect SSO 令牌。
+Analytics submission interval	分析提交间隔
+Sets the time interval(in minutes) for the submission of Analytics events	设置分析事件提交的时间间隔（分钟）
+Bypass system root warning	绕过系统根警告
+If set to true, updates won't be blocked on live fs	设为 true 时，更新不会被 live fs 阻止
+Disable follow ups	禁用跟进
+If set to true, don't post followups	设为 true 时，不发布跟进
+Enable pre SU staging	启用 SU 预暂存
+If set to true, enable pre SU staging in SUCore	设为 true 时，在 SUCore 中启用 SU 预暂存
+Enable pre SU staging for optional assets	为可选资源启用 SU 预暂存
+If set to true, enable pre SU staging for optional assets in SUCore	设为 true 时，在 SUCore 中为可选资源启用 SU 预暂存
+Enable rapid return to service	启用快速恢复服务
+Enable Rapid Return to Service for testing	启用快速恢复服务（测试用）
+Fake install failure	伪造安装失败
+If set to true, force an installation failure	设为 true 时，强制安装失败
+Keybag state	钥匙包状态
+Set this to override the keybag state.	设置后覆盖钥匙包状态。
+Override carrier download policy properties	覆盖运营商下载策略属性
+Override carrier download policy properties. Don't set via sus_tool; use defaults write instead	覆盖运营商下载策略属性。不要通过 sus_tool 设置；改用 defaults write
+Override documentation path	覆盖文档路径
+Path to override the documentation (presented in the pane)	覆盖文档的路径（显示在面板中）
+Override granular ramping	覆盖细粒度分级发布
+If set to true, descriptors will be considered granularly ramped	设为 true 时，描述符将被视为已细粒度分级发布
+Override ramping	覆盖分级发布
+If set to true, descriptors will be considered ramped	设为 true 时，描述符将被视为已分级发布
+Override session ID ramping portion	覆盖会话 ID 分级发布部分
+To override the ramping portion of the session id	覆盖会话 ID 的分级发布部分
+Recommended update interval	推荐更新间隔
+Interval time in seconds between recommended update notifications	推荐更新通知之间的间隔秒数
+Test get off sample rate	测试 Get-Off 采样率
+The sample rate (probability) of enabling the Get-Off testing flow	启用 Get-Off 测试流程的采样率（概率）
+Unmet constraints	未满足的约束
+Simulates unmet installation constraints	模拟未满足的安装约束
+Use XPC activity scheduler	使用 XPC 活动调度器
+If set to true, the SUCoreXPCActivity scheduler will be used for scheduling	设为 true 时，将使用 SUCoreXPCActivity 调度器进行调度
+Scan results caching duration	扫描结果缓存时长
+How long, in minutes, to cache discovered scan results when the platform supports it.	平台支持时，缓存已发现扫描结果的时长（分钟）。
+Keep previous Mocking Kit session	保留先前的 Mocking Kit 会话
+Keeps Mocking Kit test-plan sessions alive after test execution. Internal test infrastructure; usually a no-op on a retail device.	在测试执行后保留 Mocking Kit 测试计划会话。内部测试基础设施；在零售设备上通常无作用。
+Skip Mocking Kit PID validation	跳过 Mocking Kit PID 校验
+Bypasses the Process ID validation for Mocking Kit test-plan sessions. Internal test infrastructure.	绕过 Mocking Kit 测试计划会话的进程 ID 校验。内部测试基础设施。
+RecoveryOS profile installed	RecoveryOS 描述文件已安装
+Marks the RecoveryOS (NeRD) profile as installed for Constellation status display criteria.	将 RecoveryOS（NeRD）描述文件标记为已安装，用于 Constellation 状态显示条件。
+Force show Coming Soon tip	强制显示即将推出提示
+Forcibly shows the Software Update Coming Soon tip regardless of its actual status.	无论实际状态如何，强制显示软件更新即将推出提示。
+Force hide Coming Soon tip	强制隐藏即将推出提示
+Forcibly hides the Software Update Coming Soon tip regardless of its display criteria.	无论显示条件如何，强制隐藏软件更新即将推出提示。
+Coming Soon tip title	即将推出提示标题
+Overrides the title shown in the Coming Soon tip.	覆盖即将推出提示中显示的标题。
+Coming Soon tip message	即将推出提示消息
+Overrides the message body shown in the Coming Soon tip.	覆盖即将推出提示中显示的消息正文。
+Coming Soon tip SF Symbol	即将推出提示 SF 符号
+Overrides the SF Symbol image name shown in the Coming Soon tip (for example: sparkles).	覆盖即将推出提示中显示的 SF 符号图像名（例如 sparkles）。
+Coming Soon tip Learn More link	即将推出提示「了解更多」链接
+Overrides the URL opened by the tip Learn More link.	覆盖提示「了解更多」链接打开的 URL。
+Needs alert after OTA update	OTA 更新后需要提醒
+Marks that the post-OTA update-complete alert should be presented. State flag.	标记应显示 OTA 更新完成提醒。状态标志。
+Last OS version	上一个系统版本
+The last OS version recorded by the Software Update UI. State value.	软件更新界面记录的上一个系统版本。状态值。
+Software update state	软件更新状态
+Overrides the Software Update UI state value. Experimental; may show an inaccurate state.	覆盖软件更新界面的状态值。实验性；可能显示不准确的状态。
+Load all settings bundles	加载全部设置包
+Shows Settings panels for apps that ship a settings bundle but are normally hidden.	显示那些带有设置包但通常隐藏的应用的设置面板。
+Index internal settings for search	为搜索索引内部设置
+Lets Spotlight index internal and hidden Settings pages so they appear in search.	让聚焦搜索索引内部与隐藏的设置页面，使其出现在搜索结果中。
+Desktop-style navigation bar	桌面式导航栏
+Uses the wide desktop-style navigation bar layout in Settings. On by default on some layouts — turn off to force the standard bar.	在设置中使用宽幅桌面式导航栏布局。某些布局默认开启——关闭可强制使用标准栏。
+Always re-index settings search	总是重新索引设置搜索
+Forces the Settings Spotlight indexer to rebuild its index on every launch.	强制设置的聚焦索引器在每次启动时重建索引。
+Disable settings search indexing	禁用设置搜索索引
+Stops the Settings Spotlight indexer from running. Don't combine with the Always option.	停止运行设置的聚焦索引器。不要与「总是」选项同时使用。
+Skip legacy specifier actions	跳过旧版说明符动作
+Advanced: makes Settings ignore legacy specifier actions. Some rows may stop responding — leave off unless you need it.	高级：让设置忽略旧版说明符动作。部分行可能停止响应——非必要请保持关闭。
+Show class-name overlay	显示类名覆盖层
+Overlays the private class name on each Settings list and cell. Only visible on internal (debug) builds.	在每个设置列表与单元格上覆盖显示私有类名。仅在内部（调试）构建可见。
+Highlight cell text labels	高亮单元格文字标签
+Tints Settings cell title and detail labels to debug their layout.	为设置单元格的标题与详情标签着色，以调试其布局。
+Write federated-stats strings	写入联合统计字符串
+Developer flag that makes the Settings indexer emit federated-statistics strings.	开发者标志，让设置索引器输出联合统计字符串。
+Always show Weibo settings	总是显示微博设置
+Forces the Weibo sharing settings to appear regardless of region.	无论地区如何，强制显示微博分享设置。
+Section path in search results	搜索结果中的分区路径
+Shows the section breadcrumb under each Settings search result. On by default — turn off to hide it.	在每个设置搜索结果下方显示分区面包屑。默认开启——关闭可隐藏。
+Settings search	设置搜索
+Search is on by default — turn off to disable it. Only read on internal (debug) builds; no effect on release iOS.	搜索默认开启——关闭可禁用。仅在内部（调试）构建读取；对正式版 iOS 无效。
+Show toggles in search results	在搜索结果中显示开关
+Shows inline switches in Settings search results. Only read on internal (debug) builds.	在设置搜索结果中显示内嵌开关。仅在内部（调试）构建读取。
+Force Face ID interlock (test)	强制 Face ID 互锁（测试）
+Makes Settings treat Face ID as bio-locked out (affects the passcode/Face ID flow). Only read on internal (debug) builds — no effect on release iOS.	让设置将 Face ID 视为生物识别已锁定（影响密码/Face ID 流程）。仅在内部（调试）构建读取——对正式版 iOS 无效。
+Hide conference calls in Recents	在最近通话中隐藏会议通话
+Leaves multiway (conference) calls out of the Recents list. Mainly affects the CarPlay Recents view.	将多方（会议）通话排除在最近通话列表之外。主要影响 CarPlay 的最近通话视图。
+Force CarPlay hardware interface	强制 CarPlay 硬件界面
+CarPlay (Stark) debug flag that forces the hardware interface. No effect unless connected to CarPlay.	CarPlay（Stark）调试标志，强制使用硬件界面。未连接 CarPlay 时无效。
+Raise to answer	抬起接听
+Answer an incoming call by raising the phone to your ear. Read by callservicesd from the telephony defaults — domain may vary by build.	将手机抬到耳边接听来电。由 callservicesd 从电话默认值读取——域可能因构建而异。
+Disable call proximity sensor	禁用通话接近传感器
+Keeps the screen on during a call instead of blanking it near your face. Only read on internal (debug) builds — no effect on release iOS.	通话时保持屏幕亮起，而不是靠近脸部时熄屏。仅在内部（调试）构建读取——对正式版 iOS 无效。
+Always render aperture fill on GPU	总是在 GPU 上渲染光圈填充
+Forces the system aperture (Dynamic Island) fill to always render on the GPU.	强制系统光圈（灵动岛）填充总是在 GPU 上渲染。
+Never render aperture fill on GPU	从不在 GPU 上渲染光圈填充
+Forces the system aperture (Dynamic Island) fill to never render on the GPU.	强制系统光圈（灵动岛）填充从不在 GPU 上渲染。
+Show aperture on cloned displays	在克隆显示器上显示光圈
+Keeps the system aperture (Dynamic Island) visible when the display is mirrored/cloned.	显示器镜像/克隆时保持系统光圈（灵动岛）可见。
+Dynamic Island state logging	灵动岛状态日志
+Diagnostics flag that adds the system aperture to state captures (sysdiagnose). On by default — turn off to stop collecting it.	诊断标志，将系统光圈加入状态捕获（sysdiagnose）。默认开启——关闭可停止收集。
+Minimum Lock Screen idle time	锁屏最小空闲时间
+Minimum time the Lock Screen stays idle before it dims/locks. Stored in seconds; set it in seconds below.	锁屏变暗/锁定前保持空闲的最短时间。以秒存储；在下方以秒设置。
+Enable gestures	启用手势
+Writes the GesturesEnabled preference.	写入 GesturesEnabled 偏好。
+Wake gesture haptic	唤醒手势触感
+Plays a haptic tap when the raise-to-wake gesture fires (CoreMotion).	抬起唤醒手势触发时播放触感轻点（CoreMotion）。
+App Store debug gesture	App Store 调试手势
+Enables the hidden debug gesture in the App Store app.	启用 App Store 应用中隐藏的调试手势。
+iMessage diagnostics	iMessage 诊断
+Enables the iMessage diagnostics logging preference.	启用 iMessage 诊断日志偏好。
+IDS diagnostics	IDS 诊断
+Enables the Identity Services (IDS) diagnostics logging preference.	启用身份服务（IDS）诊断日志偏好。
+VC diagnostics	VC 诊断
+Enables the FaceTime/VideoConference diagnostics logging preference.	启用 FaceTime/视频会议诊断日志偏好。
+Force right-to-left layout	强制从右到左布局
+Forces the whole system UI into right-to-left writing direction, regardless of language. Refresh SpringBoard after applying.	无论语言如何，强制整个系统界面使用从右到左的书写方向。应用后刷新 SpringBoard。
+Force left-to-right layout	强制从左到右布局
+Forces the whole system UI into left-to-right writing direction, regardless of language. Refresh SpringBoard after applying.	无论语言如何，强制整个系统界面使用从左到右的书写方向。应用后刷新 SpringBoard。
+Store demo app lock	商店演示应用锁
+Locks the device to the demo app. Combine with other demo flags for full store-demo behaviour.	将设备锁定到演示应用。结合其他演示标志实现完整的商店演示行为。
+Allow testing store demo mode	允许测试商店演示模式
+Permits SpringBoard's store-demo code paths to run.	允许 SpringBoard 的商店演示代码路径运行。
+Menu bar demo mode	菜单栏演示模式
+Enables a menu-bar demo mode (iPad). Numeric value.	启用菜单栏演示模式（iPad）。数值。
+Store demo mode	商店演示模式
+Turns Apple Store demo mode on. May lock the Home Screen and delete web clips on reboot.	开启 Apple Store 演示模式。重启后可能锁定主屏幕并删除网页剪辑。
+Lock Home Screen icons	锁定主屏幕图标
+While demo mode is on, prevents rearranging or editing Home Screen icons.	演示模式开启时，阻止重新排列或编辑主屏幕图标。
+Demo program number	演示项目编号
+Demo program ID (numeric).	演示项目 ID（数值）。
+Nano press demo mode	Nano 按压演示模式
+Apple Watch press/demo mode. iOS 27 only.	Apple Watch 按压/演示模式。仅 iOS 27。
+Disable app snapshots	禁用应用快照
+Stops SpringBoard from taking the App Switcher preview snapshots when you leave an app.	阻止 SpringBoard 在离开应用时拍摄应用切换器预览快照。
+Disable icon fly-in animation	禁用图标飞入动画
+Skips the animation of Home Screen icons flying in after unlocking or closing an app.	跳过解锁或关闭应用后主屏幕图标飞入的动画。
+Force all apps to support limited resizing	强制全部应用支持有限缩放
+Lets every app be resized into the new limited window sizes, even apps that do not opt in.	让每个应用都能缩放到新的有限窗口尺寸，即使应用未选择加入。
+Force Butterfly	强制 Butterfly
+Forces the internal “Butterfly” layout mode on.	强制开启内部「Butterfly」布局模式。
+Show Home Screen search button	显示主屏幕搜索按钮
+Shows the Search button above the dock on the Home Screen.	在主屏幕 Dock 上方显示搜索按钮。
+Horizontal Reachability	水平便捷访问
+Enables horizontal Reachability on devices that support it.	在支持的设备上启用水平便捷访问。
+Require fresh touch	需要全新触摸
+Requires a new, fresh touch before certain gestures are recognized.	某些手势被识别前需要一次全新的触摸。
+Show hinge angle HUD	显示铰链角度 HUD
+Shows a developer overlay with the device hinge angle (foldable hardware).	显示带有设备铰链角度的开发者覆盖层（折叠硬件）。
+Corner Pocket	Corner Pocket
+Writes the undocumented CornerPocket flag to SpringBoard as a dictionary ({ Enabled = true }). Experimental — test whether it has any effect on your build. Refresh SpringBoard after applying.	将未公开的 CornerPocket 标志以字典形式（{ Enabled = true }）写入 SpringBoard。实验性——请测试它在你的构建上是否有效。应用后刷新 SpringBoard。
+System aperture edge insets	系统光圈边缘边距
+Experimental — the Dynamic Island's edge insets. iOS normally computes this at runtime, so a typed value may be ignored. Format: {top, left, bottom, right}. Leave empty to remove. Refresh SpringBoard after applying.	实验性——灵动岛的边缘边距。iOS 通常在运行时计算，输入值可能被忽略。格式：{top, left, bottom, right}。留空可删除。应用后刷新 SpringBoard。
+System aperture frames	系统光圈帧
+Experimental — the Dynamic Island's frame. iOS normally derives this from the hardware cutout, so a typed value may be ignored. Format: {{x, y}, {w, h}}. Leave empty to remove. Refresh SpringBoard after applying.	实验性——灵动岛的帧。iOS 通常从硬件开孔推导，输入值可能被忽略。格式：{{x, y}, {w, h}}。留空可删除。应用后刷新 SpringBoard。
+Visualize touches	可视化触摸
+Shows on-screen touch points system-wide (backboardd).	在整个系统显示屏幕触摸点（backboardd）。
+Hide Apple logo on launch	启动时隐藏 Apple 标志
+Hides the Apple logo shown during boot/launch (backboardd).	隐藏开机/启动时显示的 Apple 标志（backboardd）。
+Visualize hit-test regions	可视化命中测试区域
+Outlines touch hit-test regions on screen system-wide (backboardd).	在整个系统屏幕上勾勒触摸命中测试区域（backboardd）。
+Visualize mouse pointer	可视化鼠标指针
+Shows a debug overlay for the mouse/trackpad pointer (backboardd).	显示鼠标/触控板指针的调试覆盖层（backboardd）。
+Show build number	显示构建号
+Shows the iOS build number overlaid on screen (backboardd).	在屏幕上覆盖显示 iOS 构建号（backboardd）。
+Show Wi-Fi Aware UI	显示 Wi-Fi Aware 界面
+Reveals the hidden Wi-Fi Aware interface in Settings.	显示设置中隐藏的 Wi-Fi Aware 界面。
+Show Wi-Fi UI	显示 Wi-Fi 界面
+Reveals additional hidden Wi-Fi interface options in Settings.	显示设置中其他隐藏的 Wi-Fi 界面选项。
+Disable Spotlight shortcuts	禁用聚焦快捷指令
+Turns off suggested app shortcuts in Spotlight search.	关闭聚焦搜索中建议的应用快捷指令。
+Disable Spotlight search domains	禁用聚焦搜索域
+Excludes certain result categories from Spotlight search.	将某些结果类别排除在聚焦搜索之外。
+Disable malloc stack logging	禁用 malloc 栈日志
+Stops SpringBoard from auto-recording memory allocation stacks (a debugging aid).	阻止 SpringBoard 自动记录内存分配栈（调试辅助）。
+Dynamic Jetsam memory limits	动态 Jetsam 内存限制
+Lets SpringBoard vary per-app memory (Jetsam) limits dynamically.	让 SpringBoard 动态调整每应用内存（Jetsam）限制。
+Suppress alerts during Keynote	Keynote 期间抑制提醒
+Hides system alerts while a Keynote presentation is running.	Keynote 演示运行时隐藏系统提醒。
+Suppress “No SIM” alert	抑制「无 SIM」提醒
+Stops the “No SIM Card Installed” alert from appearing.	阻止「未安装 SIM 卡」提醒出现。
+Hardware button hint droplets	硬件按钮提示水滴
+Shows the hint droplets near the hardware buttons (e.g. Action button / Camera Control).	在硬件按钮附近显示提示水滴（例如操作按钮/相机控制）。
+Keep button hints in screenshots	在截图中保留按钮提示
+Keeps the hardware-button hint droplets visible in snapshots and screenshots.	让硬件按钮提示水滴在快照与截图中保持可见。
+Allow notifications while screen sharing	屏幕共享时允许通知
+Shows notification banners even while the screen is being shared or recorded.	即使屏幕正在共享或录制，也显示通知横幅。
+Show internal widgets	显示内部小组件
+Enables internal and debug widgets in the widget gallery.	在小组件库中启用内部与调试小组件。
+Oneness unlock prototyping	Oneness 解锁原型
+Internal unlock-flow prototyping flag from SpringBoardFoundation; effect is gated to internal builds.	来自 SpringBoardFoundation 的内部解锁流程原型标志；效果仅限内部构建。
+Disable Home button	禁用 Home 按钮
+Disables the Home button. Use with caution on devices that rely on it.	禁用 Home 按钮。在依赖它的设备上请谨慎使用。
+Disable Home double-press	禁用 Home 双击
+Turns off the double-press Home button shortcut.	关闭双击 Home 按钮快捷方式。
+Enable system gestures	启用系统手势
+Enables the system edge and multitasking gestures.	启用系统边缘与多任务手势。
+Hide Lock Screen notifications	隐藏锁屏通知
+Hides notifications on the Lock Screen.	隐藏锁屏上的通知。
+Show legal text on Lock Screen	在锁屏显示法律文本
+Shows regulatory/legal text on the Lock Screen.	在锁屏上显示监管/法律文本。
+Battery widget always available	电池小组件总是可用
+Keeps the battery widget available regardless of device support.	无论设备支持如何，保持电池小组件可用。
+Use Duet in Notification Center	在通知中心使用 Duet
+Uses the Duet suggestion engine inside Notification Center.	在通知中心内使用 Duet 建议引擎。
+Show internal apps	显示内部应用
+Reveals internal/hidden Apple system apps on the Home Screen.	在主屏幕上显示内部/隐藏的苹果系统应用。
+Play sound on wake	唤醒时播放声音
+Plays a sound each time the device wakes.	设备每次唤醒时播放声音。
+Disable Photos diagnostics	禁用照片诊断
+Turns off the Photos diagnostics logging switch.	关闭照片诊断日志开关。
+Location override	位置覆盖
+Overrides whether Photos location uses the app or the General setting.	覆盖照片位置使用应用设置还是通用设置。
+Include Screenshots	包含截屏
+Includes screenshots in the main Photos library.	将截屏包含在照片主图库中。
+Include Shared with You	包含与你共享
+Includes Shared with You items in the library.	将「与你共享」项目包含在图库中。
+Include from My Mac	包含来自我的 Mac
+Includes items synced from your Mac.	包含从你的 Mac 同步的项目。
+Shared album comment badges	共享相簿评论角标
+Shows comment badges on shared albums.	在共享相簿上显示评论角标。
+Disable internal Photos UI	禁用照片内部界面
+Hides the Photos internal (debug) UI.	隐藏照片的内部（调试）界面。
+All Photos aspect fit	所有照片纵横比适应
+Fits items to aspect ratio in the All Photos grid.	在所有照片网格中按纵横比适应项目。
+All Photos aspect fit (compact)	所有照片纵横比适应（紧凑）
+Aspect-fits the All Photos grid in compact width.	在紧凑宽度下按纵横比适应所有照片网格。
+Photos grid aspect fit	照片网格纵横比适应
+Fits items to aspect ratio in the photos grid.	在照片网格中按纵横比适应项目。
+Photos grid aspect fit (compact)	照片网格纵横比适应（紧凑）
+Aspect-fits the photos grid in compact width.	在紧凑宽度下按纵横比适应照片网格。
+Curation footer shown	精选页脚已显示
+Marks the curation footer as already shown.	将精选页脚标记为已显示。
+Curation footer animation shown	精选页脚动画已显示
+Marks the completed-curation footer animation as shown.	将精选完成页脚动画标记为已显示。
+Curated library zoom level	精选图库缩放级别
+Zoom level for the curated library view.	精选图库视图的缩放级别。
+All Photos columns	所有照片列数
+Number of columns in the All Photos grid.	所有照片网格的列数。
+Library item columns	图库项目列数
+Preferred individual-item columns in the library.	图库中偏好的单项列数。
+Photos grid columns	照片网格列数
+Number of columns in the photos grid.	照片网格的列数。
+Grid item columns	网格项目列数
+Preferred individual-item columns in the grid.	网格中偏好的单项列数。
+Search item columns	搜索项目列数
+Preferred individual-item columns in search.	搜索中偏好的单项列数。
+Radar prompt answered count	Radar 提示已答数量
+Number of answered questions in the last feedback prompt.	上次反馈提示中已回答问题的数量。
+Info panel last widget	信息面板上次小组件
+Identifier of the last snapped info-panel widget.	上次吸附的信息面板小组件标识符。
+Phone layout	电话布局
+Layout mode for the Phone app.	电话应用的布局模式。
+Tap Recents to call	点按最近通话即拨号
+Tapping a recent entry places the call directly.	点按最近通话条目直接拨打电话。
+Load data without UI	无界面加载数据
+Loads Phone data without showing its UI.	加载电话数据而不显示其界面。
+Phone safe mode	电话安全模式
+Runs the Phone app in safe mode.	以安全模式运行电话应用。
+Force Recents crash (debug)	强制最近通话崩溃（调试）
+Debug: forces a crash in Recents. Internal use.	调试：强制最近通话崩溃。内部使用。
+Finished loading content	内容加载完成
+Marks Phone content as finished loading.	将电话内容标记为加载完成。
+Keypad debug	拨号键盘调试
+Debug: shows keypad debug labels. Internal use.	调试：显示拨号键盘调试标签。内部使用。
+Wi-Fi calling alert count	Wi-Fi 通话提醒次数
+How many times the Wi-Fi calling failure alert has shown.	Wi-Fi 通话失败提醒已显示的次数。
+Filter unknown callers as new	将未知来电者过滤为新来电
+Treats unknown callers as new callers when filtering.	过滤时将未知来电者视为新来电者。
+Debug allowed handle	调试允许句柄
+Debug: an allowed call handle. Internal use.	调试：一个允许的通话句柄。内部使用。
+Max junk level	最大垃圾级别
+Junk-call filtering threshold.	垃圾通话过滤阈值。
+Disable Business Connect calling	禁用 Business Connect 通话
+Disables Business Connect calling (1 to disable).	禁用 Business Connect 通话（1 为禁用）。
+Show subscription list	显示订阅列表
+Shows the carrier subscription list.	显示运营商订阅列表。
+Disable Continuity Capture	禁用接续捕获
+Disables Continuity Capture during calls.	通话期间禁用接续捕获。
+Sensitive UI during calls	通话期间敏感界面
+Allows sensitive UI during calls instead of hiding it.	通话期间允许敏感界面，而不是隐藏它。
+Call history iCloud sync	通话记录 iCloud 同步
+Enables iCloud sync for call history.	启用通话记录的 iCloud 同步。
+Keep calls interval	通话保留间隔
+How long call history is kept (interval type).	通话记录保留时长（间隔类型）。
+Enable Tap to Radar	启用 Tap to Radar
+Enables the Tap-to-Radar diagnostics shortcut.	启用 Tap-to-Radar 诊断快捷方式。
+Skip internal Spotlight manifests	跳过内部聚焦清单
+Skips internal manifests during Settings Spotlight indexing.	在设置聚焦索引期间跳过内部清单。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():
