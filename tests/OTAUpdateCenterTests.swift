@@ -2073,8 +2073,10 @@ final class OTAUpdateHandoffTests: XCTestCase {
     // MARK: 夹具
 
     /// 构造自家包 IPA：主程序 Info.plist（aurora 标识）＋
-    /// 极小 Mach-O（cryptid 0）＋按 full 决定是否带隧道
-    /// 扩展的 appex。每个 appex 与真实包一样带
+    /// 极小 Mach-O（cryptid 0）＋分享扩展与小组件扩展
+    /// （现行 Free/Full 两形态都必含，口径同 SigningPolicy
+    /// 与 OTAPackageVariant.installed）＋按 full 决定是否
+    /// 带隧道扩展的 appex。每个 appex 与真实包一样带
     /// CFBundleExecutable 与同名可执行文件：导入管线的
     /// SigningArchive.verifyExecutables 对每个 bundle 的
     /// Info.plist 都要求具名可执行文件且能解析为未加密
@@ -2118,6 +2120,11 @@ final class OTAUpdateHandoffTests: XCTestCase {
                 "CFBundleExecutable": "GestaltXShare",
             ])),
             ("Payload/Aurora.app/PlugIns/GestaltXShare.appex/GestaltXShare", machO),
+            ("Payload/Aurora.app/PlugIns/LilaShiftWidgets.appex/Info.plist", try plist([
+                "CFBundleIdentifier": main + ".Widgets",
+                "CFBundleExecutable": "LilaShiftWidgets",
+            ])),
+            ("Payload/Aurora.app/PlugIns/LilaShiftWidgets.appex/LilaShiftWidgets", machO),
         ]
         if full {
             entries.append(("Payload/Aurora.app/PlugIns/LilaShiftPacketTunnel.appex/Info.plist",
@@ -2297,13 +2304,25 @@ final class OTAUpdateHandoffTests: XCTestCase {
 
     func testHandoffVariantFromComponentSets() {
         let main = OTAConfig.releaseBundleIdentifier
+        // 现行包型口径（与 SigningPolicy 及 OTAVariantTests
+        // 的安装器判定一致）：Free/Full 两形态都含小组件
+        // 扩展，Full 再加隧道扩展。
         XCTAssertEqual(OTAPackageVariant.installed(
-            componentIDs: [main, main + ".ShareExtension"]), .free)
+            componentIDs: [main, main + ".ShareExtension", main + ".Widgets"]), .free)
         XCTAssertEqual(OTAPackageVariant.installed(
-            componentIDs: [main, main + ".ShareExtension", main + ".PacketTunnel"]), .full)
+            componentIDs: [main, main + ".ShareExtension", main + ".Widgets",
+                           main + ".PacketTunnel"]), .full)
         XCTAssertNil(OTAPackageVariant.installed(componentIDs: [main]))
         XCTAssertNil(OTAPackageVariant.installed(
             componentIDs: [main, main + ".PacketTunnel"]))
+        // 旧组合（无小组件扩展）在交接门继续失败关闭：交接
+        // 验的是新下载的包、现行打包链必含小组件；旧组合
+        // 只在 SigningPolicy.variant 的已装包续签/检查路被
+        // 承认，不进交接门。
+        XCTAssertNil(OTAPackageVariant.installed(
+            componentIDs: [main, main + ".ShareExtension"]))
+        XCTAssertNil(OTAPackageVariant.installed(
+            componentIDs: [main, main + ".ShareExtension", main + ".PacketTunnel"]))
         // 凭据包型与实际包型的接受关系：历史 Aurora 只对
         // Full 形态成立，Free/Full 互不接受。
         XCTAssertTrue(OTAPackageVariant.aurora.accepts(installed: .full))

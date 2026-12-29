@@ -199,6 +199,19 @@ class SwiftVariantContractTests(unittest.TestCase):
         self.assertIn("manifest.effectiveVariant.accepts(installed: packageVariant)",
                       downloader)
 
+    def test_classifier_has_no_legacy_case(self):
+        # The handoff/download classifier fails closed on the
+        # legacy (pre-Widgets) shapes by design (5090a872: the
+        # component-set rules were synced to SigningPolicy and
+        # legacy combinations stay fail-closed). Legacy shapes
+        # are only recognised by SigningPolicy.variant for
+        # renewing/inspecting already-signed installed copies.
+        models = self.read("GestaltX/OTA/OTAModels.swift")
+        self.assertNotIn('case [aurora, aurora + ".ShareExtension"]:', models)
+        self.assertNotIn(
+            'case [aurora, aurora + ".ShareExtension", aurora + ".PacketTunnel"]:',
+            models)
+
     def test_history_and_revoked_isolation(self):
         models = self.read("GestaltX/OTA/OTAModels.swift")
         self.assertIn("func entries(for channel: OTAChannel,", models)
@@ -207,6 +220,57 @@ class SwiftVariantContractTests(unittest.TestCase):
         self.assertIn(
             'var id: String { "\\(version)+\\(buildNumber)+\\(effectiveVariant.rawValue)" }',
             models)
+
+
+class HandoffFixtureContractTests(unittest.TestCase):
+    """Pin the OTA handoff fixtures to the current package shapes.
+
+    Build #134 failed three OTAUpdateHandoffTests: the audit
+    line's handoff suite was written against the legacy shapes
+    (no Widgets component) while the integration line's
+    OTAPackageVariant.installed fails closed on them, and the
+    assembly merge combined both sides. The classifier is the
+    governing rule (it guards newly downloaded packages); the
+    fixtures must describe current shapes. These pins keep the
+    two sides from drifting apart again.
+    """
+
+    def read(self, path):
+        return (ROOT / path).read_text(encoding="utf-8")
+
+    def test_self_ipa_fixture_carries_widgets(self):
+        tests = self.read("tests/OTAUpdateCenterTests.swift")
+        self.assertIn("PlugIns/LilaShiftWidgets.appex/Info.plist", tests)
+        self.assertIn('"CFBundleIdentifier": main + ".Widgets"', tests)
+        self.assertIn("PlugIns/LilaShiftWidgets.appex/LilaShiftWidgets", tests)
+
+    def test_handoff_variant_expectations_current_shapes(self):
+        tests = self.read("tests/OTAUpdateCenterTests.swift")
+        start = tests.index("func testHandoffVariantFromComponentSets")
+        end = tests.index("// MARK: 签发时机", start)
+        body = tests[start:end]
+        # Current shapes classify as free / full.
+        self.assertIn('main + ".Widgets"]), .free)', body)
+        self.assertIn('main + ".PacketTunnel"]), .full)', body)
+        # Legacy shapes stay fail-closed at the handoff gate.
+        self.assertIn('componentIDs: [main, main + ".ShareExtension"]))', body)
+        self.assertIn(
+            'componentIDs: [main, main + ".ShareExtension", main + ".PacketTunnel"]))',
+            body)
+        # The stale positive legacy expectations must not return.
+        self.assertNotIn(
+            'componentIDs: [main, main + ".ShareExtension"]), .free)', body)
+        self.assertNotIn(
+            '[main, main + ".ShareExtension", main + ".PacketTunnel"]), .full)',
+            body)
+
+    def test_handoff_negative_expectations_unchanged(self):
+        # The fix must not weaken the gate: a wrong-variant
+        # credential is still rejected as variantMismatch and a
+        # missing signing material as missingMaterial.
+        tests = self.read("tests/OTAUpdateCenterTests.swift")
+        self.assertIn("OTAUpdateHandoffError, .variantMismatch)", tests)
+        self.assertIn("OTAUpdateHandoffError, .missingMaterial)", tests)
 
 
 if __name__ == "__main__":
