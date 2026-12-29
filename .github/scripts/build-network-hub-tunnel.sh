@@ -22,7 +22,9 @@ retry_go() {
   local attempt=1 idx=0 total=6
   while true; do
     export GOPROXY="${PROXIES[$idx]}"
-    echo "== ${label} (attempt ${attempt}/${total}, GOPROXY=${GOPROXY}) =="
+    # stderr: callers pipe stdout (go mod download -json) into a parser,
+    # and a banner on stdout corrupts that JSON.
+    echo "== ${label} (attempt ${attempt}/${total}, GOPROXY=${GOPROXY}) ==" >&2
     if "$@"; then
       return 0
     fi
