@@ -37,9 +37,14 @@ def read_tables():
     src = open(CATALOG, encoding="utf-8").read()
     start = src.index("private static let chunks")
     mid = src.index("private static let patternChunks")
-    chunks = re.findall(r'"([A-Za-z0-9+/=]{200,})"', src[start:mid])
+    segment = src[start:mid]
+    chunks = re.findall(r'"([A-Za-z0-9+/=]+)"', segment)
     if not chunks:
         raise SystemExit("no Arabic table chunks found in SharedAppGroups.swift")
+    # Every literal inside the array is a chunk. Do not filter by length: the
+    # tail chunk of the payload is whatever is left over and is often far
+    # shorter than 200 characters — dropping it truncated the JSON and made
+    # the whole table unreadable.
     return json.loads(base64.b64decode("".join(chunks)))
 
 
