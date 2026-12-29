@@ -26,6 +26,15 @@ enum PlistDomain: String, CaseIterable {
     // NanoRegistry compatibility domain, read by the pairing
     // stack from this same file under Library/Preferences.
     case nanoRegistry = "com.apple.NanoRegistry"
+    // Line F1: domains the expanded tweak catalog writes through the
+    // same Library/Preferences path (per-key snapshots, semantic
+    // read-back and restore all apply unchanged).
+    case chronod = "com.apple.chronod"
+    case coreMotion = "com.apple.coremotion"
+    case uiKit = "com.apple.UIKit"
+    case systemStatus = "com.apple.systemstatus"
+    case systemStatusUI = "com.apple.SystemStatusUI"
+    case ccPerformanceTrace = "com.apple.control-center.PerformanceTraceModule"
 
     var fileName: String { rawValue + ".plist" }
 }

@@ -30,6 +30,17 @@ struct SBTweak: Identifiable {
     var onValue: Any? = nil
     /// Companion boolean keys in the same domain toggled alongside `key`.
     var companionKeys: [String] = []
+    /// The key actually written when it differs from `key`. `key` stays
+    /// the unique catalog/state identity, so two tweaks may write the
+    /// same preference key into different domains (line F1 status-bar
+    /// catalog: the UIKit-domain build-version entry).
+    var prefKey: String? = nil
+    /// Additional domains that receive the same `key` / `onValue`
+    /// alongside `domain` (line F1, mirroring the mechanism the
+    /// catalog's source project uses for SpringBoard-global pairs).
+    var companionDomains: [PlistDomain] = []
+
+    var effectiveKey: String { prefKey ?? key }
     /// Minimum iOS major version required to show this tweak.
     var minOSMajor: Int? = nil
     /// Hide on newer iPhone hardware majors that already ship this feature natively
@@ -65,9 +76,10 @@ private enum DeviceFilter {
 enum SBCatalog {
     static let groups: [String] = [
         "Dynamic Island", "Lock Screen", "Power", "Date & Time", "Status Bar",
+        "Notifications", "Home Screen",
         "Display", "Safari", "Clipboard", "Accessibility",
         "Camera", "Camera Features",
-        "Developer",
+        "Developer", "Liquid Glass",
     ]
 
     static let tweaks: [SBTweak] = [
@@ -327,7 +339,16 @@ final class SpringBoardModel: ObservableObject {
     func load() async {
         guard !loaded else { return }
         let store = PlistStore.shared
-        let activeDomains = Array(Set(SBCatalog.availableTweaks.map(\.domain)))
+        let sbWritable = SBCatalog.springboardDomainWritable
+        let allTweaks = SBCatalog.availableTweaks
+        // Companion domains are read alongside the primary domain; a
+        // tweak counts as on only when every writable domain that
+        // receives it agrees. The springboard companion is skipped on
+        // iOS 27+, where that domain is not writable (same filter the
+        // apply path uses).
+        let activeDomains = Array(Set(allTweaks.flatMap {
+            [$0.domain] + $0.companionDomains.filter { sbWritable || $0 != .springboard }
+        }))
         // 60000009 (F-15): verified reads only. `dictionary(for:)`
         // collapses grant failure / read failure / parse failure
         // into an empty dictionary; building `state` AND
@@ -338,19 +359,29 @@ final class SpringBoardModel: ObservableObject {
         // nothing is marked loaded, and the next appearance
         // retries against the real file.
         let snapshot: [String: Bool]? = await Task.detached {
-            var result: [String: Bool] = [:]
+            var dicts: [PlistDomain: [String: Any]] = [:]
             for domain in activeDomains {
                 guard let dict = try? store.verifiedDictionary(for: domain) else { return nil }
-                for tweak in SBCatalog.tweaks(for: domain) {
-                    if let expectedBool = tweak.onValue as? Bool {
-                        result[tweak.key] = (dict[tweak.key] as? Bool) == expectedBool
-                    } else if tweak.onValue is Int {
-                        result[tweak.key] = ((dict[tweak.key] as? Int) ?? 0) != 0
-                    } else if tweak.onValue != nil {
-                        result[tweak.key] = dict[tweak.key] != nil
-                    } else {
-                        result[tweak.key] = (dict[tweak.key] as? Bool) ?? false
-                    }
+                dicts[domain] = dict
+            }
+            func matches(_ tweak: SBTweak, in dict: [String: Any]) -> Bool {
+                if let expectedBool = tweak.onValue as? Bool {
+                    return (dict[tweak.effectiveKey] as? Bool) == expectedBool
+                } else if tweak.onValue is Int {
+                    return ((dict[tweak.effectiveKey] as? Int) ?? 0) != 0
+                } else if tweak.onValue != nil {
+                    return dict[tweak.effectiveKey] != nil
+                } else {
+                    return (dict[tweak.effectiveKey] as? Bool) ?? false
+                }
+            }
+            var result: [String: Bool] = [:]
+            for tweak in allTweaks {
+                let domainsToCheck = [tweak.domain] + tweak.companionDomains.filter {
+                    sbWritable || $0 != .springboard
+                }
+                result[tweak.key] = domainsToCheck.allSatisfy {
+                    matches(tweak, in: dicts[$0] ?? [:])
                 }
             }
             return result
@@ -379,27 +410,40 @@ final class SpringBoardModel: ObservableObject {
         let result: Result<Bool, Error> = await Task.detached(priority: .userInitiated) {
             do {
                 var usedFallback = false
-                for domain in targetDomains {
-                    var changes: [String: Any?] = [:]
-                    for tweak in SBCatalog.tweaks(for: domain) where desired[tweak.key] != base[tweak.key] {
+                // Expand the caller's primary-domain set with the
+                // companion domains of the tweaks it covers, so a
+                // paired write lands in both domains (the springboard
+                // companion is skipped where that domain is not
+                // writable, mirroring load()).
+                let sbWritable = SBCatalog.springboardDomainWritable
+                var perDomainChanges: [PlistDomain: [String: Any?]] = [:]
+                for tweak in SBCatalog.availableTweaks
+                where domains.contains(tweak.domain) && desired[tweak.key] != base[tweak.key] {
+                    let writeDomains = ([tweak.domain] + tweak.companionDomains).filter {
+                        sbWritable || $0 != .springboard
+                    }
+                    for domain in writeDomains {
+                        var changes = perDomainChanges[domain] ?? [:]
                         // updateValue keeps an explicit nil in the dictionary; a
                         // plain subscript assignment of nil would drop the key.
                         if desired[tweak.key] == true {
-                            changes.updateValue(tweak.onValue ?? true, forKey: tweak.key)
+                            changes.updateValue(tweak.onValue ?? true, forKey: tweak.effectiveKey)
                             for extra in tweak.companionKeys {
                                 changes.updateValue(true, forKey: extra)
                             }
                         } else {
-                            changes.updateValue(Optional<Any>.none, forKey: tweak.key)
+                            changes.updateValue(Optional<Any>.none, forKey: tweak.effectiveKey)
                             for extra in tweak.companionKeys {
                                 changes.updateValue(Optional<Any>.none, forKey: extra)
                             }
                         }
+                        perDomainChanges[domain] = changes
                     }
-                    if !changes.isEmpty {
-                        if try store.write(domain, changes: changes, owner: .springBoard, log: { collector.add($0) }) {
-                            usedFallback = true
-                        }
+                }
+                for domain in targetDomains + perDomainChanges.keys.filter({ !targetDomains.contains($0) }) {
+                    guard let changes = perDomainChanges[domain], !changes.isEmpty else { continue }
+                    if try store.write(domain, changes: changes, owner: .springBoard, log: { collector.add($0) }) {
+                        usedFallback = true
                     }
                 }
                 return .success(usedFallback)
@@ -435,12 +479,24 @@ final class SpringBoardModel: ObservableObject {
         log = []
         let collector = LineCollector(tag: "springboard")
         let store = PlistStore.shared
-        let targetDomains = PlistDomain.allCases.filter { domains.contains($0) && store.hasBackup($0) }
+        // Companion domains hold copies of the same keys, so the
+        // restore set expands to them as well (each domain's restore
+        // stays scoped to the keys actually written into it).
+        let expandedDomains = Set(domains).union(
+            SBCatalog.availableTweaks.filter { domains.contains($0.domain) }
+                .flatMap(\.companionDomains))
+        let targetDomains = PlistDomain.allCases.filter { expandedDomains.contains($0) && store.hasBackup($0) }
         let result: Result<Bool, Error> = await Task.detached(priority: .userInitiated) {
             do {
                 var usedFallback = false
                 for domain in targetDomains {
-                    let keys = Set(SBCatalog.tweaks(for: domain).flatMap { [$0.key] + $0.companionKeys })
+                    let primaryKeys = SBCatalog.tweaks(for: domain)
+                        .flatMap { [$0.effectiveKey] + $0.companionKeys }
+                    let companionKeys = SBCatalog.availableTweaks
+                        .filter { $0.companionDomains.contains(domain) && domains.contains($0.domain) }
+                        .flatMap { [$0.effectiveKey] + $0.companionKeys }
+                    let keys = Set(primaryKeys + companionKeys)
+                    guard !keys.isEmpty else { continue }
                     if try store.restore(domain, keys: keys, owner: .springBoard, log: { collector.add($0) }) {
                         usedFallback = true
                     }
