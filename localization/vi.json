@@ -3313,5 +3313,7 @@
   "Analyze folder": "Phân tích thư mục",
   "Folders": "Thư mục",
   "Identity changed since the scan; skipped for safety.": "Danh tính đã thay đổi kể từ lần quét; đã bỏ qua để an toàn.",
-  "The target is on the protected system path list.": "Mục tiêu nằm trong danh sách đường dẫn hệ thống được bảo vệ."
+  "The target is on the protected system path list.": "Mục tiêu nằm trong danh sách đường dẫn hệ thống được bảo vệ.",
+  "Totals were measured through the access channel; the largest-file list is not available on this route.": "Tổng dung lượng được đo qua kênh truy cập; danh sách tệp lớn nhất không khả dụng trên tuyến này.",
+  "The walk hit the file cap; totals are a lower bound.": "Quá trình duyệt đã chạm giới hạn tệp; tổng dung lượng là giới hạn dưới."
 }

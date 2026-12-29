@@ -3313,5 +3313,7 @@
   "Analyze folder": "分析資料夾",
   "Folders": "資料夾",
   "Identity changed since the scan; skipped for safety.": "掃描後檔案身分已變化，為安全起見已跳過。",
-  "The target is on the protected system path list.": "目標位於受保護的系統路徑名單中。"
+  "The target is on the protected system path list.": "目標位於受保護的系統路徑名單中。",
+  "Totals were measured through the access channel; the largest-file list is not available on this route.": "總量經存取通道測量；此路線無法提供最大檔案清單。",
+  "The walk hit the file cap; totals are a lower bound.": "遍歷已達檔案上限；總量為下限值。"
 }

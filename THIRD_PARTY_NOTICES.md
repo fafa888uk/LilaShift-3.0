@@ -272,6 +272,15 @@ and every row is labelled with its source (graph / fallback).
 The enumeration adds the 45-second deadline used by this
 codebase's other fsgetpath scans.
 
+6g. Folder deep analysis (design reference, GPL-3.0)
+Design reference: Erosion-CN by Kianuni (GPL-3.0, §5 above),
+whose FolderAnalysisSheet presents recursive folder
+statistics plus a Top 100 largest-files ranking as a
+standalone sheet. LilaShift's analysis page
+(GestaltX/FolderAnalysis.swift) is its own bounded walk with
+the same presentation shape; it complements (does not
+replace) the browser's in-place largest-files list.
+
 6c. CarrierSwitch (design reference, GPL-3.0)
 Author: campsv — https://github.com/campsv/CarrierSwitch
 License: GNU GPL v3; full text: LICENSE (standard GPL v3 text).

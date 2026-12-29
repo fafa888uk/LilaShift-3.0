@@ -3313,5 +3313,7 @@
   "Analyze folder": "フォルダを分析",
   "Folders": "フォルダ",
   "Identity changed since the scan; skipped for safety.": "スキャン後に同一性が変わったため、安全のためスキップしました。",
-  "The target is on the protected system path list.": "対象は保護されたシステムパスの一覧に含まれています。"
+  "The target is on the protected system path list.": "対象は保護されたシステムパスの一覧に含まれています。",
+  "Totals were measured through the access channel; the largest-file list is not available on this route.": "合計はアクセスチャネル経由で測定されました。このルートでは最大ファイルの一覧は利用できません。",
+  "The walk hit the file cap; totals are a lower bound.": "走査がファイル上限に達しました。合計は下限値です。"
 }

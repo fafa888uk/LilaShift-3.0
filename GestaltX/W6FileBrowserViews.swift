@@ -56,6 +56,13 @@ struct W6FileBrowserHomeView: View {
                         title: L("Container Fallback Scan"),
                         detail: L("Scan fallback containers"))
                 }
+                NavigationLink {
+                    FolderAnalysisView()
+                } label: {
+                    W6HomeRow(
+                        title: L("Folder Analysis"),
+                        detail: L("Top 100 largest files"))
+                }
             } header: {
                 Text(L("File Browser"))
             } footer: {

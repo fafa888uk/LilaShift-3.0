@@ -3317,6 +3317,8 @@ Analyze folder	分析文件夹
 Folders	文件夹
 Identity changed since the scan; skipped for safety.	扫描后文件身份已变化，为安全起见已跳过。
 The target is on the protected system path list.	目标位于受保护的系统路径名单中。
+Totals were measured through the access channel; the largest-file list is not available on this route.	总量经访问通道测量；此路线无法提供最大文件列表。
+The walk hit the file cap; totals are a lower bound.	遍历已达文件上限；总量为下限值。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

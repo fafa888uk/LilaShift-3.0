@@ -3313,5 +3313,7 @@
   "Analyze folder": "Analizar carpeta",
   "Folders": "Carpetas",
   "Identity changed since the scan; skipped for safety.": "La identidad cambió desde el escaneo; se omitió por seguridad.",
-  "The target is on the protected system path list.": "El destino está en la lista de rutas del sistema protegidas."
+  "The target is on the protected system path list.": "El destino está en la lista de rutas del sistema protegidas.",
+  "Totals were measured through the access channel; the largest-file list is not available on this route.": "Los totales se midieron a través del canal de acceso; la lista de archivos más grandes no está disponible en esta ruta.",
+  "The walk hit the file cap; totals are a lower bound.": "El recorrido alcanzó el límite de archivos; los totales son un límite inferior."
 }

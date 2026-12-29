@@ -3313,5 +3313,7 @@
   "Analyze folder": "تحلیل پوشه",
   "Folders": "پوشه‌ها",
   "Identity changed since the scan; skipped for safety.": "هویت از زمان اسکن تغییر کرده است؛ برای ایمنی رد شد.",
-  "The target is on the protected system path list.": "مقصد در فهرست مسیرهای محافظت‌شده سیستم است."
+  "The target is on the protected system path list.": "مقصد در فهرست مسیرهای محافظت‌شده سیستم است.",
+  "Totals were measured through the access channel; the largest-file list is not available on this route.": "مجموع از طریق کانال دسترسی اندازه‌گیری شد؛ فهرست بزرگ‌ترین فایل‌ها در این مسیر در دسترس نیست.",
+  "The walk hit the file cap; totals are a lower bound.": "پیمایش به سقف فایل رسید؛ مجموع‌ها کران پایین هستند."
 }

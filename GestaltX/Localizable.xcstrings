@@ -172417,6 +172417,70 @@
         }
       }
     },
+    "The walk hit the file cap; totals are a lower bound.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The walk hit the file cap; totals are a lower bound."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遍历已达文件上限；总量为下限值。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El recorrido alcanzó el límite de archivos; los totales son un límite inferior."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیمایش به سقف فایل رسید؛ مجموع‌ها کران پایین هستند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "走査がファイル上限に達しました。合計は下限値です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "탐색이 파일 상한에 도달했습니다. 합계는 하한값입니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обход достиг предела файлов; итоги являются нижней границей."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quá trình duyệt đã chạm giới hạn tệp; tổng dung lượng là giới hạn dưới."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遍歷已達檔案上限；總量為下限值。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遍歷已達檔案上限；總量為下限值。"
+          }
+        }
+      }
+    },
     "The wallpaper could not be saved and verified. Try again.": {
       "localizations": {
         "en": {
@@ -181629,6 +181693,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "總大小"
+          }
+        }
+      }
+    },
+    "Totals were measured through the access channel; the largest-file list is not available on this route.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Totals were measured through the access channel; the largest-file list is not available on this route."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "总量经访问通道测量；此路线无法提供最大文件列表。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los totales se midieron a través del canal de acceso; la lista de archivos más grandes no está disponible en esta ruta."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مجموع از طریق کانال دسترسی اندازه‌گیری شد؛ فهرست بزرگ‌ترین فایل‌ها در این مسیر در دسترس نیست."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合計はアクセスチャネル経由で測定されました。このルートでは最大ファイルの一覧は利用できません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "합계는 접근 채널을 통해 측정되었습니다. 이 경로에서는 가장 큰 파일 목록을 사용할 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Итоги измерены через канал доступа; список самых больших файлов на этом маршруте недоступен."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tổng dung lượng được đo qua kênh truy cập; danh sách tệp lớn nhất không khả dụng trên tuyến này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "總量經存取通道測量；此路線無法提供最大檔案清單。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "總量經存取通道測量；此路線無法提供最大檔案清單。"
           }
         }
       }

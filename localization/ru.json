@@ -3313,5 +3313,7 @@
   "Analyze folder": "Анализировать папку",
   "Folders": "Папки",
   "Identity changed since the scan; skipped for safety.": "Идентичность изменилась после сканирования; пропущено ради безопасности.",
-  "The target is on the protected system path list.": "Цель входит в список защищённых системных путей."
+  "The target is on the protected system path list.": "Цель входит в список защищённых системных путей.",
+  "Totals were measured through the access channel; the largest-file list is not available on this route.": "Итоги измерены через канал доступа; список самых больших файлов на этом маршруте недоступен.",
+  "The walk hit the file cap; totals are a lower bound.": "Обход достиг предела файлов; итоги являются нижней границей."
 }
