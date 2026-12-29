@@ -217,7 +217,12 @@ GestaltX/CacheCleanCustom.swift: long-press "Add to Cache
 Cleaner" custom folders in Always Select / Select by Hand modes
 stored per app (following the app across container moves),
 Select All / Invert / None / Large Caches (50 MB+) selection
-sets, and a per-app cleaning log.
+sets, and a per-app cleaning log. The scan-checkpoint design in
+GestaltX/CacheCleanCheckpoint.swift (results kept across
+launches with a measurement timestamp, pull-to-refresh,
+background continuation, and resume from a roughly once-a-second
+checkpoint after a system kill, with restored results never
+pre-selected) follows the same reference.
 No WQ Files code is copied; the engine is LilaShift's own
 implementation over its existing container lease, with a tiered
 safety policy (safe / cautious / never-touch) and read-back

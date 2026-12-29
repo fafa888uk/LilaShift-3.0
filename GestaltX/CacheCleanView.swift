@@ -60,6 +60,12 @@ struct CacheCleanSections: View {
     @State private var cleanLog: [CacheCleanLogEntry] = []
     @State private var pendingCustomClean: CacheCleanCustomRule?
     @State private var confirmsCleanSelected = false
+    /// W-23: scan checkpointing — throttled writer, the
+    /// restored-from-last-session note, and scene-phase resume.
+    @State private var checkpointWriter = CacheCleanCheckpointWriter()
+    @State private var restoredNote: String?
+    @State private var scanResumable = false
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         self.osBuild = SystemDeviceIdentitySource().osBuild
@@ -120,6 +126,13 @@ struct CacheCleanSections: View {
             Section {
                 Button(L("Scan app caches")) { scanBatch(first: true) }
                     .disabled(isWorking)
+                if let restoredNote {
+                    Text(restoredNote)
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                if scanResumable && !isWorking {
+                    Button(L("Resume scan")) { scanBatch(first: false) }
+                }
                 if hasScanned {
                     Text(String(format: L("Measured %d apps · %@ cleanable in total"),
                                 measured.count, Self.byteText(totalCleanable)))
@@ -372,7 +385,61 @@ struct CacheCleanSections: View {
         .task {
             customRules = CacheCleanCustomRuleStore.load()
             cleanLog = CacheCleanLogStore.load()
+            restoreCheckpoint()
         }
+        .refreshable {
+            // Pull-to-refresh: a fresh scan from the top.
+            scanBatch(first: true)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // Returning to the foreground with an unfinished
+            // scan resumes it from the checkpoint instead of
+            // starting over.
+            if phase == .active, scanResumable, !isWorking {
+                scanBatch(first: false)
+            }
+        }
+    }
+
+    // MARK: - W-23 checkpoint restore / write
+
+    /// Restores the persisted scan, if any. Measurements and
+    /// the scan position come back; the selection does NOT —
+    /// a restored scan never pre-selects anything.
+    private func restoreCheckpoint() {
+        guard !hasScanned, let checkpoint = CacheCleanCheckpointStore.load()
+        else { return }
+        let all = W6CrossAppBrowser.installedApps()
+        guard !all.isEmpty else { return }
+        apps = all
+        measured = checkpoint.measured.mapValues { (caches: $0.caches, tmp: $0.tmp) }
+        // Only measurements for apps still installed count.
+        measured = measured.filter { key, _ in all.contains { $0.bundleID == key } }
+        scannedCount = min(checkpoint.scannedCount, all.count)
+        hasScanned = true
+        scanResumable = checkpoint.isResumable
+        selection = CacheCleanSelection.selectNone()
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        restoredNote = String(format: L("Scan restored from the last session (measured %@)."),
+                              formatter.string(from: checkpoint.updatedAt))
+    }
+
+    /// Writes a checkpoint through the ~1 s throttle; forced
+    /// at batch boundaries and on completion.
+    private func writeCheckpoint(force: Bool = false) {
+        guard checkpointWriter.shouldWrite(now: Date(), force: force) else { return }
+        let checkpoint = CacheCleanScanCheckpoint(
+            measured: measured.mapValues {
+                CacheCleanScanCheckpoint.Measurement(caches: $0.caches, tmp: $0.tmp)
+            },
+            scannedCount: scannedCount,
+            totalCount: apps.count,
+            updatedAt: Date(),
+            completed: scannedCount >= apps.count)
+        CacheCleanCheckpointStore.save(checkpoint)
+        scanResumable = checkpoint.isResumable
     }
 
     @ViewBuilder
@@ -414,46 +481,58 @@ struct CacheCleanSections: View {
 
     private func scanBatch(first: Bool) {
         isWorking = true
+        if first { restoredNote = nil }
         let snapshotApps = apps
         let snapshotScanned = scannedCount
         Task.detached(priority: .userInitiated) {
             let all = first ? W6CrossAppBrowser.installedApps() : snapshotApps
             let start = first ? 0 : snapshotScanned
             let batch = Array(all.dropFirst(start).prefix(Self.pageSize))
-            var results: [String: (caches: Int64, tmp: Int64)] = [:]
-            var skipped = 0
-            for app in batch {
-                // Counted, not silently dropped: an app whose
-                // container cannot be located is reported in the
-                // summary ("N apps skipped…") instead of the
-                // scan quietly measuring fewer apps than exist.
-                guard let root = app.containerURL else { skipped += 1; continue }
-                if let m = CacheCleanEngine.measureAppCache(containerRoot: root) {
-                    results[app.bundleID] = m
-                }
-            }
-            let newScanned = start + batch.count
             await MainActor.run {
                 if first {
                     apps = all
                     measured = [:]
                     messages = [:]
                     skippedNoContainer = 0
+                    scannedCount = 0
                 }
-                skippedNoContainer += skipped
-                measured.merge(results) { _, new in new }
-                scannedCount = newScanned
-                hasScanned = true
-                isWorking = false
-                // W-22: apps with an Always Select custom
-                // folder join the batch selection on their own;
-                // Select by Hand folders never do.
-                for app in apps where measured[app.bundleID] != nil {
-                    if !CacheCleanCustomRuleStore.alwaysSelectedPaths(
-                        forBundleID: app.bundleID, in: customRules).isEmpty {
+            }
+            // Results merge per app (not per batch) so the
+            // checkpoint writer sees fresh state continuously:
+            // a checkpoint lands about once a second while the
+            // scan runs, and switching pages or backgrounding
+            // the app never loses more than the current app.
+            for app in batch {
+                // Counted, not silently dropped: an app whose
+                // container cannot be located is reported in the
+                // summary ("N apps skipped…") instead of the
+                // scan quietly measuring fewer apps than exist.
+                var result: (caches: Int64, tmp: Int64)?
+                var skipped = false
+                if let root = app.containerURL {
+                    result = CacheCleanEngine.measureAppCache(containerRoot: root)
+                } else {
+                    skipped = true
+                }
+                await MainActor.run {
+                    if skipped { skippedNoContainer += 1 }
+                    if let result { measured[app.bundleID] = result }
+                    scannedCount += 1
+                    hasScanned = true
+                    // W-22: apps with an Always Select custom
+                    // folder join the batch selection on their
+                    // own; Select by Hand folders never do.
+                    if result != nil,
+                       !CacheCleanCustomRuleStore.alwaysSelectedPaths(
+                           forBundleID: app.bundleID, in: customRules).isEmpty {
                         selection.insert(app.bundleID)
                     }
+                    writeCheckpoint()
                 }
+            }
+            await MainActor.run {
+                isWorking = false
+                writeCheckpoint(force: true)
             }
         }
     }
