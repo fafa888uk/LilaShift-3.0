@@ -185,7 +185,7 @@ enum W6Sorting {
         return String(first)
     }
 
-    static let indexTitles: [String] = (65...90).map { String(UnicodeScalar($0)) } + ["#"]
+    static let indexTitles: [String] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".map { String($0) } + ["#"]
 }
 
 // MARK: - W-14 Recursive search

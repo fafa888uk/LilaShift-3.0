@@ -3292,6 +3292,124 @@ The sandbox denied the lookup of the VoiceShortcuts service (mach-lookup). Check
 The signature carries no application-identifier, so the VoiceShortcuts service will not answer. Re-sign with a profile that includes an application identifier.	当前签名缺少 application-identifier，VoiceShortcuts 服务不会应答。请使用包含 application-identifier 的描述文件重新签名。
 The signature's application-identifier belongs to a different bundle id, so the VoiceShortcuts service refused the connection (4097). Re-sign using the certificate's own bundle id.	签名的 application-identifier 属于另一个包名，VoiceShortcuts 服务拒绝了连接（4097）。请使用证书自身的 Bundle ID 重新签名。
 The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry.	签名身份看起来一致，但 VoiceShortcuts 服务未应答或连接已中断。请确认系统「快捷指令」App 存在且至少打开过一次，然后重试。
+%d files · %@ · deleted %@	%d 个文件 · %@ · 删除于 %@
+%d item(s) will move to Recently Deleted, where they can be restored.	%d 项将移入最近删除，可在那里恢复。
+Absolute path	绝对路径
+Add system group	添加系统分组
+Add to Favorites	加入收藏
+Added groups appear in the browser's locations when the system resolves them.	系统能解析的分组会出现在浏览器的位置列表中。
+Added to Favorites.	已加入收藏。
+Allow deleting	允许删除
+An item with that name already exists.	已存在同名项目。
+App Bundle	应用包
+Apple	苹果
+Backed up	已备份
+Both switches are off by default; shortcut file actions stay inert until the matching switch is on.	两个开关默认关闭；打开对应开关前，快捷指令的文件动作不会执行。
+Browser settings	浏览器设置
+Bundle ID copied.	已复制包名。
+Container path copied.	已复制容器路径。
+Copied, but the original could not be moved to Recently Deleted; both copies remain.	已复制，但原件未能移入最近删除，两份副本都保留。
+Copy Bundle ID	复制包名
+Copy Container Path	复制容器路径
+Copy Path	复制路径
+Created date	创建日期
+Delete moves items to Recently Deleted, where they can be restored.	删除会先把项目移入最近删除，可在那里恢复。
+Delete permanently	彻底删除
+Deleted files land here first and can be restored.	删除的文件先到这里，可以恢复。
+Deleting always moves items to Recently Deleted first; permanent deletion only happens there, on request.	删除总是先移入最近删除；彻底删除只在最近删除页经明确操作执行。
+Deleting is turned off in file settings.	文件设置中已关闭删除。
+Deleting switch, reopen-last-folder, browser appearance and system groups.	删除开关、重开上次文件夹、浏览器外观与系统分组。
+Done: %d item(s). Failed: %d item(s).	完成 %d 项，失败 %d 项。
+Done: %d item(s). Moved or copied items were verified by read-back.	完成 %d 项。移动或复制的项目已回读校验。
+Enter an absolute path starting with /.	请输入以 / 开头的绝对路径。
+Extract ZIP	解压 ZIP
+Extracted into %@.	已解压到 %@。
+File Settings	文件设置
+File found in %@.	文件位于 %@。
+File operation	文件操作
+File settings	文件设置
+Files are copied here before they are overwritten, so the original can be restored.	文件被覆写前会先复制到这里，原件可以恢复。
+Files you delete in the browser land here first and can be restored.	在浏览器中删除的文件先到这里，可以恢复。
+Filter	过滤
+Font size: %.0f pt	字号：%.0f pt
+Go	前往
+Go to Path	前往路径
+Group identifier, e.g. group.com.example.app	分组标识，如 group.com.example.app
+Grouped	分组
+Installed	已安装
+Keep data before restore	恢复前保留数据
+Largest Files	最大文件
+List style	列表样式
+Modified date	修改日期
+Move Here	移动到这里
+Move to Folder	移动到文件夹
+Move to Folder…	移动到文件夹…
+Move to Recently Deleted?	移入最近删除？
+Move…	移动…
+New File	新建文件
+New Folder	新建文件夹
+No file or folder was found at %@.	在 %@ 没有找到文件或文件夹。
+No files found	没有找到文件
+No matching files were found.	没有找到匹配的文件。
+No safety backups	暂无安全备份
+Not installed	未安装
+Nothing measurable was found here, or the folder could not be read.	这里没有可测量的内容，或文件夹无法读取。
+Only the largest 100 files are shown.	仅显示最大的 100 个文件。
+Open any absolute path, or paste one from the clipboard.	打开任意绝对路径，或从剪贴板粘贴路径。
+Open this folder	打开此文件夹
+Organize	整理
+Originals copied aside before overwrites, ready to restore.	覆写前先把原件复制到一旁，随时可恢复。
+Paste path from clipboard	从剪贴板粘贴路径
+Path copied.	已复制路径。
+Permanently deleted.	已彻底删除。
+Plain	平铺
+Recent folders	最近文件夹
+Recently Deleted	最近删除
+Recently Deleted is empty	最近删除为空
+Rename	重命名
+Reopen last folder	重开上次文件夹
+Restore original	恢复原件
+Restored to its original location.	已恢复到原来的位置。
+Safety Backups	安全备份
+Search	搜索
+Search Inside Folders	在文件夹内搜索
+Search Inside Folders…	在文件夹内搜索…
+Search file names in all subfolders	在所有子文件夹中搜索文件名
+Shortcuts access	快捷指令访问
+Shortcuts can read files	快捷指令可读取文件
+Shortcuts can write files	快捷指令可写入文件
+Show folder sizes	显示文件夹大小
+Show inode	显示 inode
+Show item counts	显示条目数
+Sort by	排序方式
+System Data (read-only)	系统数据（只读）
+System groups	系统分组
+The archive contains a symbolic link: %@	压缩包包含符号链接：%@
+The archive contains an unsafe path: %@	压缩包包含不安全的路径：%@
+The archive could not be read.	无法读取压缩包。
+The archive entry is encrypted: %@	压缩包条目已加密：%@
+The backup could not be restored.	备份未能恢复。
+The clipboard does not contain a path.	剪贴板中没有路径。
+The copy failed.	复制失败。
+The file could not be created.	文件未能创建。
+The file could not be verified after creation.	文件创建后未能校验。
+The folder could not be verified after creation.	文件夹创建后未能校验。
+The item could not be deleted.	该项未能删除。
+The item could not be moved to Recently Deleted.	该项未能移入最近删除。
+The item could not be restored.	该项未能恢复。
+The name is empty.	名称为空。
+The operation failed.	操作失败。
+The original was restored.	原件已恢复。
+The rename could not be verified and was rolled back.	重命名未能校验，已回滚。
+The search stopped at its limit; results are partial.	搜索已到达上限，结果不完整。
+Third-party	第三方
+This favorite's folder could not be found. The app may have been removed.	找不到这条收藏的文件夹，该应用可能已被移除。
+This location is read-only.	此位置为只读。
+Type or paste an absolute path. Folders outside this app are listed through the existing container access; a path that cannot be reached is reported, never faked.	输入或粘贴绝对路径。本应用之外的文件夹经既有容器通道列出；无法到达的路径会如实报告，绝不伪造。
+inode %llu	inode %llu
+Safety Backup	安全备份
+Safety backup created.	安全备份已创建。
+The safety backup could not be created.	安全备份未能创建。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

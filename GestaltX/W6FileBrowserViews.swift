@@ -249,6 +249,17 @@ struct W6FileBrowserView: View {
                             } label: {
                                 Label(L("Copy Path"), systemImage: "doc.on.doc")
                             }
+                            Button {
+                                let target = entry.url
+                                Task.detached {
+                                    let made = W6SafetyVault.backUp(url: target) != nil
+                                    await MainActor.run {
+                                        operationFeedback = made ? L("Safety backup created.") : L("The safety backup could not be created.")
+                                    }
+                                }
+                            } label: {
+                                Label(L("Safety Backup"), systemImage: "shield")
+                            }
                             Button(role: .destructive) {
                                 pendingDelete = [entry]
                                 showDeleteConfirm = true
@@ -402,16 +413,15 @@ struct W6FileBrowserView: View {
         }
         .alert(
             L("Move to Recently Deleted?"),
-            isPresented: $showDeleteConfirm,
-            presenting: pendingDelete
-        ) { _ in
+            isPresented: $showDeleteConfirm
+        ) {
             Button(L("Delete"), role: .destructive) {
                 runOperation(W6FileOperations.delete(entries: pendingDelete, settings: fileSettings))
                 selecting = false
             }
             Button(L("Cancel"), role: .cancel) {}
-        } message: { chosen in
-            Text(String(format: L("%d item(s) will move to Recently Deleted, where they can be restored."), chosen.count))
+        } message: {
+            Text(String(format: L("%d item(s) will move to Recently Deleted, where they can be restored."), pendingDelete.count))
         }
         .alert(
             namePrompt?.title ?? "",

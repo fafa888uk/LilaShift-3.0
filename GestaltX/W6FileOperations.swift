@@ -307,17 +307,15 @@ enum W6FileOperations {
         if let refusal = writeRefusal(for: directory.path) { outcome.failed.append((directory.path, refusal)); return outcome }
         let target = directory.appendingPathComponent(
             W6FolderImport.uniqueName(for: name, in: directory))
-        do {
-            guard FileManager.default.createFile(atPath: target.path, contents: Data()) else {
-                outcome.failed.append((target.path, L("The file could not be created.")))
-                return outcome
-            }
-            guard FileManager.default.fileExists(atPath: target.path) else {
-                outcome.failed.append((target.path, L("The file could not be verified after creation.")))
-                return outcome
-            }
-            outcome.succeeded.append(target.path)
+        guard FileManager.default.createFile(atPath: target.path, contents: Data()) else {
+            outcome.failed.append((target.path, L("The file could not be created.")))
+            return outcome
         }
+        guard FileManager.default.fileExists(atPath: target.path) else {
+            outcome.failed.append((target.path, L("The file could not be verified after creation.")))
+            return outcome
+        }
+        outcome.succeeded.append(target.path)
         return outcome
     }
 
