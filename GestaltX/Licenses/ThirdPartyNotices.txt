@@ -1333,3 +1333,32 @@ copied.
   Gester-MIT.txt). The Watch interface-restart step of the
   Watch write protocol follows the same project's respring
   design reference; no Gester code is copied.
+
+## System overwrite, pass suffix and residue cleanup (2026-12-29)
+
+- **lara** (mechanism reference, AGPL-3.0) — rooootdev/lara.
+  Source: https://github.com/rooootdev/lara
+  License: GNU AGPL v3; full text:
+  GestaltX/Licenses/Reloc-AGPL-3.0.txt.
+  The feature audit in GAP-LARA.md compared this toolbox's
+  font/custom/card overwrite, file manager, OTA and Screen
+  Time feature set against LilaShift's own channels. The
+  scoped custom overwrite (mobile-root targets only,
+  size-preserving, snapshot/read-back/restore), the wallet
+  pass.json suffix edit and the Library residue rule subset
+  were reimplemented as GestaltX/SystemOverwrite/ against
+  LilaShift's own file channel. No lara code is copied
+  verbatim; kernel-exploit, sandbox-escape and RemoteCall
+  mechanisms were audited and not adopted.
+
+- **lara-f2** (mechanism reference, AGPL-3.0) — Ping-2o/lara-f2.
+  Source: https://github.com/Ping-2o/lara-f2
+  License: GNU AGPL v3; full text:
+  GestaltX/Licenses/Reloc-AGPL-3.0.txt.
+  Its post-exploit feature list (VFS overwrite, sandbox
+  escape, APFS ownership/mode editing, app decryption,
+  OTA/ScreenTime via launchd disabled.plist) was audited
+  item by item in GAP-LARA.md; the file-layer subsets that
+  LilaShift's existing channels can serve are covered by the
+  lara entry above and by the file-service lines, and the
+  kernel primitives themselves were not adopted.

@@ -3292,6 +3292,10 @@ The sandbox denied the lookup of the VoiceShortcuts service (mach-lookup). Check
 The signature carries no application-identifier, so the VoiceShortcuts service will not answer. Re-sign with a profile that includes an application identifier.	当前签名缺少 application-identifier，VoiceShortcuts 服务不会应答。请使用包含 application-identifier 的描述文件重新签名。
 The signature's application-identifier belongs to a different bundle id, so the VoiceShortcuts service refused the connection (4097). Re-sign using the certificate's own bundle id.	签名的 application-identifier 属于另一个包名，VoiceShortcuts 服务拒绝了连接（4097）。请使用证书自身的 Bundle ID 重新签名。
 The signing identity looks consistent, but the VoiceShortcuts service did not answer or the connection was interrupted. Make sure the Shortcuts app is present and has been opened once, then retry.	签名身份看起来一致，但 VoiceShortcuts 服务未应答或连接已中断。请确认系统「快捷指令」App 存在且至少打开过一次，然后重试。
+System Overwrite & Cleanup	系统覆盖与清理
+Overwrite a file under /private/var/mobile with a chosen source (snapshot first, read-back verified, restorable), edit wallet pass number suffixes, and clean known jailbreak-tool residue in Library. Targets outside the file channel are refused, not faked.	把所选源文件覆盖到 /private/var/mobile 下的目标（先快照、写后回读、可还原），编辑钱包卡号尾号，清理 Library 内已知越狱残留。文件通道之外的目标如实拒绝，不假做。
+Show hidden icons on the Home Screen	在主屏幕显示隐藏图标
+Writes SBIconVisibility so SpringBoard lists icons it normally hides. May need a SpringBoard database rebuild and reboot to take effect.	写入 SBIconVisibility，让 SpringBoard 列出平时隐藏的图标。可能需要重建 SpringBoard 数据库并重启才生效。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

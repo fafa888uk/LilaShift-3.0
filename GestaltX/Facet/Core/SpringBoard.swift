@@ -113,6 +113,13 @@ enum SBCatalog {
         SBTweak(key: "UIStatusBarShowBuildVersion", domain: .globalPreferences, group: "Status Bar",
                 titleKey: "Show build number in the status bar",
                 detailKey: "Replaces the status-bar clock area with the system build number."),
+        // Line L (L-20): show hidden icons — the same
+        // SBIconVisibility global-preference write the
+        // customization toolboxes ship, on PlistStore's
+        // existing backup/read-back path.
+        SBTweak(key: "SBIconVisibility", domain: .globalPreferences, group: "Display",
+                titleKey: "Show hidden icons on the Home Screen",
+                detailKey: "Writes SBIconVisibility so SpringBoard lists icons it normally hides. May need a SpringBoard database rebuild and reboot to take effect."),
         SBTweak(key: "SBDisableClockIconSecondsHand", domain: .globalPreferences, group: "Status Bar",
                 titleKey: "Freeze the Clock icon second hand",
                 detailKey: "Stops the live second hand on the Clock app icon."),
