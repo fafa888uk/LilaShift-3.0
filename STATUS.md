@@ -26,3 +26,16 @@ NOT verified on device — no iOS device here. Build b5794f35 was queued behind 
 
 Local evidence: tables decode through the same regex the build script uses
 (`"([A-Za-z0-9+/=]{200,})"`), LilaCopy 4556 keys, patterns 868, braces/brackets balanced.
+
+## 2026-12-29 (3) — the compile blocker, and the composed-string layer
+- `Shared/SharedAppGroups.swift`: 7,804 Base64 catalogue lines had no separating
+  comma, so swiftc stopped at 398:249 with `expected ',' separator` and every
+  6.2.1 build died there (b95b28b10 included). Commas added; arrays rewritten.
+- `GestaltX/OTA/OTAFeatureFlags.swift`: `isEnabled` no longer reads the server
+  document, the rollout bucket or the minimum-version gate — no feature stays
+  hidden behind a flag (`network-hub` shipped `enabled:false`). The app has no
+  StoreKit, no paywall and no licence check anywhere in the tree.
+- Arabic: 53 composed sentences (interpolation baked in before the lookup, so no
+  static key can ever match) got real pattern entries, prepended so they win the
+  first-match scan over the half-translated older shapes. 369/369 composed keys
+  now resolve to an Arabic template; 8,845 static keys unchanged.
