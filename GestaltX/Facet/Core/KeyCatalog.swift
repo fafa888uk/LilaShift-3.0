@@ -357,6 +357,5 @@ final class KeyCatalogModel: ObservableObject {
 // batch commits move the real definitions into
 // KeyCatalogSU.swift / KeyCatalogSystem.swift.
 extension KeyCatalog {
-    static let softwareUpdateEntries: [KeyCatalogEntry] = []
     static let systemEntries: [KeyCatalogEntry] = []
 }

@@ -3322,6 +3322,228 @@ Wi-Fi	无线局域网
 Call History	通话记录
 Settings & Phone Hidden Options	设置与电话隐藏选项
 The Settings and Phone key batches from the preference key catalog, as one filtered list.	偏好键批目录中「设置」与「电话」两组键，合并为一个过滤列表。
+Auto download deleted build	自动下载已删除的构建
+Enabled auto download of deleted builds	启用已删除构建的自动下载
+Auto download override interval	自动下载覆盖间隔
+Overrides the auto download interval to a specified number of seconds	将自动下载间隔覆盖为指定秒数
+Auto install retry delay	自动安装重试延迟
+Delay before scheduling another auto installation	再次安排自动安装前的延迟
+Auto install security response	自动安装安全响应
+Auto install Rapid Security Response	自动安装快速安全响应
+Auto install security response force OFF	自动安装安全响应强制关闭
+Forces the auto install Rapid Security Reponse setting OFF for client option and asset attribute	为客户端选项与资源属性强制关闭自动安装快速安全响应
+Auto install security response force ON	自动安装安全响应强制开启
+Forces the auto install Rapid Security Reponse setting ON for client option and asset attribute	为客户端选项与资源属性强制开启自动安装快速安全响应
+Auto install security response (previous)	自动安装安全响应（先前）
+Auto install Rapid Security Response (previous user specified setting). Probably not what you're looking for. You likely want to use SUAutoInstallSecurityResponse	自动安装快速安全响应（先前用户指定的设置）。可能不是你想要的；你多半要使用 SUAutoInstallSecurityResponse
+Auto install system data files	自动安装系统数据文件
+Auto install system and data files	自动安装系统与数据文件
+Auto install system data files force OFF	自动安装系统数据文件强制关闭
+Forces the auto install system and data files setting OFF for client option and asset attribute	为客户端选项与资源属性强制关闭自动安装系统与数据文件
+Auto install system data files force ON	自动安装系统数据文件强制开启
+Forces the auto install system and data files setting ON for client option and asset attribute	为客户端选项与资源属性强制开启自动安装系统与数据文件
+Auto SU end delta	自动 SU 结束增量
+Sets automatic installation end time to N seconds after prepare completes	将自动安装结束时间设为准备完成后的 N 秒
+Auto SU start delta	自动 SU 开始增量
+Sets automatic installation start time to N seconds after prepare completes.	将自动安装开始时间设为准备完成后的 N 秒。
+Auto SU unlock end delta	自动 SU 解锁结束增量
+Sets automatic installation unlock end time to N seconds after prepare completes	将自动安装解锁结束时间设为准备完成后的 N 秒
+Auto SU unlock start delta	自动 SU 解锁开始增量
+Sets automatic installation unlock start time to N seconds after prepare completes	将自动安装解锁开始时间设为准备完成后的 N 秒
+Auto scan override interval	自动扫描覆盖间隔
+Overrides the auto scan interval to a specified number of seconds	将自动扫描间隔覆盖为指定秒数
+Auto update force OFF	自动更新强制关闭
+Forces the auto install setting OFF for client option and asset attribute	为客户端选项与资源属性强制关闭自动安装设置
+Auto update force ON	自动更新强制开启
+Forces the auto install setting ON for client option and asset attribute	为客户端选项与资源属性强制开启自动安装设置
+Automatic update V2 enabled	已启用自动更新 V2
+Enables/Disabled automatic update client setting	启用/禁用自动更新客户端设置
+Automatic update V2 enabled (previous)	已启用自动更新 V2（先前）
+Enables/Disabled automatic update client setting (previous user specified setting). Probably not what you're looking for. You likely want to use SUAutomaticUpdateV2Enabled	启用/禁用自动更新客户端设置（先前用户指定的设置）。可能不是你想要的；你多半要使用 SUAutomaticUpdateV2Enabled
+Banner delay	横幅延迟
+Sets the delay value in seconds for presenting auto update banner (30 minutes by default)	设置显示自动更新横幅的延迟秒数（默认 30 分钟）
+Buddy initiated scan	Buddy 发起的扫描
+If set to true, scans will be buddy-initiated	设为 true 时，扫描将由 buddy 发起
+Disable auto download	禁用自动下载
+Disabled automatic downloads of software update assets	禁用软件更新资源的自动下载
+Disable auto download jitter	禁用自动下载抖动
+If set to true, disable jitter for auto downloads	设为 true 时，禁用自动下载抖动
+Disable auto install jitter	禁用自动安装抖动
+If set to true, disable jitter for auto installations	设为 true 时，禁用自动安装抖动
+Inbox updaterd initiated scan	Inbox updaterd 发起的扫描
+if set to true, scans will be initiated with inboxupdaterd	设为 true 时，扫描将由 inboxupdaterd 发起
+Scan weekly internally	内部每周扫描
+Changes the auto scan interval to once a week for internal builds	将内部构建的自动扫描间隔改为每周一次
+Delay in minutes	以分钟计的延迟
+Sets the managed update delay period interval to be in minutes instead of days	将受管理更新延迟期的单位设为分钟而非天
+Disable full replacement fallback	禁用整包替换回退
+Disabled full replacement fallback if prepare fails with patching error	准备阶段出现补丁错误时禁用整包替换回退
+Force full replacement	强制整包替换
+Forces the device to only return full replacement update assets	强制设备只返回整包替换更新资源
+Should delay updates	应延迟更新
+Enables managed update delay period	启用受管理更新延迟期
+Skip apply	跳过应用阶段
+If set to true, skip the apply phase.	设为 true 时，跳过应用阶段。
+Skip download	跳过下载
+If set to true, skip the download and the apply phases.	设为 true 时，跳过下载与应用阶段。
+Update delay interval	更新延迟间隔
+Sets the managed update delay period to specified number of days. Requires SUShouldDelayUpdates = true	将受管理更新延迟期设为指定天数。需要 SUShouldDelayUpdates = true
+Allow same build updates	允许同构建更新
+Allows device to update to the same build version as currently installed version	允许设备更新到与当前安装相同的构建版本
+Check for update from factory	出厂时检查更新
+Sets mandatory update dictionary value SUMandatoryUpdateCheckForUpdateFromFactory	设置强制更新字典值 SUMandatoryUpdateCheckForUpdateFromFactory
+Check for update on erase	抹除时检查更新
+Sets mandatory update dictionary value SUMandatoryUpdateCheckForUpdateOnErase	设置强制更新字典值 SUMandatoryUpdateCheckForUpdateOnErase
+Disable availability alerts	禁用可用性提醒
+Disabled SU availability alerts	禁用 SU 可用性提醒
+Disable build number comparison	禁用构建号比较
+Disables build version number comparison	禁用构建版本号比较
+Disable managed request	禁用受管理请求
+Disables managed update requests	禁用受管理更新请求
+MDM software update path	MDM 软件更新路径
+Sets the MDM user initiated scan SU path 0 = Default 1 = slow lane 2 = fast lane	设置 MDM 用户发起扫描的 SU 路径：0 = 默认，1 = 慢通道，2 = 快通道
+Query customer builds	查询客户构建
+If set to true, MobileAsset query for SU, brain and doc asset will have NULL ReleaseType	设为 true 时，SU、brain 与 doc 资源的 MobileAsset 查询将使用 NULL ReleaseType
+Requested PMV	请求的 PMV
+Simulates an MDM administrator pushing a requested product marketing version	模拟 MDM 管理员推送请求的产品营销版本
+Update required from factory	出厂要求更新
+Sets mandatory update dictionary value SUMandatoryUpdateRequiredFromFactory	设置强制更新字典值 SUMandatoryUpdateRequiredFromFactory
+Update required on erase	抹除时要求更新
+Sets mandatory update dictionary value SUMandatoryUpdateRequiredOnErase	设置强制更新字典值 SUMandatoryUpdateRequiredOnErase
+Use empty patches	使用空补丁
+If set to true, MobileAsset query for SU, brain and doc asset will use Empty ReleaseType	设为 true 时，SU、brain 与 doc 资源的 MobileAsset 查询将使用 Empty ReleaseType
+Allow same splat update	允许同版本 Splat 更新
+Allow updating Splat to the same version as currently installed splat	允许将 Splat 更新到与当前安装相同的版本
+Allow splat update	允许 Splat 更新
+Allow Splat software updates	允许 Splat 软件更新
+Alternate audience	备用受众
+If set, use this audience to perform the alternate scan	设置后，使用该受众执行备用扫描
+Always promote alternate	总是提升备用更新
+If set to true, always promote the alternate update	设为 true 时，总是提升备用更新
+Disable alternate scan	禁用备用扫描
+If set to true, disable the alternate scan	设为 true 时，禁用备用扫描
+Disable rollback	禁用回滚
+Disabled Splat rollback	禁用 Splat 回滚
+Disable splombo	禁用 Splombo
+If set to false, enable splombo	设为 false 时，启用 splombo
+Fake splat installed	伪造 Splat 已安装
+Fake Splat installed	伪造 Splat 已安装
+Override splat combo build version	覆盖 Splat 组合构建版本
+Set to override the build version of the associated splat for a splombo	设置后覆盖 splombo 关联 Splat 的构建版本
+Preferences suggested rollback splat version	偏好建议的回滚 Splat 版本
+Suggested rollback splat version	建议的回滚 Splat 版本
+Splat follow up delay override	Splat 跟进延迟覆盖
+Override the 7-day follow-up delay for splat-only updates (in seconds). For testing purposes only.	覆盖仅 Splat 更新的 7 天跟进延迟（秒）。仅供测试。
+Splat scan interval	Splat 扫描间隔
+Auto-scan interval for splat updates	Splat 更新的自动扫描间隔
+Disable purge on newer update found	发现更新版本时禁用清除
+If set to true, prepared updates will not be purged if a newer update is located	设为 true 时，发现更新版本后不清除已准备的更新
+Software update reserve disabled	软件更新预留已禁用
+Enable/Disable the reserve space feature	启用/禁用预留空间功能
+Software update reserve size	软件更新预留大小
+override the reserve size for software update on the device	覆盖设备上软件更新的预留大小
+Space override cleanup time	空间覆盖清理时间
+Number of seconds for the cleanup to finish; even => success; odd => failure.	清理完成的秒数；偶数 => 成功；奇数 => 失败。
+Space override have enough space	空间覆盖：空间充足
+If set to false, the device will report an error of insufficient space	设为 false 时，设备将报告空间不足错误
+Space override max PSUS optional size	空间覆盖：PSUS 可选最大大小
+Number of bytes allowed to stage psus optional assets	允许暂存 psus 可选资源的字节数
+Space override need app offload	空间覆盖：需要卸载应用
+If set to true, AppOffload will be needed (if enabled)	设为 true 时，将需要 AppOffload（若已启用）
+Space override need cache delete	空间覆盖：需要删除缓存
+If set to true, CacheDelete will be needed (if enabled)	设为 true 时，将需要 CacheDelete（若已启用）
+Space override need mobile asset suspend	空间覆盖：需要挂起移动资源
+If set to true, MobileAssetSuspend will be needed (if enabled)	设为 true 时，将需要 MobileAssetSuspend（若已启用）
+System growth margin size	系统增长余量大小
+override the system growth estiamtion of the new software update	覆盖新软件更新的系统增长估算
+Use space overrides	使用空间覆盖
+If set to true, skip all actual space operations and use the overrides	设为 true 时，跳过全部实际空间操作并使用覆盖值
+Battery info override plugged in	电池信息覆盖：已接通电源
+If set to true, battery will be considered as plugged-in. If false, battery will be considered as not plugged in. This overrides SUIgnoreBatteryInfo	设为 true 时，电池将被视为已接通电源；设为 false 时视为未接通。覆盖 SUIgnoreBatteryInfo
+Battery info override wireless charging	电池信息覆盖：无线充电
+If set to true, battery will be considered as wirelessly charging. If false, battery will be considered as wirelessly charging. This overrides SUIgnoreBatteryInfo	设为 true 时，电池将被视为无线充电中；设为 false 时同样被视为无线充电中。覆盖 SUIgnoreBatteryInfo
+Battery level override	电池电量覆盖
+Set this to a numerical value from 0 to 100 to override the current battery level. This overrides SUIgnoreBatteryInfo	设为 0 到 100 的数值以覆盖当前电池电量。覆盖 SUIgnoreBatteryInfo
+Customer power policies	客户电源策略
+If set to true, customer power policies will be used on internal build	设为 true 时，内部构建将使用客户电源策略
+Disable user Wi-Fi only period	禁用用户仅 Wi-Fi 时段
+Disables wifi-only download period, allowing cellular download immediately	禁用仅 Wi-Fi 下载时段，允许立即使用蜂窝网络下载
+Ignore battery info	忽略电池信息
+If set to true, battery will be considered as plugged-in and fully charged	设为 true 时，电池将被视为已接通电源且已充满
+Network monitor override	网络监视器覆盖
+Set this to override the network monitor.	设置后覆盖网络监视器。
+Override allow auto download on battery	覆盖：允许电池供电时自动下载
+If set to true, allow auto-downloading on battery	设为 true 时，允许电池供电时自动下载
+Override auto download on battery delay	覆盖：电池供电时自动下载延迟
+Delay before auto-downloading on battery after the update is fully-unramped	更新完全解除限制后，电池供电时自动下载前的延迟
+SSO token for personalization	个性化 SSO 令牌
+If set, use this token for personalization	设置后，使用该令牌进行个性化
+SSO username for personalization	个性化 SSO 用户名
+If set, use this username for personalization	设置后，使用该用户名进行个性化
+Suppress SSO token in download	下载时抑制 SSO 令牌
+If set to true, suppress issuing apple connect SSO token when downloading SU asset.	设为 true 时，下载 SU 资源时不签发 Apple Connect SSO 令牌。
+Suppress SSO token in install	安装时抑制 SSO 令牌
+If set to true, suppress issuing apple connect SSO token when installing SU.	设为 true 时，安装 SU 时不签发 Apple Connect SSO 令牌。
+Analytics submission interval	分析提交间隔
+Sets the time interval(in minutes) for the submission of Analytics events	设置分析事件提交的时间间隔（分钟）
+Bypass system root warning	绕过系统根警告
+If set to true, updates won't be blocked on live fs	设为 true 时，更新不会被 live fs 阻止
+Disable follow ups	禁用跟进
+If set to true, don't post followups	设为 true 时，不发布跟进
+Enable pre SU staging	启用 SU 预暂存
+If set to true, enable pre SU staging in SUCore	设为 true 时，在 SUCore 中启用 SU 预暂存
+Enable pre SU staging for optional assets	为可选资源启用 SU 预暂存
+If set to true, enable pre SU staging for optional assets in SUCore	设为 true 时，在 SUCore 中为可选资源启用 SU 预暂存
+Enable rapid return to service	启用快速恢复服务
+Enable Rapid Return to Service for testing	启用快速恢复服务（测试用）
+Fake install failure	伪造安装失败
+If set to true, force an installation failure	设为 true 时，强制安装失败
+Keybag state	钥匙包状态
+Set this to override the keybag state.	设置后覆盖钥匙包状态。
+Override carrier download policy properties	覆盖运营商下载策略属性
+Override carrier download policy properties. Don't set via sus_tool; use defaults write instead	覆盖运营商下载策略属性。不要通过 sus_tool 设置；改用 defaults write
+Override documentation path	覆盖文档路径
+Path to override the documentation (presented in the pane)	覆盖文档的路径（显示在面板中）
+Override granular ramping	覆盖细粒度分级发布
+If set to true, descriptors will be considered granularly ramped	设为 true 时，描述符将被视为已细粒度分级发布
+Override ramping	覆盖分级发布
+If set to true, descriptors will be considered ramped	设为 true 时，描述符将被视为已分级发布
+Override session ID ramping portion	覆盖会话 ID 分级发布部分
+To override the ramping portion of the session id	覆盖会话 ID 的分级发布部分
+Recommended update interval	推荐更新间隔
+Interval time in seconds between recommended update notifications	推荐更新通知之间的间隔秒数
+Test get off sample rate	测试 Get-Off 采样率
+The sample rate (probability) of enabling the Get-Off testing flow	启用 Get-Off 测试流程的采样率（概率）
+Unmet constraints	未满足的约束
+Simulates unmet installation constraints	模拟未满足的安装约束
+Use XPC activity scheduler	使用 XPC 活动调度器
+If set to true, the SUCoreXPCActivity scheduler will be used for scheduling	设为 true 时，将使用 SUCoreXPCActivity 调度器进行调度
+Scan results caching duration	扫描结果缓存时长
+How long, in minutes, to cache discovered scan results when the platform supports it.	平台支持时，缓存已发现扫描结果的时长（分钟）。
+Keep previous Mocking Kit session	保留先前的 Mocking Kit 会话
+Keeps Mocking Kit test-plan sessions alive after test execution. Internal test infrastructure; usually a no-op on a retail device.	在测试执行后保留 Mocking Kit 测试计划会话。内部测试基础设施；在零售设备上通常无作用。
+Skip Mocking Kit PID validation	跳过 Mocking Kit PID 校验
+Bypasses the Process ID validation for Mocking Kit test-plan sessions. Internal test infrastructure.	绕过 Mocking Kit 测试计划会话的进程 ID 校验。内部测试基础设施。
+RecoveryOS profile installed	RecoveryOS 描述文件已安装
+Marks the RecoveryOS (NeRD) profile as installed for Constellation status display criteria.	将 RecoveryOS（NeRD）描述文件标记为已安装，用于 Constellation 状态显示条件。
+Force show Coming Soon tip	强制显示即将推出提示
+Forcibly shows the Software Update Coming Soon tip regardless of its actual status.	无论实际状态如何，强制显示软件更新即将推出提示。
+Force hide Coming Soon tip	强制隐藏即将推出提示
+Forcibly hides the Software Update Coming Soon tip regardless of its display criteria.	无论显示条件如何，强制隐藏软件更新即将推出提示。
+Coming Soon tip title	即将推出提示标题
+Overrides the title shown in the Coming Soon tip.	覆盖即将推出提示中显示的标题。
+Coming Soon tip message	即将推出提示消息
+Overrides the message body shown in the Coming Soon tip.	覆盖即将推出提示中显示的消息正文。
+Coming Soon tip SF Symbol	即将推出提示 SF 符号
+Overrides the SF Symbol image name shown in the Coming Soon tip (for example: sparkles).	覆盖即将推出提示中显示的 SF 符号图像名（例如 sparkles）。
+Coming Soon tip Learn More link	即将推出提示「了解更多」链接
+Overrides the URL opened by the tip Learn More link.	覆盖提示「了解更多」链接打开的 URL。
+Needs alert after OTA update	OTA 更新后需要提醒
+Marks that the post-OTA update-complete alert should be presented. State flag.	标记应显示 OTA 更新完成提醒。状态标志。
+Last OS version	上一个系统版本
+The last OS version recorded by the Software Update UI. State value.	软件更新界面记录的上一个系统版本。状态值。
+Software update state	软件更新状态
+Overrides the Software Update UI state value. Experimental; may show an inaccurate state.	覆盖软件更新界面的状态值。实验性；可能显示不准确的状态。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():
