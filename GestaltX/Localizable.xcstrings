@@ -105217,6 +105217,70 @@
         }
       }
     },
+    "Not valid UTF-8; shown as Latin-1.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not valid UTF-8; shown as Latin-1."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不是有效的 UTF-8；按 Latin-1 显示。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No es UTF-8 válido; se muestra como Latin-1."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UTF-8 معتبر نیست؛ به صورت Latin-1 نشان داده می‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有効なUTF-8ではありません。Latin-1として表示しています。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "유효한 UTF-8이 아닙니다. Latin-1로 표시합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не является допустимым UTF-8; показано как Latin-1."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không phải UTF-8 hợp lệ; hiển thị dưới dạng Latin-1."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不是有效的 UTF-8；按 Latin-1 顯示。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不是有效的 UTF-8；按 Latin-1 顯示。"
+          }
+        }
+      }
+    },
     "Not verified": {
       "localizations": {
         "en": {
@@ -158401,6 +158465,70 @@
         }
       }
     },
+    "Text Editor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text Editor"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文本编辑器"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editor de texto"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ویرایشگر متن"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テキストエディタ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "텍스트 편집기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текстовый редактор"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trình sửa văn bản"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文字編輯器"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文字編輯器"
+          }
+        }
+      }
+    },
     "That item is protected and cannot be imported.": {
       "localizations": {
         "en": {
@@ -179453,6 +179581,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "此檔案無法開啟讀取。"
+          }
+        }
+      }
+    },
+    "This file is read-only in the text editor (too large or not UTF-8).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file is read-only in the text editor (too large or not UTF-8)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此文件在文本编辑器中为只读（过大或不是 UTF-8）。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este archivo es de solo lectura en el editor de texto (demasiado grande o no es UTF-8)."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این فایل در ویرایشگر متن فقط خواندنی است (بیش از حد بزرگ است یا UTF-8 نیست)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このファイルはテキストエディタでは読み取り専用です（大きすぎるか、UTF-8ではありません）。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 파일은 텍스트 편집기에서 읽기 전용입니다(너무 크거나 UTF-8이 아님)."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот файл доступен только для чтения в текстовом редакторе (слишком большой или не UTF-8)."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp này chỉ đọc trong trình sửa văn bản (quá lớn hoặc không phải UTF-8)."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此檔案在文字編輯器中為唯讀（過大或不是 UTF-8）。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此檔案在文字編輯器中為唯讀（過大或不是 UTF-8）。"
           }
         }
       }

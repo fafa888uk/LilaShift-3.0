@@ -3360,5 +3360,8 @@
   "The integrity check failed, so nothing was written back.": "完整性檢查未通過，未寫回任何內容。",
   "The original database has an uncheckpointed WAL sidecar file, so the commit is refused. Open the database in its app once so it checkpoints, then try again.": "原資料庫帶有未檢查點的 WAL 附屬檔案，因此拒絕提交。請先在該資料庫所屬應用中開啟一次使其完成檢查點，然後重試。",
   "The written-back database did not pass its integrity check. The backup copy is kept in the backup folder.": "寫回後的資料庫未通過完整性檢查。備份副本保留在備份資料夾中。",
-  "Views": "視圖"
+  "Views": "視圖",
+  "Not valid UTF-8; shown as Latin-1.": "不是有效的 UTF-8；按 Latin-1 顯示。",
+  "Text Editor": "文字編輯器",
+  "This file is read-only in the text editor (too large or not UTF-8).": "此檔案在文字編輯器中為唯讀（過大或不是 UTF-8）。"
 }

@@ -3360,5 +3360,8 @@
   "The integrity check failed, so nothing was written back.": "整合性チェックに失敗したため、何も書き戻されていません。",
   "The original database has an uncheckpointed WAL sidecar file, so the commit is refused. Open the database in its app once so it checkpoints, then try again.": "元のデータベースにチェックポイントされていないWALファイルがあるため、コミットは拒否されます。そのアプリで一度データベースを開いてチェックポイントさせてから再試行してください。",
   "The written-back database did not pass its integrity check. The backup copy is kept in the backup folder.": "書き戻したデータベースは整合性チェックに合格しませんでした。バックアップコピーはバックアップフォルダに保持されています。",
-  "Views": "ビュー"
+  "Views": "ビュー",
+  "Not valid UTF-8; shown as Latin-1.": "有効なUTF-8ではありません。Latin-1として表示しています。",
+  "Text Editor": "テキストエディタ",
+  "This file is read-only in the text editor (too large or not UTF-8).": "このファイルはテキストエディタでは読み取り専用です（大きすぎるか、UTF-8ではありません）。"
 }

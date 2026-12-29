@@ -3360,5 +3360,8 @@
   "The integrity check failed, so nothing was written back.": "بررسی یکپارچگی ناموفق بود، پس چیزی بازنویسی نشد.",
   "The original database has an uncheckpointed WAL sidecar file, so the commit is refused. Open the database in its app once so it checkpoints, then try again.": "پایگاه داده اصلی یک فایل WAL بدون چک‌پوینت دارد، پس ثبت رد می‌شود. پایگاه داده را یک بار در برنامه خودش باز کنید تا چک‌پوینت شود، سپس دوباره تلاش کنید.",
   "The written-back database did not pass its integrity check. The backup copy is kept in the backup folder.": "پایگاه داده بازنویسی‌شده بررسی یکپارچگی را رد نکرد. کپی پشتیبان در پوشه پشتیبان نگه داشته می‌شود.",
-  "Views": "نماها"
+  "Views": "نماها",
+  "Not valid UTF-8; shown as Latin-1.": "UTF-8 معتبر نیست؛ به صورت Latin-1 نشان داده می‌شود.",
+  "Text Editor": "ویرایشگر متن",
+  "This file is read-only in the text editor (too large or not UTF-8).": "این فایل در ویرایشگر متن فقط خواندنی است (بیش از حد بزرگ است یا UTF-8 نیست)."
 }

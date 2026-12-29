@@ -3360,5 +3360,8 @@
   "The integrity check failed, so nothing was written back.": "Kiểm tra tính toàn vẹn thất bại nên không có gì được ghi lại.",
   "The original database has an uncheckpointed WAL sidecar file, so the commit is refused. Open the database in its app once so it checkpoints, then try again.": "Cơ sở dữ liệu gốc có tệp WAL chưa checkpoint nên việc ghi nhận bị từ chối. Hãy mở cơ sở dữ liệu trong ứng dụng của nó một lần để checkpoint rồi thử lại.",
   "The written-back database did not pass its integrity check. The backup copy is kept in the backup folder.": "Cơ sở dữ liệu đã ghi lại không vượt qua kiểm tra tính toàn vẹn. Bản sao lưu được giữ trong thư mục sao lưu.",
-  "Views": "Khung nhìn"
+  "Views": "Khung nhìn",
+  "Not valid UTF-8; shown as Latin-1.": "Không phải UTF-8 hợp lệ; hiển thị dưới dạng Latin-1.",
+  "Text Editor": "Trình sửa văn bản",
+  "This file is read-only in the text editor (too large or not UTF-8).": "Tệp này chỉ đọc trong trình sửa văn bản (quá lớn hoặc không phải UTF-8)."
 }

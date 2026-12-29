@@ -10,6 +10,12 @@ struct W6FileViewerHubView: View {
 
     private var url: URL { entry.url }
 
+    static let textExtensions: Set<String> = [
+        "txt", "md", "swift", "c", "h", "m", "mm", "cpp", "hpp", "js", "ts",
+        "json", "py", "rb", "sh", "xml", "html", "css", "log", "conf", "ini",
+        "toml", "yaml", "yml", "csv",
+    ]
+
     var body: some View {
         List {
             Section {
@@ -28,6 +34,13 @@ struct W6FileViewerHubView: View {
                         W6HexEditorView(url: url)
                     } label: {
                         Label(L("Hex Editor"), systemImage: "number.square")
+                    }
+                }
+                if Self.textExtensions.contains(entry.url.pathExtension.lowercased()) || entry.url.pathExtension.isEmpty {
+                    NavigationLink {
+                        W6TextEditorView(url: url)
+                    } label: {
+                        Label(L("Text Editor"), systemImage: "doc.plaintext")
                     }
                 }
                 if ["db", "sqlite", "sqlite3"].contains(entry.url.pathExtension.lowercased()) {

@@ -3360,5 +3360,8 @@
   "The integrity check failed, so nothing was written back.": "La comprobación de integridad falló, así que no se escribió nada.",
   "The original database has an uncheckpointed WAL sidecar file, so the commit is refused. Open the database in its app once so it checkpoints, then try again.": "La base de datos original tiene un archivo WAL sin punto de control, así que se rechaza la confirmación. Abre la base de datos en su app una vez para que haga el punto de control y reinténtalo.",
   "The written-back database did not pass its integrity check. The backup copy is kept in the backup folder.": "La base de datos escrita no pasó su comprobación de integridad. La copia de seguridad se conserva en la carpeta de copias.",
-  "Views": "Vistas"
+  "Views": "Vistas",
+  "Not valid UTF-8; shown as Latin-1.": "No es UTF-8 válido; se muestra como Latin-1.",
+  "Text Editor": "Editor de texto",
+  "This file is read-only in the text editor (too large or not UTF-8).": "Este archivo es de solo lectura en el editor de texto (demasiado grande o no es UTF-8)."
 }

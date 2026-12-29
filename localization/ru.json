@@ -3360,5 +3360,8 @@
   "The integrity check failed, so nothing was written back.": "Проверка целостности не пройдена, поэтому ничего не записано обратно.",
   "The original database has an uncheckpointed WAL sidecar file, so the commit is refused. Open the database in its app once so it checkpoints, then try again.": "У исходной базы данных есть WAL-файл без контрольной точки, поэтому фиксация отклонена. Откройте базу данных в её приложении один раз, чтобы выполнить контрольную точку, и повторите.",
   "The written-back database did not pass its integrity check. The backup copy is kept in the backup folder.": "Записанная обратно база данных не прошла проверку целостности. Резервная копия сохранена в папке резервных копий.",
-  "Views": "Представления"
+  "Views": "Представления",
+  "Not valid UTF-8; shown as Latin-1.": "Не является допустимым UTF-8; показано как Latin-1.",
+  "Text Editor": "Текстовый редактор",
+  "This file is read-only in the text editor (too large or not UTF-8).": "Этот файл доступен только для чтения в текстовом редакторе (слишком большой или не UTF-8)."
 }
