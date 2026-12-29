@@ -78,6 +78,13 @@ struct W6FileViewerHubView: View {
                         Label(L("Image Preview"), systemImage: "photo")
                     }
                 }
+                if W6PhotoLibraryDelete.isDCIMMedia(url) {
+                    NavigationLink {
+                        W6PhotoDeleteView(url: url)
+                    } label: {
+                        Label(L("Delete Media"), systemImage: "trash")
+                    }
+                }
                 if W6MediaKind.of(url) == .video || W6MediaKind.of(url) == .audio {
                     NavigationLink {
                         W6MediaPlayerView(url: url)

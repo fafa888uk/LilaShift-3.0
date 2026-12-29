@@ -48129,6 +48129,70 @@
         }
       }
     },
+    "Delete File Directly": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete File Directly"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直接删除文件"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar el archivo directamente"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف مستقیم فایل"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルを直接削除"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일 직접 삭제"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить файл напрямую"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa tệp trực tiếp"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直接刪除檔案"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直接刪除檔案"
+          }
+        }
+      }
+    },
     "Delete Launch Images": {
       "localizations": {
         "en": {
@@ -48189,6 +48253,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "刪除啟動圖"
+          }
+        }
+      }
+    },
+    "Delete Media": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Media"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除媒体"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar medio"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف رسانه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メディアを削除"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "미디어 삭제"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить медиа"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa phương tiện"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除媒體"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除媒體"
           }
         }
       }
@@ -48509,6 +48637,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "刪除全部診斷報告？"
+          }
+        }
+      }
+    },
+    "Delete from Photos Library": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete from Photos Library"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从 Photos 图库删除"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar de la fototeca"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف از کتابخانه عکس‌ها"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真ライブラリから削除"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사진 보관함에서 삭제"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить из медиатеки Фото"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa khỏi thư viện Ảnh"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從 Photos 圖庫刪除"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從 Photos 圖庫刪除"
           }
         }
       }
@@ -49149,6 +49341,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "刪除系統快取，讓 iOS 在重新啟動時根據硬體重新生成。會先建立備份。"
+          }
+        }
+      }
+    },
+    "Deleting from the Photos library moves the item to Recently Deleted, where the system keeps it for about 30 days. Its thumbnails are removed too.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleting from the Photos library moves the item to Recently Deleted, where the system keeps it for about 30 days. Its thumbnails are removed too."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从 Photos 图库删除会把项目移到「最近删除」，系统在那里保留约 30 天。其缩略图也会一并移除。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar de la fototeca mueve el elemento a Eliminado recientemente, donde el sistema lo conserva unos 30 días. También se eliminan sus miniaturas."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف از کتابخانه عکس‌ها مورد را به «حذف‌شده‌های اخیر» منتقل می‌کند که سیستم حدود 30 روز آن را نگه می‌دارد. تصاویر بندانگشتی آن نیز حذف می‌شوند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真ライブラリから削除すると「最近削除した項目」に移動し、システムが約30日間保持します。サムネイルも一緒に削除されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사진 보관함에서 삭제하면 항목이 최근 삭제된 항목으로 이동하여 시스템이 약 30일간 보관합니다. 썸네일도 함께 제거됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удаление из медиатеки Фото перемещает элемент в «Недавно удалённые», где система хранит его около 30 дней. Его миниатюры также удаляются."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa khỏi thư viện Ảnh sẽ chuyển mục vào Đã xóa gần đây, nơi hệ thống giữ khoảng 30 ngày. Hình thu nhỏ của nó cũng bị xóa."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從 Photos 圖庫刪除會把項目移到「最近刪除」，系統在那裡保留約 30 天。其縮圖也會一併移除。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從 Photos 圖庫刪除會把項目移到「最近刪除」，系統在那裡保留約 30 天。其縮圖也會一併移除。"
+          }
+        }
+      }
+    },
+    "Deleting the file directly removes only the file. Thumbnails the Photos library generated can remain behind.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleting the file directly removes only the file. Thumbnails the Photos library generated can remain behind."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直接删除文件只移除文件本身。Photos 图库生成的缩略图可能残留。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar el archivo directamente solo elimina el archivo. Las miniaturas que generó la fototeca pueden quedar atrás."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف مستقیم فایل فقط خود فایل را حذف می‌کند. تصاویر بندانگشتی ساخته‌شده توسط کتابخانه عکس‌ها ممکن است باقی بمانند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルを直接削除するとファイルだけが削除されます。写真ライブラリが生成したサムネイルが残ることがあります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일을 직접 삭제하면 파일만 제거됩니다. 사진 보관함이 만든 썸네일이 남을 수 있습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прямое удаление файла удаляет только файл. Миниатюры, созданные медиатекой Фото, могут остаться."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa tệp trực tiếp chỉ xóa tệp. Hình thu nhỏ do thư viện Ảnh tạo ra có thể còn lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直接刪除檔案只移除檔案本身。Photos 圖庫生成的縮圖可能殘留。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直接刪除檔案只移除檔案本身。Photos 圖庫生成的縮圖可能殘留。"
           }
         }
       }
@@ -100225,6 +100545,70 @@
         }
       }
     },
+    "No matching item was found in the Photos library.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matching item was found in the Photos library."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Photos 图库中未找到匹配的项目。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontró ningún elemento coincidente en la fototeca."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مورد منطبقی در کتابخانه عکس‌ها یافت نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真ライブラリに一致する項目が見つかりませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사진 보관함에서 일치하는 항목을 찾을 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В медиатеке Фото не найдено совпадающего элемента."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tìm thấy mục khớp trong thư viện Ảnh."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Photos 圖庫中未找到匹配的項目。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Photos 圖庫中未找到匹配的項目。"
+          }
+        }
+      }
+    },
     "No measurements yet. Durations appear here after a backup, restore, monitor refresh or apply.": {
       "localizations": {
         "en": {
@@ -116413,6 +116797,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "相片消除（高品質填充）"
+          }
+        }
+      }
+    },
+    "Photos access is needed to delete from the library.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photos access is needed to delete from the library."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要相册权限才能从图库删除。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se necesita acceso a Fotos para eliminar de la biblioteca."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برای حذف از کتابخانه به دسترسی عکس‌ها نیاز است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライブラリから削除するには写真へのアクセスが必要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관함에서 삭제하려면 사진 접근 권한이 필요합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для удаления из медиатеки нужен доступ к Фото."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần quyền truy cập Ảnh để xóa khỏi thư viện."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要相簿權限才能從圖庫刪除。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要相簿權限才能從圖庫刪除。"
           }
         }
       }
@@ -180477,6 +180925,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "此資料夾為空。"
+          }
+        }
+      }
+    },
+    "This folder is protected media storage and is never deleted.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This folder is protected media storage and is never deleted."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此文件夹是受保护的媒体存储，永不删除。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta carpeta es almacenamiento multimedia protegido y nunca se elimina."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این پوشه ذخیره‌سازی رسانه محافظت‌شده است و هرگز حذف نمی‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このフォルダは保護されたメディアストレージであり、削除されることはありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 폴더는 보호된 미디어 저장 공간이며 절대 삭제되지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эта папка является защищённым хранилищем медиа и никогда не удаляется."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thư mục này là bộ nhớ phương tiện được bảo vệ và không bao giờ bị xóa."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此資料夾是受保護的媒體儲存，永不刪除。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此資料夾是受保護的媒體儲存，永不刪除。"
           }
         }
       }

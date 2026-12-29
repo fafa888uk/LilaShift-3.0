@@ -3375,5 +3375,13 @@
   "Script": "اسکریپت",
   "The script runs in a sandbox with a 2 second limit. It receives the file content read-only as content (text) or contentBase64, plus fileName and byteLength. Set result or end with an expression.": "اسکریپت در یک سندباکس با محدودیت 2 ثانیه اجرا می‌شود. محتوای فایل را فقط خواندنی دریافت می‌کند: متن به صورت content و دودویی به صورت contentBase64، به همراه fileName و byteLength. result را تنظیم کنید یا با یک عبارت پایان دهید.",
   "The script timed out after 2 seconds.": "اسکریپت پس از 2 ثانیه به پایان زمان رسید.",
-  "Untitled": "بدون عنوان"
+  "Untitled": "بدون عنوان",
+  "Delete File Directly": "حذف مستقیم فایل",
+  "Delete Media": "حذف رسانه",
+  "Delete from Photos Library": "حذف از کتابخانه عکس‌ها",
+  "Deleting from the Photos library moves the item to Recently Deleted, where the system keeps it for about 30 days. Its thumbnails are removed too.": "حذف از کتابخانه عکس‌ها مورد را به «حذف‌شده‌های اخیر» منتقل می‌کند که سیستم حدود 30 روز آن را نگه می‌دارد. تصاویر بندانگشتی آن نیز حذف می‌شوند.",
+  "Deleting the file directly removes only the file. Thumbnails the Photos library generated can remain behind.": "حذف مستقیم فایل فقط خود فایل را حذف می‌کند. تصاویر بندانگشتی ساخته‌شده توسط کتابخانه عکس‌ها ممکن است باقی بمانند.",
+  "No matching item was found in the Photos library.": "مورد منطبقی در کتابخانه عکس‌ها یافت نشد.",
+  "Photos access is needed to delete from the library.": "برای حذف از کتابخانه به دسترسی عکس‌ها نیاز است.",
+  "This folder is protected media storage and is never deleted.": "این پوشه ذخیره‌سازی رسانه محافظت‌شده است و هرگز حذف نمی‌شود."
 }

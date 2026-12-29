@@ -3375,5 +3375,13 @@
   "Script": "Скрипт",
   "The script runs in a sandbox with a 2 second limit. It receives the file content read-only as content (text) or contentBase64, plus fileName and byteLength. Set result or end with an expression.": "Скрипт выполняется в песочнице с лимитом 2 секунды. Он получает содержимое файла только для чтения: текст как content, бинарные данные как contentBase64, а также fileName и byteLength. Установите result или завершите выражением.",
   "The script timed out after 2 seconds.": "Скрипт превысил лимит в 2 секунды.",
-  "Untitled": "Без названия"
+  "Untitled": "Без названия",
+  "Delete File Directly": "Удалить файл напрямую",
+  "Delete Media": "Удалить медиа",
+  "Delete from Photos Library": "Удалить из медиатеки Фото",
+  "Deleting from the Photos library moves the item to Recently Deleted, where the system keeps it for about 30 days. Its thumbnails are removed too.": "Удаление из медиатеки Фото перемещает элемент в «Недавно удалённые», где система хранит его около 30 дней. Его миниатюры также удаляются.",
+  "Deleting the file directly removes only the file. Thumbnails the Photos library generated can remain behind.": "Прямое удаление файла удаляет только файл. Миниатюры, созданные медиатекой Фото, могут остаться.",
+  "No matching item was found in the Photos library.": "В медиатеке Фото не найдено совпадающего элемента.",
+  "Photos access is needed to delete from the library.": "Для удаления из медиатеки нужен доступ к Фото.",
+  "This folder is protected media storage and is never deleted.": "Эта папка является защищённым хранилищем медиа и никогда не удаляется."
 }

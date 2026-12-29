@@ -3375,5 +3375,13 @@
   "Script": "Tập lệnh",
   "The script runs in a sandbox with a 2 second limit. It receives the file content read-only as content (text) or contentBase64, plus fileName and byteLength. Set result or end with an expression.": "Tập lệnh chạy trong hộp cát với giới hạn 2 giây. Nó nhận nội dung tệp chỉ đọc dưới dạng content (văn bản) hoặc contentBase64, cùng với fileName và byteLength. Đặt result hoặc kết thúc bằng một biểu thức.",
   "The script timed out after 2 seconds.": "Tập lệnh đã hết thời gian sau 2 giây.",
-  "Untitled": "Chưa đặt tên"
+  "Untitled": "Chưa đặt tên",
+  "Delete File Directly": "Xóa tệp trực tiếp",
+  "Delete Media": "Xóa phương tiện",
+  "Delete from Photos Library": "Xóa khỏi thư viện Ảnh",
+  "Deleting from the Photos library moves the item to Recently Deleted, where the system keeps it for about 30 days. Its thumbnails are removed too.": "Xóa khỏi thư viện Ảnh sẽ chuyển mục vào Đã xóa gần đây, nơi hệ thống giữ khoảng 30 ngày. Hình thu nhỏ của nó cũng bị xóa.",
+  "Deleting the file directly removes only the file. Thumbnails the Photos library generated can remain behind.": "Xóa tệp trực tiếp chỉ xóa tệp. Hình thu nhỏ do thư viện Ảnh tạo ra có thể còn lại.",
+  "No matching item was found in the Photos library.": "Không tìm thấy mục khớp trong thư viện Ảnh.",
+  "Photos access is needed to delete from the library.": "Cần quyền truy cập Ảnh để xóa khỏi thư viện.",
+  "This folder is protected media storage and is never deleted.": "Thư mục này là bộ nhớ phương tiện được bảo vệ và không bao giờ bị xóa."
 }

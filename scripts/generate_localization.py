@@ -3379,6 +3379,14 @@ Script	脚本
 The script runs in a sandbox with a 2 second limit. It receives the file content read-only as content (text) or contentBase64, plus fileName and byteLength. Set result or end with an expression.	脚本在沙箱中运行，限时 2 秒。它以只读方式接收文件内容：文本形式为 content，二进制为 contentBase64，另有 fileName 与 byteLength。设置 result 或以表达式结尾即可输出。
 The script timed out after 2 seconds.	脚本在 2 秒后超时。
 Untitled	未命名
+Delete File Directly	直接删除文件
+Delete Media	删除媒体
+Delete from Photos Library	从 Photos 图库删除
+Deleting from the Photos library moves the item to Recently Deleted, where the system keeps it for about 30 days. Its thumbnails are removed too.	从 Photos 图库删除会把项目移到「最近删除」，系统在那里保留约 30 天。其缩略图也会一并移除。
+Deleting the file directly removes only the file. Thumbnails the Photos library generated can remain behind.	直接删除文件只移除文件本身。Photos 图库生成的缩略图可能残留。
+No matching item was found in the Photos library.	在 Photos 图库中未找到匹配的项目。
+Photos access is needed to delete from the library.	需要相册权限才能从图库删除。
+This folder is protected media storage and is never deleted.	此文件夹是受保护的媒体存储，永不删除。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

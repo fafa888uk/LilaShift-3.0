@@ -3375,5 +3375,13 @@
   "Script": "スクリプト",
   "The script runs in a sandbox with a 2 second limit. It receives the file content read-only as content (text) or contentBase64, plus fileName and byteLength. Set result or end with an expression.": "スクリプトはサンドボックスで実行され、制限は2秒です。ファイル内容は読み取り専用で、テキストはcontent、バイナリはcontentBase64として、さらにfileNameとbyteLengthが渡されます。resultを設定するか、式で終えてください。",
   "The script timed out after 2 seconds.": "スクリプトは2秒でタイムアウトしました。",
-  "Untitled": "無題"
+  "Untitled": "無題",
+  "Delete File Directly": "ファイルを直接削除",
+  "Delete Media": "メディアを削除",
+  "Delete from Photos Library": "写真ライブラリから削除",
+  "Deleting from the Photos library moves the item to Recently Deleted, where the system keeps it for about 30 days. Its thumbnails are removed too.": "写真ライブラリから削除すると「最近削除した項目」に移動し、システムが約30日間保持します。サムネイルも一緒に削除されます。",
+  "Deleting the file directly removes only the file. Thumbnails the Photos library generated can remain behind.": "ファイルを直接削除するとファイルだけが削除されます。写真ライブラリが生成したサムネイルが残ることがあります。",
+  "No matching item was found in the Photos library.": "写真ライブラリに一致する項目が見つかりませんでした。",
+  "Photos access is needed to delete from the library.": "ライブラリから削除するには写真へのアクセスが必要です。",
+  "This folder is protected media storage and is never deleted.": "このフォルダは保護されたメディアストレージであり、削除されることはありません。"
 }

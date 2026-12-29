@@ -3375,5 +3375,13 @@
   "Script": "Script",
   "The script runs in a sandbox with a 2 second limit. It receives the file content read-only as content (text) or contentBase64, plus fileName and byteLength. Set result or end with an expression.": "El script se ejecuta en un entorno aislado con un límite de 2 segundos. Recibe el contenido del archivo de solo lectura como content (texto) o contentBase64, además de fileName y byteLength. Asigna result o termina con una expresión.",
   "The script timed out after 2 seconds.": "El script superó los 2 segundos.",
-  "Untitled": "Sin título"
+  "Untitled": "Sin título",
+  "Delete File Directly": "Eliminar el archivo directamente",
+  "Delete Media": "Eliminar medio",
+  "Delete from Photos Library": "Eliminar de la fototeca",
+  "Deleting from the Photos library moves the item to Recently Deleted, where the system keeps it for about 30 days. Its thumbnails are removed too.": "Eliminar de la fototeca mueve el elemento a Eliminado recientemente, donde el sistema lo conserva unos 30 días. También se eliminan sus miniaturas.",
+  "Deleting the file directly removes only the file. Thumbnails the Photos library generated can remain behind.": "Eliminar el archivo directamente solo elimina el archivo. Las miniaturas que generó la fototeca pueden quedar atrás.",
+  "No matching item was found in the Photos library.": "No se encontró ningún elemento coincidente en la fototeca.",
+  "Photos access is needed to delete from the library.": "Se necesita acceso a Fotos para eliminar de la biblioteca.",
+  "This folder is protected media storage and is never deleted.": "Esta carpeta es almacenamiento multimedia protegido y nunca se elimina."
 }
