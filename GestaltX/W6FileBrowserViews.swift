@@ -895,7 +895,7 @@ private enum W6ImportReportText {
     }
 }
 
-private struct W6ShareSheet: UIViewControllerRepresentable {
+struct W6ShareSheet: UIViewControllerRepresentable {
     let urls: [URL]
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
