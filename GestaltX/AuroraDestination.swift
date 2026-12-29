@@ -121,6 +121,10 @@ enum AuroraOfficialPage: String, Equatable {
     // generated video wallpapers into PRBPosterExtensionDataStore
     // 61 descriptors, single active collections provider only.
     case posterBoard
+    // Control Center layout editor (line H, S-22): reorder
+    // controls, presets, legacy module switches over the two
+    // ControlCenter plists, snapshot-first writes.
+    case controlCenterLayout
     // R2 tools line (checklist 179/180/184/187).
     case profilesTool
     case otaBlock

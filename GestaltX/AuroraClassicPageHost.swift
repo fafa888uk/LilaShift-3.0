@@ -196,6 +196,7 @@ struct AuroraFeatureRouteView: View {
         case .carrier5G: FacetToolHost(title: LilaCopy.localized("独立 5G", "Standalone 5G")) { Carrier5GView() }
         case .probeMode: FacetToolHost(title: LilaCopy.localized("探查模式", "Probe Mode")) { ProbeModeView() }
         case .posterBoard: FacetToolHost(title: LilaCopy.localized("系统壁纸库", "System Wallpaper Store")) { PosterBoardView() }
+        case .controlCenterLayout: FacetToolHost(title: LilaCopy.localized("控制中心布局", "Control Center Layout")) { ControlCenterLayoutView() }
         case .globalRefresh: GlobalRefreshView()
         case .systemTweaks: SystemTweaksView()
         case .signingHealth: SigningHealthView()

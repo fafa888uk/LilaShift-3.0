@@ -71,5 +71,34 @@ class LineHBatchIconImportTests(unittest.TestCase):
         self.assertIn("IconBatchImportSection()", tool)
 
 
+class LineHControlCenterTests(unittest.TestCase):
+    def test_s22_layout_editor_triple_and_registration(self):
+        store = read("GestaltX/ControlCenterLayout.swift")
+        self.assertIn("ControlsIconState.plist", store)
+        self.assertIn("ModuleConfiguration.plist", store)
+        # Snapshot-before-write, change detection, read-back
+        # verification and restore are all in the store.
+        for marker in ("func commit(", "ControlCenterLayoutError.changed",
+                       "func writeVerified(", "func restore(_ file:",
+                       "func reorderedLayout(", "func applyingModules(",
+                       "static let presets"):
+            self.assertIn(marker, store)
+        view = read("GestaltX/ControlCenterLayoutView.swift")
+        self.assertIn("onMove", view)
+        self.assertIn("applyLayout", view)
+        # Four-step page registration.
+        self.assertIn('page(id: "page.controlCenterLayout"',
+                      read("GestaltX/FeatureCatalog.swift"))
+        self.assertIn("case controlCenterLayout",
+                      read("GestaltX/AuroraDestination.swift"))
+        host = read("GestaltX/AuroraClassicPageHost.swift")
+        self.assertIn("case .controlCenterLayout:", host)
+        self.assertIn("ControlCenterLayoutView()", host)
+        self.assertIn('"page.controlCenterLayout"',
+                      read("GestaltX/AuroraToolDirectory.swift"))
+        self.assertIn('"page.controlCenterLayout"',
+                      read("GestaltX/BeautifyCenter.swift"))
+
+
 if __name__ == "__main__":
     unittest.main()
