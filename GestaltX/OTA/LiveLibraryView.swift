@@ -24,12 +24,28 @@ extension LiveResource.Kind {
         }
     }
 
-    /// Kinds with no consumer anywhere in the app: launch
-    /// images have no apply path and ringtones can only be
-    /// auditioned (iOS offers no programmatic ringtone slot).
+    /// Kinds with a real apply path: exactly the five media
+    /// kinds that feature pages pick through LibraryPickerButton
+    /// (wallpaper/icon/wallet/dialer/lock).
+    var hasApplyPath: Bool {
+        switch self {
+        case .wallpaper, .icon, .wallet, .dialer, .lock: return true
+        default: return false
+        }
+    }
+
+    /// Everything without an apply path is display-only data:
+    /// launch images have no apply path, ringtones can only be
+    /// auditioned (iOS offers no programmatic ringtone slot),
+    /// and the eight non-media kinds (network/dns/compatibility/
+    /// recommendation/status/announcement/issue/tutorial) are
+    /// text entries the schema forbids from carrying files and
+    /// no module reads back — displaying them is their endpoint,
+    /// so an action-sounding category name (network rules,
+    /// DNS templates) must never imply the entry takes effect.
     /// They are labelled preview-only wherever they appear and
     /// never presented as applied.
-    var previewOnly: Bool { self == .artwork || self == .ringtone }
+    var previewOnly: Bool { !hasApplyPath }
 }
 
 extension LiveResource {
