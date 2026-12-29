@@ -16,6 +16,7 @@ on:
   push:
     branches:
       - ar-5.8.0
+      - ar-5.8.0b
   workflow_dispatch:
     inputs:
       runner:
@@ -159,6 +160,17 @@ jobs:
         run: |
           set -euo pipefail
           bash .github/scripts/build-network-hub-tunnel.sh
+
+      - name: Prepare the bundled ZSign sources
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          # SigningEngine compiles the pinned ZSign sources; the bridge
+          # needs bundle.h from them and the tree is generated, not
+          # committed. Without this the app build stops at Bridge.mm.
+          python3 SigningEngine/prepare.py
+          test -f SigningEngine/Sources/ZSignBridge/upstream/bundle.h
 
       - name: Pin SPM resolution and fetch packages
         timeout-minutes: 25
