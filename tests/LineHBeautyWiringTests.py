@@ -48,7 +48,7 @@ class LineHDualLayerImportTests(unittest.TestCase):
         views = read("GestaltX/LowPortViews.swift")
         self.assertIn("adoptDualLayer", views)
         self.assertIn("importingFolder", views)
-        self.assertIn("func dualLayerTheme(fromFolder url)", views)
+        self.assertIn("dualLayerTheme(fromFolder: url)", views)
 
     def test_s04_passcode_dual_layer(self):
         store = read("GestaltX/SamaeBeauty/SamaePasscodeThemeStore.swift")
