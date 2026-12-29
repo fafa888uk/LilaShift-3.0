@@ -61,5 +61,41 @@ struct LilaShiftNetworkShortcuts: AppShortcutsProvider {
             shortTitle: "Sideload Expiry Check",
             systemImageName: "calendar.badge.clock"
         )
+        AppShortcut(
+            intent: ClearAllAppBadgesIntent(),
+            phrases: [
+                "用\(.applicationName)清除全部角标",
+                "Clear all app badges with \(.applicationName)",
+            ],
+            shortTitle: "Clear All App Badges",
+            systemImageName: "app.badge"
+        )
+        AppShortcut(
+            intent: ClearAppBadgeIntent(),
+            phrases: [
+                "用\(.applicationName)清除应用角标",
+                "Clear app badge with \(.applicationName)",
+            ],
+            shortTitle: "Clear App Badge",
+            systemImageName: "app.badge.minus"
+        )
+        AppShortcut(
+            intent: RefreshSpringBoardIntent(),
+            phrases: [
+                "用\(.applicationName)刷新主屏幕",
+                "Refresh SpringBoard with \(.applicationName)",
+            ],
+            shortTitle: "Refresh SpringBoard",
+            systemImageName: "arrow.clockwise"
+        )
+        AppShortcut(
+            intent: ClearBadgesAndRespringIntent(),
+            phrases: [
+                "用\(.applicationName)清除角标并刷新主屏幕",
+                "Clear badges and respring with \(.applicationName)",
+            ],
+            shortTitle: "Clear Badges & Respring",
+            systemImageName: "app.badge.checkmark"
+        )
     }
 }

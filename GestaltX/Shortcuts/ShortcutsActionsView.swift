@@ -7,6 +7,8 @@
 import SwiftUI
 
 struct ShortcutsActionsView: View {
+    @AppStorage(FileShortcutGate.readKey) private var fileReadEnabled = false
+    @AppStorage(FileShortcutGate.writeKey) private var fileWriteEnabled = false
     @Environment(\.openURL) private var openURL
     @State private var running: String?
     @State private var result = ""
@@ -92,6 +94,15 @@ struct ShortcutsActionsView: View {
                 Text(LilaCopy.localized(
                     "试运行走与快捷指令动作完全相同的代码路径，结果文案与动作返回一致。刷新全部侧载应用不在本页试运行，避免误触重签；请在快捷指令里运行，或到签名页手动续签。",
                     "Try-it runs the exact code path the Shortcuts actions use, with the same result wording. Refresh-all is not offered here to avoid accidental re-signing; run it from Shortcuts or renew manually on the Signing page."))
+            }
+
+            Section {
+                Toggle(LilaCopy.localized("允许快捷指令读取文件", "Allow Shortcuts to read files"), isOn: $fileReadEnabled)
+                Toggle(LilaCopy.localized("允许快捷指令写入文件", "Allow Shortcuts to write files"), isOn: $fileWriteEnabled)
+            } header: {
+                Text(LilaCopy.localized("文件类动作门控（预留）", "File action gates (reserved)"))
+            } footer: {
+                Text(LilaCopy.localized("双开关默认关闭。文件类快捷指令动作尚未提供，开关先行落位，供后续治理统一引用。", "Both switches are off by default. File-class shortcut actions are not provided yet; the switches are placed first for later governance to reference."))
             }
 
             Section {
