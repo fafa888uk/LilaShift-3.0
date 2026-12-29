@@ -20,6 +20,41 @@ struct W6FileBrowserHomeView: View {
 
     var body: some View {
         List {
+            // Line G1: favorites and recents are headline items —
+            // they sit on the first screen, above the feature list.
+            W6FavoritesRecentsSection()
+            Section {
+                NavigationLink {
+                    W6GoToPathView()
+                } label: {
+                    W6HomeRow(
+                        title: L("Go to Path"),
+                        detail: L("Open any absolute path, or paste one from the clipboard."))
+                }
+                NavigationLink {
+                    W6RecentlyDeletedView()
+                } label: {
+                    W6HomeRow(
+                        title: L("Recently Deleted"),
+                        detail: L("Deleted files land here first and can be restored."))
+                }
+                NavigationLink {
+                    W6SafetyBackupsView()
+                } label: {
+                    W6HomeRow(
+                        title: L("Safety Backups"),
+                        detail: L("Originals copied aside before overwrites, ready to restore."))
+                }
+                NavigationLink {
+                    W6FileSettingsView()
+                } label: {
+                    W6HomeRow(
+                        title: L("File Settings"),
+                        detail: L("Deleting switch, reopen-last-folder, browser appearance and system groups."))
+                }
+            } header: {
+                Text(L("Organize"))
+            }
             Section {
                 NavigationLink {
                     W6FileBrowserView()
@@ -96,6 +131,26 @@ struct W6FileBrowserView: View {
     /// Bumped by every roots/listing request: a slower earlier
     /// listing of the same folder must not overwrite a newer one.
     @State private var listingGeneration = 0
+    // Line G1 state: sorting (W-13), settings gate (W-24),
+    // create/rename prompts (W-09), delete confirmation routed
+    // to Recently Deleted (W-17), move destination (W-11) and
+    // one-line operation feedback so no action is silent.
+    @State private var sortOrder: W6SortOrder = .name
+    @State private var fileSettings = W6FileSettings.load()
+    @State private var browserSettings = W6BrowserSettings.load()
+    @State private var namePrompt: W6NamePrompt?
+    @State private var nameInput = ""
+    @State private var pendingDelete: [W6FileEntry] = []
+    @State private var showDeleteConfirm = false
+    @State private var pendingMove: [W6FileEntry] = []
+    @State private var showMovePicker = false
+    @State private var showSearch = false
+    @State private var showLargest = false
+    @State private var operationFeedback: String?
+
+    private var displayEntries: [W6FileEntry] {
+        W6Sorting.sorted(entries, by: sortOrder)
+    }
 
     private var selectedRoot: W6BrowserRoot? {
         roots.first { $0.id == selectedRootID } ?? roots.first
@@ -143,10 +198,11 @@ struct W6FileBrowserView: View {
                             systemImage: "folder",
                             description: Text(L("Nothing was found here, or the folder could not be read.")))
                     }
-                    ForEach(entries) { entry in
+                    ForEach(displayEntries) { entry in
                         W6EntryRow(
                             entry: entry, selecting: selecting,
                             selected: selection.contains(entry),
+                            showInode: browserSettings.showInode,
                             onToggle: { selection.toggle(entry) },
                             onOpen: {
                                 if entry.isDirectory {
@@ -155,6 +211,52 @@ struct W6FileBrowserView: View {
                                     refresh()
                                 }
                             })
+                        .contextMenu {
+                            if entry.isDirectory {
+                                Button {
+                                    favorite(entry)
+                                } label: {
+                                    Label(L("Add to Favorites"), systemImage: "star")
+                                }
+                            }
+                            Button {
+                                nameInput = entry.name
+                                namePrompt = .rename(entry)
+                            } label: {
+                                Label(L("Rename"), systemImage: "pencil")
+                            }
+                            Button {
+                                runOperation(W6FileOperations.duplicate(entries: [entry]))
+                            } label: {
+                                Label(L("Duplicate"), systemImage: "plus.square.on.square")
+                            }
+                            Button {
+                                pendingMove = [entry]
+                                showMovePicker = true
+                            } label: {
+                                Label(L("Move to Folder…"), systemImage: "folder")
+                            }
+                            if entry.name.lowercased().hasSuffix(".zip") {
+                                Button {
+                                    extractZip(entry)
+                                } label: {
+                                    Label(L("Extract ZIP"), systemImage: "archivebox")
+                                }
+                            }
+                            Button {
+                                UIPasteboard.general.string = entry.id
+                                operationFeedback = L("Path copied.")
+                            } label: {
+                                Label(L("Copy Path"), systemImage: "doc.on.doc")
+                            }
+                            Button(role: .destructive) {
+                                pendingDelete = [entry]
+                                showDeleteConfirm = true
+                            } label: {
+                                Label(L("Delete"), systemImage: "trash")
+                            }
+                            .disabled(!fileSettings.allowDeleting)
+                        }
                     }
                 }
                 .refreshable { refresh() }
@@ -162,11 +264,23 @@ struct W6FileBrowserView: View {
             if selecting {
                 W6BatchBar(
                     summary: summary,
+                    allowDeleting: fileSettings.allowDeleting,
                     onSelectAll: { selection.selectAll(in: entries) },
                     onDeselectAll: { selection.deselectAll() },
                     onInvert: { selection.invert(in: entries) },
                     onShare: { shareURLs = selection.selected(in: entries).map(\.url) },
-                    onPack: packSelection)
+                    onPack: packSelection,
+                    onDuplicate: {
+                        runOperation(W6FileOperations.duplicate(entries: selection.selected(in: entries)))
+                    },
+                    onMove: {
+                        pendingMove = selection.selected(in: entries)
+                        showMovePicker = true
+                    },
+                    onDelete: {
+                        pendingDelete = selection.selected(in: entries)
+                        showDeleteConfirm = true
+                    })
             }
         }
         .navigationTitle(pathComponents.last ?? selectedRoot?.title ?? L("File Browser"))
@@ -174,6 +288,20 @@ struct W6FileBrowserView: View {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Menu {
                     Button(selecting ? L("Done") : L("Select…")) { selecting.toggle() }
+                    Button(L("New Folder")) { nameInput = ""; namePrompt = .newFolder }
+                    Button(L("New File")) { nameInput = ""; namePrompt = .newFile }
+                    Menu {
+                        Picker(L("Sort by"), selection: $sortOrder) {
+                            ForEach(W6SortOrder.allCases, id: \.self) { order in
+                                Text(order.title).tag(order)
+                            }
+                        }
+                        .pickerStyle(.inline)
+                    } label: {
+                        Label(L("Sort by"), systemImage: "arrow.up.arrow.down")
+                    }
+                    Button(L("Search Inside Folders…")) { showSearch = true }
+                    Button(L("Largest Files")) { showLargest = true }
                     Button(L("Import Files…")) { showFileImport = true }
                     Button(L("Import Folder…")) { showFolderImport = true }
                     if !pathComponents.isEmpty {
@@ -241,11 +369,141 @@ struct W6FileBrowserView: View {
         } message: { message in
             Text(message)
         }
+        .sheet(isPresented: $showSearch) {
+            if let currentDirectory {
+                NavigationStack { W6RecursiveSearchView(rootURL: currentDirectory) }
+            }
+        }
+        .sheet(isPresented: $showLargest) {
+            if let currentDirectory {
+                NavigationStack { W6LargestFilesView(rootURL: currentDirectory) }
+            }
+        }
+        .sheet(isPresented: $showMovePicker) {
+            NavigationStack {
+                List {
+                    ForEach(roots) { root in
+                        Button(root.title) {
+                            showMovePicker = false
+                            runOperation(W6FileOperations.move(
+                                entries: pendingMove, to: root.url, settings: fileSettings))
+                        }
+                    }
+                    if let currentDirectory {
+                        Button(L("Move Here")) {
+                            showMovePicker = false
+                            runOperation(W6FileOperations.move(
+                                entries: pendingMove, to: currentDirectory, settings: fileSettings))
+                        }
+                    }
+                }
+                .navigationTitle(L("Move to Folder"))
+            }
+        }
+        .alert(
+            L("Move to Recently Deleted?"),
+            isPresented: $showDeleteConfirm,
+            presenting: pendingDelete
+        ) { _ in
+            Button(L("Delete"), role: .destructive) {
+                runOperation(W6FileOperations.delete(entries: pendingDelete, settings: fileSettings))
+                selecting = false
+            }
+            Button(L("Cancel"), role: .cancel) {}
+        } message: { chosen in
+            Text(String(format: L("%d item(s) will move to Recently Deleted, where they can be restored."), chosen.count))
+        }
+        .alert(
+            namePrompt?.title ?? "",
+            isPresented: Binding(
+                get: { namePrompt != nil },
+                set: { if !$0 { namePrompt = nil } }
+            )
+        ) {
+            TextField(L("Name"), text: $nameInput)
+            Button(L("OK")) { applyNamePrompt() }
+            Button(L("Cancel"), role: .cancel) {}
+        }
+        .alert(
+            L("File operation"),
+            isPresented: Binding(
+                get: { operationFeedback != nil },
+                set: { if !$0 { operationFeedback = nil } }
+            ),
+            presenting: operationFeedback
+        ) { _ in
+            Button(L("OK"), role: .cancel) {}
+        } message: { message in
+            Text(message)
+        }
         .overlay {
             if isWorking {
                 ProgressView().padding().background(.thinMaterial, in: RoundedRectangle(cornerRadius: GlassTokens.smallRadius))
             }
         }
+    }
+
+    // MARK: Line G1 operation helpers
+
+    private func favorite(_ entry: W6FileEntry) {
+        Task.detached {
+            let apps = W6CrossAppBrowser.installedApps()
+            W6FavoriteStore.add(path: entry.id, title: entry.name, apps: apps)
+            await MainActor.run { operationFeedback = L("Added to Favorites.") }
+        }
+    }
+
+    private func extractZip(_ entry: W6FileEntry) {
+        isWorking = true
+        Task.detached {
+            do {
+                let folder = try W6ZipExtract.extract(zip: entry)
+                await MainActor.run {
+                    isWorking = false
+                    operationFeedback = String(format: L("Extracted into %@."), folder.lastPathComponent)
+                    refresh()
+                }
+            } catch {
+                await MainActor.run {
+                    isWorking = false
+                    operationFeedback = error.localizedDescription
+                }
+            }
+        }
+    }
+
+    /// Runs one engine operation off the main thread and always
+    /// reports the outcome — an operation with no visible result
+    /// counts as not delivered.
+    private func runOperation(_ operation: @autoclosure @escaping () -> W6OperationOutcome) {
+        isWorking = true
+        Task.detached {
+            let outcome = operation()
+            await MainActor.run {
+                isWorking = false
+                if outcome.failed.isEmpty {
+                    operationFeedback = String(format: L("Done: %d item(s). Moved or copied items were verified by read-back."), outcome.succeeded.count)
+                } else if outcome.succeeded.isEmpty {
+                    operationFeedback = outcome.failed.first?.reason ?? L("The operation failed.")
+                } else {
+                    operationFeedback = String(format: L("Done: %d item(s). Failed: %d item(s)."), outcome.succeeded.count, outcome.failed.count)
+                }
+                refresh()
+            }
+        }
+    }
+
+    private func applyNamePrompt() {
+        guard let prompt = namePrompt, let directory = currentDirectory else { return }
+        switch prompt {
+        case .newFolder:
+            runOperation(W6FileOperations.createFolder(named: nameInput, in: directory))
+        case .newFile:
+            runOperation(W6FileOperations.createFile(named: nameInput, in: directory))
+        case .rename(let entry):
+            runOperation(W6FileOperations.rename(entry: entry, to: nameInput))
+        }
+        namePrompt = nil
     }
 
     private func loadRoots() {
@@ -257,7 +515,14 @@ struct W6FileBrowserView: View {
         listingGeneration += 1
         let generation = listingGeneration
         Task.detached(priority: .userInitiated) {
-            let loaded = W6FileBrowser.roots()
+            var loaded = W6FileBrowser.roots()
+            // Line G1 (W-01): extended scope — app bundle, system
+            // groups resolved by name (plus user-added names) and
+            // the read-only system data area join the picker.
+            let settings = W6FileSettings.load()
+            for scope in W6ExtendedScope.extraRoots(customGroupIDs: settings.customGroupIDs) {
+                loaded.append(W6BrowserRoot(id: scope.id, title: scope.title, url: scope.url))
+            }
             await MainActor.run {
                 guard generation == listingGeneration else { return }
                 roots = loaded
@@ -271,6 +536,17 @@ struct W6FileBrowserView: View {
         guard let root = selectedRoot else {
             entries = []
             return
+        }
+        // Line G1 (W-16/W-24): record the visit as a recent and
+        // remember the folder for Reopen Last Folder.
+        if let directory = currentDirectory {
+            W6RecentStore.record(path: directory.path, isDirectory: true)
+            if fileSettings.reopenLastFolder {
+                var updated = fileSettings
+                updated.lastFolderPath = directory.path
+                updated.save()
+                fileSettings = updated
+            }
         }
         // Stage 6, TASKBOOK §7.1: the listing stats every entry
         // (one attributesOfItem per file) — it used to run
@@ -440,10 +716,26 @@ struct W6FileBrowserView: View {
     }
 }
 
+/// Line G1: the create/rename prompt shown by the browser.
+enum W6NamePrompt {
+    case newFolder
+    case newFile
+    case rename(W6FileEntry)
+
+    var title: String {
+        switch self {
+        case .newFolder: return L("New Folder")
+        case .newFile: return L("New File")
+        case .rename: return L("Rename")
+        }
+    }
+}
+
 private struct W6EntryRow: View {
     let entry: W6FileEntry
     let selecting: Bool
     let selected: Bool
+    var showInode: Bool = false
     let onToggle: () -> Void
     let onOpen: () -> Void
 
@@ -464,6 +756,10 @@ private struct W6EntryRow: View {
                         Text(W6Format.bytes(entry.byteCount))
                             .font(.caption).foregroundStyle(.secondary)
                     }
+                    if showInode, let inode = W6Inode.of(path: entry.id) {
+                        Text(String(format: L("inode %llu"), inode))
+                            .font(.caption2).foregroundStyle(.tertiary)
+                    }
                 }
                 Spacer()
                 if entry.isDirectory {
@@ -477,11 +773,15 @@ private struct W6EntryRow: View {
 
 private struct W6BatchBar: View {
     let summary: W6BatchSummary
+    var allowDeleting: Bool = true
     let onSelectAll: () -> Void
     let onDeselectAll: () -> Void
     let onInvert: () -> Void
     let onShare: () -> Void
     let onPack: () -> Void
+    var onDuplicate: () -> Void = {}
+    var onMove: () -> Void = {}
+    var onDelete: () -> Void = {}
 
     var body: some View {
         VStack(spacing: 8) {
@@ -501,7 +801,18 @@ private struct W6BatchBar: View {
                     .buttonStyle(.borderedProminent)
                     .disabled(summary.count == 0)
             }
-            Text(L("Batch delete is not in this workflow."))
+            HStack(spacing: 12) {
+                Button(L("Duplicate"), action: onDuplicate)
+                    .buttonStyle(.bordered)
+                    .disabled(summary.count == 0)
+                Button(L("Move…"), action: onMove)
+                    .buttonStyle(.bordered)
+                    .disabled(summary.count == 0)
+                Button(L("Delete"), action: onDelete)
+                    .buttonStyle(.bordered)
+                    .disabled(summary.count == 0 || !allowDeleting)
+            }
+            Text(L("Delete moves items to Recently Deleted, where they can be restored."))
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding(.vertical, 10)
@@ -559,6 +870,13 @@ struct W6CrossAppBrowserView: View {
 
     @State private var apps: [W6CrossAppTarget] = []
     @State private var loaded = false
+    // Line G1 (W-27): Apps page filter + long-press copy.
+    @State private var appFilter: W6AppFilter = .all
+    @State private var copyFeedback: String?
+
+    private var filteredApps: [W6CrossAppTarget] {
+        W6AppFilter.apply(appFilter, to: apps, backedUpBundleIDs: [], uninstalledBundleIDs: [])
+    }
 
     private var sentinel: VersionSentinelState {
         W6CrossAppBrowser.sentinelState(osBuild: osBuild)
@@ -567,13 +885,24 @@ struct W6CrossAppBrowserView: View {
     var body: some View {
         List {
             W6SentinelBanner(state: sentinel)
+            Section {
+                Picker(L("Filter"), selection: $appFilter) {
+                    ForEach(W6AppFilter.allCases, id: \.self) { filter in
+                        Text(filter.title).tag(filter)
+                    }
+                }
+                .pickerStyle(.menu)
+                if let copyFeedback {
+                    Text(copyFeedback).font(.caption).foregroundStyle(.secondary)
+                }
+            }
             if apps.isEmpty {
                 ContentUnavailableView(
                     L("No apps found"),
                     systemImage: "app.dashed",
                     description: Text(L("No installed apps could be listed on this device.")))
             }
-            ForEach(apps) { app in
+            ForEach(filteredApps) { app in
                 NavigationLink {
                     W6CrossAppFolderView(app: app, osBuild: osBuild)
                 } label: {
@@ -586,6 +915,22 @@ struct W6CrossAppBrowserView: View {
                     .padding(.vertical, 4)
                 }
                 .disabled(sentinel != .supported)
+                .contextMenu {
+                    Button {
+                        UIPasteboard.general.string = W6AppFilter.copyValues(for: app).bundleID
+                        copyFeedback = L("Bundle ID copied.")
+                    } label: {
+                        Label(L("Copy Bundle ID"), systemImage: "doc.on.doc")
+                    }
+                    if let containerPath = W6AppFilter.copyValues(for: app).containerPath {
+                        Button {
+                            UIPasteboard.general.string = containerPath
+                            copyFeedback = L("Container path copied.")
+                        } label: {
+                            Label(L("Copy Container Path"), systemImage: "folder")
+                        }
+                    }
+                }
             }
         }
         .navigationTitle(L("Cross-App File Browser"))
