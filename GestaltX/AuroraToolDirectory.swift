@@ -71,6 +71,7 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
         case .files:
             return ["page.fileBrowser", "page.funCacheClean", "page.funContainers",
                     "page.funDuplicates", "page.funDataMigration", "page.funWiFiShare",
+                    "page.systemOverwrite",
                     "page.plistWorkspace"]
         case .diagnostics:
             return ["dash.diagnostics", "page.faultDiagnosis", "page.faultTranslator",

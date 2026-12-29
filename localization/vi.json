@@ -3916,5 +3916,9 @@
   "The deb container has no data archive.": "Bộ chứa deb này không có lưu trữ dữ liệu.",
   "The deb container is not an ar archive.": "Bộ chứa deb này không phải là lưu trữ ar.",
   "The gzip header is invalid.": "Tiêu đề gzip không hợp lệ.",
-  "This archive type is not supported.": "Loại lưu trữ này không được hỗ trợ."
+  "This archive type is not supported.": "Loại lưu trữ này không được hỗ trợ.",
+  "System Overwrite & Cleanup": "Ghi đè và dọn dẹp hệ thống",
+  "Overwrite a file under /private/var/mobile with a chosen source (snapshot first, read-back verified, restorable), edit wallet pass number suffixes, and clean known jailbreak-tool residue in Library. Targets outside the file channel are refused, not faked.": "Ghi đè một tệp trong /private/var/mobile bằng nguồn đã chọn (chụp ảnh trước, kiểm chứng bằng cách đọc lại, có thể khôi phục), sửa hậu tố số thẻ ví và dọn tàn dư đã biết của công cụ jailbreak trong Library. Các đích ngoài kênh tệp sẽ bị từ chối, không làm giả.",
+  "Show hidden icons on the Home Screen": "Hiện biểu tượng ẩn trên Màn hình chính",
+  "Writes SBIconVisibility so SpringBoard lists icons it normally hides. May need a SpringBoard database rebuild and reboot to take effect.": "Ghi SBIconVisibility để SpringBoard liệt kê các biểu tượng thường bị ẩn. Có thể cần dựng lại cơ sở dữ liệu SpringBoard và khởi động lại."
 }

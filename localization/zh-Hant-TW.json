@@ -3916,5 +3916,9 @@
   "The deb container has no data archive.": "此 deb 容器沒有資料歸檔。",
   "The deb container is not an ar archive.": "此 deb 容器不是 ar 歸檔。",
   "The gzip header is invalid.": "gzip 頭無效。",
-  "This archive type is not supported.": "不支援這種歸檔類型。"
+  "This archive type is not supported.": "不支援這種歸檔類型。",
+  "System Overwrite & Cleanup": "系統覆寫與清理",
+  "Overwrite a file under /private/var/mobile with a chosen source (snapshot first, read-back verified, restorable), edit wallet pass number suffixes, and clean known jailbreak-tool residue in Library. Targets outside the file channel are refused, not faked.": "把所選來源檔案覆寫到 /private/var/mobile 下的目標（先快照、寫後回讀、可還原），編輯錢包卡號尾號，清理 Library 內已知越獄殘留。檔案通道之外的目標如實拒絕，不假做。",
+  "Show hidden icons on the Home Screen": "在主畫面顯示隱藏圖示",
+  "Writes SBIconVisibility so SpringBoard lists icons it normally hides. May need a SpringBoard database rebuild and reboot to take effect.": "寫入 SBIconVisibility，讓 SpringBoard 列出平時隱藏的圖示。可能需要重建 SpringBoard 資料庫並重新啟動才生效。"
 }

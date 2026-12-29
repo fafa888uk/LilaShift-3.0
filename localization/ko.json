@@ -3916,5 +3916,9 @@
   "The deb container has no data archive.": "이 deb 컨테이너에는 데이터 아카이브가 없습니다.",
   "The deb container is not an ar archive.": "이 deb 컨테이너는 ar 아카이브가 아닙니다.",
   "The gzip header is invalid.": "gzip 헤더가 유효하지 않습니다.",
-  "This archive type is not supported.": "이 아카이브 형식은 지원되지 않습니다."
+  "This archive type is not supported.": "이 아카이브 형식은 지원되지 않습니다.",
+  "System Overwrite & Cleanup": "시스템 덮어쓰기 및 정리",
+  "Overwrite a file under /private/var/mobile with a chosen source (snapshot first, read-back verified, restorable), edit wallet pass number suffixes, and clean known jailbreak-tool residue in Library. Targets outside the file channel are refused, not faked.": "선택한 소스로 /private/var/mobile 내 파일을 덮어씁니다(먼저 스냅샷, 다시 읽어 검증, 복원 가능). 지갑 카드 번호 끝자리를 편집하고 Library의 알려진 탈옥 도구 잔재를 정리합니다. 파일 채널 밖의 대상은 거부되며 위장하지 않습니다.",
+  "Show hidden icons on the Home Screen": "홈 화면에 숨긴 아이콘 표시",
+  "Writes SBIconVisibility so SpringBoard lists icons it normally hides. May need a SpringBoard database rebuild and reboot to take effect.": "SBIconVisibility를 기록해 SpringBoard가 평소 숨기는 아이콘을 표시합니다. SpringBoard 데이터베이스 재구축과 재시동이 필요할 수 있습니다."
 }

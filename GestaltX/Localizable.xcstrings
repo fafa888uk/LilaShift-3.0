@@ -135425,6 +135425,70 @@
         }
       }
     },
+    "Overwrite a file under /private/var/mobile with a chosen source (snapshot first, read-back verified, restorable), edit wallet pass number suffixes, and clean known jailbreak-tool residue in Library. Targets outside the file channel are refused, not faked.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overwrite a file under /private/var/mobile with a chosen source (snapshot first, read-back verified, restorable), edit wallet pass number suffixes, and clean known jailbreak-tool residue in Library. Targets outside the file channel are refused, not faked."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把所选源文件覆盖到 /private/var/mobile 下的目标（先快照、写后回读、可还原），编辑钱包卡号尾号，清理 Library 内已知越狱残留。文件通道之外的目标如实拒绝，不假做。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobrescribe un archivo en /private/var/mobile con una fuente elegida (copia previa, verificación por relectura, restaurable), edita los sufijos de número de las tarjetas y limpia residuos conocidos de herramientas de jailbreak en Library. Los destinos fuera del canal de archivos se rechazan, no se simulan."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک فایل را در /private/var/mobile با منبع انتخابی بازنشانی می‌کند (ابتدا پشتیبان، بررسی با بازخوانی، قابل بازگردانی)، پسوند شماره کارت‌های کیف پول را ویرایش می‌کند و بقایای شناخته‌شده ابزارهای جیلبریک را در Library پاک می‌کند. مقصدهای خارج از کانال فایل رد می‌شوند و جعل نمی‌شوند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択したソースで /private/var/mobile 内のファイルを上書きし（事前スナップショット、読み戻し検証、復元可能）、ウォレットカード番号の末尾を編集し、Library 内の既知の脱獄ツールの残留物を削除します。ファイルチャネル外の対象は拒否され、偽装されません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택한 소스로 /private/var/mobile 내 파일을 덮어씁니다(먼저 스냅샷, 다시 읽어 검증, 복원 가능). 지갑 카드 번호 끝자리를 편집하고 Library의 알려진 탈옥 도구 잔재를 정리합니다. 파일 채널 밖의 대상은 거부되며 위장하지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перезаписывает файл в /private/var/mobile выбранным источником (сначала снимок, проверка обратным чтением, можно восстановить), редактирует окончания номеров карт Wallet и удаляет известные остатки инструментов джейлбрейка в Library. Цели вне файлового канала отклоняются, а не имитируются."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi đè một tệp trong /private/var/mobile bằng nguồn đã chọn (chụp ảnh trước, kiểm chứng bằng cách đọc lại, có thể khôi phục), sửa hậu tố số thẻ ví và dọn tàn dư đã biết của công cụ jailbreak trong Library. Các đích ngoài kênh tệp sẽ bị từ chối, không làm giả."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把所選源文件覆寫到 /private/var/mobile 下的目標（先快照、寫後回讀、可還原），編輯錢包卡號尾號，清理 Library 內已知越獄殘留。文件通道之外的目標如實拒絕，不假做。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把所選來源檔案覆寫到 /private/var/mobile 下的目標（先快照、寫後回讀、可還原），編輯錢包卡號尾號，清理 Library 內已知越獄殘留。檔案通道之外的目標如實拒絕，不假做。"
+          }
+        }
+      }
+    },
     "Own Cache": {
       "localizations": {
         "en": {
@@ -172929,6 +172993,70 @@
         }
       }
     },
+    "Show hidden icons on the Home Screen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show hidden icons on the Home Screen"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在主屏幕显示隐藏图标"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar iconos ocultos en la pantalla de inicio"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمایش نمادهای پنهان در صفحه اصلی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホーム画面に非表示アイコンを表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "홈 화면에 숨긴 아이콘 표시"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать скрытые значки на главном экране"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện biểu tượng ẩn trên Màn hình chính"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在主屏幕顯示隱藏圖標"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在主畫面顯示隱藏圖示"
+          }
+        }
+      }
+    },
     "Show hinge angle HUD": {
       "localizations": {
         "en": {
@@ -186941,6 +187069,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "系統管理"
+          }
+        }
+      }
+    },
+    "System Overwrite & Cleanup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System Overwrite & Cleanup"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统覆盖与清理"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobrescritura y limpieza del sistema"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازنشانی و پاک‌سازی سیستم"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システム上書きとクリーンアップ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 덮어쓰기 및 정리"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перезапись и очистка системы"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi đè và dọn dẹp hệ thống"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統覆寫與清理"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統覆寫與清理"
           }
         }
       }
@@ -229565,6 +229757,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "寫入、還原與守衛事件尚未記錄：唯一的接入點在寫入路徑內部，此版本不得觸碰。"
+          }
+        }
+      }
+    },
+    "Writes SBIconVisibility so SpringBoard lists icons it normally hides. May need a SpringBoard database rebuild and reboot to take effect.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writes SBIconVisibility so SpringBoard lists icons it normally hides. May need a SpringBoard database rebuild and reboot to take effect."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写入 SBIconVisibility，让 SpringBoard 列出平时隐藏的图标。可能需要重建 SpringBoard 数据库并重启才生效。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe SBIconVisibility para que SpringBoard muestre los iconos que normalmente oculta. Puede requerir reconstruir la base de datos de SpringBoard y reiniciar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SBIconVisibility را می‌نویسد تا SpringBoard نمادهایی را که معمولاً پنهان می‌کند فهرست کند. ممکن است به بازسازی پایگاه داده SpringBoard و راه‌اندازی مجدد نیاز باشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SBIconVisibility を書き込み、SpringBoard が通常隠すアイコンを表示します。SpringBoard データベースの再構築と再起動が必要な場合があります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SBIconVisibility를 기록해 SpringBoard가 평소 숨기는 아이콘을 표시합니다. SpringBoard 데이터베이스 재구축과 재시동이 필요할 수 있습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Записывает SBIconVisibility, чтобы SpringBoard показывал значки, которые обычно скрывает. Может потребоваться перестройка базы данных SpringBoard и перезагрузка."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi SBIconVisibility để SpringBoard liệt kê các biểu tượng thường bị ẩn. Có thể cần dựng lại cơ sở dữ liệu SpringBoard và khởi động lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "寫入 SBIconVisibility，讓 SpringBoard 列出平時隱藏的圖標。可能需要重建 SpringBoard 資料庫並重啟才生效。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "寫入 SBIconVisibility，讓 SpringBoard 列出平時隱藏的圖示。可能需要重建 SpringBoard 資料庫並重新啟動才生效。"
           }
         }
       }

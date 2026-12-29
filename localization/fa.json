@@ -3916,5 +3916,9 @@
   "The deb container has no data archive.": "این محفظه deb آرشیو داده ندارد.",
   "The deb container is not an ar archive.": "این محفظه deb یک آرشیو ar نیست.",
   "The gzip header is invalid.": "سربرگ gzip نامعتبر است.",
-  "This archive type is not supported.": "این نوع آرشیو پشتیبانی نمی‌شود."
+  "This archive type is not supported.": "این نوع آرشیو پشتیبانی نمی‌شود.",
+  "System Overwrite & Cleanup": "بازنشانی و پاک‌سازی سیستم",
+  "Overwrite a file under /private/var/mobile with a chosen source (snapshot first, read-back verified, restorable), edit wallet pass number suffixes, and clean known jailbreak-tool residue in Library. Targets outside the file channel are refused, not faked.": "یک فایل را در /private/var/mobile با منبع انتخابی بازنشانی می‌کند (ابتدا پشتیبان، بررسی با بازخوانی، قابل بازگردانی)، پسوند شماره کارت‌های کیف پول را ویرایش می‌کند و بقایای شناخته‌شده ابزارهای جیلبریک را در Library پاک می‌کند. مقصدهای خارج از کانال فایل رد می‌شوند و جعل نمی‌شوند.",
+  "Show hidden icons on the Home Screen": "نمایش نمادهای پنهان در صفحه اصلی",
+  "Writes SBIconVisibility so SpringBoard lists icons it normally hides. May need a SpringBoard database rebuild and reboot to take effect.": "SBIconVisibility را می‌نویسد تا SpringBoard نمادهایی را که معمولاً پنهان می‌کند فهرست کند. ممکن است به بازسازی پایگاه داده SpringBoard و راه‌اندازی مجدد نیاز باشد."
 }

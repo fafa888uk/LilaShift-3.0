@@ -245,6 +245,7 @@ enum LilaFeatureRegistry {
         case "page.funHomeLayout": return ["桌面布局", "布局备份", "图标布局", "layout backup", "zmbj"]
         case "page.homeOrganizer": return ["桌面", "整理", "AI整理", "主屏幕", "图标整理", "home organizer", "zmzl"]
         case "page.funFontInstaller": return ["字体", "字体安装", "font", "zt"]
+        case "page.systemOverwrite": return ["自定义覆盖", "文件覆盖", "卡号尾号", "残留清理", "overwrite", "residue"]
         case "page.duoAdaptation": return ["Duo", "全屏适配", "抖音全屏", "内屏", "黑边", "duo", "qpsp"]
         case "dash.aiOnly": return ["Apple Intelligence", "智能"]
         case "dash.esimRegion": return ["eSIM", "国行", "地区", "region"]

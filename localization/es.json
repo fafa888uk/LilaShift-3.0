@@ -3916,5 +3916,9 @@
   "The deb container has no data archive.": "Este contenedor deb no tiene archivo de datos.",
   "The deb container is not an ar archive.": "Este contenedor deb no es un archivo ar.",
   "The gzip header is invalid.": "La cabecera gzip no es válida.",
-  "This archive type is not supported.": "Este tipo de archivo no es compatible."
+  "This archive type is not supported.": "Este tipo de archivo no es compatible.",
+  "System Overwrite & Cleanup": "Sobrescritura y limpieza del sistema",
+  "Overwrite a file under /private/var/mobile with a chosen source (snapshot first, read-back verified, restorable), edit wallet pass number suffixes, and clean known jailbreak-tool residue in Library. Targets outside the file channel are refused, not faked.": "Sobrescribe un archivo en /private/var/mobile con una fuente elegida (copia previa, verificación por relectura, restaurable), edita los sufijos de número de las tarjetas y limpia residuos conocidos de herramientas de jailbreak en Library. Los destinos fuera del canal de archivos se rechazan, no se simulan.",
+  "Show hidden icons on the Home Screen": "Mostrar iconos ocultos en la pantalla de inicio",
+  "Writes SBIconVisibility so SpringBoard lists icons it normally hides. May need a SpringBoard database rebuild and reboot to take effect.": "Escribe SBIconVisibility para que SpringBoard muestre los iconos que normalmente oculta. Puede requerir reconstruir la base de datos de SpringBoard y reiniciar."
 }

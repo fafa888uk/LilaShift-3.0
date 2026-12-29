@@ -3920,6 +3920,10 @@ The deb container has no data archive.	此 deb 容器没有数据归档。
 The deb container is not an ar archive.	此 deb 容器不是 ar 归档。
 The gzip header is invalid.	gzip 头无效。
 This archive type is not supported.	不支持这种归档类型。
+System Overwrite & Cleanup	系统覆盖与清理
+Overwrite a file under /private/var/mobile with a chosen source (snapshot first, read-back verified, restorable), edit wallet pass number suffixes, and clean known jailbreak-tool residue in Library. Targets outside the file channel are refused, not faked.	把所选源文件覆盖到 /private/var/mobile 下的目标（先快照、写后回读、可还原），编辑钱包卡号尾号，清理 Library 内已知越狱残留。文件通道之外的目标如实拒绝，不假做。
+Show hidden icons on the Home Screen	在主屏幕显示隐藏图标
+Writes SBIconVisibility so SpringBoard lists icons it normally hides. May need a SpringBoard database rebuild and reboot to take effect.	写入 SBIconVisibility，让 SpringBoard 列出平时隐藏的图标。可能需要重建 SpringBoard 数据库并重启才生效。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

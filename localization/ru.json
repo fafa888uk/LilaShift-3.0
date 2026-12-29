@@ -3916,5 +3916,9 @@
   "The deb container has no data archive.": "В этом контейнере deb нет архива данных.",
   "The deb container is not an ar archive.": "Этот контейнер deb не является архивом ar.",
   "The gzip header is invalid.": "Заголовок gzip недопустим.",
-  "This archive type is not supported.": "Этот тип архива не поддерживается."
+  "This archive type is not supported.": "Этот тип архива не поддерживается.",
+  "System Overwrite & Cleanup": "Перезапись и очистка системы",
+  "Overwrite a file under /private/var/mobile with a chosen source (snapshot first, read-back verified, restorable), edit wallet pass number suffixes, and clean known jailbreak-tool residue in Library. Targets outside the file channel are refused, not faked.": "Перезаписывает файл в /private/var/mobile выбранным источником (сначала снимок, проверка обратным чтением, можно восстановить), редактирует окончания номеров карт Wallet и удаляет известные остатки инструментов джейлбрейка в Library. Цели вне файлового канала отклоняются, а не имитируются.",
+  "Show hidden icons on the Home Screen": "Показать скрытые значки на главном экране",
+  "Writes SBIconVisibility so SpringBoard lists icons it normally hides. May need a SpringBoard database rebuild and reboot to take effect.": "Записывает SBIconVisibility, чтобы SpringBoard показывал значки, которые обычно скрывает. Может потребоваться перестройка базы данных SpringBoard и перезагрузка."
 }
