@@ -144,6 +144,37 @@ class AppGlassWiringTests(unittest.TestCase):
         self.assertIn("operation not permitted", qq)
         self.assertIn("无法写入", store)
 
+    def test_qq_disable_restores_recorded_originals(self):
+        # 2026-12-30: QQ disable must restore the recorded
+        # originals, never invent values — the Stage Manager
+        # disease in the QQ writer. ZBQQStore's MMKV targets
+        # come from the pure decision method reading the
+        # OriginalSettings present/value fields; the old
+        # unconditional 0 write is gone.
+        zbqq = (APPGLASS / "Upstream" / "ZBQQStore.m").read_text(encoding="utf-8")
+        self.assertIn("qqTargetValueForEnabled:enabled original:recordedOrig", zbqq)
+        self.assertIn('presentFlag:@"mmkvPresent" valueKey:@"mmkvValue"', zbqq)
+        self.assertIn('presentFlag:@"stylePresent" valueKey:@"styleValue"', zbqq)
+        self.assertIn("QQTargetMatches(chk[kQQKeySwitch], grayTarget)", zbqq)
+        self.assertIn("QQTargetMatches(chk[kQQStyleSwitch], styleTarget)", zbqq)
+        self.assertNotIn("uint8_t val = enabled ? 1 : 0", zbqq)
+        self.assertNotIn("[NSData dataWithBytes:&val length:1]", zbqq)
+        zbqq_h = (APPGLASS / "Upstream" / "ZBQQStore.h").read_text(encoding="utf-8")
+        self.assertIn("qqTargetValueForEnabled", zbqq_h)
+        # Legacy fallback: disable with a state.plist snapshot
+        # writes back through qqBackupRestorePlan instead of
+        # forcing false on every account.
+        store = (APPGLASS / "AppGlassStore.swift").read_text(encoding="utf-8")
+        legacy = store.split("private static func setQQEnabledLegacy", 1)[1]
+        legacy = legacy.split("private static func setQQGray", 1)[0]
+        self.assertIn("qqBackupRestorePlan(record: record)", legacy)
+        self.assertIn("restoredFromSnapshot", legacy)
+        # QQ card states its effect conditions instead of
+        # promising the glass always applies.
+        view = (APPGLASS / "AppGlassView.swift").read_text(encoding="utf-8")
+        self.assertIn("非 SE 机型", view)
+        self.assertIn("基于 QQ 9.3.95 验证", view)
+
     def test_unified_container_resolution(self):
         store = (APPGLASS / "AppGlassStore.swift").read_text(encoding="utf-8")
         # One channel: per-container grant, metadata, marker score,

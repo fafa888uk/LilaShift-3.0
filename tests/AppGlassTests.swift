@@ -216,6 +216,56 @@ final class AppGlassTests: XCTestCase {
         XCTAssertEqual(plan.absentKeys, ["qq_liquid_glass_enabled_10002"])
     }
 
+    // MARK: - QQ MMKV disable target from recorded original (2026-12-30)
+
+    func testQQMMKVTargetComesFromRecordedOriginal() {
+        // The ZBQQStore disable branch used to write 0 to both
+        // MMKV switch keys unconditionally: a key we inserted
+        // stayed behind as a 0 entry after disable, and a key
+        // the server-side gray rollout had set to 1 was turned
+        // off. The target now comes purely from the recorded
+        // original — enable → 1; disable → the recorded byte,
+        // or nil (key must not exist) when it was absent or
+        // there is no record.
+        let absent: NSDictionary = ["mmkvPresent": NSNumber(value: false)]
+        let wasOn: NSDictionary = [
+            "mmkvPresent": NSNumber(value: true),
+            "mmkvValue": Data([1]),
+        ]
+        let wasOff: NSDictionary = [
+            "mmkvPresent": NSNumber(value: true),
+            "mmkvValue": Data([0]),
+        ]
+        // Originally absent: enable writes 1, disable removes
+        // the key again (no residue entry).
+        XCTAssertEqual(
+            ZBQQStore.qqTargetValue(forEnabled: true, original: absent,
+                                    presentFlag: "mmkvPresent",
+                                    valueKey: "mmkvValue"),
+            Data([1]))
+        XCTAssertNil(
+            ZBQQStore.qqTargetValue(forEnabled: false, original: absent,
+                                    presentFlag: "mmkvPresent",
+                                    valueKey: "mmkvValue"))
+        // Originally 1 (gray rollout): disable restores 1.
+        XCTAssertEqual(
+            ZBQQStore.qqTargetValue(forEnabled: false, original: wasOn,
+                                    presentFlag: "mmkvPresent",
+                                    valueKey: "mmkvValue"),
+            Data([1]))
+        // Originally 0: disable restores 0.
+        XCTAssertEqual(
+            ZBQQStore.qqTargetValue(forEnabled: false, original: wasOff,
+                                    presentFlag: "mmkvPresent",
+                                    valueKey: "mmkvValue"),
+            Data([0]))
+        // No record at all: disable removes, never writes 0.
+        XCTAssertNil(
+            ZBQQStore.qqTargetValue(forEnabled: false, original: nil,
+                                    presentFlag: "mmkvPresent",
+                                    valueKey: "mmkvValue"))
+    }
+
     func testBackupErrorDetailNamesStageAndCode() {
         let error = NSError(domain: NSCocoaErrorDomain, code: 512)
         let detail = AppGlassStore.backupErrorDetail(
