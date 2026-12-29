@@ -3331,6 +3331,89 @@ Share exported rules	分享导出的规则
 Sniff this container	嗅探此容器
 Suspected ad SDK folder	疑似广告 SDK 文件夹
 Temporary downloads	临时下载
+%d bookmarks loaded.	已加载 %d 个书签。
+%d cached files, %@	%d 个缓存文件，%@
+%d proxy clients detected.	检测到 %d 个代理客户端。
+A copied recording failed size verification and was removed; the export stopped.	一份复制的录音未通过大小校验，已删除，导出停止。
+AI Tri-Channel Diagnostics	AI 三通道诊断
+AppGroup Hub	AppGroup 枢纽
+Audio intelligence capability (live)	音频智能能力（实时）
+Baseline channel	基线通道
+Cache layout resolved: %d slots, CacheUUID %@	缓存布局已解析：%d 个槽位，CacheUUID %@
+Check needed	需要检查
+Checks the on-device models that voice-memo transcription, translation and media analysis depend on, and reads the related capability slots live. An inaccessible target is shown as such — it is never reported as healthy.	检查语音备忘录转写、翻译与媒体分析依赖的端侧模型，并实时读取相关能力槽位。无法访问的目标会如实显示，永不报为健康。
+Compare now	立即对比
+Country code in the report	报告中的国家码
+Enabled — this can freeze Siri	已开启——这可能让 Siri 卡死
+Export all, de-duplicated (flat names)	全部导出（去重、平坦命名）
+Export bookmarks	导出书签
+Exported %d recordings (%d hard-link duplicates skipped), %@ copied to %@.	已导出 %d 条录音（跳过 %d 条硬链接重复），%@ 已复制到 %@。
+Factory-restricted on this device	本机出厂受限
+Factory: %@ · Current: %@ · Live: %@	原厂：%@ · 当前：%@ · 实时：%@
+Fail	失败
+For each key, three sources are compared: the factory backup value, the current configuration value, and the live system answer. Disagreement is shown, not hidden. This page is read-only.	每个键对比三个来源：原厂备份值、当前配置值与系统实时值。不一致会如实显示，不会隐藏。本页只读。
+Free key name	自由键名
+Free key probe	自由键探针
+Free storage	可用空间
+Import Apple Intelligence report (JSON)	导入 Apple 智能报告（JSON）
+Injection writes the selected format's native file. An existing file is backed up next to it first, and the written file is verified by reading it back.	注入会写入所选格式的原生文件。已有文件会先在同目录备份，写入后会回读校验。
+Key comparison	键对比
+Live region code	实时地区码
+Load bookmarks	加载书签
+Loon plugin (.plugin)	Loon 插件（.plugin）
+MG Three-Source Probe	MG 三源探针
+Mainland green-tea gate	大陆 green-tea 门禁
+Model / transcription caches present	模型/转写缓存已存在
+Network channel	网络通道
+No Safari bookmarks could be read from the shared snapshot.	无法从共享快照读取 Safari 书签。
+No shared AppGroup containers could be identified on this device.	本机没有识别到共享 AppGroup 容器。
+Not locked	未锁定
+Not probed yet	尚未探测
+Not readable	不可读
+Nothing downloaded yet	尚未下载任何内容
+Offline report import	离线报告导入
+On-device	端侧
+On-device model asset containers readable	端侧模型资源容器可读
+One place for everything shared-container: which App Groups exist on this device, which of them belong to proxy clients, the routing-rule tools, and a read-only export of Safari bookmarks from the shared snapshot.	共享容器的一切集中在这里：本机有哪些 App Group、哪些属于代理客户端、分流规则工具，以及从共享快照只读导出 Safari 书签。
+Open region settings	打开地区设置
+Pass	通过
+Personal translator capability (live)	个人翻译能力（实时）
+Present	已存在
+Primary blocker	主阻塞项
+Primary blocker: %@ (%@)	主阻塞项：%@（%@）
+Private relay TLS (mask-api)	私有中继 TLS（mask-api）
+Probe this key	探测此键
+Proxy client	代理客户端
+Quantumult X rules (.conf)	Quantumult X 规则（.conf）
+Read-back verification of the injected file failed; the previous file was restored.	注入文件的回读校验失败，已恢复先前文件。
+Readable	可读
+Reads the Safari shared group's Bookmarks.db snapshot and exports the bookmark list as text. Read-only: the database is copied to a snapshot before parsing, never opened in place.	读取 Safari 共享组的 Bookmarks.db 快照并将书签列表导出为文本。只读：数据库先复制为快照再解析，永不原地打开。
+Requests	请求数
+Retry the access grant	重试授权
+Run model check	运行模型检查
+Run the network probe again	重新运行网络探测
+Run tri-channel check	运行三通道检查
+Runtime channel	运行时通道
+Safari bookmarks	Safari 书签
+Shared groups	共享组
+Siri gateway TLS (guzzoni)	Siri 网关 TLS（guzzoni）
+Siri home hub routing	Siri 家庭中枢路由
+Sources disagree	来源不一致
+Suggested action: %@	建议操作：%@
+System locale region	系统区域设置
+TLS handshake failed	TLS 握手失败
+TLS handshake succeeded	TLS 握手成功
+The current configuration could not be loaded on this device.	本机无法加载当前配置。
+The de-duplicated export failed; no partial folder was kept as a result.	去重导出失败，未保留不完整文件夹。
+The live value could not be read.	无法读取实时值。
+The probe could not answer.	探针无法给出结果。
+The report file is too large to parse offline.	报告文件过大，无法离线解析。
+The report is parsed on this device only; nothing is uploaded. A country code inside the report is the report's own claim — the live measured code is the baseline channel above.	报告只在本机解析，不上传任何内容。报告内的国家码是报告自身的说法，实测码见上方基线通道。
+The selected file is not a valid Apple Intelligence report structure.	所选文件不是有效的 Apple 智能报告结构。
+This writes one file (%@) into the proxy client's own shared container. You still need to enable the module inside the proxy app. Removing the file fully reverses it.	这会向代理客户端自己的共享容器写入一个文件（%@）。仍需在代理应用内启用该模块。删除该文件即可完全还原。
+Three channels are checked separately: the on-device baseline (region and gates), the network path to Apple's AI gateways, and the runtime assets. The first failing item is named as the primary blocker, with the action that addresses it. A channel that cannot be probed is reported as unknown, never as passing.	三个通道分别检查：端侧基线（地区与门禁）、到苹果 AI 网关的网络路径、运行时资源。第一个失败项会被点名为主阻塞项，并给出对应操作。无法探测的通道报未知，永不报通过。
+Unknown use case	未知用例
+Voice Memo AI Model Check	语音备忘录 AI 模型体检
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

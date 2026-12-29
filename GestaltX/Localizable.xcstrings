@@ -1025,6 +1025,134 @@
         }
       }
     },
+    "%d bookmarks loaded.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d bookmarks loaded."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已加载 %d 个书签。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se cargaron %d marcadores."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d نشانک بارگذاری شد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ブックマークを %d 件読み込みました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "책갈피 %d개를 불러왔습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загружено закладок: %d."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã tải %d dấu trang."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已載入 %d 個書籤。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已載入 %d 個書籤。"
+          }
+        }
+      }
+    },
+    "%d cached files, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d cached files, %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 个缓存文件，%@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d archivos en caché, %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d فایل کش‌شده، %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャッシュファイル %d 件、%@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캐시 파일 %d개, %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файлов в кэше: %d, %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d tệp đã lưu đệm, %@"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 個快取檔案，%@"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d 個快取檔案，%@"
+          }
+        }
+      }
+    },
     "%d candidates found.": {
       "localizations": {
         "en": {
@@ -2301,6 +2429,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "缺少 %d 個前置條件。"
+          }
+        }
+      }
+    },
+    "%d proxy clients detected.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d proxy clients detected."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检测到 %d 个代理客户端。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se detectaron %d clientes proxy."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d کلاینت پروکسی شناسایی شد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロキシクライアントを %d 件検出しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프록시 클라이언트 %d개가 감지되었습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обнаружено прокси-клиентов: %d."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã phát hiện %d ứng dụng proxy."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢測到 %d 個代理用戶端。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢測到 %d 個代理用戶端。"
           }
         }
       }
@@ -4541,6 +4733,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "一個組合不能兩次包含同一個預設。"
+          }
+        }
+      }
+    },
+    "A copied recording failed size verification and was removed; the export stopped.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A copied recording failed size verification and was removed; the export stopped."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一份复制的录音未通过大小校验，已删除，导出停止。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una grabación copiada no pasó la verificación de tamaño y se eliminó; la exportación se detuvo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک ضبط کپی‌شده در بررسی اندازه رد شد و حذف گردید؛ خروجی متوقف شد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピーした録音がサイズ検証に失敗したため削除され、書き出しが停止しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "복사한 녹음 파일이 크기 검증을 통과하지 못해 삭제되었고 내보내기가 중단되었습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопированная запись не прошла проверку размера и была удалена; экспорт остановлен."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một bản ghi đã sao chép không qua kiểm tra kích thước và đã bị xóa; việc xuất đã dừng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一份複製的錄音未通過大小校驗，已刪除，匯出停止。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一份複製的錄音未通過大小校驗，已刪除，匯出停止。"
           }
         }
       }
@@ -8061,6 +8317,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "A3718 — 18 Pro Max · 中國大陸"
+          }
+        }
+      }
+    },
+    "AI Tri-Channel Diagnostics": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI Tri-Channel Diagnostics"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 三通道诊断"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnóstico AI de tres canales"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تشخیص سه‌کاناله AI"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 3チャネル診断"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 3채널 진단"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Трёхканальная диагностика AI"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chẩn đoán AI ba kênh"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 三通道診斷"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 三通道診斷"
           }
         }
       }
@@ -15489,6 +15809,70 @@
         }
       }
     },
+    "AppGroup Hub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AppGroup Hub"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AppGroup 枢纽"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Centro AppGroup"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مرکز AppGroup"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AppGroup ハブ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AppGroup 허브"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Центр AppGroup"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trung tâm AppGroup"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AppGroup 樞紐"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AppGroup 樞紐"
+          }
+        }
+      }
+    },
     "Appearance & Preferences": {
       "localizations": {
         "en": {
@@ -19713,6 +20097,70 @@
         }
       }
     },
+    "Audio intelligence capability (live)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio intelligence capability (live)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音频智能能力（实时）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capacidad de inteligencia de audio (en vivo)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قابلیت هوش صوتی (زنده)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オーディオインテリジェンス能力（ライブ）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오디오 인텔리전스 기능 (실시간)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Возможность аудиоинтеллекта (вживую)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khả năng trí tuệ âm thanh (trực tiếp)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音訊智能能力（即時）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音訊智能能力（即時）"
+          }
+        }
+      }
+    },
     "Audio replaced.": {
       "localizations": {
         "en": {
@@ -23037,6 +23485,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "格數"
+          }
+        }
+      }
+    },
+    "Baseline channel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baseline channel"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "基线通道"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canal base"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کانال پایه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ベースラインチャネル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기준 채널"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Базовый канал"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kênh cơ sở"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "基線通道"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "基線通道"
           }
         }
       }
@@ -27389,6 +27901,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "快取配置已解析，CacheUUID 存在，原始值已記錄，文件已驗證。"
+          }
+        }
+      }
+    },
+    "Cache layout resolved: %d slots, CacheUUID %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cache layout resolved: %d slots, CacheUUID %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缓存布局已解析：%d 个槽位，CacheUUID %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diseño de caché resuelto: %d ranuras, CacheUUID %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "چیدمان کش حل شد: %d اسلات، CacheUUID %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャッシュレイアウトを解析しました：%d スロット、CacheUUID %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캐시 레이아웃 해석 완료: 슬롯 %d개, CacheUUID %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Раскладка кэша определена: слотов %d, CacheUUID %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã phân giải bố cục bộ nhớ đệm: %d khe, CacheUUID %@"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快取布局已解析：%d 個槽位，CacheUUID %@"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快取布局已解析：%d 個槽位，CacheUUID %@"
           }
         }
       }
@@ -33665,6 +34241,70 @@
         }
       }
     },
+    "Check needed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check needed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要检查"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نیاز به بررسی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要確認"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확인 필요"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Требуется проверка"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần kiểm tra"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要檢查"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要檢查"
+          }
+        }
+      }
+    },
     "Check on the device": {
       "localizations": {
         "en": {
@@ -34685,6 +35325,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在檢查…"
+          }
+        }
+      }
+    },
+    "Checks the on-device models that voice-memo transcription, translation and media analysis depend on, and reads the related capability slots live. An inaccessible target is shown as such — it is never reported as healthy.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checks the on-device models that voice-memo transcription, translation and media analysis depend on, and reads the related capability slots live. An inaccessible target is shown as such — it is never reported as healthy."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查语音备忘录转写、翻译与媒体分析依赖的端侧模型，并实时读取相关能力槽位。无法访问的目标会如实显示，永不报为健康。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprueba los modelos en el dispositivo de los que dependen la transcripción, la traducción y el análisis multimedia de las notas de voz, y lee en vivo los espacios de capacidad relacionados. Un objetivo inaccesible se muestra como tal; nunca se informa como sano."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مدل‌های روی دستگاه را که رونویسی، ترجمه و تحلیل رسانه یادداشت‌های صوتی به آن‌ها وابسته‌اند بررسی می‌کند و اسلات‌های قابلیت مرتبط را زنده می‌خواند. هدف غیرقابل دسترس همان‌طور نشان داده می‌شود؛ هرگز سالم گزارش نمی‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ボイスメモの文字起こし、翻訳、メディア分析が依存するデバイス上のモデルを確認し、関連する能力スロットをライブで読み取ります。アクセスできない対象はそのまま表示され、正常とは決して報告されません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "음성 메모 전사, 번역, 미디어 분석이 의존하는 온디바이스 모델을 확인하고 관련 기능 슬롯을 실시간으로 읽습니다. 접근할 수 없는 대상은 그대로 표시되며 정상으로 보고되지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверяет модели на устройстве, от которых зависят транскрипция, перевод и медиаанализ голосовых заметок, и читает связанные слоты возможностей вживую. Недоступная цель показывается как есть и никогда не сообщается как исправная."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm tra các mô hình trên thiết bị mà tính năng chuyển văn bản, dịch và phân tích phương tiện của ghi âm giọng nói phụ thuộc vào, đồng thời đọc trực tiếp các khe khả năng liên quan. Mục tiêu không truy cập được sẽ hiển thị đúng như vậy — không bao giờ được báo cáo là khỏe mạnh."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查語音備忘錄轉寫、翻譯與媒體分析依賴的端側模型，並即時讀取相關能力槽位。無法存取的目標會如實顯示，永不報為健康。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查語音備忘錄轉寫、翻譯與媒體分析依賴的端側模型，並即時讀取相關能力槽位。無法存取的目標會如實顯示，永不報為健康。"
           }
         }
       }
@@ -39489,6 +40193,70 @@
         }
       }
     },
+    "Compare now": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare now"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即对比"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparar ahora"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مقایسه کن"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今すぐ比較"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금 비교"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сравнить сейчас"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So sánh ngay"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即對比"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即對比"
+          }
+        }
+      }
+    },
     "Compatibility": {
       "localizations": {
         "en": {
@@ -43645,6 +44413,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "統計所選報告中的請求數，不保留其內容。"
+          }
+        }
+      }
+    },
+    "Country code in the report": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Country code in the report"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "报告中的国家码"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código de país en el informe"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کد کشور در گزارش"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レポート内の国コード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보고서의 국가 코드"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Код страны в отчёте"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mã quốc gia trong báo cáo"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "報告中的國家碼"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "報告中的國家碼"
           }
         }
       }
@@ -58433,6 +59265,70 @@
         }
       }
     },
+    "Enabled — this can freeze Siri": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enabled — this can freeze Siri"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已开启——这可能让 Siri 卡死"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activado: esto puede congelar Siri"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فعال است — ممکن است Siri را هنگ کند"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有効 — Siri がフリーズする可能性があります"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "활성화됨 — Siri가 멈출 수 있습니다"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включено — это может подвесить Siri"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã bật — điều này có thể làm Siri bị treo"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已開啟——這可能讓 Siri 卡死"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已開啟——這可能讓 Siri 卡死"
+          }
+        }
+      }
+    },
     "Enables Center Stage / Smart Framing capability on older models.": {
       "localizations": {
         "en": {
@@ -62913,6 +63809,70 @@
         }
       }
     },
+    "Export all, de-duplicated (flat names)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export all, de-duplicated (flat names)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部导出（去重、平坦命名）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportar todo, sin duplicados (nombres planos)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خروجی همه، بدون تکراری (نام‌های تخت)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべて書き出す（重複排除、フラットな名前）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전체 내보내기 (중복 제거, 평면 이름)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспорт всего, без дублей (плоские имена)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xuất tất cả, đã khử trùng lặp (tên phẳng)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部匯出（去重、平坦命名）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部匯出（去重、平坦命名）"
+          }
+        }
+      }
+    },
     "Export an app's Documents and preferences to a verified archive and restore it with rollback backup.": {
       "localizations": {
         "en": {
@@ -63101,6 +64061,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "匯出為文字"
+          }
+        }
+      }
+    },
+    "Export bookmarks": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export bookmarks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出书签"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportar marcadores"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خروجی نشانک‌ها"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ブックマークを書き出す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "책갈피 내보내기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспорт закладок"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xuất dấu trang"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出書籤"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出書籤"
           }
         }
       }
@@ -63549,6 +64573,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "已匯出"
+          }
+        }
+      }
+    },
+    "Exported %d recordings (%d hard-link duplicates skipped), %@ copied to %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exported %d recordings (%d hard-link duplicates skipped), %@ copied to %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导出 %d 条录音（跳过 %d 条硬链接重复），%@ 已复制到 %@。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se exportaron %d grabaciones (%d duplicados por enlace duro omitidos), %@ copiados a %@."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d ضبط خروجی گرفته شد (%d تکراری لینک سخت رد شد)، %@ به %@ کپی شد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "録音を %d 件書き出しました（ハードリンクの重複 %d 件をスキップ）、%@ を %@ にコピーしました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "녹음 %d개를 내보냈습니다 (하드 링크 중복 %d개 건너뜀), %@를 %@에 복사했습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспортировано записей: %d (пропущено дублей по жёстким ссылкам: %d), %@ скопировано в %@."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã xuất %d bản ghi (bỏ qua %d bản trùng liên kết cứng), %@ đã sao chép tới %@."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已匯出 %d 條錄音（跳過 %d 條硬連結重複），%@ 已複製到 %@。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已匯出 %d 條錄音（跳過 %d 條硬連結重複），%@ 已複製到 %@。"
           }
         }
       }
@@ -64701,6 +65789,198 @@
           "stringUnit": {
             "state": "translated",
             "value": "Facebook"
+          }
+        }
+      }
+    },
+    "Factory-restricted on this device": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Factory-restricted on this device"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机出厂受限"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restringido de fábrica en este dispositivo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محدودیت کارخانه‌ای در این دستگاه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスでは工場出荷時に制限されています"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기에서는 공장 제한 상태입니다"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заводское ограничение на этом устройстве"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bị giới hạn gốc trên thiết bị này"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機出廠受限"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機出廠受限"
+          }
+        }
+      }
+    },
+    "Factory: %@ · Current: %@ · Live: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Factory: %@ · Current: %@ · Live: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原厂：%@ · 当前：%@ · 实时：%@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fábrica: %@ · Actual: %@ · En vivo: %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کارخانه: %@ · فعلی: %@ · زنده: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工場出荷時: %@ ・現在: %@ ・ライブ: %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공장값: %@ · 현재: %@ · 실시간: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заводское: %@ · Текущее: %@ · Вживую: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gốc: %@ · Hiện tại: %@ · Trực tiếp: %@"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原廠：%@ · 當前：%@ · 即時：%@"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原廠：%@ · 當前：%@ · 即時：%@"
+          }
+        }
+      }
+    },
+    "Fail": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fail"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "失败"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fallo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ناموفق"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "失敗"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실패"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сбой"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thất bại"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "失敗"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "失敗"
           }
         }
       }
@@ -67329,6 +68609,70 @@
         }
       }
     },
+    "For each key, three sources are compared: the factory backup value, the current configuration value, and the live system answer. Disagreement is shown, not hidden. This page is read-only.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For each key, three sources are compared: the factory backup value, the current configuration value, and the live system answer. Disagreement is shown, not hidden. This page is read-only."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个键对比三个来源：原厂备份值、当前配置值与系统实时值。不一致会如实显示，不会隐藏。本页只读。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para cada clave se comparan tres fuentes: el valor de la copia de fábrica, el valor de la configuración actual y la respuesta en vivo del sistema. Los desacuerdos se muestran, no se ocultan. Esta página es de solo lectura."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برای هر کلید سه منبع مقایسه می‌شود: مقدار پشتیبان کارخانه، مقدار پیکربندی فعلی و پاسخ زنده سیستم. اختلاف‌ها نشان داده می‌شوند، پنهان نمی‌شوند. این صفحه فقط خواندنی است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各キーについて3つのソースを比較します：工場バックアップ値、現在の構成値、システムのライブ応答。不一致は隠さず表示されます。このページは読み取り専用です."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "각 키마다 공장 백업 값, 현재 구성 값, 시스템 실시간 응답의 세 가지 소스를 비교합니다. 불일치는 숨기지 않고 표시됩니다. 이 페이지는 읽기 전용입니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для каждого ключа сравниваются три источника: заводское резервное значение, текущее значение конфигурации и живой ответ системы. Расхождения показываются, а не скрываются. Эта страница только для чтения."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đối với mỗi khóa, ba nguồn được so sánh: giá trị sao lưu gốc, giá trị cấu hình hiện tại và đáp án trực tiếp của hệ thống. Sự không khớp được hiển thị, không bị ẩn. Trang này chỉ đọc."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每個鍵對比三個來源：原廠備份值、當前配置值與系統即時值。不一致會如實顯示，不會隱藏。本頁唯讀。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每個鍵對比三個來源：原廠備份值、當前配置值與系統即時值。不一致會如實顯示，不會隱藏。本頁唯讀。"
+          }
+        }
+      }
+    },
     "For each slot, a local carrier bundle is built from the slot's current profile with the standalone 5G and VoNR switches switched on, and the slot is bound to it. The current binding is backed up first, and the change only takes effect after a restart.": {
       "localizations": {
         "en": {
@@ -67965,6 +69309,198 @@
           "stringUnit": {
             "state": "translated",
             "value": "影格率"
+          }
+        }
+      }
+    },
+    "Free key name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free key name"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自由键名"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre de clave libre"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نام کلید آزاد"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自由キー名"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자유 키 이름"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свободное имя ключа"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tên khóa tự do"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自由鍵名"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自由鍵名"
+          }
+        }
+      }
+    },
+    "Free key probe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free key probe"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自由键探针"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonda de clave libre"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کاوش کلید آزاد"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自由キープローブ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자유 키 프로브"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка свободного ключа"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dò khóa tự do"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自由鍵探針"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自由鍵探針"
+          }
+        }
+      }
+    },
+    "Free storage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free storage"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可用空间"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Almacenamiento libre"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فضای آزاد"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空き容量"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여유 공간"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свободное место"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dung lượng trống"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可用空間"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可用空間"
           }
         }
       }
@@ -74753,6 +76289,70 @@
         }
       }
     },
+    "Import Apple Intelligence report (JSON)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Apple Intelligence report (JSON)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入 Apple 智能报告（JSON）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importar informe de Apple Intelligence (JSON)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ورود گزارش Apple Intelligence (JSON)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence レポートを読み込む (JSON)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence 보고서 가져오기 (JSON)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импорт отчёта Apple Intelligence (JSON)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhập báo cáo Apple Intelligence (JSON)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入 Apple 智能報告（JSON）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入 Apple 智能報告（JSON）"
+          }
+        }
+      }
+    },
     "Import Files…": {
       "localizations": {
         "en": {
@@ -77633,6 +79233,70 @@
         }
       }
     },
+    "Injection writes the selected format's native file. An existing file is backed up next to it first, and the written file is verified by reading it back.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Injection writes the selected format's native file. An existing file is backed up next to it first, and the written file is verified by reading it back."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "注入会写入所选格式的原生文件。已有文件会先在同目录备份，写入后会回读校验。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La inyección escribe el archivo nativo del formato seleccionado. Un archivo existente se respalda primero junto a él, y el archivo escrito se verifica leyéndolo de vuelta."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تزریق فایل بومی قالب انتخاب‌شده را می‌نویسد. فایل موجود ابتدا کنار آن پشتیبان‌گیری می‌شود و فایل نوشته‌شده با خواندن مجدد تأیید می‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インジェクションは選択した形式のネイティブファイルを書き込みます。既存ファイルはまず横にバックアップされ、書き込んだファイルは読み戻して検証されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "주입은 선택한 형식의 네이티브 파일을 씁니다. 기존 파일은 먼저 옆에 백업되고, 쓴 파일은 다시 읽어 검증합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Внедрение записывает собственный файл выбранного формата. Существующий файл сначала резервируется рядом, а записанный файл проверяется обратным чтением."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Việc chèn sẽ ghi tệp gốc của định dạng đã chọn. Tệp hiện có được sao lưu bên cạnh trước, và tệp đã ghi được xác minh bằng cách đọc lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "注入會寫入所選格式的原生檔案。已有檔案會先在同目錄備份，寫入後會回讀校驗。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "注入會寫入所選格式的原生檔案。已有檔案會先在同目錄備份，寫入後會回讀校驗。"
+          }
+        }
+      }
+    },
     "Instagram": {
       "localizations": {
         "en": {
@@ -79869,6 +81533,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "關鍵技術"
+          }
+        }
+      }
+    },
+    "Key comparison": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key comparison"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "键对比"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparación de claves"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مقایسه کلیدها"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キー比較"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키 비교"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сравнение ключей"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So sánh khóa"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鍵對比"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鍵對比"
           }
         }
       }
@@ -83457,6 +85185,70 @@
         }
       }
     },
+    "Live region code": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live region code"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时地区码"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código de región en vivo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کد منطقه زنده"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライブ地域コード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실시간 지역 코드"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Живой код региона"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mã vùng trực tiếp"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即時地區碼"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即時地區碼"
+          }
+        }
+      }
+    },
     "Live snapshot": {
       "localizations": {
         "en": {
@@ -84157,6 +85949,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "請先載入文稿。"
+          }
+        }
+      }
+    },
+    "Load bookmarks": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load bookmarks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加载书签"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargar marcadores"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بارگذاری نشانک‌ها"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ブックマークを読み込む"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "책갈피 불러오기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загрузить закладки"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tải dấu trang"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "載入書籤"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "載入書籤"
           }
         }
       }
@@ -87297,6 +89153,70 @@
         }
       }
     },
+    "Loon plugin (.plugin)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loon plugin (.plugin)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loon 插件（.plugin）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Complemento de Loon (.plugin)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افزونه Loon (.plugin)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loon プラグイン (.plugin)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loon 플러그인 (.plugin)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Плагин Loon (.plugin)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plugin Loon (.plugin)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loon 外掛（.plugin）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loon 外掛（.plugin）"
+          }
+        }
+      }
+    },
     "Loop": {
       "localizations": {
         "en": {
@@ -87933,6 +89853,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "MG 監視器"
+          }
+        }
+      }
+    },
+    "MG Three-Source Probe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MG Three-Source Probe"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MG 三源探针"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonda MG de tres fuentes"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کاوش سه‌منبعی MG"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MG 3ソースプローブ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MG 3소스 프로브"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Трёх источников MG"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dò ba nguồn MG"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MG 三源探針"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MG 三源探針"
+          }
+        }
+      }
+    },
+    "Mainland green-tea gate": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mainland green-tea gate"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大陆 green-tea 门禁"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puerta green-tea continental"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دروازه green-tea سرزمین اصلی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本土 green-tea ゲート"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "본토 green-tea 게이트"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шлюз green-tea материка"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cổng green-tea đại lục"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大陸 green-tea 門禁"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大陸 green-tea 門禁"
           }
         }
       }
@@ -91069,6 +93117,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "機型"
+          }
+        }
+      }
+    },
+    "Model / transcription caches present": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model / transcription caches present"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型/转写缓存已存在"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cachés de modelo y transcripción presentes"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کش‌های مدل و رونویسی موجودند"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モデル/文字起こしキャッシュあり"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모델/전사 캐시 있음"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кэши модели и транскрипции присутствуют"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ nhớ đệm mô hình / chuyển văn bản đã có"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型/轉寫快取已存在"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型/轉寫快取已存在"
           }
         }
       }
@@ -95169,6 +97281,70 @@
         }
       }
     },
+    "Network channel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network channel"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "网络通道"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canal de red"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کانال شبکه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ネットワークチャネル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "네트워크 채널"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сетевой канал"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kênh mạng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網絡通道"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網絡通道"
+          }
+        }
+      }
+    },
     "Network type": {
       "localizations": {
         "en": {
@@ -96573,6 +98749,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "照片中未辨識到二維碼。請換一張更清晰、二維碼完整的照片，或改用剪貼簿貼上。"
+          }
+        }
+      }
+    },
+    "No Safari bookmarks could be read from the shared snapshot.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Safari bookmarks could be read from the shared snapshot."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法从共享快照读取 Safari 书签。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron leer marcadores de Safari desde la instantánea compartida."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نشانک‌های Safari از اسنپ‌شات مشترک خوانده نشدند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有スナップショットから Safari ブックマークを読めませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공유 스냅샷에서 Safari 책갈피를 읽을 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось прочитать закладки Safari из общего снимка."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể đọc dấu trang Safari từ bản chụp chung."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法從共享快照讀取 Safari 書籤。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法從共享快照讀取 Safari 書籤。"
           }
         }
       }
@@ -101697,6 +103937,70 @@
         }
       }
     },
+    "No shared AppGroup containers could be identified on this device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No shared AppGroup containers could be identified on this device."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机没有识别到共享 AppGroup 容器。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron identificar contenedores AppGroup compartidos en este dispositivo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کانتینر مشترک AppGroup در این دستگاه شناسایی نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスでは共有 AppGroup コンテナを特定できませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기에서 공유 AppGroup 컨테이너를 식별할 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На этом устройстве не удалось определить общие контейнеры AppGroup."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể xác định vùng chứa AppGroup chung trên thiết bị này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機沒有識別到共享 AppGroup 容器。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機沒有識別到共享 AppGroup 容器。"
+          }
+        }
+      }
+    },
     "No shared AppGroup containers were found.": {
       "localizations": {
         "en": {
@@ -104257,6 +106561,70 @@
         }
       }
     },
+    "Not locked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not locked"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未锁定"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No bloqueado"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل نیست"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロックされていません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠기지 않음"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не заблокировано"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không bị khóa"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未鎖定"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未鎖定"
+          }
+        }
+      }
+    },
     "Not measured": {
       "localizations": {
         "en": {
@@ -104577,6 +106945,70 @@
         }
       }
     },
+    "Not probed yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not probed yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未探测"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no probado"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنوز کاوش نشده"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未プローブ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 프로브 안 함"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ещё не проверено"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa dò"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未探測"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未探測"
+          }
+        }
+      }
+    },
     "Not re-read": {
       "localizations": {
         "en": {
@@ -104701,6 +107133,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "尚未讀取"
+          }
+        }
+      }
+    },
+    "Not readable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not readable"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不可读"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No legible"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خوانا نیست"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み取り不可"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽을 수 없음"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не читается"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không đọc được"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不可讀"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不可讀"
           }
         }
       }
@@ -105149,6 +107645,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "提示"
+          }
+        }
+      }
+    },
+    "Nothing downloaded yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing downloaded yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未下载任何内容"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no se ha descargado nada"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنوز چیزی دانلود نشده"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだ何もダウンロードされていません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 다운로드된 것 없음"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока ничего не загружено"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa tải xuống gì"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未下載任何內容"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未下載任何內容"
           }
         }
       }
@@ -106241,6 +108801,70 @@
         }
       }
     },
+    "Offline report import": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline report import"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "离线报告导入"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importación de informe sin conexión"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ورود آفلاین گزارش"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフラインレポート読み込み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오프라인 보고서 가져오기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Офлайн-импорт отчёта"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhập báo cáo ngoại tuyến"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離線報告匯入"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離線報告匯入"
+          }
+        }
+      }
+    },
     "Offline resources": {
       "localizations": {
         "en": {
@@ -107073,6 +109697,70 @@
         }
       }
     },
+    "On-device": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On-device"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端侧"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el dispositivo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "روی دستگاه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デバイス上"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "온디바이스"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На устройстве"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trên thiết bị"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端側"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端側"
+          }
+        }
+      }
+    },
     "On-device AI eligibility": {
       "localizations": {
         "en": {
@@ -107137,6 +109825,70 @@
         }
       }
     },
+    "On-device model asset containers readable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On-device model asset containers readable"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端侧模型资源容器可读"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contenedores de activos de modelo en el dispositivo legibles"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کانتینرهای دارایی مدل روی دستگاه خوانا هستند"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デバイス上のモデル資産コンテナが読み取り可能"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "온디바이스 모델 자산 컨테이너 읽기 가능"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Контейнеры активов модели на устройстве читаемы"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vùng chứa tài sản mô hình trên thiết bị đọc được"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端側模型資源容器可讀"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端側模型資源容器可讀"
+          }
+        }
+      }
+    },
     "One image spans all ten keys, or each key gets its own circular cutout.": {
       "localizations": {
         "en": {
@@ -107197,6 +109949,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "一張圖橫跨十個按鍵，或每個按鍵各取一個圓形裁切。"
+          }
+        }
+      }
+    },
+    "One place for everything shared-container: which App Groups exist on this device, which of them belong to proxy clients, the routing-rule tools, and a read-only export of Safari bookmarks from the shared snapshot.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One place for everything shared-container: which App Groups exist on this device, which of them belong to proxy clients, the routing-rule tools, and a read-only export of Safari bookmarks from the shared snapshot."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享容器的一切集中在这里：本机有哪些 App Group、哪些属于代理客户端、分流规则工具，以及从共享快照只读导出 Safari 书签。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un solo lugar para todo lo de contenedores compartidos: qué App Groups existen en este dispositivo, cuáles pertenecen a clientes proxy, las herramientas de reglas de enrutamiento y una exportación de solo lectura de los marcadores de Safari desde la instantánea compartida."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک جا برای همه چیز کانتینر مشترک: کدام App Groupها در این دستگاه هستند، کدام‌یک متعلق به کلاینت‌های پروکسی‌اند، ابزارهای قانون مسیریابی، و خروجی فقط خواندنی نشانک‌های Safari از اسنپ‌شات مشترک."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有コンテナのすべてを一か所に：このデバイスにどの App Group があるか、どれがプロキシクライアントのものか、ルーティングルールツール、共有スナップショットからの Safari ブックマークの読み取り専用書き出し。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공유 컨테이너의 모든 것을 한곳에: 이 기기에 어떤 App Group이 있는지, 그중 어떤 것이 프록시 클라이언트 소속인지, 라우팅 규칙 도구, 공유 스냅샷에서 Safari 책갈피를 읽기 전용으로 내보내기."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всё о общих контейнерах в одном месте: какие App Group есть на этом устройстве, какие из них принадлежат прокси-клиентам, инструменты правил маршрутизации и экспорт закладок Safari из общего снимка только для чтения."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một nơi cho mọi thứ về vùng chứa chung: những App Group nào tồn tại trên thiết bị này, những cái nào thuộc về ứng dụng proxy, công cụ quy tắc định tuyến và xuất chỉ đọc dấu trang Safari từ bản chụp chung."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享容器的一切集中在這裏：本機有哪些 App Group、哪些屬於代理用戶端、分流規則工具，以及從共享快照唯讀匯出 Safari 書籤。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享容器的一切集中在這裏：本機有哪些 App Group、哪些屬於代理用戶端、分流規則工具，以及從共享快照唯讀匯出 Safari 書籤。"
           }
         }
       }
@@ -109309,6 +112125,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "打開被隱藏的內建系統 App，或為它添加主畫面啟動圖標。啟動圖標與圖標主題同機制、來源單獨標記。"
+          }
+        }
+      }
+    },
+    "Open region settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open region settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开地区设置"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir ajustes de región"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "باز کردن تنظیمات منطقه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地域設定を開く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지역 설정 열기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть настройки региона"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở cài đặt vùng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開地區設定"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開地區設定"
           }
         }
       }
@@ -113281,6 +116161,70 @@
         }
       }
     },
+    "Pass": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pass"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通过"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Superado"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "موفق"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合格"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "통과"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пройдено"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đạt"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通過"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通過"
+          }
+        }
+      }
+    },
     "Passcode Theme": {
       "localizations": {
         "en": {
@@ -114877,6 +117821,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "個人翻譯槽位在原生 Apple 智能 iPhone 上處於關閉狀態，照片消除與相機 Siri 可能失效。"
+          }
+        }
+      }
+    },
+    "Personal translator capability (live)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personal translator capability (live)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "个人翻译能力（实时）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capacidad de traductor personal (en vivo)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قابلیت مترجم شخصی (زنده)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パーソナル翻訳能力（ライブ）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "개인 번역 기능 (실시간)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Возможность личного переводчика (вживую)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khả năng dịch cá nhân (trực tiếp)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "個人翻譯能力（即時）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "個人翻譯能力（即時）"
           }
         }
       }
@@ -117057,6 +120065,70 @@
         }
       }
     },
+    "Present": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Present"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已存在"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presente"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "موجود"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あり"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "있음"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Присутствует"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã có"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已存在"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已存在"
+          }
+        }
+      }
+    },
     "Preserve all Camera settings": {
       "localizations": {
         "en": {
@@ -118209,6 +121281,134 @@
         }
       }
     },
+    "Primary blocker": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primary blocker"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主阻塞项"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloqueo principal"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسدودکننده اصلی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主なブロッカー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "주요 차단 항목"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Главный блокирующий фактор"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yếu tố chặn chính"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主阻塞項"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主阻塞項"
+          }
+        }
+      }
+    },
+    "Primary blocker: %@ (%@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primary blocker: %@ (%@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主阻塞项：%@（%@）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloqueo principal: %@ (%@)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسدودکننده اصلی: %@ (%@)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主なブロッカー: %@ (%@)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "주요 차단 항목: %@ (%@)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Главный блокирующий фактор: %@ (%@)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yếu tố chặn chính: %@ (%@)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主阻塞項：%@（%@）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主阻塞項：%@（%@）"
+          }
+        }
+      }
+    },
     "Privacy & Security → Developer Mode": {
       "localizations": {
         "en": {
@@ -118269,6 +121469,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "隱私權與安全性 → 開發者模式"
+          }
+        }
+      }
+    },
+    "Private relay TLS (mask-api)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private relay TLS (mask-api)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "私有中继 TLS（mask-api）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLS de retransmisión privada (mask-api)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLS رله خصوصی (mask-api)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プライベートリレー TLS (mask-api)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프라이빗 릴레이 TLS (mask-api)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLS частного релея (mask-api)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLS chuyển tiếp riêng tư (mask-api)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "私有中繼 TLS（mask-api）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "私有中繼 TLS（mask-api）"
           }
         }
       }
@@ -118525,6 +121789,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "探查失敗"
+          }
+        }
+      }
+    },
+    "Probe this key": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probe this key"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探测此键"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probar esta clave"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کاوش این کلید"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このキーをプローブ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 키 프로브"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить этот ключ"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dò khóa này"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探測此鍵"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探測此鍵"
           }
         }
       }
@@ -119233,6 +122561,70 @@
         }
       }
     },
+    "Proxy client": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proxy client"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代理客户端"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cliente proxy"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کلاینت پروکسی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロキシクライアント"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프록시 클라이언트"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прокси-клиент"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ứng dụng proxy"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代理用戶端"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代理用戶端"
+          }
+        }
+      }
+    },
     "Public IP": {
       "localizations": {
         "en": {
@@ -119741,6 +123133,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "QQ"
+          }
+        }
+      }
+    },
+    "Quantumult X rules (.conf)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quantumult X rules (.conf)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quantumult X 规则（.conf）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reglas de Quantumult X (.conf)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قوانین Quantumult X (.conf)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quantumult X ルール (.conf)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quantumult X 규칙 (.conf)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Правила Quantumult X (.conf)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quy tắc Quantumult X (.conf)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quantumult X 規則（.conf）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quantumult X 規則（.conf）"
           }
         }
       }
@@ -122753,6 +126209,70 @@
         }
       }
     },
+    "Read-back verification of the injected file failed; the previous file was restored.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read-back verification of the injected file failed; the previous file was restored."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "注入文件的回读校验失败，已恢复先前文件。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La verificación de lectura del archivo inyectado falló; se restauró el archivo anterior."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تأیید خواندن مجدد فایل تزریق‌شده ناموفق بود؛ فایل قبلی بازیابی شد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "注入ファイルの読み戻し検証に失敗しました。前のファイルが復元されました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "주입한 파일의 재읽기 검증에 실패했습니다. 이전 파일이 복원되었습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка обратного чтения внедрённого файла не удалась; предыдущий файл восстановлен."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xác minh đọc lại tệp đã chèn thất bại; tệp trước đó đã được khôi phục."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "注入檔案的回讀校驗失敗，已恢復先前檔案。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "注入檔案的回讀校驗失敗，已恢復先前檔案。"
+          }
+        }
+      }
+    },
     "Read-only browsing of other apps' containers.": {
       "localizations": {
         "en": {
@@ -123133,6 +126653,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "已讀取：%lld 位元組"
+          }
+        }
+      }
+    },
+    "Readable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Readable"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可读"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legible"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خوانا"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み取り可能"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽기 가능"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Читаемо"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đọc được"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可讀"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可讀"
           }
         }
       }
@@ -123581,6 +127165,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在讀取…"
+          }
+        }
+      }
+    },
+    "Reads the Safari shared group's Bookmarks.db snapshot and exports the bookmark list as text. Read-only: the database is copied to a snapshot before parsing, never opened in place.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reads the Safari shared group's Bookmarks.db snapshot and exports the bookmark list as text. Read-only: the database is copied to a snapshot before parsing, never opened in place."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读取 Safari 共享组的 Bookmarks.db 快照并将书签列表导出为文本。只读：数据库先复制为快照再解析，永不原地打开。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lee la instantánea Bookmarks.db del grupo compartido de Safari y exporta la lista de marcadores como texto. Solo lectura: la base de datos se copia a una instantánea antes de analizarla, nunca se abre en su lugar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسنپ‌شات Bookmarks.db گروه مشترک Safari را می‌خواند و فهرست نشانک‌ها را به‌صورت متن خروجی می‌گیرد. فقط خواندنی: پایگاه داده پیش از تجزیه به اسنپ‌شات کپی می‌شود و هرگز در محل باز نمی‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari 共有グループの Bookmarks.db スナップショットを読み取り、ブックマーク一覧をテキストとして書き出します。読み取り専用：データベースは解析前にスナップショットへコピーされ、その場で開かれることはありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari 공유 그룹의 Bookmarks.db 스냅샷을 읽고 책갈피 목록을 텍스트로 내보냅니다. 읽기 전용: 데이터베이스는 파싱 전에 스냅샷으로 복사되며 제자리에서 열리지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Читает снимок Bookmarks.db общей группы Safari и экспортирует список закладок как текст. Только чтение: база данных копируется в снимок перед разбором и никогда не открывается на месте."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đọc bản chụp Bookmarks.db của nhóm chung Safari và xuất danh sách dấu trang dưới dạng văn bản. Chỉ đọc: cơ sở dữ liệu được sao chép thành bản chụp trước khi phân tích, không bao giờ mở tại chỗ."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取 Safari 共享組的 Bookmarks.db 快照並將書籤清單匯出為文字。唯讀：資料庫先複製為快照再解析，永不原地開啟。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取 Safari 共享組的 Bookmarks.db 快照並將書籤清單匯出為文字。唯讀：資料庫先複製為快照再解析，永不原地開啟。"
           }
         }
       }
@@ -127741,6 +131389,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "報告"
+          }
+        }
+      }
+    },
+    "Requests": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requests"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请求数"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solicitudes"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "درخواست‌ها"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リクエスト"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "요청 수"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запросы"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Số yêu cầu"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請求數"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請求數"
           }
         }
       }
@@ -134273,6 +137985,70 @@
         }
       }
     },
+    "Retry the access grant": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry the access grant"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重试授权"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reintentar la concesión de acceso"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تلاش مجدد برای اعطای دسترسی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセス許可を再試行"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "접근 권한 재시도"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторить выдачу доступа"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thử lại việc cấp quyền truy cập"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重試授權"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重試授權"
+          }
+        }
+      }
+    },
     "Reused data": {
       "localizations": {
         "en": {
@@ -135553,6 +139329,134 @@
         }
       }
     },
+    "Run model check": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run model check"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "运行模型检查"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejecutar comprobación de modelos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اجرای بررسی مدل"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モデルチェックを実行"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모델 검사 실행"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запустить проверку моделей"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạy kiểm tra mô hình"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "執行模型檢查"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "執行模型檢查"
+          }
+        }
+      }
+    },
+    "Run the network probe again": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run the network probe again"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新运行网络探测"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejecutar de nuevo la sonda de red"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اجرای دوباره کاوش شبکه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ネットワークプローブを再実行"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "네트워크 프로브 다시 실행"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторить сетевую проверку"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạy lại dò mạng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新執行網絡探測"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新執行網絡探測"
+          }
+        }
+      }
+    },
     "Run the probe": {
       "localizations": {
         "en": {
@@ -135613,6 +139517,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "執行探針"
+          }
+        }
+      }
+    },
+    "Run tri-channel check": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run tri-channel check"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "运行三通道检查"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejecutar comprobación de tres canales"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اجرای بررسی سه‌کاناله"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3チャネルチェックを実行"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3채널 검사 실행"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запустить трёхканальную проверку"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạy kiểm tra ba kênh"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "執行三通道檢查"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "執行三通道檢查"
           }
         }
       }
@@ -135741,6 +139709,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "執行次數"
+          }
+        }
+      }
+    },
+    "Runtime channel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runtime channel"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "运行时通道"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canal de tiempo de ejecución"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کانال زمان اجرا"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ランタイムチャネル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "런타임 채널"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Канал среды выполнения"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kênh thời gian chạy"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "執行時通道"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "執行時通道"
           }
         }
       }
@@ -136061,6 +140093,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "Safari 網頁自動深色模式"
+          }
+        }
+      }
+    },
+    "Safari bookmarks": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari bookmarks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari 书签"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcadores de Safari"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نشانک‌های Safari"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari ブックマーク"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari 책갈피"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закладки Safari"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dấu trang Safari"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari 書籤"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safari 書籤"
           }
         }
       }
@@ -143041,6 +147137,70 @@
         }
       }
     },
+    "Shared groups": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared groups"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享组"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grupos compartidos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "گروه‌های مشترک"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有グループ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공유 그룹"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Общие группы"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhóm chung"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享組"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享組"
+          }
+        }
+      }
+    },
     "Shipped in IPA": {
       "localizations": {
         "en": {
@@ -145857,6 +150017,70 @@
         }
       }
     },
+    "Siri gateway TLS (guzzoni)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri gateway TLS (guzzoni)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri 网关 TLS（guzzoni）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLS de puerta de enlace de Siri (guzzoni)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLS دروازه Siri (guzzoni)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri ゲートウェイ TLS (guzzoni)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri 게이트웨이 TLS (guzzoni)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLS шлюза Siri (guzzoni)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLS cổng Siri (guzzoni)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri 閘道 TLS（guzzoni）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri 閘道 TLS（guzzoni）"
+          }
+        }
+      }
+    },
     "Siri gateway misrouted by proxy": {
       "localizations": {
         "en": {
@@ -145917,6 +150141,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "Siri 閘道被代理誤路由"
+          }
+        }
+      }
+    },
+    "Siri home hub routing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri home hub routing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri 家庭中枢路由"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enrutamiento del centro doméstico de Siri"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسیریابی هاب خانه Siri"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri ホームハブのルーティング"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri 홈 허브 라우팅"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Маршрутизация домашнего хаба Siri"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Định tuyến trung tâm nhà Siri"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri 家庭中樞路由"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri 家庭中樞路由"
           }
         }
       }
@@ -148413,6 +152701,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "原始碼"
+          }
+        }
+      }
+    },
+    "Sources disagree": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sources disagree"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来源不一致"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las fuentes no coinciden"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "منابع اختلاف دارند"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ソースが一致しません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "소스가 일치하지 않음"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Источники расходятся"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các nguồn không khớp"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "來源不一致"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "來源不一致"
           }
         }
       }
@@ -152833,6 +157185,70 @@
         }
       }
     },
+    "Suggested action: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggested action: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建议操作：%@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acción sugerida: %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اقدام پیشنهادی: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "推奨アクション: %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "권장 조치: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Рекомендуемое действие: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hành động đề xuất: %@"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建議操作：%@"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建議操作：%@"
+          }
+        }
+      }
+    },
     "Suggested fix": {
       "localizations": {
         "en": {
@@ -155073,6 +159489,70 @@
         }
       }
     },
+    "System locale region": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System locale region"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统区域设置"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Región de configuración del sistema"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "منطقه تنظیمات سیستم"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システムの地域設定"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 로캘 지역"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Регион системной локали"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vùng ngôn ngữ hệ thống"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統區域設定"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統區域設定"
+          }
+        }
+      }
+    },
     "System logs": {
       "localizations": {
         "en": {
@@ -155453,6 +159933,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "系統級液態玻璃開關，寫入全域偏好網域：灰底回退材質、分區去亮邊、Dock 與鎖屏玻璃、強制舊 App 啟用、高光與邊框透明度；原值備份、回讀確認、可重置全部。需要 令牌通道，重新啟動生效。"
+          }
+        }
+      }
+    },
+    "TLS handshake failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLS handshake failed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLS 握手失败"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El protocolo TLS falló"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دست‌دهی TLS ناموفق بود"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLS ハンドシェイク失敗"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLS 핸드셰이크 실패"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Рукопожатие TLS не удалось"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bắt tay TLS thất bại"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLS 握手失敗"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLS 握手失敗"
+          }
+        }
+      }
+    },
+    "TLS handshake succeeded": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLS handshake succeeded"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLS 握手成功"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El protocolo TLS tuvo éxito"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دست‌دهی TLS موفق بود"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLS ハンドシェイク成功"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLS 핸드셰이크 성공"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Рукопожатие TLS успешно"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bắt tay TLS thành công"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLS 握手成功"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLS 握手成功"
           }
         }
       }
@@ -163393,6 +168001,70 @@
         }
       }
     },
+    "The current configuration could not be loaded on this device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The current configuration could not be loaded on this device."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机无法加载当前配置。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo cargar la configuración actual en este dispositivo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیکربندی فعلی در این دستگاه بارگذاری نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスで現在の構成を読み込めませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기에서 현재 구성을 불러올 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось загрузить текущую конфигурацию на этом устройстве."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể tải cấu hình hiện tại trên thiết bị này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機無法載入當前配置。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機無法載入當前配置。"
+          }
+        }
+      }
+    },
     "The current device file will be backed up before restoring. Restart the device afterward.": {
       "localizations": {
         "en": {
@@ -163901,6 +168573,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "摳圖在裝置上用 Apple Neural Engine 完成，不上傳。"
+          }
+        }
+      }
+    },
+    "The de-duplicated export failed; no partial folder was kept as a result.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The de-duplicated export failed; no partial folder was kept as a result."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去重导出失败，未保留不完整文件夹。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La exportación sin duplicados falló; no se conservó ninguna carpeta parcial."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خروجی بدون تکراری ناموفق بود؛ پوشه ناقصی نگه داشته نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重複排除の書き出しに失敗しました。不完全なフォルダは残されませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "중복 제거 내보내기에 실패했습니다. 부분 폴더는 남기지 않았습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспорт без дублей не удался; частичная папка не сохранена."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xuất khử trùng lặp thất bại; không giữ lại thư mục một phần nào."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去重匯出失敗，未保留不完整資料夾。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去重匯出失敗，未保留不完整資料夾。"
           }
         }
       }
@@ -168193,6 +172929,70 @@
         }
       }
     },
+    "The live value could not be read.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The live value could not be read."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取实时值。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo leer el valor en vivo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مقدار زنده خوانده نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライブ値を読み取れませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실시간 값을 읽을 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось прочитать живое значение."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể đọc giá trị trực tiếp."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取即時值。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取即時值。"
+          }
+        }
+      }
+    },
     "The live values were read more than five minutes ago.": {
       "localizations": {
         "en": {
@@ -169793,6 +174593,70 @@
         }
       }
     },
+    "The probe could not answer.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The probe could not answer."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探针无法给出结果。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sonda no pudo responder."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کاوش نتوانست پاسخ دهد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プローブが応答できませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로브가 응답할 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка не смогла ответить."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dò không thể trả lời."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探針無法給出結果。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探針無法給出結果。"
+          }
+        }
+      }
+    },
     "The probe only measures what this app can reach. It does not read system proxy settings and cannot judge Fake-IP addresses.": {
       "localizations": {
         "en": {
@@ -170493,6 +175357,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法產生報告。"
+          }
+        }
+      }
+    },
+    "The report file is too large to parse offline.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The report file is too large to parse offline."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "报告文件过大，无法离线解析。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo de informe es demasiado grande para analizarlo sin conexión."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فایل گزارش برای تجزیه آفلاین بیش از حد بزرگ است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レポートファイルが大きすぎてオフラインで解析できません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보고서 파일이 너무 커서 오프라인으로 파싱할 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл отчёта слишком большой для офлайн-разбора."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp báo cáo quá lớn để phân tích ngoại tuyến."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "報告檔案過大，無法離線解析。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "報告檔案過大，無法離線解析。"
+          }
+        }
+      }
+    },
+    "The report is parsed on this device only; nothing is uploaded. A country code inside the report is the report's own claim — the live measured code is the baseline channel above.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The report is parsed on this device only; nothing is uploaded. A country code inside the report is the report's own claim — the live measured code is the baseline channel above."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "报告只在本机解析，不上传任何内容。报告内的国家码是报告自身的说法，实测码见上方基线通道。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El informe se analiza solo en este dispositivo; no se sube nada. Un código de país dentro del informe es la afirmación del propio informe: el código medido en vivo es el canal base anterior."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "گزارش فقط روی این دستگاه تجزیه می‌شود؛ چیزی آپلود نمی‌شود. کد کشور داخل گزارش ادعای خود گزارش است — کد اندازه‌گیری‌شده زنده همان کانال پایه بالاست."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レポートはこのデバイス上でのみ解析され、何もアップロードされません。レポート内の国コードはレポート自体の主張であり、ライブで測定されたコードは上記のベースラインチャネルです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보고서는 이 기기에서만 파싱되며 아무것도 업로드되지 않습니다. 보고서 안의 국가 코드는 보고서 자체의 주장이며, 실시간 측정 코드는 위의 기준 채널입니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отчёт разбирается только на этом устройстве; ничего не загружается. Код страны внутри отчёта — утверждение самого отчёта, а измеренный вживую код — базовый канал выше."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Báo cáo chỉ được phân tích trên thiết bị này; không có gì được tải lên. Mã quốc gia trong báo cáo là tuyên bố của chính báo cáo — mã đo trực tiếp là kênh cơ sở ở trên."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "報告只在本機解析，不上傳任何內容。報告內的國家碼是報告自身的說法，實測碼見上方基線通道。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "報告只在本機解析，不上傳任何內容。報告內的國家碼是報告自身的說法，實測碼見上方基線通道。"
           }
         }
       }
@@ -171325,6 +176317,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "請先移除選取的新增欄位，再套用變更。"
+          }
+        }
+      }
+    },
+    "The selected file is not a valid Apple Intelligence report structure.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected file is not a valid Apple Intelligence report structure."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所选文件不是有效的 Apple 智能报告结构。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo seleccionado no tiene una estructura de informe de Apple Intelligence válida."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فایل انتخاب‌شده ساختار معتبر گزارش Apple Intelligence نیست."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択したファイルは有効な Apple Intelligence レポート構造ではありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택한 파일은 유효한 Apple Intelligence 보고서 구조가 아닙니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбранный файл не является допустимой структурой отчёта Apple Intelligence."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp đã chọn không phải là cấu trúc báo cáo Apple Intelligence hợp lệ."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所選檔案不是有效的 Apple 智能報告結構。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所選檔案不是有效的 Apple 智能報告結構。"
           }
         }
       }
@@ -181633,6 +186689,70 @@
         }
       }
     },
+    "This writes one file (%@) into the proxy client's own shared container. You still need to enable the module inside the proxy app. Removing the file fully reverses it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This writes one file (%@) into the proxy client's own shared container. You still need to enable the module inside the proxy app. Removing the file fully reverses it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这会向代理客户端自己的共享容器写入一个文件（%@）。仍需在代理应用内启用该模块。删除该文件即可完全还原。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esto escribe un archivo (%@) en el contenedor compartido propio del cliente proxy. Aún debes habilitar el módulo dentro de la app proxy. Eliminar el archivo lo revierte por completo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این یک فایل (%@) را در کانتینر مشترک خود کلاینت پروکسی می‌نویسد. هنوز باید ماژول را داخل اپ پروکسی فعال کنید. حذف فایل آن را کاملاً برمی‌گرداند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これはプロキシクライアント自身の共有コンテナにファイル (%@) を1つ書き込みます。プロキシアプリ内でモジュールを有効にする必要があります。ファイルを削除すれば完全に元に戻ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이는 프록시 클라이언트 자체의 공유 컨테이너에 파일(%@) 하나를 씁니다. 프록시 앱 안에서 모듈을 활성화해야 합니다. 파일을 삭제하면 완전히 되돌아갑니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это записывает один файл (%@) в собственный общий контейнер прокси-клиента. Модуль всё равно нужно включить внутри прокси-приложения. Удаление файла полностью отменяет действие."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thao tác này ghi một tệp (%@) vào vùng chứa chung của chính ứng dụng proxy. Bạn vẫn cần bật mô-đun bên trong ứng dụng proxy. Xóa tệp sẽ hoàn tác hoàn toàn."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這會向代理用戶端自己的共享容器寫入一個檔案（%@）。仍需在代理應用內啟用該模組。刪除該檔案即可完全還原。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這會向代理用戶端自己的共享容器寫入一個檔案（%@）。仍需在代理應用內啟用該模組。刪除該檔案即可完全還原。"
+          }
+        }
+      }
+    },
     "This writes one file (LilaShift-AppleIntelligence-CN.sgmodule) into the proxy client's own shared container. You still need to enable the module inside the proxy app. Removing the file fully reverses it.": {
       "localizations": {
         "en": {
@@ -181693,6 +186813,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "這將向代理客戶端自有共用容器寫入一個檔案（LilaShift-AppleIntelligence-CN.sgmodule）。你仍需在代理 App 內啟用該模組；刪除檔案即可完全撤銷。"
+          }
+        }
+      }
+    },
+    "Three channels are checked separately: the on-device baseline (region and gates), the network path to Apple's AI gateways, and the runtime assets. The first failing item is named as the primary blocker, with the action that addresses it. A channel that cannot be probed is reported as unknown, never as passing.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three channels are checked separately: the on-device baseline (region and gates), the network path to Apple's AI gateways, and the runtime assets. The first failing item is named as the primary blocker, with the action that addresses it. A channel that cannot be probed is reported as unknown, never as passing."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三个通道分别检查：端侧基线（地区与门禁）、到苹果 AI 网关的网络路径、运行时资源。第一个失败项会被点名为主阻塞项，并给出对应操作。无法探测的通道报未知，永不报通过。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se comprueban tres canales por separado: la base en el dispositivo (región y puertas), la ruta de red a las puertas de enlace de IA de Apple y los activos en tiempo de ejecución. El primer elemento que falla se nombra como bloqueo principal, con la acción que lo aborda. Un canal que no se puede probar se informa como desconocido, nunca como superado."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سه کانال جداگانه بررسی می‌شوند: پایه روی دستگاه (منطقه و دروازه‌ها)، مسیر شبکه به دروازه‌های AI اپل و دارایی‌های زمان اجرا. اولین مورد ناموفق به‌عنوان مسدودکننده اصلی نام برده می‌شود، همراه با اقدام مربوط. کانالی که قابل کاوش نیست ناشناخته گزارش می‌شود، هرگز موفق گزارش نمی‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3つのチャネルを個別に確認します：デバイス上のベースライン（地域とゲート）、Apple の AI ゲートウェイへのネットワーク経路、ランタイム資産。最初に失敗した項目が主なブロッカーとして名指しされ、対処アクションが示されます。プローブできないチャネルは不明と報告され、合格とは決して報告されません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "세 채널을 따로 확인합니다: 온디바이스 기준(지역 및 게이트), Apple AI 게이트웨이까지의 네트워크 경로, 런타임 자산. 처음 실패한 항목이 주요 차단 항목으로 지목되고 대응 조치가 제시됩니다. 프로브할 수 없는 채널은 알 수 없음으로 보고되며 통과로 보고되지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Три канала проверяются отдельно: база на устройстве (регион и шлюзы), сетевой путь к шлюзам ИИ Apple и активы среды выполнения. Первый неудавшийся элемент называется главным блокирующим фактором с действием для его устранения. Канал, который нельзя проверить, сообщается как неизвестный, никогда как пройденный."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ba kênh được kiểm tra riêng: cơ sở trên thiết bị (vùng và cổng), đường mạng tới cổng AI của Apple và tài sản thời gian chạy. Mục thất bại đầu tiên được nêu tên là yếu tố chặn chính, kèm hành động xử lý. Kênh không thể dò được báo là không rõ, không bao giờ báo là đạt."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三個通道分別檢查：端側基線（地區與門禁）、到蘋果 AI 閘道的網絡路徑、執行時資源。第一個失敗項會被點名為主阻塞項，並給出對應操作。無法探測的通道報未知，永不報通過。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三個通道分別檢查：端側基線（地區與門禁）、到蘋果 AI 閘道的網絡路徑、執行時資源。第一個失敗項會被點名為主阻塞項，並給出對應操作。無法探測的通道報未知，永不報通過。"
           }
         }
       }
@@ -185149,6 +190333,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "來源未知"
+          }
+        }
+      }
+    },
+    "Unknown use case": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown use case"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未知用例"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caso de uso desconocido"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مورد استفاده ناشناخته"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不明なユースケース"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "알 수 없는 사용 사례"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Неизвестный сценарий"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trường hợp sử dụng không rõ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未知用例"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未知用例"
           }
         }
       }
@@ -188925,6 +194173,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "VoNR 通話：同樣的設定帶有 VoNR 開關，通話可保持在 5G，不必回落到 4G。"
+          }
+        }
+      }
+    },
+    "Voice Memo AI Model Check": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice Memo AI Model Check"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语音备忘录 AI 模型体检"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobación de modelos de IA de notas de voz"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بررسی مدل AI یادداشت صوتی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ボイスメモ AI モデルチェック"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "음성 메모 AI 모델 점검"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка моделей ИИ голосовых заметок"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm tra mô hình AI ghi âm giọng nói"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "語音備忘錄 AI 模型體檢"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "語音備忘錄 AI 模型體檢"
           }
         }
       }

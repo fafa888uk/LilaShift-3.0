@@ -1353,7 +1353,8 @@ copied.
   (GestaltX/AdSniffer.swift, fingerprint names cross-checked with
   Erosion-CN v1.0.19 below); the DeepSlim static slimming target
   classes (GestaltX/DeepSlim.swift); the RMXHub third-party proxy
-  App Group rule injection (GestaltX/ProxyGroupInjector.swift);
+  App Group rule injection (GestaltX/ProxyRuleGenerator.swift,
+  GestaltX/ProxyRuleInjector.swift);
   the RMXVoice hard-link dedup export merge
   (GestaltX/VoiceMemoDedupExport.swift); and the .3106fullbackup
   full-package shape — manifest plus per-item pre-restore backup —

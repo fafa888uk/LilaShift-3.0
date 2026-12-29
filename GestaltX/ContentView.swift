@@ -1591,6 +1591,39 @@ struct ToolGroupView: View {
                             }
                             .buttonStyle(.plain)
                             Divider()
+                            NavigationLink { AppGroupHubView() } label: {
+                                HStack {
+                                    Label(L("AppGroup Hub"), systemImage: "square.grid.2x2")
+                                    Spacer(minLength: 8)
+                                    Image(systemName: "chevron.right")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.tertiary)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            Divider()
+                            NavigationLink { AITriChannelDiagnosticsView() } label: {
+                                HStack {
+                                    Label(L("AI Tri-Channel Diagnostics"), systemImage: "waveform.path.ecg")
+                                    Spacer(minLength: 8)
+                                    Image(systemName: "chevron.right")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.tertiary)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            Divider()
+                            NavigationLink { MGThreeSourceProbeView() } label: {
+                                HStack {
+                                    Label(L("MG Three-Source Probe"), systemImage: "tablecells")
+                                    Spacer(minLength: 8)
+                                    Image(systemName: "chevron.right")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.tertiary)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            Divider()
                             NavigationLink { VoiceMemoExportView() } label: {
                                 HStack {
                                     Label(L("Voice Memo Export"), systemImage: "mic")
