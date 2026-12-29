@@ -948,3 +948,182 @@ final class AppGlassTests: XCTestCase {
                       onText)
     }
 }
+
+// MARK: - WeCom MemoryMappedKV append-only codec
+
+/// In-memory tests for the WeCom switch codec. The store path
+/// (container scan, snapshot, verified write, read-back) needs a
+/// device; the byte-level invariants that make the writer safe —
+/// append-only enable, append-only restore, later entries kept
+/// byte-for-byte — are pinned here.
+final class AppGlassWeComKVTests: XCTestCase {
+    private func varint(_ value: UInt32) -> [UInt8] {
+        var v = value
+        var out: [UInt8] = []
+        repeat {
+            var byte = UInt8(v & 0x7F)
+            v >>= 7
+            if v != 0 { byte |= 0x80 }
+            out.append(byte)
+        } while v != 0
+        return out
+    }
+
+    private func entry(key: String, value: [UInt8]) -> [UInt8] {
+        let keyBytes = [UInt8](key.utf8)
+        return varint(UInt32(keyBytes.count)) + keyBytes
+            + varint(UInt32(value.count)) + value
+    }
+
+    private func int32Entry(key: String, _ value: Int32) -> [UInt8] {
+        entry(key: key, value: varint(UInt32(bitPattern: value)))
+    }
+
+    /// Refresh the .crc sidecar for a data blob whose live region
+    /// is `actual` bytes past offset 4 — what the store itself
+    /// maintains on every append.
+    private func refreshedMeta(data: Data, actual: Int) -> Data {
+        var meta = Data(repeating: 0, count: 256)
+        let digest = AppGlassMMKV.crc32(data.subdata(in: 4..<(4 + actual)))
+        var digestLE = digest.littleEndian
+        withUnsafeBytes(of: &digestLE) { meta.replaceSubrange(0..<4, with: $0) }
+        var actualLE = UInt64(actual).littleEndian
+        withUnsafeBytes(of: &actualLE) { meta.replaceSubrange(0x20..<0x28, with: $0) }
+        return meta
+    }
+
+    /// Build an in-memory mmkv.default + .crc pair holding
+    /// `entries`, with `capacity` total data bytes.
+    private func fixture(entries: [[UInt8]], capacity: Int = 4096)
+        -> (data: Data, meta: Data) {
+        var body: [UInt8] = [0, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0x07]
+        for e in entries { body += e }
+        var data = Data(body)
+        data.append(Data(repeating: 0, count: capacity - body.count))
+        return (data, refreshedMeta(data: data, actual: body.count - 4))
+    }
+
+    /// Append raw entries at the live end and refresh the
+    /// sidecar — modelling WeCom itself appending to its store
+    /// after LilaShift wrote.
+    private func appAppend(data: Data, meta: Data, entries: [[UInt8]]) throws
+        -> (data: Data, meta: Data) {
+        let parsed = try AppGlassWeComKV.parse(data: data, meta: meta)
+        var bytes = [UInt8](data)
+        var pos = 4 + parsed.actualSize
+        for e in entries {
+            bytes.replaceSubrange(pos..<(pos + e.count), with: e)
+            pos += e.count
+        }
+        let newData = Data(bytes)
+        return (newData, refreshedMeta(data: newData, actual: pos - 4))
+    }
+
+    func testWeComParseReportsAbsentSwitch() throws {
+        let f = fixture(entries: [int32Entry(key: "some_other_key", 7)])
+        let parsed = try AppGlassWeComKV.parse(data: f.data, meta: f.meta)
+        XCTAssertNil(parsed.forceValue)
+    }
+
+    func testWeComParseLaterEntryWins() throws {
+        let key = AppGlassWeComKV.forceKey
+        let offThenOn = fixture(entries: [
+            int32Entry(key: key, AppGlassWeComKV.offValue),
+            int32Entry(key: key, AppGlassWeComKV.onValue),
+        ])
+        XCTAssertEqual(try AppGlassWeComKV.parse(
+            data: offThenOn.data, meta: offThenOn.meta).forceValue, -1)
+        let onThenOff = fixture(entries: [
+            int32Entry(key: key, AppGlassWeComKV.onValue),
+            int32Entry(key: key, AppGlassWeComKV.offValue),
+        ])
+        XCTAssertEqual(try AppGlassWeComKV.parse(
+            data: onThenOff.data, meta: onThenOff.meta).forceValue, 1)
+    }
+
+    func testWeComAppendEnableWritesExactEntryAndKeepsPrefix() throws {
+        let f = fixture(entries: [int32Entry(key: "sibling", 3)])
+        let before = try AppGlassWeComKV.parse(data: f.data, meta: f.meta)
+        let out = try AppGlassWeComKV.appending(
+            data: f.data, meta: f.meta,
+            actualSize: before.actualSize, forceValue: AppGlassWeComKV.onValue)
+        // Same file length; every pre-existing byte untouched.
+        XCTAssertEqual(out.data.count, f.data.count)
+        XCTAssertEqual(out.data.subdata(in: 0..<(4 + before.actualSize)),
+                       f.data.subdata(in: 0..<(4 + before.actualSize)))
+        // The appended bytes are exactly one entry: varint key
+        // size, key, varint value size, the -1 varint.
+        let expected = entry(key: AppGlassWeComKV.forceKey,
+                             value: [0xFF, 0xFF, 0xFF, 0xFF, 0x0F])
+        let start = 4 + before.actualSize
+        XCTAssertEqual([UInt8](out.data.subdata(in: start..<(start + expected.count))),
+                       expected)
+        // Sidecar moved with the append and the pair re-parses on.
+        let after = try AppGlassWeComKV.parse(data: out.data, meta: out.meta)
+        XCTAssertEqual(after.actualSize, before.actualSize + expected.count)
+        XCTAssertEqual(after.forceValue, -1)
+    }
+
+    func testWeComRestorePreservesSubsequentEntriesByteForByte() throws {
+        // Start from a store with one unrelated entry, enable.
+        let f0 = fixture(entries: [int32Entry(key: "sibling", 3)])
+        let p0 = try AppGlassWeComKV.parse(data: f0.data, meta: f0.meta)
+        let enabled = try AppGlassWeComKV.appending(
+            data: f0.data, meta: f0.meta,
+            actualSize: p0.actualSize, forceValue: AppGlassWeComKV.onValue)
+        // WeCom itself then appends its own entries after ours.
+        let grown = try appAppend(data: enabled.data, meta: enabled.meta, entries: [
+            int32Entry(key: "wwk_later_setting", 42),
+            entry(key: "wwk_later_blob", value: [1, 2, 3, 4, 5]),
+        ])
+        let pGrown = try AppGlassWeComKV.parse(data: grown.data, meta: grown.meta)
+        XCTAssertEqual(pGrown.forceValue, -1)
+        // Restore the way restoreWeCom does: append the off value.
+        let restored = try AppGlassWeComKV.appending(
+            data: grown.data, meta: grown.meta,
+            actualSize: pGrown.actualSize, forceValue: AppGlassWeComKV.offValue)
+        // Every byte that existed before the restore append —
+        // header, our enable entry and the entries WeCom added
+        // afterwards — is byte-for-byte identical.
+        XCTAssertEqual(restored.data.count, grown.data.count)
+        XCTAssertEqual(restored.data.subdata(in: 0..<(4 + pGrown.actualSize)),
+                       grown.data.subdata(in: 0..<(4 + pGrown.actualSize)))
+        // And the whole file still parses, ending switched off.
+        let pRestored = try AppGlassWeComKV.parse(data: restored.data, meta: restored.meta)
+        XCTAssertEqual(pRestored.forceValue, 1)
+        XCTAssertGreaterThan(pRestored.actualSize, pGrown.actualSize)
+    }
+
+    func testWeComAppendRefusesWhenNoRoom() throws {
+        // Capacity exactly consumed by the live region.
+        let body = 8 + int32Entry(key: "sibling", 3).count
+        let f = fixture(entries: [int32Entry(key: "sibling", 3)], capacity: body)
+        let parsed = try AppGlassWeComKV.parse(data: f.data, meta: f.meta)
+        XCTAssertThrowsError(try AppGlassWeComKV.appending(
+            data: f.data, meta: f.meta,
+            actualSize: parsed.actualSize, forceValue: AppGlassWeComKV.onValue))
+    }
+
+    func testWeComParseRejectsTamperedStores() throws {
+        let good = fixture(entries: [int32Entry(key: "sibling", 3)])
+        // CRC no longer matches the contents.
+        var badCRC = good.data
+        badCRC[10] ^= 0xFF
+        XCTAssertThrowsError(try AppGlassWeComKV.parse(data: badCRC, meta: good.meta))
+        // Wrong fixed word at offset 4 (sidecar refreshed so the
+        // magic check itself is what refuses it).
+        let goodParsed = try AppGlassWeComKV.parse(data: good.data, meta: good.meta)
+        var badMagic = good.data
+        badMagic.replaceSubrange(4..<8, with: [0, 0, 0, 0])
+        let badMagicMeta = refreshedMeta(data: badMagic, actual: goodParsed.actualSize)
+        XCTAssertThrowsError(try AppGlassWeComKV.parse(data: badMagic, meta: badMagicMeta))
+        // Entry declaring a value longer than the live region.
+        let malformed: [UInt8] = varint(7) + [UInt8]("bad_key".utf8)
+            + varint(100) + [1, 2]
+        let truncated = fixture(entries: [malformed])
+        XCTAssertThrowsError(try AppGlassWeComKV.parse(data: truncated.data, meta: truncated.meta))
+        // Sidecar below the minimum size.
+        XCTAssertThrowsError(try AppGlassWeComKV.parse(
+            data: good.data, meta: Data(repeating: 0, count: 64)))
+    }
+}

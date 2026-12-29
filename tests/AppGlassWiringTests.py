@@ -208,6 +208,25 @@ class AppGlassWiringTests(unittest.TestCase):
         catalog = (APPGLASS / "AppGlassCatalog.swift").read_text(encoding="utf-8")
         self.assertIn("rocksdb", catalog)
 
+    def test_wecom_writer_is_append_only_codec(self):
+        writers = (APPGLASS / "AppGlassWriters.swift").read_text(encoding="utf-8")
+        # The byte work lives in a pure, unit-tested codec; the
+        # store path only resolves the container and routes
+        # through it (snapshot -> append -> verified write ->
+        # read-back status).
+        self.assertIn("enum AppGlassWeComKV", writers)
+        self.assertIn("static func parse(data: Data, meta: Data)", writers)
+        self.assertIn("static func appending(data: Data, meta: Data", writers)
+        self.assertIn("try AppGlassWeComKV.parse(data: data, meta: meta)", writers)
+        self.assertIn("try AppGlassWeComKV.appending(", writers)
+        # Append-only discipline: WeCom restore must never roll
+        # the whole file back to the pre-write snapshot (that
+        # would clobber entries WeCom appended afterwards); it
+        # appends the off value like every other store.
+        self.assertNotIn('restoreSnapshot(appID: "wecom"', writers)
+        restore = writers.split("static func restoreWeCom()", 1)[1]
+        self.assertIn("setWeComEnabled(false)", restore)
+
     def test_third_party_notices_credit_sources(self):
         for path in ("THIRD_PARTY_NOTICES.md",
                      "GestaltX/Licenses/ThirdPartyNotices.txt"):

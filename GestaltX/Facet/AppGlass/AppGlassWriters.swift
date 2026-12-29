@@ -1286,39 +1286,52 @@ extension AppGlassStore {
 
 // MARK: - WeCom (MemoryMappedKV append-only int32)
 
-extension AppGlassStore {
-    private struct WeComKV {
-        var container: String
-        var dataPath: String
-        var metaPath: String
-        var data: Data
-        var meta: Data
+/// Pure byte codec for WeCom's MemoryMappedKV store
+/// (`Documents/MMappedKV/mmkv.default` + its `.crc` sidecar).
+///
+/// The store is an append-only log: entries are
+/// `[varint keySize][key][varint valueSize][value]` starting at
+/// offset 8, later entries win, and the sidecar carries the
+/// CRC32 of `data[4 ..< 4 + actualSize]` plus the actual size
+/// at 0x20. Setting the switch therefore APPENDS one entry for
+/// `WWKLegacyUIKitAppearanceForceEnabled` (-1 = on, 1 = off);
+/// no earlier byte is ever rewritten — including entries WeCom
+/// itself appended after our write — and restoring appends the
+/// off value the same way instead of rolling the file back to
+/// a snapshot. Kept free of file IO so the append/restore
+/// invariants are unit-testable in memory.
+enum AppGlassWeComKV {
+    static let forceKey = "WWKLegacyUIKitAppearanceForceEnabled"
+    static let onValue: Int32 = -1
+    static let offValue: Int32 = 1
+
+    struct Parsed: Equatable {
         var actualSize: Int
         var forceValue: Int32?
     }
 
-    private static func weComLoad() throws -> WeComKV {
-        let container = try firstContainer(
-            bundleID: AppGlassCatalog.wecom.bundleID, appName: L("WeCom"))
-        let dataPath = container + "/Documents/MMappedKV/mmkv.default"
-        let metaPath = dataPath + ".crc"
-        guard let data = try Hotd0g.readOptional(dataPath),
-              let meta = try Hotd0g.readOptional(metaPath) else {
-            throw AppGlassError.cacheNotFound(L("WeCom"))
+    private static func fail() -> AppGlassError {
+        .unknownFormat(L("WeCom"))
+    }
+
+    private static func u32(_ bytes: Data, _ at: Int) -> UInt32 {
+        bytes.withUnsafeBytes {
+            UInt32(littleEndian: $0.loadUnaligned(fromByteOffset: at, as: UInt32.self))
         }
-        func fail() -> AppGlassError { .unknownFormat(L("WeCom")) }
+    }
+
+    private static func u64(_ bytes: Data, _ at: Int) -> UInt64 {
+        bytes.withUnsafeBytes {
+            UInt64(littleEndian: $0.loadUnaligned(fromByteOffset: at, as: UInt64.self))
+        }
+    }
+
+    /// Validate the file pair and read the effective switch
+    /// value (the last entry for the key wins). Throws on any
+    /// inconsistency so an unrecognised store is never written.
+    static func parse(data: Data, meta: Data) throws -> Parsed {
         guard data.count >= 8, data.count <= 64 * 1024 * 1024, meta.count >= 128 else {
             throw fail()
-        }
-        func u32(_ bytes: Data, _ at: Int) -> UInt32 {
-            bytes.withUnsafeBytes {
-                UInt32(littleEndian: $0.loadUnaligned(fromByteOffset: at, as: UInt32.self))
-            }
-        }
-        func u64(_ bytes: Data, _ at: Int) -> UInt64 {
-            bytes.withUnsafeBytes {
-                UInt64(littleEndian: $0.loadUnaligned(fromByteOffset: at, as: UInt64.self))
-            }
         }
         guard u32(data, 4) == 0x07FF_FFFF else { throw fail() }
         let actual = u64(meta, 0x20)
@@ -1353,7 +1366,7 @@ extension AppGlassStore {
             pos += Int(keySize)
             guard let valueSize = varint(), valueSize <= 1_048_576,
                   Int(valueSize) <= end - pos else { throw fail() }
-            if key == "WWKLegacyUIKitAppearanceForceEnabled", valueSize > 0,
+            if key == forceKey, valueSize > 0,
                valueSize <= 10 {
                 var value: UInt64 = 0
                 var shift = 0
@@ -1369,8 +1382,82 @@ extension AppGlassStore {
             pos += Int(valueSize)
         }
         guard pos == end else { throw fail() }
+        return Parsed(actualSize: Int(actual), forceValue: force)
+    }
+
+    /// Append one switch entry and return the new file pair.
+    /// Every byte before the append point is copied through
+    /// unchanged and the file length never grows — the entry
+    /// lands in the store's preallocated tail — so this throws
+    /// when the remaining capacity cannot hold it, before
+    /// anything is written.
+    static func appending(data: Data, meta: Data, actualSize: Int,
+                          forceValue: Int32) throws -> (data: Data, meta: Data) {
+        var entry = Data()
+        func appendVarint(_ value: UInt32) {
+            var v = value
+            repeat {
+                var byte = UInt8(v & 0x7F)
+                v >>= 7
+                if v != 0 { byte |= 0x80 }
+                entry.append(byte)
+            } while v != 0
+        }
+        let key = Data(forceKey.utf8)
+        var value = Data()
+        var raw: UInt32 = UInt32(bitPattern: forceValue)
+        repeat {
+            var byte = UInt8(raw & 0x7F)
+            raw >>= 7
+            if raw != 0 { byte |= 0x80 }
+            value.append(byte)
+        } while raw != 0
+        appendVarint(UInt32(key.count))
+        entry.append(key)
+        appendVarint(UInt32(value.count))
+        entry.append(value)
+        let newActual = actualSize + entry.count
+        guard 4 + newActual <= data.count else {
+            throw AppGlassError.underlying(LilaCopy.localized(
+                "企业微信配置空间不足，本次未写入",
+                "WeCom config has no room for the switch; nothing was written"))
+        }
+        var newData = data
+        newData.replaceSubrange((4 + actualSize)..<(4 + newActual), with: entry)
+        var newMeta = meta
+        let digest = AppGlassMMKV.crc32(newData.subdata(in: 4..<(4 + newActual)))
+        var digestLE = digest.littleEndian
+        withUnsafeBytes(of: &digestLE) { newMeta.replaceSubrange(0..<4, with: $0) }
+        var actualLE = UInt64(newActual).littleEndian
+        withUnsafeBytes(of: &actualLE) { newMeta.replaceSubrange(0x20..<0x28, with: $0) }
+        return (newData, newMeta)
+    }
+}
+
+extension AppGlassStore {
+    private struct WeComKV {
+        var container: String
+        var dataPath: String
+        var metaPath: String
+        var data: Data
+        var meta: Data
+        var actualSize: Int
+        var forceValue: Int32?
+    }
+
+    private static func weComLoad() throws -> WeComKV {
+        let container = try firstContainer(
+            bundleID: AppGlassCatalog.wecom.bundleID, appName: L("WeCom"))
+        let dataPath = container + "/Documents/MMappedKV/mmkv.default"
+        let metaPath = dataPath + ".crc"
+        guard let data = try Hotd0g.readOptional(dataPath),
+              let meta = try Hotd0g.readOptional(metaPath) else {
+            throw AppGlassError.cacheNotFound(L("WeCom"))
+        }
+        let parsed = try AppGlassWeComKV.parse(data: data, meta: meta)
         return WeComKV(container: container, dataPath: dataPath, metaPath: metaPath,
-                       data: data, meta: meta, actualSize: Int(actual), forceValue: force)
+                       data: data, meta: meta, actualSize: parsed.actualSize,
+                       forceValue: parsed.forceValue)
     }
 
     static func weComStatus() throws -> AppGlassStatus {
@@ -1384,48 +1471,14 @@ extension AppGlassStore {
     /// Later entries WeCom itself appended are never overwritten.
     static func setWeComEnabled(_ enabled: Bool) throws -> AppGlassStatus {
         let kv = try weComLoad()
-        if enabled, kv.forceValue == -1 { return try weComStatus() }
-        if !enabled, kv.forceValue == 1 { return try weComStatus() }
+        let target: Int32 = enabled ? AppGlassWeComKV.onValue : AppGlassWeComKV.offValue
+        if kv.forceValue == target { return try weComStatus() }
         try snapshotFiles(appID: "wecom", container: kv.container,
                           files: [(kv.dataPath, kv.data), (kv.metaPath, kv.meta)])
-        var entry = Data()
-        func appendVarint(_ value: UInt32) {
-            var v = value
-            repeat {
-                var byte = UInt8(v & 0x7F)
-                v >>= 7
-                if v != 0 { byte |= 0x80 }
-                entry.append(byte)
-            } while v != 0
-        }
-        let key = Data("WWKLegacyUIKitAppearanceForceEnabled".utf8)
-        var value = Data()
-        var raw: UInt32 = enabled ? 0xFFFF_FFFF : 1
-        repeat {
-            var byte = UInt8(raw & 0x7F)
-            raw >>= 7
-            if raw != 0 { byte |= 0x80 }
-            value.append(byte)
-        } while raw != 0
-        appendVarint(UInt32(key.count))
-        entry.append(key)
-        appendVarint(UInt32(value.count))
-        entry.append(value)
-        let newActual = kv.actualSize + entry.count
-        guard 4 + newActual <= kv.data.count else {
-            throw AppGlassError.underlying(LilaCopy.localized(
-                "企业微信配置空间不足，本次未写入",
-                "WeCom config has no room for the switch; nothing was written"))
-        }
-        var newData = kv.data
-        newData.replaceSubrange((4 + kv.actualSize)..<(4 + newActual), with: entry)
-        var newMeta = kv.meta
-        let digest = AppGlassMMKV.crc32(newData.subdata(in: 4..<(4 + newActual)))
-        var digestLE = digest.littleEndian
-        withUnsafeBytes(of: &digestLE) { newMeta.replaceSubrange(0..<4, with: $0) }
-        var actualLE = UInt64(newActual).littleEndian
-        withUnsafeBytes(of: &actualLE) { newMeta.replaceSubrange(0x20..<0x28, with: $0) }
-        try writeVerified([(kv.dataPath, newData), (kv.metaPath, newMeta)],
+        let appended = try AppGlassWeComKV.appending(
+            data: kv.data, meta: kv.meta,
+            actualSize: kv.actualSize, forceValue: target)
+        try writeVerified([(kv.dataPath, appended.data), (kv.metaPath, appended.meta)],
                           originals: [(kv.dataPath, kv.data), (kv.metaPath, kv.meta)])
         let status = try weComStatus()
         guard status.anyOn == enabled else {
