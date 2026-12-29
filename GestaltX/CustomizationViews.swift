@@ -212,87 +212,10 @@ struct WallpapersView: View {
 
     var body: some View {
         List {
-            Section {
-                Button { showsImport = true } label: { Label(L("Import Wallpaper"), systemImage: "square.and.arrow.down") }
-            } footer: { Text(L("Import a .tendies or .zip wallpaper pack. You can also share it to LilaShift.")) }
-            if model.packs.isEmpty {
-                Section { ContentUnavailableView(L("No Wallpapers"), systemImage: "photo.on.rectangle.angled") }
-            } else {
-                Section {
-                    ForEach(model.packs) { pack in
-                        HStack(spacing: 14) {
-                            preview(pack).frame(width: 70, height: 110).clipShape(RoundedRectangle(cornerRadius: 12))
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text(pack.name).font(.headline).lineLimit(2)
-                                Label(String(pack.descriptors.count), systemImage: "square.stack").font(.caption).foregroundStyle(.secondary)
-                                let state = stateLabel(pack)
-                                Label(state.0, systemImage: state.1).font(.caption).foregroundStyle(state.2)
-                                HStack {
-                                    switch pack.installState {
-                                    case .notStarted:
-                                        Button(L("Apply")) { pendingApply = pack }
-                                    case .applying, .partiallyApplied, .needsRecovery:
-                                        Button(LilaCopy.localized("继续完成", "Continue")) { pendingApply = pack }
-                                        Button(LilaCopy.localized("核验", "Verify")) {
-                                            Task { await model.verifyWallpaper(pack) }
-                                        }
-                                        Button(LilaCopy.localized("撤销", "Undo"), role: .destructive) {
-                                            pendingRevert = pack
-                                        }
-                                    case .applied:
-                                        Button(LilaCopy.localized("核验", "Verify")) {
-                                            Task { await model.verifyWallpaper(pack) }
-                                        }
-                                        Button(LilaCopy.localized("撤销已应用", "Undo installation"), role: .destructive) {
-                                            pendingRevert = pack
-                                        }
-                                    }
-                                    Button { Task { await model.saveWallpaperToPhotos(pack) } } label: {
-                                        Label(L("Save to Photos"), systemImage: "square.and.arrow.down")
-                                    }
-                                    Spacer()
-                                    Button(role: .destructive) { pendingDelete = pack } label: { Image(systemName: "trash") }
-                                        .accessibilityLabel(L("Delete"))
-                                }.buttonStyle(.borderless)
-                            }
-                        }.padding(.vertical, 5)
-                    }
-                }
-            }
-            if !model.history.isEmpty {
-                Section {
-                    ForEach(model.history) { pack in
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(pack.name).font(.headline).lineLimit(2)
-                            let state = stateLabel(pack)
-                            Label(state.0, systemImage: state.1).font(.caption).foregroundStyle(state.2)
-                            HStack {
-                                if !pack.installations.isEmpty {
-                                    Button(LilaCopy.localized("核验", "Verify")) {
-                                        Task { await model.verifyWallpaper(pack) }
-                                    }
-                                    Button(LilaCopy.localized("撤销已应用", "Undo installation"), role: .destructive) {
-                                        pendingRevert = pack
-                                    }
-                                } else {
-                                    Button(LilaCopy.localized("删除记录", "Delete record"), role: .destructive) {
-                                        Task { await model.deleteHistory(pack) }
-                                    }
-                                }
-                            }.buttonStyle(.borderless)
-                        }.padding(.vertical, 5)
-                    }
-                } header: {
-                    Text(LilaCopy.localized("已删除导入包的历史记录", "History of deleted imports"))
-                } footer: {
-                    Text(LilaCopy.localized(
-                        "导入包已删除，但已应用壁纸仍可核验和撤销；撤销后记录会被清除。",
-                        "The imported pack is gone, but installed wallpapers can still be verified and undone; undoing clears the record."))
-                }
-            }
-            Section {
-                Button { model.open("com.apple.PosterBoard") } label: { Label(L("Open Wallpaper Gallery"), systemImage: "photo.on.rectangle") }
-            }
+            importSection
+            packsSection
+            historySection
+            gallerySection
         }
         .navigationTitle(L("Wallpaper Settings"))
         .navigationBarTitleDisplayMode(.inline)
@@ -342,6 +265,114 @@ struct WallpapersView: View {
         }
         .lilaMessageToast(message: $model.message)
     }
+    // The list is split into small builders on purpose: one giant
+    // `body` expression made the Swift 6 type checker time out on this
+    // screen, which failed the whole archive.
+    @ViewBuilder private var importSection: some View {
+        Section {
+            Button { showsImport = true } label: { Label(L("Import Wallpaper"), systemImage: "square.and.arrow.down") }
+        } footer: { Text(L("Import a .tendies or .zip wallpaper pack. You can also share it to LilaShift.")) }
+    }
+
+    @ViewBuilder private var packsSection: some View {
+        if model.packs.isEmpty {
+            Section { ContentUnavailableView(L("No Wallpapers"), systemImage: "photo.on.rectangle.angled") }
+        } else {
+            Section {
+                ForEach(model.packs) { pack in
+                    packRow(pack)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func packRow(_ pack: WallpaperPack) -> some View {
+        HStack(spacing: 14) {
+            preview(pack).frame(width: 70, height: 110).clipShape(RoundedRectangle(cornerRadius: 12))
+            VStack(alignment: .leading, spacing: 8) {
+                Text(pack.name).font(.headline).lineLimit(2)
+                Label(String(pack.descriptors.count), systemImage: "square.stack").font(.caption).foregroundStyle(.secondary)
+                let state = stateLabel(pack)
+                Label(state.0, systemImage: state.1).font(.caption).foregroundStyle(state.2)
+                packActions(pack)
+            }
+        }.padding(.vertical, 5)
+    }
+
+    @ViewBuilder private func packActions(_ pack: WallpaperPack) -> some View {
+        HStack {
+            switch pack.installState {
+            case .notStarted:
+                Button(L("Apply")) { pendingApply = pack }
+            case .applying, .partiallyApplied, .needsRecovery:
+                Button(LilaCopy.localized("继续完成", "Continue")) { pendingApply = pack }
+                Button(LilaCopy.localized("核验", "Verify")) {
+                    Task { await model.verifyWallpaper(pack) }
+                }
+                Button(LilaCopy.localized("撤销", "Undo"), role: .destructive) {
+                    pendingRevert = pack
+                }
+            case .applied:
+                Button(LilaCopy.localized("核验", "Verify")) {
+                    Task { await model.verifyWallpaper(pack) }
+                }
+                Button(LilaCopy.localized("撤销已应用", "Undo installation"), role: .destructive) {
+                    pendingRevert = pack
+                }
+            }
+            Button { Task { await model.saveWallpaperToPhotos(pack) } } label: {
+                Label(L("Save to Photos"), systemImage: "square.and.arrow.down")
+            }
+            Spacer()
+            Button(role: .destructive) { pendingDelete = pack } label: { Image(systemName: "trash") }
+                .accessibilityLabel(L("Delete"))
+        }.buttonStyle(.borderless)
+    }
+
+    @ViewBuilder private var historySection: some View {
+        if !model.history.isEmpty {
+            Section {
+                ForEach(model.history) { pack in
+                    historyRow(pack)
+                }
+            } header: {
+                Text(LilaCopy.localized("已删除导入包的历史记录", "History of deleted imports"))
+            } footer: {
+                Text(LilaCopy.localized(
+                    "导入包已删除，但已应用壁纸仍可核验和撤销；撤销后记录会被清除。",
+                    "The imported pack is gone, but installed wallpapers can still be verified and undone; undoing clears the record."))
+            }
+        }
+    }
+
+    @ViewBuilder private func historyRow(_ pack: WallpaperPack) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(pack.name).font(.headline).lineLimit(2)
+            let state = stateLabel(pack)
+            Label(state.0, systemImage: state.1).font(.caption).foregroundStyle(state.2)
+            HStack {
+                if !pack.installations.isEmpty {
+                    Button(LilaCopy.localized("核验", "Verify")) {
+                        Task { await model.verifyWallpaper(pack) }
+                    }
+                    Button(LilaCopy.localized("撤销已应用", "Undo installation"), role: .destructive) {
+                        pendingRevert = pack
+                    }
+                } else {
+                    Button(LilaCopy.localized("删除记录", "Delete record"), role: .destructive) {
+                        Task { await model.deleteHistory(pack) }
+                    }
+                }
+            }.buttonStyle(.borderless)
+        }.padding(.vertical, 5)
+    }
+
+    @ViewBuilder private var gallerySection: some View {
+        Section {
+            Button { model.open("com.apple.PosterBoard") } label: { Label(L("Open Wallpaper Gallery"), systemImage: "photo.on.rectangle") }
+        }
+    }
+
     @ViewBuilder private func preview(_ pack: WallpaperPack) -> some View {
         // The decoded image comes from the cache (Stage 9): decoding
         // `UIImage(data:)` here would re-decode on every render.

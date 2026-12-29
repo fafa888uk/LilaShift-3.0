@@ -122,6 +122,12 @@ enum LilaCopy {
         return text
     }
 
+    /// A sentence that already went through `format` is fully localized:
+    /// the template was resolved and the values were filled in. The call
+    /// sites keep the `localized(...)` shape for readability, so this
+    /// overload passes such a sentence straight through.
+    static func localized(_ formatted: String) -> String { formatted }
+
     /// Copy that carries runtime values. `%@` marks a value slot in both
     /// source strings, so the Arabic template can order the sentence
     /// freely while the slots keep their original order. Sentences that
