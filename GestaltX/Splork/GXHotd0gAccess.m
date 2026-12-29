@@ -1052,7 +1052,19 @@ static NSNumber *GXHDInodeForPath(NSString *path) {
 + (NSDictionary<NSString *, id> *)diagnostics {
     NSLock *lock = GXHDLock();
     [lock lock];
+    // Guidance batch (2026-12-29): expose the all-strategies-failed
+    // backoff as a readable remaining-seconds value, so the Swift
+    // layer can present the cooldown as a cooldown (with a live
+    // countdown) instead of letting the refused grant surface as a
+    // signing-entitlement failure. Diagnostics only — no
+    // acquisition behaviour changes here.
+    NSTimeInterval retryRemaining = 0;
+    if (gNextRetry) {
+        retryRemaining = [gNextRetry timeIntervalSinceNow];
+        if (retryRemaining < 0) retryRemaining = 0;
+    }
     NSDictionary *state = @{
+        @"nextRetryRemaining": @(retryRemaining),
         @"supported": @([self supported]),
         @"connected": @(gConnectionState == 1),
         @"connectionError": gConnectionError ?: @"",

@@ -500,6 +500,12 @@ static int64_t GXMGRaceTokenForGroup(NSString *group, NSMutableDictionary<NSStri
         return GXMGTokenErrorProtectedGroup;
     }
     if (!GXMGRestoreSwapBackup(containerPath)) {
+        // Guidance batch (2026-12-29): flag the swap-recovery
+        // aborts in the attempt diagnostics so the Swift layer can
+        // present an interrupted-swap leftover as its own failure
+        // category instead of a plain race failure. Diagnostics
+        // only — the recovery behaviour itself is unchanged.
+        diagnostics[@"swapRecoveryFailed"] = @YES;
         GXMLog(@"race aborted: pending swap backup recovery failed for %@", containerPath);
         return GXMGTokenErrorRaceFailed;
     }
@@ -515,6 +521,7 @@ static int64_t GXMGRaceTokenForGroup(NSString *group, NSMutableDictionary<NSStri
             return GXMGTokenErrorRaceFailed;
         }
         if (lstat(backup.fileSystemRepresentation, &current) == 0 && !GXMGRestoreSwapBackup(containerPath)) {
+            diagnostics[@"swapRecoveryFailed"] = @YES;
             GXMLog(@"race attempt%d aborted: stale backup recovery failed", attempt);
             return GXMGTokenErrorRaceFailed;
         }
@@ -587,6 +594,7 @@ static int64_t GXMGRaceTokenForGroup(NSString *group, NSMutableDictionary<NSStri
             }
         }
         if (!cleanupOK) {
+            diagnostics[@"swapRecoveryFailed"] = @YES;
             GXMLog(@"race attempt%d cleanup failed; backup kept at %@", attempt, backup);
             return GXMGTokenErrorRaceFailed;
         }
@@ -647,6 +655,7 @@ static int64_t GXMGRaceTokenForGroup(NSString *group, NSMutableDictionary<NSStri
                 containerPath = refreshed;
                 backup = GXMGSwapBackupPath(containerPath);
                 if (!GXMGRestoreSwapBackup(containerPath)) {
+                    diagnostics[@"swapRecoveryFailed"] = @YES;
                     GXMLog(@"race attempt%d new container pending backup recovery failed", attempt);
                     return GXMGTokenErrorRaceFailed;
                 }
