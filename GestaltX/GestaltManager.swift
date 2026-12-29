@@ -301,9 +301,15 @@ enum DeviceAccessProvider {
     private static let failureStateLock = NSLock()
     private static var failureKeyStorage: String?
     private static var failureDetailStorage: String?
-    private static var dLayerFailure: (code: Int64, key: String, detail: String?,
-                                       category: LiveReadFailureCategory?,
-                                       nextRetryDeadline: Date?, at: Date)?
+    private static var dLayerFailure: (code: Int64, key: String, detail: String?, at: Date)?
+    /// Companions of the negative-cache tuple above (guidance
+    /// batch, 2026-12-29): the cached failure's category and
+    /// cooldown deadline, written and replayed together with the
+    /// tuple so a replayed failure keeps its classification. The
+    /// tuple's own shape is pinned by the write line and stays as
+    /// it was; these two ride beside it under the same lock.
+    private static var dLayerFailureCategory: LiveReadFailureCategory?
+    private static var dLayerFailureDeadline: Date?
 
     /// The recorded live-read failure, classified for presentation
     /// (guidance batch, 2026-12-29). The home banner and the
@@ -445,6 +451,8 @@ enum DeviceAccessProvider {
         failureCategoryStorage = nil
         nextRetryDeadlineStorage = nil
         dLayerFailure = nil
+        dLayerFailureCategory = nil
+        dLayerFailureDeadline = nil
         // A success anywhere invalidates a cached probe verdict at
         // once, so a stale "unavailable" cannot outlive the read
         // that just proved the route works.
@@ -491,8 +499,8 @@ enum DeviceAccessProvider {
         if let failure = dLayerFailure, Date().timeIntervalSince(failure.at) < 2 {
             let key = failure.key
             let detail = failure.detail
-            let category = failure.category
-            let deadline = failure.nextRetryDeadline
+            let category = dLayerFailureCategory
+            let deadline = dLayerFailureDeadline
             failureStateLock.unlock()
             recordLiveReadFailure(key, detail: detail,
                                   category: category, nextRetryDeadline: deadline)
@@ -509,8 +517,9 @@ enum DeviceAccessProvider {
             ? Date().addingTimeInterval(mgCacheCoolingDownRemaining())
             : nil
         failureStateLock.lock()
-        dLayerFailure = (code: handle, key: key, detail: detail,
-                         category: category, nextRetryDeadline: deadline, at: Date())
+        dLayerFailure = (code: handle, key: key, detail: detail, at: Date())
+        dLayerFailureCategory = category
+        dLayerFailureDeadline = deadline
         failureStateLock.unlock()
         recordLiveReadFailure(key, detail: detail,
                               category: category, nextRetryDeadline: deadline)
@@ -803,6 +812,8 @@ enum DeviceAccessProvider {
     static func invalidateCachedAccessVerdicts() {
         failureStateLock.lock()
         dLayerFailure = nil
+        dLayerFailureCategory = nil
+        dLayerFailureDeadline = nil
         liveProbeVerdict = nil
         failureStateLock.unlock()
     }
