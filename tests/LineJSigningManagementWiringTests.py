@@ -171,8 +171,9 @@ class PairingManagementWiringTests(unittest.TestCase):
     def test_unified_entry_over_existing_store(self):
         mgmt = read(MGMT)
         self.assertIn("struct PairingManagementView", mgmt)
-        self.assertIn("DVTPairingStore().hasPairingFile()", mgmt)
-        self.assertIn("DVTPairingStore().loadPeerDevice()", mgmt)
+        self.assertIn("let store = DVTPairingStore()", mgmt)
+        self.assertIn("store.hasPairingFile()", mgmt)
+        self.assertIn("store.loadPeerDevice()", mgmt)
         self.assertIn("DVTPairingStore().savePairingFile(bytes)", mgmt)
         self.assertIn("DVTPairingStore().deleteAll()", mgmt)
         view = read(VIEW)
