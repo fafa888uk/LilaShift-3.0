@@ -19,6 +19,12 @@ struct SigningOverview: Sendable {
     /// independent of renewal staging: renewing another app
     /// must never replace or clear it.
     var pendingImport: PendingImport?
+    /// A legacy pending package from an older build turned
+    /// out to be LilaShift itself and was not adopted (self
+    /// packages go through renewal / the OTA handoff). Set
+    /// once per install so the centre can tell the user
+    /// instead of the package vanishing silently (audit S3).
+    var legacySelfPackageIgnored = false
     /// Why the saved material cannot sign the pending
     /// import's main identifier, when that is already
     /// certain before signing starts (no Apple ID account
@@ -460,6 +466,10 @@ struct PendingRenewal: Codable, Sendable {
 actor SigningWorker {
     private let fm = FileManager.default
     private var busy = false
+    /// A legacy input.ipa inspected as LilaShift itself during
+    /// pendingImport() adoption; consumed once by overview().
+    private var legacySelfPackageDetected = false
+    private static let legacySelfNoticeKey = "aurora.signing.legacySelfPackageNotice.v1"
     private var pendingStore: PendingImportStore {
         PendingImportStore(root: SigningStorage.folder)
     }
@@ -594,9 +604,17 @@ actor SigningWorker {
         if let pending = pendingStore.current() { return pending }
         guard pendingStore.hasLegacyPackage,
               let info = try? DVTIPAPackageInspector.inspect(
-                SigningStorage.folder.appendingPathComponent("input.ipa")),
-              SigningPolicy.validID(info.bundleID), !info.isFairPlayEncrypted,
-              info.bundleID != SigningPolicy.aurora,
+                SigningStorage.folder.appendingPathComponent("input.ipa")) else { return nil }
+        if info.bundleID == SigningPolicy.aurora {
+            // A legacy pending package of LilaShift itself is
+            // never adopted (self packages go through renewal
+            // / the OTA handoff). Flag it so overview() can
+            // surface a one-time notice instead of the package
+            // silently vanishing (audit S3).
+            legacySelfPackageDetected = true
+            return nil
+        }
+        guard SigningPolicy.validID(info.bundleID), !info.isFairPlayEncrypted,
               let version = info.version, let build = info.build else { return nil }
         let identity = PendingImport(bundleID: info.bundleID, version: version,
                                      build: build, importedAt: Date())
@@ -678,6 +696,11 @@ actor SigningWorker {
             material: material, overview: result)
         result.capabilities = result.capabilityFacts.map(SigningPolicy.capabilities)
         result.pendingImport = pendingImport()
+        if legacySelfPackageDetected,
+           !UserDefaults.standard.bool(forKey: Self.legacySelfNoticeKey) {
+            UserDefaults.standard.set(true, forKey: Self.legacySelfNoticeKey)
+            result.legacySelfPackageIgnored = true
+        }
         result.extraApp = result.pendingImport?.displayText
         if let pending = result.pendingImport, let material,
            result.appleIDUsername == nil,
@@ -1142,6 +1165,18 @@ actor SigningWorker {
     }
 
     func importIPA(_ url: URL) throws {
+        try importPackage(from: url, handoff: nil)
+    }
+
+    /// OTA 官方更新包的移交导入：与普通导入同一条管线，
+    /// 唯一区别在自家包守卫处——出示有效移交凭据且逐项
+    /// 核对通过时放行（见 verifyOTAUpdateHandoff），其余
+    /// 情形与普通导入完全一致，照旧 useRenewal 拒绝。
+    func importOTAUpdateIPA(_ url: URL, credential: OTAUpdateHandoffCredential) throws {
+        try importPackage(from: url, handoff: credential)
+    }
+
+    private func importPackage(from url: URL, handoff: OTAUpdateHandoffCredential?) throws {
         guard !busy else { throw DVTInstallError.alreadyInProgress }
         try SigningStorage.prepare()
         let scoped = url.startAccessingSecurityScopedResource()
@@ -1152,13 +1187,18 @@ actor SigningWorker {
               bytes > 0, bytes <= SigningArchive.maxIPAFileBytes else { throw SigningLocalError.importLimit }
         let copy = staging.appendingPathComponent("import.ipa")
         try fm.copyItem(at: url, to: copy)
-        _ = try SigningArchive.extract(copy, in: staging)
+        let app = try SigningArchive.extract(copy, in: staging)
         let info = try DVTIPAPackageInspector.inspect(copy)
         guard SigningPolicy.validID(info.bundleID), !info.isFairPlayEncrypted, let version = info.version, let build = info.build else {
             throw SigningLocalError.invalidArchive
         }
-        guard info.bundleID != Bundle.main.bundleIdentifier && !SigningPolicy.requiredIDs.contains(info.bundleID) else {
-            throw SigningLocalError.useRenewal
+        if info.bundleID == Bundle.main.bundleIdentifier || SigningPolicy.requiredIDs.contains(info.bundleID) {
+            // 自家包守卫：放行条件只有移交凭据，绝不以
+            // bundle ID 本身为条件——没有凭据（普通手动
+            // 导入、应用源、侧载追踪）照旧拒绝；验签通过
+            // 后继续走下面同一条提交管线。
+            guard let handoff else { throw SigningLocalError.useRenewal }
+            try verifyOTAUpdateHandoff(handoff, file: copy, app: app, bundleID: info.bundleID)
         }
         // Commit only after the new package is fully staged
         // and validated; any failure keeps the previous
@@ -1167,6 +1207,52 @@ actor SigningWorker {
             staged: copy,
             identity: PendingImport(bundleID: info.bundleID, version: version,
                                     build: build, importedAt: Date()))
+    }
+
+    /// 窄例外的全部核对（任一不过即以具体原因拒绝，
+    /// 待导入区保持原样）：
+    /// 1. 消费凭据——凭据必须与待导入文件逐项对上
+    ///    （文件 SHA-256、清单 sequence、包型），未过期、
+    ///    未用过；消费成功即作废，之后每一步失败都要
+    ///    回更新页重新校验下载、重新签发。
+    /// 2. R4 包型——包内实际组件集按严格集合判定包型，
+    ///    必须与凭据包型一致，未知组合失败关闭。
+    /// 3. R2/R3 条款——按续签通道同口径：已存签名材料
+    ///    的团队须与已安装收据团队一致，且描述文件/证书
+    ///    须能把有效期延到收据到期之后并覆盖包内全部
+    ///    组件（判定逻辑在 OTAHandoffTerms）。
+    private func verifyOTAUpdateHandoff(_ credential: OTAUpdateHandoffCredential,
+                                        file: URL, app: URL, bundleID: String) throws {
+        let digest = try OTASHA256.fileDigest(file)
+        if let rejection = OTAUpdateHandoffRegistry.shared.consume(credential, fileSHA256: digest) {
+            throw rejection
+        }
+        let components = Set(Self.componentIDs(in: app, fallback: bundleID))
+        guard let actual = OTAPackageVariant.installed(componentIDs: components) else {
+            throw OTAUpdateHandoffError.variantUnverifiable
+        }
+        guard credential.variant.accepts(installed: actual) else {
+            throw OTAUpdateHandoffError.variantMismatch
+        }
+        guard let material = try? SigningStorage.load(),
+              let identity = try? material.identity() else {
+            throw OTAUpdateHandoffError.missingMaterial
+        }
+        guard let receipt = try? BundleSigner.receipt(in: Bundle.main.bundleURL) else {
+            throw OTAUpdateHandoffError.receiptUnavailable
+        }
+        let profiles = (try? material.profiles.map { try SigningProfile(data: $0) })?
+            .map {
+                OTAHandoffProfileTerms(identifier: $0.identifier, team: $0.team,
+                                       expiration: $0.expiration,
+                                       containsIdentityCertificate: $0.certificates.contains(identity.certificate))
+            } ?? []
+        if let rejection = OTAHandoffTerms.rejection(
+            profiles: profiles, identityValidUntil: identity.validUntil,
+            receiptTeam: receipt.team, receiptExpiry: receipt.expiry,
+            requiredComponents: components) {
+            throw rejection
+        }
     }
 
     /// Main Info.plist of the pending import, for the

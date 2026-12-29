@@ -148,8 +148,6 @@ struct FacetBackupsView: View {
             } else if hasAnyBackup {
                 Section {
                     EmptyView()
-                } footer: {
-                    Text(L("All backups are saved in-place inside the target system directories, so they can still be restored after reinstalling LilaShift."))
                 }
             }
         }

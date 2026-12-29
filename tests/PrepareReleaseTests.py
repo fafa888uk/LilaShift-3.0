@@ -341,5 +341,46 @@ class IpaAndManifestTests(unittest.TestCase):
         self.assertIsNone(manifest["ipa"])
 
 
+class ReadmeVersionSyncTests(unittest.TestCase):
+    """Fixed release-checklist pins for the three READMEs.
+
+    Every version bump must sync, in the same change:
+    - the development-source line (line 9) and the version badge of
+      README_ZH-CN.md and README_JA.md (they once lagged at 5.7.0
+      while README.md moved on — audit C1), and
+    - the "latest public release" link on line 9 of all three
+      READMEs (they once all pointed at 5.6.0 — audit C2).
+
+    The development version is read from the project itself; the
+    formal release below is a deliberate literal: when a new formal
+    release ships, update FORMAL_RELEASE and the three links
+    together, or this test fails.
+    """
+
+    FORMAL_RELEASE = ("6.2.1", "v6.2.1-60000035")
+    READMES = ("README.md", "README_ZH-CN.md", "README_JA.md")
+
+    def _line9(self, name):
+        lines = (ROOT / name).read_text(encoding="utf-8").splitlines()
+        return lines[8]
+
+    def test_localized_readmes_track_development_version(self):
+        version, build = pr.read_project_version()
+        for name in ("README_ZH-CN.md", "README_JA.md"):
+            with self.subTest(readme=name):
+                text = (ROOT / name).read_text(encoding="utf-8")
+                self.assertIn(version, self._line9(name))
+                self.assertIn(str(build), self._line9(name))
+                self.assertIn(f"badge/version-{version}-purple", text)
+
+    def test_all_readmes_point_at_the_formal_release(self):
+        version, tag = self.FORMAL_RELEASE
+        for name in self.READMES:
+            with self.subTest(readme=name):
+                line9 = self._line9(name)
+                self.assertIn(version, line9)
+                self.assertIn(f"releases/tag/{tag}", line9)
+
+
 if __name__ == "__main__":
     unittest.main()

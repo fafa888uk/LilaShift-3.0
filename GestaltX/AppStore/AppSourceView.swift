@@ -61,6 +61,24 @@ struct AppSourceView: View {
     var body: some View {
         Form {
             autoUpdateSection
+            if center.subscriptionsLoadFailed {
+                Section {
+                    Text(LilaCopy.localized(
+                        "订阅数据读取失败：原始数据已备份，并已恢复为默认源列表显示。",
+                        "Saved source data could not be read; the original data was backed up and the default sources were restored."))
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .accessibilityIdentifier("appSource.loadFailed")
+                }
+            }
+            if let seedingNote = center.seedingNote {
+                Section {
+                    Text(seedingNote)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("appSource.seedingNote")
+                }
+            }
             if !center.message.isEmpty {
                 Section {
                     Text(center.message)
@@ -154,10 +172,6 @@ struct AppSourceView: View {
             }
         } header: {
             Text(LilaCopy.localized("自动更新", "Auto-Update"))
-        } footer: {
-            Text(LilaCopy.localized(
-                "签名到期前 2 天起检查源：有新版就下载、重签并安装新版，没有新版就续签当前版本。后台运行时间由 iOS 决定，打开紫序也会立即检查。自动更新依赖签名页的自动续签，开启时会一并打开。",
-                "From 2 days before expiry the source is checked: a newer version is downloaded, re-signed and installed; otherwise the current version is renewed. iOS decides background timing; opening LilaShift checks immediately. This relies on auto-renewal on the Signing page and turns it on too."))
         }
     }
 
@@ -261,6 +275,25 @@ struct AppSourceView: View {
                     Task { await center.refreshSource(subscription) }
                 }
             } else if let catalog {
+                // A cached catalog must not hide a failed
+                // refresh: show the error and when this copy
+                // was fetched, with a retry (audit P3-8).
+                if center.loadingSources.contains(subscription.id) {
+                    HStack {
+                        ProgressView()
+                        Text(LilaCopy.localized("正在刷新…", "Refreshing…"))
+                    }
+                } else if let error = center.sourceErrors[subscription.id] {
+                    Text(error).font(.footnote).foregroundStyle(.red)
+                    if let fetchedAt = center.catalogFetchedAt[subscription.id] {
+                        Text(LilaCopy.localized("当前显示的是上次成功读取的目录：", "Showing the last successfully fetched catalog: ")
+                             + fetchedAt.formatted(date: .abbreviated, time: .shortened))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Button(LilaCopy.localized("重试", "Retry")) {
+                        Task { await center.refreshSource(subscription) }
+                    }
+                }
                 if catalog.apps.isEmpty {
                     Text(LilaCopy.localized("这个源里没有可浏览的应用。",
                                             "No browsable apps in this source."))

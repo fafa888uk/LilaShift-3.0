@@ -333,8 +333,6 @@ struct ResolutionView: View {
                     .frame(maxWidth: 180)
                     .autocorrectionDisabled()
             }
-        } footer: {
-            Text(L("Same-aspect presets are listed first. Tapping a preset only fills the fields below — nothing is written until you apply."))
         }
     }
 

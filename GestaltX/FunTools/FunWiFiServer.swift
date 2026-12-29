@@ -282,6 +282,15 @@ final class FunWiFiServer: ObservableObject {
 
     // MARK: - HTTP handling (one request per connection)
 
+    /// Per-upload cap (audit stability #8): this handler used
+    /// to buffer the whole request in memory and silently cut
+    /// the connection past 64 MB. Bodies now stream to disk,
+    /// the cap is 1 GiB, and crossing it is answered with an
+    /// explicit 413 plus a page event — never a silent drop.
+    nonisolated static let maxUploadBytes = 1 << 30
+    /// Headers alone never legitimately approach this.
+    private nonisolated static let maxHeaderBytes = 1 << 20
+
     private nonisolated func handle(_ connection: NWConnection) {
         connection.start(queue: queue)
         receive(connection, buffer: Data())
@@ -293,11 +302,24 @@ final class FunWiFiServer: ObservableObject {
             guard let self else { connection.cancel(); return }
             var buffer = buffer
             if let data { buffer.append(data) }
-            if let request = Self.parse(buffer) {
-                Task { @MainActor in self.respond(request, on: connection) }
-            } else if buffer.count > 64 * 1024 * 1024 {
-                connection.cancel()
-            } else if isComplete || error != nil {
+            if let head = Self.splitHead(buffer) {
+                // The head is complete — method, path and the
+                // declared length are known — so the body phase
+                // is decided on the main actor (PIN gate first)
+                // instead of buffering the whole request here.
+                let initialBody = buffer.subdata(in: head.bodyStart..<buffer.endIndex)
+                Task { @MainActor in
+                    self.beginBody(connection, head: head, initialBody: initialBody,
+                                   isComplete: isComplete)
+                }
+                return
+            }
+            if buffer.count > Self.maxHeaderBytes {
+                self.reject(connection, status: "431 Request Header Fields Too Large",
+                            message: "Request headers are too large.")
+                return
+            }
+            if isComplete || error != nil {
                 if buffer.isEmpty { connection.cancel() }
                 else if let request = Self.parse(buffer, final: true) {
                     Task { @MainActor in self.respond(request, on: connection) }
@@ -308,15 +330,215 @@ final class FunWiFiServer: ObservableObject {
         }
     }
 
+    /// Body phase, decided once the head is complete. The PIN
+    /// gate runs BEFORE any body byte is accepted for storage:
+    /// a streamed upload writes up to the cap to disk, and an
+    /// unauthenticated LAN peer must not be able to make the
+    /// app do that.
+    private func beginBody(_ connection: NWConnection, head: Head,
+                           initialBody: Data, isComplete: Bool) {
+        // The gate is the same policy `respond` applies —
+        // Basic Auth or the legacy `/<pin>` path prefix both
+        // count. Audit #8's point stands (no body byte is
+        // stored before this check), but a path-only check
+        // would refuse the primary Basic-Auth upload route.
+        let (rawPath, _) = Self.splitTarget(head.path)
+        guard FunWiFiSharePolicy.isAuthorized(
+            pin: pin, authorizationHeader: head.headers["authorization"],
+            path: rawPath) else {
+            send(connection, status: "401 Unauthorized", type: "text/plain",
+                 body: Data("PIN required".utf8),
+                 extraHeaders: ["WWW-Authenticate: Basic realm=\"LilaShift Wi-Fi Share\""])
+            return
+        }
+        let declared = head.headers["content-length"].flatMap(Int.init)
+        guard let declared, declared > 0 else {
+            // No declared body: what already arrived is the
+            // whole request for practical purposes (GET and
+            // friends). An undeclared body still arriving is
+            // collected by the buffered remainder path, under
+            // the same cap.
+            if initialBody.isEmpty || isComplete {
+                respond(Request(method: head.method, path: head.path,
+                                headers: head.headers, body: initialBody),
+                        on: connection)
+            } else {
+                receiveRemainder(connection, head: head, buffer: initialBody)
+            }
+            return
+        }
+        guard declared <= Self.maxUploadBytes else {
+            rejectTooLarge(connection)
+            return
+        }
+        // Stream the body to a scratch file; the request is
+        // assembled only once every declared byte is on disk,
+        // so phone-sized RAM never holds a computer-sized file.
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("WiFiUpload-\(UUID().uuidString)")
+        guard FileManager.default.createFile(atPath: url.path, contents: nil),
+              let handle = try? FileHandle(forWritingTo: url) else {
+            receiveRemainder(connection, head: head, buffer: initialBody)
+            return
+        }
+        let sink = UploadSink(handle: handle, url: url, expected: declared)
+        sink.append(initialBody)
+        if sink.failed {
+            sink.discard()
+            reject(connection, status: "500 Internal Server Error",
+                   message: "Could not store the upload on this device.")
+        } else if sink.isFull {
+            finishUpload(connection, head: head, sink: sink)
+        } else if isComplete {
+            sink.discard()
+            reject(connection, status: "400 Bad Request",
+                   message: "Upload ended before the declared length.")
+        } else {
+            receiveBody(connection, head: head, sink: sink)
+        }
+    }
+
+    /// Buffered continuation for bodies without a declared
+    /// length (and the fallback when a scratch file cannot be
+    /// created). Still capped — crossing the cap is a 413,
+    /// never a silent cut.
+    private nonisolated func receiveRemainder(_ connection: NWConnection, head: Head, buffer: Data) {
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 1 << 20) {
+            [weak self] data, _, isComplete, error in
+            guard let self else { connection.cancel(); return }
+            var buffer = buffer
+            if let data { buffer.append(data) }
+            if buffer.count > Self.maxUploadBytes {
+                self.rejectTooLarge(connection)
+                return
+            }
+            if isComplete || error != nil {
+                let request = Request(method: head.method, path: head.path,
+                                      headers: head.headers, body: buffer)
+                Task { @MainActor in self.respond(request, on: connection) }
+            } else {
+                self.receiveRemainder(connection, head: head, buffer: buffer)
+            }
+        }
+    }
+
+    private nonisolated func receiveBody(_ connection: NWConnection, head: Head, sink: UploadSink) {
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 1 << 20) {
+            [weak self] data, _, isComplete, error in
+            guard let self else { sink.discard(); connection.cancel(); return }
+            if let data { sink.append(data) }
+            if sink.failed {
+                sink.discard()
+                self.reject(connection, status: "500 Internal Server Error",
+                            message: "Could not store the upload on this device.")
+            } else if sink.isFull {
+                self.finishUpload(connection, head: head, sink: sink)
+            } else if isComplete || error != nil {
+                sink.discard()
+                self.reject(connection, status: "400 Bad Request",
+                            message: "Upload ended before the declared length.")
+            } else {
+                self.receiveBody(connection, head: head, sink: sink)
+            }
+        }
+    }
+
+    private nonisolated func finishUpload(_ connection: NWConnection, head: Head, sink: UploadSink) {
+        sink.finish()
+        let request = Request(method: head.method, path: head.path,
+                              headers: head.headers, body: Data(), bodyFileURL: sink.url)
+        Task { @MainActor in
+            self.respond(request, on: connection)
+            try? FileManager.default.removeItem(at: sink.url)
+        }
+    }
+
+    /// An explicit refusal: an HTTP status with the reason in
+    /// the body, plus (when given) a page event, before the
+    /// connection closes.
+    private nonisolated func reject(_ connection: NWConnection, status: String,
+                                    message: String, event: String? = nil) {
+        if let event {
+            Task { @MainActor in self.lastEvent = event }
+        }
+        let head = "HTTP/1.1 \(status)\r\nContent-Type: text/plain\r\n"
+            + "Content-Length: \(message.utf8.count)\r\nConnection: close\r\n\r\n"
+        connection.send(content: Data(head.utf8) + Data(message.utf8),
+                        completion: .contentProcessed { _ in connection.cancel() })
+    }
+
+    private nonisolated func rejectTooLarge(_ connection: NWConnection) {
+        reject(connection, status: "413 Payload Too Large",
+               message: "File too large: one upload may be at most \(Self.maxUploadBytes / (1024 * 1024)) MB.",
+               event: LilaCopy.localized(
+                   "收到超过上限的大文件，已拒绝（单个文件上限 \(Self.maxUploadBytes / (1024 * 1024)) MB）。",
+                   "An oversized file was refused (the per-file limit is \(Self.maxUploadBytes / (1024 * 1024)) MB)."))
+    }
+
+    /// Streaming body store for one upload: bytes land on disk
+    /// as they arrive and only the declared length is kept.
+    private final class UploadSink: @unchecked Sendable {
+        let url: URL
+        let expected: Int
+        private let handle: FileHandle
+        private(set) var received = 0
+        private(set) var failed = false
+
+        init(handle: FileHandle, url: URL, expected: Int) {
+            self.handle = handle
+            self.url = url
+            self.expected = expected
+        }
+
+        func append(_ data: Data) {
+            guard !data.isEmpty, !failed else { return }
+            do {
+                try handle.write(contentsOf: data)
+                received += data.count
+            } catch {
+                failed = true
+            }
+        }
+
+        var isFull: Bool { received >= expected }
+
+        /// Trims anything past the declared length (a pipelined
+        /// peer cannot extend the stored body) and closes.
+        func finish() {
+            try? handle.truncate(atOffset: UInt64(expected))
+            try? handle.close()
+        }
+
+        func discard() {
+            try? handle.close()
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
     struct Request: Sendable {
         let method: String
         let path: String
         let headers: [String: String]
         let body: Data
+        /// Set when the body was streamed to disk instead of
+        /// buffered; `body` is empty then and consumers read
+        /// the file (memory-mapped) instead.
+        var bodyFileURL: URL? = nil
     }
 
-    /// Returns nil while headers/body are still incomplete.
-    nonisolated static func parse(_ data: Data, final: Bool = false) -> Request? {
+    /// A parsed request head: everything known before the
+    /// body arrives.
+    struct Head: Sendable {
+        let method: String
+        let path: String
+        let headers: [String: String]
+        /// Offset in the accumulated buffer where the body starts.
+        let bodyStart: Int
+    }
+
+    /// Parses only the request head; nil while the headers
+    /// are still incomplete.
+    nonisolated static func splitHead(_ data: Data) -> Head? {
         guard let headerEnd = data.range(of: Data("\r\n\r\n".utf8)) else {
             return nil
         }
@@ -335,16 +557,22 @@ final class FunWiFiServer: ObservableObject {
                 headers[key] = value
             }
         }
-        let bodyStart = headerEnd.upperBound
-        let body = data.subdata(in: bodyStart..<data.endIndex)
-        if let lengthText = headers["content-length"], let length = Int(lengthText) {
+        return Head(method: String(parts[0]), path: String(parts[1]),
+                    headers: headers, bodyStart: headerEnd.upperBound)
+    }
+
+    /// Returns nil while headers/body are still incomplete.
+    nonisolated static func parse(_ data: Data, final: Bool = false) -> Request? {
+        guard let head = splitHead(data) else { return nil }
+        let body = data.subdata(in: head.bodyStart..<data.endIndex)
+        if let lengthText = head.headers["content-length"], let length = Int(lengthText) {
             guard body.count >= length || final else { return nil }
-            return Request(method: String(parts[0]), path: String(parts[1]),
-                           headers: headers,
+            return Request(method: head.method, path: head.path,
+                           headers: head.headers,
                            body: body.prefix(length))
         }
-        return Request(method: String(parts[0]), path: String(parts[1]),
-                       headers: headers, body: body)
+        return Request(method: head.method, path: head.path,
+                       headers: head.headers, body: body)
     }
 
     /// Splits a request target into path + query items.
@@ -551,7 +779,15 @@ final class FunWiFiServer: ObservableObject {
         let boundary = String(contentType[boundaryRange.upperBound...])
             .trimmingCharacters(in: CharacterSet(charactersIn: "\" "))
         guard !boundary.isEmpty else { return nil }
-        let body = request.body
+        // Streamed uploads arrive as a file: read it mapped,
+        // so the extraction below never holds it in RAM whole.
+        let body: Data
+        if let fileURL = request.bodyFileURL {
+            guard let mapped = try? Data(contentsOf: fileURL, options: .mappedIfSafe) else { return nil }
+            body = mapped
+        } else {
+            body = request.body
+        }
         guard let nameRange = body.range(of: Data("filename=\"".utf8)) else { return nil }
         let afterName = body.subdata(in: nameRange.upperBound..<body.endIndex)
         guard let quote = afterName.firstIndex(of: UInt8(ascii: "\"")) else { return nil }
@@ -599,6 +835,7 @@ final class FunWiFiServer: ObservableObject {
         let uploadForm = allowUpload ? """
         <form method="post" enctype="multipart/form-data" action="/upload?dir=\(relativePath.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? relativePath)">
         <input type="file" name="file"><button type="submit">Upload</button></form>
+        <p>Max file size: \(Self.maxUploadBytes / (1024 * 1024)) MB</p>
         """ : ""
         return """
         <!doctype html><meta charset="utf-8">

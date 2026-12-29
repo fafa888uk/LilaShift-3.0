@@ -37,7 +37,7 @@ struct SideloadTrackingView: View {
                     .disabled(center.apps.isEmpty)
                 if center.alerts, !center.schedulingIssue.isEmpty { Text(center.schedulingIssue).font(.footnote) }
                 if !center.issue.isEmpty { Text(center.issue).font(.footnote) }
-            } footer: { Text(AL("tracker.frequency")) }
+            }
             ForEach(center.apps) { app in
                 appSection(app)
             }

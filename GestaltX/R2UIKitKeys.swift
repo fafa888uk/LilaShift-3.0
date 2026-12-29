@@ -138,14 +138,25 @@ enum R2UIKitStore {
         let (path, grant) = resolve(scope)
         try Hotd0g.grant(grant)
         let url = URL(fileURLWithPath: path)
+        // Parse the existing file BEFORE anything is recorded,
+        // with exactly the write path's validation: an existing
+        // unparseable file is a hard refusal here too. Recording
+        // first used to poison the originals — an unparseable
+        // file read as "every key absent", the write then threw,
+        // and a later restore would have DELETED keys that
+        // actually hold values (audit P2-13).
+        var current: [String: Any] = [:]
+        if let data = try StoredFile.readIfPresent(url), !data.isEmpty {
+            guard let parsed = try? StoredFile.dictionary(data, at: url) else {
+                throw Hotd0gError.io(LilaCopy.localized(
+                    "现有偏好文件无法解析，已拒绝覆盖。",
+                    "The existing preference file is unreadable; refusing to overwrite it."))
+            }
+            current = parsed
+        }
         if recordingOriginals {
             // Record the pre-write values first (record-once):
             // without them this write could never be undone.
-            var current: [String: Any] = [:]
-            if let data = try StoredFile.readIfPresent(url), !data.isEmpty,
-               let parsed = try? StoredFile.dictionary(data, at: url) {
-                current = parsed
-            }
             R2UIKitOriginals.record(scope: scope, current: current,
                                     keys: Set(set.keys).union(remove))
         }
@@ -423,10 +434,6 @@ struct R2UIKitKeysView: View {
                 Button(LilaCopy.localized("载入该作用域", "Load This Scope")) { model.applyScopeFromText() }
                     .disabled(model.busy)
                 LabeledContent(LilaCopy.localized("当前作用域", "Current scope"), value: model.scope.label)
-            } footer: {
-                Text(LilaCopy.localized(
-                    "全局作用所有 App；系统 App 写共享偏好域；第三方 App 写其数据容器内的偏好文件。逐键标注以当前作用域为准。",
-                    "Global affects every app; system apps write the shared preference domain; third-party apps write the preference file inside their data container. Each key applies to the current scope."))
             }
             Section {
                 ForEach(visibleKeys) { item in

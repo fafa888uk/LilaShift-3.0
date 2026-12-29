@@ -6,9 +6,61 @@
 
 import Foundation
 import SwiftUI
+import UIKit
+
+/// 后台会话事件入口（SwiftUI 生命周期没有对应的钩子，
+/// 故用最小的 delegate adaptor 只接这一件事）：系统为
+/// 后台下载唤醒 App 时，把完成处理器按会话标识存入
+/// OTABackgroundCompletionRegistry，等下载器的
+/// urlSessionDidFinishEvents 取走调用；同时确保 OTA
+/// 更新中心已建立，会话重建后上一进程的在途任务才有
+/// 委托可投递、被认领。其余 App 生命周期行为仍归
+/// SwiftUI 本体，这里不做任何其他处理。
+final class LilaBackgroundEventsDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication,
+                     handleEventsForBackgroundURLSession identifier: String,
+                     completionHandler: @escaping () -> Void) {
+        OTABackgroundCompletionRegistry.store(completionHandler, for: identifier)
+        OTAUpdateCenter.handleBackgroundEvents(for: identifier)
+    }
+}
+
+/// 启动时清扫本应用自己的陈旧临时目录（审计 stability
+/// #6）：签名（Signing-）、插件包（PluginZip-）与安装检查
+/// （IPAInspect-）的暂存目录此前只靠同进程的 defer 删除，
+/// 进程被杀/崩溃后整包解压残留（可达 GB 级）会一直滞留
+/// 到系统回收。只删带这些前缀、且超过 24 小时没动过的
+/// 目录——正在用与刚建的绝不碰；阈值取保守值，清扫在
+/// 后台队列做，不挡启动。
+private enum LilaTempDirectorySweep {
+    private static var didRun = false
+    private static let prefixes = ["Signing-", "PluginZip-", "IPAInspect-"]
+    private static let maxAge: TimeInterval = 24 * 3600
+
+    static func run() {
+        guard !didRun else { return }
+        didRun = true
+        let root = FileManager.default.temporaryDirectory
+        let cutoff = Date().addingTimeInterval(-maxAge)
+        DispatchQueue.global(qos: .utility).async {
+            let manager = FileManager.default
+            guard let items = try? manager.contentsOfDirectory(
+                at: root, includingPropertiesForKeys: [.contentModificationDateKey]) else { return }
+            for item in items
+            where prefixes.contains(where: { item.lastPathComponent.hasPrefix($0) }) {
+                guard let modified = try? item.resourceValues(
+                    forKeys: [.contentModificationDateKey]).contentModificationDate,
+                      modified < cutoff else { continue }
+                try? manager.removeItem(at: item)
+            }
+        }
+    }
+}
 
 @main
 struct GestaltXApp: App {
+    @UIApplicationDelegateAdaptor(LilaBackgroundEventsDelegate.self)
+    private var backgroundEventsDelegate
     // Merge (LilaShift 5.0.0): the official-API tools need two
     // app-level objects — the W8 network counter (RIPEstat traffic
     // totals, observed by W8ResourceMonitorView / NetworkCheckView)
@@ -63,6 +115,7 @@ struct GestaltXApp: App {
         SideloadCenter.register()
         OTAUpdateCenter.registerBackgroundTasks()
         OTAUpdateCenter.handleLaunch()
+        LilaTempDirectorySweep.run()
     }
 
     var body: some Scene {

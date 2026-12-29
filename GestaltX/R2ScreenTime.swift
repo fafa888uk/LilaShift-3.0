@@ -92,38 +92,55 @@ enum R2ScreenTimeStore {
     }
 
     /// Puts both agent plists back, preferring the in-place `.bak`,
-    /// falling back to the Documents safety copy.
+    /// falling back to the Documents safety copy. Each file's
+    /// write is verified by a byte read-back before its backup
+    /// is consumed. ANY file's failure is reported by name: the
+    /// old version collected per-file errors but threw only when
+    /// nothing at all was restored, so one file could stay
+    /// disabled while the caller reported success — and nothing
+    /// ever compared the written bytes (audit P2-9).
     static func restore() throws {
         try Hotd0g.grant(libraryRoot)
-        var anyRestored = false
-        var lastError: Error?
+        var failures: [String] = []
         for path in paths {
             let name = (path as NSString).lastPathComponent
             let bak = bakPath(for: path)
             do {
                 if let data = try Hotd0g.readOptional(bak) {
                     try Hotd0g.writeCreating(path, data)
+                    guard let back = try Hotd0g.readOptional(path), back == data else {
+                        throw Hotd0gError.io(LilaCopy.localized(
+                            "写回 \(name) 后回读校验不一致。", "Read-back mismatch after writing back \(name)."))
+                    }
                     try Hotd0g.remove(bak)
                     try? FileManager.default.removeItem(at: backupURL(name))
                     try? FileManager.default.removeItem(at: absentMarkerURL(name))
-                    anyRestored = true
                     continue
                 }
                 if FileManager.default.fileExists(atPath: absentMarkerURL(name).path) {
                     try? FileManager.default.removeItem(at: absentMarkerURL(name))
-                    anyRestored = true
                     continue
                 }
                 if let data = try? Data(contentsOf: backupURL(name)) {
                     try Hotd0g.writeCreating(path, data)
-                    try? FileManager.default.removeItem(at: backupURL(name))
-                    anyRestored = true
+                    guard let back = try Hotd0g.readOptional(path), back == data else {
+                        throw Hotd0gError.io(LilaCopy.localized(
+                            "写回 \(name) 后回读校验不一致。", "Read-back mismatch after writing back \(name)."))
+                    }
+                    try FileManager.default.removeItem(at: backupURL(name))
                 }
+                // Nothing recorded for this file: it was never
+                // moved aside, so there is nothing to restore and
+                // nothing that failed.
             } catch {
-                lastError = error
+                failures.append(name)
             }
         }
-        if !anyRestored, let lastError { throw lastError }
+        if !failures.isEmpty {
+            throw Hotd0gError.io(LilaCopy.localized(
+                "以下文件恢复失败：\(failures.joined(separator: "、"))。其余文件已按备份写回并逐个回读校验。",
+                "These files failed to restore: \(failures.joined(separator: ", ")). The rest were written back and verified by read-back."))
+        }
         guard !isDisabled else {
             throw Hotd0gError.io(LilaCopy.localized(
                 "恢复后回读仍显示停用状态。", "Read-back still shows the disabled state after restore."))
@@ -180,10 +197,6 @@ struct R2ScreenTimeView: View {
                     Text(LilaCopy.localized("停用屏幕使用时间", "Disable Screen Time"))
                 }
                 .disabled(model.busy)
-            } footer: {
-                Text(LilaCopy.localized(
-                    "把屏幕使用时间代理的偏好文件移开备份，代理下次启动时无法加载偏好、保持停用；恢复时原样放回。状态以磁盘回读为准。",
-                    "Moves the Screen Time agent preference files aside into a backup, so the agent cannot load its preferences on the next boot and stays inactive. Restore puts them back unchanged. State is read back from disk."))
             }
         }
         .navigationTitle(LilaCopy.localized("屏幕使用时间", "Screen Time"))

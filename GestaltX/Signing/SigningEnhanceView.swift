@@ -289,9 +289,6 @@ struct SigningPlistEditorView: View {
                         .disabled(SigningEnhancements.protectedKeys.contains(key))
                         .accessibilityIdentifier("signing-plist-key")
                     }
-                } footer: {
-                    Text(signCopy("修改先暂存，点「签名并安装」时才写入安装包；返回签名页可在预览里核对每一项。CFBundleIdentifier 等签名依赖键不可改。字典与混合数组只显示不编辑。",
-                                  "Edits are staged and written at Sign and install; check each one in the preview on the signing page. Signing-critical keys are locked. Dictionaries and mixed arrays are display-only."))
                 }
                 if !edits.isEmpty {
                     Section {
@@ -373,9 +370,6 @@ private struct SigningPlistEditView: View {
                         Text(problem).font(.footnote).foregroundStyle(.red)
                             .textSelection(.enabled)
                     }
-                } footer: {
-                    Text(signCopy("保存只暂存修改并做格式校验；格式不对会明确报错，不会写入。签名时才真正改安装包。",
-                                  "Save stages the edit after a format check; a wrong format is reported and never written. The package changes at signing."))
                 }
                 Section {
                     Button(signCopy("保存修改", "Save edit")) { saveEdit() }
@@ -548,9 +542,6 @@ struct SigningBatchView: View {
                 }
             } header: {
                 Text(signCopy("批量应用", "Batch apps"))
-            } footer: {
-                Text(signCopy("批量会逐个导入、签名并安装；当前待签的单个 IPA 会被批量导入替换。证书绑定包名与 IPA 不一致时自动改包名重签（每个扩展仍需自己的描述文件）。",
-                              "Each IPA is imported, signed and installed in turn; a pending single import is replaced. When the certificate is bound to another identifier the package is renamed (each extension still needs its own profile)."))
             }
             Section {
                 TextField(signCopy("统一名称（{name} 原名，{n} 序号；留空不改名）",

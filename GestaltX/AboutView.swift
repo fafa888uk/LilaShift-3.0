@@ -63,8 +63,6 @@ struct AboutView: View {
                 Link(destination: GestaltBrand.contact) { Label(GestaltBrand.developer, systemImage: "paperplane") }
             } header: {
                 Text(AL("Contact the Author"))
-            } footer: {
-                Text(AL("Tap to reach us through the Mail app — the subject is prefilled for you."))
             }
             Section {
                 Text(LilaCopy.localized("感谢首批 13 位朋友的支持。这份心意将全部用于紫序的开发与服务器开销，名单长期保留。紫序免费开放，会一直做下去。",

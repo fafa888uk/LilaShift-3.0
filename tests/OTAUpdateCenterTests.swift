@@ -769,6 +769,28 @@ final class OTAUpdateCenterTests: XCTestCase {
         let flag = OTAFeatureFlag(key: "ota.update-center", enabled: true, minimumIOS: "26.0", minimumClientVersion: "5.1.2", rolloutPercentage: 100)
         XCTAssertTrue(OTAFeatureFlagEvaluator.isEnabled(flag, deviceIOS: OTASemanticVersion("26.0")!, clientVersion: OTASemanticVersion("5.3.0")!, installID: "install-001"))
     }
+
+    // The gate the three feature surfaces actually read:
+    // only an explicitly evaluated false closes a feature;
+    // a missing key (offline, document not fetched, key not
+    // published) leaves it enabled.
+    func testRemoteFeatureGateSemantics() {
+        XCTAssertTrue(OTAFeatureGate.isEnabled([:], key: OTAFeatureFlagKey.networkHub))
+        XCTAssertTrue(OTAFeatureGate.isEnabled([OTAFeatureFlagKey.networkHub: true],
+                                               key: OTAFeatureFlagKey.networkHub))
+        XCTAssertFalse(OTAFeatureGate.isEnabled([OTAFeatureFlagKey.networkHub: false],
+                                                key: OTAFeatureFlagKey.networkHub))
+        XCTAssertTrue(OTAFeatureGate.isEnabled([OTAFeatureFlagKey.networkHub: false],
+                                               key: OTAFeatureFlagKey.updateCenter))
+    }
+
+    // The client-side keys must match the published flags
+    // document verbatim, or the gates would never fire.
+    func testRemoteFeatureGateKeysMatchPublishedDocument() {
+        XCTAssertEqual(OTAFeatureFlagKey.updateCenter, "ota.update-center")
+        XCTAssertEqual(OTAFeatureFlagKey.resourceCenter, "ota.resource-center")
+        XCTAssertEqual(OTAFeatureFlagKey.networkHub, "network-hub")
+    }
 }
 
 
@@ -1618,11 +1640,784 @@ final class LiveRepositoryTests: XCTestCase {
         XCTAssertEqual(result.latest?.sequence, 9)
         result = try await run(.reset)
         XCTAssertNil(result.active)
+        // Reset discards instead of consuming: the same head
+        // sequence (9) stages and applies again instead of
+        // staying blacklisted until the next sequence.
         result = try await run(.check)
-        XCTAssertFalse(result.staged)
+        XCTAssertTrue(result.staged)
+        result = try await run(.apply)
+        XCTAssertEqual(result.active?.sequence, 9)
         await server.offer("beta.json", try release(10, a, action: .rollback))
         _ = try await run(.check)
         result = try await run(.apply)
         XCTAssertEqual(result.active?.sequence, 10)
+    }
+
+    func testRollbackReleasesNewerSequenceForRestaging() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let server = LiveFixtureServer()
+        let publicKey = OTAPublicKey(keyID: OTAConfig.currentKeyID,
+            base64: signingKey.publicKey.rawRepresentation.base64EncodedString(), revoked: false)
+        let engine = LiveRepository(root: folder, keys: [publicKey], transport: server)
+        func run(_ op: LiveRepository.Operation) async throws -> LiveSnapshot {
+            try await engine.run(op, target: target, revoked: []) { _,_ in }
+        }
+        let a = Data(#"{"schema":1,"ui":{"radius":24},"copy":[],"items":[]}"#.utf8)
+        let b = Data(#"{"schema":1,"ui":{"radius":28},"copy":[],"items":[]}"#.utf8)
+        await server.offer("beta.json", try release(7, a))
+        await server.offer(OTASHA256.hexDigest(a)+".json", a)
+        _ = try await run(.check)
+        var result = try await run(.apply)
+        XCTAssertEqual(result.active?.sequence, 7)
+        await server.offer("beta.json", try release(9, b))
+        await server.offer(OTASHA256.hexDigest(b)+".json", b)
+        _ = try await run(.check)
+        result = try await run(.apply)
+        XCTAssertEqual(result.active?.sequence, 9)
+        result = try await run(.rollback)
+        XCTAssertEqual(result.active?.sequence, 7)
+        // The rolled-back-from sequence is released, not
+        // consumed: the still-current head (9) stages again.
+        result = try await run(.check)
+        XCTAssertTrue(result.staged)
+        result = try await run(.apply)
+        XCTAssertEqual(result.active?.sequence, 9)
+    }
+
+    func testCorruptJournalSelfHeals() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let server = LiveFixtureServer()
+        let publicKey = OTAPublicKey(keyID: OTAConfig.currentKeyID,
+            base64: signingKey.publicKey.rawRepresentation.base64EncodedString(), revoked: false)
+        let engine = LiveRepository(root: folder, keys: [publicKey], transport: server)
+        let dir = folder.appending(path: "beta")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try Data("not a journal".utf8).write(to: dir.appending(path: "journal.json"))
+        // Load used to die on the corrupt journal; it now
+        // quarantines the file, reports the recovery and
+        // falls back to built-in resources.
+        let healed = try await engine.run(.load, target: target, revoked: []) { _,_ in }
+        XCTAssertTrue(healed.recoveredFromCorruption)
+        XCTAssertNil(healed.active)
+        XCTAssertTrue(FileManager.default.fileExists(
+            atPath: dir.appending(path: "journal-corrupt.json").path))
+        // Reset also survives a corrupt journal.
+        try Data("still not a journal".utf8).write(to: dir.appending(path: "journal.json"))
+        let reset = try await engine.run(.reset, target: target, revoked: []) { _,_ in }
+        XCTAssertTrue(reset.recoveredFromCorruption)
+        // And the channel keeps working afterwards.
+        let a = Data(#"{"schema":1,"ui":{"radius":24},"copy":[],"items":[]}"#.utf8)
+        await server.offer("beta.json", try release(7, a))
+        await server.offer(OTASHA256.hexDigest(a)+".json", a)
+        let checked = try await engine.run(.check, target: target, revoked: []) { _,_ in }
+        XCTAssertTrue(checked.staged)
+        XCTAssertFalse(checked.recoveredFromCorruption)
+    }
+
+    func testUnverifiableStoredHeadSelfHeals() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let server = LiveFixtureServer()
+        let publicKey = OTAPublicKey(keyID: OTAConfig.currentKeyID,
+            base64: signingKey.publicKey.rawRepresentation.base64EncodedString(), revoked: false)
+        let engine = LiveRepository(root: folder, keys: [publicKey], transport: server)
+        // A stored head signed by a foreign key: verification
+        // used to throw before the reset branch, permanently
+        // killing Live. It is now dropped and reported.
+        let a = Data(#"{"schema":1,"ui":{"radius":24},"copy":[],"items":[]}"#.utf8)
+        let manifest = LiveManifest(schema: 1, sequence: 7, bytes: a.count, rollout: 100,
+            product: "LilaShift.live", keyID: OTAConfig.currentKeyID, sha256: OTASHA256.hexDigest(a),
+            notes: "Test", publishedAt: "2026-12-28T00:00:00Z", channel: .beta, action: .publish,
+            minApp: "6.2.0", maxApp: "6.2.10", minOS: "26.0.0", maxOS: "27.4.0",
+            device: .phone, variant: .full)
+        let manifestBytes = try JSONEncoder().encode(manifest)
+        let foreign = Curve25519.Signing.PrivateKey()
+        let badHead = LiveEnvelope(manifest: manifestBytes,
+            signature: try foreign.signature(for: manifestBytes).base64EncodedString())
+        var journal = LiveJournal()
+        journal.head = badHead
+        let dir = folder.appending(path: "beta")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try JSONEncoder().encode(journal).write(to: dir.appending(path: "journal.json"))
+        let healed = try await engine.run(.load, target: target, revoked: []) { _,_ in }
+        XCTAssertTrue(healed.recoveredFromCorruption)
+        XCTAssertNil(healed.latest)
+        XCTAssertNil(healed.active)
+        // A fresh signed head is accepted afterwards.
+        await server.offer("beta.json", try release(7, a))
+        await server.offer(OTASHA256.hexDigest(a)+".json", a)
+        let checked = try await engine.run(.check, target: target, revoked: []) { _,_ in }
+        XCTAssertTrue(checked.staged)
+    }
+}
+
+
+// MARK: - 传输检查点：落盘往返与跨进程恢复
+
+final class OTATransferCheckpointTests: XCTestCase {
+    private var defaultsSuiteName: String!
+    private var defaults: UserDefaults!
+    private var tempDirectory: URL!
+
+    override func setUp() {
+        super.setUp()
+        defaultsSuiteName = "OTATransferCheckpointTests-\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: defaultsSuiteName)
+        tempDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("OTATransferCheckpointTests-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: tempDirectory, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() {
+        defaults?.removePersistentDomain(forName: defaultsSuiteName)
+        if let tempDirectory { try? FileManager.default.removeItem(at: tempDirectory) }
+        defaults = nil
+        tempDirectory = nil
+        super.tearDown()
+    }
+
+    private func makeStore() -> OTAStore {
+        OTAStore(defaults: defaults, baseDirectory: tempDirectory)
+    }
+
+    private func makeManifest() -> OTAReleaseManifest {
+        OTAReleaseManifest(
+            schemaVersion: 1, sequence: 1, version: "5.3.0", buildNumber: 53000001,
+            channel: .stable, releaseDate: "2026-12-02T00:00:00Z",
+            minimumIOS: "26.0", minimumSupportedVersion: "5.1.2",
+            downloadURL: "https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.3.0",
+            fileSize: 1024,
+            sha256: OTASHA256.hexDigest(Data("abc".utf8)),
+            signature: "", keyID: "ota-2026-01",
+            changelog: OTAChangelog(zh: ["测试更新"], en: ["Test update"]),
+            rolloutPercentage: 100, revoked: false,
+            resourceManifestURL: "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json")
+    }
+
+    private func makeCheckpoint(phase: String, filePath: String? = nil,
+                                paused: Bool = false) -> OTATransferCheckpoint {
+        // savedAt 用整秒固定值：JSON 往返不丢精度，相等断言才稳。
+        OTATransferCheckpoint(channel: .stable, variant: .aurora,
+                              manifest: makeManifest(), phase: phase,
+                              filePath: filePath, paused: paused,
+                              savedAt: Date(timeIntervalSince1970: 1_700_000_000))
+    }
+
+    @MainActor
+    private func makeCenter(store: OTAStore) -> OTAUpdateCenter {
+        OTAUpdateCenter(store: store, installedVariantProvider: { .aurora })
+    }
+
+    // 检查点存取往返：写入后跨实例读回逐字段一致，
+    // 通道+包型分桶互不串扰，清除只清目标桶。
+    func testTransferCheckpointStoreRoundTripAndIsolation() {
+        let store = makeStore()
+        let checkpoint = makeCheckpoint(phase: "paused", paused: true)
+        store.saveTransferCheckpoint(checkpoint)
+        XCTAssertEqual(makeStore().transferCheckpoint(channel: .stable, variant: .aurora), checkpoint)
+        XCTAssertNil(store.transferCheckpoint(channel: .beta, variant: .aurora))
+        XCTAssertNil(store.transferCheckpoint(channel: .stable, variant: .free))
+
+        var other = checkpoint
+        other.channel = .beta
+        store.saveTransferCheckpoint(other)
+        store.clearTransferCheckpoint(channel: .stable, variant: .aurora)
+        XCTAssertNil(store.transferCheckpoint(channel: .stable, variant: .aurora))
+        XCTAssertEqual(store.transferCheckpoint(channel: .beta, variant: .aurora), other)
+
+        store.clearTransferCheckpoints(channel: .beta)
+        XCTAssertNil(store.transferCheckpoint(channel: .beta, variant: .aurora))
+    }
+
+    // 阶段名映射往返：每个阶段存得进、读得回，坏名称拒绝。
+    func testTransferPhasePersistedNameRoundTrip() {
+        let phases: [OTATransferPhase] = [.idle, .checkingNetwork, .waitingForWiFi,
+                                          .downloading, .pausing, .paused, .verifying,
+                                          .completed, .failed, .cancelled, .interrupted,
+                                          .reconnecting]
+        for phase in phases {
+            XCTAssertEqual(OTATransferPhase(persistedName: phase.persistedName), phase)
+        }
+        XCTAssertNil(OTATransferPhase(persistedName: "bogus"))
+    }
+
+    // 已完成检查点：文件还在才恢复为已完成且文件地址对得上。
+    @MainActor
+    func testRestoreCompletedCheckpointWhenFileExists() throws {
+        let store = makeStore()
+        let file = tempDirectory.appendingPathComponent("done.ipa")
+        try Data("package".utf8).write(to: file)
+        store.saveTransferCheckpoint(makeCheckpoint(phase: "completed", filePath: file.path))
+        let center = makeCenter(store: store)
+        XCTAssertEqual(center.transferPhase, .completed)
+        XCTAssertEqual(center.downloadedFileURL, file)
+    }
+
+    // 已完成检查点：文件已被清掉时不复活，记录一并清除。
+    @MainActor
+    func testRestoreCompletedCheckpointDiscardsMissingFile() {
+        let store = makeStore()
+        let missing = tempDirectory.appendingPathComponent("gone.ipa")
+        store.saveTransferCheckpoint(makeCheckpoint(phase: "completed", filePath: missing.path))
+        let center = makeCenter(store: store)
+        XCTAssertEqual(center.transferPhase, .idle)
+        XCTAssertNil(center.downloadedFileURL)
+        XCTAssertNil(store.transferCheckpoint(channel: .stable, variant: .aurora))
+    }
+
+    // 传输中途的活动态：进程被打断后一律落为可继续的中断态。
+    @MainActor
+    func testRestoreInFlightCheckpointBecomesInterrupted() {
+        for phase in ["downloading", "checkingNetwork", "reconnecting", "pausing", "verifying"] {
+            let store = makeStore()
+            store.saveTransferCheckpoint(makeCheckpoint(phase: phase))
+            let center = makeCenter(store: store)
+            XCTAssertEqual(center.transferPhase, .interrupted, "phase \(phase)")
+            XCTAssertTrue(center.transferPhase.canResume)
+        }
+    }
+
+    // 暂停态原样恢复，继续按钮的语义（canResume）不丢。
+    @MainActor
+    func testRestorePausedCheckpointKeepsResumablePhase() {
+        let store = makeStore()
+        store.saveTransferCheckpoint(makeCheckpoint(phase: "paused", paused: true))
+        let center = makeCenter(store: store)
+        XCTAssertEqual(center.transferPhase, .paused)
+        XCTAssertTrue(center.transferPhase.canResume)
+    }
+
+    // 终态不跨进程复活：failed / cancelled 恢复时被丢弃并清记录。
+    @MainActor
+    func testRestoreTerminalCheckpointsAreDiscarded() {
+        for phase in ["failed", "cancelled", "idle"] {
+            let store = makeStore()
+            store.saveTransferCheckpoint(makeCheckpoint(phase: phase))
+            let center = makeCenter(store: store)
+            XCTAssertEqual(center.transferPhase, .idle, "phase \(phase)")
+            XCTAssertNil(center.downloadedFileURL)
+            XCTAssertNil(store.transferCheckpoint(channel: .stable, variant: .aurora),
+                         "phase \(phase) 的记录必须被清除")
+        }
+    }
+
+    // 被撤销的清单不恢复：记录清除，状态回空白。
+    @MainActor
+    func testRestoreRevokedManifestCheckpointIsDiscarded() {
+        let store = makeStore()
+        var checkpoint = makeCheckpoint(phase: "paused", paused: true)
+        checkpoint.manifest.revoked = true
+        store.saveTransferCheckpoint(checkpoint)
+        let center = makeCenter(store: store)
+        XCTAssertEqual(center.transferPhase, .idle)
+        XCTAssertNil(store.transferCheckpoint(channel: .stable, variant: .aurora))
+    }
+
+    /// 可切换的包型来源：先可识别（让 init 恢复检查点），
+    /// 检查时改为不可识别，驱动 performCheck 的失败分支。
+    private final class VariantSwitch {
+        var value: OTAPackageVariant?
+        init(_ value: OTAPackageVariant?) { self.value = value }
+    }
+
+    // O1：检查失败（包型不可识别）不得清掉已恢复的已完成
+    // 传输——阶段、文件与落盘检查点都保留，只记错误。
+    @MainActor
+    func testFailedCheckKeepsRestoredCompletedTransfer() async throws {
+        let store = makeStore()
+        let file = tempDirectory.appendingPathComponent("done.ipa")
+        try Data("package".utf8).write(to: file)
+        store.saveTransferCheckpoint(makeCheckpoint(phase: "completed", filePath: file.path))
+        let variant = VariantSwitch(.aurora)
+        let center = OTAUpdateCenter(store: store,
+                                     installedVariantProvider: { variant.value })
+        XCTAssertEqual(center.transferPhase, .completed)
+        XCTAssertEqual(center.downloadedFileURL, file)
+
+        variant.value = nil
+        await center.checkForUpdates(force: true)
+
+        XCTAssertEqual(center.transferPhase, .completed)
+        XCTAssertEqual(center.downloadedFileURL, file)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertNotNil(center.lastError)
+        XCTAssertNotNil(store.transferCheckpoint(channel: .stable, variant: .aurora))
+    }
+
+    // O1：检查失败同样不得清掉已恢复的暂停态——继续入口
+    // 与落盘检查点保留，等下一次检查成功再对齐清单。
+    @MainActor
+    func testFailedCheckKeepsRestoredPausedTransfer() async {
+        let store = makeStore()
+        store.saveTransferCheckpoint(makeCheckpoint(phase: "paused", paused: true))
+        let variant = VariantSwitch(.aurora)
+        let center = OTAUpdateCenter(store: store,
+                                     installedVariantProvider: { variant.value })
+        XCTAssertEqual(center.transferPhase, .paused)
+
+        variant.value = nil
+        await center.checkForUpdates(force: true)
+
+        XCTAssertEqual(center.transferPhase, .paused)
+        XCTAssertTrue(center.transferPhase.canResume)
+        XCTAssertNotNil(center.lastError)
+        XCTAssertNotNil(store.transferCheckpoint(channel: .stable, variant: .aurora))
+    }
+}
+
+// MARK: - 包型识别失败关闭（O2）
+
+/// detectInstalledVariant 的目录语义：PlugIns 目录本身读
+/// 不到时返回 nil（包型无从判定，检查失败关闭），只有目录
+/// 可读且确无隧道扩展时才判 Free。
+final class OTAInstalledVariantDetectionTests: XCTestCase {
+    private var tempDirectory: URL!
+
+    override func setUp() {
+        super.setUp()
+        tempDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("OTAInstalledVariantDetectionTests-\(UUID().uuidString)",
+                                    isDirectory: true)
+        try? FileManager.default.createDirectory(at: tempDirectory, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() {
+        if let tempDirectory { try? FileManager.default.removeItem(at: tempDirectory) }
+        tempDirectory = nil
+        super.tearDown()
+    }
+
+    private func makeBundle() throws -> URL {
+        let bundle = tempDirectory.appendingPathComponent("Fixture.app", isDirectory: true)
+        try FileManager.default.createDirectory(at: bundle, withIntermediateDirectories: true)
+        return bundle
+    }
+
+    // PlugIns 目录不存在：读不到 ≠ 没有扩展，必须返回 nil。
+    func testMissingPluginsDirectoryReturnsNil() throws {
+        let bundle = try makeBundle()
+        XCTAssertNil(OTAUpdateCenter.detectInstalledVariant(bundleURL: bundle))
+    }
+
+    // PlugIns 是普通文件而非目录：同样读不到，返回 nil。
+    func testPluginsPathBlockedByFileReturnsNil() throws {
+        let bundle = try makeBundle()
+        try Data("not a directory".utf8).write(
+            to: bundle.appendingPathComponent("PlugIns"))
+        XCTAssertNil(OTAUpdateCenter.detectInstalledVariant(bundleURL: bundle))
+    }
+
+    // PlugIns 可读且为空：确无隧道扩展，判 Free。
+    func testReadableEmptyPluginsReturnsFree() throws {
+        let bundle = try makeBundle()
+        try FileManager.default.createDirectory(
+            at: bundle.appendingPathComponent("PlugIns", isDirectory: true),
+            withIntermediateDirectories: true)
+        XCTAssertEqual(OTAUpdateCenter.detectInstalledVariant(bundleURL: bundle), .free)
+    }
+
+    // PlugIns 可读、只有非隧道扩展：判 Free。
+    func testReadablePluginsWithoutTunnelReturnsFree() throws {
+        let bundle = try makeBundle()
+        try FileManager.default.createDirectory(
+            at: bundle.appendingPathComponent("PlugIns/SomeShare.appex", isDirectory: true),
+            withIntermediateDirectories: true)
+        XCTAssertEqual(OTAUpdateCenter.detectInstalledVariant(bundleURL: bundle), .free)
+    }
+
+    // PlugIns 里有隧道扩展（按可执行名兜底识别）：判 Full。
+    func testReadablePluginsWithTunnelReturnsFull() throws {
+        let bundle = try makeBundle()
+        try FileManager.default.createDirectory(
+            at: bundle.appendingPathComponent("PlugIns/LilaShiftPacketTunnel.appex",
+                                               isDirectory: true),
+            withIntermediateDirectories: true)
+        XCTAssertEqual(OTAUpdateCenter.detectInstalledVariant(bundleURL: bundle), .full)
+    }
+}
+
+// MARK: - OTA → 签名中心验签移交凭据（窄例外）
+
+/// 凭据注册表语义、R2/R3 条款判定、包型组件集判定，
+/// 以及 worker 守卫在无凭据/凭据不符/包型不符/无材料
+/// 四种情形下的拒绝行为。夹具 IPA 按 DVTPort 检查器
+/// 认的极小 Mach-O 形态在内存构造，不依赖真实包。
+final class OTAUpdateHandoffTests: XCTestCase {
+    private var defaultsSuiteName: String!
+    private var defaults: UserDefaults!
+    private var tempDirectory: URL!
+
+    override func setUp() {
+        super.setUp()
+        defaultsSuiteName = "OTAUpdateHandoffTests-\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: defaultsSuiteName)
+        tempDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("OTAUpdateHandoffTests-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: tempDirectory, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() {
+        defaults?.removePersistentDomain(forName: defaultsSuiteName)
+        if let tempDirectory { try? FileManager.default.removeItem(at: tempDirectory) }
+        defaults = nil
+        tempDirectory = nil
+        super.tearDown()
+    }
+
+    private func digest(_ text: String) -> String {
+        OTASHA256.hexDigest(Data(text.utf8))
+    }
+
+    // MARK: 夹具
+
+    /// 构造自家包 IPA：主程序 Info.plist（aurora 标识）＋
+    /// 极小 Mach-O（cryptid 0）＋按 full 决定是否带隧道
+    /// 扩展的 appex。每个 appex 与真实包一样带
+    /// CFBundleExecutable 与同名可执行文件：导入管线的
+    /// SigningArchive.verifyExecutables 对每个 bundle 的
+    /// Info.plist 都要求具名可执行文件且能解析为未加密
+    /// Mach-O，缺了会在解压阶段先以 invalidArchive 被拒，
+    /// 根本到不了自家包守卫（此前夹具正因此全灭）。
+    private func makeSelfIPA(full: Bool) throws -> URL {
+        let main = OTAConfig.releaseBundleIdentifier
+        var machO = Data()
+        func appendLE(_ value: UInt32) {
+            var v = value.littleEndian
+            withUnsafeBytes(of: &v) { machO.append(contentsOf: $0) }
+        }
+        appendLE(0xfeed_facf)
+        appendLE(0x0100_000c)
+        appendLE(0)
+        appendLE(2)
+        appendLE(1)
+        appendLE(24)
+        appendLE(0)
+        appendLE(0)
+        appendLE(0x2c)
+        appendLE(24)
+        appendLE(0)
+        appendLE(16)
+        appendLE(0)
+        appendLE(0)
+
+        func plist(_ info: [String: Any]) throws -> Data {
+            try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+        }
+        var entries: [(String, Data)] = [
+            ("Payload/Aurora.app/Info.plist", try plist([
+                "CFBundleIdentifier": main,
+                "CFBundleExecutable": "Aurora",
+                "CFBundleShortVersionString": "6.2.2",
+                "CFBundleVersion": "60000036",
+            ])),
+            ("Payload/Aurora.app/Aurora", machO),
+            ("Payload/Aurora.app/PlugIns/GestaltXShare.appex/Info.plist", try plist([
+                "CFBundleIdentifier": main + ".ShareExtension",
+                "CFBundleExecutable": "GestaltXShare",
+            ])),
+            ("Payload/Aurora.app/PlugIns/GestaltXShare.appex/GestaltXShare", machO),
+        ]
+        if full {
+            entries.append(("Payload/Aurora.app/PlugIns/LilaShiftPacketTunnel.appex/Info.plist",
+                            try plist(["CFBundleIdentifier": main + ".PacketTunnel",
+                                       "CFBundleExecutable": "LilaShiftPacketTunnel"])))
+            entries.append(("Payload/Aurora.app/PlugIns/LilaShiftPacketTunnel.appex/LilaShiftPacketTunnel",
+                            machO))
+        }
+        let url = tempDirectory.appendingPathComponent("self-\(UUID().uuidString).ipa")
+        let archive = try Archive(url: url, accessMode: .create)
+        for (path, data) in entries {
+            try archive.addEntry(with: path, type: .file,
+                                 uncompressedSize: Int64(data.count)) { position, size in
+                data.subdata(in: Int(position)..<Int(position) + size)
+            }
+        }
+        return url
+    }
+
+    // MARK: 注册表
+
+    func testHandoffCredentialConsumeAcceptsMatchingPackage() {
+        let registry = OTAUpdateHandoffRegistry()
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let credential = registry.issue(sha256: digest("pkg"), sequence: 31,
+                                        variant: .full, now: now)
+        XCTAssertEqual(credential.sha256, digest("pkg"))
+        XCTAssertEqual(credential.sequence, 31)
+        XCTAssertEqual(credential.variant, .full)
+        XCTAssertNil(registry.consume(credential, fileSHA256: digest("pkg"),
+                                      now: now.addingTimeInterval(60)))
+    }
+
+    func testHandoffCredentialRejectsWrongPackageWithoutBurning() {
+        let registry = OTAUpdateHandoffRegistry()
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let credential = registry.issue(sha256: digest("pkg"), sequence: 31,
+                                        variant: .full, now: now)
+        XCTAssertEqual(registry.consume(credential, fileSHA256: digest("other"), now: now),
+                       .packageMismatch)
+        // 对不上只是拒绝，不消费：拿对的包来仍可放行。
+        XCTAssertNil(registry.consume(credential, fileSHA256: digest("pkg"), now: now))
+    }
+
+    func testHandoffCredentialRejectsSecondUse() {
+        let registry = OTAUpdateHandoffRegistry()
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let credential = registry.issue(sha256: digest("pkg"), sequence: 31,
+                                        variant: .full, now: now)
+        XCTAssertNil(registry.consume(credential, fileSHA256: digest("pkg"), now: now))
+        XCTAssertEqual(registry.consume(credential, fileSHA256: digest("pkg"), now: now),
+                       .alreadyUsed)
+    }
+
+    func testHandoffCredentialRejectsExpired() {
+        let registry = OTAUpdateHandoffRegistry()
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let credential = registry.issue(sha256: digest("pkg"), sequence: 31,
+                                        variant: .full, now: now)
+        XCTAssertEqual(registry.consume(
+            credential, fileSHA256: digest("pkg"),
+            now: now.addingTimeInterval(OTAUpdateHandoffRegistry.validityInterval + 1)),
+            .expired)
+    }
+
+    func testHandoffCredentialRejectsUnknownAndTampered() {
+        let registry = OTAUpdateHandoffRegistry()
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let forged = OTAUpdateHandoffCredential(
+            sha256: digest("pkg"), sequence: 31, variant: .full,
+            expiresAt: now.addingTimeInterval(300))
+        XCTAssertEqual(registry.consume(forged, fileSHA256: digest("pkg"), now: now),
+                       .unknown)
+        let issued = registry.issue(sha256: digest("pkg"), sequence: 31,
+                                    variant: .full, now: now)
+        let tampered = OTAUpdateHandoffCredential(
+            token: issued.token, sha256: issued.sha256, sequence: issued.sequence + 1,
+            variant: issued.variant, expiresAt: issued.expiresAt)
+        XCTAssertEqual(registry.consume(tampered, fileSHA256: digest("pkg"), now: now),
+                       .packageMismatch)
+    }
+
+    // MARK: R2/R3 条款判定
+
+    private func profileTerms(identifier: String, team: String,
+                              expiration: Date, cert: Bool = true) -> OTAHandoffProfileTerms {
+        OTAHandoffProfileTerms(identifier: identifier, team: team,
+                               expiration: expiration, containsIdentityCertificate: cert)
+    }
+
+    func testHandoffTermsRejectTeamMismatch() {
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let main = OTAConfig.releaseBundleIdentifier
+        let components: Set<String> = [main, main + ".ShareExtension", main + ".PacketTunnel"]
+        // 没有任何描述文件：无同队材料可用。
+        XCTAssertEqual(OTAHandoffTerms.rejection(
+            profiles: [], identityValidUntil: now.addingTimeInterval(90 * 86400),
+            receiptTeam: "TEAMAAAA", receiptExpiry: now.addingTimeInterval(30 * 86400),
+            requiredComponents: components), .teamMismatch)
+        // 有描述文件但团队不同，或同队但未绑定当前证书。
+        let foreign = profileTerms(identifier: main, team: "TEAMBBBB",
+                                   expiration: now.addingTimeInterval(90 * 86400))
+        XCTAssertEqual(OTAHandoffTerms.rejection(
+            profiles: [foreign], identityValidUntil: now.addingTimeInterval(90 * 86400),
+            receiptTeam: "TEAMAAAA", receiptExpiry: now.addingTimeInterval(30 * 86400),
+            requiredComponents: components), .teamMismatch)
+        let unbound = profileTerms(identifier: main, team: "TEAMAAAA",
+                                   expiration: now.addingTimeInterval(90 * 86400), cert: false)
+        XCTAssertEqual(OTAHandoffTerms.rejection(
+            profiles: [unbound], identityValidUntil: now.addingTimeInterval(90 * 86400),
+            receiptTeam: "TEAMAAAA", receiptExpiry: now.addingTimeInterval(30 * 86400),
+            requiredComponents: components), .teamMismatch)
+    }
+
+    func testHandoffTermsRejectValidityNotExtended() {
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let main = OTAConfig.releaseBundleIdentifier
+        let components: Set<String> = [main]
+        let receiptExpiry = now.addingTimeInterval(30 * 86400)
+        // 描述文件先于收据到期：签出来只会更短。
+        let shortProfile = profileTerms(identifier: main, team: "TEAMAAAA",
+                                        expiration: now.addingTimeInterval(10 * 86400))
+        XCTAssertEqual(OTAHandoffTerms.rejection(
+            profiles: [shortProfile], identityValidUntil: now.addingTimeInterval(90 * 86400),
+            receiptTeam: "TEAMAAAA", receiptExpiry: receiptExpiry,
+            requiredComponents: components), .validityNotExtended)
+        // 描述文件够长但证书先到期：取两者更早者比，仍不过。
+        let longProfile = profileTerms(identifier: main, team: "TEAMAAAA",
+                                       expiration: now.addingTimeInterval(90 * 86400))
+        XCTAssertEqual(OTAHandoffTerms.rejection(
+            profiles: [longProfile], identityValidUntil: now.addingTimeInterval(10 * 86400),
+            receiptTeam: "TEAMAAAA", receiptExpiry: receiptExpiry,
+            requiredComponents: components), .validityNotExtended)
+    }
+
+    func testHandoffTermsRejectUncoveredComponents() {
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let main = OTAConfig.releaseBundleIdentifier
+        let expiry = now.addingTimeInterval(90 * 86400)
+        let profiles = [
+            profileTerms(identifier: main, team: "TEAMAAAA", expiration: expiry),
+            profileTerms(identifier: main + ".ShareExtension", team: "TEAMAAAA", expiration: expiry),
+        ]
+        XCTAssertEqual(OTAHandoffTerms.rejection(
+            profiles: profiles, identityValidUntil: expiry,
+            receiptTeam: "TEAMAAAA", receiptExpiry: now.addingTimeInterval(30 * 86400),
+            requiredComponents: [main, main + ".ShareExtension", main + ".PacketTunnel"]),
+            .componentsUncovered)
+    }
+
+    func testHandoffTermsAcceptsExtendingCoveringProfiles() {
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let main = OTAConfig.releaseBundleIdentifier
+        let expiry = now.addingTimeInterval(90 * 86400)
+        let components: Set<String> = [main, main + ".ShareExtension", main + ".PacketTunnel"]
+        let exact = components.map {
+            profileTerms(identifier: $0, team: "TEAMAAAA", expiration: expiry)
+        }
+        XCTAssertNil(OTAHandoffTerms.rejection(
+            profiles: exact, identityValidUntil: expiry,
+            receiptTeam: "TEAMAAAA", receiptExpiry: now.addingTimeInterval(30 * 86400),
+            requiredComponents: components))
+        // 通配描述文件按模式覆盖全部组件，同样放行。注意
+        // 通配口径与续签通道一致（SigningPolicy.matches）：
+        // 模式按前缀匹配，「aurora.*」只覆盖 aurora 之下的
+        // 子标识、不覆盖 aurora 本身；覆盖全家（含主程序）
+        // 要用上一级前缀。
+        let familyWildcard = main.split(separator: ".").dropLast().joined(separator: ".") + ".*"
+        let wildcard = [profileTerms(identifier: familyWildcard, team: "TEAMAAAA", expiration: expiry)]
+        XCTAssertNil(OTAHandoffTerms.rejection(
+            profiles: wildcard, identityValidUntil: expiry,
+            receiptTeam: "TEAMAAAA", receiptExpiry: now.addingTimeInterval(30 * 86400),
+            requiredComponents: components))
+    }
+
+    // MARK: 包型组件集判定
+
+    func testHandoffVariantFromComponentSets() {
+        let main = OTAConfig.releaseBundleIdentifier
+        XCTAssertEqual(OTAPackageVariant.installed(
+            componentIDs: [main, main + ".ShareExtension"]), .free)
+        XCTAssertEqual(OTAPackageVariant.installed(
+            componentIDs: [main, main + ".ShareExtension", main + ".PacketTunnel"]), .full)
+        XCTAssertNil(OTAPackageVariant.installed(componentIDs: [main]))
+        XCTAssertNil(OTAPackageVariant.installed(
+            componentIDs: [main, main + ".PacketTunnel"]))
+        // 凭据包型与实际包型的接受关系：历史 Aurora 只对
+        // Full 形态成立，Free/Full 互不接受。
+        XCTAssertTrue(OTAPackageVariant.aurora.accepts(installed: .full))
+        XCTAssertTrue(OTAPackageVariant.full.accepts(installed: .full))
+        XCTAssertTrue(OTAPackageVariant.free.accepts(installed: .free))
+        XCTAssertFalse(OTAPackageVariant.full.accepts(installed: .free))
+        XCTAssertFalse(OTAPackageVariant.free.accepts(installed: .full))
+    }
+
+    // MARK: 签发时机
+
+    // 没有已下载并全链校验通过的包时，移交入口返回 nil：
+    // 凭据只在 packageForInstaller 成功之后才签发。
+    @MainActor
+    func testHandoffNotIssuedWithoutVerifiedPackage() async {
+        let store = OTAStore(defaults: defaults, baseDirectory: tempDirectory)
+        let center = OTAUpdateCenter(store: store, installedVariantProvider: { .aurora })
+        let handoff = await center.packageForInstallerWithHandoff()
+        XCTAssertNil(handoff)
+    }
+
+    // MARK: worker 守卫
+
+    func testManualImportOfSelfPackageStillHitsRenewalGuard() async throws {
+        let url = try makeSelfIPA(full: true)
+        let worker = SigningWorker()
+        let before = await worker.pendingImport()
+        // XCTAssert 的 autoclosure 不支持 await：先把 actor 调用
+        // 的结果/错误接到变量里，再用同步断言校验（语义与
+        // XCTAssertThrowsError 等价：未抛错同样记失败）。
+        var importError: Error?
+        do {
+            try await worker.importIPA(url)
+        } catch {
+            importError = error
+        }
+        if let importError {
+            guard case SigningLocalError.useRenewal = importError else {
+                return XCTFail("无凭据导入自家包必须被 useRenewal 拒绝，实际为 \(importError)")
+            }
+        } else {
+            XCTFail("无凭据导入自家包必须被 useRenewal 拒绝，实际未抛错")
+        }
+        let after = await worker.pendingImport()
+        XCTAssertEqual(after, before)
+    }
+
+    func testHandoffImportRejectsMismatchedPackage() async throws {
+        let url = try makeSelfIPA(full: true)
+        let worker = SigningWorker()
+        let before = await worker.pendingImport()
+        // 凭据绑的是另一个包的 SHA：与待导入文件对不上。
+        let credential = OTAUpdateHandoffRegistry.shared.issue(
+            sha256: digest("some-other-package"), sequence: 31, variant: .full)
+        var importError: Error?
+        do {
+            try await worker.importOTAUpdateIPA(url, credential: credential)
+        } catch {
+            importError = error
+        }
+        if let importError {
+            XCTAssertEqual(importError as? OTAUpdateHandoffError, .packageMismatch)
+        } else {
+            XCTFail("凭据与文件 SHA 对不上时必须被拒绝，实际未抛错")
+        }
+        let after = await worker.pendingImport()
+        XCTAssertEqual(after, before)
+    }
+
+    func testHandoffImportRejectsVariantMismatch() async throws {
+        let url = try makeSelfIPA(full: true)
+        let worker = SigningWorker()
+        let before = await worker.pendingImport()
+        // 凭据与文件 SHA 对得上，但凭据包型是 Free、包是
+        // Full 形态：R4 组件集核对拒绝。
+        let credential = OTAUpdateHandoffRegistry.shared.issue(
+            sha256: try OTASHA256.fileDigest(url), sequence: 31, variant: .free)
+        var importError: Error?
+        do {
+            try await worker.importOTAUpdateIPA(url, credential: credential)
+        } catch {
+            importError = error
+        }
+        if let importError {
+            XCTAssertEqual(importError as? OTAUpdateHandoffError, .variantMismatch)
+        } else {
+            XCTFail("凭据包型与包形态不一致时必须被拒绝，实际未抛错")
+        }
+        let after = await worker.pendingImport()
+        XCTAssertEqual(after, before)
+    }
+
+    func testHandoffImportRejectsWithoutSigningMaterial() async throws {
+        // 前提：测试宿主没有已保存的签名材料（有则本例
+        // 前提不成立，跳过）。
+        try XCTSkipIf((try? SigningStorage.load()) != nil,
+                      "测试宿主已有签名材料，跳过无材料用例")
+        let url = try makeSelfIPA(full: true)
+        let worker = SigningWorker()
+        let before = await worker.pendingImport()
+        let credential = OTAUpdateHandoffRegistry.shared.issue(
+            sha256: try OTASHA256.fileDigest(url), sequence: 31, variant: .full)
+        var importError: Error?
+        do {
+            try await worker.importOTAUpdateIPA(url, credential: credential)
+        } catch {
+            importError = error
+        }
+        if let importError {
+            XCTAssertEqual(importError as? OTAUpdateHandoffError, .missingMaterial)
+        } else {
+            XCTFail("没有签名材料时必须被拒绝，实际未抛错")
+        }
+        let after = await worker.pendingImport()
+        XCTAssertEqual(after, before)
     }
 }

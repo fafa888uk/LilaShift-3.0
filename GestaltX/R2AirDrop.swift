@@ -106,10 +106,6 @@ struct R2AirDropView: View {
                     Text(LilaCopy.localized("同时设为可被所有人发现", "Also set discoverable by everyone"))
                 }
                 .disabled(model.busy || model.on)
-            } footer: {
-                Text(LilaCopy.localized(
-                    "开启后隔空投送保持「所有人」超过 10 分钟也不回退，国行机型同样适用；即时生效，不需要重启或注销。关闭只移除常开键，不动可发现模式。",
-                    "Keeps AirDrop on Everyone past the 10-minute fallback, including on China-model devices. Effective immediately — no restart or respring needed. Turning off removes only the always-on key and leaves the discoverable mode alone."))
             }
         }
         .navigationTitle(LilaCopy.localized("隔空投送常开", "AirDrop Always On"))

@@ -40,7 +40,7 @@ extension AppGlassStore {
                 forBundle: AppGlassCatalog.tiktok.bundleID,
                 backupName: "TikTok", displayName: "TikTok", log: $0)
         }
-        FacetLog.shared.append("[tiktok-upstream] inspect\n\(log)")
+        FacetLog.shared.append("[tiktok-writer] inspect\n\(log)")
         guard r.ok else {
             throw AppGlassError.underlying(r.message)
         }
@@ -59,10 +59,10 @@ extension AppGlassStore {
                 backupName: "TikTok", displayName: "TikTok", log: $0)
         }
         FacetLog.shared.append(
-            "[tiktok-upstream] setEnabled(\(enabled))\n\(log)")
+            "[tiktok-writer] setEnabled(\(enabled))\n\(log)")
         guard r.ok else {
             throw AppGlassError.writeStageFailed(
-                app: L("TikTok"), stage: "upstream writer",
+                app: L("TikTok"), stage: "writer",
                 detail: r.message)
         }
         return try tiktokStatus()
@@ -75,7 +75,7 @@ extension AppGlassStore {
                 forBundle: AppGlassCatalog.tiktok.bundleID,
                 backupName: "TikTok", displayName: "TikTok", log: $0)
         }
-        FacetLog.shared.append("[tiktok-upstream] restore\n\(log)")
+        FacetLog.shared.append("[tiktok-writer] restore\n\(log)")
         guard r.ok else {
             throw AppGlassError.underlying(r.message)
         }

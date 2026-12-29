@@ -295,7 +295,7 @@ enum IPAAuditThreatCatalog {
             needle: "audiomxd",
             source: .string,
             title: "Audio daemon reference (audiomxd)",
-            detail: "References the audiomxd audio daemon. Upstream links this string to CVE-2026-65339; the string alone does not prove the bypass is used.",
+            detail: "References the audiomxd audio daemon. Published vulnerability research associates this string with CVE-2026-65339; the string alone does not prove the bypass is used.",
             severity: .caution,
             relatedCVE: "CVE-2026-65339"),
         IPAAuditRule(
@@ -311,7 +311,7 @@ enum IPAAuditThreatCatalog {
             needle: "PhotoLibraryServices",
             source: .string,
             title: "Private Photos framework reference",
-            detail: "References the private PhotoLibraryServices framework. Upstream links this area to CVE-2026-112676 (Photos TCC bypass); the reference alone does not prove the bypass is used.",
+            detail: "References the private PhotoLibraryServices framework. Published vulnerability research associates this area with CVE-2026-112676 (Photos TCC bypass); the reference alone does not prove the bypass is used.",
             severity: .caution,
             relatedCVE: "CVE-2026-112676"),
         IPAAuditRule(
@@ -319,7 +319,7 @@ enum IPAAuditThreatCatalog {
             needle: "AccessorySetupKit",
             source: .string,
             title: "AccessorySetupKit reference",
-            detail: "References AccessorySetupKit. Upstream links this area to CVE-2026-84493 (Bluetooth access without user consent); the reference alone does not prove the bypass is used.",
+            detail: "References AccessorySetupKit. Published vulnerability research associates this area with CVE-2026-84493 (Bluetooth access without user consent); the reference alone does not prove the bypass is used.",
             severity: .caution,
             relatedCVE: "CVE-2026-84493"),
         IPAAuditRule(
@@ -335,7 +335,7 @@ enum IPAAuditThreatCatalog {
             needle: "com.apple.mobilebackupd",
             source: .string,
             title: "Backup daemon reference (mobilebackupd)",
-            detail: "References the mobilebackupd backup/restore daemon. Upstream links this area to CVE-2026-145459 (weaponised SQLite processed during backup); the string alone does not prove the exploit path is used.",
+            detail: "References the mobilebackupd backup/restore daemon. Published vulnerability research associates this area with CVE-2026-145459 (weaponised SQLite processed during backup); the string alone does not prove the exploit path is used.",
             severity: .caution,
             relatedCVE: "CVE-2026-145459"),
         IPAAuditRule(
@@ -343,7 +343,7 @@ enum IPAAuditThreatCatalog {
             needle: "com.apple.tccd",
             source: .string,
             title: "Privacy daemon reference (tccd)",
-            detail: "References the tccd privacy daemon (also matches com.apple.tccd.system). Upstream links private TCC access to CVE-2026-132413 (tccd race / sandbox escape); the string alone does not prove the bypass is used.",
+            detail: "References the tccd privacy daemon (also matches com.apple.tccd.system). Published vulnerability research associates private TCC access with CVE-2026-132413 (tccd race / sandbox escape); the string alone does not prove the bypass is used.",
             severity: .caution,
             relatedCVE: "CVE-2026-132413"),
         IPAAuditRule(

@@ -40,6 +40,23 @@ struct OTAFeatureFlag: Codable, Equatable {
     }
 }
 
+/// 服务端 features/flags.json 的语义键，与线上文档逐字对应，
+/// 每个键门控一个真实功能面（软件更新、资源中心、网络中心）。
+enum OTAFeatureFlagKey {
+    static let updateCenter = "ota.update-center"
+    static let resourceCenter = "ota.resource-center"
+    static let networkHub = "network-hub"
+}
+
+/// 远程开关门控口径：只有服务端明确下发且评估为 false 才关停；
+/// 文档未拉到（离线、抓取失败）或未包含该键时默认放行，
+/// 远程急停不能误伤离线用户。
+enum OTAFeatureGate {
+    static func isEnabled(_ flags: [String: Bool], key: String) -> Bool {
+        flags[key] ?? true
+    }
+}
+
 /// 功能开关文档。
 struct OTAFeatureFlagsDocument: Codable {
     var schemaVersion: Int

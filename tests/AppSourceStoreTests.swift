@@ -56,6 +56,29 @@ final class AppSourceStoreTests: XCTestCase {
     }
 
     @MainActor
+    func testCorruptSavedSubscriptionsHealWithBackupAndReseed() throws {
+        let name = "source-seed-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        // Stored bytes that no longer decode (corrupt or format
+        // drift) must not silently open as an empty store: the
+        // raw data is backed up, the failure is flagged for the
+        // page, and the defaults are reseeded and persisted.
+        defaults.set(Data("garbage".utf8), forKey: "aurora.appSource.subscriptions.v1")
+        let center = AppSourceCenter(defaults: defaults)
+        XCTAssertTrue(center.subscriptionsLoadFailed)
+        XCTAssertEqual(center.subscriptions.map(\.url.absoluteString),
+                       AppSourceCenter.defaultSourceURLs)
+        XCTAssertNil(center.seedingNote)
+        XCTAssertEqual(defaults.data(forKey: "aurora.appSource.subscriptions.corruptBackup.v1"),
+                       Data("garbage".utf8))
+        let reopened = AppSourceCenter(defaults: defaults)
+        XCTAssertFalse(reopened.subscriptionsLoadFailed)
+        XCTAssertEqual(reopened.subscriptions.map(\.url.absoluteString),
+                       AppSourceCenter.defaultSourceURLs)
+    }
+
+    @MainActor
     func testDeletedDefaultSourcesAreNotReseeded() throws {
         let name = "source-seed-" + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))

@@ -23,6 +23,13 @@ extension LiveResource.Kind {
         case .tutorial: return LilaCopy.localized("教程","Tutorials")
         }
     }
+
+    /// Kinds with no consumer anywhere in the app: launch
+    /// images have no apply path and ringtones can only be
+    /// auditioned (iOS offers no programmatic ringtone slot).
+    /// They are labelled preview-only wherever they appear and
+    /// never presented as applied.
+    var previewOnly: Bool { self == .artwork || self == .ringtone }
 }
 
 extension LiveResource {
@@ -246,7 +253,9 @@ struct LiveLibraryView: View {
                         }
                         VStack(alignment: .leading) {
                             Text(item.title).foregroundStyle(.primary)
-                            Text(item.kind.title).font(.caption).foregroundStyle(.secondary)
+                            Text(item.kind.title + (item.kind.previewOnly
+                                ? LilaCopy.localized(" · 仅预览", " · Preview only") : ""))
+                                .font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
                         if LilaUsageStore.decode(stars).contains(item.identity) { Image(systemName: "star.fill") }
@@ -278,8 +287,6 @@ struct LiveLibraryView: View {
                 Button(LilaCopy.localized("清理缩略图缓存","Clear thumbnail cache")) {
                     Task { await LiveShelf.shared.clear(); feedback = LilaCopy.localized("缓存已清理","Cache cleared") }
                 }
-            } footer: {
-                Text(LilaCopy.localized("图片按当前分类导入，默认归入壁纸。逐项预览后加入方案，选择会保留。导入和导出不会写入系统。","Choose a category before importing images. The default is wallpaper. Preview each item to save it to your draft. Import and export leave system settings untouched."))
             }
         }
         .navigationTitle(LilaCopy.localized("美化资源库","Resource library"))
@@ -341,6 +348,10 @@ private struct LivePreview: View {
                     } else if entry.kind.media {
                         LiveImage(entry: entry, edge: 1600)
                             .modifier(LilaArtworkTilt(enabled: entry.kind == .wallet))
+                    }
+                    if entry.kind.previewOnly {
+                        Text(LilaCopy.localized("仅预览：这类资源在紫序内暂无应用入口，不会写入系统。", "Preview only: this kind of resource has no apply path in LilaShift yet and is never written to the system."))
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
                     Text(verbatim: entry.detail).textSelection(.enabled)
                     let favorite = LilaUsageStore.decode(stars).contains(entry.identity)

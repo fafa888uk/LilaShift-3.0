@@ -536,7 +536,7 @@ private struct DuoCompatibilityDetails: View {
                     Link(LilaCopy.localized("Apple 分屏与全屏指南", "Apple Split View guide"), destination: url)
                 }
             } label: {
-                Text(LilaCopy.localized("恢复原设置 · 操作指南与核对", "Restore original settings · steps and checks"))
+                Text(LilaCopy.localized("恢复原设置", "Restore original settings"))
             }
         }
     }

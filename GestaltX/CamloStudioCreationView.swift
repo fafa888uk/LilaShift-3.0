@@ -47,8 +47,6 @@ struct CamloCutoutView: View {
                         .frame(maxHeight: 260)
                         .frame(maxWidth: .infinity)
                         .accessibilityHidden(true)
-                } footer: {
-                    Text(L("The transparent PNG can be picked as the foreground in the parallax studio."))
                 }
             }
 
@@ -166,8 +164,6 @@ struct CamloParticlesView: View {
                 Button { isChoosing = true } label: {
                     Label(L("Choose Background"), systemImage: "photo")
                 }
-            } footer: {
-                Text(L("Use a JPG, PNG, or HEIC background. Images stay on this device."))
             }
             .disabled(isRendering || request != nil)
 
@@ -193,8 +189,6 @@ struct CamloParticlesView: View {
                         .frame(maxHeight: 260)
                         .frame(maxWidth: .infinity)
                         .accessibilityHidden(true)
-                } footer: {
-                    Text(L("In Sleep, the emitter rests: birth rate is zero, so the Always-On Display costs no extra standby power."))
                 }
             }
 
@@ -205,8 +199,6 @@ struct CamloParticlesView: View {
                 }
                 .disabled(background == nil || request != nil || isRendering)
                 if let status { Text(status).foregroundStyle(.secondary) }
-            } footer: {
-                Text(L("Exports a static 1080 × 1920 PNG of the particle still. It does not set your wallpaper."))
             }
         }
         .navigationTitle(L("粒子流光"))
@@ -653,8 +645,6 @@ struct CamloDayNightView: View {
                 Button { isChoosing = true } label: {
                     Label(L("Choose Background"), systemImage: "photo")
                 }
-            } footer: {
-                Text(L("The night variant is a moonlit grade of the day image."))
             }
             .disabled(isWorking || request != nil)
 
@@ -828,8 +818,6 @@ struct CamloPreviewView: View {
                     Label(L("Choose Foreground"), systemImage: "square.stack")
                 }
                 .disabled(background == nil)
-            } footer: {
-                Text(L("Use a JPG, PNG, or HEIC background and an optional PNG with transparency. Images stay on this device."))
             }
             .disabled(isWorking || request != nil)
 

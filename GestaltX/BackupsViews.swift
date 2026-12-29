@@ -91,6 +91,7 @@ struct BackupsView: View {
     /// export was requested, shown before any full backup export.
     @State private var exportWarningRecord: BackupRecord?
     @State private var confirmsRebuild = false
+    @State private var confirmsClearAnchor = false
     @State private var sandboxReview: GestaltManager.WorkspaceBackupPreview?
     @State private var savedImport: BackupRecord?
     @State private var confirmOriginalDeletion: BackupRecord?
@@ -563,11 +564,21 @@ struct BackupsView: View {
                             }
                             .font(.caption)
                         }
-                        Text(LilaCopy.localized("上面是删掉紫序之前留下的备份名单。备份文件本体当时随软件一起被删，这份名单存在系统钥匙串里、删不掉，所以能认人。伪装的原始身份备份同样存在钥匙串里，在伪装页会自动找回。",
-                                                "These are the backups from before LilaShift was deleted. The backup files themselves were removed with the old install; this list lives in the system Keychain, survives deletion, and is how the device is recognised. The spoof identity backup is in the Keychain too and is recovered automatically on the spoof page."))
+                        Text(LilaCopy.localized("上面是删掉紫序之前留下的备份名单。备份文件本体当时随软件一起被删，这份名单存在系统钥匙串里、删不掉，所以能认人。伪装的原始身份备份同样存在钥匙串里，在伪装页会自动找回。注意：钥匙串只对同一签名团队可见——用同一证书、同一渠道重装时才能认回；换了证书或渠道（例如改用个人证书重签）重装，钥匙串读不到，就认不回来。",
+                                                "These are the backups from before LilaShift was deleted. The backup files themselves were removed with the old install; this list lives in the system Keychain, survives deletion, and is how the device is recognised. The spoof identity backup is in the Keychain too and is recovered automatically on the spoof page. Note: the Keychain is only visible to the same signing team — recognition works when you reinstall with the same certificate through the same channel; reinstalling under a different certificate or channel (for example re-signed with a personal certificate) cannot read the Keychain and cannot be recognised."))
                             .font(.caption).foregroundStyle(.secondary)
                     } header: { Text(LilaCopy.localized("重装识别", "Reinstall Recognition")) }
                 }
+            }
+            if DeviceAnchor.hasPreviousInstall {
+                Section {
+                    Button(LilaCopy.localized("清除重装识别记录", "Clear Reinstall Recognition Record"), role: .destructive) {
+                        confirmsClearAnchor = true
+                    }
+                    Text(LilaCopy.localized("清除后，钥匙串里的安装 ID、备份名单和伪装身份备份镜像都会一并删除；之后删掉紫序重装，将无法再认出这台设备，伪装的原始身份备份也无法自动找回。",
+                                            "This deletes the install ID, the backup list and the spoof identity-backup mirror from the Keychain together; after that, deleting and reinstalling LilaShift can no longer recognise this device, and the spoof identity backup cannot be recovered automatically."))
+                        .font(.caption).foregroundStyle(.secondary)
+                } header: { Text(LilaCopy.localized("重装识别", "Reinstall Recognition")) }
             }
             if !model.backups.isEmpty {
                 filters(records)
@@ -800,6 +811,12 @@ struct BackupsView: View {
                 .disabled(model.isBusy || model.changeCount > 0)
         } message: {
             Text(L("Deletes the system cache so iOS rebuilds it from the hardware on restart. A backup is taken first."))
+        }
+        .alert(LilaCopy.localized("清除重装识别记录？", "Clear the reinstall recognition record?"), isPresented: $confirmsClearAnchor) {
+            Button(L("Cancel"), role: .cancel) { }
+            Button(LilaCopy.localized("清除", "Clear"), role: .destructive) { _ = DeviceAnchor.deleteAll() }
+        } message: {
+            Text(LilaCopy.localized("钥匙串里的安装 ID、备份名单和伪装身份备份镜像都会删除。此操作不可恢复：之后重装紫序将无法认出这台设备。", "The install ID, backup list and spoof identity-backup mirror in the Keychain will be deleted. This cannot be undone: a later reinstall of LilaShift will not recognise this device."))
         }
     }
     private func delete(_ record: BackupRecord) {

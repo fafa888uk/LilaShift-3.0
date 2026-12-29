@@ -83,8 +83,6 @@ struct OfficialToolsPage: View {
                 }
             } header: {
                 Text(L("Device Pairing & Sound Capture"))
-            } footer: {
-                Text(L("Pairing runs in LilaShift; capture checks report their result on the capture page."))
             }
 
             Section {

@@ -422,14 +422,19 @@ struct PosterBoardView: View {
 
     private func restoreAll() async {
         await run(LilaCopy.localized("正在恢复默认…", "Restoring defaults…")) {
-            let missing = try PosterBoardStore.restoreAll()
-            if missing.isEmpty {
-                return LilaCopy.localized("已移除紫序安装的全部壁纸，安装前已存在的描述文件逐项核对无缺失。",
-                                           "Removed everything LilaShift installed; every pre-existing descriptor was verified present.")
+            let result = try PosterBoardStore.restoreAll()
+            if !result.failedDeletions.isEmpty {
+                return LilaCopy.localized(
+                    "以下描述文件删除后回读仍在，未能移除：\(result.failedDeletions.joined(separator: "、"))。它们仍留在追踪清单里，可以重试。",
+                    "These descriptors are still present after deletion and could not be removed: \(result.failedDeletions.joined(separator: ", ")). They remain in the tracking list; you can retry.")
+            }
+            if result.missingBaseline.isEmpty {
+                return LilaCopy.localized("已移除紫序安装的全部壁纸并逐项回读确认，安装前已存在的描述文件逐项核对无缺失。",
+                                           "Removed everything LilaShift installed, each verified by read-back; every pre-existing descriptor was verified present.")
             }
             return LilaCopy.localized(
-                "已移除紫序安装的全部壁纸；但基线核对发现 \(missing.count) 个原有描述文件当前不存在（可能已被系统或其他工具清理）：\(missing.joined(separator: "、"))",
-                "Removed everything LilaShift installed; the baseline check found \(missing.count) pre-existing descriptor(s) currently missing (possibly cleared by the system or another tool): \(missing.joined(separator: ", "))")
+                "已移除紫序安装的全部壁纸；但基线核对发现 \(result.missingBaseline.count) 个原有描述文件当前不存在（可能已被系统或其他工具清理）：\(result.missingBaseline.joined(separator: "、"))",
+                "Removed everything LilaShift installed; the baseline check found \(result.missingBaseline.count) pre-existing descriptor(s) currently missing (possibly cleared by the system or another tool): \(result.missingBaseline.joined(separator: ", "))")
         }
     }
 }

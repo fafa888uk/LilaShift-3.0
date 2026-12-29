@@ -500,10 +500,6 @@ struct AuroraToolsCustomization<Preferences: View>: View {
                     } message: {
                         Text(LilaCopy.localized("所有工具会按分类显示，收藏和首页不受影响。", "Show all tools by category. Your favorites and Home stay unchanged."))
                     }
-            } footer: {
-                Text(LilaCopy.localized(
-                    "拖动调整顺序。跨分类移动后可在分类菜单切换「按自定义顺序平铺」或「全部分类」。点眼睛只在目录中隐藏，不影响搜索、收藏和首页。",
-                    "Drag to sort within categories. Choose Flat Custom Order in the category menu to see the full order. The eye hides a tool only in All, not Search, Favorites or Home."))
             }
             Section {
                 ForEach(tools) { feature in

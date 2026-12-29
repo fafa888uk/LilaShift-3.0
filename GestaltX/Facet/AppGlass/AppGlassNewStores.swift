@@ -19,7 +19,7 @@ extension AppGlassStore {
     private static func dictStoreStatus(
         _ r: NSDictionary, container: String, appID: String, tag: String
     ) throws -> AppGlassStatus {
-        FacetLog.shared.append("[\(tag)-upstream]\n\(r["log"] as? String ?? "")")
+        FacetLog.shared.append("[\(tag)-writer]\n\(r["log"] as? String ?? "")")
         guard (r["ok"] as? NSNumber)?.boolValue == true else {
             throw AppGlassError.underlying(
                 r["message"] as? String ?? LilaCopy.localized(
@@ -43,11 +43,12 @@ extension AppGlassStore {
     private static func dictStoreRun(
         _ r: NSDictionary, tag: String
     ) throws {
-        FacetLog.shared.append("[\(tag)-upstream]\n\(r["log"] as? String ?? "")")
+        FacetLog.shared.append("[\(tag)-writer]\n\(r["log"] as? String ?? "")")
         guard (r["ok"] as? NSNumber)?.boolValue == true else {
             throw AppGlassError.underlying(
                 r["message"] as? String ?? LilaCopy.localized(
-                    "操作失败", "Operation failed"))
+                    "应用开关状态失败，引擎未返回原因",
+                    "Failed to apply the switch state; the engine returned no reason."))
         }
     }
 

@@ -440,7 +440,7 @@ extension AppGlassStore {
                 // the stale flat-key fallback.
                 let log = NSMutableString()
                 let r = ZBTikTokStore.inspect(withLog: log)
-                FacetLog.shared.append("[douyin-upstream] inspect\n\(log)")
+                FacetLog.shared.append("[douyin-writer] inspect\n\(log)")
                 if r.ok {
                     isOn = (r.info["enabled"] as? NSNumber)?.boolValue ?? false
                     locked = false
@@ -545,10 +545,10 @@ extension AppGlassStore {
             let log = NSMutableString()
             let r = ZBTikTokStore.setEnabled(enabled, log: log)
             FacetLog.shared.append(
-                "[douyin-upstream] setEnabled(\(enabled))\n\(log)")
+                "[douyin-writer] setEnabled(\(enabled))\n\(log)")
             guard r.ok else {
                 throw AppGlassError.writeStageFailed(
-                    app: L("Douyin"), stage: "upstream writer",
+                    app: L("Douyin"), stage: "writer",
                     detail: r.message)
             }
     }
@@ -588,7 +588,7 @@ extension AppGlassStore {
             if douyinSQLiteStorePresent(container) {
                 let log = NSMutableString()
                 let r = ZBTikTokStore.restoreLog(log)
-                FacetLog.shared.append("[douyin-upstream] restore\n\(log)")
+                FacetLog.shared.append("[douyin-writer] restore\n\(log)")
                 if r.ok {
                     restored += 1
                     continue

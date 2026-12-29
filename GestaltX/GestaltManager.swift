@@ -805,7 +805,7 @@ final class GestaltManager: ObservableObject {
     typealias DuplicatePolicy = RestoreEngine.DuplicatePolicy
 
     @Published private(set) var snapshot: DocumentSnapshot?
-    @Published private(set) var working: GestaltDocument?
+    @Published private(set) var working: GestaltDocument? { didSet { persistStagedState() } }
     @Published private(set) var isBusy = false
     /// True only while `connect()` is reading the device. Presentation
     /// state for the read-progress card; no read/write behavior depends
@@ -860,10 +860,10 @@ final class GestaltManager: ObservableObject {
     @Published private(set) var lastReadAt: Date?
     @Published var message: String?
     @Published var needsRestart = false
-    @Published var choices: [String: PresetChoice] = [:]
-    @Published var regionID = "keep"
-    @Published var regionCodeID = "keep"
-    @Published var modelID = "keep"
+    @Published var choices: [String: PresetChoice] = [:] { didSet { persistStagedState() } }
+    @Published var regionID = "keep" { didSet { persistStagedState() } }
+    @Published var regionCodeID = "keep" { didSet { persistStagedState() } }
+    @Published var modelID = "keep" { didSet { persistStagedState() } }
     /// Region mode for China Unlock (default region-code-only).
     /// Persisted across launches; never reset by loading a document.
     /// The one-tap unlock stages the same items in either mode (10 on
@@ -898,11 +898,17 @@ final class GestaltManager: ObservableObject {
     /// Only ever converts a `.warn` decision into `.allow` (see
     /// `AIStagingGuard`); a `.block` is never overridden by it.
     @Published var userConfirmedUnverifiedAICombination = false
-    @Published var changesName = false
-    @Published var modelName = ""
-    @Published var subtype = 0
-    @Published private(set) var wapiChoice: WAPIChoice = .keep
-    @Published private(set) var cacheOptionChoice: CacheOptionChoice = .keep
+    @Published var changesName = false { didSet { persistStagedState() } }
+    @Published var modelName = "" { didSet { persistStagedState() } }
+    @Published var subtype = 0 { didSet { persistStagedState() } }
+    @Published private(set) var wapiChoice: WAPIChoice = .keep { didSet { persistStagedState() } }
+    @Published private(set) var cacheOptionChoice: CacheOptionChoice = .keep { didSet { persistStagedState() } }
+    /// True when the staged changes now showing were recovered
+    /// from the on-disk staged-state record after a relaunch
+    /// (see `persistStagedState`), so the UI can tell the user
+    /// these are last session's unapplied changes — restored for
+    /// review, never silently applied.
+    @Published private(set) var restoredStagedChanges = false
     private let files: GestaltFileStore
     private let inspectMobileGestaltAccess: @Sendable () -> MobileGestaltAccess
     /// The backup library directory and this installation's ID,
@@ -936,6 +942,160 @@ final class GestaltManager: ObservableObject {
     @Published private(set) var recentRestore: RestoreReceipt?
     @Published private(set) var recheckResult: String?
     private var restoreReceiptURL: URL { backupDirectoryURL.appendingPathComponent("RecentRestore.v1.json") }
+
+    // MARK: - Staged-state persistence (stability audit #2)
+    //
+    // Staged-but-unapplied changes used to live only in memory:
+    // choices, the region/model selections and the working
+    // document's direct edits all vanished when the process died,
+    // with no hint anything had been staged. The staged state is
+    // now written to Application Support on every staging
+    // mutation (the didSet hooks on the properties above) and
+    // restored when the SAME baseline document is loaded again
+    // after a relaunch. The record is bound to the baseline's
+    // SHA-256: a record whose baseline no longer matches is
+    // discarded, never applied onto a different document.
+    // Restored changes are staged for review only — restoring
+    // never writes to the device by itself.
+
+    struct StagedStateRecord: Codable {
+        var snapshotSHA256: String
+        var sourceIsDevice: Bool
+        var choices: [String: Int]
+        var regionID: String
+        var regionCodeID: String
+        var modelID: String
+        var changesName: Bool
+        var modelName: String
+        var subtype: Int
+        var cacheOptionChoice: Int
+        var wapiChoice: Int
+        /// Binary-plist dictionary of CacheExtra keys whose
+        /// working value differs from the baseline's (direct
+        /// document edits: cache options, field drafts, slots).
+        var workingDiff: Data?
+        /// CacheExtra keys present in the baseline but removed
+        /// in the working document.
+        var workingRemovedKeys: [String]
+        /// Binary-plist dictionary of changed top-level keys.
+        var workingTopDiff: Data?
+        /// The working document's whole CacheData when it
+        /// differs from the baseline's (slot/marker edits).
+        var workingCacheData: Data?
+        var savedAt: Date
+    }
+
+    private var stagedStateURL: URL {
+        backupDirectoryURL.deletingLastPathComponent()
+            .appendingPathComponent("StagedGestaltState.v1.json")
+    }
+    /// Suppresses persistence while `accept` resets or restores
+    /// state, so a half-reset manager never overwrites the
+    /// record it is about to read.
+    private var isRestoringStagedState = false
+
+    private func persistStagedState() {
+        guard !isRestoringStagedState, let snapshot, let working else { return }
+        guard changeCount > 0 else {
+            // Nothing staged: no record. (Also the path by which
+            // apply/clear delete the record — their resets drive
+            // the count to zero under a new or discarded baseline.)
+            deleteStagedStateRecord()
+            return
+        }
+        let before = snapshot.document.extra, after = working.extra
+        var diff: [String: Any] = [:]
+        var removed: [String] = []
+        for key in Set(before.keys).union(after.keys) {
+            switch (before[key], after[key]) {
+            case (nil, nil): continue
+            case (let a?, let b?) where GestaltDocument.valuesEqual(a, b): continue
+            case (_, let b?): diff[key] = b
+            case (_, nil): removed.append(key)
+            }
+        }
+        var topDiff: [String: Any] = [:]
+        for key in Set(snapshot.document.topLevelKeys).union(working.topLevelKeys) {
+            let a = snapshot.document.topLevelValue(for: key)
+            let b = working.topLevelValue(for: key)
+            switch (a, b) {
+            case (nil, nil): continue
+            case (let x?, let y?) where GestaltDocument.valuesEqual(x, y): continue
+            case (_, let y?): topDiff[key] = y
+            default: continue // top-level keys are never deletable
+            }
+        }
+        let record = StagedStateRecord(
+            snapshotSHA256: snapshot.sha256,
+            sourceIsDevice: snapshot.source == .device,
+            choices: choices.reduce(into: [:]) { if $1.value != .keep { $0[$1.key] = $1.value.rawValue } },
+            regionID: regionID, regionCodeID: regionCodeID, modelID: modelID,
+            changesName: changesName, modelName: modelName, subtype: subtype,
+            cacheOptionChoice: cacheOptionChoice.rawValue, wapiChoice: wapiChoice.rawValue,
+            workingDiff: diff.isEmpty ? nil
+                : try? PropertyListSerialization.data(fromPropertyList: diff, format: .binary, options: 0),
+            workingRemovedKeys: removed.sorted(),
+            workingTopDiff: topDiff.isEmpty ? nil
+                : try? PropertyListSerialization.data(fromPropertyList: topDiff, format: .binary, options: 0),
+            workingCacheData: working.cacheData != snapshot.document.cacheData ? working.cacheData : nil,
+            savedAt: Date())
+        guard let data = try? JSONEncoder().encode(record) else { return }
+        try? FileManager.default.createDirectory(
+            at: stagedStateURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? data.write(to: stagedStateURL, options: [.atomic])
+    }
+
+    private func deleteStagedStateRecord() {
+        try? FileManager.default.removeItem(at: stagedStateURL)
+    }
+
+    /// Restores a recorded staged state onto a freshly accepted
+    /// baseline. Runs at the end of `accept` (under the
+    /// suppression flag) only for real load paths — never for
+    /// the test loader, so unit tests stay hermetic.
+    private func restoreStagedStateIfRecorded(into loaded: DocumentSnapshot) {
+        guard let data = try? Data(contentsOf: stagedStateURL),
+              let record = try? JSONDecoder().decode(StagedStateRecord.self, from: data) else { return }
+        guard record.snapshotSHA256 == loaded.sha256,
+              record.sourceIsDevice == (loaded.source == .device) else {
+            // Bound to a baseline that is gone: the diffs were
+            // computed against another document's originals and
+            // must not land on this one.
+            deleteStagedStateRecord()
+            return
+        }
+        var doc = loaded.document
+        if let diffData = record.workingDiff,
+           let diff = (try? PropertyListSerialization.propertyList(from: diffData, options: [], format: nil)) as? [String: Any] {
+            for (key, value) in diff { doc.set(value, for: key) }
+        }
+        for key in record.workingRemovedKeys { doc.set(nil, for: key) }
+        if let topData = record.workingTopDiff,
+           let top = (try? PropertyListSerialization.propertyList(from: topData, options: [], format: nil)) as? [String: Any] {
+            for (key, value) in top { doc.setTopLevel(value, for: key) }
+        }
+        if let cacheData = record.workingCacheData { doc.setCacheData(cacheData) }
+        working = doc
+        choices = record.choices.reduce(into: [:]) { result, pair in
+            if let choice = PresetChoice(rawValue: pair.value) { result[pair.key] = choice }
+        }
+        regionID = record.regionID
+        regionCodeID = record.regionCodeID
+        modelID = record.modelID
+        changesName = record.changesName
+        modelName = record.modelName
+        subtype = record.subtype
+        cacheOptionChoice = CacheOptionChoice(rawValue: record.cacheOptionChoice) ?? .keep
+        wapiChoice = WAPIChoice(rawValue: record.wapiChoice) ?? .keep
+        restoredStagedChanges = changeCount > 0
+        if !restoredStagedChanges { deleteStagedStateRecord() }
+    }
+
+    /// Discards staged changes that were restored from the
+    /// record (the "start over" half of the restore prompt).
+    func discardRestoredStagedChanges() {
+        clearStaged()
+    }
 
     enum SaveResult {
         case saved(BackupRecord), existing(BackupRecord), failed(String), cancelled
@@ -1147,7 +1307,15 @@ final class GestaltManager: ObservableObject {
             log(failure.diagnostic(stage: .operation).logLine)
         }
     }
-    private func accept(_ loaded: DocumentSnapshot) {
+    private func accept(_ loaded: DocumentSnapshot, restoringStagedState: Bool = false) {
+        // Real load paths pass `restoringStagedState`: persistence
+        // is suppressed while this reset runs, then any recorded
+        // staged state for this exact baseline is restored (see
+        // the staged-state persistence section). Other callers
+        // (apply, clear, tests) keep the plain reset.
+        isRestoringStagedState = restoringStagedState
+        defer { isRestoringStagedState = false }
+        restoredStagedChanges = false
         snapshot = loaded; working = loaded.document
         // First-record factory baseline for feature slots
         // (58000062): only a real device read may seed it — an
@@ -1160,6 +1328,7 @@ final class GestaltManager: ObservableObject {
         cacheOptionChoice = .keep
         wapiChoice = .keep
         modelName = loaded.document.artwork["ArtworkDeviceProductDescription"] as? String ?? ""
+        if restoringStagedState { restoreStagedStateIfRecorded(into: loaded) }
     }
     func clearStaged() {
         if let snapshot { accept(snapshot) }
@@ -1170,6 +1339,14 @@ final class GestaltManager: ObservableObject {
     /// Production code never calls this; it only resets staged state
     /// through the same `accept` path as a real read.
     func loadSnapshotForTests(_ snapshot: DocumentSnapshot) { accept(snapshot) }
+
+    /// Test-only variant that replays the real launch sequence —
+    /// load the baseline, then restore any staged-state record
+    /// bound to it — so the relaunch round trip is verifiable
+    /// without a device.
+    func loadSnapshotRestoringStagedStateForTests(_ snapshot: DocumentSnapshot) {
+        accept(snapshot, restoringStagedState: true)
+    }
 
     // MARK: - China Unlock
 
@@ -1961,6 +2138,51 @@ final class GestaltManager: ObservableObject {
     @discardableResult
     func stageChinaUnlock(selection: ChinaUnlockSelection) -> Bool {
         guard !isBusy else { return false }
+        // Reset before setting (audit P2-4): this entry used to
+        // only ever SET the selected parts, so staging a full
+        // unlock and then a subset in the same session left the
+        // deselected parts staged — the subset was not a subset.
+        // Every part the selection does not name goes back to
+        // .keep first; the branches below then set exactly what
+        // the selection asks for.
+        for id in ChinaUnlock.aiCapabilityIDs { choices[id] = .keep }
+        if !selection.includeESIM, cacheOptionChoice != .keep {
+            // eSIM was staged by an earlier call: withdraw it.
+            // (Only when it was staged — the .keep re-stage reads
+            // the snapshot's flags, and a selection without eSIM
+            // must not be gated by the eSIM layout at all.)
+            _ = stageCacheOption(.keep)
+        }
+        // The baseline repair (fixAIBaseline, called below) also
+        // fills absent AI keys straight into the working document
+        // while a fuller selection is staged; resetting choices
+        // alone would leave those fills in the preview, still to
+        // be written. Withdraw them for the capabilities the new
+        // selection drops: a key returns to its snapshot original
+        // when the working value is exactly the capability's
+        // staged value (what the fill wrote) — a value set
+        // differently by hand is not the fill and stays untouched.
+        if let snapshot, var document = working {
+            var withdrew = false
+            for capability in ChinaUnlock.aiCapabilities
+            where !selection.aiCapabilityIDs.contains(capability.id) {
+                for key in capability.keys {
+                    guard let current = document.extra[key] else { continue }
+                    let stagedValue = capability.values[key] ?? capability.enabled
+                    guard GestaltDocument.valuesEqual(current, stagedValue) else { continue }
+                    if let original = snapshot.originalValue(for: key) {
+                        if !GestaltDocument.valuesEqual(current, original) {
+                            document.set(original, for: key)
+                            withdrew = true
+                        }
+                    } else {
+                        document.set(nil, for: key)
+                        withdrew = true
+                    }
+                }
+            }
+            if withdrew { working = document }
+        }
         if selection.includeESIM {
             if let reason = chinaUnlockESIMLayoutError {
                 message = reason
@@ -2579,7 +2801,7 @@ final class GestaltManager: ObservableObject {
             try Task.checkCancellation()
             let result = try await files.loadDevice()
             try Task.checkCancellation()
-            accept(result); deviceAccessible = true; status = "Device connected"
+            accept(result, restoringStagedState: true); deviceAccessible = true; status = "Device connected"
             lastReadAt = result.openedAt
             lastLiveReadAt = result.openedAt
             lastLiveReadError = nil
@@ -2634,7 +2856,7 @@ final class GestaltManager: ObservableObject {
             guard (values.fileSize ?? 0) <= 16 * 1024 * 1024 else { throw GestaltFailure("Choose a plist smaller than 16 MB.") }
             let data = try await Task.detached(priority: .userInitiated) { try Data(contentsOf: url) }.value
             let result = try await files.loadLocal(data: data, name: url.lastPathComponent)
-            accept(result); status = "Local file opened"; needsRestart = false
+            accept(result, restoringStagedState: true); status = "Local file opened"; needsRestart = false
             lastReadAt = Date()
             log("[open] \(url.lastPathComponent): \(result.data.count) bytes")
             for line in summarize(result.document) { log("[open] " + line) }
@@ -2752,7 +2974,7 @@ final class GestaltManager: ObservableObject {
                 guard index.contains(card) else { throw GestaltFailure("Backup file not found.") }
                 backups = index
             }
-            accept(loaded)
+            accept(loaded, restoringStagedState: true)
             status = verified ? "Local file opened" : "Local file opened (unverified preview)"
             needsRestart = false
             discardImport(offer)
@@ -2934,7 +3156,11 @@ final class GestaltManager: ObservableObject {
             // Keep the Keychain anchor's manifest in step, so a
             // reinstall can still recognise this device and name
             // the backups it had (the bodies stay in the sandbox).
-            DeviceAnchor.setBackupManifest(backups.map {
+            // MERGE, never replace: right after a reinstall this
+            // list is empty, and overwriting the anchor with it
+            // would erase the recognition record on the very
+            // first launch that needs it (audit P1-1).
+            DeviceAnchor.updateBackupManifest(backups.map {
                 DeviceAnchor.ManifestEntry(name: $0.reason, savedAt: $0.date)
             })
             return true
@@ -4030,6 +4256,8 @@ final class GestaltManager: ObservableObject {
             userConfirmedUnverifiedAICombination = false
             cacheOptionChoice = .keep; wapiChoice = .keep
             modelName = ""
+            restoredStagedChanges = false
+            deleteStagedStateRecord()
             needsRestart = true
             message = L("Cache rebuilt. Restart the device to finish.")
             log(message ?? "")
@@ -4045,7 +4273,7 @@ final class GestaltManager: ObservableObject {
         isBusy = true; defer { isBusy = false }
         do {
             let data = try await files.backupData(record)
-            accept(try await files.loadLocal(data: data, name: record.filename, provenance: record.provenance)); status = "Local file opened"
+            accept(try await files.loadLocal(data: data, name: record.filename, provenance: record.provenance), restoringStagedState: true); status = "Local file opened"
         } catch { failed(error) }
     }
     func deleteBackup(_ record: BackupRecord) async {

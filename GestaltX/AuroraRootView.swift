@@ -637,9 +637,6 @@ struct AuroraProfileView: View {
                 catalogRow("dash.presets")
             } header: {
                 Text(LilaCopy.localized("备份与恢复", "Backup & Restore"))
-            } footer: {
-                Text(LilaCopy.localized("偏好备份包含收藏、排序和显示设置。网络配置在网络页单独管理。",
-                                        "Preference backups include favorites, order and display choices. Manage network configurations in Network."))
             }
 
             Section {
@@ -692,15 +689,13 @@ struct AuroraSettingsView: View {
                 LabeledContent(AL("Theme")) {
                     HStack(spacing: LilaSpacing.small) {
                         Circle().fill(LilaColors.brand).frame(width: 14, height: 14).accessibilityHidden(true)
-                        Text(verbatim: "Native").foregroundStyle(LilaColors.ink)
+                        Text(L("Native")).foregroundStyle(LilaColors.ink)
                     }
                     .fixedSize(horizontal: false, vertical: true)
                 }
                 Toggle(AL("Professional Mode"), isOn: $professionalMode)
             } header: {
                 Text(AL("Appearance & Mode"))
-            } footer: {
-                Text(LilaCopy.localized("专业模式在工具下方显示功能标识，便于反馈问题。", "Professional mode shows tool identifiers for support requests."))
             }
             Section {
                 NavigationLink {

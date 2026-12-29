@@ -2929,6 +2929,41 @@
         }
       }
     },
+    "Downloading…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载中…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載中…"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載中…"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載中…"
+          }
+        }
+      }
+    },
     "Enabled": {
       "extractionState": "manual",
       "localizations": {
@@ -4868,6 +4903,41 @@
         }
       }
     },
+    "Sign and Install": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign and Install"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去签名安装"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去簽名安裝"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去簽名安裝"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去簽名安裝"
+          }
+        }
+      }
+    },
     "Smart Status": {
       "extractionState": "manual",
       "localizations": {
@@ -5215,41 +5285,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aurora 五大導覽介面。關閉後將回到經典介面，不會刪除任何內容。"
-          }
-        }
-      }
-    },
-    "The OTA update center is in development (5.3.0). Check GitHub Releases for the latest build.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OTA 更新中心正在开发中（5.3.0）。最新版本请查看 GitHub Releases。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OTA 更新中心正在開發中（5.3.0）。最新版本請查看 GitHub Releases。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The OTA update center is in development (5.3.0). Check GitHub Releases for the latest build."
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OTA 更新中心正在開發中（5.3.0）。最新版本請查看 GitHub Releases。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OTA 更新中心正在開發中（5.3.0）。最新版本請查看 GitHub Releases。"
           }
         }
       }
@@ -11967,6 +12002,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "系統運作時間"
+          }
+        }
+      }
+    },
+    "The download is verified. Sign and install it with the built-in signing center, or share the package to another signing tool.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The download is verified. Sign and install it with the built-in signing center, or share the package to another signing tool."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装包已校验通过。用内置签名中心签名安装，或把安装包分享给其他签名工具。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安裝套件已驗證通過。用內置簽名中心簽名安裝，或把安裝套件分享給其他簽名工具。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安裝套件已驗證通過。用內置簽名中心簽名安裝，或把安裝套件分享給其他簽名工具。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安裝套件已驗證通過。用內置簽名中心簽名安裝，或把安裝套件分享給其他簽名工具。"
           }
         }
       }

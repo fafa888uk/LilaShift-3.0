@@ -189,9 +189,6 @@ struct MGCompareView: View {
             Section {
                 Button(source?.name ?? LilaCopy.localized("选择基准 plist", "Choose reference plist")) { first = true; picking = true }
                 Button(target?.name ?? LilaCopy.localized("选择对照 plist", "Choose comparison plist")) { first = false; picking = true }
-            } footer: {
-                Text(LilaCopy.localized("比较 CacheExtra 字段，或直接比较两个字典。仅显示键名与变化类型。",
-                                        "Compare CacheExtra fields or two dictionaries. Only names and change types are shown."))
             }
             if busy { ProgressView() }
             if !issue.isEmpty { Text(issue) }

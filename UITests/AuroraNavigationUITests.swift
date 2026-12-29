@@ -584,10 +584,22 @@ final class AuroraNavigationUITests: XCTestCase {
         for _ in 0..<4 where !expiry.isHittable { app.swipeUp() }
         XCTAssertTrue(expiry.waitForExistence(timeout: 4))
         XCTAssertTrue(expiry.isHittable)
+        // The two buttons below expiry sit further down the
+        // list and need the same reveal treatment: whether they
+        // start out hittable depends on how far the expiry loop
+        // happened to scroll (build #109 passed with one swipe
+        // for expiry; build #124 needed none after the page's
+        // section footers were removed, leaving stop just below
+        // the fold and the test red despite the page rendering
+        // fine). The hittability assertions themselves are
+        // unchanged — a button that never becomes hittable
+        // after four swipes still fails.
         let stop = app.buttons["shortcuts-actions.stop"].firstMatch
+        for _ in 0..<4 where !stop.isHittable { app.swipeUp() }
         XCTAssertTrue(stop.waitForExistence(timeout: 4))
         XCTAssertTrue(stop.isHittable)
         let openShortcuts = app.buttons["shortcuts-actions.openShortcuts"].firstMatch
+        for _ in 0..<4 where !openShortcuts.isHittable { app.swipeUp() }
         XCTAssertTrue(openShortcuts.waitForExistence(timeout: 4))
         XCTAssertTrue(openShortcuts.isHittable)
     }

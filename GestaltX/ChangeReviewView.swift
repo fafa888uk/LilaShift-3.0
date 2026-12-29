@@ -38,6 +38,26 @@ struct ChangeReviewView: View {
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                if model.restoredStagedChanges {
+                    GlassCard(cornerRadius: GlassTokens.smallRadius, tint: Color.orange.opacity(0.16)) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Label(LilaCopy.localized("这些暂存改动是上次退出前留下的，已为你恢复", "These staged changes were left over from last time and have been restored for you"),
+                                  systemImage: "clock.arrow.circlepath")
+                                .font(.subheadline.weight(.semibold))
+                            Text(LilaCopy.localized("紫序上次关闭时，这些改动还没有应用。现在它们只是重新暂存好了：检查无误可以继续应用，不想保留就丢弃，不会自动写入。",
+                                                    "LilaShift closed with these changes still unapplied. They are only staged again: review and apply them, or discard them — nothing is written automatically."))
+                                .font(.footnote).foregroundStyle(.secondary)
+                            Button(LilaCopy.localized("丢弃这些恢复的暂存改动", "Discard the restored changes"), role: .destructive) {
+                                model.discardRestoredStagedChanges()
+                                dismiss()
+                            }
+                            .font(.footnote.weight(.semibold))
+                            .disabled(model.isBusy)
+                        }
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
                 if let message = model.message {
                     GlassCard(cornerRadius: GlassTokens.smallRadius, tint: Color.red.opacity(0.18)) {
                         Text(message)

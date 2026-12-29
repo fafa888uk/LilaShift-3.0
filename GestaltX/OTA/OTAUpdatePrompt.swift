@@ -2,17 +2,24 @@
 import SwiftUI
 
 /// Launch / foreground OTA prompt: when a newer signed manifest is
-/// available, offer 立即更新 (existing download + verify + share-to-
-/// signer flow) or 稍后 (snoozed per build for 24 hours).
+/// available, offer 立即更新 (download + verify, then the same
+/// sign-and-install handoff as the software update page) or
+/// 稍后 (snoozed per build for 24 hours).
 struct OTAUpdatePrompt: ViewModifier {
     @ObservedObject private var center = OTAUpdateCenter.shared
+    @ObservedObject private var signingCenter = SigningCenter.shared
     @State private var presented: OTAReleaseManifest?
-    @State private var shareURL: URL?
-    @State private var pendingShareURL: URL?
-    @State private var closingForShare = false
+    /// 导入成功待弹窗完全关闭后再打开签名页（与旧分享交接
+    /// 同一时序：两个 sheet 同帧切换会丢后一个）。
+    @State private var pendingShowSigning = false
+    /// 因交接而关闭弹窗不算「稍后」，不触发 24 小时 snooze。
+    @State private var closingForHandoff = false
+    /// 最近一次移交导入被签名中心拒绝：原因就地显示。
+    @State private var importRejected = false
 
     private var manifest: OTAReleaseManifest? {
-        guard center.store.autoCheckEnabled, case .updateAvailable? = center.updateStatus,
+        guard center.remoteFeatureEnabled(OTAFeatureFlagKey.updateCenter),
+              center.store.autoCheckEnabled, case .updateAvailable? = center.updateStatus,
               let latest = center.latestManifest, latest.channel == center.channel,
               !latest.revoked, center.store.ignoredVersions(matching: latest).isEmpty else { return nil }
         return latest
@@ -24,22 +31,15 @@ struct OTAUpdatePrompt: ViewModifier {
             set: { newValue in
                 // Swipe-to-dismiss counts as 稍后： snooze this
                 // build instead of re-prompting on every
-                // foreground. Closing to hand off to the share
-                // sheet is not a dismissal.
+                // foreground. Closing to hand off to the signing
+                // page is not a dismissal.
                 if newValue == nil {
-                    if !closingForShare, let item = presented, item == manifest {
+                    if !closingForHandoff, let item = presented, item == manifest {
                         Self.snooze(item)
                     }
                     presented = nil
                 }
             }
-        )
-    }
-
-    private var shareBinding: Binding<ShareItem?> {
-        Binding(
-            get: { shareURL.map(ShareItem.init) },
-            set: { shareURL = $0?.url }
         )
     }
 
@@ -64,25 +64,17 @@ struct OTAUpdatePrompt: ViewModifier {
                 presentIfNeeded()
             }
             .sheet(item: promptBinding, onDismiss: {
-                // Present the share sheet only after the prompt
+                // Open the signing page only after the prompt
                 // sheet has fully dismissed; setting both in the
-                // same update dropped the share sheet.
-                closingForShare = false
-                if let pendingShareURL {
-                    shareURL = pendingShareURL
-                    self.pendingShareURL = nil
+                // same update dropped the second sheet.
+                closingForHandoff = false
+                if pendingShowSigning {
+                    pendingShowSigning = false
+                    SideloadCenter.shared.showSigning = true
                 }
             }) { item in
                 prompt(item)
             }
-            .sheet(item: shareBinding) { item in
-                OTAShareSheet(items: [item.url])
-            }
-    }
-
-    private struct ShareItem: Identifiable {
-        let url: URL
-        var id: URL { url }
     }
 
     static func snoozeKey(build: Int) -> String {
@@ -148,7 +140,7 @@ struct OTAUpdatePrompt: ViewModifier {
 
     private func presentIfNeeded() {
         guard !LilaUITesting.isActive else { return }
-        guard !center.isChecking, !closingForShare, shareURL == nil, pendingShareURL == nil else { return }
+        guard !center.isChecking, !closingForHandoff, !pendingShowSigning else { return }
         guard let item = manifest else {
             presented = nil
             return
@@ -166,7 +158,7 @@ struct OTAUpdatePrompt: ViewModifier {
         case .waitingForWiFi:
             return LilaCopy.localized("连接 Wi-Fi 后继续", "Resume on Wi-Fi")
         case .completed:
-            return LilaCopy.localized("分享安装包", "Share package")
+            return LilaCopy.localized("去签名安装", "Sign and Install")
         default:
             return LilaCopy.localized("立即更新", "Update now")
         }
@@ -231,6 +223,9 @@ struct OTAUpdatePrompt: ViewModifier {
                 if let error = center.lastError {
                     Section { Text(error).foregroundStyle(.red) }
                 }
+                if importRejected, !signingCenter.message.isEmpty {
+                    Section { Text(signingCenter.message).foregroundStyle(.red) }
+                }
             }
             .navigationTitle(LilaCopy.localized("发现新版本", "Update available"))
             .navigationBarTitleDisplayMode(.inline)
@@ -244,6 +239,7 @@ struct OTAUpdatePrompt: ViewModifier {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(updateButtonTitle) {
                         Task {
+                            importRejected = false
                             // Paused / waiting / interrupted
                             // transfers resume; a completed one
                             // goes straight to re-verification.
@@ -252,16 +248,25 @@ struct OTAUpdatePrompt: ViewModifier {
                             } else if center.transferPhase != .completed {
                                 await center.downloadLatest()
                             }
-                            // Re-verify signature, revocation
-                            // and bytes before handing the
-                            // package to the share sheet; on
-                            // failure stay here and show the
-                            // error instead of sharing stale
-                            // bytes.
-                            if let url = await center.packageForInstaller() {
-                                pendingShareURL = url
-                                closingForShare = true
-                                presented = nil
+                            // Re-verify signature, revocation and
+                            // bytes, then hand the package to the
+                            // signing center's OTA handoff entry
+                            // with its one-time credential, exactly
+                            // like the software update page does:
+                            // success closes the prompt and opens
+                            // the signing page; rejection stays
+                            // here and shows the signing center's
+                            // own reason instead of dead-ending.
+                            if center.transferPhase == .completed,
+                               let handoff = await center.packageForInstallerWithHandoff() {
+                                if await SigningCenter.shared.importOTAUpdate(
+                                    url: handoff.url, credential: handoff.credential) {
+                                    pendingShowSigning = true
+                                    closingForHandoff = true
+                                    presented = nil
+                                } else {
+                                    importRejected = true
+                                }
                             }
                         }
                     }

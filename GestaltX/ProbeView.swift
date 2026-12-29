@@ -141,7 +141,12 @@ struct ProbeModeView: View {
                 }
             }
         }
-        .task { await hotUpdate.refresh() }
+        // No automatic refresh on entry (audit P2-8): the
+        // remote config file is not published yet, so an
+        // automatic fetch on every visit was a guaranteed
+        // failure request. The manual "检查热更新" button in
+        // the first section is the only fetch path until the
+        // file actually goes live.
     }
 
     private func runScan(_ app: ProbeAppEntry) {

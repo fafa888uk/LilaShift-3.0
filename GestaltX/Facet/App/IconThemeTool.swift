@@ -327,16 +327,10 @@ private struct IconThemeEditorSheet: View {
                     }
                 } header: {
                     Text(L("Icon Image"))
-                } footer: {
-                    if normalized != nil {
-                        Text(L("Drag to reposition and pinch to zoom."))
-                    }
                 }
 
                 Section {
                     Toggle(L("Auto-hide original app & replace in place"), isOn: $hideOriginal)
-                } footer: {
-                    Text(L("Moves the original app icon into the App Library and places the custom icon in its exact Home Screen spot after a SpringBoard refresh."))
                 }
             }
             .navigationTitle(L("New Custom Icon"))

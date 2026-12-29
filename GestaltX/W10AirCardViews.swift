@@ -104,8 +104,6 @@ struct W10WalletCardView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-            } footer: {
-                Text(L("Paste the card applet AID to detect its network. Leave it empty to skip detection."))
             }
             .disabled(isRendering || request != nil)
 
@@ -289,8 +287,6 @@ struct W10PasscodeThemeView: View {
                         Text(L(choice.displayName)).tag(choice)
                     }
                 }
-            } footer: {
-                Text(L("One image spans all ten keys, or each key gets its own circular cutout."))
             }
             .disabled(isRendering || request != nil)
 
@@ -342,10 +338,6 @@ struct W10PasscodeThemeView: View {
                 }
                 .disabled(source == nil || request != nil || isRendering)
                 if let status { Text(status).foregroundStyle(.secondary) }
-            } footer: {
-                Text(LilaCopy.localized(
-                    "导出生成 .passthm 主题包；下方「应用到锁屏」把同一套十个数字图真实写进锁屏密码键盘缓存，原图先备份可恢复。",
-                    "Export builds a .passthm pack; Apply to Lock Screen below writes the same ten digit images into the lock-screen passcode cache, with originals backed up for restore."))
             }
 
             SamaePasscodeApplySection(

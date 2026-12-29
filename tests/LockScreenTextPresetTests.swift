@@ -26,8 +26,8 @@ final class LockScreenTextPresetTests: XCTestCase {
         XCTAssertTrue(entry.memberIDs.isEmpty, "A pointer entry has no members to stage")
         XCTAssertEqual(entry.keys, ["LockScreenFootnote"])
         XCTAssertFalse(entry.evidence.isEmpty, "Evidence must cite the ported store")
-        XCTAssertTrue(entry.evidence.contains { $0.text.contains("SystemSettingsStore.swift") },
-                      "Evidence must cite SystemSettingsStore.swift")
+        XCTAssertTrue(entry.evidence.contains { $0.text.contains("SharedDeviceConfiguration.plist") },
+                      "Evidence must cite the system configuration file the store writes")
         XCTAssertFalse(entry.chineseDescription.isEmpty)
         XCTAssertFalse(entry.restoreMethod.isEmpty, "Restore must name the System Settings Revert path")
     }

@@ -313,6 +313,7 @@ final class AppSourceCenter: ObservableObject {
     static let shared = AppSourceCenter()
 
     private static let subscriptionsKey = "aurora.appSource.subscriptions.v1"
+    private static let subscriptionsBackupKey = "aurora.appSource.subscriptions.corruptBackup.v1"
     private static let linksKey = "aurora.appSource.links.v1"
     private static let autoUpdateKey = "aurora.appSource.autoUpdate.v1"
 
@@ -320,6 +321,13 @@ final class AppSourceCenter: ObservableObject {
     private let defaults: UserDefaults
 
     @Published private(set) var subscriptions: [AppSourceSubscription] = []
+    /// Stored subscription data existed but failed to decode;
+    /// the raw bytes were backed up and defaults reseeded.
+    /// The page shows this instead of opening silently empty.
+    @Published private(set) var subscriptionsLoadFailed = false
+    /// Set when default-source seeding wrote fewer sources
+    /// than expected (a built-in URL stopped validating).
+    @Published private(set) var seedingNote: String?
     @Published private(set) var catalogs: [String: AppSourceCatalog] = [:]
     /// When each source's catalog was last fetched successfully,
     /// and a per-source version counter bumped on every fetch.
@@ -397,10 +405,23 @@ final class AppSourceCenter: ObservableObject {
         "https://raw.githubusercontent.com/bebound/AltGallery/refs/heads/master/all-apps.json",
     ]
 
+    /// Seeds the built-in defaults, reporting how many of the
+    /// expected URLs validated, so a default source that stops
+    /// validating is counted and surfaced instead of being
+    /// dropped by a bare compactMap.
+    private static func seedDefaultSources()
+        -> (sources: [AppSourceSubscription], expected: Int, actual: Int) {
+        let seeded = defaultSourceURLs.compactMap { text in
+            AppSourceFormat.validatedSourceURL(text).map { AppSourceSubscription(url: $0) }
+        }
+        return (seeded, defaultSourceURLs.count, seeded.count)
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         autoUpdateRequested = defaults.bool(forKey: Self.autoUpdateKey)
         let savedSubscriptions = defaults.data(forKey: Self.subscriptionsKey)
+        var needsPersist = savedSubscriptions == nil
         if let data = savedSubscriptions,
            let decoded = try? JSONDecoder().decode([AppSourceSubscription].self, from: data) {
             subscriptions = decoded.map { sub in
@@ -410,13 +431,28 @@ final class AppSourceCenter: ObservableObject {
                 }
                 return sub
             }
-        } else if savedSubscriptions == nil {
-            // Nothing was ever saved: first launch. Seed the
-            // built-in defaults and persist them, so from here on
-            // the saved list is authoritative — a default the user
-            // deletes is never re-added.
-            subscriptions = Self.defaultSourceURLs.compactMap { text in
-                AppSourceFormat.validatedSourceURL(text).map { AppSourceSubscription(url: $0) }
+        } else {
+            if let data = savedSubscriptions {
+                // Stored data exists but no longer decodes
+                // (corrupt or format drift). Keep the raw bytes
+                // under a backup key for diagnosis, flag it for
+                // the page, and reseed below so the store heals
+                // instead of silently opening with an empty list.
+                defaults.set(data, forKey: Self.subscriptionsBackupKey)
+                subscriptionsLoadFailed = true
+                needsPersist = true
+            }
+            // Nothing usable was saved: first launch, or the
+            // decode failure above. Seed the built-in defaults
+            // and persist them, so from here on the saved list
+            // is authoritative — a default the user deletes is
+            // never re-added.
+            let seed = Self.seedDefaultSources()
+            subscriptions = seed.sources
+            if seed.actual != seed.expected {
+                seedingNote = LilaCopy.localized(
+                    "默认源播种不完整：应有 \(seed.expected) 个，实际写入 \(seed.actual) 个。",
+                    "Default source seeding was incomplete: expected \(seed.expected), wrote \(seed.actual).")
             }
         }
         if let data = defaults.data(forKey: Self.linksKey),
@@ -424,7 +460,7 @@ final class AppSourceCenter: ObservableObject {
                [String: AppSourceInstalledLink].self, from: data) {
             links = decoded
         }
-        if savedSubscriptions == nil { persist() }
+        if needsPersist { persist() }
     }
 
     private func persist() {
@@ -560,6 +596,20 @@ final class AppSourceCenter: ObservableObject {
             "Downloading \(app.name) \(version.version)…"))
         do {
             let file = try await reader.fetchIPA(app: app, version: version)
+            // A source entry that IS LilaShift itself can never
+            // be signed here (the signing centre routes
+            // self-packages to renewal / the OTA handoff). Say
+            // so in this scene's terms instead of forwarding
+            // the signing page's renewal wording (audit S2).
+            if let info = try? DVTIPAPackageInspector.inspect(file),
+               info.bundleID == OTAConfig.releaseBundleIdentifier {
+                await reader.discard(file)
+                record(LilaCopy.localized(
+                    "源里的这个应用是紫序自身，不能从应用源签名安装；紫序更新请走「软件更新」，或用签名页的续签功能。",
+                    "This source entry is LilaShift itself and cannot be signed from the source store; update LilaShift from Software Update, or use the Signing page's renewal."),
+                    failed: true)
+                return false
+            }
             let imported = await SigningCenter.shared.importIPA(file)
             await reader.discard(file)
             guard imported, let pending = SigningCenter.shared.overview.pendingImport,

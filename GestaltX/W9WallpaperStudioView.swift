@@ -70,8 +70,6 @@ struct W9WallpaperStudioView: View {
                         shift = 0
                     }
                 }
-            } footer: {
-                Text(LilaLanguage.localized("Use a JPG, PNG, or HEIC background and an optional PNG with transparency. Images stay on this device.", table: "W9Studio"))
             }
             .disabled(isRendering || request != nil)
 

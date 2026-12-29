@@ -8,6 +8,13 @@ import UIKit
 struct OTAUpdateView: View {
     @ObservedObject private var center = OTAUpdateCenter.shared
     @Environment(\.sideloadDestination) private var sideloadDestination
+    @Environment(\.signingDestination) private var signingDestination
+    /// 「去签名安装」把包送进签名中心后，置真跳到签名页。
+    @State private var showSigning = false
+    /// 签名中心状态：导入被拒时就地显示它给出的原因。
+    @ObservedObject private var signingCenter = SigningCenter.shared
+    /// 最近一次「去签名安装」的导入是否被签名中心拒绝。
+    @State private var importRejected = false
 
     /// 更新日志语言：false 显示中文，true 显示英文。
     @State private var changelogEnglish = Bundle.main.preferredLocalizations.first?.hasPrefix("zh") != true
@@ -99,6 +106,9 @@ struct OTAUpdateView: View {
         .scrollContentBackground(.hidden)
         .background(LilaAuroraBackground())
         .navigationTitle(AL("Software Update"))
+        .navigationDestination(isPresented: $showSigning) {
+            if let signingDestination { signingDestination() }
+        }
         .task { await center.loadHistory() }
         .sheet(item: $installerPackage) { package in
             OTAShareSheet(items: [package.url])
@@ -322,6 +332,10 @@ struct OTAUpdateView: View {
 
     private var actionsSection: some View {
         Section {
+            if !center.remoteFeatureEnabled(OTAFeatureFlagKey.updateCenter) {
+                Text(LilaCopy.localized("软件更新已被远程停用，暂时无法检查或下载更新。", "Software update has been remotely disabled; checking and downloading updates is unavailable."))
+                    .foregroundStyle(.secondary)
+            }
             Button {
                 Task { await center.checkForUpdates(force: true) }
             } label: {
@@ -333,7 +347,7 @@ struct OTAUpdateView: View {
                     Text(center.isChecking ? AL("Checking…") : AL("Check for Updates"))
                 }
             }
-            .disabled(center.isChecking)
+            .disabled(center.isChecking || !center.remoteFeatureEnabled(OTAFeatureFlagKey.updateCenter))
 
             if hasUpdate && center.transferPhase.allowsStart {
                 Button {
@@ -341,7 +355,7 @@ struct OTAUpdateView: View {
                 } label: {
                     Label(AL("Download Update"), systemImage: "arrow.down.to.line")
                 }
-                .disabled(center.isDownloading)
+                .disabled(center.isDownloading || !center.remoteFeatureEnabled(OTAFeatureFlagKey.updateCenter))
 
                 Button(AL("Ignore This Version")) {
                     center.ignoreLatest()
@@ -350,6 +364,11 @@ struct OTAUpdateView: View {
 
             if let progress = center.downloadProgress, center.transferPhase == .downloading {
                 downloadProgressView(progress)
+            } else if center.transferPhase == .downloading {
+                // 阶段已是下载中但进度对象还没回来（传输刚
+                // 开始、或认领的后台任务还没报进度）：显示
+                // 不确定进度，不让整行凭空消失。
+                ProgressView(AL("Downloading…"))
             }
             if center.transferPhase == .checkingNetwork {
                 ProgressView(AL("Checking the connection…"))
@@ -417,6 +436,35 @@ struct OTAUpdateView: View {
             if let url = center.downloadedFileURL {
                 LabeledContent(AL("Downloaded File"), value: url.lastPathComponent)
             }
+            if signingDestination != nil {
+                // 主按钮：复验全链通过后连同一次性移交凭据
+                // 把包送进签名中心的移交入口，导入成功才跳
+                // 到签名页接着签名安装；包的身份与校验与
+                // 分享路径完全同一套（packageForInstaller）。
+                // 凭据核对或团队/延寿/组件任一校验被拒时
+                // 不跳转、不吞结果：签名中心给出的原因就地
+                // 显示在本区，用户点明了才知道为何没跳过去。
+                Button {
+                    Task {
+                        if let handoff = await center.packageForInstallerWithHandoff() {
+                            if await SigningCenter.shared.importOTAUpdate(
+                                url: handoff.url, credential: handoff.credential) {
+                                importRejected = false
+                                showSigning = true
+                            } else {
+                                importRejected = true
+                            }
+                        }
+                    }
+                } label: {
+                    Label(AL("Sign and Install"), systemImage: "signature")
+                }
+                if importRejected, !signingCenter.message.isEmpty {
+                    Text(signingCenter.message)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
+            }
             Button {
                 Task {
                     if let url = await center.packageForInstaller() {
@@ -426,10 +474,7 @@ struct OTAUpdateView: View {
             } label: {
                 Label(AL("Share Package"), systemImage: "square.and.arrow.up")
             }
-            Text(AL("Open the verified IPA in your signing tool. To install it as an upgrade, keep the previous app identity and use compatible signing permissions."))
-                .font(.caption)
-                .foregroundStyle(LilaColors.muted)
-            Text(AL("The download is verified. Installation is separate. Sign unsigned packages with a compatible certificate."))
+            Text(AL("The download is verified. Sign and install it with the built-in signing center, or share the package to another signing tool."))
                 .font(.caption)
                 .foregroundStyle(LilaColors.muted)
         } header: {

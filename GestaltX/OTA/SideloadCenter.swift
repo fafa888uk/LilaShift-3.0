@@ -489,6 +489,16 @@ final class SideloadCenter: ObservableObject {
 
     func importForSigning(_ update: AvailableUpdate) async {
         guard !busy else { return }
+        // Tracking LilaShift itself: its packages are refused
+        // by the signing centre's self-package guard. Explain
+        // in this scene's terms instead of forwarding the
+        // signing page's renewal wording (audit S2).
+        guard update.appID != OTAConfig.releaseBundleIdentifier else {
+            issue = LilaCopy.localized(
+                "跟踪的应用是紫序自身，下载的更新包不能按普通应用签名；紫序更新请走「软件更新」，或用签名页的续签功能。",
+                "The tracked app is LilaShift itself; its update package cannot be signed like a regular app. Update LilaShift from Software Update, or use the Signing page's renewal.")
+            return
+        }
         busy = true
         defer { busy = false }
         do {

@@ -290,9 +290,6 @@ struct CardDetailView: View {
                 } header: {
                     Text(LilaCopy.localized("内置图库（\(WalletSkinGallery.designCount) 款，设备端生成）",
                                              "Built-In Gallery (\(WalletSkinGallery.designCount) designs, generated on device)"))
-                } footer: {
-                    Text(LilaCopy.localized("图库图案由紫序在设备上按配色与纹样实时生成，不含任何外部图片素材。点一款进入裁剪，可加文字后写入。",
-                                             "Gallery artwork is generated on device from colour palettes and patterns; no external image assets are bundled. Tap a design to crop it, add text and write it."))
                 }
 
                 Section(L("Card Info")) {
@@ -610,8 +607,6 @@ struct SkinPreviewSheet: View {
                     .aspectRatio(cardAspect, contentMode: .fit)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
-                } footer: {
-                    Text(L("Drag to reposition and pinch to zoom."))
                 }
 
                 Section {

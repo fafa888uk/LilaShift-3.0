@@ -313,8 +313,11 @@ final class SideloadUpdateViewModel: ObservableObject {
     }
 
     func saveToken() {
-        SideloadTokenStore.save(tokenDraft.trimmingCharacters(in: .whitespacesAndNewlines))
-        message = LilaCopy.localized("令牌已存入钥匙串。", "Token saved to the Keychain.")
+        if SideloadTokenStore.save(tokenDraft.trimmingCharacters(in: .whitespacesAndNewlines)) {
+            message = LilaCopy.localized("令牌已存入钥匙串。", "Token saved to the Keychain.")
+        } else {
+            message = LilaCopy.localized("令牌保存到钥匙串失败（钥匙串当前不可用），请重试。", "Saving the token to the Keychain failed (Keychain unavailable); please retry.")
+        }
     }
 }
 
