@@ -3344,5 +3344,21 @@
   "Previous Page": "上一頁",
   "The file size changed during the save, so the save is reported as failed.": "儲存期間檔案大小發生變化，因此本次儲存報告為失敗。",
   "The file size never changes: edits overwrite bytes in place.": "檔案大小永不改變：編輯只原位覆寫字節。",
-  "The saved bytes did not read back as written, so the save is reported as failed.": "儲存的字節回讀與寫入不一致，因此本次儲存報告為失敗。"
+  "The saved bytes did not read back as written, so the save is reported as failed.": "儲存的字節回讀與寫入不一致，因此本次儲存報告為失敗。",
+  "Add Row": "加入行",
+  "Column": "欄",
+  "Commit Changes": "提交更改",
+  "Editing works on a copy. Commit runs an integrity check first, backs up the original, then writes the copy back. If the original database has an uncheckpointed WAL file, commit is refused.": "編輯在副本上進行。提交時先做完整性檢查，再備份原件，然後把副本寫回。如果原資料庫帶有未檢查點的 WAL 檔案，提交會被拒絕。",
+  "Export CSV": "匯出 CSV",
+  "Next": "下一個",
+  "Rows": "資料行",
+  "SQLite Browser": "SQLite 瀏覽器",
+  "Schema": "表結構",
+  "Set to NULL": "設為 NULL",
+  "Tables": "資料表",
+  "The database copy could not be opened for editing.": "資料庫副本無法開啟編輯。",
+  "The integrity check failed, so nothing was written back.": "完整性檢查未通過，未寫回任何內容。",
+  "The original database has an uncheckpointed WAL sidecar file, so the commit is refused. Open the database in its app once so it checkpoints, then try again.": "原資料庫帶有未檢查點的 WAL 附屬檔案，因此拒絕提交。請先在該資料庫所屬應用中開啟一次使其完成檢查點，然後重試。",
+  "The written-back database did not pass its integrity check. The backup copy is kept in the backup folder.": "寫回後的資料庫未通過完整性檢查。備份副本保留在備份資料夾中。",
+  "Views": "視圖"
 }

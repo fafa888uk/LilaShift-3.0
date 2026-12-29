@@ -3344,5 +3344,21 @@
   "Previous Page": "Trang trước",
   "The file size changed during the save, so the save is reported as failed.": "Kích thước tệp thay đổi trong khi lưu nên việc lưu được báo là thất bại.",
   "The file size never changes: edits overwrite bytes in place.": "Kích thước tệp không bao giờ thay đổi: chỉnh sửa ghi đè byte tại chỗ.",
-  "The saved bytes did not read back as written, so the save is reported as failed.": "Các byte đã lưu đọc lại không giống như đã ghi nên việc lưu được báo là thất bại."
+  "The saved bytes did not read back as written, so the save is reported as failed.": "Các byte đã lưu đọc lại không giống như đã ghi nên việc lưu được báo là thất bại.",
+  "Add Row": "Thêm hàng",
+  "Column": "Cột",
+  "Commit Changes": "Ghi nhận thay đổi",
+  "Editing works on a copy. Commit runs an integrity check first, backs up the original, then writes the copy back. If the original database has an uncheckpointed WAL file, commit is refused.": "Chỉnh sửa diễn ra trên bản sao. Khi ghi nhận, hệ thống kiểm tra tính toàn vẹn trước, sao lưu bản gốc rồi ghi bản sao trở lại. Nếu cơ sở dữ liệu gốc có WAL chưa checkpoint, việc ghi nhận sẽ bị từ chối.",
+  "Export CSV": "Xuất CSV",
+  "Next": "Tiếp",
+  "Rows": "Hàng",
+  "SQLite Browser": "Trình duyệt SQLite",
+  "Schema": "Lược đồ",
+  "Set to NULL": "Đặt thành NULL",
+  "Tables": "Bảng",
+  "The database copy could not be opened for editing.": "Không thể mở bản sao cơ sở dữ liệu để chỉnh sửa.",
+  "The integrity check failed, so nothing was written back.": "Kiểm tra tính toàn vẹn thất bại nên không có gì được ghi lại.",
+  "The original database has an uncheckpointed WAL sidecar file, so the commit is refused. Open the database in its app once so it checkpoints, then try again.": "Cơ sở dữ liệu gốc có tệp WAL chưa checkpoint nên việc ghi nhận bị từ chối. Hãy mở cơ sở dữ liệu trong ứng dụng của nó một lần để checkpoint rồi thử lại.",
+  "The written-back database did not pass its integrity check. The backup copy is kept in the backup folder.": "Cơ sở dữ liệu đã ghi lại không vượt qua kiểm tra tính toàn vẹn. Bản sao lưu được giữ trong thư mục sao lưu.",
+  "Views": "Khung nhìn"
 }

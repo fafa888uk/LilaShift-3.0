@@ -3344,5 +3344,21 @@
   "Previous Page": "Página anterior",
   "The file size changed during the save, so the save is reported as failed.": "El tamaño del archivo cambió durante el guardado, así que se marca como fallido.",
   "The file size never changes: edits overwrite bytes in place.": "El tamaño del archivo nunca cambia: las ediciones sobrescriben bytes en el lugar.",
-  "The saved bytes did not read back as written, so the save is reported as failed.": "Los bytes guardados no se releyeron como se escribieron, así que el guardado se marca como fallido."
+  "The saved bytes did not read back as written, so the save is reported as failed.": "Los bytes guardados no se releyeron como se escribieron, así que el guardado se marca como fallido.",
+  "Add Row": "Añadir fila",
+  "Column": "Columna",
+  "Commit Changes": "Confirmar cambios",
+  "Editing works on a copy. Commit runs an integrity check first, backs up the original, then writes the copy back. If the original database has an uncheckpointed WAL file, commit is refused.": "La edición se hace en una copia. Al confirmar, primero se comprueba la integridad, se respalda el original y luego se escribe la copia. Si la base de datos original tiene un WAL sin punto de control, se rechaza.",
+  "Export CSV": "Exportar CSV",
+  "Next": "Siguiente",
+  "Rows": "Filas",
+  "SQLite Browser": "Explorador SQLite",
+  "Schema": "Esquema",
+  "Set to NULL": "Poner en NULL",
+  "Tables": "Tablas",
+  "The database copy could not be opened for editing.": "La copia de la base de datos no se pudo abrir para editarla.",
+  "The integrity check failed, so nothing was written back.": "La comprobación de integridad falló, así que no se escribió nada.",
+  "The original database has an uncheckpointed WAL sidecar file, so the commit is refused. Open the database in its app once so it checkpoints, then try again.": "La base de datos original tiene un archivo WAL sin punto de control, así que se rechaza la confirmación. Abre la base de datos en su app una vez para que haga el punto de control y reinténtalo.",
+  "The written-back database did not pass its integrity check. The backup copy is kept in the backup folder.": "La base de datos escrita no pasó su comprobación de integridad. La copia de seguridad se conserva en la carpeta de copias.",
+  "Views": "Vistas"
 }

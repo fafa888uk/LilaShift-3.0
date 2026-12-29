@@ -3344,5 +3344,21 @@
   "Previous Page": "Назад",
   "The file size changed during the save, so the save is reported as failed.": "Размер файла изменился во время сохранения, поэтому оно отмечено как неудавшееся.",
   "The file size never changes: edits overwrite bytes in place.": "Размер файла никогда не меняется: правки перезаписывают байты на месте.",
-  "The saved bytes did not read back as written, so the save is reported as failed.": "Сохранённые байты при повторном чтении отличаются, поэтому сохранение отмечено как неудавшееся."
+  "The saved bytes did not read back as written, so the save is reported as failed.": "Сохранённые байты при повторном чтении отличаются, поэтому сохранение отмечено как неудавшееся.",
+  "Add Row": "Добавить строку",
+  "Column": "Столбец",
+  "Commit Changes": "Зафиксировать изменения",
+  "Editing works on a copy. Commit runs an integrity check first, backs up the original, then writes the copy back. If the original database has an uncheckpointed WAL file, commit is refused.": "Редактирование ведётся на копии. При фиксации сначала проверяется целостность, создаётся резервная копия оригинала, затем копия записывается обратно. Если у исходной базы данных есть WAL без контрольной точки, фиксация отклоняется.",
+  "Export CSV": "Экспорт CSV",
+  "Next": "Далее",
+  "Rows": "Строки",
+  "SQLite Browser": "Браузер SQLite",
+  "Schema": "Схема",
+  "Set to NULL": "Установить NULL",
+  "Tables": "Таблицы",
+  "The database copy could not be opened for editing.": "Копию базы данных не удалось открыть для редактирования.",
+  "The integrity check failed, so nothing was written back.": "Проверка целостности не пройдена, поэтому ничего не записано обратно.",
+  "The original database has an uncheckpointed WAL sidecar file, so the commit is refused. Open the database in its app once so it checkpoints, then try again.": "У исходной базы данных есть WAL-файл без контрольной точки, поэтому фиксация отклонена. Откройте базу данных в её приложении один раз, чтобы выполнить контрольную точку, и повторите.",
+  "The written-back database did not pass its integrity check. The backup copy is kept in the backup folder.": "Записанная обратно база данных не прошла проверку целостности. Резервная копия сохранена в папке резервных копий.",
+  "Views": "Представления"
 }

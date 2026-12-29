@@ -3344,5 +3344,21 @@
   "Previous Page": "صفحه قبل",
   "The file size changed during the save, so the save is reported as failed.": "اندازه فایل هنگام ذخیره تغییر کرد، پس ذخیره ناموفق گزارش می‌شود.",
   "The file size never changes: edits overwrite bytes in place.": "اندازه فایل هرگز تغییر نمی‌کند: ویرایش‌ها بایت‌ها را در همان محل بازنویسی می‌کنند.",
-  "The saved bytes did not read back as written, so the save is reported as failed.": "بایت‌های ذخیره‌شده همان‌طور که نوشته شدند بازخوانی نشدند، پس ذخیره ناموفق گزارش می‌شود."
+  "The saved bytes did not read back as written, so the save is reported as failed.": "بایت‌های ذخیره‌شده همان‌طور که نوشته شدند بازخوانی نشدند، پس ذخیره ناموفق گزارش می‌شود.",
+  "Add Row": "افزودن ردیف",
+  "Column": "ستون",
+  "Commit Changes": "ثبت تغییرات",
+  "Editing works on a copy. Commit runs an integrity check first, backs up the original, then writes the copy back. If the original database has an uncheckpointed WAL file, commit is refused.": "ویرایش روی یک کپی انجام می‌شود. هنگام ثبت، ابتدا یکپارچگی بررسی می‌شود، از اصل نسخه پشتیبان گرفته می‌شود و سپس کپی بازنویسی می‌شود. اگر پایگاه داده اصلی WAL بدون چک‌پوینت داشته باشد، ثبت رد می‌شود.",
+  "Export CSV": "خروجی CSV",
+  "Next": "بعدی",
+  "Rows": "ردیف‌ها",
+  "SQLite Browser": "مرورگر SQLite",
+  "Schema": "طرح",
+  "Set to NULL": "تنظیم به NULL",
+  "Tables": "جدول‌ها",
+  "The database copy could not be opened for editing.": "کپی پایگاه داده برای ویرایش باز نشد.",
+  "The integrity check failed, so nothing was written back.": "بررسی یکپارچگی ناموفق بود، پس چیزی بازنویسی نشد.",
+  "The original database has an uncheckpointed WAL sidecar file, so the commit is refused. Open the database in its app once so it checkpoints, then try again.": "پایگاه داده اصلی یک فایل WAL بدون چک‌پوینت دارد، پس ثبت رد می‌شود. پایگاه داده را یک بار در برنامه خودش باز کنید تا چک‌پوینت شود، سپس دوباره تلاش کنید.",
+  "The written-back database did not pass its integrity check. The backup copy is kept in the backup folder.": "پایگاه داده بازنویسی‌شده بررسی یکپارچگی را رد نکرد. کپی پشتیبان در پوشه پشتیبان نگه داشته می‌شود.",
+  "Views": "نماها"
 }

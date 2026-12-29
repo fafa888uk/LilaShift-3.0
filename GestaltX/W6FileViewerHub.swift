@@ -30,6 +30,13 @@ struct W6FileViewerHubView: View {
                         Label(L("Hex Editor"), systemImage: "number.square")
                     }
                 }
+                if ["db", "sqlite", "sqlite3"].contains(entry.url.pathExtension.lowercased()) {
+                    NavigationLink {
+                        W6SQLiteBrowserView(url: url)
+                    } label: {
+                        Label(L("SQLite Browser"), systemImage: "tablecells")
+                    }
+                }
                 if entry.url.pathExtension.lowercased() == "plist" {
                     NavigationLink {
                         W6PlistEditorView(url: url)

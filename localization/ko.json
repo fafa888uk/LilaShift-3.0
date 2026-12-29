@@ -3344,5 +3344,21 @@
   "Previous Page": "이전 페이지",
   "The file size changed during the save, so the save is reported as failed.": "저장 중 파일 크기가 바뀌어 저장이 실패로 보고됩니다.",
   "The file size never changes: edits overwrite bytes in place.": "파일 크기는 절대 변하지 않습니다. 편집은 바이트를 제자리에 덮어씁니다.",
-  "The saved bytes did not read back as written, so the save is reported as failed.": "저장된 바이트가 쓴 대로 다시 읽히지 않아 저장이 실패로 보고됩니다."
+  "The saved bytes did not read back as written, so the save is reported as failed.": "저장된 바이트가 쓴 대로 다시 읽히지 않아 저장이 실패로 보고됩니다.",
+  "Add Row": "행 추가",
+  "Column": "열",
+  "Commit Changes": "변경 커밋",
+  "Editing works on a copy. Commit runs an integrity check first, backs up the original, then writes the copy back. If the original database has an uncheckpointed WAL file, commit is refused.": "편집은 복사본에서 이루어집니다. 커밋 시 먼저 무결성 검사를 하고 원본을 백업한 뒤 복사본을 다시 씁니다. 원본 데이터베이스에 체크포인트되지 않은 WAL이 있으면 커밋이 거부됩니다.",
+  "Export CSV": "CSV 내보내기",
+  "Next": "다음",
+  "Rows": "행",
+  "SQLite Browser": "SQLite 브라우저",
+  "Schema": "스키마",
+  "Set to NULL": "NULL로 설정",
+  "Tables": "테이블",
+  "The database copy could not be opened for editing.": "데이터베이스 복사본을 편집용으로 열 수 없습니다.",
+  "The integrity check failed, so nothing was written back.": "무결성 검사에 실패하여 아무것도 다시 쓰지 않았습니다.",
+  "The original database has an uncheckpointed WAL sidecar file, so the commit is refused. Open the database in its app once so it checkpoints, then try again.": "원본 데이터베이스에 체크포인트되지 않은 WAL 파일이 있어 커밋이 거부됩니다. 해당 앱에서 데이터베이스를 한 번 열어 체크포인트한 뒤 다시 시도하세요.",
+  "The written-back database did not pass its integrity check. The backup copy is kept in the backup folder.": "다시 쓴 데이터베이스가 무결성 검사를 통과하지 못했습니다. 백업 복사본은 백업 폴더에 보관되어 있습니다.",
+  "Views": "뷰"
 }

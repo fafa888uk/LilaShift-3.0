@@ -3348,6 +3348,22 @@ Previous Page	上一页
 The file size changed during the save, so the save is reported as failed.	保存期间文件大小发生变化，因此本次保存报告为失败。
 The file size never changes: edits overwrite bytes in place.	文件大小永不改变：编辑只原位覆写字节。
 The saved bytes did not read back as written, so the save is reported as failed.	保存的字节回读与写入不一致，因此本次保存报告为失败。
+Add Row	添加行
+Column	列
+Commit Changes	提交更改
+Editing works on a copy. Commit runs an integrity check first, backs up the original, then writes the copy back. If the original database has an uncheckpointed WAL file, commit is refused.	编辑在副本上进行。提交时先做完整性检查，再备份原件，然后把副本写回。如果原数据库带有未检查点的 WAL 文件，提交会被拒绝。
+Export CSV	导出 CSV
+Next	下一个
+Rows	数据行
+SQLite Browser	SQLite 浏览器
+Schema	表结构
+Set to NULL	设为 NULL
+Tables	数据表
+The database copy could not be opened for editing.	数据库副本无法打开编辑。
+The integrity check failed, so nothing was written back.	完整性检查未通过，未写回任何内容。
+The original database has an uncheckpointed WAL sidecar file, so the commit is refused. Open the database in its app once so it checkpoints, then try again.	原数据库带有未检查点的 WAL 附属文件，因此拒绝提交。请先在该数据库所属应用中打开一次使其完成检查点，然后重试。
+The written-back database did not pass its integrity check. The backup copy is kept in the backup folder.	写回后的数据库未通过完整性检查。备份副本保留在备份文件夹中。
+Views	视图
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

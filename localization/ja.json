@@ -3344,5 +3344,21 @@
   "Previous Page": "前のページ",
   "The file size changed during the save, so the save is reported as failed.": "保存中にファイルサイズが変わったため、保存は失敗として報告されます。",
   "The file size never changes: edits overwrite bytes in place.": "ファイルサイズは決して変わりません：編集はバイトをその場で上書きします。",
-  "The saved bytes did not read back as written, so the save is reported as failed.": "保存したバイトが書き込んだとおりに読み戻せなかったため、保存は失敗として報告されます。"
+  "The saved bytes did not read back as written, so the save is reported as failed.": "保存したバイトが書き込んだとおりに読み戻せなかったため、保存は失敗として報告されます。",
+  "Add Row": "行を追加",
+  "Column": "列",
+  "Commit Changes": "変更をコミット",
+  "Editing works on a copy. Commit runs an integrity check first, backs up the original, then writes the copy back. If the original database has an uncheckpointed WAL file, commit is refused.": "編集はコピー上で行います。コミット時はまず整合性チェックを行い、元をバックアップしてからコピーを書き戻します。元のデータベースにチェックポイントされていないWALがある場合、コミットは拒否されます。",
+  "Export CSV": "CSVを書き出す",
+  "Next": "次へ",
+  "Rows": "行",
+  "SQLite Browser": "SQLiteブラウザ",
+  "Schema": "スキーマ",
+  "Set to NULL": "NULLに設定",
+  "Tables": "テーブル",
+  "The database copy could not be opened for editing.": "データベースのコピーを編集用に開けませんでした。",
+  "The integrity check failed, so nothing was written back.": "整合性チェックに失敗したため、何も書き戻されていません。",
+  "The original database has an uncheckpointed WAL sidecar file, so the commit is refused. Open the database in its app once so it checkpoints, then try again.": "元のデータベースにチェックポイントされていないWALファイルがあるため、コミットは拒否されます。そのアプリで一度データベースを開いてチェックポイントさせてから再試行してください。",
+  "The written-back database did not pass its integrity check. The backup copy is kept in the backup folder.": "書き戻したデータベースは整合性チェックに合格しませんでした。バックアップコピーはバックアップフォルダに保持されています。",
+  "Views": "ビュー"
 }

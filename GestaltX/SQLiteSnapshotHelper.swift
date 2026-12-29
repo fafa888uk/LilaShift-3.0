@@ -144,6 +144,52 @@ enum SQLiteSnapshotHelper {
         return list
     }
 
+    /// Line G2 (W-20c): an editable working copy of a database.
+    /// The main file and any `-wal` / `-shm` sidecars are cloned
+    /// (APFS copy-on-write when available) into a private working
+    /// directory; the original is never opened for writing. The
+    /// caller edits the copy and either commits it back through
+    /// `W6SQLiteDocument.commit` (integrity check + backup +
+    /// sidecar policy) or discards it with
+    /// `discardEditableCopy`.
+    static func editableCopy(of dbPath: String) throws -> URL {
+        let fm = FileManager.default
+        let canonical = (dbPath as NSString).standardizingPath
+        guard fm.isReadableFile(atPath: canonical) else {
+            throw SQLiteSnapshotError.sourceMissing(String(format: L("The target database does not exist or this app cannot read it: %@"), canonical))
+        }
+        let workDir = fm.temporaryDirectory.appendingPathComponent("sql_edit_\(UUID().uuidString)")
+        try fm.createDirectory(at: workDir, withIntermediateDirectories: true)
+        let baseName = (canonical as NSString).lastPathComponent
+        let dstMain = workDir.appendingPathComponent(baseName).path
+        try cloneOrCopyFile(from: canonical, to: dstMain)
+        _ = chmod(dstMain, 0o600)
+        for suffix in ["-wal", "-shm"] {
+            let srcSide = canonical + suffix
+            if fm.isReadableFile(atPath: srcSide) {
+                let dstSide = dstMain + suffix
+                try? cloneOrCopyFile(from: srcSide, to: dstSide)
+                _ = chmod(dstSide, 0o600)
+            }
+        }
+        return URL(fileURLWithPath: dstMain)
+    }
+
+    static func discardEditableCopy(_ copy: URL) {
+        try? FileManager.default.removeItem(at: copy.deletingLastPathComponent())
+    }
+
+    /// `PRAGMA quick_check` must report exactly "ok".
+    static func quickCheck(_ db: OpaquePointer) -> Bool {
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "PRAGMA quick_check;", -1, &stmt, nil) == SQLITE_OK,
+              let validStmt = stmt else { return false }
+        defer { sqlite3_finalize(validStmt) }
+        guard sqlite3_step(validStmt) == SQLITE_ROW,
+              let text = sqlite3_column_text(validStmt, 0) else { return false }
+        return String(cString: text) == "ok"
+    }
+
     static func stringCol(_ stmt: OpaquePointer, _ idx: Int32) -> String? {
         guard sqlite3_column_type(stmt, idx) != SQLITE_NULL,
               let ptr = sqlite3_column_text(stmt, idx) else {
