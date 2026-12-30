@@ -1,6 +1,24 @@
 {
   "announcements": [
     {
+      "id": "release-6.4.3-60000040-20261230",
+      "type": "release",
+      "severity": "info",
+      "title": {
+        "zh": "小修复更新：6.4.3（Build 60000040）",
+        "en": "Minor fix update: 6.4.3 (Build 60000040)"
+      },
+      "body": {
+        "zh": "紫序 6.4.3 小修复来了。这一版修了两处：虚拟定位在 Full 版新装时默认改用紫序内置回环通道，不再指向已下架的 LocalDevVPN，内置回环排在通道列表第一位，自己选过的通道不会被改动；云备份的绑定码输入会自动去掉连字符并统一大写，还差几位直接提示，满 8 位才能点绑定，失败会说清是过期还是输错，绑定码有效期统一为 30 分钟。\n更新方式：打开紫序，在设置里检查更新就能装；也可以去官网下载页拿最新版。\n已知事项：这一版还没做完真机逐项验证。",
+        "en": "LilaShift 6.4.3 is a minor fix release. Virtual location on the Full package now defaults to LilaShift’s built-in loopback tunnel on a fresh install instead of the delisted LocalDevVPN, with the built-in loopback first in the provider list; your own provider choice is never changed. Cloud backup binding codes are now normalised as you type (hyphens removed, uppercased), show how many characters are missing, enable Bind only at the full 8 characters, and report a specific failure reason; codes are valid for 30 minutes.\nUpdate in Settings via Check for Updates, or grab the latest build from the official download page.\nKnown issues: on-device verification is still in progress."
+      },
+      "publishedAt": "2026-12-30T06:43:00Z",
+      "expiresAt": null,
+      "relatedVersion": "6.4.3",
+      "dismissible": true,
+      "enabled": true
+    },
+    {
       "id": "release-6.4.2-60000039-20261230",
       "type": "release",
       "severity": "info",
