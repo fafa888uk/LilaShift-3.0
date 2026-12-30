@@ -112,11 +112,16 @@ func signingDVTDescription(_ issue: DVTError, stage: DVTInstallStage?) -> String
         return signCopy("本机通道出错（错误码 \(code)/\(subCode)：\(detail)）。请确认配对与回环连接后重试。",
                         "The local channel failed (code \(code)/\(subCode): \(detail)). Check pairing and the loopback, then retry.")
     }
+    // Every DVTError carries a recovery hint ("pair the device
+    // first", "check the loopback", ...). The signing centre used
+    // to show only the bare error line, which left failures like
+    // "no pairing record" with no way forward; append the hint.
+    let detail = L(issue.messageKey) + signCopy("。", ". ") + L(issue.recoveryKey)
     if let stage, let stageText {
         return signCopy("安装在\(stageText)阶段失败：", "Install failed at the \(stage.rawValue) stage: ")
-            + L(issue.messageKey)
+            + detail
     }
-    return L(issue.messageKey)
+    return detail
 }
 
 /// User-facing text for a sign-time enhancement failure.
@@ -1853,6 +1858,20 @@ final class SigningCenter: ObservableObject {
         message = signCopy("正在检查签名资料…", "Checking identity…")
         messageFailed = false
         if renewSelf { defaults.set(Date().addingTimeInterval(4 * 3600), forKey: Self.retryKey) }
+        // Pairing preflight: every sign-and-install ends at the
+        // local install channel, which cannot start without a
+        // pairing record (verifyPairing throws noPairingRecord
+        // after all the signing work is done). Fail fast with the
+        // way out instead of letting the user sign first and hit
+        // a bare "no pairing record" at the install stage. A
+        // lookup that itself fails proves nothing, so only a
+        // definite "no record" blocks here.
+        if let paired = try? DVTPairingStore().hasPairingFile(), !paired {
+            record(signCopy("本机安装通道还没有配对记录，签名安装无法完成。请先到『签名 → 续签中心 → 配对文件管理』完成配对或导入配对文件，再回来签名安装。",
+                            "The local install channel has no pairing record yet, so sign-and-install cannot finish. Pair first under Signing → Renewal centre → Pairing file (or import a pairing file there), then run sign-and-install again."),
+                   failed: true)
+            return false
+        }
         do {
             let outcome = try await worker.signAndInstall(
                 task: task, renameTarget: renameTarget,

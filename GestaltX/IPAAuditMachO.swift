@@ -289,14 +289,25 @@ enum IPAAuditMachOParser {
                     }
                     let sizeOffset = isSegment64 ? sectionOffset + 40 : sectionOffset + 36
                     let fileOffsetOffset = isSegment64 ? sectionOffset + 48 : sectionOffset + 40
+                    let flagsOffset = isSegment64 ? sectionOffset + 64 : sectionOffset + 56
                     guard let sectionSizeValue = isSegment64
                             ? reader.uint64LE(at: sizeOffset).map({ Int($0) })
                             : reader.uint32LE(at: sizeOffset).map({ Int($0) }),
-                          let fileOffset = reader.uint32LE(at: fileOffsetOffset).map({ Int($0) }) else {
+                          let fileOffset = reader.uint32LE(at: fileOffsetOffset).map({ Int($0) }),
+                          let sectionFlags = reader.uint32LE(at: flagsOffset) else {
                         throw IPAAuditError(L("A Mach-O section header is truncated."))
                     }
+                    // Zerofill sections (S_ZEROFILL, S_THREAD_LOCAL_ZEROFILL)
+                    // occupy no file bytes: their offset/size describe
+                    // virtual memory the loader zeroes at launch, so the
+                    // file-bounds check does not apply. Legitimate runtime
+                    // binaries (e.g. a Go-based tunnel extension with a
+                    // multi-megabyte __noptrbss) must not fail the audit
+                    // for a section that has no bytes in the file at all.
+                    let sectionType = sectionFlags & 0xff
+                    let isZerofill = sectionType == 0x1 || sectionType == 0x11
                     guard sectionSizeValue >= 0, fileOffset >= 0,
-                          reader.contains(offset: fileOffset, size: sectionSizeValue) else {
+                          isZerofill || reader.contains(offset: fileOffset, size: sectionSizeValue) else {
                         throw IPAAuditError(L("A Mach-O section lies outside the file."))
                     }
                     if segname == "__TEXT" {
@@ -375,7 +386,13 @@ enum IPAAuditMachOParser {
         is64Bit: Bool
     ) throws -> (values: [String], truncated: Bool) {
         guard let symtab else { return ([], false) }
-        guard symtab.nsyms >= 0, symtab.nsyms <= maxSymbols * 2,
+        // The symbol COUNT is not a validity bound: a legitimately
+        // unstripped binary can carry far more symbols than the
+        // reporting cap below (which only truncates how many names
+        // are collected). What must hold is that the declared table
+        // bytes lie inside the file; the contains checks enforce
+        // that, and they bound nsyms by the file size itself.
+        guard symtab.nsyms >= 0,
               symtab.stroff >= 0, symtab.strsize >= 0,
               reader.contains(offset: symtab.stroff, size: symtab.strsize) else {
             throw IPAAuditError(L("The symbol table lies outside the file."))

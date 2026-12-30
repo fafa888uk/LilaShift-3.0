@@ -2,6 +2,13 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [6.4.4] - Build 60000041 · Update import audit repair, bridge installs, pairing preflight
+
+- Import audit: the Mach-O auditor no longer rejects legitimate packages. Zerofill sections (S_ZEROFILL / S_THREAD_LOCAL_ZEROFILL, e.g. the tunnel extension's multi-megabyte __noptrbss) occupy no file bytes and are exempt from the file-bounds check, and a symbol table larger than the reporting cap (the main binary carries over 500k symbols) no longer fails as "outside the file" — the count only truncates collected names now. Root cause of the long-standing "IPAAuditError code 1" failure when importing LilaShift update packages; genuinely out-of-file sections and symbol tables still fail.
+- Signing: sign-and-install now checks for a pairing record before signing and stops immediately with the way out (Signing → Renewal centre → Pairing file) instead of failing at the install stage after all the signing work; local-channel errors in the signing centre now show their recovery hint as well.
+- A bridge package of this build is published alongside the release for 6.2.1-era installs whose importer cannot accept current packages: install the bridge first, then update in-app to the full package.
+- Known issue: this build has not yet completed on-device item-by-item acceptance.
+
 ## [6.4.3] - Build 60000040 · Virtual location tunnel default, cloud backup binding fixes
 
 - Virtual location: on the Full package, a fresh install now defaults the tunnel provider to LilaShift's built-in loopback instead of LocalDevVPN (which was delisted from the App Store), and the built-in loopback leads the provider list. A provider you picked yourself is never changed. Free packages, which have no tunnel extension, now default to the Shadowrocket route instead of the delisted app.
