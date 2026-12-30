@@ -14,8 +14,13 @@ def read(path):
 class NetworkEnvironmentWiringTests(unittest.TestCase):
     def test_honest_score_labelling(self):
         source = read("GestaltX/NetworkEnvironmentCheck.swift")
-        self.assertIn("非 ping0/cleanip 官方分", source)
-        self.assertIn("极度纯净", source)
+        self.assertIn("非概率", source)
+        self.assertIn("guard isComplete else", source)
+        self.assertNotIn("50 以内安全", source)
+        self.assertNotIn("risk = 30", source)
+        self.assertNotIn("极度纯净", source)
+        self.assertIn("异常信号很少", source)
+        self.assertNotIn("100 - riskScore", source)
         self.assertIn("家庭宽带 IP", source)
         self.assertIn("IDC 机房 IP", source)
         self.assertIn("原生 IP", source)

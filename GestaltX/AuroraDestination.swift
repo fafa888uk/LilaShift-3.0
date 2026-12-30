@@ -148,7 +148,12 @@ enum AuroraOfficialPage: String, Equatable {
     case homeOrganizer
     case appSounds
     case siriAISpoof
-    case watchGestalt
+    // watchGestalt is intentionally absent: no watch-side helper
+    // exists and the offset table was never loaded, so the page
+    // shipped as an unusable catalog. The WatchGestalt sources
+    // stay in the tree; restore this case (plus the host case,
+    // catalog entry and directory position) only when the
+    // feature can actually be used.
     // Stage Manager / iPadOS mode （多任务小窗）: dedicated page
     // hosting the single stageManager capability, pinned to
     // Home's Common section.

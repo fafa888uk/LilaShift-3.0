@@ -136,8 +136,7 @@ enum SigningArchive {
         guard !executables.isEmpty else { throw SigningLocalError.invalidArchive }
         for url in executables {
             try Task.checkCancellation()
-            let reports = try IPAAuditMachOParser.parse(Data(contentsOf: url, options: .mappedIfSafe))
-            guard !reports.isEmpty, !reports.contains(where: { $0.isFairPlayEncrypted }) else {
+            guard try IPAAuditMachOParser.validateForImport(Data(contentsOf: url, options: .mappedIfSafe)) else {
                 throw SigningLocalError.invalidArchive
             }
             // Restoring the executable bit is best-effort polish

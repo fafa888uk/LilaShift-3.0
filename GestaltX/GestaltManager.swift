@@ -1537,24 +1537,32 @@ final class GestaltManager: ObservableObject {
     @Published var liveRegModel: String?
     @Published var liveAIEnabled: Bool?
 
-    /// Refreshes the live probe answers. Read-only; safe to call from the
-    /// checkup card's `onAppear`. The three MGCopyAnswer queries run off
-    /// the main thread (the live query can be slow) and the results are
-    /// published back on the main actor.
+    // Home and a pushed diagnostic page can request the same public
+    // facts in the same frame. Keep only one outstanding read. Publish
+    // once, without invalidating the view tree for equal values.
+    private var liveFactsJob: Task<Void, Never>?
+
     func refreshLiveProbe() async {
-        let (region, regModel, aiEnabled) = await performance.measure(label: "live-probe") {
-            await Task.detached(priority: .userInitiated) {
-                let region = LiveGestaltProbe.queryString(GestaltKeys.regionCode)
-                let regModel = LiveGestaltProbe.queryString(GestaltKeys.modelNumber)
-                let aiEnabled = Capability.all.first { $0.id == "ai" }.flatMap { capability in
-                    capability.keys.first.flatMap { LiveGestaltProbe.queryBool($0) }
-                }
-                return (region, regModel, aiEnabled)
-            }.value
+        if let liveFactsJob { await liveFactsJob.value; return }
+        let job = Task { @MainActor [weak self] in
+            guard let self else { return }
+            let (region, regModel, aiEnabled) = await self.performance.measure(label: "live-probe") {
+                await Task.detached(priority: .userInitiated) {
+                    let region = LiveGestaltProbe.queryString(GestaltKeys.regionCode)
+                    let regModel = LiveGestaltProbe.queryString(GestaltKeys.modelNumber)
+                    let aiEnabled = Capability.all.first { $0.id == "ai" }.flatMap { capability in
+                        capability.keys.first.flatMap { LiveGestaltProbe.queryBool($0) }
+                    }
+                    return (region, regModel, aiEnabled)
+                }.value
+            }
+            if self.liveRegionCode != region { self.liveRegionCode = region }
+            if self.liveRegModel != regModel { self.liveRegModel = regModel }
+            if self.liveAIEnabled != aiEnabled { self.liveAIEnabled = aiEnabled }
         }
-        liveRegionCode = region
-        liveRegModel = regModel
-        liveAIEnabled = aiEnabled
+        liveFactsJob = job
+        await job.value
+        liveFactsJob = nil
     }
 
     // MARK: - MG monitor (Stage 4)
@@ -2738,8 +2746,9 @@ final class GestaltManager: ObservableObject {
         if let build = publicProfile?.systemBuild {
             log("[access] Device build: \(build)")
         }
+        async let facts: Void = refreshLiveProbe()
         await refreshMobileGestaltAuthorization()
-        await refreshLiveProbe()
+        _ = await facts
     }
 
     /// Re-evaluates the direct-container inspection and the live
@@ -2812,8 +2821,11 @@ final class GestaltManager: ObservableObject {
         if liveReadBlocked != blocked { liveReadBlocked = blocked }
     }
 
+    private var readGatePending = false
     func connect(showErrorAlert: Bool = true) async {
-        guard !isBusy else { return }
+        guard !isBusy, !readGatePending else { return }
+        readGatePending = true
+        defer { readGatePending = false }
         // Tier C gate: when no live read is possible on this
         // installation, land on the tier A profile and the tier B
         // import route instead of attempting a read that can only
@@ -2827,6 +2839,7 @@ final class GestaltManager: ObservableObject {
         // timed-out or denied gate lands on the same graceful
         // fallback as before, with the reason recorded.
         let outcome = await DeviceAccessProvider.probeLiveAccess()
+        guard !Task.isCancelled, !isBusy else { return }
         applyLiveProbeOutcome(outcome, access: access)
         guard access.canRead || outcome == .available else {
             lastLiveReadError = deviceAccessNote

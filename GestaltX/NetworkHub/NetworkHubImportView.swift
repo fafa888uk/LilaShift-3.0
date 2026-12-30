@@ -122,8 +122,15 @@ struct NetworkHubImportView: View {
                                                   "Camera scanning is unavailable: allow LilaShift to use the camera, or read a QR code from Photos or paste instead. The camera is only used to scan node and subscription QR codes.")
                         }
                     }
-                }.disabled(model.busy)
+                }.disabled(model.busy || fileInspection != nil)
+                if fileInspection != nil {
+                    ProgressView(LilaCopy.localized("正在检查节点文件…", "Checking node file…"))
+                }
                 if !remote {
+                    Label(LilaCopy.localized(
+                        "WireGuard 仅部分支持：可导入节点链接，暂不解析原生 .conf 或 SIP008 文件。分流规则请在 VPN 页面导入。",
+                        "Partial WireGuard support: use node links. Native .conf and SIP008 files are not parsed. Import routing rules on the VPN page."),
+                          systemImage: "info.circle").font(.footnote).foregroundStyle(.secondary)
                     Text(hubText("本地文本只在本机解析，不会向任何服务器发送请求。节点凭据仅保存在本机。",
                                  "Local text is parsed only on this device and sends no request to any server. Node credentials stay on this device."))
                         .font(.footnote).foregroundStyle(LilaColors.muted)
@@ -160,17 +167,14 @@ struct NetworkHubImportView: View {
                             return
                         }
                         submitted = model.importText(input, remote: remote, name: name)
-                    }.disabled(model.busy || (!remote && input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
+                    }.disabled(model.busy || fileInspection != nil || (!remote && input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
                 }
             }
-            .fileImporter(isPresented: $filePicker, allowedContentTypes: [.data]) { result in
-                switch result {
-                case let .success(url):
-                    inspectFile(url)
-                case let .failure(error):
-                    if (error as? CocoaError)?.code != .userCancelled {
-                        model.error = LilaCopy.localized("无法打开所选文件，请重新选择。", "Could not open that file. Choose it again.")
-                    }
+            .sheet(isPresented: $filePicker) {
+                // Share the rule picker's copy-mode path for .conf and
+                // subscription files with no registered content type.
+                HubRuleFilePicker { urls in
+                    if let url = urls.first { inspectFile(url) }
                 }
             }
             .onChange(of: model.lastSuccessfulOperationID) { _, id in
@@ -293,21 +297,29 @@ struct NetworkHubImportView: View {
         let token = UUID()
         fileInspection = token
         Task { @MainActor in
-            let content = await Task.detached(priority: .userInitiated) { () -> String? in
-                let access = url.startAccessingSecurityScopedResource()
-                defer { if access { url.stopAccessingSecurityScopedResource() } }
-                guard let data = try? NetworkHubVault.read(url, limit: HubSubscriptionParser.byteLimit) else { return nil }
-                return String(data: data, encoding: .utf8)
-            }.value
-            // The user may have closed the page while the file was read;
-            // a stale inspection must not import into a new page.
-            guard fileInspection == token else { return }
-            fileInspection = nil
-            if let content, HubImportClassifier.classify(content) == .ambiguousHTTPS {
-                pendingFile = url
-                pendingAmbiguous = content.trimmingCharacters(in: .whitespacesAndNewlines)
-            } else {
-                submitted = model.importFile(url)
+            defer { if fileInspection == token { fileInspection = nil } }
+            do {
+                let (data, ambiguous) = try await Task.detached(priority: .userInitiated) { () throws -> (Data, String?) in
+                    let access = url.startAccessingSecurityScopedResource()
+                    defer { if access { url.stopAccessingSecurityScopedResource() } }
+                    let raw = try NetworkHubVault.read(url, limit: HubSubscriptionParser.byteLimit, cancellable: true)
+                    let text = try HubRuleConfigImporter.decodeFile(raw)
+                        .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{FEFF}")))
+                    let choice = HubImportClassifier.classify(text) == .ambiguousHTTPS ? text : nil
+                    return (Data(text.utf8), choice)
+                }.value
+                guard fileInspection == token, !Task.isCancelled, !model.busy else { return }
+                if let ambiguous {
+                    pendingFile = url
+                    pendingAmbiguous = ambiguous
+                } else {
+                    submitted = model.importFile(url, inspected: data)
+                }
+            } catch {
+                guard fileInspection == token, !Task.isCancelled else { return }
+                model.error = (error as? HubError)?.userFacingMessage ?? LilaCopy.localized(
+                    "文件读取失败，请确认文件已下载到本机并重新选择。",
+                    "The file could not be read. Download it to this device and select it again.")
             }
         }
     }

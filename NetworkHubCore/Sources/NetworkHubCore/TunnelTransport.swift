@@ -20,12 +20,9 @@ import Foundation
 public enum HubTunnelTransport {
     /// Largest configuration passed inline in start options.
     public static let inlineByteLimit = 262_144
-    /// Largest generated configuration accepted at all. Custom rules
-    /// are capped at 4 MiB of text and rule feeds at 4 x 128 KiB, so
-    /// a legitimate generated configuration stays well under this;
-    /// the cap exists so the extension never tries to parse an
-    /// unbounded file from the shared container.
-    public static let generatedByteLimit = 8 * 1024 * 1024
+    /// Must match maxConfigBytes in NetworkHubTunnelCore/core.go. Check
+    /// BEFORE stopping a working session when replacing a large ruleset.
+    public static let generatedByteLimit = 4 * 1024 * 1024
     /// Custom-rule import limits, mirrored by the rule parser.
     public static let ruleLineLimit = 20_000
     public static let ruleTextByteLimit = 4 * 1024 * 1024

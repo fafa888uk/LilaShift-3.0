@@ -229,6 +229,12 @@ extension HubTunnelConfiguration {
                 "public_key": publicKey,
                 "allowed_ips": ["0.0.0.0/0", "::/0"]
             ]
+            if let interval = fields.removeValue(forKey: "persistent-keepalive") {
+                guard let seconds = interval.int ?? Int(interval.string ?? ""), (0...65535).contains(seconds) else {
+                    throw HubTunnelConfigurationError.unsupportedParameter("persistent-keepalive")
+                }
+                peer["persistent_keepalive_interval"] = seconds
+            }
             if let psk = try clashString("pre-shared-key", fields: &fields) {
                 guard HubSubscriptionParser.base64(psk)?.count == 32 else {
                     throw HubTunnelConfigurationError.unsupportedParameter("pre-shared-key")

@@ -82,7 +82,7 @@ func (c *Core) Start(config string) error {
 		return fmt.Errorf("packet core configuration rejected: %w", err)
 	}
 	if len(options.Inbounds) != 1 || options.Inbounds[0].Type != "tun" ||
-		len(options.Services) != 0 || len(options.Endpoints) != 0 || options.Experimental != nil {
+		len(options.Services) != 0 || !validMobileEndpoints(options.Endpoints) || options.Experimental != nil {
 		_ = packets.Close()
 		return errors.New("packet core configuration shape rejected")
 	}
@@ -101,6 +101,23 @@ func (c *Core) Start(config string) error {
 	}
 	c.run = &runningCore{box: instance, packets: packets, traffic: traffic}
 	return nil
+}
+
+// The app emits at most eight client-only userspace WireGuard endpoints.
+// Keep the startup guard narrow: registration alone does not imply that
+// arbitrary endpoint kinds or system interfaces belong in an extension.
+func validMobileEndpoints(endpoints []option.Endpoint) bool {
+	if len(endpoints) > 8 {
+		return false
+	}
+	for _, e := range endpoints {
+		wg, ok := e.Options.(*option.WireGuardEndpointOptions)
+		if e.Type != "wireguard" || !ok || wg == nil || wg.System || wg.ListenPort != 0 ||
+			len(wg.Peers) == 0 || len(wg.Address) == 0 {
+			return false
+		}
+	}
+	return true
 }
 
 func (c *Core) Stop() {
@@ -128,7 +145,7 @@ func (c *Core) InjectPacket(packet []byte) bool {
 	return c.run != nil && c.run.packets.inject(packet)
 }
 
-// ReadPacket returns a single raw IP packet. The timeout is capped so that a
+// ReadPacket returns a single raw IP packet. Zero drains without waiting. The timeout is capped so that a
 // blocked Swift worker can always recheck cancellation.
 func (c *Core) ReadPacket(timeoutMillis int32) []byte {
 	c.mu.RLock()
@@ -137,5 +154,5 @@ func (c *Core) ReadPacket(timeoutMillis int32) []byte {
 	if run == nil {
 		return nil
 	}
-	return run.packets.read(time.Duration(max(1, min(timeoutMillis, 250))) * time.Millisecond)
+	return run.packets.read(time.Duration(max(0, min(timeoutMillis, 250))) * time.Millisecond)
 }

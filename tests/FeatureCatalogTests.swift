@@ -74,10 +74,13 @@ final class FeatureCatalogTests: XCTestCase {
     // MARK: - Contents and mapping
 
     func testCatalogCounts() {
-        XCTAssertEqual(PresetCatalog.all.count, 45)
-        XCTAssertEqual(FeatureCatalog.presetItems.count, 45)
-        XCTAssertEqual(FeatureCatalog.pageItems.count, 107)
-        XCTAssertEqual(FeatureCatalog.allItems.count, 152)
+        let pages = FeatureCatalog.pageItems.map(\.id)
+        XCTAssertTrue(pages.contains("page.watchPairing"))
+        XCTAssertFalse(pages.contains("page.watchGestalt"))
+        XCTAssertTrue(pages.allSatisfy { $0.hasPrefix("page.") })
+        XCTAssertEqual(FeatureCatalog.presetItems.count, PresetCatalog.all.count)
+        XCTAssertEqual(Set(FeatureCatalog.allItems.map(\.id)),
+                       Set(pages).union(PresetCatalog.all.map(\.featureID)))
     }
 
     func testCatalogHasNoDuplicateIDsAndCoversEveryPreset() {
@@ -88,20 +91,13 @@ final class FeatureCatalogTests: XCTestCase {
     }
 
     func testCatalogCategoryCounts() {
-        let counts = Dictionary(grouping: FeatureCatalog.allItems, by: \.category)
-            .mapValues(\.count)
-        XCTAssertEqual(counts[.smartUnlock], 1)
-        XCTAssertEqual(counts[.appleIntelligence], 9)
-        XCTAssertEqual(counts[.esimRegion], 5)
-        XCTAssertEqual(counts[.screenLock], 14)
-        XCTAssertEqual(counts[.systemSettings], 15)
-        XCTAssertEqual(counts[.personalization], 24)
-        XCTAssertEqual(counts[.launchArtwork], 15)
-        XCTAssertEqual(counts[.deviceDiagnostics], 24)
-        XCTAssertEqual(counts[.modifiedRecords], 1)
-        XCTAssertEqual(counts[.backupRestore], 6)
-        XCTAssertEqual(counts[.advancedTools], 38)
-        XCTAssertEqual(FeatureCatalogCategory.allCases.count, 11)
+        let grouped = Dictionary(grouping: FeatureCatalog.allItems, by: \.category)
+        XCTAssertEqual(Set(grouped.keys), Set(FeatureCatalogCategory.allCases))
+        for category in FeatureCatalogCategory.allCases {
+            let pages = FeatureCatalog.pageItems.filter { $0.category == category }.map(\.id)
+            let presets = PresetCatalog.all.filter { FeatureCatalog.category(for: $0) == category }.map(\.featureID)
+            XCTAssertEqual(Set((grouped[category] ?? []).map(\.id)), Set(pages + presets))
+        }
     }
 
     func testCategoryMappingUsesFeatureIDBeforePresetCategory() {

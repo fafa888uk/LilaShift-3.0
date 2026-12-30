@@ -70,6 +70,11 @@ struct IPAAuditDataReader: Sendable {
             | UInt32(data[offset + 3])
     }
 
+    func uint64BE(at offset: Int) -> UInt64? {
+        guard let high = uint32BE(at: offset), let low = uint32BE(at: offset + 4) else { return nil }
+        return (UInt64(high) << 32) | UInt64(low)
+    }
+
     func uint64LE(at offset: Int) -> UInt64? {
         guard contains(offset: offset, size: 8) else { return nil }
         var value: UInt64 = 0
@@ -179,21 +184,32 @@ enum IPAAuditMachOParser {
     /// callers match rules against every slice so a second slice
     /// cannot hide evidence (anti multi-slice shadowing).
     static func parse(_ data: Data) throws -> [IPAAuditMachOReport] {
+        try parse(data, collectEvidence: true)
+    }
+
+    /// Import needs a structural check of every slice and the encryption
+    /// flag, not a second full audit of the symbol and text sections.
+    static func validateForImport(_ data: Data) throws -> Bool {
+        let slices = try parse(data, collectEvidence: false)
+        return !slices.isEmpty && !slices.contains(where: { $0.isFairPlayEncrypted })
+    }
+
+    private static func parse(_ data: Data, collectEvidence: Bool) throws -> [IPAAuditMachOReport] {
         let reader = IPAAuditDataReader(data: data)
         guard let magicBE = reader.uint32BE(at: 0) else {
             throw IPAAuditError(L("The file is too small to be a Mach-O binary."))
         }
         switch magicBE {
         case 0xcafe_babe, 0xcafe_babf:
-            return try parseFat(reader)
+            return try parseFat(reader, wide: magicBE == 0xcafe_babf, collectEvidence: collectEvidence)
         default:
-            return [try parseThin(reader, baseOffset: 0, isFat: false, sliceCount: 1)]
+            return [try parseThin(reader, baseOffset: 0, isFat: false, sliceCount: 1, collectEvidence: collectEvidence)]
         }
     }
 
     // MARK: Fat
 
-    private static func parseFat(_ reader: IPAAuditDataReader) throws -> [IPAAuditMachOReport] {
+    private static func parseFat(_ reader: IPAAuditDataReader, wide: Bool, collectEvidence: Bool) throws -> [IPAAuditMachOReport] {
         guard let sliceCount32 = reader.uint32BE(at: 4) else {
             throw IPAAuditError(L("The fat binary header is truncated."))
         }
@@ -203,22 +219,34 @@ enum IPAAuditMachOParser {
         let sliceCount = Int(sliceCount32)
         var reports: [IPAAuditMachOReport] = []
         reports.reserveCapacity(sliceCount)
+        let stride = wide ? 32 : 20
+        let tableEnd = 8 + sliceCount * stride
+        guard reader.count >= tableEnd else {
+            throw IPAAuditError(L("The fat binary slice table is truncated."))
+        }
+        var ranges: [Range<Int>] = []
         for index in 0..<sliceCount {
-            let entryOffset = 8 + index * 20
-            guard let offset = reader.uint32BE(at: entryOffset + 8),
-                  let size = reader.uint32BE(at: entryOffset + 12) else {
-                throw IPAAuditError(L("The fat binary slice table is truncated."))
-            }
-            let sliceOffset = Int(offset)
-            let sliceSize = Int(size)
-            guard sliceSize > 0, reader.contains(offset: sliceOffset, size: sliceSize) else {
+            try Task.checkCancellation()
+            let entryOffset = 8 + index * stride
+            let rawOffset = wide ? reader.uint64BE(at: entryOffset + 8)
+                : reader.uint32BE(at: entryOffset + 8).map { UInt64($0) }
+            let rawSize = wide ? reader.uint64BE(at: entryOffset + 16)
+                : reader.uint32BE(at: entryOffset + 12).map { UInt64($0) }
+            guard let rawOffset, let rawSize, let sliceOffset = Int(exactly: rawOffset),
+                  let sliceSize = Int(exactly: rawSize), sliceSize > 0, sliceOffset >= tableEnd,
+                  reader.contains(offset: sliceOffset, size: sliceSize) else {
                 throw IPAAuditError(L("A fat binary slice lies outside the file."))
             }
+            let range = sliceOffset..<(sliceOffset + sliceSize)
+            guard !ranges.contains(where: { $0.overlaps(range) }) else {
+                throw IPAAuditError(LilaCopy.localized("安装包中的架构分片重叠。", "Binary architecture slices overlap."))
+            }
+            ranges.append(range)
             guard let sliceData = reader.subdata(offset: sliceOffset, size: sliceSize) else {
                 throw IPAAuditError(L("A fat binary slice lies outside the file."))
             }
             let sliceReader = IPAAuditDataReader(data: sliceData)
-            reports.append(try parseThin(sliceReader, baseOffset: 0, isFat: true, sliceCount: sliceCount))
+            reports.append(try parseThin(sliceReader, baseOffset: 0, isFat: true, sliceCount: sliceCount, collectEvidence: collectEvidence))
         }
         return reports
     }
@@ -226,7 +254,7 @@ enum IPAAuditMachOParser {
     // MARK: Thin
 
     private static func parseThin(
-        _ reader: IPAAuditDataReader, baseOffset: Int, isFat: Bool, sliceCount: Int
+        _ reader: IPAAuditDataReader, baseOffset: Int, isFat: Bool, sliceCount: Int, collectEvidence: Bool
     ) throws -> IPAAuditMachOReport {
         guard let magic = reader.uint32LE(at: baseOffset) else {
             throw IPAAuditError(L("The file is too small to be a Mach-O binary."))
@@ -272,7 +300,7 @@ enum IPAAuditMachOParser {
             case lcSegment, lcSegment64:
                 let isSegment64 = (cmd == lcSegment64)
                 let nsectsOffset = isSegment64 ? 64 : 48
-                guard let nsects = reader.uint32LE(at: cursor + nsectsOffset) else {
+                guard Int(cmdsize) >= (isSegment64 ? 72 : 56), let nsects = reader.uint32LE(at: cursor + nsectsOffset) else {
                     throw IPAAuditError(L("A Mach-O segment command is truncated."))
                 }
                 guard nsects <= 1_000 else {
@@ -280,6 +308,9 @@ enum IPAAuditMachOParser {
                 }
                 let sectionSize = isSegment64 ? 80 : 68
                 let sectionsStart = cursor + (isSegment64 ? 72 : 56)
+                guard sectionsStart + Int(nsects) * sectionSize <= cursor + Int(cmdsize) else {
+                    throw IPAAuditError(L("A Mach-O section header is truncated."))
+                }
                 for sectionIndex in 0..<Int(nsects) {
                     let sectionOffset = sectionsStart + sectionIndex * sectionSize
                     guard reader.contains(offset: sectionOffset, size: sectionSize),
@@ -289,17 +320,28 @@ enum IPAAuditMachOParser {
                     }
                     let sizeOffset = isSegment64 ? sectionOffset + 40 : sectionOffset + 36
                     let fileOffsetOffset = isSegment64 ? sectionOffset + 48 : sectionOffset + 40
+                    let flagsOffset = isSegment64 ? sectionOffset + 64 : sectionOffset + 56
                     guard let sectionSizeValue = isSegment64
-                            ? reader.uint64LE(at: sizeOffset).map({ Int($0) })
+                            ? reader.uint64LE(at: sizeOffset).flatMap({ Int(exactly: $0) })
                             : reader.uint32LE(at: sizeOffset).map({ Int($0) }),
-                          let fileOffset = reader.uint32LE(at: fileOffsetOffset).map({ Int($0) }) else {
+                          let fileOffset = reader.uint32LE(at: fileOffsetOffset).map({ Int($0) }),
+                          let sectionFlags = reader.uint32LE(at: flagsOffset) else {
                         throw IPAAuditError(L("A Mach-O section header is truncated."))
                     }
+                    // Zerofill sections (S_ZEROFILL, S_THREAD_LOCAL_ZEROFILL)
+                    // occupy no file bytes: their offset/size describe
+                    // virtual memory the loader zeroes at launch, so the
+                    // file-bounds check does not apply. Legitimate runtime
+                    // binaries (e.g. a Go-based tunnel extension with a
+                    // multi-megabyte __noptrbss) must not fail the audit
+                    // for a section that has no bytes in the file at all.
+                    let sectionType = sectionFlags & 0xff
+                    let isZerofill = sectionType == 0x1 || sectionType == 0xc || sectionType == 0x11
                     guard sectionSizeValue >= 0, fileOffset >= 0,
-                          reader.contains(offset: fileOffset, size: sectionSizeValue) else {
+                          isZerofill || reader.contains(offset: fileOffset, size: sectionSizeValue) else {
                         throw IPAAuditError(L("A Mach-O section lies outside the file."))
                     }
-                    if segname == "__TEXT" {
+                    if collectEvidence, !isZerofill, segname == "__TEXT" {
                         textSections.append((offset: fileOffset, size: sectionSizeValue))
                         if sectname == "__cstring" {
                             cstringSection = (offset: fileOffset, size: sectionSizeValue)
@@ -309,7 +351,10 @@ enum IPAAuditMachOParser {
                     }
                 }
             case lcSymtab:
-                guard let symoff = reader.uint32LE(at: cursor + 8),
+                guard symtab == nil else {
+                    throw IPAAuditError(LilaCopy.localized("检测到重复的符号表命令。", "Duplicate symbol table command."))
+                }
+                guard cmdsize >= 24, let symoff = reader.uint32LE(at: cursor + 8),
                       let nsyms = reader.uint32LE(at: cursor + 12),
                       let stroff = reader.uint32LE(at: cursor + 16),
                       let strsize = reader.uint32LE(at: cursor + 20) else {
@@ -317,34 +362,35 @@ enum IPAAuditMachOParser {
                 }
                 symtab = (symoff: Int(symoff), nsyms: Int(nsyms), stroff: Int(stroff), strsize: Int(strsize))
             case lcLoadDylib, lcLoadWeakDylib, lcReexportDylib:
-                guard let nameOffset = reader.uint32LE(at: cursor + 8) else {
+                guard cmdsize >= 24, let nameOffset = reader.uint32LE(at: cursor + 8) else {
                     throw IPAAuditError(L("A dylib load command is truncated."))
                 }
-                if let name = reader.cString(at: cursor + Int(nameOffset), maxLength: 1_024),
+                if collectEvidence, nameOffset < cmdsize,
+                   let name = reader.cString(at: cursor + Int(nameOffset), maxLength: min(1_024, Int(cmdsize - nameOffset))),
                    !name.isEmpty, !linkedDylibs.contains(name) {
                     linkedDylibs.append(name)
                 }
             case lcEncryptionInfo, lcEncryptionInfo64:
-                guard let cryptid = reader.uint32LE(at: cursor + 16) else {
+                guard cmdsize >= 20, let cryptid = reader.uint32LE(at: cursor + 16) else {
                     throw IPAAuditError(L("The encryption info command is truncated."))
                 }
                 if cryptid != 0 { isFairPlayEncrypted = true }
             case lcCodeSignature:
-                guard let dataoff = reader.uint32LE(at: cursor + 8),
+                guard cmdsize >= 16, let dataoff = reader.uint32LE(at: cursor + 8),
                       let datasize = reader.uint32LE(at: cursor + 12) else {
                     throw IPAAuditError(L("The code signature command is truncated."))
                 }
                 guard Int(datasize) >= 0, reader.contains(offset: Int(dataoff), size: Int(datasize)) else {
                     throw IPAAuditError(L("The code signature lies outside the file."))
                 }
-                codeSignature = reader.subdata(offset: Int(dataoff), size: Int(datasize))
+                if collectEvidence { codeSignature = reader.subdata(offset: Int(dataoff), size: Int(datasize)) }
             default:
                 break
             }
             cursor += Int(cmdsize)
         }
 
-        let symbols = try readSymbols(reader: reader, symtab: symtab, is64Bit: is64Bit)
+        let symbols = try readSymbols(reader: reader, symtab: symtab, is64Bit: is64Bit, collectEvidence: collectEvidence)
         let cstrings = readCStringSection(reader: reader, section: cstringSection)
         let objcSelectors = readCStringSection(reader: reader, section: methnameSection)
         let (hasDirectSyscall, directSyscallCount) = countDirectSyscalls(
@@ -372,10 +418,16 @@ enum IPAAuditMachOParser {
     private static func readSymbols(
         reader: IPAAuditDataReader,
         symtab: (symoff: Int, nsyms: Int, stroff: Int, strsize: Int)?,
-        is64Bit: Bool
+        is64Bit: Bool, collectEvidence: Bool
     ) throws -> (values: [String], truncated: Bool) {
         guard let symtab else { return ([], false) }
-        guard symtab.nsyms >= 0, symtab.nsyms <= maxSymbols * 2,
+        // The symbol COUNT is not a validity bound: a legitimately
+        // unstripped binary can carry far more symbols than the
+        // reporting cap below (which only truncates how many names
+        // are collected). What must hold is that the declared table
+        // bytes lie inside the file; the contains checks enforce
+        // that, and they bound nsyms by the file size itself.
+        guard symtab.nsyms >= 0,
               symtab.stroff >= 0, symtab.strsize >= 0,
               reader.contains(offset: symtab.stroff, size: symtab.strsize) else {
             throw IPAAuditError(L("The symbol table lies outside the file."))
@@ -385,16 +437,18 @@ enum IPAAuditMachOParser {
               reader.contains(offset: symtab.symoff, size: symtab.nsyms * entrySize) else {
             throw IPAAuditError(L("The symbol table lies outside the file."))
         }
+        guard collectEvidence else { return ([], false) }
         var values: [String] = []
         var seen = Set<String>()
         var truncated = false
         for index in 0..<symtab.nsyms {
+            if index.isMultiple(of: 4096) { try Task.checkCancellation() }
             if values.count >= maxSymbols { truncated = true; break }
             let entryOffset = symtab.symoff + index * entrySize
             guard let strx = reader.uint32LE(at: entryOffset) else { break }
             guard strx != 0, Int(strx) < symtab.strsize else { continue }
             let stringOffset = symtab.stroff + Int(strx)
-            guard let name = reader.cString(at: stringOffset, maxLength: maxCStringLength),
+            guard let name = reader.cString(at: stringOffset, maxLength: min(maxCStringLength, symtab.strsize - Int(strx))),
                   !name.isEmpty, seen.insert(name).inserted else { continue }
             values.append(name)
         }

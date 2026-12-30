@@ -17,7 +17,12 @@ test('Aurora exclusively routes catalog leaves and does not redefine shared dash
   assert.match(dashboard, /case \.esimRegion:\s*cards \{ ChinaESIMRegionCard\(onReviewChanges: review, openPlist: openPlist\)/);
   assert.match(dashboard, /FeatureCatalogView\(\)\.environment\(\\\.usesAuroraCatalogRoutes, true\)/);
   assert.doesNotMatch(host, /case \.unlock:\s*ScrollView/);
-  assert.match(dashboard, /symbol: HomeDiagnosticsSectionID\.ipaAudit\.symbol/);
+  for (const page of ['ipaAudit', 'structuredLog', 'networkProbe']) {
+    assert.equal(dashboard.split('diagnosticLink(.' + page + ')').length, 2);
+  }
+  assert.match(dashboard, /symbol: section\.symbol/);
+  assert.match(swift('HomeDiagnosticsSection.swift'), /if section == \.ipaAudit \{[\s\S]*?section\.detailContent/);
+  assert.doesNotMatch(dashboard, /NetworkProbeCard\(\)|StructuredLogView\(\)/);
   assert.doesNotMatch(dashboard, /\bpresentation\b|\.classic\b/);
 });
 

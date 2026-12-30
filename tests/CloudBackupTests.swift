@@ -123,6 +123,25 @@ final class CloudBackupTests: XCTestCase {
                        CloudBackupPackage.contentDigest(good))
     }
 
+    func testManifestMustDescribeTheExactPayloadAndItsKind() throws {
+        let data = Data("{}".utf8)
+        func item(_ path: String, _ kind: String) -> CloudBackupPackage.Item {
+            .init(path: path, byteCount: data.count, sha256: BackupEngine.sha256Hex(of: data), kind: kind)
+        }
+        let good = item("preferences.json", "preferences")
+        for bad in [item("identity.json", "preferences"), item("../preferences.json", "preferences"),
+                    item("gestalt/nested/x.json", "gestalt-record"), item("other", "preferences")] {
+            let zip = try zipData(entries: [("manifest.json", try manifestData(items: [bad])), (bad.path, data)])
+            XCTAssertThrowsError(try CloudBackupPackage.verify(zip))
+        }
+        let extra = try zipData(entries: [("manifest.json", try manifestData(items: [good])),
+                                          (good.path, data), ("unlisted.json", data)])
+        XCTAssertThrowsError(try CloudBackupPackage.verify(extra))
+        let duplicate = try zipData(entries: [("manifest.json", try manifestData(items: [good, good])),
+                                              (good.path, data)])
+        XCTAssertThrowsError(try CloudBackupPackage.verify(duplicate))
+    }
+
     // MARK: Store library transfer
 
     private func makeStore(in directory: URL, deviceID: String) throws -> GestaltFileStore {

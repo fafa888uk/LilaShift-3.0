@@ -106,6 +106,18 @@ public enum HubRuleConfigImporter {
     static let byteLimit = HubTunnelTransport.ruleTextByteLimit
     static let detailLimit = 500
 
+    /// Accept UTF-16 only when byte order is explicit. Never try to
+    /// salvage arbitrary binary input as a partially valid rule file.
+    public static func decodeFile(_ data: Data) throws -> String {
+        guard data.count <= byteLimit else { throw HubError.tooLarge }
+        let utf16 = data.starts(with: [0xff, 0xfe]) || data.starts(with: [0xfe, 0xff])
+        guard (!utf16 || data.count.isMultiple(of: 2)),
+              let text = String(data: data, encoding: utf16 ? .utf16 : .utf8),
+              !text.contains("\u{0}") else { throw HubError.invalidFormat }
+        guard text.utf8.count <= byteLimit else { throw HubError.tooLarge }
+        return text
+    }
+
     public static func parse(_ text: String) -> HubRuleConfigImportResult {
         let extraction = extractCandidates(from: text)
         let candidates = extraction.lines

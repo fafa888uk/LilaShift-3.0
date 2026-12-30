@@ -43,9 +43,9 @@ struct SharedDashboardDestination<Advanced: View>: View {
                 DependencyAnalyzerCard()
                 DiagnosticsExpansionCard()
                 DeviceDiagnosticsCard()
-                StructuredLogView()
-                auditLink
-                NetworkProbeCard()
+                diagnosticLink(.structuredLog)
+                diagnosticLink(.ipaAudit)
+                diagnosticLink(.networkProbe)
                 W7AppleLensCard()
             }
         case .restore:
@@ -56,7 +56,7 @@ struct SharedDashboardDestination<Advanced: View>: View {
             }
         case .presets:
             cards {
-                presetCatalogLink
+                diagnosticLink(.presetCatalog)
                 FeatureCatalogView().environment(\.usesAuroraCatalogRoutes, true)
                 PersonalizationCenterCard()
                 SafePatchCard()
@@ -81,37 +81,15 @@ struct SharedDashboardDestination<Advanced: View>: View {
         .navigationTitle(destination.title)
     }
 
-    /// Keep preset eligibility, saved combinations and simulation reachable
-    /// without mounting a second searchable catalog on the overview.
-    private var presetCatalogLink: some View {
-        let section = HomeDiagnosticsSectionID.presetCatalog
-        return NavigationLink {
-            ScrollView { section.detailContent.padding() }
-                .background(GlassBackground())
-                .navigationTitle(section.title)
+    /// Load details only after navigation, and use the same detail host
+    /// as More Tools. In particular, IPA audit already owns its List.
+    private func diagnosticLink(_ section: HomeDiagnosticsSectionID) -> some View {
+        NavigationLink {
+            HomeDiagnosticsDetailPage(section: section)
         } label: {
             GlassCard(cornerRadius: GlassTokens.tileRadius) {
                 GlassCategoryTile(title: section.title, detail: section.subtitle,
                                   symbol: section.symbol, tint: .gestaltAccent)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var auditLink: some View {
-        NavigationLink {
-            HomeDiagnosticsSectionID.ipaAudit.detailContent
-                .background(GlassBackground())
-                .navigationTitle(HomeDiagnosticsSectionID.ipaAudit.title)
-                .navigationBarTitleDisplayMode(.inline)
-        } label: {
-            GlassCard(cornerRadius: GlassTokens.tileRadius) {
-                GlassCategoryTile(
-                    title: HomeDiagnosticsSectionID.ipaAudit.title,
-                    detail: HomeDiagnosticsSectionID.ipaAudit.subtitle,
-                    symbol: HomeDiagnosticsSectionID.ipaAudit.symbol,
-                    tint: .gestaltAccent)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }

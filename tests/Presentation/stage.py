@@ -62,7 +62,7 @@ def stage(dest):
         "CorePerformanceTrace", "DiagnosticDiscipline", "LoggingEngine",
         "AppDirectories", "AuroraDesignSystem", "AuroraDestination", "AuroraFeatureRegistry",
         "AuroraToolDirectory", "AuroraProductNavigation", "AuroraHomeView", "DeviceDiagnostics",
-        "DeviceDiagnosticsViews", "W1Registration", "LilaMotion", "LilaSystemEffects",
+        "DeviceDiagnosticsViews", "SiriLLMView", "W1Registration", "LilaMotion", "LilaSystemEffects",
         "LiquidGlass", "LilaUnifiedStyles", "Localization", "W11AppearanceMode", "SearchDebouncer",
         "LilaPreferencesBackup", "LilaPreferencesBackupView", "TemporaryExport", "PreviewImageCache",
         "Signing/SigningFormInput", "LocationShared/RouteGeometry", "LocationShared/GPXCodec",

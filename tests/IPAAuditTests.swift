@@ -528,6 +528,160 @@ final class IPAAuditTests: XCTestCase {
         XCTAssertThrowsError(try IPAAuditMachOParser.parse(Data("not a mach-o at all, just text".utf8)))
     }
 
+    /// Minimal 64-bit Mach-O carrying one LC_SEGMENT_64 with a
+    /// single section of the given type/size/offset. Used for the
+    /// zerofill regressions: a real Go-based tunnel extension
+    /// ships __bss/__noptrbss sections tens of megabytes large
+    /// that occupy no file bytes at all.
+    private func makeMachOWithSection(sectionFlags: UInt32, sectionSize: UInt64, sectionOffset: UInt32) -> Data {
+        var data = Data()
+        data.append(u32le(0xfeed_facf))       // MH_MAGIC_64
+        data.append(u32le(0x0100_000c))       // CPU_TYPE_ARM64
+        data.append(u32le(0))                 // cpusubtype
+        data.append(u32le(2))                 // MH_EXECUTE
+        data.append(u32le(1))                 // ncmds
+        data.append(u32le(72 + 80))           // sizeofcmds
+        data.append(u32le(0))                 // flags
+        data.append(u32le(0))                 // reserved
+        data.append(u32le(0x19))              // LC_SEGMENT_64
+        data.append(u32le(72 + 80))           // cmdsize
+        data.append(fixedString("__DATA", length: 16))
+        data.append(u64le(0))                 // vmaddr
+        data.append(u64le(sectionSize))       // vmsize
+        data.append(u64le(0))                 // fileoff
+        data.append(u64le(0))                 // filesize
+        data.append(u32le(0))                 // maxprot
+        data.append(u32le(0))                 // initprot
+        data.append(u32le(1))                 // nsects
+        data.append(u32le(0))                 // segment flags
+        data.append(fixedString("__noptrbss", length: 16))
+        data.append(fixedString("__DATA", length: 16))
+        data.append(u64le(0))                 // addr
+        data.append(u64le(sectionSize))       // size
+        data.append(u32le(sectionOffset))     // offset
+        data.append(u32le(0))                 // align
+        data.append(u32le(0))                 // reloff
+        data.append(u32le(0))                 // nreloc
+        data.append(u32le(sectionFlags))      // flags
+        data.append(u32le(0))                 // reserved1
+        data.append(u32le(0))                 // reserved2
+        data.append(u32le(0))                 // reserved3
+        return data
+    }
+
+    func testZerofillSectionBeyondFileParses() throws {
+        // S_ZEROFILL (0x1): 33.6 MB of virtual bss in a 184-byte
+        // file. The shipped tunnel extension has exactly this
+        // shape and every shipped build failed its own import
+        // audit on it (error surfaced as IPAAuditError code 1).
+        let data = makeMachOWithSection(sectionFlags: 0x1, sectionSize: 33_637_600, sectionOffset: 0)
+        let reports = try IPAAuditMachOParser.parse(data)
+        XCTAssertEqual(reports.count, 1)
+    }
+
+    func testThreadLocalZerofillSectionBeyondFileParses() throws {
+        // S_THREAD_LOCAL_ZEROFILL (0x11) is the same no-file-bytes
+        // shape.
+        let data = makeMachOWithSection(sectionFlags: 0x11, sectionSize: 1_048_576, sectionOffset: 0)
+        XCTAssertEqual(try IPAAuditMachOParser.parse(data).count, 1)
+    }
+
+    func testFileBackedSectionBeyondFileStillThrows() {
+        // A regular (file-backed) section lying outside the file
+        // is still malformed and must keep failing the audit.
+        let data = makeMachOWithSection(sectionFlags: 0x0, sectionSize: 33_637_600, sectionOffset: 0)
+        XCTAssertThrowsError(try IPAAuditMachOParser.parse(data))
+    }
+
+    /// Minimal Mach-O whose only command is LC_SYMTAB with the
+    /// given geometry; the backing bytes are really present (or
+    /// really absent, for the negative case).
+    private func makeMachOWithSymtab(nsyms: UInt32, strtabInsideFile: Bool) -> Data {
+        let headerSize = 32
+        let cmdSize = 24
+        let symoff = headerSize + cmdSize
+        let tableBytes = Int(nsyms) * 16
+        let stroff = symoff + tableBytes
+        let strsize = 1
+        var data = Data(count: strtabInsideFile ? stroff + strsize : symoff + 16)
+        data.replaceSubrange(0..<4, with: u32le(0xfeed_facf))
+        data.replaceSubrange(4..<8, with: u32le(0x0100_000c))
+        data.replaceSubrange(8..<12, with: u32le(0))
+        data.replaceSubrange(12..<16, with: u32le(2))
+        data.replaceSubrange(16..<20, with: u32le(1))
+        data.replaceSubrange(20..<24, with: u32le(UInt32(cmdSize)))
+        data.replaceSubrange(24..<28, with: u32le(0))
+        data.replaceSubrange(28..<32, with: u32le(0))
+        data.replaceSubrange(32..<36, with: u32le(0x2)) // LC_SYMTAB
+        data.replaceSubrange(36..<40, with: u32le(UInt32(cmdSize)))
+        data.replaceSubrange(40..<44, with: u32le(UInt32(symoff)))
+        data.replaceSubrange(44..<48, with: u32le(nsyms))
+        data.replaceSubrange(48..<52, with: u32le(UInt32(strtabInsideFile ? stroff : stroff + 10_000_000)))
+        data.replaceSubrange(52..<56, with: u32le(UInt32(strsize)))
+        return data
+    }
+
+    func testSymbolCountAboveReportingCapParses() throws {
+        // The shipped main binary carries >500k symbols; the old
+        // parser rejected any table over 200k entries as "outside
+        // the file" even when every byte was present. The count
+        // may only truncate the collected names, never fail.
+        let data = makeMachOWithSymtab(nsyms: 300_000, strtabInsideFile: true)
+        let reports = try IPAAuditMachOParser.parse(data)
+        XCTAssertEqual(reports.count, 1)
+        XCTAssertTrue(reports[0].symbols.isEmpty)
+    }
+
+    func testSymbolTableTrulyOutsideFileStillThrows() {
+        let data = makeMachOWithSymtab(nsyms: 16, strtabInsideFile: false)
+        XCTAssertThrowsError(try IPAAuditMachOParser.parse(data))
+    }
+
+    func testImportChecksAllPackageShapesWithoutCollectingAuditEvidence() throws {
+        let main = makeMachOWithSymtab(nsyms: 510_000, strtabInsideFile: true)
+        let zeroFill = makeMachOWithSection(sectionFlags: 0x1, sectionSize: 33_637_600, sectionOffset: 0)
+        let invalid = makeMachOWithSection(sectionFlags: 0, sectionSize: 33_637_600, sectionOffset: 0)
+        for plugins in [["Share", "Widgets", "PacketTunnel"], ["Share", "Widgets"],
+                        ["Share", "PacketTunnel"], ["Share"]] {
+            let app = try tempDirectory().appendingPathComponent("Test.app")
+            for part in ["Main"] + plugins {
+                let dir = part == "Main" ? app : app.appendingPathComponent("PlugIns/\(part).appex")
+                try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                try infoPlist(bundleID: "test.app." + part, executable: part)
+                    .write(to: dir.appendingPathComponent("Info.plist"))
+                try (part == "Main" ? main : zeroFill).write(to: dir.appendingPathComponent(part))
+            }
+            try SigningArchive.verifyExecutables(in: app)
+            let last = try XCTUnwrap(plugins.last)
+            let binary = app.appendingPathComponent("PlugIns/\(last).appex/\(last)")
+            try invalid.write(to: binary)
+            XCTAssertThrowsError(try SigningImportStepError.run(chinese: "检查", english: "check") {
+                try SigningArchive.verifyExecutables(in: app)
+            }) { error in
+                guard let issue = error as? IPAAuditError else { return XCTFail("Audit reason lost: \(error)") }
+                XCTAssertTrue(signingDescription(issue).contains(issue.message))
+            }
+            try makeMachO(cryptid: 1).write(to: binary)
+            XCTAssertThrowsError(try SigningArchive.verifyExecutables(in: app))
+        }
+    }
+
+    func testWideFatOffsetsAndBoundsAreCheckedForBothPaths() throws {
+        let thin = makeMachO()
+        var fat = u32be(0xcafe_babf) + u32be(1) + u32be(0x0100_000c) + u32be(0)
+        fat.append(u32be(0) + u32be(40))
+        fat.append(u32be(0) + u32be(UInt32(thin.count)))
+        fat.append(u32be(0) + u32be(0))
+        fat.append(thin)
+        XCTAssertEqual(try IPAAuditMachOParser.parse(fat).count, 1)
+        XCTAssertTrue(try IPAAuditMachOParser.validateForImport(fat))
+        fat.replaceSubrange(16..<20, with: u32be(UInt32.max))
+        XCTAssertThrowsError(try IPAAuditMachOParser.parse(fat))
+        XCTAssertThrowsError(try IPAAuditMachOParser.validateForImport(fat))
+        XCTAssertThrowsError(try IPAAuditMachOParser.validateForImport(
+            makeMachOWithSymtab(nsyms: 16, strtabInsideFile: false)))
+    }
+
     func testFairPlayCryptidIsReported() throws {
         let data = makeMachO(cryptid: 1)
         let reports = try IPAAuditMachOParser.parse(data)

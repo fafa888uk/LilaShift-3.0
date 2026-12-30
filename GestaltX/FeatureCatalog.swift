@@ -798,7 +798,8 @@ enum FeatureCatalog {
              destination: .officialTools, symbol: "square.stack.3d.up.fill"),
         page(id: "page.siriLLM", category: .advancedTools,
              title: "Siri LLM",
-             subtitle: "Let Siri answer with your GPT relay model instead of Qianwen: model choice, one-tap proxy module import, certificate guidance and connection test.",
+             subtitle: "Check the relay model list. Siri conversations are not verified by this test.",
+             chineseSubtitle: "仅检查中转接口和模型列表，Siri 问答链路尚未打通。",
              destination: .officialTools, symbol: "sparkles"),
         page(id: "page.healthCenter", category: .deviceDiagnostics,
              title: "Health Center",
@@ -947,12 +948,14 @@ enum FeatureCatalog {
              chineseTitle: "Siri AI 设备身份",
              chineseSubtitle: "Siri AI 路线的两阶段设备身份：先备份原始身份，再暂存受支持的伪装目标，模型下载完成后只恢复身份键。",
              destination: .officialTools, symbol: "person.badge.key"),
-        page(id: "page.watchGestalt", category: .deviceDiagnostics,
-             title: "Apple Watch System Settings",
-             subtitle: "The watch-side Gestalt catalog: faces, display, controls, sensors, voice and Siri AI keys, plus region and resolution. Shown for reference until the watch-side helper is ready; nothing here is verified on hardware.",
-             chineseTitle: "Apple Watch 系统设置",
-             chineseSubtitle: "手表侧 Gestalt 目录：表盘、显示、控制、传感器、语音与 Siri AI 键，以及地区与分辨率。手表端组件就绪前仅作目录展示，全部未经真机验证。",
-             destination: .officialTools, symbol: "applewatch"),
+        // page.watchGestalt (Apple Watch System Settings) is
+        // deliberately NOT listed: the watch-side helper app does
+        // not exist and the face-patch offset table was never
+        // loaded, so the page was a read-only catalog no entry on
+        // which could ever be used. It stays in the source
+        // (WatchGestalt/) and returns to this catalog only when
+        // the helper answers on a real watch and a verified
+        // offset table is loaded.
     ] }
 
     private static func page(

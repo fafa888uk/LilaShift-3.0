@@ -15091,37 +15091,37 @@
         }
       }
     },
-    "Cannot sign under the original identifier: the certificate's profile is bound to %@, which does not match the IPA identifier %@. Turn on Rename bundle ID when signing below to rename the package to the bound identifier and install it (extensions are renamed too, and each extension needs its own profile), or use a profile matching %@ or a wildcard profile. Nothing was installed.": {
+    "Cannot sign under the original identifier: the certificate's profile is bound to %@, which does not match the IPA identifier %@. Use a profile matching %@ or confirm Rename bundle ID if a suitable target is available. Each extension also needs a matching profile.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法按原包名签名安装：证书的描述文件绑定包名 %@，与 IPA 包名 %@ 不一致。开启下方「改包名重签」可把包名改成证书绑定包名再安装（扩展同步改名，且每个扩展都要有自己的描述文件）；或换与 %@ 匹配的描述文件或通配描述文件。未安装任何应用。"
+            "value": "无法按原包名签名安装：证书的描述文件绑定包名 %@，与 IPA 包名 %@ 不一致。请换用匹配 %@ 的描述文件，或在有可用目标时确认「改包名重签」。每个扩展也需要匹配的描述文件。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法按原包名簽名安裝：證書的描述文件綁定包名 %@，與 IPA 包名 %@ 不一致。開啟下方「改包名重簽」可把包名改成證書綁定包名再安裝（擴展同步改名，且每個擴展都要有自己的描述文件）；或換與 %@ 匹配的描述文件或通配描述文件。未安裝任何應用。"
+            "value": "無法按原包名簽名安裝：證書的描述文件綁定包名 %@，與 IPA 包名 %@ 不一致。請換用匹配 %@ 的描述文件，或在有可用目標時確認「改包名重簽」。每個擴展也需要匹配的描述文件。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cannot sign under the original identifier: the certificate's profile is bound to %@, which does not match the IPA identifier %@. Turn on Rename bundle ID when signing below to rename the package to the bound identifier and install it (extensions are renamed too, and each extension needs its own profile), or use a profile matching %@ or a wildcard profile. Nothing was installed."
+            "value": "Cannot sign under the original identifier: the certificate's profile is bound to %@, which does not match the IPA identifier %@. Use a profile matching %@ or confirm Rename bundle ID if a suitable target is available. Each extension also needs a matching profile."
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法按原包名簽名安裝：證書的描述文件綁定包名 %@，與 IPA 包名 %@ 不一致。開啟下方「改包名重簽」可把包名改成證書綁定包名再安裝（擴展同步改名，且每個擴展都要有自己的描述文件）；或換與 %@ 匹配的描述文件或通配描述文件。未安裝任何應用。"
+            "value": "無法按原包名簽名安裝：證書的描述文件綁定包名 %@，與 IPA 包名 %@ 不一致。請換用匹配 %@ 的描述文件，或在有可用目標時確認「改包名重簽」。每個擴展也需要匹配的描述文件。"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法按原包名簽名安裝：證書的描述文件綁定包名 %@，與 IPA 包名 %@ 不一致。開啟下方「改包名重簽」可把包名改成證書綁定包名再安裝（擴展同步改名，且每個擴展都要有自己的描述文件）；或換與 %@ 匹配的描述文件或通配描述文件。未安裝任何應用。"
+            "value": "無法按原包名簽名安裝：證書的描述文件綁定包名 %@，與 IPA 包名 %@ 不一致。請換用匹配 %@ 的描述文件，或在有可用目標時確認「改包名重簽」。每個擴展也需要匹配的描述文件。"
           }
         }
       }
@@ -16977,6 +16977,706 @@
           "stringUnit": {
             "state": "translated",
             "value": "連線時從來源下載規則集（sing-box JSON 或 classical/domain/ipcidr 文字與 YAML 載荷）。GEOIP 引用 CIDR 規則集，GEOSITE 引用域名規則集。GEOIP 的 cn 中國地址集已內置：未設定同名來源時用內置快照，離線可用。來源可看到本次請求的出口 IP。"
+          }
+        }
+      }
+    },
+    "Switch cancelled. Turn off On Demand for the old connection in Settings first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未切换：请先在系统设置中关闭旧连接的按需连接。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未切換：請先在系統設定中關閉舊連線的隨選連線。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch cancelled. Turn off On Demand for the old connection in Settings first."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未切換：請先在系統設定中關閉舊連線的隨選連線。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未切換：請先在系統設定中關閉舊連線的隨選連線。"
+          }
+        }
+      }
+    },
+    "On Demand was not confirmed. Retry or check VPN settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统尚未确认按需连接，请重试或检查 VPN 设置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統尚未確認隨選連線，請重試或檢查 VPN 設定。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On Demand was not confirmed. Retry or check VPN settings."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統尚未確認隨選連線，請重試或檢查 VPN 設定。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統尚未確認隨選連線，請重試或檢查 VPN 設定。"
+          }
+        }
+      }
+    },
+    "Confirm On Demand is off in VPN settings to prevent an unexpected reconnect.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭按需连接未获确认。请在系统 VPN 设置中关闭按需连接，以免再次连接。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉隨選連線未獲確認。請在系統 VPN 設定中關閉隨選連線，以免再次連線。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm On Demand is off in VPN settings to prevent an unexpected reconnect."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉隨選連線未獲確認。請在系統 VPN 設定中關閉隨選連線，以免再次連線。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉隨選連線未獲確認。請在系統 VPN 設定中關閉隨選連線，以免再次連線。"
+          }
+        }
+      }
+    },
+    "Preview · Replace routing rules only": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入预览 · 仅替换分流规则"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入預覽 · 僅取代分流規則"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview · Replace routing rules only"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入預覽 · 僅取代分流規則"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入預覽 · 僅取代分流規則"
+          }
+        }
+      }
+    },
+    "Replace rules": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确认替换"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確認取代"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace rules"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確認取代"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確認取代"
+          }
+        }
+      }
+    },
+    "Settings changed. Preview the file again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置或连接状态已变化，请重新导入。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定或連線狀態已變更，請重新匯入。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings changed. Preview the file again."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定或連線狀態已變更，請重新匯入。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定或連線狀態已變更，請重新匯入。"
+          }
+        }
+      }
+    },
+    "Saving": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在保存"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在儲存"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在儲存"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在儲存"
+          }
+        }
+      }
+    },
+    "LilaShift VPN": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紫序 VPN · LilaShift"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紫序 VPN · LilaShift"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift VPN"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紫序 VPN · LilaShift"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紫序 VPN · LilaShift"
+          }
+        }
+      }
+    },
+    "On Demand": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按需重连"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隨選重連"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On Demand"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隨選重連"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隨選重連"
+          }
+        }
+      }
+    },
+    "Waiting for a network or verifying the route.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在等待网络或验证出口，请稍候。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在等待網路或驗證出口，請稍候。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for a network or verifying the route."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在等待網路或驗證出口，請稍候。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在等待網路或驗證出口，請稍候。"
+          }
+        }
+      }
+    },
+    "Enable On Demand": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启用按需重连"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟用隨選重連"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable On Demand"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟用隨選重連"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟用隨選重連"
+          }
+        }
+      }
+    },
+    "Settings changed. Please import again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置已变化，请重新导入。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定已變更，請重新匯入。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings changed. Please import again."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定已變更，請重新匯入。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定已變更，請重新匯入。"
+          }
+        }
+      }
+    },
+    "File or decoded text exceeds 4 MiB. Rules unchanged.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件或解码文本超过 4 MiB，原有规则未变。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檔案或解碼文字超過 4 MiB，原有規則未變。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File or decoded text exceeds 4 MiB. Rules unchanged."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檔案或解碼文字超過 4 MiB，原有規則未變。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檔案或解碼文字超過 4 MiB，原有規則未變。"
+          }
+        }
+      }
+    },
+    "Read or validation failed. Check access, UTF-8 or BOM-marked UTF-16 encoding, and rule syntax. Rules unchanged.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读取或校验失败。请检查文件权限、UTF-8 或带标记的 UTF-16 编码及规则格式。原有规则未变。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取或驗證失敗。請檢查檔案權限、UTF-8 或帶標記的 UTF-16 編碼及規則格式。原有規則未變。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read or validation failed. Check access, UTF-8 or BOM-marked UTF-16 encoding, and rule syntax. Rules unchanged."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取或驗證失敗。請檢查檔案權限、UTF-8 或帶標記的 UTF-16 編碼及規則格式。原有規則未變。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取或驗證失敗。請檢查檔案權限、UTF-8 或帶標記的 UTF-16 編碼及規則格式。原有規則未變。"
+          }
+        }
+      }
+    },
+    "Applies on the next connection.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次连接时使用。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次連線時使用。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applies on the next connection."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次連線時使用。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次連線時使用。"
+          }
+        }
+      }
+    },
+    "Parsing and checking capacity…": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在解析并检查容量…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在解析並檢查容量…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parsing and checking capacity…"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在解析並檢查容量…"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在解析並檢查容量…"
+          }
+        }
+      }
+    },
+    "Cancel import": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消导入"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消匯入"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel import"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消匯入"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消匯入"
+          }
+        }
+      }
+    },
+    "Undo last replacement": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销上次替换"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復原上次取代"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo last replacement"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復原上次取代"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復原上次取代"
+          }
+        }
+      }
+    },
+    "Previous rules restored.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已撤销，恢复替换前的规则。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已復原，恢復取代前的規則。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous rules restored."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已復原，恢復取代前的規則。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已復原，恢復取代前的規則。"
+          }
+        }
+      }
+    },
+    "System write failures (batches)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统写回失败批次"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統寫回失敗批次"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System write failures (batches)"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統寫回失敗批次"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統寫回失敗批次"
           }
         }
       }

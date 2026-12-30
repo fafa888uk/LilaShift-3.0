@@ -194,9 +194,6 @@ struct NetworkHubView: View {
                 if !Task.isCancelled { hasLoadedTunnel = true }
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .NEVPNStatusDidChange)) { _ in
-            tunnel.updateStatus()
-        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active && isSelected {
                 model.findSharedConfiguration()

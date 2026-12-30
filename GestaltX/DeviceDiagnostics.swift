@@ -501,9 +501,28 @@ enum DeviceDiagnosticsReader {
         }
     }
 
+    // The device page and diagnostics sheet often mount together. Only
+    // coalesce the slow device-wide calls, never per-window measurements.
+    @MainActor private static var pending: Task<(DiskCapacity, BiometricStatus), Never>?
+    @MainActor private static var recent: (screen: ObjectIdentifier?, bounds: CGRect?, report: DeviceDiagnosticsReport)?
+
+    @MainActor static func recentReport(for screen: UIScreen?) -> DeviceDiagnosticsReport? {
+        guard let recent, recent.screen == screen.map({ ObjectIdentifier($0) }),
+              recent.bounds == screen?.bounds, (0..<15).contains(Date().timeIntervalSince(recent.report.measuredAt)) else { return nil }
+        return recent.report
+    }
+
+    @MainActor private static func readings() async -> (DiskCapacity, BiometricStatus) {
+        if let pending { return await pending.value }
+        let job = Task { await collectReadings() }
+        pending = job
+        defer { pending = nil }
+        return await job.value
+    }
+
     /// Display-independent readings remain useful while a window attaches
     /// or if a host does not provide a screen. Missing readings stay unknown.
-    @MainActor static func read(screen: UIScreen?) async -> DeviceDiagnosticsReport {
+    private static func collectReadings() async -> (DiskCapacity, BiometricStatus) {
         async let disk = measure { DiskCapacity.read() }
         async let auth = measure {
             let context = LAContext()
@@ -520,6 +539,11 @@ enum DeviceDiagnosticsReader {
                                                        unavailableReason: timedOut)
         let biometrics = await auth ?? BiometricStatus(kind: .unknown, canEvaluate: false, detail: timedOut)
 
+        return (capacity, biometrics)
+    }
+
+    @MainActor static func read(screen: UIScreen?) async -> DeviceDiagnosticsReport {
+        let (capacity, biometrics) = await readings()
         let process = ProcessInfo.processInfo
         let metrics = DeviceScreenMetrics.from(
             identifier: LilaDeviceIdentity.current.modelIdentifier,
@@ -530,7 +554,7 @@ enum DeviceDiagnosticsReader {
         let memory = process.physicalMemory
         let refreshRate = screen?.maximumFramesPerSecond ?? 0
         let uptime = process.systemUptime
-        return DeviceDiagnosticsReport(
+        let report = DeviceDiagnosticsReport(
             screenMetrics: metrics,
             biometrics: biometrics,
             isLowPowerModeEnabled: process.isLowPowerModeEnabled,
@@ -540,5 +564,7 @@ enum DeviceDiagnosticsReader {
             physicalMemoryBytes: memory > 0 ? memory : nil,
             maximumRefreshRate: refreshRate > 0 ? refreshRate : nil,
             systemUptime: uptime.isFinite && uptime >= 0 ? uptime : nil)
+        if !Task.isCancelled { recent = (screen.map { ObjectIdentifier($0) }, screen?.bounds, report) }
+        return report
     }
 }

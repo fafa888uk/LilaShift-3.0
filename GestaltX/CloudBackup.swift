@@ -37,6 +37,7 @@ import ZIPFoundation
 
 enum CloudBackupError: Equatable, LocalizedError {
     case keyUnavailable
+    case unbindPending
     case encryptionFailed
     case decryptionFailed
     case invalidPackage
@@ -50,7 +51,12 @@ enum CloudBackupError: Equatable, LocalizedError {
         switch self {
         case .keyUnavailable:
             return L("The cloud backup key is not available in this device's Keychain.")
-        case .encryptionFailed, .decryptionFailed:
+        case .unbindPending:
+            return LilaCopy.localized("云端已解绑，本机凭据清理失败，请解锁设备再试。",
+                                      "Cloud unbound, but local credential removal failed. Unlock and retry.")
+        case .encryptionFailed:
+            return LilaCopy.localized("备份加密失败，未上传。", "Encryption failed. Nothing was uploaded.")
+        case .decryptionFailed:
             return L("The backup could not be decrypted. No changes were made.")
         case .invalidPackage:
             return L("The selected file is not a valid cloud backup, or an item failed its SHA-256 check.")
@@ -113,8 +119,9 @@ enum CloudBackupKeyStore {
         return read(account: account, synchronizable: synchronizable) == data
     }
 
-    private static func remove(account: String, synchronizable: Bool) {
-        SecItemDelete(baseQuery(account: account, synchronizable: synchronizable) as CFDictionary)
+    private static func remove(account: String, synchronizable: Bool) -> Bool {
+        let status = SecItemDelete(baseQuery(account: account, synchronizable: synchronizable) as CFDictionary)
+        return status == errSecSuccess || status == errSecItemNotFound
     }
 
     // MARK: Encryption key (synchronizable: iCloud Keychain carries
@@ -141,9 +148,15 @@ enum CloudBackupKeyStore {
         if let key = readKeyUnlocked() { return key }
         let key = SymmetricKey(size: .bits256)
         let data = key.withUnsafeBytes { Data($0) }
-        guard write(account: keyAccount, synchronizable: true,
-                    accessible: kSecAttrAccessibleAfterFirstUnlock, data: data),
-              readKeyUnlocked() != nil else { return nil }
+        // Creation is add-only. A locked or unavailable Keychain
+        // must not cause a key replacement, even during iCloud sync.
+        var add = baseQuery(account: keyAccount, synchronizable: true)
+        add[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlock
+        add[kSecValueData] = data
+        let status = SecItemAdd(add as CFDictionary, nil)
+        if status == errSecDuplicateItem { return readKeyUnlocked() }
+        guard status == errSecSuccess,
+              read(account: keyAccount, synchronizable: true) == data else { return nil }
         return key
     }
 
@@ -185,9 +198,9 @@ enum CloudBackupKeyStore {
                      accessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly, data: data)
     }
 
-    static func clearToken() {
+    @discardableResult static func clearToken() -> Bool {
         lock.lock(); defer { lock.unlock() }
-        remove(account: tokenAccount, synchronizable: false)
+        return remove(account: tokenAccount, synchronizable: false)
     }
 }
 
@@ -258,6 +271,8 @@ enum CloudBackupPackage {
         var installedBackups: Int = 0
         var originalValuesInstalled: Bool = false
         var preferencesApplied: Bool = false
+        var preferencesAlreadyMatched = false
+        var journalPending = false
         var identityRestored: Bool = false
     }
 
@@ -283,12 +298,10 @@ enum CloudBackupPackage {
             add("gestalt/" + file.filename, file.data, kind)
         }
         let preferences = LilaPreferenceStore.shared
-        if let data = try? await preferences.files.export(try preferences.snapshot()) {
-            add("preferences.json", data, "preferences")
-        }
-        if let identity = R2IdentityBackupStore.load(),
-           let data = try? JSONEncoder().encode(identity) {
-            add("identity.json", data, "identity-backup")
+        let exported = try await preferences.files.export(try preferences.snapshot())
+        add("preferences.json", exported, "preferences")
+        if let identity = R2IdentityBackupStore.load() {
+            add("identity.json", try JSONEncoder().encode(identity), "identity-backup")
         }
         if let slots = try? HomeLayoutStore.listSlots() {
             let index = slots.map { slot in
@@ -303,6 +316,12 @@ enum CloudBackupPackage {
                                 appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,
                                 items: items)
         let manifestData = try JSONEncoder().encode(manifest)
+        var remaining = maxPayloadBytes - manifestData.count
+        guard remaining >= 0 else { throw CloudBackupError.invalidPackage }
+        for payload in payloads {
+            guard payload.data.count <= remaining else { throw CloudBackupError.invalidPackage }
+            remaining -= payload.data.count
+        }
         let staging = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString + ".zip")
         defer { try? FileManager.default.removeItem(at: staging) }
@@ -328,12 +347,31 @@ enum CloudBackupPackage {
     /// count and SHA-256, and a GestaltDocument parse of each
     /// Gestalt backup payload. Throws before anything is applied.
     static func verify(_ zipData: Data) throws -> Manifest {
-        let files = try extract(zipData)
+        try verifiedManifest(in: extract(zipData))
+    }
+
+    private static func verifiedManifest(in files: [String: Data]) throws -> Manifest {
         guard let manifestData = files["manifest.json"],
               let manifest = try? JSONDecoder().decode(Manifest.self, from: manifestData),
-              manifest.format == formatID else { throw CloudBackupError.invalidPackage }
+              manifest.format == formatID, manifest.formatVersion == 1,
+              !manifest.items.isEmpty,
+              Set(manifest.items.map(\.path)) == Set(files.keys).subtracting(["manifest.json"])
+        else { throw CloudBackupError.invalidPackage }
         for item in manifest.items {
-            guard let data = files[item.path], data.count == item.byteCount,
+            let expected: String
+            switch item.path {
+            case "identity.json": expected = "identity-backup"
+            case "layout/index.json": expected = "layout-index"
+            case "preferences.json": expected = "preferences"
+            case "gestalt/OriginalValues.plist": expected = "original-values"
+            default:
+                let filename = String(item.path.dropFirst("gestalt/".count))
+                guard item.path.hasPrefix("gestalt/"), !filename.contains("/"), !filename.contains("\\"),
+                      filename.hasSuffix(".plist") || filename.hasSuffix(".json")
+                else { throw CloudBackupError.invalidPackage }
+                expected = filename.hasSuffix(".json") ? "gestalt-record" : "gestalt-backup"
+            }
+            guard item.kind == expected, let data = files[item.path], data.count == item.byteCount,
                   BackupEngine.sha256Hex(of: data) == item.sha256 else {
                 throw CloudBackupError.invalidPackage
             }
@@ -357,12 +395,18 @@ enum CloudBackupPackage {
         try zipData.write(to: staging, options: [.atomic])
         let archive = try Archive(url: staging, accessMode: .read)
         var files: [String: Data] = [:]
-        for entry in archive where entry.type == .file {
+        var remaining = maxPayloadBytes
+        for entry in archive {
+            try Task.checkCancellation()
+            guard files.count < 4096, entry.path.utf8.count <= 255,
+                  entry.type == .file, files[entry.path] == nil,
+                  entry.uncompressedSize <= UInt64(remaining) else { throw CloudBackupError.invalidPackage }
             var bytes = Data()
             _ = try archive.extract(entry, bufferSize: 64 * 1024) { chunk in
-                guard bytes.count + chunk.count <= maxPayloadBytes else {
+                guard chunk.count <= remaining else {
                     throw CloudBackupError.invalidPackage
                 }
+                remaining -= chunk.count
                 bytes.append(chunk)
             }
             files[entry.path] = bytes
@@ -386,8 +430,15 @@ enum CloudBackupPackage {
     /// backup returns through its Keychain mirror, only when no
     /// local identity backup exists (never overwritten).
     static func apply(_ zipData: Data) async throws -> ApplyReport {
-        let manifest = try verify(zipData)
         let files = try extract(zipData)
+        let manifest = try verifiedManifest(in: files)
+        // Preflight optional sections before installing library records.
+        var preferences: LilaPreferencePreview?
+        if let data = files["preferences.json"] {
+            preferences = try await LilaPreferenceStore.shared.preview(data)
+        }
+        let identity = try files["identity.json"].map { try JSONDecoder().decode(R2IdentityBackup.self, from: $0) }
+        try Task.checkCancellation()
         var report = ApplyReport()
         let gestaltFiles: [(filename: String, data: Data)] = manifest.items
             .filter { $0.path.hasPrefix("gestalt/") }
@@ -401,13 +452,16 @@ enum CloudBackupPackage {
                 .filter { $0.hasSuffix(".plist") && $0 != "OriginalValues.plist" }.count
             report.originalValuesInstalled = result.installed.contains("OriginalValues.plist")
         }
-        if let preferencesData = files["preferences.json"] {
-            let preview = try await LilaPreferenceStore.shared.preview(preferencesData)
-            _ = try await LilaPreferenceStore.shared.restore(preview)
-            report.preferencesApplied = true
+        if let preferences {
+            switch try await LilaPreferenceStore.shared.restore(preferences) {
+            case .applied: report.preferencesApplied = true
+            case .alreadyMatching: report.preferencesAlreadyMatched = true
+            case .alreadyMatchingJournalPending:
+                report.preferencesAlreadyMatched = true
+                report.journalPending = true
+            }
         }
-        if let identityData = files["identity.json"],
-           let record = try? JSONDecoder().decode(R2IdentityBackup.self, from: identityData),
+        if let record = identity,
            case .missing = R2IdentityBackupStore.status(),
            DeviceAnchor.mirrorIdentityBackup(record) {
             report.identityRestored = R2IdentityBackupStore.recoverMirrorIfNeeded()
@@ -515,13 +569,16 @@ enum CloudBackupService {
         guard CloudBackupKeyStore.storeToken(decoded.token, deviceTail: decoded.deviceTail) else {
             throw CloudBackupError.keyUnavailable
         }
+        UserDefaults.standard.removeObject(forKey: CloudBackupAuto.digestDefaultsKey)
         return decoded.deviceTail
     }
 
     static func list() async throws -> [RemoteVersion] {
         guard CloudBackupKeyStore.loadToken() != nil else { throw CloudBackupError.notBound }
         let (data, _) = try await send("api/cloud-backup/list", method: "GET")
-        return try JSONDecoder().decode(ListResponse.self, from: data).versions
+        let versions = try JSONDecoder().decode(ListResponse.self, from: data).versions
+        guard Set(versions.map(\.version)).count == versions.count else { throw CloudBackupError.invalidPackage }
+        return versions.sorted { $0.version < $1.version }
     }
 
     @discardableResult
@@ -544,10 +601,14 @@ enum CloudBackupService {
     }
 
     static func revoke() async throws {
-        if CloudBackupKeyStore.loadToken() != nil {
-            _ = try? await send("api/cloud-backup/revoke", method: "POST")
+        guard CloudBackupKeyStore.loadToken() != nil else { throw CloudBackupError.notBound }
+        do {
+            _ = try await send("api/cloud-backup/revoke", method: "POST")
+        } catch CloudBackupError.unauthorized {
+            // A retry after revocation can find the token already invalid.
         }
-        CloudBackupKeyStore.clearToken()
+        guard CloudBackupKeyStore.clearToken() else { throw CloudBackupError.unbindPending }
+        UserDefaults.standard.removeObject(forKey: CloudBackupAuto.digestDefaultsKey)
     }
 
     /// Full round trip used by the page's "Back up now": build,
@@ -555,6 +616,10 @@ enum CloudBackupService {
     /// automatic pass does not immediately re-upload the same set.
     @discardableResult
     static func backUpNow() async throws -> Int {
+        if CloudBackupKeyStore.loadKey() == nil {
+            let existing = try await list()
+            guard existing.isEmpty else { throw CloudBackupError.keyUnavailable }
+        }
         guard let key = CloudBackupKeyStore.ensureKey() else { throw CloudBackupError.keyUnavailable }
         let payload = try await CloudBackupPackage.buildPayload()
         let envelope = try CloudBackupCrypto.seal(payload, key: key)

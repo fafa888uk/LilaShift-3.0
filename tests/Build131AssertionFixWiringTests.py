@@ -132,7 +132,10 @@ class CatalogGrowthTests(unittest.TestCase):
                         "page.installedWallpapers", "page.controlCenterLayout",
                         "page.watchPairing"):
             self.assertIn(f'page(id: "{page_id}"', src, page_id)
-        self.assertEqual(len(re.findall(r'page\(id: "page\.', src)), 107)
+        ids = re.findall(r'page\(id: "(page\.\w+)"', src)
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertNotIn("page.watchGestalt", ids)
+        self.assertNotIn("case .watchGestalt:", read("GestaltX/AuroraClassicPageHost.swift"))
 
 
 class RegionPersistenceAlignmentTests(unittest.TestCase):

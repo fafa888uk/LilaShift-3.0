@@ -654,10 +654,8 @@ final class AutoRestoreEngine: ObservableObject {
         var onDemand = LilaCopy.localized("按需连接未开", "On-demand off")
         if let identifier = NetworkHubTunnelController.providerIdentifier,
            let managers = try? await NETunnelProviderManager.loadAllFromPreferences(),
-           let manager = managers.first(where: {
-               ($0.protocolConfiguration as? NETunnelProviderProtocol)?
-                   .providerBundleIdentifier == identifier
-           }), manager.isOnDemandEnabled {
+           let manager = HubVPNProfiles.proxies(managers, identifier: identifier).first,
+           manager.isEnabled, manager.isOnDemandEnabled {
             onDemand = LilaCopy.localized("按需连接已开", "On-demand on")
         }
         vpnStatus = "\(state) · \(onDemand)"

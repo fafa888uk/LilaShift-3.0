@@ -10,10 +10,8 @@ and the UI reported a generic "could not write" warning with the
 error discarded — on device this disabled auto-reconnect and
 on-demand revive while the connection itself worked (user +
 customer reports 2026-12-24). These tests pin the resilient
-shape: publish tries every candidate with degrading write
-options, the publication records where it landed, the extension
-scans every candidate when reviving, and the caller surfaces the
-system's own error text.
+shape: publish tries every candidate, never silently downgrades file
+protection, records where it landed and surfaces the system error.
 """
 
 import unittest
@@ -34,12 +32,17 @@ class TunnelSharedContainerTests(unittest.TestCase):
         self.assertIn("let container: URL", src,
                       "the publication must record which container it landed in")
 
-    def test_app_write_options_degrade(self):
+    def test_protected_publication_with_explicit_locked_restart_only(self):
         src = read("GestaltX/NetworkHub/NetworkHubTunnelView.swift")
-        strict = src.index("options: [.atomic, .completeFileProtection]")
-        plain = src.index("try data.write(to: url)", strict)
-        self.assertLess(strict, plain,
-                        "a plain fallback write must follow the protected attempt")
+        body = src.split("private static func write(_ data: Data, to url: URL", 1)[1].split("static func publish", 1)[0]
+        self.assertIn("options: [.atomic, .completeFileProtection]", body)
+        self.assertIn("allowLockedRestart: Bool = false", body)
+        self.assertIn("if allowLockedRestart {", body)
+        self.assertIn("options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]", body)
+        self.assertNotIn("try data.write(to: url)", body)
+        self.assertNotIn("options: [.atomic]", body)
+        self.assertIn("allowLockedRestart && origin == .networkHub && delivery == .sharedFile", src)
+        self.assertIn("manifest.accepts(written), written == data", src)
 
     def test_extension_scans_every_candidate(self):
         src = read("NetworkHubPacketTunnel/PacketTunnelProvider.swift")

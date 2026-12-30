@@ -446,6 +446,23 @@ public enum HubTunnelConfiguration {
         }
         if result["detour"] != nil { throw HubTunnelConfigurationError.chainedProxy }
         let isWireGuard = result["type"] as? String == "wireguard"
+        if isWireGuard {
+            guard result["system"] as? Bool != true,
+                  (result["listen_port"] as? Int ?? 0) == 0 else {
+                throw HubTunnelConfigurationError.unsupportedParameter("system/listen_port")
+            }
+            let addresses = (result["address"] as? [String]) ?? (result["address"] as? String).map { [$0] } ?? []
+            guard !addresses.isEmpty else { throw HubTunnelConfigurationError.unsupportedParameter("address") }
+            result["address"] = try addresses.map { raw -> String in
+                let address = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+                let v6 = address.contains(":")
+                let prefix = address.contains("/") ? address : address + (v6 ? "/128" : "/32")
+                guard HubTunnelCustomRule.validCIDR(prefix, ipv6: v6) else {
+                    throw HubTunnelConfigurationError.unsupportedParameter("address")
+                }
+                return prefix
+            }
+        }
         let blocked = ["domain_resolver", "bind_interface", "inet4_bind_address", "inet6_bind_address",
                        "routing_mark", "network_namespace", "netns"]
         if blocked.contains(where: { result[$0] != nil }) {
@@ -770,10 +787,10 @@ public enum HubTunnelConfiguration {
             peer["reserved"] = bytes.map { $0! }
         }
         if let keepalive = options.removeValue(forKey: "keepalive"), !keepalive.isEmpty {
-            guard let value = Int(keepalive), value >= 0 else {
+            guard let value = Int(keepalive), (0...65535).contains(value) else {
                 throw HubTunnelConfigurationError.unsupportedParameter("keepalive")
             }
-            peer["persistent_keepalive_interval"] = "\(value)s"
+            peer["persistent_keepalive_interval"] = value
         }
         var result: [String: Any] = [
             "type": "wireguard",

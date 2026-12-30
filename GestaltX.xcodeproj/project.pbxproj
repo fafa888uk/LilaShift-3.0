@@ -27,6 +27,7 @@
 		C62000000000000000000018 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C4D44512A7F31C4F05AD18C7 /* Localizable.xcstrings */; };
 		C62000000000000000000019 /* LilaShiftWidgets.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = C6200000000000000000000B /* LilaShiftWidgets.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		B52000000000000000000002 = {isa = PBXBuildFile; fileRef = B52000000000000000000006; };
+		B52000000000000000000030 = {isa = PBXBuildFile; fileRef = B52000000000000000000031; };
 		B52000000000000000000003 = {isa = PBXBuildFile; fileRef = B52000000000000000000007; };
 		A52000000000000000000004 /* NetworkHubPlatformTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52000000000000000000005 /* NetworkHubPlatformTests.swift */; };
 		A52000000000000000000008 /* NetworkHubDiagnosticsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52000000000000000000007 /* NetworkHubDiagnosticsTests.swift */; };
@@ -274,6 +275,7 @@
 		B52000000000000000000103 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedNetworkInbox.swift; sourceTree = "<group>"; };
 		B57000000000000000000103 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedFileRouting.swift; sourceTree = "<group>"; };
 		B52000000000000000000005 = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LilaShiftPacketTunnel.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B52000000000000000000031 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkHubCore/Sources/NetworkHubCore/TunnelRecovery.swift; sourceTree = SOURCE_ROOT; };
 		B52000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketTunnelProvider.swift; sourceTree = "<group>"; };
 		B52000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = HubPacketFlow.xcframework; sourceTree = "<group>"; };
 		C6200000000000000000000B /* LilaShiftWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LilaShiftWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -531,7 +533,7 @@
 
 /* Begin PBXGroup section */
 		B4744A96043D22FABB760003 /* UITests */ = {isa = PBXGroup; children = (B4744A96043D22FABB760004, ); path = UITests; sourceTree = "<group>"; };
-		B52000000000000000000008 = {isa = PBXGroup; children = (B52000000000000000000006, B52000000000000000000007, ); path = NetworkHubPacketTunnel; sourceTree = "<group>"; };
+		B52000000000000000000008 = {isa = PBXGroup; children = (B52000000000000000000006, B52000000000000000000031, B52000000000000000000007, ); path = NetworkHubPacketTunnel; sourceTree = "<group>"; };
 		C62000000000000000000020 /* LilaShiftWidgets */ = {
 			isa = PBXGroup;
 			children = (
@@ -1019,7 +1021,7 @@
 
 /* Begin PBXSourcesBuildPhase section */
 		B4744A96043D22FABB760006 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B4744A96043D22FABB760005, ); runOnlyForDeploymentPostprocessing = 0; };
-		B52000000000000000000009 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B52000000000000000000002, ); runOnlyForDeploymentPostprocessing = 0; };
+		B52000000000000000000009 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B52000000000000000000002, B52000000000000000000030, ); runOnlyForDeploymentPostprocessing = 0; };
 		C62000000000000000000022 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;

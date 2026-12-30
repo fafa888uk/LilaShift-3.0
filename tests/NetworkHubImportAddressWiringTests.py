@@ -68,12 +68,12 @@ class NetworkHubImportAddressWiringTests(unittest.TestCase):
         self.assertIn('hubText("先填订阅地址", "Enter the subscription address first.")', source)
         # The Import button must stay tappable in remote mode even
         # with an empty address, or the hint branch is unreachable.
-        self.assertIn(".disabled(model.busy || (!remote && input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))", source)
+        self.assertIn(".disabled(model.busy || fileInspection != nil || (!remote && input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))", source)
 
     def test_other_entry_points_unchanged(self):
         source = read(VIEW)
         for token in ("从剪贴板粘贴", "从文件导入", "识别相册二维码", "扫描二维码",
-                      "fileImporter", "HubQRScanner", "inspectFile", "readPhoto"):
+                      "HubRuleFilePicker", "HubQRScanner", "inspectFile", "readPhoto"):
             self.assertIn(token, source)
 
 

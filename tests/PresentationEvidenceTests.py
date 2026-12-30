@@ -20,7 +20,9 @@ screens, xctest = load("verify_screens"), load("verify_xctest")
 
 class EvidenceTests(unittest.TestCase):
     def test_default_and_explicit_selection(self):
-        with patch.dict(os.environ, {}, clear=True):
+        # Isolate the module, not the whole process. Clearing the Windows
+        # environment drops process state needed by subsequent git tests.
+        with patch.object(screens.os, "environ", {}):
             self.assertEqual(screens.selection(), "all")
             os.environ["AURORA_SUITE"] = "ipad"
             self.assertEqual(screens.selection(), "ipad")

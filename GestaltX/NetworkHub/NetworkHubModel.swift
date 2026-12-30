@@ -430,13 +430,10 @@ final class NetworkHubModel {
     }
 
     @discardableResult
-    func importFile(_ url: URL) -> UUID? {
+    func importFile(_ url: URL, inspected: Data) -> UUID? {
         perform(hubText("读取节点文件", "Reading node file")) {
-            let parsed = try await Self.parseSubscription {
-                let access = url.startAccessingSecurityScopedResource()
-                defer { if access { url.stopAccessingSecurityScopedResource() } }
-                return try NetworkHubVault.read(url, limit: HubSubscriptionParser.byteLimit)
-            }
+            // Keep classification and import bound to the same snapshot.
+            let parsed = try await Self.parseSubscription { inspected }
             try Task.checkCancellation()
             let title = url.deletingPathExtension().lastPathComponent
             try await self.add(HubSubscription(name: Self.name(title, fallback: hubText("文件导入", "File import")),

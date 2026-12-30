@@ -11,6 +11,8 @@ struct DeviceDiagnosticsCard: View {
     @State private var refreshID = 0
     @State private var refreshing = false
 
+    @State private var elapsedMilliseconds: Int?
+    @State private var showingRecent = false
     private var identity: LilaDeviceIdentity { .current }
     private var unavailable: String { AL("Unavailable") }
 
@@ -29,6 +31,12 @@ struct DeviceDiagnosticsCard: View {
         }
         .background {
             LilaWindowScreenObserver { current in
+                // ObserverView already filters duplicate layouts. A rotation
+                // can change bounds without changing UIScreen identity.
+                if current !== screen {
+                    report = nil
+                    showingRecent = false
+                }
                 screen = current
                 refreshID += 1
             }
@@ -41,9 +49,18 @@ struct DeviceDiagnosticsCard: View {
         .task(id: refreshID) {
             if screen == nil { await Task.yield() }
             guard !Task.isCancelled else { return }
+            let id = refreshID
+            let started = ProcessInfo.processInfo.systemUptime
             refreshing = true
+            defer { if id == refreshID { refreshing = false } }
+            if report == nil, let recent = DeviceDiagnosticsReader.recentReport(for: screen) {
+                report = recent
+                showingRecent = true
+            }
             let result = await DeviceDiagnosticsReader.read(screen: screen)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, id == refreshID else { return }
+            elapsedMilliseconds = Int(max(0, (ProcessInfo.processInfo.systemUptime - started) * 1000).rounded())
+            showingRecent = false
             report = result
             if result.diskCapacity.totalBytes != nil && result.physicalMemoryBytes != nil {
                 FeatureReadings.shared.record("page.deviceDiagnostics",
@@ -52,7 +69,6 @@ struct DeviceDiagnosticsCard: View {
                 FeatureReadings.shared.record("page.deviceDiagnostics",
                     LilaCopy.localized("读数不完整", "Partial readings"), .needsVerification)
             }
-            refreshing = false
         }
     }
 
@@ -91,6 +107,13 @@ struct DeviceDiagnosticsCard: View {
                 row(AL("System Build"), identity.systemBuild)
                 if let report {
                     note(L("Measured") + " " + report.measuredAt.formatted(date: .abbreviated, time: .standard))
+                    if refreshing || showingRecent {
+                        Label(LilaCopy.localized("上次读数 · 正在刷新", "Previous reading · Refreshing"), systemImage: "clock.arrow.circlepath")
+                            .font(.caption).foregroundStyle(.secondary)
+                    } else if let elapsedMilliseconds {
+                        Label(LilaCopy.localized("本次诊断读取 ", "Diagnostic read ") + String(elapsedMilliseconds) + " ms",
+                              systemImage: "stopwatch").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    }
                 }
             }
         }

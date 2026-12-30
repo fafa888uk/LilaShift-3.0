@@ -180,13 +180,13 @@ struct NetEnvReport: Sendable {
 
     var isComplete: Bool { incompleteChecks.isEmpty }
 
-    var purityScore: Int { 100 - riskScore }
 
-    /// ping0's published risk bands.
+    /// Describe observed signals only; this is not an assurance of safety.
     var gradeLabel: String {
+        guard isComplete else { return LilaCopy.localized("部分结果", "Partial result") }
         switch riskScore {
-        case ...15: return LilaCopy.localized("极度纯净", "Extremely clean")
-        case ...25: return LilaCopy.localized("纯净", "Clean")
+        case ...15: return LilaCopy.localized("异常信号很少", "Very few signals")
+        case ...25: return LilaCopy.localized("异常信号较少", "Few signals")
         case ...40: return LilaCopy.localized("中性", "Neutral")
         case ...50: return LilaCopy.localized("轻微风险", "Slight risk")
         case ...70: return LilaCopy.localized("稍高风险", "Elevated risk")
@@ -195,17 +195,10 @@ struct NetEnvReport: Sendable {
     }
 
     var verdict: String {
-        switch riskScore {
-        case ...25:
-            return LilaCopy.localized("环境干净，适合日常使用和账号登录。",
-                                      "Clean environment, fine for everyday use and sign-ins.")
-        case ...50:
-            return LilaCopy.localized("能用，但部分平台可能多一步验证。",
-                                      "Usable, but some platforms may add extra verification.")
-        default:
-            return LilaCopy.localized("风险偏高，不建议用于重要账号。",
-                                      "High risk; not recommended for important accounts.")
+        guard isComplete else {
+            return LilaCopy.localized("部分检测未返回结果。请稍后重试，暂不评定等级。", "Some checks did not return a result. Retry before interpreting a grade.")
         }
+        return LilaCopy.localized("分值越高，观察到的异常特征越多。", "Higher scores indicate more observed risk signals.")
     }
 }
 
@@ -367,10 +360,7 @@ enum NetworkEnvironmentCheck {
                 label: LilaCopy.localized("移动网络出口，多人共享", "Mobile egress, shared by many users"),
                 points: 18))
         case .unknown:
-            risk = 30
-            factors.append(NetEnvFactor(
-                label: LilaCopy.localized("无法确认是家宽还是机房", "Could not confirm residential vs datacenter"),
-                points: 30))
+            risk = 0
         case .datacenter:
             risk = 45
             factors.append(NetEnvFactor(
@@ -397,6 +387,8 @@ enum NetworkEnvironmentCheck {
         // Anything inconclusive is listed in incompleteChecks and
         // contributes no points either way.
         var incompleteChecks: [String] = []
+        if type == .unknown { incompleteChecks.append(LilaCopy.localized("出口类型", "Egress type")) }
+        if isNative == nil { incompleteChecks.append(LilaCopy.localized("注册地比对", "Registration comparison")) }
 
         let blocklistScore = blocklistFactor(blocklist)
         if let factor = blocklistScore.factor {
@@ -418,22 +410,20 @@ enum NetworkEnvironmentCheck {
 
         let proxyOn = systemProxyEnabled()
         let vpnOn = vpnInterfacePresent()
-        if vpnOn {
-            risk += 10
+        // A tunnel interface may be local-only; it proves neither the
+        // route of this request nor a problem with the public IP.
+        if vpnOn || proxyOn {
             factors.append(NetEnvFactor(
-                label: LilaCopy.localized("当前经 VPN/隧道出口", "Currently exiting via a VPN/tunnel"),
-                points: 10))
-        } else if proxyOn {
-            risk += 10
-            factors.append(NetEnvFactor(
-                label: LilaCopy.localized("当前经系统代理出口", "Currently exiting via a system proxy"),
-                points: 10))
+                label: LilaCopy.localized("检测到隧道接口或代理设置，不代表当前出口经过代理",
+                                          "A tunnel or proxy setting does not prove this route is proxied"),
+                points: 0))
         }
 
         let deviceTZ = TimeZone.current.identifier
         var timezoneMatch: Bool?
-        if let ipTZ = geo?.timezoneID {
-            timezoneMatch = ipTZ == deviceTZ
+        if let ipTZ = geo?.timezoneID, let zone = TimeZone(identifier: ipTZ) {
+            let now = Date()
+            timezoneMatch = zone.secondsFromGMT(for: now) == TimeZone.current.secondsFromGMT(for: now)
             if timezoneMatch == false {
                 risk += 8
                 factors.append(NetEnvFactor(
@@ -442,7 +432,8 @@ enum NetworkEnvironmentCheck {
             }
         }
 
-        risk = max(1, min(99, risk))
+        if timezoneMatch == nil { incompleteChecks.append(LilaCopy.localized("时区比对", "Time zone comparison")) }
+        risk = max(0, min(100, risk))
 
         let pending = PendingLeaks(
             ip: ip, countryCode: geo?.countryCode, timezoneID: geo?.timezoneID,
@@ -1212,9 +1203,8 @@ struct NetworkEnvironmentSection: View {
                 detailRows(report)
                 factorRows(report)
                 leakRows(report)
-                Text(LilaCopy.localized(
-                    "紫序本地评估，参考 ping0 分档，非 ping0/cleanip 官方分。数据源：RIPEstat、ipwho.is、RDAP、公开黑名单与本机泄露检测。",
-                    "LilaShift local assessment using ping0-style bands; not an official ping0/cleanip score. Sources: RIPEstat, ipwho.is, RDAP, public blocklists and on-device leak checks."))
+                Text(LilaCopy.localized("紫序本地评分，仅供排查网络特征。泄露检测单独列示，不参与该分数。",
+                                        "Local diagnostic score. Leak checks are shown separately and are not scored."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else if running {
@@ -1290,19 +1280,20 @@ struct NetworkEnvironmentSection: View {
     }
 
     private func scoreHeader(_ report: NetEnvReport) -> some View {
-        HStack(spacing: 16) {
+        let tint: Color = report.isComplete ? riskColor(report.riskScore) : .secondary
+        return HStack(spacing: 16) {
             ZStack {
                 Circle()
                     .stroke(Color.secondary.opacity(0.2), lineWidth: 8)
                 Circle()
-                    .trim(from: 0, to: CGFloat(report.riskScore) / 100)
-                    .stroke(riskColor(report.riskScore),
+                    .trim(from: 0, to: report.isComplete ? CGFloat(report.riskScore) / 100 : 0)
+                    .stroke(tint,
                             style: StrokeStyle(lineWidth: 8, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 VStack(spacing: 0) {
-                    Text("\(report.riskScore)%")
+                    Text(report.isComplete ? "\(report.riskScore)" : "—")
                         .font(.title3.weight(.bold))
-                        .foregroundStyle(riskColor(report.riskScore))
+                        .foregroundStyle(tint)
                     Text(LilaCopy.localized("风控值", "Risk"))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
@@ -1312,16 +1303,11 @@ struct NetworkEnvironmentSection: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(report.gradeLabel)
                     .font(.title3.weight(.semibold))
-                    .foregroundStyle(riskColor(report.riskScore))
-                Text(LilaCopy.localized("纯净度 ", "Purity ") + "\(report.purityScore)")
-                    .font(.subheadline)
-                Text(report.verdict)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Text(LilaCopy.localized("50 以内安全，70 以上建议拉黑（ping0 分档）",
-                                        "Under 50 is safe; over 70 is blocklist territory (ping0 bands)"))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(tint)
+                Text(report.verdict).font(.caption).foregroundStyle(.secondary)
+                Text(LilaCopy.localized("风险指数 0–100 · 非概率", "Risk index 0–100 · Not a probability"))
+                    .font(.caption2).foregroundStyle(.secondary)
+                Text(report.checkedAt, style: .time).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             }
         }
     }
@@ -1329,7 +1315,7 @@ struct NetworkEnvironmentSection: View {
     private func chips(_ report: NetEnvReport) -> some View {
         HStack(spacing: 8) {
             chip(report.ipType.label,
-                 color: report.ipType == .datacenter ? .orange : .green)
+                 color: report.ipType == .unknown ? .gray : (report.ipType == .datacenter ? .orange : .green))
             if let isNative = report.isNative {
                 chip(isNative
                      ? LilaCopy.localized("原生 IP", "Native IP")

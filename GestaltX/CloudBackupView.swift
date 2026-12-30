@@ -15,6 +15,10 @@ struct CloudBackupView: View {
     @State private var deviceTail: String?
     @State private var versions: [CloudBackupService.RemoteVersion] = []
     @State private var keyMissing = false
+    @State private var listError: String?
+    @State private var refreshID = UUID()
+    @State private var loadingVersions = false
+    @State private var pendingKey: Data?
     @State private var bindCode = ""
     @State private var autoEnabled = CloudBackupAuto.isEnabled
     @State private var message: String?
@@ -29,6 +33,30 @@ struct CloudBackupView: View {
 
     var body: some View {
         List {
+            Section {
+                Label(L("Cloud Backup"), systemImage: "icloud.fill")
+                    .font(.title3.bold()).foregroundStyle(LilaColors.brand)
+                if loadingVersions {
+                    ProgressView(LilaCopy.localized("正在同步版本…", "Updating versions…"))
+                } else if let listError {
+                    Label(listError, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                    Button(L("Refresh")) { Task { await refresh() } }.disabled(isWorking)
+                } else if let latest = versions.last {
+                    Text(LilaCopy.localized("最近备份 · 版本 ", "Latest backup · Version ") + String(latest.version))
+                        .font(.headline)
+                    Text(latest.date, format: .dateTime).font(.subheadline).foregroundStyle(.secondary)
+                } else if deviceTail != nil {
+                    Text(LilaCopy.localized("尚无云端版本", "No cloud versions yet"))
+                } else {
+                    Text(LilaCopy.localized("绑定本机后可查看历史版本。", "Bind this device to view past versions."))
+                }
+                Text(LilaCopy.localized("恢复会合并备份记录并处理偏好设置，不会直接写入设备系统。桌面布局仅保存目录。",
+                                        "Restore merges records and processes preferences without writing system settings. Only the layout index is included."))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }.listRowBackground(LilaColors.brand.opacity(0.08))
+            if let message {
+                Section { Text(message).font(.subheadline).textSelection(.enabled) }
+            }
             Section {
                 Text(L("Cloud backup encrypts your backups on this device before uploading. The server only stores ciphertext — it never sees your data or your key."))
                     .font(.subheadline).foregroundStyle(.secondary)
@@ -57,13 +85,14 @@ struct CloudBackupView: View {
                     Text(L("When on, changes are uploaded (encrypted) the next time you return to the app."))
                         .font(.subheadline).foregroundStyle(.secondary)
                     Button(L("Back up now")) { run { try await CloudBackupService.backUpNow(); return L("Backup uploaded.") } }
-                        .disabled(isWorking)
+                        .buttonStyle(.borderedProminent)
+                        .disabled(isWorking || loadingVersions || keyMissing || listError != nil)
                     Button(L("Unbind"), role: .destructive) {
                         run { try await CloudBackupService.revoke(); return L("This device is no longer bound for cloud backup.") }
                     }
                     .disabled(isWorking)
                 } else {
-                    Text(L("Get a binding code from your device page on the install site (it recognises this device), then enter it here. Codes work once and expire in 10 minutes."))
+                    Text(LilaCopy.localized("在安装页获取本机的一次性绑定码，有效期 30 分钟。", "Get a one-time code from this device’s install page. It expires in 30 minutes."))
                         .font(.subheadline).foregroundStyle(.secondary)
                     TextField(L("Binding code"), text: $bindCode)
                         .textInputAutocapitalization(.characters)
@@ -110,7 +139,7 @@ struct CloudBackupView: View {
                             }
                             Spacer()
                             Button(L("Restore")) { pendingRestore = version }
-                                .disabled(isWorking)
+                                .disabled(isWorking || loadingVersions || keyMissing || listError != nil)
                         }
                     }
                 } header: {
@@ -144,12 +173,18 @@ struct CloudBackupView: View {
             }
 
             if isWorking { ProgressView() }
-            if let message {
-                Section { Text(message).font(.subheadline).foregroundStyle(.secondary) }
-            }
         }
         .navigationTitle(L("Cloud Backup"))
         .task { await refresh() }
+        .refreshable { if !isWorking { await refresh() } }
+        .confirmationDialog(LilaCopy.localized("替换本机备份密钥？", "Replace this device’s backup key?"),
+                            isPresented: Binding(get: { pendingKey != nil }, set: { if !$0 { pendingKey = nil } }),
+                            titleVisibility: .visible, presenting: pendingKey) { data in
+            Button(L("Import key file"), role: .destructive) { saveKey(data) }
+            Button(L("Cancel"), role: .cancel) { pendingKey = nil }
+        } message: { _ in
+            Text(LilaCopy.localized("请先导出原密钥。替换后旧备份可能无法解密。", "Export the old key first. Old backups may become unreadable."))
+        }
         .confirmationDialog(
             L("Restore this backup?"),
             isPresented: Binding(get: { pendingRestore != nil },
@@ -165,21 +200,23 @@ struct CloudBackupView: View {
             }
             Button(L("Cancel"), role: .cancel) { pendingRestore = nil }
         } message: { version in
-            Text(String(format: L("Backed up %@ · %@. Current local records stay untouched; restored backups appear in the backup list."),
+            Text(String(format: LilaCopy.localized("备份时间 %@ · %@。将合并备份库并恢复包内偏好设置，请先保存当前设置。", "Backup %@ · %@. This merges the library and restores included preferences. Save current settings first."),
                         version.date.formatted(date: .abbreviated, time: .shortened),
                         ByteCountFormatter.string(fromByteCount: Int64(version.size), countStyle: .file)))
         }
         .confirmationDialog(
             L("Restore this backup?"),
             isPresented: Binding(get: { pendingFileRestore != nil },
-                                 set: { if !$0 { pendingFileRestore = nil } })
-        ) {
+                                 set: { if !$0 { pendingFileRestore = nil } }),
+            presenting: pendingFileRestore
+        ) { payload in
             Button(L("Restore")) {
-                guard let payload = pendingFileRestore else { return }
                 pendingFileRestore = nil
                 run { Self.restoreMessage(try await CloudBackupPackage.apply(payload)) }
             }
             Button(L("Cancel"), role: .cancel) { pendingFileRestore = nil }
+        } message: { _ in
+            Text(LilaCopy.localized("将合并备份库并恢复包内偏好设置。", "Merge the backup library and restore included preferences."))
         }
         .fileImporter(isPresented: $importingBackup, allowedContentTypes: [.json, .data]) { result in
             guard case .success(let url) = result else { return }
@@ -190,7 +227,8 @@ struct CloudBackupView: View {
                     message = L("The backup could not be decrypted. No changes were made.")
                     return
                 }
-                pendingFileRestore = try CloudBackupCrypto.open(Data(contentsOf: url), key: key)
+                let envelope = try NetworkHubVault.read(url, limit: CloudBackupPackage.maxPayloadBytes * 2)
+                pendingFileRestore = try CloudBackupCrypto.open(envelope, key: key)
             } catch {
                 message = error.localizedDescription
             }
@@ -200,28 +238,38 @@ struct CloudBackupView: View {
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             do {
-                let raw = try Data(contentsOf: url)
+                let raw = try NetworkHubVault.read(url, limit: 4096)
                 let text = String(decoding: raw, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
                 let keyData = Data(base64Encoded: text) ?? raw
-                message = CloudBackupKeyStore.importKey(data: keyData)
-                    ? L("Key imported. Cloud and exported backups can now be decrypted on this device.")
-                    : L("That file is not a valid key file.")
-                Task { await refresh() }
+                guard keyData.count == 32 else { message = L("That file is not a valid key file."); return }
+                if let old = CloudBackupKeyStore.keyData(), old != keyData { pendingKey = keyData }
+                else { saveKey(keyData) }
             } catch {
                 message = error.localizedDescription
             }
         }
     }
 
-    private static func restoreMessage(_ report: CloudBackupPackage.ApplyReport) -> String {
-        String(format: L("Restored %d backups into the backup list. Apply one from the Backups page to write it back to the device."),
-               report.installedBackups)
+    private func saveKey(_ data: Data) {
+        pendingKey = nil
+        if CloudBackupKeyStore.importKey(data: data) {
+            UserDefaults.standard.removeObject(forKey: CloudBackupAuto.digestDefaultsKey)
+            message = LilaCopy.localized("密钥已保存，恢复时还会验证备份。", "Key saved. Each backup is verified at restore time.")
+            Task { await refresh() }
+        } else { message = L("That file is not a valid key file.") }
     }
 
-    /// The code as it will be submitted: the field is kept
-    /// normalised live, so this is also exactly what the field
-    /// shows — hyphens and spaces from the site's grouped
-    /// display never reach the server.
+    static func restoreMessage(_ report: CloudBackupPackage.ApplyReport) -> String {
+        var rows = [String(format: L("Restored %d backups into the backup list. Apply one from the Backups page to write it back to the device."),
+                           report.installedBackups)]
+        if report.preferencesApplied { rows.append(LilaCopy.localized("偏好已恢复。", "Preferences restored.")) }
+        if report.preferencesAlreadyMatched { rows.append(LilaCopy.localized("偏好已一致。", "Preferences already matched.")) }
+        if report.journalPending { rows.append(LilaCopy.localized("恢复日志待核对。", "Restore journal needs review.")) }
+        if report.identityRestored { rows.append(LilaCopy.localized("身份备份已恢复。", "Identity backup restored.")) }
+        if report.originalValuesInstalled { rows.append(LilaCopy.localized("原始值已导入。", "Original values imported.")) }
+        return rows.joined(separator: " ")
+    }
+
     private var normalizedBindCode: String {
         CloudBackupService.normalizedBindCode(bindCode)
     }
@@ -237,17 +285,28 @@ struct CloudBackupView: View {
     }
 
     private func refresh() async {
-        deviceTail = CloudBackupKeyStore.loadToken()?.deviceTail
-        if deviceTail != nil {
-            versions = (try? await CloudBackupService.list()) ?? []
-            keyMissing = await CloudBackupAuto.cloudBackupsExistWithoutKey()
-        } else {
-            versions = []
-            keyMissing = false
+        let id = UUID()
+        refreshID = id
+        let tail = CloudBackupKeyStore.loadToken()?.deviceTail
+        if tail != deviceTail { versions = []; keyMissing = false }
+        deviceTail = tail
+        listError = nil
+        loadingVersions = tail != nil
+        guard tail != nil else { return }
+        defer { if id == refreshID { loadingVersions = false } }
+        do {
+            let listed = try await CloudBackupService.list()
+            guard id == refreshID else { return }
+            versions = listed
+            keyMissing = !listed.isEmpty && CloudBackupKeyStore.loadKey() == nil
+        } catch {
+            guard id == refreshID else { return }
+            listError = LilaCopy.localized("版本刷新失败，已保留上次结果。", "Refresh failed. Last known versions are retained.")
         }
     }
 
     private func run(_ operation: @escaping () async throws -> String) {
+        guard !isWorking else { return }
         isWorking = true
         Task {
             do {

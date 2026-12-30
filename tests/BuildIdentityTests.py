@@ -17,7 +17,10 @@ class ProjectIdentityTests(unittest.TestCase):
         # script with --project; the project's own identity must parse.
         # Two-part versions (e.g. 6.3) are valid, matching the ledger
         # version pattern used in reservation_index.
-        self.assertEqual(POLICY["project_identity"](), ("6.4.3", 60000040))
+        candidate = json.loads((Path(__file__).resolve().parents[1] / "Configuration/AuroraCandidate.json").read_bytes())
+        self.assertRegex(candidate["version"], r"^[0-9]+(?:\.[0-9]+){1,2}$")
+        self.assertRegex(candidate["build"], r"^[1-9][0-9]*$")
+        self.assertEqual(POLICY["project_identity"](), (candidate["version"], int(candidate["build"])))
 
 
 class BuildIdentityTests(unittest.TestCase):

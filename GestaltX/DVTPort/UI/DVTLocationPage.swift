@@ -175,10 +175,26 @@ struct DVTLocationPage: View {
     private var vpnCard: some View {
         GlassCard(cornerRadius: GlassTokens.cardRadius) {
             VStack(alignment: .leading, spacing: 10) {
-                Text(L("dvt.vpn.title"))
+                Label(L("dvt.vpn.title"), systemImage: "location.viewfinder")
                     .font(GlassTokens.cardTitleFont)
-                vpnStatusBlock
-                vpnActionRow
+                if viewModel.loopbackStarting {
+                    ProgressView(LilaCopy.localized("正在准备回环并验证通道…", "Preparing and verifying loopback…"))
+                } else {
+                    vpnStatusBlock
+                    if let checked = viewModel.lastTunnelCheck {
+                        HStack {
+                            Text(LilaCopy.localized("上次检测", "Last checked"))
+                            Text(checked, style: .time).monospacedDigit()
+                        }.font(.caption).foregroundStyle(.secondary)
+                    }
+                    vpnActionRow.disabled(viewModel.sessionPhase.isLive || viewModel.sessionPhase.isBusy)
+                }
+                if viewModel.tunnelApp == .builtIn {
+                    Label(LilaCopy.localized("回环仅用于本机通信，不代理上网。启动前请先断开日常 VPN。",
+                                             "Loopback is local only. Disconnect the regular VPN first."),
+                          systemImage: "info.circle")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
                 if let message = viewModel.tunnelMessage {
                     Text(message)
                         .font(.footnote)
@@ -188,6 +204,8 @@ struct DVTLocationPage: View {
                 Text(LilaCopy.localized("隧道提供方", "Tunnel provider"))
                     .font(.subheadline.weight(.semibold))
                 vpnProviderList
+                    .disabled(viewModel.loopbackStarting || viewModel.vpnChecking ||
+                              viewModel.sessionPhase.isLive || viewModel.sessionPhase.isBusy)
                 Text(viewModel.tunnelApp.guidance)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -327,7 +345,9 @@ struct DVTLocationPage: View {
             ForEach(Array(DVTTunnelApp.displayOrder(hasTunnelExtension: DVTLocationViewModel.packageHasTunnelExtension).enumerated()), id: \.offset) { index, app in
                 if index > 0 { Divider() }
                 Button {
+                    guard viewModel.tunnelApp != app else { return }
                     viewModel.tunnelAppRaw = app.rawValue
+                    Task { await viewModel.checkVPN() }
                 } label: {
                     HStack(spacing: 8) {
                         Text(app.displayName)
@@ -350,12 +370,14 @@ struct DVTLocationPage: View {
 
     private var vpnOpenRow: some View {
         HStack(spacing: 8) {
-            Button(viewModel.tunnelApp == .manual
-                   ? L("dvt.vpn.recheck")
-                   : LilaCopy.localized("打开 \(viewModel.tunnelApp.displayName)", "Open \(viewModel.tunnelApp.displayName)")) {
-                viewModel.openTunnelApp()
+            if viewModel.tunnelApp != .manual {
+                Button(viewModel.tunnelApp == .builtIn
+                       ? LilaCopy.localized("启动内置回环", "Start loopback")
+                       : LilaCopy.localized("打开 \(viewModel.tunnelApp.displayName)", "Open \(viewModel.tunnelApp.displayName)")) {
+                    viewModel.openTunnelApp()
+                }
+                .buttonStyle(GlassPrimaryButtonStyle())
             }
-            .buttonStyle(GlassPrimaryButtonStyle())
             Button(L("dvt.vpn.recheck")) {
                 Task { await viewModel.checkVPN() }
             }

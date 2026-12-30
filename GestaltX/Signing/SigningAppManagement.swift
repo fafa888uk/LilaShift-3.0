@@ -463,6 +463,11 @@ enum CloneGroupPresentation {
 struct DataContainerManagementView: View {
     @ObservedObject private var center = SigningCenter.shared
     @State private var pickingClone = false
+    private struct CloneConfirmation {
+        let pending: PendingImport
+        let target: String
+    }
+    @State private var cloneConfirmation: CloneConfirmation?
     @State private var confirmRemoveClone: SignedAppRecord?
     @State private var note = ""
 
@@ -567,6 +572,18 @@ struct DataContainerManagementView: View {
             }
             .ignoresSafeArea()
         }
+        .confirmationDialog(signCopy("确认新建副本？", "Create a new copy?"),
+                            isPresented: Binding(get: { cloneConfirmation != nil },
+                                                 set: { if !$0 { cloneConfirmation = nil } }),
+                            titleVisibility: .visible, presenting: cloneConfirmation) { request in
+            Button(signCopy("确认安装副本", "Install copy")) {
+                Task { await installClone(request.pending, target: request.target) }
+            }
+            Button(signCopy("取消", "Cancel"), role: .cancel) {}
+        } message: { request in
+            Text(signCopy("\(request.pending.displayText) → \(request.target)。系统中已有相同目标包名的应用时，可能被覆盖。",
+                          "\(request.pending.displayText) → \(request.target). An existing app using the target identifier may be replaced."))
+        }
         .confirmationDialog(
             confirmRemoveClone.map {
                 signCopy("删除克隆 \($0.bundleID) 的续签记录与缓存？设备上已安装的副本不会被本页删除（请在主屏幕卸载），之后不再自动续签它。",
@@ -603,15 +620,30 @@ struct DataContainerManagementView: View {
             note = center.message
             return
         }
+        guard center.overview.pendingRenameCandidates.count <= 1 else {
+            note = signCopy("有多个目标包名，已暂停。请回到签名页自行选择并确认。",
+                            "Multiple targets are available. Choose and confirm one on the signing page.")
+            return
+        }
         guard let pending = center.overview.pendingImport,
               let target = center.overview.pendingRenameCandidates.first,
               target != pending.bundleID else {
-            note = signCopy("当前证书没有可用的改包名目标，无法把这个 IPA 建为克隆；它已作为待安装包留在签名页，可按原包名安装。",
-                            "The saved certificate offers no rename target, so this IPA cannot be made into a clone. It stays as the pending package on the Signing page and can be installed under its own identifier.")
+            note = signCopy("没有可用的克隆目标。已保留待安装包，请返回签名页核对签名条件。",
+                            "No clone target is available. The package is pending; check the signing page.")
+            return
+        }
+        cloneConfirmation = CloneConfirmation(pending: pending, target: target)
+    }
+
+    private func installClone(_ pending: PendingImport, target: String) async {
+        guard !center.overview.registryUnreadable,
+              !center.overview.signedApps.contains(where: { $0.bundleID == target }) else {
+            note = signCopy("目标包名已有记录或记录暂时不可读，已停止新建副本。请先检查应用列表。",
+                            "The target is already recorded or records are unreadable. Review the app list before creating a copy.")
             return
         }
         let ok = await center.installPending(pending, renameTarget: target)
-        note = ok
+        note = ok && !center.messageFailed
             ? signCopy("克隆已创建并安装：\(target)。回签名页或本页刷新可看到它的记录。",
                        "Clone created and installed: \(target). Its record appears here and on the Signing page.")
             : center.message
@@ -636,6 +668,7 @@ struct PairingManagementView: View {
     @State private var peerText = ""
     @State private var importing = false
     @State private var confirmingForget = false
+    @State private var confirmingReplacement = false
     @State private var status = ""
     @State private var failed = false
 
@@ -650,12 +683,11 @@ struct PairingManagementView: View {
                                        : signCopy("未保存", "Not saved")))
                     .accessibilityIdentifier("signing-pairing-status")
                 if !peerText.isEmpty {
-                    LabeledContent(signCopy("配对设备", "Paired device"), value: peerText)
+                    LabeledContent(signCopy("上次记录的设备", "Last recorded device"), value: peerText)
                 }
-                LabeledContent(signCopy("签名页安装通道", "Signing page install channel"),
-                               value: center.overview.installChannelPaired
-                                   ? signCopy("已配对", "Paired")
-                                   : signCopy("未配对", "Not paired"))
+                Text(signCopy("已保存文件不代表已连接，实际连接时会再次验证。",
+                              "A saved file is not a connection. Pairing is verified when connecting."))
+                    .font(.footnote).foregroundStyle(.secondary)
                 Text(signCopy("配对记录只保存在本机钥匙串，不随备份恢复（与备份页的覆盖说明一致）：备份不包含配对，遗忘后需要在配对入口重新配对。",
                               "The pairing record lives only in the device Keychain and is not restored from backups (matching the coverage note on the Backups page): backups do not include pairing, and after forgetting it you pair again from the pairing entry."))
                     .font(.footnote).foregroundStyle(.secondary)
@@ -663,15 +695,32 @@ struct PairingManagementView: View {
                 Text(signCopy("状态", "Status"))
             }
             Section {
+                if hasRecord == false {
+                    NavigationLink {
+                        DVTLocationPage()
+                    } label: {
+                        Label(signCopy("前往本机配对", "Pair this device"), systemImage: "link")
+                    }
+                }
                 Button {
-                    importing = true
+                    refresh()
+                    if hasRecord == true {
+                        confirmingReplacement = true
+                    } else if hasRecord == false {
+                        importing = true
+                    } else {
+                        failed = true
+                        status = signCopy("请解锁后重新检查配对状态。", "Unlock and recheck pairing status.")
+                    }
                 } label: {
                     Label(signCopy("导入配对文件", "Import pairing file"),
                           systemImage: "square.and.arrow.down")
                 }
                 .accessibilityIdentifier("signing-pairing-import")
                 Button {
+                    status = ""
                     refresh()
+                    Task { await center.readOverview() }
                 } label: {
                     Label(signCopy("重新检查状态", "Recheck status"), systemImage: "arrow.clockwise")
                 }
@@ -704,6 +753,11 @@ struct PairingManagementView: View {
                       allowedContentTypes: [.data, .propertyList]) { result in
             importPairing(result)
         }
+        .confirmationDialog(signCopy("导入将替换已有配对文件。请仅选择本机的可信文件，格式正确不代表能连接。",
+                                     "Importing replaces the current file. Only choose a trusted file for this device. Format alone does not guarantee a connection."),
+                            isPresented: $confirmingReplacement, titleVisibility: .visible) {
+            Button(signCopy("选择替换文件", "Choose replacement"), role: .destructive) { importing = true }
+        }
         .confirmationDialog(signCopy("遗忘本机配对记录？之后需要重新配对才能用本机安装通道安装与续签。",
                                      "Forget this device's pairing record? The local install channel will need a new pairing before installing or renewing."),
                             isPresented: $confirmingForget, titleVisibility: .visible) {
@@ -715,7 +769,7 @@ struct PairingManagementView: View {
         do {
             let store = DVTPairingStore()
             hasRecord = try store.hasPairingFile()
-            if let peer = try store.loadPeerDevice() {
+            if hasRecord == true, let peer = try? store.loadPeerDevice() {
                 peerText = peer.name.isEmpty ? peer.model : "\(peer.name) · \(peer.model)"
             } else {
                 peerText = ""
@@ -732,21 +786,30 @@ struct PairingManagementView: View {
             status = signCopy("未能选取配对文件，请重试。", "Could not select the pairing file. Retry.")
             failed = true
         case .success(let url):
-            let scoped = url.startAccessingSecurityScopedResource()
-            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            let data: Data
             do {
-                let data = try Data(contentsOf: url)
-                guard !data.isEmpty, data.count < 1_000_000 else {
-                    status = signCopy("文件为空或超过大小限制，未保存。",
-                                      "Empty or oversized file. Nothing was saved.")
-                    failed = true
-                    return
-                }
-                let bytes = DVTSecureBytes(data)
-                defer { bytes.wipe() }
+                data = try SigningArchive.read(url, limit: 999_999)
+            } catch {
+                status = signCopy("配对文件读取失败、为空或超出大小限制，未保存。",
+                                  "Unreadable, empty or oversized pairing file. Nothing was saved.")
+                failed = true
+                return
+            }
+            let bytes = DVTSecureBytes(data)
+            defer { bytes.wipe() }
+            do {
+                // Use the transport's existing parser, without initiating a connection.
+                _ = try DVTFFIPairingFile.fromBytes(bytes)
+            } catch {
+                status = signCopy("配对文件格式无效，原有记录未更改。",
+                                  "Invalid pairing file. Existing records are unchanged.")
+                failed = true
+                return
+            }
+            do {
                 try DVTPairingStore().savePairingFile(bytes)
-                status = signCopy("配对文件已保存到本机钥匙串。",
-                                  "Pairing file saved to the device Keychain.")
+                status = signCopy("配对文件已保存到本机钥匙串，连接时验证。",
+                                  "Pairing file saved to the device Keychain. It will be verified on connection.")
                 failed = false
                 refresh()
                 Task { await center.readOverview() }
