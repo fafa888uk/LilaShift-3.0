@@ -27,6 +27,17 @@ private final class WalletArtworkGate: ObservableObject {
 
 struct WalletCardTool: View {
     @ObservedObject private var gate = WalletArtworkGate.shared
+    /// 报错标题按真实原因分流（60000038）：此前对任何错误都写死
+    /// 「未连接」，枚举失败与无卡也被误标成连接问题。
+    private var errorHeaderTitle: String {
+        switch model.errorKind {
+        case .lease: return L("Not connected")
+        case .list: return L("Could not list cards:")
+        case .io: return L("Read/write failed:")
+        case .noCards: return L("No .pkpass found in the Passes directory")
+        case .other, nil: return L("Not connected")
+        }
+    }
     private var uniqueCards: [WalletCard] {
         var seen = Set<String>()
         return model.cards.filter { seen.insert($0.id).inserted }
@@ -40,7 +51,7 @@ struct WalletCardTool: View {
                     Text(error).font(.callout).foregroundStyle(.secondary)
                     Button(L("Retry")) { Task { await gate.run { await model.rescan() } } }
                 } header: {
-                    Label(L("Not connected"), systemImage: "exclamationmark.triangle")
+                    Label(errorHeaderTitle, systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.orange)
                 }
             }

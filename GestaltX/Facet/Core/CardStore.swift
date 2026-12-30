@@ -137,36 +137,83 @@ final class CardStore {
     // MARK: - 扫描
 
     func scan() throws -> [WalletCard] {
-        let root = try acquire()
-        let names: [String]
-        do {
-            names = try fm.contentsOfDirectory(atPath: root)
-        } catch {
-            throw CardStoreError.list(error.localizedDescription)
+        let primaryRoot = try acquire()
+        // 防御（60000038）：acquire() 选根带竞态——Passes 的 grant
+        // 已生效、但 Cards 子目录在那一刻尚不可见时，根会停在
+        // Passes 本层，而 .pkpass 条目全在 Cards 子层里，于是枚举
+        // 成功却零命中、误报 .noCards（真机 60000037 实证）。
+        // 判空之前把两个候选根都枚举一遍：任一根扫到卡即按现有
+        // 逻辑解析展示，两根都确实为空才抛 .noCards；两根都列举
+        // 失败则维持原来的 .list 语义。
+        let cardsDir = candidates[0]
+        let passesDir = candidates[1]
+        var roots: [String] = [primaryRoot]
+        if primaryRoot == passesDir {
+            // 再给 Cards 一次机会：重新 grant 后若已可见，优先扫它。
+            try? Hotd0g.grant(cardsDir)
+            var isDir: ObjCBool = false
+            if fm.fileExists(atPath: cardsDir, isDirectory: &isDir), isDir.boolValue {
+                roots.insert(cardsDir, at: 0)
+            }
+        } else if primaryRoot == cardsDir {
+            roots.append(passesDir)
+        }
+        // 第一遍只列举 .pkpass 条目名，确定每个根到底有没有卡。
+        var namesByRoot: [(root: String, names: [String])] = []
+        var listFailures: [String] = []
+        for root in roots {
+            do {
+                let names = try fm.contentsOfDirectory(atPath: root)
+                    .filter { $0.hasSuffix(".pkpass") }
+                    .sorted()
+                FacetLog.shared.append("[wallet] scan: \(names.count) pass(es) in \(root)")
+                namesByRoot.append((root, names))
+            } catch {
+                listFailures.append(error.localizedDescription)
+                FacetLog.shared.append("[wallet] scan list failed in \(root): \(error.localizedDescription)")
+            }
+        }
+        let nonEmpty = namesByRoot.filter { !$0.names.isEmpty }
+        if nonEmpty.isEmpty {
+            if namesByRoot.isEmpty, let first = listFailures.first {
+                throw CardStoreError.list(first)
+            }
+            throw CardStoreError.noCards
+        }
+        // 以第一个扫到卡的根为有效根（写卡面/备份都以它为准）：
+        // 若它不是 acquire() 选中的根，同步修正 cardsRoot。
+        let effectiveRoot = nonEmpty[0].root
+        if effectiveRoot != cardsRoot {
+            cardsRoot = effectiveRoot
+            passesRoot = (effectiveRoot as NSString).deletingLastPathComponent
+            FacetLog.shared.append("[wallet] scan root corrected to \(effectiveRoot)")
         }
         let applied = loadAppliedIndex()
         var cards: [WalletCard] = []
-        for name in names.sorted() where name.hasSuffix(".pkpass") {
-            let id = String(name.dropLast(".pkpass".count))
-            let dir = root + "/" + name
-            let meta = readPassJSON(dir)
-            let art = readFirstArt(dir)
-            let thumb = art.flatMap(Skins.image(fromArt:)).flatMap { Skins.thumbnail(fromImage: $0) }
-            let hash = art.map { Self.digest($0) } ?? "-"
-            cards.append(WalletCard(
-                id: id,
-                directory: dir,
-                organization: meta.organization,
-                title: meta.title,
-                network: meta.network,
-                passType: meta.passType,
-                thumbnailPNG: thumb,
-                appliedAt: applied[id].map { Date(timeIntervalSince1970: $0) },
-                artworkHash: hash
-            ))
+        var seen = Set<String>()
+        for (root, names) in nonEmpty {
+            for name in names {
+                let id = String(name.dropLast(".pkpass".count))
+                guard seen.insert(id).inserted else { continue }
+                let dir = root + "/" + name
+                let meta = readPassJSON(dir)
+                let art = readFirstArt(dir)
+                let thumb = art.flatMap(Skins.image(fromArt:)).flatMap { Skins.thumbnail(fromImage: $0) }
+                let hash = art.map { Self.digest($0) } ?? "-"
+                cards.append(WalletCard(
+                    id: id,
+                    directory: dir,
+                    organization: meta.organization,
+                    title: meta.title,
+                    network: meta.network,
+                    passType: meta.passType,
+                    thumbnailPNG: thumb,
+                    appliedAt: applied[id].map { Date(timeIntervalSince1970: $0) },
+                    artworkHash: hash
+                ))
+            }
         }
         if cards.isEmpty { throw CardStoreError.noCards }
-        FacetLog.shared.append("[wallet] scan: \(cards.count) pass(es) in \(root)")
         for card in cards {
             FacetLog.shared.append("[wallet] \(card.displayName) · \(card.id.prefix(10)) · art=\(card.artworkHash.prefix(10))")
         }

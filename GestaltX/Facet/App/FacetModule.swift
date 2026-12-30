@@ -297,6 +297,12 @@ final class FacetModuleModel: ObservableObject {
     }
 }
 
+/// 钱包扫描失败的分类（60000038）：页面按真实原因显示标题。
+/// 此前页面对任何错误都写死「未连接」，枚举失败与无卡也被误标。
+enum WalletScanErrorKind {
+    case lease, list, io, noCards, other
+}
+
 /// Wallet card state, trimmed from Facet's AppModel (the self-test
 /// hooks and the other tools' state were not transplanted; respring
 /// moved to FacetModuleModel).
@@ -305,6 +311,7 @@ final class FacetWalletModel: ObservableObject {
     @Published var cards: [WalletCard] = []
     @Published var backups: [BackupEntry] = []
     @Published var errorText: String?
+    @Published var errorKind: WalletScanErrorKind?
     @Published var alertMessage: String?
     @Published var log: [String] = []
     @Published var busy = false
@@ -361,9 +368,20 @@ final class FacetWalletModel: ObservableObject {
             }
             self.cards = cards
             self.errorText = nil
+            self.errorKind = nil
             FacetLog.shared.append("[wallet] scan: \(cards.count) cards via \(store.accessMethod)")
         case .failure(let error):
             self.errorText = error.localizedDescription
+            if let storeError = error as? CardStoreError {
+                switch storeError {
+                case .lease: self.errorKind = .lease
+                case .list: self.errorKind = .list
+                case .io: self.errorKind = .io
+                case .noCards: self.errorKind = .noCards
+                }
+            } else {
+                self.errorKind = .other
+            }
             FacetLog.shared.append("[wallet] scan failed: \(error.localizedDescription)")
         }
         if case .success(let list) = await WorkDeadline.run(
