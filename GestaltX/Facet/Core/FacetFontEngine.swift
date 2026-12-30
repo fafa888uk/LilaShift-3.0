@@ -142,9 +142,9 @@ enum FacetFontEngine {
     // MARK: - Name tables (bundle resources)
 
     /// Bundle resource names of the ported system-font name tables in
-    /// this directory (see FontNameTables-SOURCE-NOTE.md). The matching
-    /// Chinese table (PingFangUI) is not ported yet.
+    /// this directory (see FontNameTables-SOURCE-NOTE.md).
     static let nameTableResources: [FacetFontScript: String] = [
+        .han: "PingFangUI-names",
         .japanese: "HiraginoKakuGothic-names",
         .korean: "AppleSDGothicNeo-names",
     ]
