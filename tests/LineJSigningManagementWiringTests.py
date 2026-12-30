@@ -168,6 +168,33 @@ class CloneContainerWiringTests(unittest.TestCase):
 
 
 class PairingManagementWiringTests(unittest.TestCase):
+    def test_install_preflight_precedes_staging_and_keeps_live_verification(self):
+        install = read(WORKER).split("func signAndInstall(")[1]
+        before_staging, after_staging = install.split("let staging = try workDirectory()", 1)
+        self.assertIn("try Self.requireInstallPairing(store)", before_staging)
+        self.assertIn("try await transport.verifyPairing()", after_staging)
+
+    def test_install_offers_pairing_before_confirmation(self):
+        view = read(VIEW)
+        section = view.split("var otherAppsSection:")[1].split("ForEach(center.overview.signedApps)")[0]
+        batch = read(VIEW.with_name("SigningEnhanceView.swift")).split("struct SigningBatchView:")[1]
+        for entry in (section, batch):
+            self.assertIn("SigningInstallPairingHint", entry)
+            self.assertIn("installChannelPaired != true", entry)
+        self.assertIn("refreshInstallPairing()", section.split("confirmInstall = true")[0])
+        hint = view.split("struct SigningInstallPairingHint:")[1].split("struct SigningView:")[0]
+        self.assertIn("DVTLocationPage()", hint)
+        self.assertIn("PairingManagementView()", hint)
+
+    def test_device_mismatch_offers_reselection_and_udid_copy(self):
+        view = read(VIEW)
+        material = view.split("var material:")[1].split("var deviceIDRow:")[0]
+        self.assertIn("profileDeviceMismatch", material)
+        self.assertIn("deviceIDRow", material)
+        self.assertIn("pick(.profiles)", material)
+        guidance = read(CENTER).split("case .profileDeviceMismatch:")[1].split("case .profileDeviceUnknown:")[0]
+        self.assertIn(".mobileprovision", guidance)
+
     def test_unified_entry_over_existing_store(self):
         mgmt = read(MGMT)
         self.assertIn("struct PairingManagementView", mgmt)

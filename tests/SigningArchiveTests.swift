@@ -5,6 +5,21 @@ import ZIPFoundation
 @testable import GestaltX
 
 final class SigningArchiveTests: XCTestCase {
+    func testInstallPreflightRequiresFileRegardlessOfPeerMetadata() throws {
+        let store = DVTPairingStore(servicePrefix: "test.signing.\(UUID().uuidString)")
+        defer { try? store.deleteAll() }
+
+        // A manually imported file can exist without a peer description.
+        try store.savePairingFile(DVTSecureBytes([1, 2, 3]))
+        XCTAssertNoThrow(try SigningWorker.requireInstallPairing(store))
+
+        try store.savePeerDevice(.init(udid: "device", model: "iPhone", name: "Test", accountID: "account"))
+        try store.deletePairingFile()
+        XCTAssertThrowsError(try SigningWorker.requireInstallPairing(store)) { error in
+            XCTAssertEqual(error as? DVTError, .noPairingRecord)
+        }
+    }
+
     func testDeveloperAndNetworkFailureMessagesAreDistinctAndRedacted() {
         let marker = "private-response-must-not-appear"
         let denied = signingDescription(ProvisioningError.apple(403, marker))

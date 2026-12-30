@@ -653,9 +653,7 @@ struct PairingManagementView: View {
                     LabeledContent(signCopy("配对设备", "Paired device"), value: peerText)
                 }
                 LabeledContent(signCopy("签名页安装通道", "Signing page install channel"),
-                               value: center.overview.installChannelPaired
-                                   ? signCopy("已配对", "Paired")
-                                   : signCopy("未配对", "Not paired"))
+                               value: center.overview.installChannelStatus)
                 Text(signCopy("配对记录只保存在本机钥匙串，不随备份恢复（与备份页的覆盖说明一致）：备份不包含配对，遗忘后需要在配对入口重新配对。",
                               "The pairing record lives only in the device Keychain and is not restored from backups (matching the coverage note on the Backups page): backups do not include pairing, and after forgetting it you pair again from the pairing entry."))
                     .font(.footnote).foregroundStyle(.secondary)

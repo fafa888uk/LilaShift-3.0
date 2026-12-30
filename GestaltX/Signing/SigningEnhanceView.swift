@@ -584,11 +584,13 @@ struct SigningBatchView: View {
                 Text(signCopy("统一增强", "Unified enhancements"))
             }
             Section {
+                SigningInstallPairingHint()
                 Button(signCopy("开始批量签名并安装",
                                 "Start batch sign and install")) {
                     start()
                 }
                 .disabled(urls.isEmpty || running || center.busy
+                          || center.overview.installChannelPaired != true
                           || center.overview.certificateExpiry == nil)
                 .accessibilityIdentifier("signing-batch-start")
                 if running || center.busy {
@@ -619,6 +621,7 @@ struct SigningBatchView: View {
         .navigationTitle(signCopy("批量改名改图标签名",
                                   "Batch rename, re-icon and sign"))
         .navigationBarTitleDisplayMode(.inline)
+        .task { await center.refreshInstallPairing() }
         .sheet(isPresented: $picking) {
             SigningFilePicker(allowsMultipleSelection: true) { picked in
                 let ipas = picked.filter { SigningIntake.app.accepts($0) }
@@ -664,11 +667,12 @@ struct SigningBatchView: View {
         let template = nameTemplate
             .trimmingCharacters(in: .whitespacesAndNewlines)
         Task {
+            defer { running = false }
+            guard await center.refreshInstallPairing() else { return }
             results = await center.installBatch(
                 urls: urls,
                 nameTemplate: template.isEmpty ? nil : template,
                 enhancements: enhancements)
-            running = false
         }
     }
 }

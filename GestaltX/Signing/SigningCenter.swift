@@ -93,6 +93,10 @@ func signingInstallStageName(_ stage: DVTInstallStage) -> String {
 /// made pairing, tunnel, upload and system-install failures
 /// indistinguishable.
 func signingDVTDescription(_ issue: DVTError, stage: DVTInstallStage?) -> String {
+    if case .noPairingRecord = issue {
+        return signCopy("本机安装需要配对记录。请在「应用签名」页点「去配对」，或在「配对文件管理」中导入本机配对文件，再重试。",
+                        "Local installation requires a pairing record. Open App Signing and tap Pair device, or import this device’s file under Pairing file, then retry.")
+    }
     let stageText = stage.map { signingInstallStageName($0) }
     if case .underlying(let code, let subCode, let message) = issue {
         let category: String
@@ -204,8 +208,9 @@ func signingDescription(_ error: Error) -> String {
                                         "Saved signing material failed readback verification; the save is not confirmed. Retry.")
         case .profileTeamMismatch: return signCopy("所选描述文件不属于同一个开发团队，未保存。请只选择同一团队的描述文件。",
                                                    "The selected profiles belong to different teams; nothing was saved. Choose profiles from one team.")
-        case .profileDeviceMismatch: return signCopy("描述文件未包含本机 UDID（也不是全设备描述文件），未保存。请换包含本机的描述文件。",
-                                                     "A profile does not include this device's UDID and is not an all-device profile; nothing was saved.")
+        case .profileDeviceMismatch:
+            return signCopy("描述文件的授权列表里没有本机 UDID，用它签名的应用无法在这台设备上安装。\n请复制本机 UDID，让证书提供方加入这台设备并重新签发 .mobileprovision 文件。\n如果你自己管理证书，请在 Apple Developer 的 Devices 中注册本机，再到 Profiles 选中本机和当前证书，重新生成并下载描述文件。拿到新文件后，回到这里重新选择。",
+                            "This device’s UDID is missing from the profile, so apps signed with it cannot be installed here.\nCopy the UDID and ask your certificate provider to add this device and send you a new .mobileprovision file.\nIf you manage the certificate, register the device under Devices in Apple Developer. In Profiles, select this device and the current certificate, regenerate the profile and download it. Then choose the new file here.")
         case .profileDeviceUnknown: return signCopy("尚未识别本机 UDID，无法校验描述文件是否包含本机，未保存。请先完成配对识别或填写 UDID 后重试。",
                                                     "This device's UDID is not known yet, so profiles cannot be checked against it; nothing was saved. Pair or enter the UDID first.")
         case .staleTask: return signCopy("列表已更新，刚才选择的应用与当前记录不一致，未执行。请刷新后重新选择。",
@@ -629,6 +634,14 @@ final class SigningCenter: ObservableObject {
         }
     }
 
+    @discardableResult
+    func refreshInstallPairing() async -> Bool {
+        let pairing = await worker.installPairing()
+        overview.installChannelPaired = pairing.paired
+        overview.installChannelPeerName = pairing.peerName
+        return pairing.paired == true
+    }
+
     /// Returns the error description when the overview could
     /// not be read, so save flows can refuse to claim success
     /// on top of it. The message is still set for plain
@@ -654,6 +667,7 @@ final class SigningCenter: ObservableObject {
             defaults.set(0, forKey: Self.overviewFailuresKey)
             return nil
         } catch {
+            await refreshInstallPairing()
             let description = signingFailureMessage(
                 stage: signCopy("读取签名概览", "reading the signing overview"),
                 error: error,
@@ -1111,9 +1125,9 @@ final class SigningCenter: ObservableObject {
     /// until these are fixed.
     var autoRenewalWarnings: [String] {
         var warnings: [String] = []
-        if !overviewStale && !overview.installChannelPaired {
-            warnings.append(signCopy("安装通道尚未配对：自动续签到安装一步会失败，请先完成配对并连接回环",
-                                     "the install channel is not paired yet: auto-renewal will fail at install until pairing and the loopback are ready"))
+        if !overviewStale && overview.installChannelPaired == false {
+            warnings.append(signCopy("安装通道尚未配对，自动续签前请先完成配对并连接回环",
+                                     "Pair this device and connect the loopback before auto-renewal"))
         }
         if overview.installed == nil && !overview.signedApps.isEmpty {
             warnings.append(signCopy("当前紫序包到期未读取到：自动续签只会处理其他应用记录，不会冒充当前包到期",
@@ -2057,9 +2071,7 @@ final class SigningCenter: ObservableObject {
             $0 == .free ? signCopy("Free 包（无隧道扩展）", "Free package (no tunnel extension)")
                         : signCopy("Full 包（含隧道扩展）", "Full package (with tunnel extension)")
         } ?? signCopy("未识别安装包形状", "Package shape not recognised")
-        let channel = overview.installChannelPaired
-            ? signCopy("安装通道已配对", "Install channel paired")
-            : signCopy("安装通道未配对", "Install channel not paired")
+        let channel = signCopy("安装通道", "Install channel ") + overview.installChannelStatus
         // Each expiry judged on its own source; none stands
         // in for another.
         let installedText = overview.installed.map {

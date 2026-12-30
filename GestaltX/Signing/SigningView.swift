@@ -50,6 +50,38 @@ struct SigningFilePicker: UIViewControllerRepresentable {
     }
 }
 
+struct SigningInstallPairingHint: View {
+    @ObservedObject private var center = SigningCenter.shared
+
+    var body: some View {
+        if center.overview.installChannelPaired == false {
+            Label(signCopy("本机还没有配对记录。请先完成配对或导入本机的配对文件，再回来签名并安装。",
+                           "Pair this device or import its pairing file before signing and installing."),
+                  systemImage: "exclamationmark.triangle")
+                .font(.footnote)
+            NavigationLink {
+                DVTLocationPage()
+            } label: {
+                Label(signCopy("去配对", "Pair device"), systemImage: "link")
+            }
+            .accessibilityIdentifier("signing-install-pair")
+            NavigationLink {
+                PairingManagementView()
+            } label: {
+                Label(signCopy("配对文件管理", "Pairing file"), systemImage: "link.badge.plus")
+            }
+            .accessibilityIdentifier("signing-install-pairing-file")
+        } else if center.overview.installChannelPaired == nil {
+            Text(signCopy("暂时无法读取配对记录，请解锁设备后重试。",
+                          "Cannot read the pairing record. Unlock this device and try again."))
+                .font(.footnote)
+            Button(signCopy("重新检查配对", "Recheck pairing")) {
+                Task { await center.refreshInstallPairing() }
+            }
+        }
+    }
+}
+
 struct SigningView: View {
     @ObservedObject private var center = SigningCenter.shared
     @State private var picker: SigningIntake = .identity
@@ -79,6 +111,7 @@ struct SigningView: View {
     @State private var twoFactorCode = ""
     @State private var confirmingForgetAppleID = false
     @State private var lastProfileAdded = 0
+    @State private var mismatchedProfileCount = 0
     @State private var confirmRemoveApp: SignedAppRecord?
     @State private var copiedDeviceID = false
     /// Rename-to-bound-identifier confirmation for a manual
@@ -218,9 +251,16 @@ struct SigningView: View {
                 SigningEnhanceSection(draft: $enhanceDraft)
                 PluginSelectionSection(selectedIDs: $selectedPluginIDs,
                                        weakDowngrade: $pluginWeakDowngrade)
-                Button(signCopy("签名并安装", "Sign and install")) { confirmInstall = true }
-                    .disabled(center.overview.certificateExpiry == nil || center.busy)
-                    .accessibilityIdentifier("signing-install")
+                SigningInstallPairingHint()
+                Button(signCopy("签名并安装", "Sign and install")) {
+                    Task {
+                        guard await center.refreshInstallPairing(), !center.busy else { return }
+                        confirmInstall = true
+                    }
+                }
+                .disabled(center.overview.installChannelPaired != true
+                          || center.overview.certificateExpiry == nil || center.busy)
+                .accessibilityIdentifier("signing-install")
             }
             // Install progress and its outcome live beside
             // the button that started it. The status
@@ -376,6 +416,7 @@ struct SigningView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             refillDeviceIfNeeded()
+            Task { await center.refreshInstallPairing() }
         }
     }
 
@@ -683,11 +724,8 @@ struct SigningView: View {
                                              "No background task submitted (nothing due, or scheduling failed; see the result above)"))
             }
             LabeledContent(signCopy("安装通道", "Install channel"),
-                           value: center.overview.installChannelPaired
-                               ? signCopy("已配对", "Paired")
-                                   + (center.overview.installChannelPeerName.map { " · \($0)" } ?? "")
-                               : signCopy("未配对（续签安装前需先配对并连接回环）",
-                                          "Not paired (pair and connect the loopback before renewal)"))
+                           value: center.overview.installChannelStatus
+                               + (center.overview.installChannelPeerName.map { " · \($0)" } ?? ""))
             Toggle(signCopy("到期提醒与续签通知", "Expiry and renewal alerts"), isOn: Binding(
                 get: { center.alerts }, set: { value in Task { await center.setAlerts(value) } }))
             Toggle(signCopy("到期前自动续签", "Renew automatically"), isOn: Binding(
@@ -888,6 +926,7 @@ struct SigningView: View {
                     acceptedProfiles.append(profile)
                     acceptedScopes.append(profile.scope)
                 }
+                mismatchedProfileCount = wrongDevice
                 let selectedTeams = Set(profiles.compactMap {
                     (try? SigningProfile(data: $0))?.team
                 })
@@ -917,8 +956,8 @@ struct SigningView: View {
                                           "\(expired) profiles have expired and were ignored."))
                 }
                 if wrongDevice > 0 {
-                    notes.append(signCopy("有 \(wrongDevice) 个描述文件未包含本机 UDID，已忽略。",
-                                          "\(wrongDevice) profiles do not include this device and were ignored."))
+                    notes.append(signCopy("\(wrongDevice) 个描述文件未授权本机，未加入选择。请在「签名资料」中复制 UDID，获取新文件后重新选择。",
+                                          "\(wrongDevice) profiles were not added because they do not authorize this device. Copy the UDID under Signing material and request a new profile."))
                 }
                 if knownUDID == nil, acceptedScopes.contains(where: { !$0.provisionsAllDevices }) {
                     notes.append(signCopy("尚未识别本机 UDID，所选描述文件将在保存时校验是否包含本机；未识别前无法保存。",
@@ -969,7 +1008,11 @@ struct SigningView: View {
             SecureField(signCopy("Apple ID 密码", "Apple ID password"), text: $applePassword)
                 .textContentType(.password)
             SecureField(signCopy("设备标识 UDID（配对后自动获取）", "Device identifier UDID (auto-filled after pairing)"), text: deviceInput).privacySensitive()
-            if trimmed(device).isEmpty { pairingHint } else { deviceIDRow }
+            if trimmed(device).isEmpty {
+                pairingHint
+            } else if mismatchedProfileCount == 0 {
+                deviceIDRow
+            }
             Picker(signCopy("anisette 服务器", "Anisette server"), selection: $anisetteServer) {
                 ForEach(AnisetteClient.defaultServers, id: \.self) { server in
                     Text(server.replacingOccurrences(of: "https://", with: "")).tag(server)
@@ -1070,7 +1113,16 @@ struct SigningView: View {
                                value: identityExpiry.formatted(date: .abbreviated, time: .omitted))
             }
             Button { pick(.profiles) } label: {
-                Label(signCopy("选择描述文件", "Choose profiles") + " (\(profiles.count))", systemImage: "doc.on.doc")
+                let title = mismatchedProfileCount > 0
+                    ? signCopy("重新选择描述文件", "Choose profiles again")
+                    : signCopy("选择描述文件", "Choose profiles")
+                Label(title + " (\(profiles.count))", systemImage: "doc.on.doc")
+            }
+            if mismatchedProfileCount > 0 {
+                Text(signingDescription(SigningLocalError.profileDeviceMismatch))
+                    .font(.footnote).textSelection(.enabled)
+                    .accessibilityIdentifier("signing-profile-device-guidance")
+                if DeveloperTeam.isValidDeviceUDID(trimmed(device)) { deviceIDRow }
             }
             Toggle(signCopy("通过 Apple 开发者团队申请描述文件", "Request profiles through an Apple Developer team"), isOn: $teamEnabled)
             if teamEnabled {
@@ -1258,6 +1310,7 @@ struct SigningView: View {
         password = ""
         profiles = []
         lastProfileAdded = 0
+        mismatchedProfileCount = 0
         teamKey = ""
         issuer = ""
         keyID = ""

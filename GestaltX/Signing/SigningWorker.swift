@@ -78,9 +78,16 @@ struct SigningOverview: Sendable {
     var lastRenewalAt: Date?
     var lastRenewalSucceeded: Bool?
     /// Local install channel: pairing record present or not.
-    /// Presence is not a live connection claim.
-    var installChannelPaired = false
+    /// nil means the Keychain has not been read successfully.
+    var installChannelPaired: Bool?
     var installChannelPeerName: String?
+    var installChannelStatus: String {
+        switch installChannelPaired {
+        case .some(true): return signCopy("已配对", "Paired")
+        case .some(false): return signCopy("未配对", "Not paired")
+        case .none: return signCopy("配对状态未确认", "Pairing not confirmed")
+        }
+    }
     /// Whether the shared App Group container is reachable
     /// in this install (measured, not inferred from profiles).
     var appGroupContainerReachable = false
@@ -687,6 +694,25 @@ actor SigningWorker {
         return SigningPolicy.BuildVariant.free.componentIDs.sorted()
     }
 
+    // Imported files may have no peer metadata, and a peer alone
+    // cannot supply the file that DVTTransport.verifyPairing loads.
+    func installPairing() -> (paired: Bool?, peerName: String?) {
+        let store = DVTPairingStore()
+        let paired = try? store.hasPairingFile()
+        guard paired == true, let peer = try? store.loadPeerDevice() else {
+            return (paired, nil)
+        }
+        return (true, peer.name.isEmpty ? peer.model : peer.name)
+    }
+
+    static func requireInstallPairing(_ store: DVTPairingStore) throws {
+        do {
+            guard try store.hasPairingFile() else { throw DVTError.noPairingRecord }
+        } catch DVTError.underlying(_, let status, _) {
+            throw SigningLocalError.keychain(status)
+        }
+    }
+
     func overview() throws -> SigningOverview {
         if !busy { cacheStore.cleanupStaleTemporaries() }
         var result = SigningOverview()
@@ -722,10 +748,7 @@ actor SigningWorker {
             result.lastRenewalAt = record.at
             result.lastRenewalSucceeded = record.succeeded
         }
-        if let peer = (try? DVTPairingStore().loadPeerDevice()) ?? nil {
-            result.installChannelPaired = true
-            result.installChannelPeerName = peer.name.isEmpty ? peer.model : peer.name
-        }
+        (result.installChannelPaired, result.installChannelPeerName) = installPairing()
         result.appGroupContainerReachable = fm.containerURL(
             forSecurityApplicationGroupIdentifier: SigningPolicy.sharedGroup) != nil
         result.capabilityFacts = capabilityFacts(
@@ -1583,6 +1606,9 @@ actor SigningWorker {
                         report: @escaping @Sendable (String) -> Void) async throws -> SigningInstallOutcome {
         guard !busy else { throw DVTInstallError.alreadyInProgress }
         guard pending() == nil else { throw SigningLocalError.renewalPending }
+        // Recheck at execution, including renewals and installs from other pages.
+        let store = DVTPairingStore()
+        try Self.requireInstallPairing(store)
         busy = true
         defer { busy = false }
         let staging = try workDirectory()
@@ -1830,7 +1856,6 @@ actor SigningWorker {
         try SigningArchive.package(app, at: output, receipt: receipt, bundleID: effectiveID)
         try Task.checkCancellation()
         report("LocalDevVPN")
-        let store = DVTPairingStore()
         let transport = DVTFFITransport(pairingStore: store)
         do {
             _ = try await transport.verifyPairing()
