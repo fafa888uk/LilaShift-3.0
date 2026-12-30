@@ -810,11 +810,11 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   line-gap scale) and FontPatcher.{h,m} (adapts an ordinary font to a
   system font's identity and metrics: fvar/STAT/names, units-per-em
   scaling). Both are pure computation over in-memory font data. The
-  three system-font name tables HiraginoKakuGothic-names.json,
-  AppleSDGothicNeo-names.json and CJKSymbolsFallback-names.json are
-  data extracts of the corresponding iOS system fonts' `name` tables
-  (see GestaltX/Facet/Core/FontNameTables-SOURCE-NOTE.md); the
-  matching PingFangUI table is not ported yet. GestaltX/Facet/Core/
+  four system-font name tables HiraginoKakuGothic-names.json,
+  AppleSDGothicNeo-names.json, CJKSymbolsFallback-names.json and
+  PingFangUI-names.json are data extracts of the corresponding iOS
+  system fonts' `name` tables (see
+  GestaltX/Facet/Core/FontNameTables-SOURCE-NOTE.md). GestaltX/Facet/Core/
   FacetFontEngine.swift is LilaShift's Swift bridge over the two
   engines. NOT transplanted: SystemFontTool's apply path,
   SystemFontPorter, FacetKRWFile and the Terminus/RemoteCall write

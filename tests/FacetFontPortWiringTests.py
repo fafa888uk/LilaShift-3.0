@@ -3,7 +3,7 @@
 
 Pins:
 - the subsetter (FacetFontSubset), the identity/metrics patcher
-  (FontPatcher), the three system-font name tables and the Swift
+  (FontPatcher), the four system-font name tables and the Swift
   bridge (FacetFontEngine) are present under GestaltX/Facet/Core/
   with their GPL-3.0-only SPDX headers intact;
 - the name tables are well-formed name-record lists and carry a
@@ -37,9 +37,16 @@ NOTICES = ROOT / "THIRD_PARTY_NOTICES.md"
 
 ENGINE_FILES = ("FacetFontSubset.h", "FacetFontSubset.m",
                 "FontPatcher.h", "FontPatcher.m")
-NAME_TABLES = ("HiraginoKakuGothic-names.json",
+NAME_TABLES = ("PingFangUI-names.json",
+               "HiraginoKakuGothic-names.json",
                "AppleSDGothicNeo-names.json",
                "CJKSymbolsFallback-names.json")
+# Face counts of the upstream tables (Facet v0.4.5/v0.4.6,
+# Sources/Resources/); the ported copies must match exactly.
+NAME_TABLE_FACES = {"PingFangUI-names.json": 232,
+                    "HiraginoKakuGothic-names.json": 28,
+                    "AppleSDGothicNeo-names.json": 21,
+                    "CJKSymbolsFallback-names.json": 10}
 
 
 def read(path):
@@ -100,11 +107,16 @@ class PortedFileTests(unittest.TestCase):
                                 "nameID", "value"):
                         self.assertIn(key, record, (name, key))
 
+    def test_name_table_face_counts_match_upstream(self):
+        for name, expected in NAME_TABLE_FACES.items():
+            faces = json.loads(read(CORE / name))
+            self.assertEqual(len(faces), expected, name)
+
     def test_name_table_provenance_note(self):
         note = read(CORE / "FontNameTables-SOURCE-NOTE.md")
         for name in NAME_TABLES:
             self.assertIn(name, note, name)
-        self.assertIn("PingFangUI", note)  # known follow-up, documented
+        self.assertIn("Chinese slot", note)  # PingFangUI entry present
 
 
 class ProjectRegistrationTests(unittest.TestCase):
@@ -173,7 +185,8 @@ class BridgeTests(unittest.TestCase):
             self.assertIn(token, self.bridge, token)
 
     def test_bridge_exposes_name_table_resources(self):
-        for token in ("HiraginoKakuGothic-names",
+        for token in ("PingFangUI-names",
+                      "HiraginoKakuGothic-names",
                       "AppleSDGothicNeo-names",
                       "CJKSymbolsFallback-names"):
             self.assertIn(token, self.bridge, token)

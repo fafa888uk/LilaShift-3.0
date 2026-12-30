@@ -1,7 +1,9 @@
 # Font name tables — source note
 
-The three JSON files in this directory are data tables, not code:
+The four JSON files in this directory are data tables, not code:
 
+- `PingFangUI-names.json` — `name` table records of the system
+  PingFang UI font family (Chinese slot; 232 faces).
 - `HiraginoKakuGothic-names.json` — `name` table records of the system
   Hiragino Kaku Gothic font family (Japanese slot).
 - `AppleSDGothicNeo-names.json` — `name` table records of the system
@@ -23,7 +25,9 @@ They are used to rebuild the multi-face system font collections
 (PingFang / Hiragino / Apple SD Gothic) around a subsetted imported
 font while keeping the system fonts' own names and identities.
 
-Note: the matching Chinese table (`PingFangUI-names.json`, present
-upstream since Facet v0.4.5) has not been ported yet; LilaShift holds
-no equivalent PingFang name data. It is the immediate follow-up data
-item for the Chinese slot.
+The Chinese table (`PingFangUI-names.json`) was ported as a
+follow-up: it has been present upstream since Facet v0.4.5 (the file
+is byte-identical in v0.4.5 and v0.4.6) and was not part of the
+v0.4.6 delta, so it was initially missed. With it, all four script
+slots (Chinese / Japanese / Korean plus the CJK symbols fallback)
+now hold their name-table data.
