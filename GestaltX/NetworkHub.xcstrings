@@ -15091,37 +15091,37 @@
         }
       }
     },
-    "Cannot sign under the original identifier: the certificate's profile is bound to %@, which does not match the IPA identifier %@. Turn on Rename bundle ID when signing below to rename the package to the bound identifier and install it (extensions are renamed too, and each extension needs its own profile), or use a profile matching %@ or a wildcard profile. Nothing was installed.": {
+    "Cannot sign under the original identifier: the certificate's profile is bound to %@, which does not match the IPA identifier %@. Use a profile matching %@ or confirm Rename bundle ID if a suitable target is available. Each extension also needs a matching profile.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法按原包名签名安装：证书的描述文件绑定包名 %@，与 IPA 包名 %@ 不一致。开启下方「改包名重签」可把包名改成证书绑定包名再安装（扩展同步改名，且每个扩展都要有自己的描述文件）；或换与 %@ 匹配的描述文件或通配描述文件。未安装任何应用。"
+            "value": "无法按原包名签名安装：证书的描述文件绑定包名 %@，与 IPA 包名 %@ 不一致。请换用匹配 %@ 的描述文件，或在有可用目标时确认「改包名重签」。每个扩展也需要匹配的描述文件。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法按原包名簽名安裝：證書的描述文件綁定包名 %@，與 IPA 包名 %@ 不一致。開啟下方「改包名重簽」可把包名改成證書綁定包名再安裝（擴展同步改名，且每個擴展都要有自己的描述文件）；或換與 %@ 匹配的描述文件或通配描述文件。未安裝任何應用。"
+            "value": "無法按原包名簽名安裝：證書的描述文件綁定包名 %@，與 IPA 包名 %@ 不一致。請換用匹配 %@ 的描述文件，或在有可用目標時確認「改包名重簽」。每個擴展也需要匹配的描述文件。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cannot sign under the original identifier: the certificate's profile is bound to %@, which does not match the IPA identifier %@. Turn on Rename bundle ID when signing below to rename the package to the bound identifier and install it (extensions are renamed too, and each extension needs its own profile), or use a profile matching %@ or a wildcard profile. Nothing was installed."
+            "value": "Cannot sign under the original identifier: the certificate's profile is bound to %@, which does not match the IPA identifier %@. Use a profile matching %@ or confirm Rename bundle ID if a suitable target is available. Each extension also needs a matching profile."
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法按原包名簽名安裝：證書的描述文件綁定包名 %@，與 IPA 包名 %@ 不一致。開啟下方「改包名重簽」可把包名改成證書綁定包名再安裝（擴展同步改名，且每個擴展都要有自己的描述文件）；或換與 %@ 匹配的描述文件或通配描述文件。未安裝任何應用。"
+            "value": "無法按原包名簽名安裝：證書的描述文件綁定包名 %@，與 IPA 包名 %@ 不一致。請換用匹配 %@ 的描述文件，或在有可用目標時確認「改包名重簽」。每個擴展也需要匹配的描述文件。"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法按原包名簽名安裝：證書的描述文件綁定包名 %@，與 IPA 包名 %@ 不一致。開啟下方「改包名重簽」可把包名改成證書綁定包名再安裝（擴展同步改名，且每個擴展都要有自己的描述文件）；或換與 %@ 匹配的描述文件或通配描述文件。未安裝任何應用。"
+            "value": "無法按原包名簽名安裝：證書的描述文件綁定包名 %@，與 IPA 包名 %@ 不一致。請換用匹配 %@ 的描述文件，或在有可用目標時確認「改包名重簽」。每個擴展也需要匹配的描述文件。"
           }
         }
       }

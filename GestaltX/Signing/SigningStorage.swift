@@ -89,13 +89,22 @@ enum SigningStorage {
             && lhs.deviceUDID == rhs.deviceUDID
     }
 
+    // Only a missing file means there is nothing to preserve. Locked,
+    // unreadable or damaged material must not become an empty rollback.
+    static func loadIfPresent() throws -> SigningMaterial? {
+        do { return try load() }
+        catch let error as CocoaError where error.code == .fileReadNoSuchFile { return nil }
+    }
+
     /// Writes, then reads back and compares. A save that
     /// cannot be read back exactly as written is a failure,
     /// not a success the overview later contradicts.
     static func save(_ material: SigningMaterial) throws {
         try prepare()
         let file = folder.appendingPathComponent("material.bin")
-        let prior = try? Data(contentsOf: file)
+        let prior: Data?
+        do { prior = try Data(contentsOf: file) }
+        catch let error as CocoaError where error.code == .fileReadNoSuchFile { prior = nil }
         let bytes = try PropertyListEncoder().encode(material)
         let sealed = try AES.GCM.seal(bytes, using: key(create: true), authenticating: Data(service.utf8))
         guard let combined = sealed.combined else { throw SigningLocalError.storage }

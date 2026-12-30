@@ -5,6 +5,103 @@ import ZIPFoundation
 @testable import GestaltX
 
 final class SigningArchiveTests: XCTestCase {
+    func testInstallPreflightRequiresFileRegardlessOfPeerMetadata() throws {
+        let store = DVTPairingStore(servicePrefix: "test.signing.\(UUID().uuidString)")
+        defer { try? store.deleteAll() }
+
+        // A manually imported file can exist without a peer description.
+        try store.savePairingFile(DVTSecureBytes([1, 2, 3]))
+        XCTAssertNoThrow(try SigningWorker.requireInstallPairing(store))
+
+        try store.savePeerDevice(.init(udid: "device", model: "iPhone", name: "Test", accountID: "account"))
+        try store.deletePairingFile()
+        XCTAssertThrowsError(try SigningWorker.requireInstallPairing(store)) { error in
+            XCTAssertEqual(error as? DVTError, .noPairingRecord)
+        }
+    }
+
+    func testManualPreflightRequiresTheSameImportAndExplicitEligibleTarget() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let pending = PendingImport(bundleID: "example.app", version: "1", build: "7", importedAt: now)
+        var overview = SigningOverview()
+        overview.pendingImport = pending
+        overview.certificateExpiry = now.addingTimeInterval(600)
+        overview.profileCount = 2
+        overview.pendingDiagnosis = .identifierMismatch(available: ["example.second"])
+        overview.pendingRenameCandidates = ["example.second"]
+        XCTAssertNotNil(overview.manualInstallBlocker(for: pending, renameTarget: nil, now: now))
+        XCTAssertNotNil(overview.manualInstallBlocker(for: pending, renameTarget: "example.other", now: now))
+        XCTAssertNil(overview.manualInstallBlocker(for: pending, renameTarget: "example.second", now: now))
+        var replacement = pending
+        replacement.importedAt = now.addingTimeInterval(1)
+        overview.pendingImport = replacement
+        XCTAssertNotNil(overview.manualInstallBlocker(for: pending, renameTarget: "example.second", now: now))
+        overview.pendingRenameCandidates = []
+        overview.pendingDiagnosis = nil
+        XCTAssertNotNil(overview.manualInstallBlocker(for: replacement, renameTarget: "example.second", now: now))
+        XCTAssertNil(overview.manualInstallBlocker(for: replacement, renameTarget: nil, now: now))
+    }
+
+    func testManualPreflightDistinguishesMissingExpiredAndRefreshableMaterial() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let pending = PendingImport(bundleID: "example.app", version: "1", build: "7", importedAt: now)
+        var overview = SigningOverview()
+        overview.pendingImport = pending
+        func blocker() -> String? {
+            overview.manualInstallBlocker(for: pending, renameTarget: nil, now: now)
+        }
+        XCTAssertNotNil(blocker())
+        overview.certificateExpiry = now.addingTimeInterval(1)
+        XCTAssertNotNil(blocker())
+        overview.appleIDUsername = "fixture"
+        XCTAssertNil(blocker())
+        overview.certificateExpiry = now
+        XCTAssertNotNil(blocker())
+        overview.certificateExpiry = now.addingTimeInterval(1)
+        overview.appleIDUsername = nil
+        overview.profileCount = 2
+        overview.earliestProfileExpiry = now.addingTimeInterval(-10)
+        XCTAssertNil(blocker(), "Another expired profile alone does not rule out a match")
+        overview.profileUnreadableCount = 1
+        XCTAssertNotNil(blocker())
+        overview.profileUnreadableCount = 0
+        overview.certificateUnreadable = true
+        XCTAssertNotNil(blocker())
+    }
+
+    func testPendingUpdateBindingAndLegacyRecords() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let legacy: [String: Any] = ["bundleID": SigningPolicy.aurora, "version": "1",
+                                     "build": "7", "importedAt": now]
+        let data = try PropertyListSerialization.data(fromPropertyList: legacy, format: .binary, options: 0)
+        let pending = try PropertyListDecoder().decode(PendingImport.self, from: data)
+        XCTAssertTrue(pending.isLilaShiftUpdate)
+        XCTAssertNil(pending.updateSHA256)
+        var overview = SigningOverview()
+        overview.pendingImport = pending
+        overview.certificateExpiry = now.addingTimeInterval(600)
+        overview.profileCount = 1
+        XCTAssertNotNil(overview.manualInstallBlocker(for: pending, renameTarget: nil, now: now))
+        var verified = pending
+        verified.updateSHA256 = String(repeating: "a", count: 64)
+        XCTAssertNotEqual(verified, pending)
+        let saved = try PropertyListEncoder().encode(verified)
+        XCTAssertEqual(try PropertyListDecoder().decode(PendingImport.self, from: saved), verified)
+        overview.pendingImport = verified
+        XCTAssertNil(overview.manualInstallBlocker(for: verified, renameTarget: nil, now: now))
+        overview.pendingRenameCandidates = ["example.wrong"]
+        XCTAssertNotNil(overview.manualInstallBlocker(for: verified, renameTarget: "example.wrong", now: now))
+    }
+
+    func testPairingStatusDistinguishesUnknownMissingAndStored() {
+        var overview = SigningOverview()
+        let unknown = overview.installChannelStatus
+        overview.installPairingRecordPresent = false
+        let missing = overview.installChannelStatus
+        overview.installPairingRecordPresent = true
+        XCTAssertEqual(Set([unknown, missing, overview.installChannelStatus]).count, 3)
+    }
+
     func testDeveloperAndNetworkFailureMessagesAreDistinctAndRedacted() {
         let marker = "private-response-must-not-appear"
         let denied = signingDescription(ProvisioningError.apple(403, marker))

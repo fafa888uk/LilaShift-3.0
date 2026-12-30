@@ -79,6 +79,5 @@ ipa="$out/LilaShift_Full_${version}_${build}_resign.ipa"
 rm -f "$ipa"
 (cd "$stage/unpacked" && zip -qry "$ipa" Payload)
 python3 scripts/verify-adhoc-ipa.py "$ipa" \
-  --version "$version" --build "$build" \
-  --source "$(git rev-parse HEAD)"
+  --version "$version" --build "$build"
 echo "==> Wrote $ipa"

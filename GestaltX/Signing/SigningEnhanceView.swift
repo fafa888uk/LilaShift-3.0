@@ -584,12 +584,21 @@ struct SigningBatchView: View {
                 Text(signCopy("统一增强", "Unified enhancements"))
             }
             Section {
+                Text(signCopy("仅按原包名处理。需要更改包名或批次内包名重复的后续项目会跳过，请单独确认。",
+                              "Original identifiers only. Items needing a rename and later duplicates are skipped for individual review."))
+                    .font(.footnote).foregroundStyle(.secondary)
+                if center.overview.installPairingRecordPresent != true {
+                    NavigationLink { PairingManagementView() } label: {
+                        Text(center.overview.installChannelStatus)
+                    }
+                }
                 Button(signCopy("开始批量签名并安装",
                                 "Start batch sign and install")) {
                     start()
                 }
-                .disabled(urls.isEmpty || running || center.busy
-                          || center.overview.certificateExpiry == nil)
+                .disabled(urls.isEmpty || running || center.busy || center.overviewStale
+                          || center.overview.installPairingRecordPresent != true
+                          || (center.overview.certificateExpiry ?? .distantPast) <= Date())
                 .accessibilityIdentifier("signing-batch-start")
                 if running || center.busy {
                     HStack(spacing: 8) {
@@ -616,6 +625,7 @@ struct SigningBatchView: View {
                 }
             }
         }
+        .task { await center.readOverview() }
         .navigationTitle(signCopy("批量改名改图标签名",
                                   "Batch rename, re-icon and sign"))
         .navigationBarTitleDisplayMode(.inline)

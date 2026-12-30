@@ -167,7 +167,84 @@ class CloneContainerWiringTests(unittest.TestCase):
         self.assertIn("DataContainerManagementView()", view)
 
 
+class ManualInstallGuardTests(unittest.TestCase):
+    def test_confirmation_is_snapshot_not_live_form(self):
+        view = read(VIEW)
+        dialog = view.split("presenting: installConfirmation)", 1)[1].split(".confirmationDialog(", 1)[0]
+        for required in ("request.pending", "request.renameTarget", "request.enhancements",
+                         "request.pluginIDs", "request.pluginWeakDowngrade", "Text(request.summary)"):
+            self.assertIn(required, dialog)
+        self.assertNotIn("center.overview.pendingImport", dialog)
+        self.assertIn("onChange(of: center.overview.pendingImport)", view)
+        self.assertIn("blocker != nil || needsPairing", view)
+
+    def test_manual_preflight_runs_before_worker_and_batch_never_picks_an_id(self):
+        center = read(VIEW.with_name("SigningCenter.swift"))
+        manual = center.split("func installPending(", 1)[1].split("func pendingInfoPlist", 1)[0]
+        self.assertLess(manual.index("overviewStale"), manual.index("manualInstallBlocker"))
+        self.assertLess(manual.index("manualInstallBlocker"), manual.index("await perform("))
+        batch = center.split("func installBatch(", 1)[1].split("func install(renewSelf:", 1)[0]
+        self.assertNotIn("pendingRenameCandidates.first", batch)
+        self.assertIn("pendingRenameCandidates.isEmpty", batch)
+        self.assertIn("seenIDs.insert(", batch)
+        self.assertIn("presenting: cloneConfirmation", read(MGMT))
+
+    def test_device_and_identity_checks_do_not_trust_container_metadata(self):
+        view = read(VIEW)
+        self.assertNotIn("deviceField.edit(udid)", view)
+        refill = view.split("private func refillDeviceIfNeeded()", 1)[1].split("private func validateIdentity", 1)[0]
+        self.assertLess(refill.index("store.hasPairingFile()"), refill.index("store.loadPeerDevice()"))
+        self.assertIn("SigningPolicy.coversDevice(", view)
+        worker = read(VIEW.with_name("SigningWorker.swift"))
+        self.assertIn("existing?.identity().certificate", worker)
+        self.assertNotIn("existing?.archive == archive", worker)
+        self.assertIn("result.installPairingRecordPresent = try? DVTPairingStore().hasPairingFile()", worker)
+        self.assertNotIn("result.installChannelPaired = true", worker)
+
+    def test_self_update_is_rechecked_and_separate_from_other_app_renewals(self):
+        worker = read(VIEW.with_name("SigningWorker.swift"))
+        self.assertIn("updateSHA256: handoff?.sha256", worker)
+        install = worker.split("func signAndInstall(", 1)[1]
+        self.assertLess(install.index("OTASHA256.fileDigest(snapshot)"), install.index("BundleSigner.signWithOutcome"))
+        self.assertLess(install.index("try verifyUpdateMaterial("), install.index("BundleSigner.signWithOutcome"))
+        self.assertIn("if !renewSelf && !isUpdate", install)
+        self.assertIn("renameTarget == nil, enhancements.isEmpty, pluginIDs.isEmpty", install)
+        self.assertIn("signedApps().filter { $0.bundleID != SigningPolicy.aurora }", worker)
+
+    def test_unreadable_material_is_not_treated_as_missing(self):
+        worker = read(VIEW.with_name("SigningWorker.swift"))
+        storage = read(VIEW.with_name("SigningStorage.swift"))
+        self.assertIn("let existing = try SigningStorage.loadIfPresent()", worker)
+        self.assertIn("let prior = try SigningStorage.loadIfPresent()", worker)
+        self.assertNotIn("let prior = try? Data(contentsOf: file)", storage)
+        self.assertIn("error.code == .fileReadNoSuchFile", storage)
+
+    def test_renewal_does_not_treat_the_earliest_expiry_as_the_last(self):
+        center = read(VIEW.with_name("SigningCenter.swift"))
+        material = center.split("var signingMaterialBlockers:", 1)[1].split("var autoRenewalBlockers:", 1)[0]
+        self.assertIn("overview.latestProfileExpiry", material)
+        self.assertNotIn("overview.earliestProfileExpiry", material)
+        self.assertIn(".disabled(center.selfInstallBlocker != nil)", read(VIEW))
+        self.assertIn("gaps ? .actionNeeded : .checkSucceeded", center)
+
+    def test_pairing_is_bounded_and_parsed_before_storage(self):
+        block = read(MGMT).split("private func importPairing(", 1)[1].split("private func forget()", 1)[0]
+        self.assertIn("SigningArchive.read(url, limit:", block)
+        self.assertNotIn("Data(contentsOf:", block)
+        self.assertLess(block.index("DVTFFIPairingFile.fromBytes"), block.index("savePairingFile(bytes)"))
+        self.assertIn("defer { bytes.wipe() }", block)
+
+
 class PairingManagementWiringTests(unittest.TestCase):
+    def test_device_mismatch_offers_reselection_and_udid_copy(self):
+        view = read(VIEW)
+        material = view.split("var material:")[1].split("var deviceIDRow:")[0]
+        self.assertIn("profileDeviceMismatch", material)
+        self.assertIn("deviceIDRow", material)
+        self.assertIn("pick(.profiles)", material)
+        guidance = read(CENTER).split("case .profileDeviceMismatch:")[1].split("case .profileDeviceUnknown:")[0]
+        self.assertIn(".mobileprovision", guidance)
+
     def test_unified_entry_over_existing_store(self):
         mgmt = read(MGMT)
         self.assertIn("struct PairingManagementView", mgmt)
