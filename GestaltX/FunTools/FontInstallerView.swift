@@ -561,7 +561,9 @@ struct FunFontInstallerView: View {
         // verdict moves into the in-app validate / importFont
         // chain, which answers with a visible message (for an
         // archive: unzip first, then pick the font inside).
-        if !types.contains(.zipArchive) { types.append(.zipArchive) }
+        if let zipType = UTType(filenameExtension: "zip"), !types.contains(zipType) {
+            types.append(zipType)
+        }
         if !types.contains(.data) { types.append(.data) }
         return types
     }
