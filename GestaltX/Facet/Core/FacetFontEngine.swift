@@ -55,7 +55,7 @@ enum FacetFontEngine {
     /// How many of `script`'s code points `font` (face 0) covers, so a
     /// caller can offer only the slots a font actually supports.
     static func scriptCoverage(font: Data, script: FacetFontScript) -> Int {
-        FacetFontScriptCoverage(font as NSData, script.rawValue)
+        FacetFontScriptCoverage(font, script.rawValue)
     }
 
     // MARK: - Subsetting + font-editor transforms (FacetFontSubset)
@@ -65,9 +65,10 @@ enum FacetFontEngine {
     static func subset(font: Data, faceIndex: UInt32 = 0,
                        codepoints: [UInt32]) throws -> Data {
         var error: NSError?
-        let result = codepoints.withUnsafeBufferPointer { pointer in
-            FacetFontSubsetTTF(font as NSData, faceIndex, pointer.baseAddress,
-                               codepoints.count, &error)
+        let result = codepoints.withUnsafeBufferPointer { pointer -> Data? in
+            guard let baseAddress = pointer.baseAddress else { return nil }
+            return FacetFontSubsetTTF(font, faceIndex, baseAddress,
+                                      codepoints.count, &error)
         }
         guard let result else {
             throw FacetFontEngineError.subsetFailed(
@@ -86,7 +87,7 @@ enum FacetFontEngine {
     static func edit(font: Data, glyphScale: Double,
                      lineGapScale: Double) throws -> Data {
         var error: NSError?
-        guard let result = FacetFontEdit(font as NSData, glyphScale,
+        guard let result = FacetFontEdit(font, glyphScale,
                                          lineGapScale, &error) else {
             throw FacetFontEngineError.editFailed(
                 error?.localizedDescription ?? "font edit failed")
@@ -98,7 +99,7 @@ enum FacetFontEngine {
 
     /// Whether `source` has to be adapted to stand in for `target`.
     static func patchNeeded(target: Data, source: Data) -> Bool {
-        fontpatch_needed(target as NSData, source as NSData)
+        fontpatch_needed(target, source)
     }
 
     /// Whether `source` can replace `target` at all; `reason` carries
@@ -107,20 +108,19 @@ enum FacetFontEngine {
         -> (usable: Bool, reason: String?)
     {
         var why: NSString?
-        let usable = fontpatch_source_usable(target as NSData,
-                                             source as NSData, &why)
+        let usable = fontpatch_source_usable(target, source, &why)
         return (usable, why as String?)
     }
 
     /// Whether `font` came out of `adapt` (it may still carry the
     /// system font's names).
     static func patchIsAdapted(font: Data) -> Bool {
-        fontpatch_is_adapted(font as NSData)
+        fontpatch_is_adapted(font)
     }
 
     /// The font's family name (name ID 1, else 4), or nil.
     static func patchFamilyName(font: Data) -> String? {
-        fontpatch_family_name(font as NSData)
+        fontpatch_family_name(font)
     }
 
     /// The adapted font plus a note of what was changed (e.g. rescaled
@@ -130,8 +130,7 @@ enum FacetFontEngine {
     {
         var errorOut: NSString?
         var noteOut: NSString?
-        guard let result = fontpatch_adapt(target as NSData,
-                                           source as NSData,
+        guard let result = fontpatch_adapt(target, source,
                                            &errorOut, &noteOut) else {
             throw FacetFontEngineError.adaptFailed(
                 (errorOut as String?) ?? "adapt failed")
