@@ -2,6 +2,12 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [6.4.1] - Build 60000038 · Wallet card scan fix, font installer message fix
+
+- Wallet Card Face: the scan now checks both Passes directory levels before reporting that no cards were found, fixing cases where cards existed but the scan looked at the wrong level and claimed the Wallet was empty. Scan errors are now titled by their real cause instead of always saying "Not connected".
+- Font Installer: a font whose name duplicates a system font now gets a clear explanation instead of a generic registration failure, and an already-registered font is no longer misreported as a failure under non-English system languages.
+- Known issue: updating from 6.4 inside the app may still fail at the "import update package" step (cause under investigation); downloading from the website or reinstalling from the direct-install site is unaffected.
+
 ## [6.4] - Build 60000037 · Stage Manager restore fix, TikTok glass, exact glass restore, cloud backup
 
 - Stage Manager (iPadOS mode): turning the mode off from the presets, or restoring it from its tool page, now writes back every recorded original value — including the device-class marker — so the mode can be fully turned off again. Devices that enabled the mode on an older version and no longer have recorded originals are restored to the verified factory state instead of being silently left on, and the restore result now says which of the two was applied.
