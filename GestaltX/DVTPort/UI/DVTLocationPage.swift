@@ -154,7 +154,12 @@ struct DVTLocationPage: View {
                 HStack(spacing: 8) {
                     Button(L("dvt.vpn.open_button")) {
                         viewModel.showVPNPrompt = false
-                        viewModel.openLocalDevVPN()
+                        // Follow the effective tunnel provider:
+                        // built-in starts LilaShift's own loopback,
+                        // an external pick opens that app. This
+                        // card used to hard-code LocalDevVPN even
+                        // when the user had never chosen it.
+                        viewModel.openTunnelApp()
                     }
                     .buttonStyle(GlassPrimaryButtonStyle())
                     Button(L("dvt.vpn.prompt_later")) {
