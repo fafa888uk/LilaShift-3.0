@@ -1,18 +1,18 @@
 {
   "schemaVersion": 2,
-  "version": "6.4",
-  "buildNumber": 60000037,
+  "version": "6.4.1",
+  "buildNumber": 60000038,
   "channel": "stable",
-  "releaseDate": "2026-12-30T01:05:00Z",
+  "releaseDate": "2026-12-30T02:06:00Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
-      "紫序 LilaShift 6.4 正式版 · 60000037\n\n主要更新：①台前调度：关闭与还原的问题修好了，改完能正常关、还原也回得来。②新增 TikTok 玻璃效果。③QQ、小红书、企业微信的玻璃效果改为精确还原，和原版对得上。④新增云备份：重要数据可以备份到云端，换机、重装不怕丢。⑤换了新图标。本版已通过全部 2261 项自动化测试。\n\n已知事项：本版尚未完成真机逐项验收；如遇异常请反馈功能名与现象，可回退 6.3（60000036）。"
+      "紫序 LilaShift 6.4.1 · 60000038 小修复\n\n① 钱包卡面：修复扫描可能认错目录层、明明有卡却报「没有卡」的问题，报错标题改为按真实原因显示。② 字体安装器：与系统同名的字体改为明确提示无法重复注册预览，不再误报失败。\n\n已知事项：本版尚未完成真机逐项验收；从旧版在 App 内更新仍可能遇到「导入更新包」失败（修复已在路上），可改走官网下载或直装站重装，不受影响。"
     ],
     "en": [
-      "LilaShift 6.4 Stable · 60000037\n\nHighlights: (1) Front-stage scheduling: the close/restore issues are fixed — it now turns off properly and restores cleanly. (2) New TikTok glass effect. (3) Glass effects for QQ, Xiaohongshu and WeCom now use exact restoration matching the originals. (4) New cloud backup: back up important data to the cloud so switching devices or reinstalling is safe. (5) A fresh new app icon. All 2261 automated tests pass.\n\nKnown issues: on-device verification of this release is still in progress. Report the feature name and symptom if anything misbehaves; rollback to 6.3 (60000036) is available."
+      "LilaShift 6.4.1 · 60000038 — minor fixes\n\n(1) Wallet Cards: fixed a scan issue that could look in the wrong directory level and report \"no cards\" when cards exist; error headings now reflect the actual cause. (2) Font Installer: fonts whose names duplicate system fonts now get a clear notice that preview registration is not possible, instead of a misleading failure.\n\nKnown issues: this build has not yet completed on-device item-by-item acceptance; updating in-app from an older version may still hit the \"import update package\" failure (a fix is on the way) — downloading from the official site or reinstalling via the direct-install site is unaffected."
     ]
   },
   "rolloutPercentage": 100,
@@ -20,10 +20,10 @@
   "resourceManifestURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
   "bundleIdentifier": "com.fafa.lilashift.aurora",
   "status": "published",
-  "sequence": 34,
+  "sequence": 35,
   "variant": "full",
-  "fileSize": 40867004,
-  "sha256": "faf3fe09219fb9637984eb31ab90f80d5d6ea3d3c5971fb108b28e5443fdfb5a",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.4-60000037/LilaShift_Full_6.4_60000037_resign.ipa",
-  "signature": "4qrs1aUHDrDLioIkz7KJjwyRHd0XwfUXDqiFHxevjIJGnLWpG1WK3LX8U5EjyUPWiuaiVgMuZ3FtJHDGnAObAw=="
+  "fileSize": 40873699,
+  "sha256": "d39a23e21c1914791d76942c2b4dea601fb19459f7ef7220bc30219a15edc4dd",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.4.1-60000038/LilaShift_Full_6.4.1_60000038_resign.ipa",
+  "signature": "zSMCKSMwT1cWGNXOVvSHov8DX03bUTN/gziBkyA4gcqCOCTr1WmlE/jNcDcFy+3PFUj5PrgSlsvCdR353gfSBQ=="
 }
