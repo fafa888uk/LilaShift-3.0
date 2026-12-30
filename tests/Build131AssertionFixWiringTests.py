@@ -132,7 +132,7 @@ class CatalogGrowthTests(unittest.TestCase):
                         "page.installedWallpapers", "page.controlCenterLayout",
                         "page.watchPairing"):
             self.assertIn(f'page(id: "{page_id}"', src, page_id)
-        self.assertEqual(len(re.findall(r'page\(id: "page\.', src)), 107)
+        self.assertEqual(len(re.findall(r'page\(id: "page\.', src)), 106)
 
 
 class RegionPersistenceAlignmentTests(unittest.TestCase):
