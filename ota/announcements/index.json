@@ -1,6 +1,24 @@
 {
   "announcements": [
     {
+      "id": "release-6.4.1-60000038-20261230",
+      "type": "release",
+      "severity": "info",
+      "title": {
+        "zh": "小修复更新：6.4.1（Build 60000038）",
+        "en": "Minor fix update: 6.4.1 (Build 60000038)"
+      },
+      "body": {
+        "zh": "紫序 6.4.1 小修复来了。这一版修了两处：钱包卡面扫描可能认错目录层、明明有卡却报「没有卡」的问题，报错标题也改成按真实原因显示；字体安装器里与系统同名的字体改为明确提示无法重复注册预览，不再误报失败。\n更新方式：打开紫序，在设置里检查更新就能装；也可以去官网下载页拿最新版。\n已知事项：这一版还没做完真机逐项验收；从旧版在 App 内更新仍可能遇到「导入更新包」失败，改走官网下载或直装站重装不受影响。",
+        "en": "LilaShift 6.4.1 is a minor fix release. It fixes Wallet Cards scanning, which could look in the wrong directory level and report \"no cards\" when cards exist, and error headings now reflect the actual cause; in Font Installer, fonts whose names duplicate system fonts now get a clear notice instead of a misleading failure.\nUpdate in Settings via Check for Updates, or grab the latest build from the official download page.\nKnown issues: on-device verification is still in progress; updating in-app from an older version may still hit the \"import update package\" failure — the official site download and the direct-install site are unaffected."
+      },
+      "publishedAt": "2026-12-30T02:06:00Z",
+      "expiresAt": null,
+      "relatedVersion": "6.4.1",
+      "dismissible": true,
+      "enabled": true
+    },
+    {
       "id": "release-6.4-60000037-20261230",
       "type": "release",
       "severity": "info",
