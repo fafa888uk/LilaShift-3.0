@@ -2,6 +2,12 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [6.4.2] - Build 60000039 · Update import hardening, font archive picker fallback
+
+- Update import: the "import update package" step has been hardened — cases where the system rejected the import on some devices (error code 1) now go through multiple fallbacks, and if it still fails, the message shows exactly which step it stopped at.
+- Font import: archive files (.zip) can now be selected in the picker; selecting one prompts you to unzip it first and then import the font files inside.
+- Known issue: this build has not yet completed on-device item-by-item acceptance.
+
 ## [6.4.1] - Build 60000038 · Wallet card scan fix, font installer message fix
 
 - Wallet Card Face: the scan now checks both Passes directory levels before reporting that no cards were found, fixing cases where cards existed but the scan looked at the wrong level and claimed the Wallet was empty. Scan errors are now titled by their real cause instead of always saying "Not connected".

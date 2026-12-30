@@ -17,7 +17,7 @@ class ProjectIdentityTests(unittest.TestCase):
         # script with --project; the project's own identity must parse.
         # Two-part versions (e.g. 6.3) are valid, matching the ledger
         # version pattern used in reservation_index.
-        self.assertEqual(POLICY["project_identity"](), ("6.4.1", 60000038))
+        self.assertEqual(POLICY["project_identity"](), ("6.4.2", 60000039))
 
 
 class BuildIdentityTests(unittest.TestCase):
