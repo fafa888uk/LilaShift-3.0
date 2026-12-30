@@ -102,7 +102,6 @@ final class SigningArchiveTests: XCTestCase {
             ProvisioningError.certificate, ProvisioningError.bundle,
             ProvisioningError.invalidResponse, ProvisioningError.apple(401, "NOT_AUTHORIZED"),
             SigningLocalError.keychain(-25300),
-            NSError(domain: "NSCocoaErrorDomain", code: 260),
         ] {
             let text = signingDescription(error)
             XCTAssertFalse(text.isEmpty)
@@ -187,6 +186,37 @@ final class SigningArchiveTests: XCTestCase {
         ]
         XCTAssertEqual(Set(profileErrors).count, 3)
         XCTAssertTrue(profileErrors.allSatisfy { !$0.isEmpty })
+    }
+
+    /// Unclassified errors in the generic fallback now carry
+    /// their domain and code (a bare code could not be told
+    /// apart from any other failure), and an import-step error
+    /// additionally names the step that stopped. Classified
+    /// errors keep their dedicated copy and are never wrapped.
+    func testUnclassifiedAndImportStepDescriptionsCarryDomainAndCode() {
+        let generic = signingDescription(NSError(domain: "NSCocoaErrorDomain", code: 260))
+        XCTAssertTrue(generic.contains("NSCocoaErrorDomain"), generic)
+        XCTAssertTrue(generic.contains("260"), generic)
+        let step = signingDescription(SigningImportStepError(
+            stepChinese: "提交待导入区", stepEnglish: "commit pending import",
+            underlying: NSError(domain: NSPOSIXErrorDomain, code: 1)))
+        XCTAssertTrue(step.contains("NSPOSIXErrorDomain"), step)
+        XCTAssertTrue(step.contains("1"), step)
+        XCTAssertNotEqual(step, generic)
+        // Classified errors pass the step wrapper untouched.
+        XCTAssertThrowsError(try SigningImportStepError.run(chinese: "x", english: "x") {
+            throw SigningLocalError.useRenewal
+        }) { error in
+            XCTAssertTrue(error is SigningLocalError, "\(error)")
+        }
+        XCTAssertThrowsError(try SigningImportStepError.run(chinese: "解压更新包", english: "extract package") {
+            throw NSError(domain: NSPOSIXErrorDomain, code: 1)
+        }) { error in
+            let wrapped = error as? SigningImportStepError
+            XCTAssertNotNil(wrapped)
+            XCTAssertEqual(wrapped?.underlying.domain, NSPOSIXErrorDomain)
+            XCTAssertEqual(wrapped?.underlying.code, 1)
+        }
     }
 
     /// IPA replacement stages the new package beside the old

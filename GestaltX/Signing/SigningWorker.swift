@@ -207,6 +207,42 @@ enum SigningInstallTask: Sendable {
     }
 }
 
+/// An unclassified failure pinned to the import-pipeline step
+/// that raised it. Errors that already have dedicated user copy
+/// (SigningLocalError, OTAUpdateHandoffError, DVTInstallError
+/// and the other types `signingDescription` switches on) are
+/// never wrapped in this — they keep their own wording. Only a
+/// raw error that would otherwise surface as a bare code is
+/// wrapped, so its report names the step plus the original
+/// domain and code and the failure localises itself.
+struct SigningImportStepError: Error, Sendable {
+    let stepChinese: String
+    let stepEnglish: String
+    let underlying: NSError
+
+    /// True for errors whose dedicated copy must survive
+    /// unwrapped. Cancellation also passes through untouched.
+    static func isClassified(_ error: Error) -> Bool {
+        error is SigningImportStepError || error is SigningLocalError
+            || error is OTAUpdateHandoffError || error is DVTInstallError
+            || error is SigningFailure || error is SigningProfileError
+            || error is SigningEnhancementError || error is SigningRenameError
+            || error is AppleIDError || error is ProvisioningError
+            || error is DVTError || error is URLError || error is CancellationError
+    }
+
+    /// Runs one import step, rethrowing classified errors as-is
+    /// and wrapping anything else with the step's name.
+    static func run<T>(chinese: String, english: String,
+                       _ body: () throws -> T) throws -> T {
+        do { return try body() } catch {
+            if isClassified(error) { throw error }
+            throw SigningImportStepError(stepChinese: chinese, stepEnglish: english,
+                                         underlying: error as NSError)
+        }
+    }
+}
+
 /// File store for the pending manual import, separated from
 /// the renewal cache (`apps/<bundleID>.ipa`) so renewal
 /// success, failure or cancellation cannot touch it. The
@@ -1178,17 +1214,30 @@ actor SigningWorker {
 
     private func importPackage(from url: URL, handoff: OTAUpdateHandoffCredential?) throws {
         guard !busy else { throw DVTInstallError.alreadyInProgress }
-        try SigningStorage.prepare()
+        // Each I/O step wraps its own unclassified errors with
+        // the step name (SigningImportStepError); errors that
+        // already carry dedicated copy pass through untouched.
+        try SigningImportStepError.run(chinese: "准备存储", english: "prepare storage") {
+            try SigningStorage.prepare()
+        }
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        let staging = try workDirectory()
+        let staging = try SigningImportStepError.run(chinese: "复制到临时目录", english: "copy to staging") {
+            try workDirectory()
+        }
         defer { try? fm.removeItem(at: staging) }
-        guard let bytes = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey]).fileSize,
-              bytes > 0, bytes <= SigningArchive.maxIPAFileBytes else { throw SigningLocalError.importLimit }
         let copy = staging.appendingPathComponent("import.ipa")
-        try fm.copyItem(at: url, to: copy)
-        let app = try SigningArchive.extract(copy, in: staging)
-        let info = try DVTIPAPackageInspector.inspect(copy)
+        try SigningImportStepError.run(chinese: "复制到临时目录", english: "copy to staging") {
+            guard let bytes = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey]).fileSize,
+                  bytes > 0, bytes <= SigningArchive.maxIPAFileBytes else { throw SigningLocalError.importLimit }
+            try copyForImport(from: url, to: copy)
+        }
+        let app = try SigningImportStepError.run(chinese: "解压更新包", english: "extract package") {
+            try SigningArchive.extract(copy, in: staging)
+        }
+        let info = try SigningImportStepError.run(chinese: "检查器复核", english: "inspect package") {
+            try DVTIPAPackageInspector.inspect(copy)
+        }
         guard SigningPolicy.validID(info.bundleID), !info.isFairPlayEncrypted, let version = info.version, let build = info.build else {
             throw SigningLocalError.invalidArchive
         }
@@ -1198,15 +1247,43 @@ actor SigningWorker {
             // 导入、应用源、侧载追踪）照旧拒绝；验签通过
             // 后继续走下面同一条提交管线。
             guard let handoff else { throw SigningLocalError.useRenewal }
-            try verifyOTAUpdateHandoff(handoff, file: copy, app: app, bundleID: info.bundleID)
+            try SigningImportStepError.run(chinese: "凭据校验", english: "verify handoff credential") {
+                try verifyOTAUpdateHandoff(handoff, file: copy, app: app, bundleID: info.bundleID)
+            }
         }
         // Commit only after the new package is fully staged
         // and validated; any failure keeps the previous
         // pending package and its displayed identity.
-        try pendingStore.save(
-            staged: copy,
-            identity: PendingImport(bundleID: info.bundleID, version: version,
-                                    build: build, importedAt: Date()))
+        try SigningImportStepError.run(chinese: "提交待导入区", english: "commit pending import") {
+            try pendingStore.save(
+                staged: copy,
+                identity: PendingImport(bundleID: info.bundleID, version: version,
+                                        build: build, importedAt: Date()))
+        }
+    }
+
+    /// Copies the picked/downloaded package into the staging
+    /// directory. `copyItem` can be refused outright (notably
+    /// EPERM on some security-scoped sources); on a POSIX-domain
+    /// refusal, retry once with a streamed read/write copy
+    /// before giving up. Any failure of the retry propagates.
+    private func copyForImport(from source: URL, to destination: URL) throws {
+        do {
+            try fm.copyItem(at: source, to: destination)
+        } catch {
+            guard (error as NSError).domain == NSPOSIXErrorDomain else { throw error }
+            try? fm.removeItem(at: destination)
+            guard fm.createFile(atPath: destination.path, contents: nil) else {
+                throw SigningLocalError.storage
+            }
+            let reader = try FileHandle(forReadingFrom: source)
+            defer { try? reader.close() }
+            let writer = try FileHandle(forWritingTo: destination)
+            defer { try? writer.close() }
+            while let chunk = try reader.read(upToCount: 1 << 20), !chunk.isEmpty {
+                try writer.write(contentsOf: chunk)
+            }
+        }
     }
 
     /// 窄例外的全部核对（任一不过即以具体原因拒绝，
@@ -1283,7 +1360,28 @@ actor SigningWorker {
         try fm.moveItem(at: staged, to: incoming)
         do {
             if fm.fileExists(atPath: destination.path) {
-                _ = try fm.replaceItemAt(destination, withItemAt: incoming)
+                do {
+                    _ = try fm.replaceItemAt(destination, withItemAt: incoming)
+                } catch {
+                    // replaceItemAt can be refused (notably
+                    // EPERM) on files carrying data-protection
+                    // or provenance state the swap dislikes.
+                    // Fall back to a manual swap with the same
+                    // commit semantics: move the old file aside,
+                    // move the new one in, delete the old file
+                    // only after the new one is in place; if the
+                    // move-in fails, roll the old file back.
+                    let aside = destination.deletingLastPathComponent()
+                        .appendingPathComponent(".replaced-" + UUID().uuidString)
+                    try fm.moveItem(at: destination, to: aside)
+                    do {
+                        try fm.moveItem(at: incoming, to: destination)
+                    } catch {
+                        try? fm.moveItem(at: aside, to: destination)
+                        throw error
+                    }
+                    try? fm.removeItem(at: aside)
+                }
             } else {
                 try fm.moveItem(at: incoming, to: destination)
             }

@@ -51,6 +51,13 @@ enum FontInstaller {
     static let maxFontBytes = 64 * 1024 * 1024
     private static let recordsKey = "FunTools.fontInstallRecords.v1"
     static let allowedExtensions: Set<String> = ["ttf", "otf", "ttc"]
+    /// Archive extensions the picker now lets through so the
+    /// user gets this message instead of a greyed-out file.
+    static let archiveExtensions: Set<String> = ["zip", "rar"]
+    static var archiveMessage: String {
+        fontText("这是压缩包，请先在『文件』App 里解压，再选里面的 .ttf / .otf / .ttc 文件。",
+                 "This is an archive file. Unzip it in the Files app first, then pick the .ttf / .otf / .ttc file inside.")
+    }
 
     static var fontsFolder: URL {
         FunToolsPaths.documents.appendingPathComponent("ImportedFonts", isDirectory: true)
@@ -66,6 +73,10 @@ enum FontInstaller {
     static func importFont(_ pickedURL: URL) throws -> FontInstallRecord {
         let ext = pickedURL.pathExtension.lowercased()
         guard allowedExtensions.contains(ext) else {
+            if archiveExtensions.contains(ext) {
+                throw fail("这是压缩包，请先在『文件』App 里解压，再选里面的 .ttf / .otf / .ttc 文件。",
+                           "This is an archive file. Unzip it in the Files app first, then pick the .ttf / .otf / .ttc file inside.")
+            }
             throw fail("只支持 ttf / otf / ttc 字体文件，当前文件扩展名是 .\(ext.isEmpty ? "（无）" : ext)。",
                        "Only ttf / otf / ttc font files are supported; this file's extension is .\(ext.isEmpty ? "(none)" : ext).")
         }
@@ -379,6 +390,10 @@ struct FunFontInstallerView: View {
                           systemImage: "arrow.clockwise")
                 }
                 .disabled(runner.busy)
+                Text(fontText("从微信 / 浏览器下载的字体多为压缩包：先在「文件」App 里解压，确认扩展名是 .ttf / .otf / .ttc 再选。",
+                              "Fonts downloaded from WeChat or a browser usually arrive as an archive: unzip it in the Files app first, and make sure the file extension is .ttf / .otf / .ttc before picking it."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 if runner.busy { ProgressView() }
             }
 
@@ -483,6 +498,13 @@ struct FunFontInstallerView: View {
                 }
                 return
             case .success(let picked):
+                // Archives are pickable now (see fontContentTypes);
+                // answer them here with the unzip-first message
+                // instead of the generic unsupported-format one.
+                if FontInstaller.archiveExtensions.contains(picked.pathExtension.lowercased()) {
+                    runner.status = FontInstaller.archiveMessage
+                    return
+                }
                 if let message = PickedFileFeedback.validate(
                     picked, chineseAction: "导入字体", englishAction: "Font import",
                     allowedExtensions: FontInstaller.allowedExtensions) {
@@ -531,6 +553,16 @@ struct FunFontInstallerView: View {
                 types.append(type)
             }
         }
+        // Fallbacks: fonts usually arrive as a .zip archive or
+        // with a mangled extension (WeChat / browser downloads),
+        // and such files are greyed out — unpickable — when the
+        // picker only accepts font types. Accepting archives
+        // and any data lets the user pick the file, and the
+        // verdict moves into the in-app validate / importFont
+        // chain, which answers with a visible message (for an
+        // archive: unzip first, then pick the font inside).
+        if !types.contains(.zipArchive) { types.append(.zipArchive) }
+        if !types.contains(.data) { types.append(.data) }
         return types
     }
 

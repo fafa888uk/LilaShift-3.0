@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import Foundation
+import os
 import SigningEngine
 import ZIPFoundation
 
@@ -75,18 +76,39 @@ enum SigningArchive {
             if item.type == .directory {
                 try fm.createDirectory(at: destination, withIntermediateDirectories: true)
             } else {
-                try fm.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
-                guard fm.createFile(atPath: destination.path, contents: nil) else { throw SigningLocalError.storage }
-                let stream = try FileHandle(forWritingTo: destination)
-                defer { try? stream.close() }
-                var size: UInt64 = 0
-                let crc = try archive.extract(item, bufferSize: 65536) { bytes in
-                    try Task.checkCancellation()
-                    size += UInt64(bytes.count)
-                    guard size <= item.uncompressedSize else { throw SigningLocalError.importLimit }
-                    try stream.write(contentsOf: bytes)
+                // A failure to write an entry's contents still
+                // fails the import, but it now names the entry:
+                // unclassified I/O errors are rethrown as a
+                // SigningImportStepError for this entry, while
+                // the size/validity verdicts (importLimit,
+                // invalidArchive) and cancellation keep their
+                // original errors and dedicated copy.
+                do {
+                    try fm.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    guard fm.createFile(atPath: destination.path, contents: nil) else { throw SigningLocalError.storage }
+                    let stream = try FileHandle(forWritingTo: destination)
+                    defer { try? stream.close() }
+                    var size: UInt64 = 0
+                    let crc = try archive.extract(item, bufferSize: 65536) { bytes in
+                        try Task.checkCancellation()
+                        size += UInt64(bytes.count)
+                        guard size <= item.uncompressedSize else { throw SigningLocalError.importLimit }
+                        try stream.write(contentsOf: bytes)
+                    }
+                    guard crc == item.checksum, size == item.uncompressedSize else { throw SigningLocalError.invalidArchive }
+                } catch {
+                    if error is CancellationError { throw error }
+                    if let local = error as? SigningLocalError {
+                        switch local {
+                        case .importLimit, .invalidArchive: throw error
+                        default: break
+                        }
+                    }
+                    throw SigningImportStepError(
+                        stepChinese: "解压更新包（条目 \(item.path)）",
+                        stepEnglish: "extract package (entry \(item.path))",
+                        underlying: error as NSError)
                 }
-                guard crc == item.checksum, size == item.uncompressedSize else { throw SigningLocalError.invalidArchive }
             }
         }
         let app = payload.appendingPathComponent(name, isDirectory: true)
@@ -118,7 +140,17 @@ enum SigningArchive {
             guard !reports.isEmpty, !reports.contains(where: { $0.isFairPlayEncrypted }) else {
                 throw SigningLocalError.invalidArchive
             }
-            try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+            // Restoring the executable bit is best-effort polish
+            // on a file this same process just wrote: a refused
+            // permission change (e.g. EPERM) must not fail the
+            // whole import. Log it and continue; a failure to
+            // write a file's contents still throws above.
+            do {
+                try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+            } catch {
+                Logger(subsystem: "com.fafa.lilashift.aurora.signing", category: "archive")
+                    .error("setAttributes 0o755 failed for \(url.lastPathComponent, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            }
         }
     }
 

@@ -341,10 +341,18 @@ func signingDescription(_ error: Error) -> String {
             return signCopy("本机安装通道在\(signingInstallStageName(stage))阶段出错（\(message)），请确认配对与回环连接后重试。",
                             "The local install channel failed at the \(stage.rawValue) stage (\(message)). Check pairing and the loopback, then retry.")
         }
+    case let issue as SigningImportStepError:
+        // An import failure that localises itself: the step
+        // that stopped, plus the original error domain and
+        // code, so a screenshot of the message is enough to
+        // pin the failing call without a diagnostics export.
+        let ns = issue.underlying
+        return signCopy("导入更新包在「\(issue.stepChinese)」步骤失败（\(ns.domain) · 错误码 \(ns.code)），请重试；若反复出现，请导出诊断后反馈。",
+                        "Importing the update package failed at the \"\(issue.stepEnglish)\" step (\(ns.domain) · code \(ns.code)). Retry, or export diagnostics if it keeps happening.")
     default:
         let ns = error as NSError
-        return signCopy("操作失败（错误码 \(ns.code)），请重试；若反复出现，请导出诊断后反馈。",
-                        "The operation failed (code \(ns.code)). Retry, or export diagnostics if it keeps happening.")
+        return signCopy("操作失败（\(ns.domain) · 错误码 \(ns.code)），请重试；若反复出现，请导出诊断后反馈。",
+                        "The operation failed (\(ns.domain) · code \(ns.code)). Retry, or export diagnostics if it keeps happening.")
     }
 }
 
