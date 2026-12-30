@@ -124,6 +124,23 @@ enum FontInstaller {
         }.joined(separator: "；")
     }
 
+    // CTFontManager error classification (CTFontManagerErrors.h).
+    // Failures are matched by domain + code, never by localized
+    // description text: descriptions are locale-dependent, and the
+    // old "already" substring check never matched on Chinese
+    // systems, misreporting already-registered fonts as failures.
+    private static let fontManagerErrorDomain = "com.apple.CoreText.CTFontManagerErrorDomain"
+    /// kCTFontManagerErrorAlreadyRegistered: the font is already
+    /// registered in this scope, so it stays usable for preview.
+    private static let fontManagerErrorAlreadyRegistered = 105
+    /// kCTFontManagerErrorDuplicatedName: a font with the same
+    /// PostScript name is already installed on the system.
+    private static let fontManagerErrorDuplicatedName = 305
+
+    private static func isFontManagerError(_ error: NSError, code: Int) -> Bool {
+        error.domain == fontManagerErrorDomain && error.code == code
+    }
+
     /// iOS registration handler form: errors arrive through the
     /// handler, not an out-parameter. Returns (ok, error detail).
     /// The iOS form returns Void; the outcome arrives through the
@@ -132,11 +149,22 @@ enum FontInstaller {
     /// on the main thread (process-scope preview) the handler is
     /// delivered synchronously.
     private static func register(_ url: URL, scope: CTFontManagerScope) -> (Bool, String) {
+        let outcome = registerDetailed(url, scope: scope)
+        return (outcome.ok, outcome.detail)
+    }
+
+    /// Registration that also hands back the raw handler errors,
+    /// so callers can classify failures by error domain + code
+    /// instead of by localized description text.
+    private static func registerDetailed(_ url: URL, scope: CTFontManagerScope)
+        -> (ok: Bool, detail: String, errors: [NSError]) {
         var detail: String?
+        var rawErrors: [NSError] = []
         let semaphore = DispatchSemaphore(value: 0)
         CTFontManagerRegisterFontURLs([url as CFURL] as CFArray, scope, true) { errors, done in
             if done {
-                detail = describeErrors(errors as? [NSError] ?? [])
+                rawErrors = errors as? [NSError] ?? []
+                detail = describeErrors(rawErrors)
                 semaphore.signal()
             }
             return true
@@ -145,9 +173,9 @@ enum FontInstaller {
             _ = semaphore.wait(timeout: .now() + 120)
         }
         guard let detail else {
-            return (false, fontText("注册结果未在时限内返回。", "Registration did not report back in time."))
+            return (false, fontText("注册结果未在时限内返回。", "Registration did not report back in time."), [])
         }
-        return (detail.isEmpty, detail)
+        return (detail.isEmpty, detail, rawErrors)
     }
 
     private static func unregister(_ url: URL, scope: CTFontManagerScope) -> (Bool, String) {
@@ -169,19 +197,43 @@ enum FontInstaller {
         return (detail.isEmpty, detail)
     }
 
+    /// Outcome of a process-scope preview registration, classified
+    /// by CTFontManager error domain + code.
+    enum PreviewRegistration {
+        /// Registered just now, or already registered in process
+        /// scope — either way the font is usable for preview.
+        case usable
+        /// Registration was refused only because the font's name
+        /// duplicates a system-installed font (305). That is a
+        /// name clash with the system library, not a broken file.
+        case duplicatedSystemName
+        /// Any other failure; the payload is the per-error detail
+        /// string produced by describeErrors.
+        case failed(String)
+    }
+
     /// Process-scope registration for in-app preview only.
-    /// Returns nil on success, otherwise the failure reason.
-    /// An "already registered" error still leaves the font
-    /// usable for preview, so it is reported as success.
-    static func registerForPreview(_ url: URL) -> String? {
-        let (ok, detail) = register(url, scope: .process)
-        if ok { return nil }
-        if detail.localizedCaseInsensitiveContains("already") {
-            return nil
+    /// An "already registered" (105) outcome still leaves the
+    /// font usable for preview, so it is reported as usable.
+    static func registerForPreview(_ url: URL) -> PreviewRegistration {
+        let outcome = registerDetailed(url, scope: .process)
+        if outcome.ok { return .usable }
+        let errors = outcome.errors
+        if !errors.isEmpty,
+           errors.allSatisfy({ isFontManagerError($0, code: fontManagerErrorAlreadyRegistered) }) {
+            return .usable
         }
-        return detail.isEmpty
+        if !errors.isEmpty,
+           errors.contains(where: { isFontManagerError($0, code: fontManagerErrorDuplicatedName) }),
+           errors.allSatisfy({
+               isFontManagerError($0, code: fontManagerErrorAlreadyRegistered)
+                   || isFontManagerError($0, code: fontManagerErrorDuplicatedName)
+           }) {
+            return .duplicatedSystemName
+        }
+        return .failed(outcome.detail.isEmpty
             ? fontText("进程内注册失败（无错误详情）。", "Process-scope registration failed (no error detail).")
-            : detail
+            : outcome.detail)
     }
 
     static func unregisterPreview(_ url: URL) {
@@ -284,11 +336,27 @@ struct FunFontInstallerView: View {
     @State private var availableFamilies: Set<String> = []
     @State private var picking = false
     @State private var previewRecordID: UUID?
-    @State private var previewError: String?
+    @State private var previewOutcome: FontInstaller.PreviewRegistration?
     @State private var pendingDelete: FontInstallRecord?
 
     private var previewRecord: FontInstallRecord? {
         records.first { $0.id == previewRecordID }
+    }
+
+    /// Preview-section banner text, split by registration
+    /// outcome: a duplicated system font name (305) gets its own
+    /// qualitative copy instead of the generic failure banner.
+    private var previewBanner: String? {
+        switch previewOutcome {
+        case .duplicatedSystemName:
+            return fontText("该字体与系统已装字体同名，无法重复注册预览。下方可能回退为系统字体渲染。",
+                            "This font has the same name as a font already installed on the system, so it cannot be registered again for preview. Text below may fall back to a system font.")
+        case .failed(let detail):
+            return fontText("预览注册失败：\(detail)。下方可能回退为系统字体渲染。",
+                            "Preview registration failed: \(detail). Text below may fall back to a system font.")
+        case .usable, .none:
+            return nil
+        }
     }
 
     var body: some View {
@@ -316,9 +384,8 @@ struct FunFontInstallerView: View {
 
             if let record = previewRecord {
                 Section(fontText("预览", "Preview")) {
-                    if let previewError {
-                        Text(fontText("预览注册失败：\(previewError)。下方可能回退为系统字体渲染。",
-                                      "Preview registration failed: \(previewError). Text below may fall back to a system font."))
+                    if let previewBanner {
+                        Text(previewBanner)
                             .font(.caption)
                             .foregroundStyle(.orange)
                     }
@@ -476,7 +543,7 @@ struct FunFontInstallerView: View {
             FontInstaller.unregisterPreview(FontInstaller.fileURL(for: current))
         }
         previewRecordID = record.id
-        previewError = FontInstaller.registerForPreview(FontInstaller.fileURL(for: record))
+        previewOutcome = FontInstaller.registerForPreview(FontInstaller.fileURL(for: record))
     }
 
     private func attemptInstall(_ record: FontInstallRecord) {
