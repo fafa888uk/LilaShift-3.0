@@ -59,8 +59,8 @@ enum CloudBackupError: Equatable, LocalizedError {
         case .unauthorized:
             return L("The server did not accept this device's cloud backup token. Bind the device again.")
         case .bindCodeExpired:
-            return LilaCopy.localized("绑定码已过期（10 分钟有效）。回设备页重新生成一个，再回来输入。",
-                                      "The binding code has expired (valid for 10 minutes). Generate a new one on your device page, then enter it here.")
+            return LilaCopy.localized("绑定码已过期（30 分钟有效）。回设备页重新生成一个，再回来输入。",
+                                      "The binding code has expired (valid for 30 minutes). Generate a new one on your device page, then enter it here.")
         case .bindCodeInvalid:
             return LilaCopy.localized("绑定码不正确或已被使用。请核对后重试，或回设备页重新生成。",
                                       "The binding code is incorrect or has already been used. Check it and try again, or generate a new one on your device page.")
