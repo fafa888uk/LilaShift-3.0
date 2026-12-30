@@ -9,6 +9,13 @@
 //  spelled out. Nothing here may look available before the
 //  helper answers on a real watch, and every entry is
 //  unverified on hardware.
+//
+//  DELISTED in 6.4.4: the page was removed from FeatureCatalog
+//  and the tool directory — a catalog nothing on which can be
+//  used does not ship as a reachable feature entry. The view,
+//  catalog data, wire protocol and patch framework stay in the
+//  source; re-list the page only when the helper exists and a
+//  verified offset table is loaded.
 
 import SwiftUI
 
