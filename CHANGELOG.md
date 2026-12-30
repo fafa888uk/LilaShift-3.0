@@ -2,6 +2,12 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [6.4.3] - Build 60000040 · Virtual location tunnel default, cloud backup binding fixes
+
+- Virtual location: on the Full package, a fresh install now defaults the tunnel provider to LilaShift's built-in loopback instead of LocalDevVPN (which was delisted from the App Store), and the built-in loopback leads the provider list. A provider you picked yourself is never changed. Free packages, which have no tunnel extension, now default to the Shadowrocket route instead of the delisted app.
+- Cloud backup: the binding code field now normalises the code as you type or paste it (grouping hyphens and case), shows how many characters are still missing, enables Bind only at the full 8 characters, and reports a specific reason when binding fails (expired vs. incorrect). Binding requests time out after 20 seconds instead of hanging with the page greyed out.
+- Known issue: this build has not yet completed on-device item-by-item acceptance.
+
 ## [6.4.2] - Build 60000039 · Update import hardening, font archive picker fallback
 
 - Update import: the "import update package" step has been hardened — cases where the system rejected the import on some devices (error code 1) now go through multiple fallbacks, and if it still fails, the message shows exactly which step it stopped at.

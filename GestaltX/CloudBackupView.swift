@@ -19,6 +19,7 @@ struct CloudBackupView: View {
     @State private var autoEnabled = CloudBackupAuto.isEnabled
     @State private var message: String?
     @State private var isWorking = false
+    @State private var isBinding = false
     @State private var pendingRestore: CloudBackupService.RemoteVersion?
     @State private var exportBackupURL: URL?
     @State private var exportKeyURL: URL?
@@ -67,10 +68,31 @@ struct CloudBackupView: View {
                     TextField(L("Binding code"), text: $bindCode)
                         .textInputAutocapitalization(.characters)
                         .autocorrectionDisabled()
-                    Button(L("Bind this device")) {
-                        run { let tail = try await CloudBackupService.bind(code: bindCode); bindCode = ""; return String(format: L("Bound to this device (…%@)."), tail) }
+                        .onChange(of: bindCode) { _, newValue in
+                            // Live-normalise: the site's page shows
+                            // the code grouped with a hyphen, so a
+                            // pasted code becomes the bare 8
+                            // characters that actually bind.
+                            let normalized = String(
+                                CloudBackupService.normalizedBindCode(newValue).prefix(8))
+                            if normalized != newValue { bindCode = normalized }
+                        }
+                    if normalizedBindCode.count < 8 {
+                        Text(String(format: LilaCopy.localized(
+                            "绑定码是 8 位，还差 %d 位",
+                            "Binding codes are 8 characters — %d more to go"),
+                            8 - normalizedBindCode.count))
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
-                    .disabled(isWorking || bindCode.trimmingCharacters(in: .whitespaces).isEmpty)
+                    Button(L("Bind this device")) { bindDevice() }
+                        .disabled(isWorking || normalizedBindCode.count != 8)
+                    if isBinding {
+                        HStack(spacing: 6) {
+                            ProgressView()
+                            Text(LilaCopy.localized("正在绑定…", "Binding…"))
+                        }
+                        .font(.footnote).foregroundStyle(.secondary)
+                    }
                 }
             } header: {
                 Text(L("Cloud Backup"))
@@ -194,6 +216,24 @@ struct CloudBackupView: View {
     private static func restoreMessage(_ report: CloudBackupPackage.ApplyReport) -> String {
         String(format: L("Restored %d backups into the backup list. Apply one from the Backups page to write it back to the device."),
                report.installedBackups)
+    }
+
+    /// The code as it will be submitted: the field is kept
+    /// normalised live, so this is also exactly what the field
+    /// shows — hyphens and spaces from the site's grouped
+    /// display never reach the server.
+    private var normalizedBindCode: String {
+        CloudBackupService.normalizedBindCode(bindCode)
+    }
+
+    private func bindDevice() {
+        isBinding = true
+        run {
+            defer { isBinding = false }
+            let tail = try await CloudBackupService.bind(code: bindCode)
+            bindCode = ""
+            return String(format: L("Bound to this device (…%@)."), tail)
+        }
     }
 
     private func refresh() async {

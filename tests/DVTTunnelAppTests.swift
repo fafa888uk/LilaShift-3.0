@@ -32,4 +32,38 @@ final class DVTTunnelAppTests: XCTestCase {
     func testUnknownRawValueFallsBack() {
         XCTAssertNil(DVTTunnelApp(rawValue: "bogus"))
     }
+
+    func testPackageDefaults() {
+        // Full (extension bundled) defaults to the built-in
+        // loopback; Free defaults to Shadowrocket, never to a
+        // delisted app or to a route it cannot run.
+        XCTAssertEqual(DVTTunnelApp.defaultForPackage(hasTunnelExtension: true), .builtIn)
+        XCTAssertEqual(DVTTunnelApp.defaultForPackage(hasTunnelExtension: false), .shadowrocket)
+    }
+
+    func testResolveNeverTouchedPickerGetsPackageDefault() {
+        XCTAssertEqual(DVTTunnelApp.resolve(storedRawValue: nil, hasTunnelExtension: true), .builtIn)
+        XCTAssertEqual(DVTTunnelApp.resolve(storedRawValue: nil, hasTunnelExtension: false), .shadowrocket)
+    }
+
+    func testResolveStoredChoiceAlwaysWins() {
+        // A choice stored by any earlier version is respected
+        // on both package types — the new defaults only reach
+        // users who never touched the picker.
+        for app in DVTTunnelApp.allCases {
+            XCTAssertEqual(DVTTunnelApp.resolve(storedRawValue: app.rawValue, hasTunnelExtension: true), app)
+            XCTAssertEqual(DVTTunnelApp.resolve(storedRawValue: app.rawValue, hasTunnelExtension: false), app)
+        }
+        // Unknown stored values keep the historical fallback.
+        XCTAssertEqual(DVTTunnelApp.resolve(storedRawValue: "bogus", hasTunnelExtension: true), .localDevVPN)
+        XCTAssertEqual(DVTTunnelApp.resolve(storedRawValue: "bogus", hasTunnelExtension: false), .localDevVPN)
+    }
+
+    func testDisplayOrder() {
+        let full = DVTTunnelApp.displayOrder(hasTunnelExtension: true)
+        XCTAssertEqual(full.first, .builtIn)
+        XCTAssertEqual(full.count, DVTTunnelApp.allCases.count)
+        XCTAssertEqual(Set(full), Set(DVTTunnelApp.allCases))
+        XCTAssertEqual(DVTTunnelApp.displayOrder(hasTunnelExtension: false), DVTTunnelApp.allCases)
+    }
 }

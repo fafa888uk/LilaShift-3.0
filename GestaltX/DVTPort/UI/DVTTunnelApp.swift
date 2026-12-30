@@ -125,3 +125,37 @@ enum DVTTunnelApp: String, CaseIterable, Identifiable, Sendable {
         return true
     }
 }
+
+// MARK: - Default resolution
+
+extension DVTTunnelApp {
+    /// The provider a never-touched picker resolves to, by
+    /// package: Full packages bundle the packet-tunnel
+    /// extension and default to the built-in loopback; Free
+    /// packages have no extension and default to Shadowrocket
+    /// (its EMP responder route needs no delisted app).
+    static func defaultForPackage(hasTunnelExtension: Bool) -> DVTTunnelApp {
+        hasTunnelExtension ? .builtIn : .shadowrocket
+    }
+
+    /// Resolves the effective provider. A stored choice always
+    /// wins — including one stored by an older version — and an
+    /// unknown stored value keeps the historical LocalDevVPN
+    /// fallback. Only a picker the user never touched (no
+    /// stored value) gets the package default.
+    static func resolve(storedRawValue: String?,
+                        hasTunnelExtension: Bool) -> DVTTunnelApp {
+        guard let storedRawValue else {
+            return defaultForPackage(hasTunnelExtension: hasTunnelExtension)
+        }
+        return DVTTunnelApp(rawValue: storedRawValue) ?? .localDevVPN
+    }
+
+    /// Display order for the provider list: the built-in
+    /// loopback leads on packages that bundle the extension;
+    /// every other provider keeps its declared order.
+    static func displayOrder(hasTunnelExtension: Bool) -> [DVTTunnelApp] {
+        guard hasTunnelExtension else { return allCases }
+        return allCases.sorted { $0 == .builtIn && $1 != .builtIn }
+    }
+}

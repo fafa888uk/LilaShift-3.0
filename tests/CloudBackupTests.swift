@@ -34,6 +34,40 @@ final class CloudBackupTests: XCTestCase {
         XCTAssertEqual(parsed?["algorithm"] as? String, "AES-256-GCM")
     }
 
+    // MARK: Bind code normalisation & failure mapping
+
+    /// The site's code page displays the code grouped with a
+    /// hyphen (XXXX-XXXX) while the server hashes the bare
+    /// code: every as-displayed or casually typed shape must
+    /// normalise to the same 8 characters.
+    func testNormalizedBindCodeStripsGroupingAndCase() {
+        XCTAssertEqual(CloudBackupService.normalizedBindCode("AB12-CD34"), "AB12CD34")
+        XCTAssertEqual(CloudBackupService.normalizedBindCode("ab12cd34"), "AB12CD34")
+        XCTAssertEqual(CloudBackupService.normalizedBindCode("AB12 CD34"), "AB12CD34")
+        XCTAssertEqual(CloudBackupService.normalizedBindCode(" AB12-CD34 "), "AB12CD34")
+    }
+
+    /// The server names the two code failures; the page must
+    /// tell them apart (an expired code needs a fresh one, a
+    /// wrong one needs a re-check), and unnamed failures keep
+    /// the status-only mapping.
+    func testBindFailureMapping() {
+        XCTAssertEqual(
+            CloudBackupService.bindFailure(
+                status: 401, data: Data(#"{"error":"BIND_CODE_EXPIRED"}"#.utf8)),
+            .bindCodeExpired)
+        XCTAssertEqual(
+            CloudBackupService.bindFailure(
+                status: 401, data: Data(#"{"error":"BIND_CODE_INVALID"}"#.utf8)),
+            .bindCodeInvalid)
+        XCTAssertEqual(
+            CloudBackupService.bindFailure(status: 401, data: Data()),
+            .unauthorized)
+        XCTAssertEqual(
+            CloudBackupService.bindFailure(status: 500, data: Data()),
+            .server(status: 500))
+    }
+
     // MARK: Payload verification
 
     private func zipData(entries: [(String, Data)]) throws -> Data {

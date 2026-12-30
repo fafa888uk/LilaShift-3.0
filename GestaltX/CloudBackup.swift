@@ -42,6 +42,8 @@ enum CloudBackupError: Equatable, LocalizedError {
     case invalidPackage
     case notBound
     case unauthorized
+    case bindCodeExpired
+    case bindCodeInvalid
     case server(status: Int)
 
     var errorDescription: String? {
@@ -56,6 +58,12 @@ enum CloudBackupError: Equatable, LocalizedError {
             return L("This device is not bound for cloud backup yet.")
         case .unauthorized:
             return L("The server did not accept this device's cloud backup token. Bind the device again.")
+        case .bindCodeExpired:
+            return LilaCopy.localized("绑定码已过期（10 分钟有效）。回设备页重新生成一个，再回来输入。",
+                                      "The binding code has expired (valid for 10 minutes). Generate a new one on your device page, then enter it here.")
+        case .bindCodeInvalid:
+            return LilaCopy.localized("绑定码不正确或已被使用。请核对后重试，或回设备页重新生成。",
+                                      "The binding code is incorrect or has already been used. Check it and try again, or generate a new one on your device page.")
         case .server(let status):
             return String(format: L("The cloud backup server returned an error (%d)."), status)
         }
@@ -463,6 +471,32 @@ enum CloudBackupService {
         return (data, status)
     }
 
+    /// The install site's code page displays the code grouped
+    /// with a hyphen (XXXX-XXXX), while the server hashes the
+    /// bare code. Normalise exactly the way the server's
+    /// exchange does — drop every whitespace and hyphen,
+    /// uppercase — so a code entered as displayed binds.
+    static func normalizedBindCode(_ raw: String) -> String {
+        raw.filter { !$0.isWhitespace && $0 != "-" }.uppercased()
+    }
+
+    private struct BindErrorResponse: Codable { let error: String? }
+
+    /// Maps a failed bind response to the specific failure the
+    /// page must state. The server names the two code failures
+    /// (BIND_CODE_EXPIRED / BIND_CODE_INVALID); anything else
+    /// keeps the previous status-only mapping.
+    static func bindFailure(status: Int, data: Data) -> CloudBackupError {
+        if let code = (try? JSONDecoder().decode(BindErrorResponse.self, from: data))?.error {
+            switch code {
+            case "BIND_CODE_EXPIRED": return .bindCodeExpired
+            case "BIND_CODE_INVALID": return .bindCodeInvalid
+            default: break
+            }
+        }
+        return status == 401 ? .unauthorized : .server(status: status)
+    }
+
     /// Exchanges a one-time binding code (issued only from this
     /// device's recognised page on the install site) for the
     /// per-device backup token, and stores the token.
@@ -470,12 +504,13 @@ enum CloudBackupService {
     static func bind(code: String) async throws -> String {
         var request = URLRequest(url: baseURL.appendingPathComponent("api/cloud-backup/bind"))
         request.httpMethod = "POST"
+        request.timeoutInterval = 20
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONEncoder().encode(["code": code.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()])
+        request.httpBody = try JSONEncoder().encode(["code": normalizedBindCode(code)])
         let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200, let decoded = try? JSONDecoder().decode(BindResponse.self, from: data) else {
-            throw status == 401 ? CloudBackupError.unauthorized : CloudBackupError.server(status: status)
+            throw bindFailure(status: status, data: data)
         }
         guard CloudBackupKeyStore.storeToken(decoded.token, deviceTail: decoded.deviceTail) else {
             throw CloudBackupError.keyUnavailable

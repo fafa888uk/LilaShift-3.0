@@ -315,10 +315,11 @@ struct DVTLocationPage: View {
     /// The provider picker as one in-card list: one row per
     /// app, the current selection checkmarked. Tapping a row
     /// writes the same `tunnelAppRaw` storage the menu picker
-    /// wrote; the tunnel decision itself is untouched.
+    /// wrote; the tunnel decision itself is untouched. On Full
+    /// packages the built-in loopback leads the list.
     private var vpnProviderList: some View {
         VStack(spacing: 0) {
-            ForEach(Array(DVTTunnelApp.allCases.enumerated()), id: \.offset) { index, app in
+            ForEach(Array(DVTTunnelApp.displayOrder(hasTunnelExtension: DVTLocationViewModel.packageHasTunnelExtension).enumerated()), id: \.offset) { index, app in
                 if index > 0 { Divider() }
                 Button {
                     viewModel.tunnelAppRaw = app.rawValue

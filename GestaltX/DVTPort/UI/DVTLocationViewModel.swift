@@ -74,10 +74,26 @@ final class DVTLocationViewModel: ObservableObject {
     /// fires the URL scheme or an App Intent by itself.
     @Published var showVPNPrompt = false
     @AppStorage("LilaShift.dvt.promptVPNOnLaunch") var promptVPNOnLaunch = false
-    /// Selected tunnel-jump app (WrapPin-style picker). Raw
-    /// value persisted; unknown values fall back to LocalDevVPN.
+    /// Selected tunnel-jump app (WrapPin-style picker). The
+    /// picker writes the raw value through this storage; the
+    /// effective provider is `tunnelApp`, which resolves a
+    /// never-touched picker to the package default instead of
+    /// a fixed one (see DVTTunnelApp.resolve).
     @AppStorage(DVTTunnelApp.defaultsKey) var tunnelAppRaw = DVTTunnelApp.localDevVPN.rawValue
-    var tunnelApp: DVTTunnelApp { DVTTunnelApp(rawValue: tunnelAppRaw) ?? .localDevVPN }
+    /// True when this package bundles the packet-tunnel
+    /// extension (the Full package). Free packages strip the
+    /// extension at packaging time, so its presence is the
+    /// package-type signal — the same probe startBuiltInLoopback
+    /// uses before it will start the tunnel.
+    static var packageHasTunnelExtension: Bool {
+        guard let plugins = Bundle.main.builtInPlugInsURL else { return false }
+        return Bundle(url: plugins.appending(path: "LilaShiftPacketTunnel.appex")) != nil
+    }
+    var tunnelApp: DVTTunnelApp {
+        DVTTunnelApp.resolve(
+            storedRawValue: UserDefaults.standard.string(forKey: DVTTunnelApp.defaultsKey),
+            hasTunnelExtension: Self.packageHasTunnelExtension)
+    }
     @Published private(set) var tunnelMessage: String?
     /// EMP responder state line (Shadowrocket/WireGuard route).
     @Published private(set) var empMessage: String?
