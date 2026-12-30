@@ -4,7 +4,7 @@
 
 紫序是 iPhone 和 iPad 上的开源工具箱。你可以把照片做成壁纸或 App 启动图，安装前查看 IPA 的签名和扩展，也可以在网络不通时检查 DNS 解析与连接耗时。
 
-**当前正式版：6.0.0（Build 60000014）**
+**当前正式版：6.4.3（Build 60000040）**
 
 **[下载 IPA](https://fafa888.uk/downloads/)** · [最新正式版发布记录](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v6.0.0-60000014) · [全部版本](https://github.com/fafa888uk/LilaShift-3.0/releases)
 
