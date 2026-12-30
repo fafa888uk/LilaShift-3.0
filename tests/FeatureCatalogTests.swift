@@ -158,7 +158,7 @@ final class FeatureCatalogTests: XCTestCase {
         XCTAssertEqual(
             FeatureCatalog.filtered(FeatureCatalog.allItems, category: .screenLock).count, 14)
         XCTAssertEqual(
-            FeatureCatalog.filtered(FeatureCatalog.allItems, category: .deviceDiagnostics).count, 24)
+            FeatureCatalog.filtered(FeatureCatalog.allItems, category: .deviceDiagnostics).count, 23)
         // A risk filter excludes page items: they carry no risk.
         let high = FeatureCatalog.filtered(FeatureCatalog.allItems, riskLevel: .high)
         XCTAssertFalse(high.isEmpty)

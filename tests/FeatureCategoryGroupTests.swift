@@ -32,7 +32,7 @@ final class FeatureCategoryGroupTests: XCTestCase {
         XCTAssertEqual(FeatureCategoryGroup.locationDevice.items().count, 1)
         XCTAssertEqual(FeatureCategoryGroup.systemManagement.items().count, 53)
         XCTAssertEqual(FeatureCategoryGroup.personalization.items().count, 52)
-        XCTAssertEqual(FeatureCategoryGroup.diagnosticsMonitoring.items().count, 23)
+        XCTAssertEqual(FeatureCategoryGroup.diagnosticsMonitoring.items().count, 22)
         XCTAssertEqual(FeatureCategoryGroup.dataSecurity.items().count, 9)
         XCTAssertEqual(FeatureCategoryGroup.aboutHelp.items().count, 0)
     }
