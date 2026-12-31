@@ -1,0 +1,262 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//
+//  KernelSession.swift
+//  LilaShift
+//
+//  Session state machine for the experimental kernel channel:
+//
+//    off -> starting -> ready -> closing -> off
+//    any start failure -> failed(reason), with no half-open state
+//    relaunch after an unclean end -> expired (the old session
+//    died with the process or the reboot; its changes are gone)
+//
+//  The profile gate runs before any backend call: an unmatched
+//  device/build pair never reaches backend setup. Closing the
+//  session first rolls the undo journal back, entry by entry,
+//  and only then tears the backend down.
+//
+
+import Combine
+import Foundation
+
+/// The lab's three display states, kept distinct on purpose:
+/// a matched pair with the channel not yet enabled is not
+/// "unsupported", and an unmatched pair is not "just closed".
+enum KernelChannelGateState: Equatable, Sendable {
+    case supported(grade: KernelProfileGrade)
+    case unsupported(reason: String)
+    case channelClosed
+}
+
+@MainActor
+final class KernelSession: ObservableObject {
+    enum Phase: Equatable {
+        case off
+        case starting
+        case ready
+        case closing
+        case failed(String)
+        case expired
+    }
+
+    @Published private(set) var phase: Phase
+    @Published private(set) var remoteCallAvailable = false
+    @Published private(set) var backlightFadeApplied = false
+    @Published private(set) var logLines: [String] = []
+    @Published private(set) var lastRollbackOutcomes: [KernelRollbackOutcome] = []
+
+    let profileVerdict: KernelProfileVerdict
+    let journal = KernelUndoJournal()
+
+    private static let consentKey = "kernelChannel.riskAccepted.v1"
+    private static let wasActiveKey = "kernelChannel.sessionWasActive.v1"
+
+    var consentAccepted: Bool {
+        get { UserDefaults.standard.bool(forKey: Self.consentKey) }
+        set { UserDefaults.standard.set(newValue, forKey: Self.consentKey) }
+    }
+
+    init(identity: SystemDeviceIdentitySource = SystemDeviceIdentitySource()) {
+        profileVerdict = KernelProfileGate.verdict(
+            productType: identity.productType,
+            osBuild: identity.osBuild,
+            osVersion: identity.osVersion)
+        // A flag left over from a previous process means that
+        // session ended without a clean close (process death or
+        // reboot). Its changes died with it; say so instead of
+        // presenting a stale "active" state.
+        phase = UserDefaults.standard.bool(forKey: Self.wasActiveKey)
+            ? .expired : .off
+    }
+
+    // MARK: - Gate
+
+    var gateState: KernelChannelGateState {
+        switch profileVerdict {
+        case .match(let profile):
+            return consentAccepted
+                ? .supported(grade: profile.grade)
+                : .channelClosed
+        case .outOfWindow(let reason):
+            return .unsupported(reason: reason)
+        case .unknownPair(let productType, let osBuild):
+            return .unsupported(reason: LilaCopy.localized(
+                "这台设备的机型与系统构建组合（\(productType) / \(osBuild)）不在已收录的内核通道画像内，通道不会启动。",
+                "This device/build pair (\(productType) / \(osBuild)) is not in the recorded kernel-channel profile table, so the channel will not start."))
+        }
+    }
+
+    /// The CapabilityGate vocabulary for this channel, so the
+    /// catalog and the lab page can never disagree about why the
+    /// channel is off.
+    func capabilityVerdict() -> CapabilityVerdict {
+        switch gateState {
+        case .supported(let grade):
+            return CapabilityVerdict(
+                featureID: KernelChannelFeature.id,
+                state: .available,
+                evidence: ["profile matched",
+                           grade == .verified ? "hardware-verified pair"
+                                              : "pair listed but not hardware-verified"])
+        case .unsupported(let reason):
+            return CapabilityVerdict(
+                featureID: KernelChannelFeature.id,
+                state: .blocked(reason: reason),
+                evidence: [reason])
+        case .channelClosed:
+            return CapabilityVerdict(
+                featureID: KernelChannelFeature.id,
+                state: .needsPrerequisite(.enableExperimentalChannel),
+                evidence: ["profile matched; experimental channel not enabled"])
+        }
+    }
+
+    // MARK: - Lifecycle
+
+    func acceptConsent() {
+        consentAccepted = true
+        objectWillChange.send()
+    }
+
+    func start() async {
+        guard case .match = profileVerdict else { return }
+        guard consentAccepted else { return }
+        switch phase {
+        case .off, .expired, .failed: break
+        case .starting, .ready, .closing: return
+        }
+        phase = .starting
+        let sink = KernelLogSink()
+        let logger: @Sendable (String) -> Void = { sink.append($0) }
+        let started = await Task.detached(priority: .userInitiated) {
+            var error: NSError?
+            let ok = KernelBackendInitialize({ logger($0) }, &error)
+            return (ok, error?.localizedDescription)
+        }.value
+        logLines = sink.lines
+        guard started.0 else {
+            // No half-open state: tear down whatever partial
+            // setup happened before reporting the failure.
+            await Task.detached { KernelBackendTeardown() }.value
+            phase = .failed(started.1 ?? LilaCopy.localized(
+                "内核会话建立失败。", "Kernel session setup failed."))
+            return
+        }
+        remoteCallAvailable = KernelBackendRemoteCallAvailable()
+        UserDefaults.standard.set(true, forKey: Self.wasActiveKey)
+        phase = .ready
+    }
+
+    func close() async {
+        guard phase == .ready else { return }
+        phase = .closing
+        if journal.pendingCount > 0 {
+            _ = await restoreBacklightFade()
+        }
+        await Task.detached { KernelBackendTeardown() }.value
+        UserDefaults.standard.set(false, forKey: Self.wasActiveKey)
+        remoteCallAvailable = false
+        backlightFadeApplied = false
+        journal.pruneRestored()
+        phase = .off
+    }
+
+    // MARK: - Milestone-1 payload: backlight fade off
+
+    func applyBacklightFadeOff() async -> String? {
+        guard phase == .ready, remoteCallAvailable else {
+            return LilaCopy.localized(
+                "会话或远程调用面未就绪，无法应用。",
+                "The session or its remote-call surface is not ready.")
+        }
+        let sink = KernelLogSink()
+        let logger: @Sendable (String) -> Void = { sink.append($0) }
+        let result = await Task.detached(priority: .userInitiated) {
+            var changes: NSArray?
+            var error: NSError?
+            let ok = KernelBackendApplyBacklightFadeOff(
+                &changes, { logger($0) }, &error)
+            let recorded = (changes as? [KernelBacklightChange]) ?? []
+            return (ok, recorded, error?.localizedDescription)
+        }.value
+        logLines = sink.lines
+        guard result.0 else { return result.2 }
+        for change in result.1 {
+            journal.record(
+                payload: .backlightFade(settingsObject: change.settingsObject),
+                originalBits: change.originalBits, appliedBits: 0)
+        }
+        backlightFadeApplied = true
+        return nil
+    }
+
+    @discardableResult
+    func restoreBacklightFade() async -> String? {
+        let pending = journal.entries.filter { !$0.restored }
+        guard !pending.isEmpty else {
+            backlightFadeApplied = false
+            return nil
+        }
+        let changes = pending.map { entry -> KernelBacklightChange in
+            let change = KernelBacklightChange()
+            if case .backlightFade(let object) = entry.payload {
+                change.settingsObject = object
+            }
+            change.originalBits = entry.originalBits
+            return change
+        }
+        let sink = KernelLogSink()
+        let logger: @Sendable (String) -> Void = { sink.append($0) }
+        let result = await Task.detached(priority: .userInitiated) {
+            var error: NSError?
+            let ok = KernelBackendRestoreBacklightFade(
+                changes, { logger($0) }, &error)
+            return (ok, error?.localizedDescription)
+        }.value
+        logLines = sink.lines
+        if result.0 {
+            for entry in pending { journal.markRestored(entryID: entry.id) }
+            lastRollbackOutcomes = pending.map {
+                KernelRollbackOutcome(entryID: $0.id, label: $0.label,
+                                      restored: true,
+                                      detail: "original value written back and verified")
+            }
+            backlightFadeApplied = false
+            return nil
+        }
+        // The backend restore stops at the first entry that does
+        // not verify; which earlier entries already landed is not
+        // knowable from here, so every pending entry stays marked
+        // unrestored and the failure is reported as-is.
+        lastRollbackOutcomes = pending.map {
+            KernelRollbackOutcome(entryID: $0.id, label: $0.label,
+                                  restored: false,
+                                  detail: result.1 ?? "restore failed")
+        }
+        return result.1
+    }
+}
+
+/// Thread-safe collector for backend log lines (the backend logs
+/// from its own threads).
+final class KernelLogSink: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storage: [String] = []
+
+    func append(_ line: String) {
+        lock.lock(); defer { lock.unlock() }
+        storage.append(line)
+        if storage.count > 200 { storage.removeFirst(storage.count - 200) }
+    }
+
+    var lines: [String] {
+        lock.lock(); defer { lock.unlock() }
+        return storage
+    }
+}
+
+enum KernelChannelFeature {
+    /// The catalog page id, so gate verdicts and the catalog can
+    /// never drift apart.
+    static let id = "page.kernelLab"
+}

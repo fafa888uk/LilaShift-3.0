@@ -179,6 +179,7 @@ struct AuroraFeatureRouteView: View {
         case .facetBadges: FacetToolHost(title: L("App Badges"), probePath: "/private/var/mobile/Library/FrontBoard") { BadgeTool() }
         case .facetWalletCard: FacetToolHost(title: L("Wallet Card Face"), probePath: "/private/var/mobile/Library/Passes") { WalletCardTool() }
         case .adLock: AdLockView(osBuild: SystemDeviceIdentitySource().osBuild)
+        case .kernelLab: KernelChannelLabView()
         case .esimWizard: ESIMWizardView()
         case .customResolution: ResolutionView(osBuild: SystemDeviceIdentitySource().osBuild)
         case .facetRespring: FacetToolHost(title: L("Refresh SpringBoard")) { RespringTool() }

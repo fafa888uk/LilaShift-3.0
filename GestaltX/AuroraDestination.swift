@@ -108,6 +108,10 @@ enum AuroraOfficialPage: String, Equatable {
     // write half of the W6 splash-ad path table — lock/restore
     // with read-back verification, sentinel-gated.
     case adLock
+    // Experimental kernel channel lab: session-based kernel
+    // read/write on recorded iOS 27.0–27.2.1 device/build pairs,
+    // off by default, risk-gated. See GestaltX/KernelChannel/.
+    case kernelLab
     // Guided eSIM card-writing wizard for the China-mainland
     // iPhone 18 Pro Max (A3718), 58000061: self-check first,
     // then the six settled steps over the real write paths.

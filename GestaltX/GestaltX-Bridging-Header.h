@@ -72,3 +72,9 @@
 
 // CarPlay 壁纸：系统 CPBitmap 编解码（压缩缓存必须走系统读写器）。
 #import "GXCPBitmapCodec.h"
+
+// Experimental kernel channel (milestone 1): Swift sees only the
+// LilaShift facade over the vendored kernel backend and its
+// remote-call session — never the vendored internals directly.
+// See GestaltX/KernelChannel/ and Vendor/VENDORED-MANIFEST.md.
+#import "KernelChannel/KernelBackend.h"

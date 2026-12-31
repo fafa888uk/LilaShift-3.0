@@ -51,6 +51,10 @@ enum PrerequisiteAction: Equatable, Sendable {
     case addWalletCard
     /// Back up the current values before writing.
     case makeBackupFirst
+    /// Enable the experimental kernel channel in its lab page
+    /// (risk acknowledgement first). The channel's own gate lives
+    /// in GestaltX/KernelChannel/KernelSession.swift.
+    case enableExperimentalChannel
 }
 
 struct CapabilityVerdict: Equatable, Sendable {
@@ -254,6 +258,11 @@ enum CapabilityHardLines {
             featureIDs: ["page.wallpaperStudio"],
             statement: "PosterBoard writes hold from iOS 26.0 through about 27.3 beta 1 builds.",
             source: "GestaltX/MGMonitor.swift (VersionSentinel)"),
+        CapabilityHardLine(
+            id: "kernel-channel-window",
+            featureIDs: ["page.kernelLab"],
+            statement: "The experimental kernel channel exists only on iOS 27.0–27.2.1 and only for exact device/build pairs recorded in its profile gate; sessions are temporary and end with the process or a reboot.",
+            source: "GestaltX/KernelChannel/KernelProfileGate.swift"),
         CapabilityHardLine(
             id: "statusbar-route",
             featureIDs: ["page.facetStatusBar"],
