@@ -130,13 +130,29 @@ enum FullBackupPackage {
         let archive = try Archive(url: url, accessMode: .read)
         var manifest: Manifest?
         var found: [String: Data] = [:]
+        // Cumulative budget across ALL entries (CloudBackup
+        // discipline): the per-entry cap alone lets a crafted
+        // package park thousands of just-under-the-cap entries in
+        // memory at once and get the app jetsam-killed. The entry
+        // count is capped for the same reason.
+        var remaining = maxPackageBytes
+        var fileCount = 0
         for entry in archive where entry.type == .file {
+            fileCount += 1
+            guard fileCount <= 4096,
+                  entry.uncompressedSize <= UInt64(remaining) else {
+                throw PackageError.invalidPackage
+            }
             var bytes = Data()
             _ = try archive.extract(entry, bufferSize: 64 * 1024) { chunk in
-                guard bytes.count + chunk.count <= maxPackageBytes else {
+                guard chunk.count <= remaining else {
                     throw PackageError.invalidPackage
                 }
+                remaining -= chunk.count
                 bytes.append(chunk)
+            }
+            guard UInt64(bytes.count) == entry.uncompressedSize else {
+                throw PackageError.invalidPackage
             }
             if entry.path == "manifest.json" {
                 manifest = try JSONDecoder().decode(Manifest.self, from: bytes)
@@ -176,10 +192,29 @@ enum FullBackupPackage {
             .appendingPathComponent("FullBackupRestore-\(stamp)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let wanted = Set(info.manifest.items.filter { $0.kind == "gestalt-backup" }.map(\.path))
+        let manifestByPath = Dictionary(uniqueKeysWithValues: info.manifest.items.map { ($0.path, $0) })
+        // The restore pass re-reads the archive after verify();
+        // it gets its own cumulative budget and re-checks each
+        // item's size and digest before writing, so a package
+        // swapped or corrupted between the two passes cannot
+        // slip unverified bytes into the restore directory.
+        var remaining = maxPackageBytes
         for entry in archive where entry.type == .file && wanted.contains(entry.path) {
+            guard entry.uncompressedSize <= UInt64(remaining) else {
+                throw PackageError.invalidPackage
+            }
             var bytes = Data()
             _ = try archive.extract(entry, bufferSize: 64 * 1024) { chunk in
+                guard chunk.count <= remaining else {
+                    throw PackageError.invalidPackage
+                }
+                remaining -= chunk.count
                 bytes.append(chunk)
+            }
+            guard let item = manifestByPath[entry.path],
+                  bytes.count == item.byteCount,
+                  BackupEngine.sha256Hex(of: bytes) == item.sha256 else {
+                throw PackageError.invalidPackage
             }
             let name = (entry.path as NSString).lastPathComponent
             try bytes.write(to: directory.appendingPathComponent(name), options: .atomic)
