@@ -212,5 +212,65 @@ class KernelChannelSurfaceTests(unittest.TestCase):
             pbxproj.count('"ARCHS[sdk=iphoneos*]" = arm64e;'), 2)
 
 
+class KernelChannelResourceCollisionTests(unittest.TestCase):
+    """The synchronized GestaltX folder copies resource files into
+    the app bundle flattened by basename, so two LICENSE or README
+    files anywhere in the tree collide at GestaltX.app/<name> and
+    Xcode fails the build with "Multiple commands produce". The
+    vendored backend's third-party license/readme files therefore
+    stay in the repository (provenance lives in the manifest, the
+    Licenses folder and the notices) but are excluded from the app
+    target through a synchronized-folder exception set."""
+
+    EXCEPTED = (
+        "KernelChannel/Vendor/Backend/third_party/README.md",
+        "KernelChannel/Vendor/Backend/third_party/libgrabkernel2/LICENSE",
+        "KernelChannel/Vendor/Backend/third_party/partial/LICENSE",
+    )
+    APP_TARGET = "3657C2D8303730E800908AE2"
+
+    def _exception_block(self):
+        pbxproj = read(PBXPROJ)
+        blocks = re.findall(
+            r"isa = PBXFileSystemSynchronizedBuildFileExceptionSet;"
+            r"(.*?)target = (\w+)", pbxproj, re.S)
+        for body, target in blocks:
+            if target == self.APP_TARGET:
+                return body
+        return None
+
+    def test_colliding_vendored_files_excepted_but_kept(self):
+        block = self._exception_block()
+        self.assertIsNotNone(block, "no exception set for GestaltX target")
+        for rel in self.EXCEPTED:
+            self.assertIn(rel + ",", block, rel)
+            # Exclusion is membership-only: the file itself stays
+            # in the repository for provenance.
+            self.assertTrue((ROOT / "GestaltX" / rel).is_file(), rel)
+        root_group = re.search(
+            r"isa = PBXFileSystemSynchronizedRootGroup;(.*?)sourceTree",
+            read(PBXPROJ), re.S)
+        self.assertIsNotNone(root_group)
+        self.assertIn("exceptions = (", root_group.group(1))
+
+    def test_no_duplicate_resource_basenames_remain(self):
+        block = self._exception_block() or ""
+        gestaltx = ROOT / "GestaltX"
+        producers = {}
+        for path in gestaltx.rglob("*"):
+            if not path.is_file():
+                continue
+            if not (path.name.startswith("LICENSE")
+                    or path.name.startswith("README")):
+                continue
+            rel = str(path.relative_to(gestaltx))
+            if rel + "," in block:
+                continue
+            producers.setdefault(path.name, []).append(rel)
+        for name, rels in producers.items():
+            self.assertEqual(len(rels), 1,
+                             f"{name} copied more than once: {rels}")
+
+
 if __name__ == "__main__":
     unittest.main()

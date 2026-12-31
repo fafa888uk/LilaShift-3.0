@@ -210,7 +210,7 @@ class KeyCatalogTargetMembershipTests(unittest.TestCase):
         # Synchronized root groups: object id -> folder path.
         sync_paths = dict(re.findall(
             r"(\w+) /\* [^*]* \*/ = \{\s*isa = "
-            r"PBXFileSystemSynchronizedRootGroup;\s*path = ([^;]+);",
+            r"PBXFileSystemSynchronizedRootGroup;[^}]*?path = ([^;]+);",
             project))
         # The GestaltX native target block.
         target = re.search(
