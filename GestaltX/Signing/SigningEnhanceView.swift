@@ -42,6 +42,11 @@ struct SigningEnhanceSection: View {
     @State private var showingEditor = false
     @State private var photoItem: PhotosPickerItem?
     @State private var problem = ""
+    /// The chosen icon, decoded once per icon change (see the
+    /// task below) instead of on every body pass — the signing
+    /// center republishes often, and re-decoding the PNG each
+    /// time was pure waste (PERF-AUDIT P2-3).
+    @State private var iconPreview: UIImage?
 
     private var preview: (changes: [SigningEnhancementChange], error: String?) {
         guard let infoPlist else { return ([], nil) }
@@ -87,8 +92,7 @@ struct SigningEnhanceSection: View {
                       systemImage: "app.badge")
             }
             .accessibilityIdentifier("signing-enhance-icon")
-            if let iconPNG = draft.iconPNG,
-               let image = UIImage(data: iconPNG) {
+            if draft.iconPNG != nil, let image = iconPreview {
                 HStack(spacing: 12) {
                     Image(uiImage: image)
                         .resizable()
@@ -165,6 +169,12 @@ struct SigningEnhanceSection: View {
         .task(id: photoItem) {
             guard let item = photoItem else { return }
             await loadIcon(item)
+        }
+        .task(id: draft.iconPNG) {
+            // Decode once per icon change (including a draft
+            // that arrives with an icon already set), never per
+            // body pass (PERF-AUDIT P2-3).
+            iconPreview = draft.iconPNG.flatMap { UIImage(data: $0) }
         }
         .sheet(isPresented: $showingEditor) {
             if let infoPlist {
@@ -524,6 +534,9 @@ struct SigningBatchView: View {
     @State private var enable120Hz = false
     @State private var increasedMemory = false
     @State private var iconPNG: Data?
+    /// Decoded once per icon change, not per body pass
+    /// (PERF-AUDIT P2-3).
+    @State private var iconPreview: UIImage?
     @State private var photoItem: PhotosPickerItem?
     @State private var results: [SigningCenter.BatchResult] = []
     @State private var problem = ""
@@ -564,7 +577,7 @@ struct SigningBatchView: View {
                           systemImage: "app.badge")
                 }
                 .accessibilityIdentifier("signing-batch-icon")
-                if let iconPNG, let image = UIImage(data: iconPNG) {
+                if iconPNG != nil, let image = iconPreview {
                     HStack(spacing: 12) {
                         Image(uiImage: image)
                             .resizable()
@@ -668,6 +681,9 @@ struct SigningBatchView: View {
                     problem = signingDescription(error)
                 }
             }
+        }
+        .task(id: iconPNG) {
+            iconPreview = iconPNG.flatMap { UIImage(data: $0) }
         }
     }
 
