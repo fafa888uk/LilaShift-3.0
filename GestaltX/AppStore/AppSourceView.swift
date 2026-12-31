@@ -216,8 +216,15 @@ struct AppSourceView: View {
                     "Apps installed from a source appear here with their expiry and auto-update state."))
                     .font(.footnote).foregroundStyle(.secondary)
             }
+            // Index the signed-app records once per section
+            // pass; each row used to linear-scan the whole list,
+            // making the section quadratic in the number of
+            // installed apps (PERF-AUDIT P3-2).
+            let recordsByBundleID = Dictionary(
+                signing.overview.signedApps.map { ($0.bundleID, $0) },
+                uniquingKeysWith: { first, _ in first })
             ForEach(center.links.values.sorted { $0.appName < $1.appName }) { link in
-                linkRow(link)
+                linkRow(link, record: recordsByBundleID[link.installedBundleID])
             }
         } header: {
             Text(LilaCopy.localized("自动更新", "Auto-Update"))
@@ -225,10 +232,7 @@ struct AppSourceView: View {
     }
 
     @ViewBuilder
-    private func linkRow(_ link: AppSourceInstalledLink) -> some View {
-        let record = signing.overview.signedApps.first {
-            $0.bundleID == link.installedBundleID
-        }
+    private func linkRow(_ link: AppSourceInstalledLink, record: SignedAppRecord?) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
