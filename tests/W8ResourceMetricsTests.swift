@@ -4,6 +4,52 @@ import XCTest
 @testable import GestaltX
 
 final class W8ResourceMetricsTests: XCTestCase {
+    func testScrollCadenceDoesNotTreatIdleOrFirstCallbackAsFrames() throws {
+        var sample = W8ScrollCadence()
+        sample.record(20)
+        XCTAssertNil(sample.report())
+        for i in 1...60 { sample.record(20 + Double(i) / 60) }
+        sample.split()
+        for i in 0...120 { sample.record(100 + Double(i) / 120) }
+        let result = try XCTUnwrap(sample.report())
+        XCTAssertEqual(result.count, 180)
+        XCTAssertEqual(result.duration, 2, accuracy: 0.00001)
+        XCTAssertEqual(result.callbacksPerSecond, 90, accuracy: 0.001)
+        XCTAssertEqual(result.longGaps, 0)
+        XCTAssertEqual(result.p95, 1.0 / 60, accuracy: 0.00001)
+    }
+
+    func testScrollCadenceShowsLongGapsInsteadOfSmoothingThemAway() throws {
+        var sample = W8ScrollCadence()
+        for i in 0...19 { sample.record(Double(i) * 0.01) }
+        sample.record(0.27)
+        sample.record(.nan)
+        sample.record(42)
+        sample.record(42)
+        let result = try XCTUnwrap(sample.report())
+        XCTAssertEqual(result.longGaps, 1)
+        XCTAssertEqual(result.p95, 0.01, accuracy: 0.00001)
+        XCTAssertEqual(result.longest, 0.08, accuracy: 0.00001)
+        for i in 1...10_000 { sample.record(42 + Double(i) / 120) }
+        XCTAssertEqual(sample.report()?.count, W8ScrollCadence.capacity)
+    }
+
+    func testOldScrollViewCannotStopHintForNewTab() {
+        var owners = ScrollHintOwners()
+        let first = UUID(), second = UUID()
+        owners.activate(first)
+        owners.activate(first)
+        owners.activate(second)
+        owners.release(first)
+        owners.release(first)
+        XCTAssertFalse(owners.isEmpty)
+        owners.release(second)
+        XCTAssertTrue(owners.isEmpty)
+        owners.activate(first)
+        owners.clear()
+        XCTAssertTrue(owners.isEmpty)
+    }
+
     func testUnobservedIsNotZeroAndCachedTransactionsAreIgnored() {
         var totals = W8NetworkTotals()
         XCTAssertNil(totals.sent)

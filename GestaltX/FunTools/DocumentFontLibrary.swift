@@ -48,6 +48,14 @@ enum FontLibraryIssue: LocalizedError, Equatable {
     }
 }
 
+/// Only the local, validated document-font encoder may produce this type.
+/// Neither an imported configuration profile nor an arbitrary file can be
+/// handed to the loopback responder.
+struct DocumentFontProfile: Sendable {
+    let data: Data
+    fileprivate init(_ data: Data) { self.data = data }
+}
+
 enum DocumentFont {
     static let maximum = 64 * 1024 * 1024
     static let extensions: Set<String> = ["ttf", "otf", "ttc"]
@@ -137,7 +145,7 @@ enum DocumentFont {
     // One local, removable profile with one font payload, nothing else.
     // Identifiers are stable for repeat exports of a record; the filename,
     // metadata and identifiers of external profiles are never copied.
-    static func profile(data: Data, fileType: String, recordID: UUID) throws -> Data {
+    static func profile(data: Data, fileType: String, recordID: UUID) throws -> DocumentFontProfile {
         guard fileType != "ttc" else { throw FontLibraryIssue.collection }
         let parsed = try faces(data, fileType: fileType)
         guard let face = parsed.first else { throw FontLibraryIssue.invalid }
@@ -155,7 +163,9 @@ enum DocumentFont {
             "PayloadRemovalDisallowed": false, "PayloadContent": [payload]
         ]
         try Task.checkCancellation()
-        return try PropertyListSerialization.data(fromPropertyList: root, format: .xml, options: 0)
+        let profile = try PropertyListSerialization.data(fromPropertyList: root, format: .xml, options: 0)
+        try Task.checkCancellation()
+        return DocumentFontProfile(profile)
     }
 }
 
@@ -250,7 +260,7 @@ actor DocumentFontLibrary {
         return DocumentFontPreview(font: font)
     }
 
-    func profile(_ item: FontInstallRecord) throws -> Data {
+    func profile(_ item: FontInstallRecord) throws -> DocumentFontProfile {
         guard !item.isCollection else { throw FontLibraryIssue.collection }
         return try DocumentFont.profile(data: checkedData(item), fileType: item.fileType, recordID: item.id)
     }

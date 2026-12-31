@@ -11,10 +11,9 @@ stay wired:
    display links at 60 Hz on iPhone.
 2. RefreshRateHint (a CADisplayLink asking for 80-120 Hz,
    preferred 120) is attached to every primary scroll surface:
-   Home and Beautify Center use the inline scroll-phase dance,
-   the remaining tab roots use the shared .lilaRefreshRateHint()
-   modifier, which also releases the hint on disappear so a tab
-   switch mid-scroll never leaves it running.
+   The shared .lilaRefreshRateHint() holds a lease per visible
+   scroll surface. A tab switch should retire only the departing
+   surface; an overlapping new scroll keeps its own lease.
 
 Nothing here claims a measured frame rate: 120 Hz delivery is
 decided by the system and can only be proven on a device.
@@ -68,22 +67,29 @@ class RefreshRateHintWiringTests(unittest.TestCase):
         source = read(GLOBAL_REFRESH)
         self.assertIn("func lilaRefreshRateHint()", source)
         modifier = source[source.index("LilaRefreshRateHintModifier"):]
-        self.assertIn("RefreshRateHint.shared.activate()", modifier)
-        self.assertIn("RefreshRateHint.shared.release()", modifier)
-        self.assertIn(".onDisappear", modifier)
+        self.assertIn("RefreshRateHint.shared.activate(owner)", modifier)
+        self.assertIn("phase == .idle || phase == .tracking", modifier)
+        self.assertIn("RefreshRateHint.shared.release(owner)", modifier)
+        self.assertIn(".onDisappear { RefreshRateHint.shared.release(owner) }", modifier)
+        self.assertIn("if owners.isEmpty { stopLink() }", source)
+        self.assertIn("self?.suspend(.inactive)", source)
+        self.assertIn("self.suspend(.limited)", source)
+        self.assertIn("guard highRefresh || recording else { return }", source)
+        self.assertIn("sample?.split()", source)
 
     def test_tab_roots_attach_the_hint(self):
         for path in (TOOLS_VIEW, ROOT_VIEW, STUDIO_VIEW, NETWORK_VIEW):
             self.assertIn(".lilaRefreshRateHint()", read(path),
                           msg=f"{path.name} lost the refresh-rate hint")
 
-    def test_home_and_beautify_keep_the_inline_hint(self):
-        for path in (HOME_VIEW, BEAUTIFY_CENTER):
+    def test_heavy_lists_share_a_single_owner_aware_modifier(self):
+        for path in (HOME_VIEW, BEAUTIFY_CENTER, ROOT / "GestaltX/W8ResourceMonitorView.swift",
+                     ROOT / "GestaltX/FunTools/FontInstallerView.swift",
+                     ROOT / "GestaltX/SideloadUpdateView.swift"):
             source = read(path)
-            self.assertIn("RefreshRateHint.shared.activate()", source,
-                          msg=f"{path.name} lost the refresh-rate hint")
-            self.assertIn("RefreshRateHint.shared.release()", source,
-                          msg=f"{path.name} lost the refresh-rate hint")
+            self.assertEqual(1, source.count(".lilaRefreshRateHint()"), path.name)
+            self.assertNotIn("RefreshRateHint.shared.release()", source)
+        self.assertIn("W8ScrollCadenceSection()", read(ROOT / "GestaltX/W8ResourceMonitorView.swift"))
 
     def test_no_legacy_frame_rate_cap_api_remains(self):
         # preferredFramesPerSecond is the pre-iOS 15 way to cap a

@@ -464,11 +464,16 @@ final class GlobalRefreshController: NSObject, ObservableObject,
     }
 
     @objc private func fpsTick(_ link: CADisplayLink) {
-        if fpsWindowStart == 0 { fpsWindowStart = link.timestamp }
+        if fpsWindowStart == 0 || link.timestamp <= fpsWindowStart {
+            fpsWindowStart = link.timestamp
+            fpsFrameCount = 0
+            return
+        }
         fpsFrameCount += 1
         let elapsed = link.timestamp - fpsWindowStart
         if elapsed >= 1 {
-            measuredFPS = Int((Double(fpsFrameCount) / elapsed).rounded())
+            let value = Int((Double(fpsFrameCount) / elapsed).rounded())
+            if measuredFPS != value { measuredFPS = value }
             fpsFrameCount = 0
             fpsWindowStart = link.timestamp
         }
@@ -574,7 +579,14 @@ final class GlobalRefreshController: NSObject, ObservableObject,
 /// while scrolling, ask the panel for up to 120 Hz; release the
 /// hint when idle so it never fights power management.
 @MainActor
-final class RefreshRateHint {
+final class RefreshRateHint: ObservableObject {
+    enum Stop: Equatable { case manual, timeout, inactive, limited }
+    @Published private(set) var recording = false
+    @Published private(set) var lastReport: W8ScrollCadence.Report?
+    @Published private(set) var lastStop: Stop?
+    private var owners = ScrollHintOwners()
+    private var sample: W8ScrollCadence?
+    private var timer: Task<Void, Never>?
     static let shared = RefreshRateHint()
     private var link: CADisplayLink?
 
@@ -593,38 +605,96 @@ final class RefreshRateHint {
                                 lowPower: process.isLowPowerModeEnabled, thermal: process.thermalState)
     }
 
+    private var constrained: Bool {
+        let process = ProcessInfo.processInfo
+        return process.isLowPowerModeEnabled || process.thermalState == .serious || process.thermalState == .critical
+    }
+
+    func startCapture() {
+        guard !recording else { return }
+        lastReport = nil
+        guard UIApplication.shared.applicationState == .active else { lastStop = .inactive; return }
+        guard !constrained else { lastStop = .limited; return }
+        sample = W8ScrollCadence()
+        lastStop = nil
+        recording = true
+        startLinkIfNeeded()
+        timer = Task { @MainActor [weak self] in
+            do { try await Task.sleep(for: .seconds(30)) } catch { return }
+            guard !Task.isCancelled else { return }
+            self?.finishCapture(.timeout)
+        }
+    }
+
+    func finishCapture(_ reason: Stop) {
+        guard recording else { return }
+        timer?.cancel()
+        timer = nil
+        recording = false
+        lastStop = reason
+        lastReport = sample?.report()
+        sample = nil
+        if owners.isEmpty || !permitted { stopLink() }
+    }
+
     private var observers: [NSObjectProtocol] = []
     private init() {
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: UIApplication.willResignActiveNotification,
                                              object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor [weak self] in self?.release() }
+            Task { @MainActor [weak self] in self?.suspend(.inactive) }
         })
         for name in [ProcessInfo.thermalStateDidChangeNotification, Notification.Name.NSProcessInfoPowerStateDidChange] {
             observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 Task { @MainActor [weak self] in
-                    guard let self, self.link != nil, !self.permitted else { return }
-                    self.release()
+                    guard let self, self.constrained else { return }
+                    self.suspend(.limited)
                 }
             })
         }
     }
 
-    func activate() {
-        guard link == nil, permitted else { return }
-        let link = CADisplayLink(target: self, selector: #selector(tick))
-        link.preferredFrameRateRange = CAFrameRateRange(
-            minimum: 80, maximum: 120, preferred: 120)
+    func activate(_ owner: UUID) {
+        owners.activate(owner)
+        startLinkIfNeeded()
+    }
+
+    func release(_ owner: UUID) {
+        owners.release(owner)
+        if owners.isEmpty { stopLink() }
+    }
+
+    private func suspend(_ reason: Stop) {
+        owners.clear()
+        stopLink()
+        finishCapture(reason)
+    }
+
+    private func startLinkIfNeeded() {
+        guard link == nil, !owners.isEmpty, !constrained,
+              UIApplication.shared.applicationState == .active else { return }
+        let highRefresh = permitted
+        // Standard displays use their default cadence and only need a link
+        // during an explicit sample. No additional per-frame observable state.
+        guard highRefresh || recording else { return }
+        let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
+        if highRefresh {
+            link.preferredFrameRateRange = CAFrameRateRange(
+                minimum: 80, maximum: 120, preferred: 120)
+        }
         link.add(to: .main, forMode: .common)
         self.link = link
     }
 
-    func release() {
+    private func stopLink() {
         link?.invalidate()
         link = nil
+        sample?.split()
     }
 
-    @objc private func tick() {}
+    @objc private func tick(_ sender: CADisplayLink) {
+        if sender === link { sample?.record(sender.timestamp) }
+    }
 }
 
 /// The RefreshRateHint as a reusable scroll modifier, so every
@@ -633,13 +703,15 @@ final class RefreshRateHint {
 /// settles, and release when the surface leaves the screen (a
 /// tab switch mid-scroll must not leave the hint running).
 private struct LilaRefreshRateHintModifier: ViewModifier {
+    @State private var owner = UUID()
+
     func body(content: Content) -> some View {
         content
             .onScrollPhaseChange { _, phase in
-                if phase == .idle { RefreshRateHint.shared.release() }
-                else { RefreshRateHint.shared.activate() }
+                if phase == .idle || phase == .tracking { RefreshRateHint.shared.release(owner) }
+                else { RefreshRateHint.shared.activate(owner) }
             }
-            .onDisappear { RefreshRateHint.shared.release() }
+            .onDisappear { RefreshRateHint.shared.release(owner) }
     }
 }
 

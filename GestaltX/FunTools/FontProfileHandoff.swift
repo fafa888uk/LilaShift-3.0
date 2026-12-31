@@ -63,18 +63,25 @@ final class FontProfileHandoff: ObservableObject {
     private var expiry: Task<Void, Never>?
     private var background: UIBackgroundTaskIdentifier = .invalid
     private var run: UUID?
+    private let open: @MainActor (URL) async -> Bool
+
+    init(open: @escaping @MainActor (URL) async -> Bool = { url in
+        await UIApplication.shared.open(url, options: [:])
+    }) {
+        self.open = open
+    }
 
     private var alternative: String {
         LilaCopy.localized("本机浏览器交接未完成。可重试，或导出字体描述文件。", "Browser handoff did not finish. Retry or export the font profile.")
     }
 
-    func start(_ data: Data) {
-        guard !active, !data.isEmpty else { return }
+    func start(_ profile: DocumentFontProfile) {
+        guard !active, !profile.data.isEmpty else { return }
         let id = UUID()
         run = id
         active = true
         note = LilaCopy.localized("正在准备本机下载…", "Preparing local download…")
-        payload = data
+        payload = profile.data
         do {
             let parameters = NWParameters.tcp
             parameters.requiredInterfaceType = .loopback
@@ -123,11 +130,11 @@ final class FontProfileHandoff: ObservableObject {
                 self.finish(self.alternative)
             }
         }
-        UIApplication.shared.open(url, options: [:]) { [weak self] opened in
-            Task { @MainActor in
-                guard let self, self.run == id, !opened else { return }
-                self.finish(self.alternative)
-            }
+        Task { @MainActor [weak self, open] in
+            guard self?.run == id else { return }
+            let opened = await open(url)
+            guard let self, self.run == id, !opened else { return }
+            self.finish(self.alternative)
         }
     }
 

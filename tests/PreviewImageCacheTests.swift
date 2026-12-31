@@ -13,6 +13,72 @@ import XCTest
 @testable import GestaltX
 
 final class PreviewImageCacheTests: XCTestCase {
+    private actor Probe {
+        private var open = false
+        private var waiting: [CheckedContinuation<Void, Never>] = []
+        private(set) var calls = 0
+        func fetch() async {
+            calls += 1
+            if !open { await withCheckedContinuation { waiting.append($0) } }
+        }
+        func release() {
+            open = true
+            for waiter in waiting { waiter.resume() }
+            waiting.removeAll()
+        }
+    }
+
+    func testSizeChecksDoNotOverflowOrAcceptEmptyImages() {
+        XCTAssertTrue(LilaImageService.validDimensions(width: 10_000, height: 12_000))
+        XCTAssertFalse(LilaImageService.validDimensions(width: Int.max, height: 2))
+        XCTAssertFalse(LilaImageService.validDimensions(width: 47, height: Int.max))
+        XCTAssertFalse(LilaImageService.validDimensions(width: -1, height: 1))
+        XCTAssertFalse(LilaImageService.validDimensions(width: 1, height: 0))
+        XCTAssertNil(LilaImageService.thumbnailImage(from: Data(), maxSide: 160))
+    }
+
+    @MainActor
+    func testRemoteGalleryCoalescesLimitsAndCancelsQueuedWork() async throws {
+        let probe = Probe()
+        // Never leave the test runner suspended when a waiter regresses.
+        let watchdog = Task {
+            try await Task.sleep(for: .seconds(5))
+            await probe.release()
+        }
+        defer { watchdog.cancel() }
+        let raster = try testImage()
+        let loader = LilaImageLoader(parallelism: 1) { _, _ in
+            await probe.fetch()
+            return raster
+        }
+        let url = try XCTUnwrap(URL(string: "https://example.org/icon.png"))
+        let unsafe = try XCTUnwrap(URL(string: "http://example.org/download.png"))
+        let rejected = await loader.image(for: unsafe, maxSide: 160)
+        XCTAssertNil(rejected)
+        let first = Task { await loader.image(for: url, maxSide: 160) }
+        let limit = ContinuousClock.now.advanced(by: .seconds(3))
+        while await probe.calls == 0, ContinuousClock.now < limit { await Task.yield() }
+        let second = Task { await loader.image(for: url, maxSide: 160) }
+        let large = Task { await loader.image(for: url, maxSide: 512) }
+        let obsolete = Task { await loader.image(for: url, maxSide: 320) }
+        for _ in 0..<12 { await Task.yield() }
+        obsolete.cancel()
+        let abandoned = await obsolete.value
+        XCTAssertNil(abandoned)
+        let before = await probe.calls
+        XCTAssertEqual(before, 1)
+        await probe.release()
+        let a = await first.value
+        let b = await second.value
+        let c = await large.value
+        XCTAssertTrue(a === raster && b === raster && c === raster)
+        XCTAssertNil(loader.cachedImage(for: url, maxSide: 320))
+        let hit = await loader.image(for: url, maxSide: 160)
+        XCTAssertTrue(hit === raster)
+        let total = await probe.calls
+        XCTAssertEqual(total, 2)
+    }
+
     @MainActor
     func testDecodedByteBudgetEvictsBeforeCountLimit() throws {
         let image = try testImage()

@@ -112,6 +112,7 @@ struct SideloadUpdateView: View {
             .lilaContentWidth()
         }
         .background(LilaAuroraBackground())
+        .lilaRefreshRateHint()
         .navigationTitle(LilaCopy.localized("侧载更新追踪", "Sideload Updates"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await model.appear() }

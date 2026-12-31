@@ -498,6 +498,10 @@ struct AppSourceView: View {
 }
 
 struct AppSourceAppDetailView: View {
+    private struct Screenshot: Identifiable {
+        let id: URL
+    }
+    @State private var preview: Screenshot?
     let app: AppSourceApp
     let sourceURL: URL
     @ObservedObject private var center = AppSourceCenter.shared
@@ -577,27 +581,28 @@ struct AppSourceAppDetailView: View {
                     Text(description).font(.subheadline)
                 }
             }
-            if !app.screenshotURLs.isEmpty {
+            let pictures = app.screenshots(tablet: UIDevice.current.userInterfaceIdiom == .pad)
+            if !pictures.isEmpty {
                 Section(LilaCopy.localized("截图", "Screenshots")) {
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 10) {
-                            ForEach(app.screenshotURLs, id: \.absoluteString) { url in
-                                AsyncImage(url: url) { phase in
-                                    switch phase {
-                                    case .success(let image):
-                                        image.resizable().scaledToFit()
-                                    default:
-                                        Image(systemName: "photo")
-                                            .foregroundStyle(.secondary)
-                                    }
+                        LazyHStack(spacing: 12) {
+                            ForEach(Array(pictures.enumerated()), id: \.element) { index, url in
+                                Button { preview = Screenshot(id: url) } label: {
+                                    LilaCachedRemoteImage(url: url, maxSide: 1280, mode: .fit, placeholder: "photo")
+                                        .frame(width: 184, height: 320)
+                                        .background(.quaternary.opacity(0.6))
+                                        .clipShape(RoundedRectangle(cornerRadius: 12))
                                 }
-                                .frame(height: 320)
-                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(LilaCopy.localized(
+                                    "查看截图 \(index + 1)，共 \(pictures.count) 张",
+                                    "View screenshot \(index + 1) of \(pictures.count)"))
                             }
                         }
                     }
                 }
             }
+
             Section(LilaCopy.localized("全部版本", "All Versions")) {
                 ForEach(app.versions) { version in
                     HStack {
@@ -640,5 +645,18 @@ struct AppSourceAppDetailView: View {
         .lilaRefreshRateHint()
         .navigationTitle(app.name)
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $preview) { photo in
+            NavigationStack {
+                LilaCachedRemoteImage(url: photo.id, maxSide: 1280, mode: .fit, placeholder: "photo")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .navigationTitle(app.name)
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button(L("Done")) { preview = nil }
+                        }
+                    }
+            }
+        }
     }
 }

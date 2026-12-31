@@ -87,6 +87,7 @@ struct FunFontInstallerView: View {
             Section { FontInstallInstructions() }
         }
         .lilaPageBackground()
+        .lilaRefreshRateHint()
         .navigationTitle(fontText("字体安装", "Font Installer"))
         .fileImporter(isPresented: $picking, allowedContentTypes: [.font, .data]) { response in
             switch response {
@@ -355,12 +356,12 @@ private struct FontRecordDetail: View {
         preparing = Task { @MainActor in
             defer { if !Task.isCancelled { preparing = nil } }
             do {
-                let bytes = try await DocumentFontLibrary.shared.profile(record)
+                let profile = try await DocumentFontLibrary.shared.profile(record)
                 guard !Task.isCancelled else { return }
                 if browser {
-                    handoff.start(bytes)
+                    handoff.start(profile)
                 } else {
-                    document = FontProfileDocument(bytes)
+                    document = FontProfileDocument(profile.data)
                     exporting = true
                 }
             } catch {

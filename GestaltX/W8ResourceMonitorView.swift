@@ -93,10 +93,12 @@ private struct W8ResourceDashboard: View {
                 W8TrendSections(store: store, network: network)
             } else {
                 processSection
+                W8ScrollCadenceSection()
                 memorySection
                 trafficSection
             }
         }
+        .lilaRefreshRateHint()
         .lilaPageBackground()
         .task(id: sampling) {
             guard sampling else { return }

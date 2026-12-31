@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import CoreText
+import Network
 import Foundation
 import XCTest
 @testable import GestaltX
@@ -32,7 +33,7 @@ final class DocumentFontTests: XCTestCase {
         let preview = try await library.preview(item, faceID: "LilaShape-Regular")
         XCTAssertEqual(CTFontCopyPostScriptName(preview.font) as String, "LilaShape-Regular")
         let profile = try await library.profile(item)
-        XCTAssertFalse(profile.isEmpty)
+        XCTAssertFalse(profile.data.isEmpty)
         do {
             _ = try await library.add(source)
             XCTFail("A repeated import must not create duplicate records")
@@ -54,7 +55,7 @@ final class DocumentFontTests: XCTestCase {
     func testOnlyOneRemovableDocumentFontPayload() throws {
         let data = try fixture(Self.single)
         let record = UUID()
-        let bytes = try DocumentFont.profile(data: data, fileType: "ttf", recordID: record)
+        let bytes = try DocumentFont.profile(data: data, fileType: "ttf", recordID: record).data
         let root = try XCTUnwrap(PropertyListSerialization.propertyList(from: bytes, options: [], format: nil) as? [String: Any])
         XCTAssertEqual(Set(root.keys), Set(["PayloadDisplayName", "PayloadIdentifier", "PayloadType",
                                              "PayloadUUID", "PayloadVersion", "PayloadContent", "PayloadRemovalDisallowed"]))
@@ -113,6 +114,58 @@ final class DocumentFontTests: XCTestCase {
                      id.uuidString + ".mobileconfig", UUID().uuidString + ".ttf"] {
             XCTAssertThrowsError(try DocumentFont.url(for: record(path), root: folder))
         }
+    }
+
+    /// Exercise the real listener with a local client. No profile is
+    /// installed, and the test never opens a browser or an external host.
+    @MainActor
+    func testOneLocalDownloadSendsExactlyOneFontAndClosesListener() async throws {
+        let profile = try DocumentFont.profile(data: fixture(Self.single), fileType: "ttf", recordID: UUID())
+        var destination: URL?
+        var calls = 0
+        let handoff = FontProfileHandoff { url in
+            calls += 1
+            destination = url
+            return true
+        }
+        defer { handoff.cancel() }
+        handoff.start(profile)
+        handoff.start(profile)
+        let limit = ContinuousClock.now.advanced(by: .seconds(6))
+        while destination == nil, handoff.active, ContinuousClock.now < limit {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let url = try XCTUnwrap(destination)
+        XCTAssertEqual(calls, 1)
+        XCTAssertEqual(url.host, "127.0.0.1")
+        let rawPort = try XCTUnwrap(url.port.flatMap { UInt16(exactly: $0) })
+        let port = try XCTUnwrap(NWEndpoint.Port(rawValue: rawPort))
+        let expected = FontProfileRequest.responseHeader(bytes: profile.data.count) + profile.data
+        let peer = NWConnection(host: "127.0.0.1", port: port, using: .tcp)
+        let queue = DispatchQueue(label: "app.lilashift.test-font-receiver")
+        defer { peer.cancel() }
+        peer.start(queue: queue)
+        let guardTask = Task {
+            try await Task.sleep(for: .seconds(6))
+            peer.cancel()
+        }
+        defer { guardTask.cancel() }
+        // A fragmented header must not be mistaken for a malformed request.
+        peer.send(content: Data("GET \(url.path) HTTP/1.1\r\n".utf8),
+                  completion: .contentProcessed { _ in })
+        peer.send(content: Data("Host: 127.0.0.1:\(rawPort)\r\nConnection: close\r\n\r\n".utf8),
+                  completion: .contentProcessed { _ in })
+        let received: Data? = await withCheckedContinuation { done in
+            peer.receive(minimumIncompleteLength: expected.count, maximumLength: expected.count + 1) {
+                data, _, _, error in
+                done.resume(returning: error == nil ? data : nil)
+            }
+        }
+        XCTAssertTrue(received == expected)
+        let stopped = ContinuousClock.now.advanced(by: .seconds(2))
+        while handoff.active, ContinuousClock.now < stopped { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertFalse(handoff.active)
+        XCTAssertEqual(calls, 1)
     }
 
     func testBrowserHandoffOnlyAcceptsExactLocalRequest() throws {

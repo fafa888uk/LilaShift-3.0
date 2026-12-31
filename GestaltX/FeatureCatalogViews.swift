@@ -134,6 +134,7 @@ extension EnvironmentValues {
 
 struct FeatureCatalogView: View {
     @Environment(\.initialPresetQuery) private var initialPresetQuery
+    @Environment(\.dynamicTypeSize) private var catalogTypeSize
     @State private var appliedInitialQuery = false
     @Environment(\.usesAuroraCatalogRoutes) private var usesAuroraRoutes
     @Environment(\.featureCatalogSnapshotProjection) private var snapshotProjection
@@ -301,7 +302,10 @@ struct FeatureCatalogView: View {
                 }
                 .accessibilityLabel(L("Feature Categories"))
 
-                HStack(spacing: 8) {
+                let filters = catalogTypeSize >= .xxLarge
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                    : AnyLayout(HStackLayout(spacing: 8))
+                filters {
                     Picker(L("Category"), selection: $selectedCategory) {
                         Text(L("All Categories")).tag(nil as FeatureCatalogCategory?)
                         ForEach(FeatureCatalogCategory.allCases) { category in
@@ -317,6 +321,7 @@ struct FeatureCatalogView: View {
                     }
                     .pickerStyle(.menu)
                 }
+                .tint(Color.gestaltAccent)
 
                 Picker(L("Catalog Sort"), selection: Binding(
                     get: { settings.catalogSort },
@@ -327,6 +332,7 @@ struct FeatureCatalogView: View {
                     }
                 }
                 .pickerStyle(.menu)
+                .tint(Color.gestaltAccent)
 
                 Toggle(L("Favorites first"), isOn: Binding(
                     get: { settings.favoritesFirst },
@@ -482,6 +488,8 @@ struct FeatureCatalogView: View {
                     } label: {
                         Image(systemName: "info.circle")
                             .foregroundStyle(Color.gestaltAccent)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(L("Show"))
@@ -605,8 +613,13 @@ struct FeatureCatalogView: View {
                 } label: {
                     Image(systemName: favoriteIDs.contains(item.id) ? "star.fill" : "star")
                         .foregroundStyle(favoriteIDs.contains(item.id) ? .yellow : .secondary)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(favoriteIDs.contains(item.id)
+                    ? LilaCopy.localized("取消收藏", "Remove from favorites")
+                    : LilaCopy.localized("加入收藏", "Add to favorites"))
                 Button {
                     recordUse(item.id)
                     expandedID = expandedID == item.id ? nil : item.id
@@ -638,9 +651,11 @@ struct FeatureCatalogView: View {
                 Text(item.chineseName)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
-                Text(item.englishTitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                if item.englishTitle != item.chineseName, !item.englishTitle.isEmpty {
+                    Text(item.englishTitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 Text(item.category.title)
                     .font(.caption)
                     .foregroundStyle(.secondary)

@@ -861,12 +861,7 @@ struct AuroraBeautifyView: View {
             .lilaContentWidth()
         }
         .scrollDismissesKeyboard(.interactively)
-        .onScrollPhaseChange { _, phase in
-            // Same refresh-rate hint as Home: ask for up to
-            // 120 Hz only while actually scrolling.
-            if phase == .idle { RefreshRateHint.shared.release() }
-            else { RefreshRateHint.shared.activate() }
-        }
+        .lilaRefreshRateHint()
         .lilaPageBackground()
         .navigationTitle(LilaCopy.localized("美化", "Beautify"))
         .navigationBarTitleDisplayMode(.inline)
@@ -879,7 +874,6 @@ struct AuroraBeautifyView: View {
                ProcessInfo.processInfo.systemUptime - lastProbeTime < 20 { return }
             await refreshProbe()
         }
-        .onDisappear { RefreshRateHint.shared.release() }
     }
 
     private func refreshProbe() async {

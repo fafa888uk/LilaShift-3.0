@@ -76,6 +76,14 @@ public struct AppSourceApp: Identifiable, Equatable, Sendable {
     public var localizedDescription: String?
     public var iconURL: URL?
     public var screenshotURLs: [URL]
+    public var tabletScreenshotURLs: [URL] = []
+
+    /// Device-specific sources may provide only one family. Keep the original
+    /// fallback available on a narrow iPad window as well as on iPhone.
+    func screenshots(tablet: Bool) -> [URL] {
+        let preferred = tablet ? tabletScreenshotURLs : screenshotURLs
+        return preferred.isEmpty ? (tablet ? screenshotURLs : tabletScreenshotURLs) : preferred
+    }
     public var subtitle: String?
     /// ESign sources can lock entries behind an unlock code;
     /// locked entries carry no download URL until unlocked in
@@ -91,7 +99,8 @@ public struct AppSourceApp: Identifiable, Equatable, Sendable {
 
     public init(name: String, bundleIdentifier: String, developerName: String? = nil,
                 localizedDescription: String? = nil, iconURL: URL? = nil,
-                screenshotURLs: [URL] = [], versions: [AppSourceVersion] = [],
+                screenshotURLs: [URL] = [], tabletScreenshotURLs: [URL] = [],
+                versions: [AppSourceVersion] = [],
                 subtitle: String? = nil, isLocked: Bool = false, synthetic: Bool = false) {
         self.name = name
         self.bundleIdentifier = bundleIdentifier
@@ -99,6 +108,7 @@ public struct AppSourceApp: Identifiable, Equatable, Sendable {
         self.localizedDescription = localizedDescription
         self.iconURL = iconURL
         self.screenshotURLs = screenshotURLs
+        self.tabletScreenshotURLs = tabletScreenshotURLs
         self.versions = versions
         self.subtitle = subtitle
         self.isLocked = isLocked
@@ -258,6 +268,47 @@ public enum AppSourceFormat {
         }
     }
 
+    // Accept both generations of the catalogue. Malformed presentation
+    // metadata must not make an otherwise usable application disappear.
+    private struct Screens: Decodable {
+        var phone: [URL] = []
+        var tablet: [URL] = []
+
+        private struct ImageEntry: Decodable {
+            let url: URL?
+            private enum Keys: String, CodingKey { case imageURL }
+            init(from decoder: Decoder) throws {
+                if let box = try? decoder.container(keyedBy: Keys.self) {
+                    url = (try? box.decode(FlexibleURL.self, forKey: .imageURL))?.value
+                } else {
+                    url = (try? FlexibleURL(from: decoder))?.value
+                }
+            }
+        }
+        private enum Family: String, CodingKey { case iphone, ipad }
+        init(from decoder: Decoder) throws {
+            func unique(_ entries: [ImageEntry]?) -> [URL] {
+                guard let entries else { return [] }
+                var seen = Set<String>()
+                var urls: [URL] = []
+                for item in entries {
+                    guard let url = item.url, url.absoluteString.utf8.count <= 4096,
+                          AppSourceFormat.isSafeHTTPS(url),
+                          seen.insert(url.absoluteString).inserted else { continue }
+                    urls.append(url)
+                    if urls.count == 32 { break }
+                }
+                return urls
+            }
+            if let box = try? decoder.container(keyedBy: Family.self) {
+                phone = unique(try? box.decode([ImageEntry].self, forKey: .iphone))
+                tablet = unique(try? box.decode([ImageEntry].self, forKey: .ipad))
+            } else {
+                phone = unique(try? [ImageEntry](from: decoder))
+            }
+        }
+    }
+
     private struct RawApp: Decodable {
         var name: String?
         var bundleIdentifier: String?
@@ -266,7 +317,8 @@ public enum AppSourceFormat {
         var subtitle: String?
         var lock: FlexibleString?
         var iconURL: FlexibleURL?
-        var screenshotURLs: [FlexibleURL]?
+        var screenshotURLs: Screens?
+        var screenshots: Screens?
         var versions: [CatalogEntry<RawVersion>]?
         var sha256: String?
         // Legacy single-version form.
@@ -324,6 +376,8 @@ public enum AppSourceFormat {
             } else { continue }
             guard seen.insert(bundleID).inserted else { continue }
             let locked = entry.lock.map { !["0", "false"].contains($0.value?.lowercased() ?? "") } ?? false
+            let modern = entry.screenshots?.phone ?? []
+            let tablet = entry.screenshots?.tablet ?? []
             apps.append(AppSourceApp(
                 name: name,
                 bundleIdentifier: bundleID,
@@ -331,8 +385,8 @@ public enum AppSourceFormat {
                 localizedDescription: entry.localizedDescription
                     ?? entry.versionDescription,
                 iconURL: entry.iconURL?.value.flatMap { isSafeHTTPS($0) ? $0 : nil },
-                screenshotURLs: (entry.screenshotURLs ?? [])
-                    .compactMap(\.value).filter(isSafeHTTPS),
+                screenshotURLs: modern.isEmpty ? (entry.screenshotURLs?.phone ?? []) : modern,
+                tabletScreenshotURLs: tablet.isEmpty ? (entry.screenshotURLs?.tablet ?? []) : tablet,
                 versions: versions(of: entry, locked: locked),
                 subtitle: entry.subtitle, isLocked: locked, synthetic: missingID))
         }

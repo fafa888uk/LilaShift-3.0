@@ -474,11 +474,7 @@ struct AuroraHomeView: View {
             }
         }
         .scrollDismissesKeyboard(.interactively)
-        .onScrollPhaseChange { _, phase in
-            // Refresh-rate hint only while actually scrolling.
-            if phase == .idle { RefreshRateHint.shared.release() }
-            else { RefreshRateHint.shared.activate() }
-        }
+        .lilaRefreshRateHint()
         .onScrollGeometryChange(for: Bool.self) { geometry in
             geometry.contentOffset.y + geometry.contentInsets.top > 1
         } action: { _, scrolled in
@@ -536,7 +532,6 @@ struct AuroraHomeView: View {
             refreshBattery()
         }
         .onDisappear {
-            RefreshRateHint.shared.release()
             certificate.stop()
             networkProbe.stop()
             if ownsBatteryMonitoring {

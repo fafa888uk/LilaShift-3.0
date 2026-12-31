@@ -146,6 +146,43 @@ final class AppSourceStoreTests: XCTestCase {
         try AppSourceFormat.parse(Data(json.utf8))
     }
 
+    func testLegacyAndDeviceSpecificScreenshotsShareSafeGallery() throws {
+        let catalog = try parse("""
+        {"name":"Demo","apps":[
+          {"name":"One","bundleIdentifier":"org.example.one","screenshotURLs":["https://example.org/legacy.png"],
+           "screenshots":{"iphone":["https://example.org/phone.png",{"imageURL":"https://example.org/phone.png"},
+                          {"imageURL":"https://example.org/wide.png","width":800,"height":400},null,{},34],
+                          "ipad":[{"imageURL":"https://example.org/pad.png"}]}},
+          {"name":"Two","bundleIdentifier":"org.example.two",
+           "screenshots":[null,"file:///tmp/not-an-image","http://example.org/untrusted",
+                          {"imageURL":"https://example.org/two.png"},false]},
+          {"name":"Three","bundleIdentifier":"org.example.three","screenshots":123,
+           "screenshotURLs":["https://example.org/legacy.png"]},
+          {"name":"Tablet","bundleIdentifier":"org.example.tablet","screenshots":{"ipad":["https://example.org/pad.png"]}}
+        ]}
+        """)
+        XCTAssertEqual(catalog.apps.count, 4)
+        guard catalog.apps.count == 4 else { return }
+        XCTAssertEqual(catalog.apps[0].screenshots(tablet: false).map(\.lastPathComponent), ["phone.png", "wide.png"])
+        XCTAssertEqual(catalog.apps[0].screenshots(tablet: true).map(\.lastPathComponent), ["pad.png"])
+        XCTAssertEqual(catalog.apps[1].screenshots(tablet: true).map(\.lastPathComponent), ["two.png"])
+        XCTAssertEqual(catalog.apps[2].screenshots(tablet: false).map(\.lastPathComponent), ["legacy.png"])
+        XCTAssertEqual(catalog.apps[3].screenshots(tablet: false).map(\.lastPathComponent), ["pad.png"])
+    }
+
+    func testLegacyTextSizeCodaStyleAndBoundedScreenshotCount() throws {
+        let screens = (1...80).map { "https://example.org/\($0).png" }
+        let data = try JSONSerialization.data(withJSONObject: [
+            "name": "Demo",
+            "apps": [["name": "Tool", "bundleIdentifier": "com.example.tool", "size": "4244297",
+                      "version": "0.4.9", "downloadURL": "https://example.org/demo.ipa", "screenshots": screens]]
+        ])
+        let item = try XCTUnwrap(AppSourceFormat.parse(data).apps.first)
+        XCTAssertEqual(item.installableVersion?.version, "0.4.9")
+        XCTAssertEqual(item.installableVersion?.size, 4_244_297)
+        XCTAssertEqual(item.screenshots(tablet: false).count, 32)
+    }
+
     func testParsesAltStoreSourceWithVersions() throws {
         let catalog = try parse("""
         {
