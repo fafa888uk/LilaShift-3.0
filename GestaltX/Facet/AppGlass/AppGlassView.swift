@@ -339,6 +339,8 @@ final class AppGlassModel: ObservableObject {
 struct AppGlassView: View {
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var model = AppGlassModel()
+    @ObservedObject private var hotUpdate = ProbeHotUpdateStore.shared
+    @State private var experimentBusy = false
     @EnvironmentObject private var module: FacetModuleModel
     @State private var showTokenImport = false
     @State private var pendingAction: PendingAction?
@@ -359,6 +361,7 @@ struct AppGlassView: View {
                 ForEach(AppGlassCatalog.all.filter { $0.support != .unavailable }) { target in
                     card(for: target)
                 }
+                experimentSection
                 tokenSection
             }
             .padding(LilaSpacing.large)
@@ -701,6 +704,95 @@ struct AppGlassView: View {
             Text(LilaCopy.localized(
                 "只还原有原始备份的应用；没有备份的应用会跳过并在结果里列明。请先彻底退出相关应用。",
                 "Only apps with an original-state backup are restored; apps without one are skipped and listed. Fully quit the apps first."))
+        }
+    }
+
+    /// Hot-updated experimental glass schemes, written back into
+    /// this functional page (audit R1 P1-1): schemes delivered by
+    /// the signed remote config appear here — not only on the
+    /// probe page — and write through the same ProbeStore
+    /// experiment path, with its backup, read-back and rollback.
+    /// Apps the verified catalog already covers keep their catalog
+    /// verdict and are not double-listed; every row here stays
+    /// labelled experimental, never supported.
+    private var experimentalSchemes: [(bundleID: String, scheme: ProbeRemoteConfig.AppScheme)] {
+        let catalogIDs = Set(AppGlassCatalog.all.map(\.bundleID))
+        return (hotUpdate.config.appSchemes ?? [:])
+            .filter { !catalogIDs.contains($0.key) && !hotUpdate.hiddenBundleIDs.contains($0.key) }
+            .map { (bundleID: $0.key, scheme: $0.value) }
+            .sorted { ($0.scheme.name ?? $0.bundleID) < ($1.scheme.name ?? $1.bundleID) }
+    }
+
+    @ViewBuilder
+    private var experimentSection: some View {
+        if !experimentalSchemes.isEmpty {
+            LilaGlassCard {
+                VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                    HStack {
+                        Text(LilaCopy.localized("实验玻璃方案（可热更新）", "Experimental glass schemes (hot-updatable)"))
+                            .font(.headline)
+                            .foregroundStyle(LilaColors.ink)
+                        Spacer()
+                        Button(LilaCopy.localized("检查热更新", "Check for updates")) {
+                            Task { await hotUpdate.refresh() }
+                        }
+                        .font(.footnote)
+                    }
+                    Text(hotUpdate.status)
+                        .font(.caption)
+                        .foregroundStyle(LilaColors.muted)
+                    Text(LilaCopy.localized(
+                        "这些应用还没有逐个核验过的专属开关，先按实验方案处理：把候选键写进应用自己的偏好文件，写入前自动备份、写后回读核对。未保证生效；方案和键集可通过热更新增删，不用等新版本。",
+                        "These apps have no individually verified switch yet, so they use the experimental scheme: candidate keys are written into the app's own preferences file, with an automatic backup first and a read-back check after. Not guaranteed to take effect; schemes and key sets can change by hot update without a new release."))
+                        .font(.footnote)
+                        .foregroundStyle(LilaColors.muted)
+                    ForEach(experimentalSchemes, id: \.bundleID) { item in
+                        Divider()
+                        VStack(alignment: .leading, spacing: LilaSpacing.small) {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.scheme.name ?? item.bundleID)
+                                        .font(.subheadline.bold())
+                                        .foregroundStyle(LilaColors.ink)
+                                    Text(item.bundleID)
+                                        .font(.caption)
+                                        .foregroundStyle(LilaColors.muted)
+                                }
+                                Spacer()
+                                Text(LilaCopy.localized("实验 · \(item.scheme.keys?.count ?? 0) 个键",
+                                                        "Experimental · \(item.scheme.keys?.count ?? 0) keys"))
+                                    .font(.caption)
+                                    .foregroundStyle(LilaColors.warning)
+                            }
+                            if let note = item.scheme.note {
+                                Text(note)
+                                    .font(.caption)
+                                    .foregroundStyle(LilaColors.muted)
+                            }
+                            Button(LilaCopy.localized("实验写入候选键", "Write candidate keys experimentally")) {
+                                runExperiment(bundleID: item.bundleID)
+                            }
+                            .buttonStyle(.bordered)
+                            .font(.subheadline)
+                            .disabled(experimentBusy)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func runExperiment(bundleID: String) {
+        experimentBusy = true
+        let remoteKeys = hotUpdate.remoteKeys(for: bundleID)
+        let exclusions = hotUpdate.extraExclusions
+        Task {
+            let message = await Task.detached(priority: .userInitiated) {
+                (try? ProbeStore.applyExperiment(bundleID: bundleID, remoteKeys: remoteKeys, extraExclusions: exclusions))
+                    ?? LilaCopy.localized("实验写入失败，已保持原文件不变。", "Experimental write failed; the original file was left unchanged.")
+            }.value
+            experimentBusy = false
+            model.alertMessage = message
         }
     }
 
