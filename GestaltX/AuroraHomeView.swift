@@ -452,13 +452,18 @@ struct AuroraHomeView: View {
                 .lilaContentWidth()
                 .frame(maxWidth: .infinity)
                 .background {
-                    if scrolledUnderHeader {
-                        if solidSurfaces || lightweightEffects {
-                            NativeDesign.canvas.ignoresSafeArea(edges: .top)
-                        } else {
-                            Rectangle().fill(.regularMaterial).ignoresSafeArea(edges: .top)
-                        }
-                    }
+                    // The header surface is always mounted; only
+                    // its opacity follows the scroll position.
+                    // Swapping a real material in and out at the
+                    // scroll threshold used to rebuild the blur
+                    // compositing chain mid-scroll and hitch
+                    // (PERF-AUDIT P2-1). The surface itself is the
+                    // same pre-composited canvas tone the cards
+                    // use — no live backdrop blur anywhere on the
+                    // home scroll path.
+                    NativeDesign.canvas
+                        .ignoresSafeArea(edges: .top)
+                        .opacity(scrolledUnderHeader ? 0.92 : 0)
                 }
         }
         .task(id: searchRequest) { [request = searchRequest] in
