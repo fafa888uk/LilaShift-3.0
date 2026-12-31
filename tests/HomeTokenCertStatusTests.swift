@@ -308,7 +308,10 @@ final class HomeTokenCertStatusTests: XCTestCase {
         let mismatch = LilaCopy.localized("共享组不匹配", "App Group mismatch")
         XCTAssertEqual(grants.summary(matches: true), full)
         grants.widgetLink = .mismatch
+        XCTAssertEqual(grants.summary(matches: true), LilaCopy.localized("小组件共享组不匹配", "Widget App Group mismatch"))
+        grants.shareLink = .mismatch
         XCTAssertEqual(grants.summary(matches: true), mismatch)
+        grants.shareLink = .matched
         grants.widgetLink = .notBundled // Legacy Full
         XCTAssertEqual(grants.summary(matches: true), full)
         grants.tunnelLink = .mismatch
@@ -325,6 +328,20 @@ final class HomeTokenCertStatusTests: XCTestCase {
             grants.shareLink = .mismatch
             XCTAssertEqual(grants.summary(matches: true), mismatch)
         }
+    }
+
+    func testUncertainSignatureEvidenceOnlyRetriesUnreadChecks() {
+        var grants = HomeInstalledGrants(siri: .notDeclared, health: .declared,
+            mainVPN: .effective, tunnel: .declared, sharedGroup: .effective,
+            shareLink: .matched, tunnelLink: .matched, widgetLink: .notBundled)
+        XCTAssertFalse(grants.hasUnreadEvidence)
+        grants.widgetLink = .unread
+        XCTAssertTrue(grants.hasUnreadEvidence)
+        grants.widgetLink = .mismatch
+        XCTAssertFalse(grants.hasUnreadEvidence)
+        grants.mainVPN = .unread
+        XCTAssertTrue(grants.hasUnreadEvidence)
+        XCTAssertTrue(HomeInstalledGrants.appGroups(["group.*", "group.demo.*"]).isEmpty)
     }
 
     func testPrefixWildcardCannotClaimAnUnrelatedBundle() {

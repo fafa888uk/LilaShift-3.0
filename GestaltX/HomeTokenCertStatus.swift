@@ -244,7 +244,7 @@ struct HomeInstalledGrants: Equatable, Sendable {
     static let groupsKey = "com.apple.security.application-groups"
 
     static func appGroups(_ values: [String]) -> Set<String> {
-        Set(values.filter { $0.hasPrefix("group.") && $0.count > "group.".count })
+        Set(values.filter { $0.hasPrefix("group.") && $0.count > "group.".count && !$0.contains("*") })
     }
 
     static func groupLink(host: Set<String>?, embedded: Bool,
@@ -253,6 +253,12 @@ struct HomeInstalledGrants: Equatable, Sendable {
         guard let host, let signature else { return .unread }
         let groups = appGroups(signature[groupsKey] as? [String] ?? [])
         return host.isDisjoint(with: groups) ? .mismatch : .matched
+    }
+
+    // Retry incomplete readings on foreground, not when a feature really is absent.
+    var hasUnreadEvidence: Bool {
+        [siri, health, mainVPN, tunnel, sharedGroup].contains(.unread) ||
+        [shareLink, tunnelLink, widgetLink].contains(.unread)
     }
 
     static let tunnelKey = "com.apple.developer.networking.networkextension"
@@ -273,9 +279,35 @@ struct HomeInstalledGrants: Equatable, Sendable {
         let effectiveGroups = (GXEntitlementsReader.effectiveEntitlementValue(forKey: groupsKey) as? [String]).map(appGroups)
         let signedGroups = signature.map { appGroups($0[groupsKey] as? [String] ?? []) }
         let host = effectiveGroups ?? signedGroups
+        // Re-signing can change a bundle's filename. Identify each embedded
+        // extension by its public extension point, never by a profile's label.
+        let pluginRoot = Bundle.main.builtInPlugInsURL
+        let plugins = pluginRoot.flatMap {
+            try? FileManager.default.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil)
+        }
+        let pointByName = [
+            "LilaShiftPacketTunnel.appex": "com.apple.networkextension.packet-tunnel",
+            "GestaltXShare.appex": "com.apple.share-services",
+            "LilaShiftWidgets.appex": "com.apple.widgetkit-extension"
+        ]
         func component(_ name: String) -> (present: Bool, signature: [String: Any]?) {
-            guard let url = Bundle.main.builtInPlugInsURL?.appendingPathComponent(name),
-                  FileManager.default.fileExists(atPath: url.path) else { return (false, nil) }
+            guard let point = pointByName[name] else { return (true, nil) }
+            guard let plugins else {
+                let unread = pluginRoot.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
+                return (unread, nil)
+            }
+            let candidates = plugins.filter { url in
+                guard url.pathExtension == "appex",
+                      let ext = Bundle(url: url)?.object(forInfoDictionaryKey: "NSExtension") as? [String: Any]
+                else { return false }
+                return ext["NSExtensionPointIdentifier"] as? String == point
+            }
+            if let expected = plugins.first(where: { $0.lastPathComponent == name }),
+               !candidates.contains(expected) { return (true, nil) }
+            guard candidates.count == 1, let url = candidates.first else {
+                // Ambiguous matches are unread, not evidence of a grant.
+                return (!candidates.isEmpty, nil)
+            }
             guard let executable = Bundle(url: url)?.executableURL,
                   let bytes = try? Data(contentsOf: executable, options: .mappedIfSafe) else { return (true, nil) }
             return (true, GXEntitlementsReader.entitlements(inMachOData: bytes) as? [String: Any])
@@ -306,6 +338,10 @@ struct HomeInstalledGrants: Equatable, Sendable {
         if sharedGroup.absent { return LilaCopy.localized("缺少共享组", "Missing App Group") }
         if shareLink == .notBundled { return LilaCopy.localized("缺少分享扩展", "Share extension missing") }
         let links = [shareLink, tunnelLink, widgetLink]
+        if widgetLink == .mismatch && shareLink == .matched &&
+            (tunnel == .notBundled || tunnelLink == .matched) {
+            return LilaCopy.localized("小组件共享组不匹配", "Widget App Group mismatch")
+        }
         if links.contains(.mismatch) {
             return LilaCopy.localized("共享组不匹配", "App Group mismatch")
         }
@@ -444,6 +480,14 @@ final class HomeTokenCertStatusModel: ObservableObject {
         cachedSigningFacts = nil
         refresh()
         await refreshTask?.value
+    }
+
+    func refreshOnForeground() {
+        if let facts = cachedSigningFacts, !facts.signatureRead || facts.grants.hasUnreadEvidence {
+            signatureRevision &+= 1
+            cachedSigningFacts = nil
+        }
+        refresh()
     }
 
     func refresh() {
@@ -639,7 +683,7 @@ struct HomeTokenCertStatusSection: View {
             // immediately instead of on the next cold launch.
             if phase == .active, !placeholder {
                 checkClipboardForToken()
-                model.refresh()
+                model.refreshOnForeground()
             }
         }
         .alert(
