@@ -87,6 +87,9 @@ final class DVTLocationViewModel: ObservableObject {
     /// uses before it will start the tunnel.
     static var packageHasTunnelExtension: Bool { NetworkHubTunnelController.providerIdentifier != nil }
     var tunnelApp: DVTTunnelApp {
+        DVTTunnelApp.effective(preferred: preferredTunnelApp, loopback: loopbackStatus)
+    }
+    private var preferredTunnelApp: DVTTunnelApp {
         DVTTunnelApp.resolve(
             storedRawValue: UserDefaults.standard.string(forKey: DVTTunnelApp.defaultsKey),
             hasTunnelExtension: Self.packageHasTunnelExtension)
@@ -132,7 +135,11 @@ final class DVTLocationViewModel: ObservableObject {
     }
 
     func selectTunnel(_ app: DVTTunnelApp) {
-        guard !vpnChecking, !sessionPhase.isLive, !sessionPhase.isBusy, !loopbackStarting else { return }
+        guard !vpnChecking, !sessionPhase.isLive, !sessionPhase.isBusy, !loopbackStarting, !pairingActive else { return }
+        if localTunnelActive && app != .builtIn {
+            tunnelMessage = LilaCopy.localized("切换前请先断开内置回环。", "Disconnect the built-in loopback before switching.")
+            return
+        }
         tunnelAppRaw = app.rawValue
         updateLoopbackStatus(nil)
         vpnState = .unknown
@@ -145,17 +152,29 @@ final class DVTLocationViewModel: ObservableObject {
     }
 
     func observeLoopbackChange() {
-        guard tunnelApp == .builtIn, !loopbackStarting, !sessionPhase.isLive, !sessionPhase.isBusy else { return }
+        guard Self.packageHasTunnelExtension, !loopbackStarting, !sessionPhase.isLive,
+              !sessionPhase.isBusy, !pairingActive else { return }
         observedLoopbackChange?.cancel()
         observedLoopbackChange = Task { [weak self] in
             do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
-            guard let self, !Task.isCancelled, !self.loopbackStarting, self.tunnelApp == .builtIn,
+            guard let self, !Task.isCancelled, !self.loopbackStarting,
                   let status = try? await BuiltInLoopback.status(),
-                  !Task.isCancelled, status != self.loopbackStatus else { return }
+                  !Task.isCancelled, !self.loopbackStarting, !self.sessionPhase.isBusy,
+                  !self.sessionPhase.isLive, !self.pairingActive, status != self.loopbackStatus,
+                  self.tunnelApp == .builtIn || HubVPNProfiles.running(status) else { return }
+            // Notifications while verifying must not cancel the active check.
+            self.observedLoopbackChange = nil
             if self.vpnChecking { self.recheckAfterTransition = true; return }
             await self.checkVPN()
         }
     }
+
+    func endChannelObservation() {
+        observedLoopbackChange?.cancel()
+        observedLoopbackChange = nil
+        recheckAfterTransition = false
+    }
+
     @Published private(set) var loopbackStarting = false
     @Published private(set) var localTunnelActive = false
     @Published private(set) var pairingConfirmedAt: Date?
@@ -344,6 +363,33 @@ final class DVTLocationViewModel: ObservableObject {
     /// a session is live: probing must not disturb it.
     func checkVPN() async {
         guard !vpnChecking, !sessionPhase.isLive, !sessionPhase.isBusy, !pairingActive else { return }
+        vpnChecking = true
+        pairingConfirmedAt = nil
+        verifiedProvider = nil
+        tunnelMessage = nil
+        vpnState = .checking
+        if lastError == .vpnUnreachable { lastError = nil }
+        mechanisms.removeAll { $0.mechanism == .m12VPNReturnRecheck || $0.mechanism == .m6PairVerify }
+        defer {
+            if Task.isCancelled || vpnState == .checking {
+                vpnState = .unknown
+                pairingConfirmedAt = nil
+                verifiedProvider = nil
+            }
+            vpnChecking = false
+            if recheckAfterTransition {
+                recheckAfterTransition = false
+                if !Task.isCancelled { Task { [weak self] in await self?.checkVPN() } }
+            }
+        }
+        // The user may have switched the already-saved profile on in Settings
+        // while a previous version still remembers a third-party tunnel.
+        if Self.packageHasTunnelExtension, preferredTunnelApp != .builtIn {
+            let actual = try? await BuiltInLoopback.status()
+            guard !Task.isCancelled else { return }
+            updateLoopbackStatus(actual)
+        }
+        let provider = tunnelApp
         if tunnelApp == .shadowrocket {
             startEMPResponder()
         } else {
@@ -352,21 +398,6 @@ final class DVTLocationViewModel: ObservableObject {
             // it must not keep the 51820 listener alive.
             EMPServer.shared.stop()
             empMessage = nil
-        }
-        vpnChecking = true
-        pairingConfirmedAt = nil
-        verifiedProvider = nil
-        tunnelMessage = nil
-        vpnState = .checking
-        if lastError == .vpnUnreachable { lastError = nil }
-        mechanisms.removeAll { $0.mechanism == .m12VPNReturnRecheck || $0.mechanism == .m6PairVerify }
-        let provider = tunnelApp
-        defer {
-            vpnChecking = false
-            if recheckAfterTransition {
-                recheckAfterTransition = false
-                if !Task.isCancelled { Task { await checkVPN() } }
-            }
         }
         if provider == .builtIn {
             do {
@@ -470,7 +501,7 @@ final class DVTLocationViewModel: ObservableObject {
             if sessionPhase == .simulating { await recheckLocation(); return }
             guard !sessionPhase.isLive else { return }
             guard !loopbackStarting, awaitingVPNReturn || vpnState == .unknown ||
-                    (tunnelApp == .builtIn && lastTunnelCheck != nil) else { return }
+                    (Self.packageHasTunnelExtension && lastTunnelCheck != nil) else { return }
             awaitingVPNReturn = false
             await checkVPN()
         }
@@ -543,7 +574,7 @@ final class DVTLocationViewModel: ObservableObject {
     /// Free has no extension/entitlement and says so. This
     /// has its own profile and never overwrites a proxy profile.
     func startBuiltInLoopback() async {
-        guard !loopbackStarting, !vpnChecking, !sessionPhase.isBusy, !sessionPhase.isLive,
+        guard !loopbackStarting, !vpnChecking, !pairingActive, !sessionPhase.isBusy, !sessionPhase.isLive,
               tunnelApp == .builtIn else { return }
         loopbackStarting = true
         tunnelMessage = nil
@@ -562,7 +593,7 @@ final class DVTLocationViewModel: ObservableObject {
     }
 
     func closeBuiltInLoopback() async {
-        guard !loopbackStarting, !vpnChecking, !sessionPhase.isBusy, !sessionPhase.isLive,
+        guard !loopbackStarting, !vpnChecking, !pairingActive, !sessionPhase.isBusy, !sessionPhase.isLive,
               tunnelApp == .builtIn else { return }
         loopbackStarting = true
         defer { loopbackStarting = false }
@@ -1323,7 +1354,7 @@ final class DVTLocationViewModel: ObservableObject {
                 "GPX is processing; start after it finishes so the old route is not used.")
             return
         }
-        guard validMotion, let coordinate = motionMode == .route ? routePoints.first?.coordinate : selectedCoordinate else {
+        guard validMotion, (motionMode == .route ? routePoints.first?.coordinate : selectedCoordinate) != nil else {
             movementError = motionMode == .route
                 ? LilaCopy.localized("路线至少需要两个相距大于 0 的点才能开始播放。",
                                      "A route needs at least two points with non-zero distance to start playback.")
@@ -1333,7 +1364,9 @@ final class DVTLocationViewModel: ObservableObject {
         }
         guard !vpnChecking, !loopbackStarting, !pairingActive else { return }
         if !channelReady { await checkVPN() }
-        guard channelReady, !sessionPhase.isBusy, !sessionPhase.isLive, !Task.isCancelled else { return }
+        guard channelReady, !sessionPhase.isBusy, !sessionPhase.isLive, !Task.isCancelled,
+              !gpxBusy, validMotion,
+              let coordinate = (motionMode == .route ? routePoints.first?.coordinate : selectedCoordinate) else { return }
         lastError = nil
         session = nil
         // A fresh start is a new attempt, not a recovery: a

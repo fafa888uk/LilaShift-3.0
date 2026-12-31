@@ -180,6 +180,16 @@ extension DVTTunnelApp {
         return DVTTunnelApp(rawValue: storedRawValue) ?? .localDevVPN
     }
 
+    /// Only the status of our own, positively identified loopback profile
+    /// counts; a normal proxy, utun interface or saved pairing file does not.
+    /// Observing a system-initiated connection does not rewrite the picker.
+    static func effective(preferred: Self, loopback: NEVPNStatus?) -> Self {
+        switch loopback {
+        case .connected?, .connecting?, .reasserting?, .disconnecting?: return .builtIn
+        default: return preferred
+        }
+    }
+
     /// Display order for the provider list: the built-in
     /// loopback leads on packages that bundle the extension;
     /// every other provider keeps its declared order.

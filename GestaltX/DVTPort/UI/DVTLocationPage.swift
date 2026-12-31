@@ -43,6 +43,7 @@ struct DVTLocationPage: View {
             .padding(GlassTokens.pageMargin)
         }
         .background(GlassBackground())
+        .lilaRefreshRateHint()
         .navigationTitle(L("dvt.page.title"))
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $viewModel.pairingSheetShown) {
@@ -59,6 +60,7 @@ struct DVTLocationPage: View {
             Button(L("Cancel"), role: .cancel) {}
         }
         .onDisappear {
+            viewModel.endChannelObservation()
             viewModel.endMapPreview()
             viewModel.cancelGPXWork()
         }

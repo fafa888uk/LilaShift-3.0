@@ -6,6 +6,17 @@ import NetworkExtension
 @testable import GestaltX
 
 final class DVTTunnelAppTests: XCTestCase {
+    func testActiveBuiltInProfileOutranksStalePickerWithoutOverwritingIt() {
+        for selected in DVTTunnelApp.allCases {
+            XCTAssertEqual(DVTTunnelApp.effective(preferred: selected, loopback: nil), selected)
+            XCTAssertEqual(DVTTunnelApp.effective(preferred: selected, loopback: .disconnected), selected)
+            XCTAssertEqual(DVTTunnelApp.effective(preferred: selected, loopback: .invalid), selected)
+            for status: NEVPNStatus in [.connecting, .connected, .reasserting, .disconnecting] {
+                XCTAssertEqual(DVTTunnelApp.effective(preferred: selected, loopback: status), .builtIn)
+            }
+        }
+    }
+
     func testLoopbackNeedsIndependentServiceAndPairingEvidence() {
         XCTAssertEqual(DVTChannelEvidence.status(system: .connected, service: false, verified: false), .needsService)
         XCTAssertEqual(DVTChannelEvidence.status(system: .connected, service: true, verified: false), .needsPairing)
