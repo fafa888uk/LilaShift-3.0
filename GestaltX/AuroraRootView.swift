@@ -69,6 +69,9 @@ struct AuroraRootView: View {
         .environment(\.doctorSection, AuroraToolDestination(id: .doctor) { AnyView(DoctorSection()) })
         .environment(\.signingDestination, AuroraToolDestination(id: .signing) { AnyView(SigningView()) })
         .task {
+            // Fluency watchdog: observes main-runloop latency
+            // only; records stay on this device.
+            LilaHangWatchdog.shared.start()
             // A pending custom-resolution confirmation starts
             // its 90-second window on the first launch after the
             // respring; expiry restores the native size.

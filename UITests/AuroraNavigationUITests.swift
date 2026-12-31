@@ -95,6 +95,19 @@ final class AuroraNavigationUITests: XCTestCase {
         print("Aurora XCTest 250 tab selections with accessibility checks (s) \(elapsed)")
     }
 
+    /// Startup-order recording run (FaultOrdering workflow): a
+    /// single cold launch followed by one pass over the five tabs
+    /// in first-run order. Run this test under an Instruments
+    /// Time Profiler / `xctrace` session on a real device and feed
+    /// the trace to the order-file generator to regenerate
+    /// Configuration/LilaShift.order; the committed seed only
+    /// establishes the LD_ORDER_FILE plumbing and takes full
+    /// effect once regenerated from such a trace.
+    func testWarmPathForOrderFile() {
+        let app = launch()
+        for index in roots.indices { open(index, in: app, round: 1) }
+    }
+
     func testBackgroundAndForegroundPreserveSelection() {
         let app = launch()
         open(2, in: app, round: 1)
