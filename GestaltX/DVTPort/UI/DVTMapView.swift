@@ -279,8 +279,19 @@ private struct DVTSearchSheet: View {
             timer = Task { @MainActor in
                 do { try await Task.sleep(for: .seconds(10)) } catch { return }
                 guard ticket == id else { return }
-                cancel()
-                status = LilaCopy.localized("地图服务响应超时。检查网络后重试，或直接输入坐标。", "Maps timed out. Retry or enter coordinates.")
+                let prior = active
+                active = nil
+                prior?.cancel()
+                // Maps stayed silent for 10s: try the keyless OSM
+                // fallback before reporting a timeout, so a Maps
+                // outage does not read as "search is broken".
+                let fallback = await NominatimSearchClient.search(query: text, limit: 10)
+                guard ticket == id else { return }
+                if !fallback.isEmpty {
+                    results = fallback
+                } else {
+                    status = LilaCopy.localized("地图服务响应超时。检查网络后重试，或直接输入坐标。", "Maps timed out. Retry or enter coordinates.")
+                }
             }
             search.start { response, error in
                 Task { @MainActor in
@@ -296,9 +307,21 @@ private struct DVTSearchSheet: View {
                             address: item.address?.fullAddress, latitude: pin.latitude, longitude: pin.longitude,
                             isoCountryCode: nil, isPureWGS84: false, isOSMResult: false)
                     }
+                    if !results.isEmpty { return }
+                    // Apple Maps found nothing or failed: fall back
+                    // to keyless OSM Nominatim before telling the
+                    // user there are no matches. Nominatim results
+                    // are pure WGS-84 and carry isOSMResult, so the
+                    // preview/selection path treats them correctly.
+                    let fallback = await NominatimSearchClient.search(query: text, limit: 10)
+                    guard ticket == id else { return }
+                    if !fallback.isEmpty {
+                        results = fallback
+                        return
+                    }
                     if let error, (error as? MKError)?.code != .placemarkNotFound {
                         status = LilaCopy.localized("地图服务未返回结果。检查网络后重试，或直接输入坐标。", "Maps did not respond. Retry or use coordinates.")
-                    } else if results.isEmpty {
+                    } else {
                         status = LilaCopy.localized("未找到地点，请加上城市名或在地图上点选。", "No matches. Include a city or tap the map.")
                     }
                 }
@@ -327,8 +350,8 @@ private struct DVTSearchSheet: View {
                         }
                     }
                 } footer: {
-                    Text(LilaCopy.localized("输入地点名称或「纬度, 经度」（如 31.2304，121.4737）。坐标在本机解析；提交地名时才会请求系统地图。",
-                                            "Enter a place or coordinates, e.g. 31.2304, 121.4737. Coordinates are parsed locally. Only submitted names are sent to Maps."))
+                    Text(LilaCopy.localized("输入地点名称或「纬度, 经度」（如 31.2304，121.4737）。坐标在本机解析；提交地名时先请求系统地图，查不到会自动改走公开地图数据再查一次。",
+                                            "Enter a place or coordinates, e.g. 31.2304, 121.4737. Coordinates are parsed locally. Submitted names go to Maps first, then to public map data if Maps finds nothing."))
                 }
                 if active != nil {
                     ProgressView(LilaCopy.localized("正在查找地点…", "Finding places…"))
