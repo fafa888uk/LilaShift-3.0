@@ -60,6 +60,10 @@ workflows:
           python3 scripts/check-licenses.py 2>&1 | tee "$CM_BUILD_DIR/ci-evidence/license-check.log"
           python3 -X utf8 -m unittest discover -s tests -p '*Tests.py' 2>&1 | tee "$CM_BUILD_DIR/ci-evidence/repository-tests.log"
           node --test tests/*.test.cjs 2>&1 | tee "$CM_BUILD_DIR/ci-evidence/repository-node-tests.log"
+      - name: Run SigningEngine package regressions
+        script: |
+          set -euo pipefail
+          swift test --package-path SigningEngine --force-resolved-versions 2>&1 | tee "$CM_BUILD_DIR/ci-evidence/signing-engine-tests.log"
       - name: Run iOS XCTest, navigation and screenshots
         script: |
           set -euo pipefail
@@ -171,10 +175,6 @@ workflows:
               raise SystemExit("Dark screenshots must execute and pass the five-tab capture test.")
           PY
           ditto -c -k --keepParent "$evidence/Dark.xcresult" "$evidence/Dark.xcresult.zip"
-      - name: Run SigningEngine package regressions
-        script: |
-          set -euo pipefail
-          swift test --package-path SigningEngine --force-resolved-versions 2>&1 | tee "$CM_BUILD_DIR/ci-evidence/signing-engine-tests.log"
       - name: Reject reserved Aurora build numbers
         script: python3 scripts/check-aurora-ota-identity.py --project
     artifacts:

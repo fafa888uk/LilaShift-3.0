@@ -70,7 +70,13 @@ final class PolicyTests: XCTestCase {
             XCTAssertEqual(rights[group] as? [String], ["group." + bundle])
             XCTAssertEqual(rights["keychain-access-groups"] as? [String], [team + "." + id])
             XCTAssertNil(rights["unused"])
-            XCTAssertEqual(rights[network] as? [String], id.hasSuffix(".ShareExtension") ? nil : ["packet-tunnel-provider"])
+            // A broad grant is an upper bound, not a requirement to give
+            // the share or widget extension a network entitlement.
+            if id == bundle || id == SigningPolicy.tunnelID {
+                XCTAssertEqual(rights[network] as? [String], ["packet-tunnel-provider"], id)
+            } else {
+                XCTAssertNil(rights[network], id)
+            }
             source[group] = ["group.other"]
             XCTAssertThrowsError(try SigningPolicy.entitlements(allowed: source, team: team, id: id))
         }
@@ -78,6 +84,23 @@ final class PolicyTests: XCTestCase {
         values[network] = ["dns-proxy"]
         XCTAssertThrowsError(try SigningPolicy.entitlements(allowed: values, team: team, id: bundle))
     }
+    func testFullRequiresPacketTunnelOnlyForItsTwoConsumers() throws {
+        for id in [bundle, SigningPolicy.tunnelID] {
+            var source = allowed(id)
+            source.removeValue(forKey: network)
+            XCTAssertThrowsError(try SigningPolicy.entitlements(
+                allowed: source, team: team, id: id, variant: .full), id)
+        }
+        for id in [SigningPolicy.widgetsID, SigningPolicy.shareID] {
+            var source = allowed(id)
+            source.removeValue(forKey: network)
+            let rights = try SigningPolicy.entitlements(
+                allowed: source, team: team, id: id, variant: .full)
+            XCTAssertEqual(rights[group] as? [String], ["group." + bundle], id)
+            XCTAssertNil(rights[network], id)
+        }
+    }
+
     func testNoUnrequestedRightsOnOtherApps() throws {
         // Other apps keep only the App Groups the profile
         // actually grants (so a renamed app and its
@@ -731,11 +754,19 @@ final class FreeFullVariantTests: XCTestCase {
                            facts("com.random9x.app.Widget"),
                            facts("com.other.app", cert: false),
                            facts("com.expired.app", expired: true),
-                           facts("com.wild.*"), facts("*")],
+                           facts("com.wild.*"),
+                           // Only unusable catch-alls belong in a case
+                           // where renaming is necessary.
+                           facts("*", cert: false), facts("*", expired: true)],
                 now: now),
             ["com.random9x.app"])
         // A usable matching or wildcard profile signs as-is:
-        // no rename is offered.
+        // no rename is offered, even alongside a valid explicit target.
+        for usable in [[facts("*"), facts("com.random9x.app")],
+                       [facts("com.random9x.app"), facts("*")]] {
+            XCTAssertTrue(SigningPolicy.renameCandidates(
+                mainID: glass, profiles: usable, now: now).isEmpty)
+        }
         XCTAssertEqual(
             SigningPolicy.renameCandidates(
                 mainID: glass, profiles: [facts(glass), facts("com.random9x.app")],
