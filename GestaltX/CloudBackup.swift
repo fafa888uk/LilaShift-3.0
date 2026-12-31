@@ -219,6 +219,9 @@ enum CloudBackupCrypto {
     }
 
     static func seal(_ plaintext: Data, key: SymmetricKey) throws -> Data {
+        guard !plaintext.isEmpty, plaintext.count <= CloudBackupPackage.maxPayloadBytes else {
+            throw CloudBackupError.invalidPackage
+        }
         let box = try AES.GCM.seal(plaintext, using: key)
         guard let combined = box.combined else { throw CloudBackupError.encryptionFailed }
         let envelope = Envelope(
@@ -234,8 +237,10 @@ enum CloudBackupCrypto {
     /// touches local state.
     static func open(_ envelopeData: Data, key: SymmetricKey) throws -> Data {
         guard let envelope = try? JSONDecoder().decode(Envelope.self, from: envelopeData),
-              envelope.format == formatID, envelope.algorithm == "AES-256-GCM",
-              let combined = Data(base64Encoded: envelope.ciphertext) else {
+              envelope.format == formatID, envelope.formatVersion == 1,
+              envelope.algorithm == "AES-256-GCM",
+              let combined = Data(base64Encoded: envelope.ciphertext),
+              combined.count > 28, combined.count <= CloudBackupPackage.maxPayloadBytes + 28 else {
             throw CloudBackupError.invalidPackage
         }
         do {
@@ -301,7 +306,9 @@ enum CloudBackupPackage {
         let exported = try await preferences.files.export(try preferences.snapshot())
         add("preferences.json", exported, "preferences")
         if let identity = R2IdentityBackupStore.load() {
-            add("identity.json", try JSONEncoder().encode(identity), "identity-backup")
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys]
+            add("identity.json", try encoder.encode(identity), "identity-backup")
         }
         if let slots = try? HomeLayoutStore.listSlots() {
             let index = slots.map { slot in
@@ -418,8 +425,25 @@ enum CloudBackupPackage {
     /// item digests, not the zip bytes (zip metadata and the
     /// manifest timestamp change on every build).
     static func contentDigest(_ zipData: Data) -> String? {
-        guard let manifest = try? verify(zipData) else { return nil }
-        return BackupEngine.sha256Hex(of: Data(manifest.items.map(\.sha256).joined(separator: ",").utf8))
+        guard let files = try? extract(zipData),
+              let manifest = try? verifiedManifest(in: files) else { return nil }
+        // Use the verified content, not the wall-clock time embedded in
+        // preferences.json or the order of the file-system enumeration.
+        var rows: [[String]] = []
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        for item in manifest.items.sorted(by: { $0.path < $1.path }) {
+            var digest = item.sha256
+            if item.path == "preferences.json" {
+                guard let data = files[item.path],
+                      let preferences = try? LilaPreferenceBackup.decode(data),
+                      let stable = try? encoder.encode(preferences.payload.entries) else { return nil }
+                digest = BackupEngine.sha256Hex(of: stable)
+            }
+            rows.append([item.path, item.kind, digest])
+        }
+        guard let data = try? encoder.encode(rows) else { return nil }
+        return BackupEngine.sha256Hex(of: data)
     }
 
     /// Applies a verified payload through the existing owners:
@@ -511,16 +535,22 @@ enum CloudBackupService {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.httpBody = body
-        if let stored = CloudBackupKeyStore.loadToken() {
-            request.setValue("Bearer \(stored.token)", forHTTPHeaderField: "Authorization")
-        }
+        guard let stored = CloudBackupKeyStore.loadToken() else { throw CloudBackupError.notBound }
+        request.setValue("Bearer \(stored.token)", forHTTPHeaderField: "Authorization")
+        if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.timeoutInterval = 60
         if let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,
            let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String {
             request.setValue("\(version) (\(build))", forHTTPHeaderField: "X-App-Version")
         }
         let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard CloudBackupKeyStore.loadToken()?.token == stored.token else {
+            throw CloudBackupError.notBound
+        }
         if status == 401 { throw CloudBackupError.unauthorized }
+        if status == 409 { throw CloudBackupError.invalidPackage }
         guard (200..<300).contains(status) else { throw CloudBackupError.server(status: status) }
         return (data, status)
     }
@@ -531,7 +561,8 @@ enum CloudBackupService {
     /// exchange does — drop every whitespace and hyphen,
     /// uppercase — so a code entered as displayed binds.
     static func normalizedBindCode(_ raw: String) -> String {
-        raw.filter { !$0.isWhitespace && $0 != "-" }.uppercased()
+        raw.precomposedStringWithCompatibilityMapping
+            .filter { !$0.isWhitespace && !"-‐‑‒–—−".contains($0) }.uppercased()
     }
 
     private struct BindErrorResponse: Codable { let error: String? }
@@ -560,16 +591,26 @@ enum CloudBackupService {
         request.httpMethod = "POST"
         request.timeoutInterval = 20
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONEncoder().encode(["code": normalizedBindCode(code)])
+        let normalized = normalizedBindCode(code)
+        guard normalized.utf8.count == 8, normalized.utf8.allSatisfy({
+            (65...90).contains($0) || (48...57).contains($0)
+        }) else { throw CloudBackupError.bindCodeInvalid }
+        request.httpBody = try JSONEncoder().encode(["code": normalized])
         let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200, let decoded = try? JSONDecoder().decode(BindResponse.self, from: data) else {
             throw bindFailure(status: status, data: data)
         }
+        guard decoded.token.utf8.count == 43,
+              decoded.token.utf8.allSatisfy({ (65...90).contains($0) || (97...122).contains($0) ||
+                  (48...57).contains($0) || $0 == 95 || $0 == 45 }),
+              decoded.deviceTail.utf8.count == 4, decoded.deviceTail.allSatisfy({ $0.isHexDigit })
+        else { throw CloudBackupError.invalidPackage }
         guard CloudBackupKeyStore.storeToken(decoded.token, deviceTail: decoded.deviceTail) else {
             throw CloudBackupError.keyUnavailable
         }
         UserDefaults.standard.removeObject(forKey: CloudBackupAuto.digestDefaultsKey)
+        UserDefaults.standard.removeObject(forKey: CloudBackupAuto.confirmedUploadKey)
         return decoded.deviceTail
     }
 
@@ -577,7 +618,8 @@ enum CloudBackupService {
         guard CloudBackupKeyStore.loadToken() != nil else { throw CloudBackupError.notBound }
         let (data, _) = try await send("api/cloud-backup/list", method: "GET")
         let versions = try JSONDecoder().decode(ListResponse.self, from: data).versions
-        guard Set(versions.map(\.version)).count == versions.count else { throw CloudBackupError.invalidPackage }
+        guard versions.allSatisfy({ $0.version > 0 && $0.size > 0 && $0.createdAt.isFinite }),
+              Set(versions.map(\.version)).count == versions.count else { throw CloudBackupError.invalidPackage }
         return versions.sorted { $0.version < $1.version }
     }
 
@@ -585,7 +627,15 @@ enum CloudBackupService {
     static func upload(envelope: Data) async throws -> Int {
         guard CloudBackupKeyStore.loadToken() != nil else { throw CloudBackupError.notBound }
         let (data, _) = try await send("api/cloud-backup/upload", method: "POST", body: envelope)
-        return try JSONDecoder().decode(UploadResponse.self, from: data).version
+        let receipt = try JSONDecoder().decode(UploadResponse.self, from: data)
+        guard receipt.version > 0, receipt.size == envelope.count else {
+            throw CloudBackupError.invalidPackage
+        }
+        let version = receipt.version
+        // This is evidence of a completed upload, not evidence that the
+        // remote backup still exists. No request is made when opening Home.
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: CloudBackupAuto.confirmedUploadKey)
+        return version
     }
 
     static func download(version: Int?) async throws -> Data {
@@ -593,6 +643,7 @@ enum CloudBackupService {
         var components = URLComponents(url: baseURL.appendingPathComponent("api/cloud-backup/download"),
                                        resolvingAgainstBaseURL: false)
         if let version {
+            guard version > 0 else { throw CloudBackupError.invalidPackage }
             components?.queryItems = [URLQueryItem(name: "v", value: String(version))]
         }
         guard let url = components?.url else { throw CloudBackupError.invalidPackage }
@@ -609,6 +660,7 @@ enum CloudBackupService {
         }
         guard CloudBackupKeyStore.clearToken() else { throw CloudBackupError.unbindPending }
         UserDefaults.standard.removeObject(forKey: CloudBackupAuto.digestDefaultsKey)
+        UserDefaults.standard.removeObject(forKey: CloudBackupAuto.confirmedUploadKey)
     }
 
     /// Full round trip used by the page's "Back up now": build,
@@ -646,6 +698,7 @@ enum CloudBackupService {
 
 enum CloudBackupAuto {
     static let digestDefaultsKey = "cloudBackup.lastUploadedDigest"
+    static let confirmedUploadKey = "cloudBackup.confirmedUploadTime"
     private static let enabledDefaultsKey = "cloudBackup.autoEnabled"
 
     /// Default on; the page states plainly that uploads are
@@ -659,14 +712,40 @@ enum CloudBackupAuto {
     /// only if the backup collection actually changed since the
     /// last successful upload. Failures are silent here (the page
     /// shows state); nothing is ever uploaded unencrypted.
+    private final class UploadGate: @unchecked Sendable {
+        private let lock = NSLock()
+        private var running = false
+        func begin() -> Bool {
+            lock.lock(); defer { lock.unlock() }
+            guard !running else { return false }
+            running = true
+            return true
+        }
+        func end() { lock.lock(); running = false; lock.unlock() }
+    }
+    private static let uploadGate = UploadGate()
+
     static func uploadIfChanged() async {
         guard isEnabled, CloudBackupKeyStore.loadToken() != nil,
               let key = CloudBackupKeyStore.loadKey(),
-              let payload = try? await CloudBackupPackage.buildPayload(),
+              let binding = CloudBackupKeyStore.loadToken(), uploadGate.begin() else { return }
+        defer { uploadGate.end() }
+        // A reinstall must not rotate a recoverable library out of the
+        // five remote slots before the restore decision or a manual backup.
+        if UserDefaults.standard.string(forKey: digestDefaultsKey) == nil {
+            guard let local = try? await GestaltFileStore.live().backups() else { return }
+            if local.isEmpty {
+                guard let existing = try? await CloudBackupService.list(), existing.isEmpty else { return }
+            }
+        }
+        guard let payload = try? await CloudBackupPackage.buildPayload(),
               let digest = CloudBackupPackage.contentDigest(payload),
               digest != UserDefaults.standard.string(forKey: digestDefaultsKey),
               let envelope = try? CloudBackupCrypto.seal(payload, key: key) else { return }
-        guard (try? await CloudBackupService.upload(envelope: envelope)) != nil else { return }
+        guard isEnabled, !Task.isCancelled, CloudBackupKeyStore.loadToken()?.token == binding.token,
+              CloudBackupKeyStore.loadKey() == key,
+              (try? await CloudBackupService.upload(envelope: envelope)) != nil,
+              CloudBackupKeyStore.loadToken()?.token == binding.token else { return }
         UserDefaults.standard.set(digest, forKey: digestDefaultsKey)
     }
 

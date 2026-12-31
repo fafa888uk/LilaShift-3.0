@@ -34,6 +34,31 @@ final class CloudBackupTests: XCTestCase {
         XCTAssertEqual(parsed?["algorithm"] as? String, "AES-256-GCM")
     }
 
+    func testUnsupportedEnvelopeVersionIsRejectedBeforeUse() throws {
+        let key = SymmetricKey(size: .bits256)
+        let envelope = try CloudBackupCrypto.seal(Data("fixture".utf8), key: key)
+        var doc = try XCTUnwrap(JSONSerialization.jsonObject(with: envelope) as? [String: Any])
+        doc["formatVersion"] = 2
+        let data = try JSONSerialization.data(withJSONObject: doc)
+        XCTAssertThrowsError(try CloudBackupCrypto.open(data, key: key)) { error in
+            XCTAssertEqual(error as? CloudBackupError, .invalidPackage)
+        }
+    }
+
+    func testContentDigestDoesNotRotateOnPreferenceExportTimeAlone() throws {
+        func digest(_ time: TimeInterval) throws -> String {
+            let pref = try LilaPreferenceBackup.data(for: LilaPreferenceSnapshot(), now: Date(timeIntervalSince1970: time))
+            let item = CloudBackupPackage.Item(path: "preferences.json", byteCount: pref.count,
+                sha256: BackupEngine.sha256Hex(of: pref), kind: "preferences")
+            let archive = try zipData(entries: [
+                ("manifest.json", try manifestData(items: [item])),
+                ("preferences.json", pref)
+            ])
+            return try XCTUnwrap(CloudBackupPackage.contentDigest(archive))
+        }
+        XCTAssertEqual(try digest(100), try digest(500))
+    }
+
     // MARK: Bind code normalisation & failure mapping
 
     /// The site's code page displays the code grouped with a
@@ -43,6 +68,7 @@ final class CloudBackupTests: XCTestCase {
     func testNormalizedBindCodeStripsGroupingAndCase() {
         XCTAssertEqual(CloudBackupService.normalizedBindCode("AB12-CD34"), "AB12CD34")
         XCTAssertEqual(CloudBackupService.normalizedBindCode("ab12cd34"), "AB12CD34")
+        XCTAssertEqual(CloudBackupService.normalizedBindCode("ＡＢ１２‑ＣＤ３４"), "AB12CD34")
         XCTAssertEqual(CloudBackupService.normalizedBindCode("AB12 CD34"), "AB12CD34")
         XCTAssertEqual(CloudBackupService.normalizedBindCode(" AB12-CD34 "), "AB12CD34")
     }
