@@ -96,8 +96,15 @@ enum HomeTokenStatus: Equatable {
         case .usable:
             return LilaCopy.localized("已导入可用", "Imported, usable")
         case .partial(let coveredCount):
-            return LilaCopy.localized("已导入，覆盖 \(coveredCount) 个路径，缺 Library",
-                                      "Imported, covers \(coveredCount) path(s), missing Library")
+            // The count stays for diagnostics, but the label no
+            // longer nags about the Library path: upgraders kept
+            // meeting the old "covers N paths, missing Library —
+            // go regenerate a Library token" prompt even though
+            // the state needs no action from them (feedback #4).
+            // Feature-level gating still reports the real reason
+            // where a specific path is actually required.
+            return LilaCopy.localized("已导入，覆盖 \(coveredCount) 个路径",
+                                      "Imported, covers \(coveredCount) path(s)")
         case .notImported:
             return LilaCopy.localized("未导入", "Not imported")
         case .stale:
