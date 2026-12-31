@@ -51,7 +51,7 @@ LEAVES = {
         "duoAdaptation": "DuoAdaptationView", "carrier5G": "Carrier5GView",
         "globalRefresh": "GlobalRefreshView",
         "systemTweaks": "SystemTweaksView", "signingHealth": "SigningHealthView",
-        "autoRestore": "AutoRestoreView", "siriLLM": "SiriLLMView", "healthCenter": "HealthCenterView",
+        "autoRestore": "AutoRestoreView", "healthCenter": "HealthCenterView",
         "systemAdjust": "SystemAdjustView", "dialerTheme": "DialerSkinView",
         "homePreset": "SamaeHomePresetView", "iconThemeRepo": "SamaeIconThemeRepoView",
         "pluginInject": "PluginInjectView", "appSourceStore": "AppSourceView",
@@ -159,7 +159,7 @@ class HomeToolsWiringTests(unittest.TestCase):
         positions = [sections.index(entry) for entry in common]
         self.assertEqual(positions, sorted(positions))
         # Practical features all on Home; no flat 新功能 bucket.
-        for entry in ("page.networkProbe", "page.siriLLM", "page.wallpaperStudio",
+        for entry in ("page.networkProbe", "page.wallpaperStudio",
                       "page.funCacheClean", "page.funContainers", "page.fileBrowser",
                       "page.backups", "page.dvtLocation", "page.funCallTone",
                       "page.funHomeLayout", "page.funFontInstaller",

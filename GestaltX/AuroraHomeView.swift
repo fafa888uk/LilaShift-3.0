@@ -154,7 +154,7 @@ enum AuroraHomeCore {
                                "page.facetRespring", "page.systemTweaks"]),
             Section(id: "automation",
                     title: LilaCopy.localized("自动化与 Siri", "Automation & Siri"),
-                    entryIDs: ["page.autoRestore", "page.shortcutsActions", "page.siriLLM"]),
+                    entryIDs: ["page.autoRestore", "page.shortcutsActions"]),
             Section(id: "enhance",
                     title: LilaCopy.localized("应用与声音", "Apps & Sound"),
                     entryIDs: ["page.wechatLab", "page.funCallTone", "page.funRingtone"]),

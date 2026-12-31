@@ -392,7 +392,7 @@ final class AuroraDesignSystemTests: XCTestCase {
             "dash.aiOnly", "dash.esimRegion", "extra.networkHub",
             "page.appGlass", "page.duoAdaptation", "page.networkProbe",
             "page.funCacheClean", "page.dvtLocation", "page.facetStatusBar",
-            "page.wallpaperStudio", "page.autoRestore", "page.siriLLM",
+            "page.wallpaperStudio", "page.autoRestore",
         ])
         for id in LilaFeatureRegistry.defaultQuickActionIDs {
             XCTAssertNotNil(LilaFeatureRegistry.feature(id: id),

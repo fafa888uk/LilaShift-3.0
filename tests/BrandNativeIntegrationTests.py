@@ -158,9 +158,10 @@ class BrandNativeIntegrationTests(unittest.TestCase):
     def test_unverified_ui_does_not_claim_reconnect_or_assistant_support(self):
         for file in ("NetworkHub/NetworkHubTunnelView.swift", "NetworkHub/NetworkHubView.swift"):
             self.assertIn("tunnel.autoReconnectText", read(file))
-        for file in ("SiriLLMView.swift", "AuroraFeatureRegistry.swift"):
-            self.assertIn("Siri Model Endpoint Check", read(file))
-        self.assertIn("Siri conversations are not connected", read("SiriLLMView.swift"))
+        # The in-app Siri model endpoint check was removed as a
+        # product decision (2027-01-01); its entry points stay gone.
+        self.assertNotIn("Siri Model Endpoint Check", read("AuroraFeatureRegistry.swift"))
+        self.assertNotIn("page.siriLLM", read("AuroraFeatureRegistry.swift"))
         self.assertIn("scrolledUnderHeader", read("AuroraHomeView.swift"))
         self.assertIn("signingAction(", read("Signing/SigningView.swift"))
 

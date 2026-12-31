@@ -351,7 +351,7 @@ enum LilaFeatureRegistry {
         "dash.aiOnly", "dash.esimRegion", "extra.networkHub",
         "page.appGlass", "page.duoAdaptation", "page.networkProbe",
         "page.funCacheClean", "page.dvtLocation", "page.facetStatusBar",
-        "page.wallpaperStudio", "page.autoRestore", "page.siriLLM",
+        "page.wallpaperStudio", "page.autoRestore",
     ]
 
     // MARK: Catalog-generated features
@@ -363,7 +363,6 @@ enum LilaFeatureRegistry {
         case "page.appGlass": ("应用液态玻璃", "App Liquid Glass")
         case "page.watchPairing": ("手表系统设置", "Watch Settings")
         case "page.networkProbe": ("网络环境检测", "Network Environment Check")
-        case "page.siriLLM": ("Siri 模型接口检查", "Siri Model Endpoint Check")
         case "page.wallpaperStudio": ("壁纸与视频壁纸", "Wallpapers & Video Wallpaper")
         case "page.camloVideo": ("视频壁纸", "Video Wallpaper")
         case "page.batteryPower": ("充电速率", "Charging Rate")
@@ -413,7 +412,7 @@ enum LilaFeatureRegistry {
     /// legacy catalog files them under diagnostics.
     private static func category(for item: FeatureCatalogItem) -> LilaCategory {
         switch item.id {
-        case "page.networkProbe", "page.siriLLM", "page.dvtLocation", "page.launchArtwork",
+        case "page.networkProbe", "page.dvtLocation", "page.launchArtwork",
              "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
              "page.facetWalletCard", "page.facetRespring", "page.appGlass", "page.liquidGlassCustom", "page.wechatLab", "page.batteryPower", "page.wallpaperCatalog",
              "page.funRingtone", "page.funContainers", "page.funCacheClean",

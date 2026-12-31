@@ -88,7 +88,6 @@ enum AuroraOfficialPage: String, Equatable {
     case systemTweaks
     case signingHealth
     case autoRestore
-    case siriLLM
     case healthCenter
     case systemAdjust
     // Samae beautification increment: dialer keypad theme

@@ -63,7 +63,7 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
             return ["page.systemAdjust", "page.globalRefresh", "page.customResolution", "page.brightnessWrite",
                     "page.stageManager", "page.duoAdaptation", "page.funSpringBoard", "page.facetRespring"]
         case .automation:
-            return ["page.autoRestore", "page.shortcutsActions", "page.siriLLM"]
+            return ["page.autoRestore", "page.shortcutsActions"]
         case .apps:
             return ["page.appGlass", "page.xInAppGlass", "page.wechatLab", "page.adLock",
                     "page.appSounds", "page.funCallTone", "page.funRingtone"]
