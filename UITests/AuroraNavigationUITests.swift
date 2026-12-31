@@ -307,6 +307,7 @@ final class AuroraNavigationUITests: XCTestCase {
         let close = app.buttons["home-access-close"].firstMatch
         // Open both ways around the shared sheet. No consent prompts,
         // live device reads, or imported signing credentials are required.
+        var recorded = Set<String>()
         for (entry, detail) in [("home-signing-permissions", "home-installed-validity"),
                                 ("home-device-read", "home-read-status"),
                                 ("home-signing-permissions", "home-installed-validity")] {
@@ -315,6 +316,7 @@ final class AuroraNavigationUITests: XCTestCase {
             button.tap()
             XCTAssertTrue(app.descendants(matching: .any)[detail].firstMatch.waitForExistence(timeout: 8), detail)
             XCTAssertTrue(close.wait(for: \.isHittable, toEqual: true, timeout: 8))
+            if recorded.insert(detail).inserted { attachBrandScreen(app, name: detail) }
             close.tap()
             XCTAssertTrue(close.waitForNonExistence(timeout: 8))
         }

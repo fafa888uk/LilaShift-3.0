@@ -281,6 +281,7 @@ struct AuroraHomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var searchText = ""
     @State private var showingHomeSearch = false
+    @State private var scrolledUnderHeader = false
     @FocusState private var homeSearchFocused: Bool
     @AppStorage("LilaShift.home.essentials.order") private var essentialsOrder = ""
     @State private var editingEssentials = false
@@ -371,6 +372,11 @@ struct AuroraHomeView: View {
             if phase == .idle { RefreshRateHint.shared.release() }
             else { RefreshRateHint.shared.activate() }
         }
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > 1
+        } action: { _, scrolled in
+            scrolledUnderHeader = scrolled
+        }
         .background(LilaBrandCanvas())
         .navigationTitle(AL("Home"))
         .navigationBarTitleDisplayMode(.inline)
@@ -380,6 +386,12 @@ struct AuroraHomeView: View {
                 .padding(.horizontal, NativeDesign.pageMarginHero)
                 .padding(.vertical, 3)
                 .lilaContentWidth()
+                .frame(maxWidth: .infinity)
+                .background {
+                    if scrolledUnderHeader {
+                        Rectangle().fill(.regularMaterial).ignoresSafeArea(edges: .top)
+                    }
+                }
         }
         .onChange(of: searchText) { _, value in
             searchDebouncer.submit(LilaFeatureRegistry.searchKey(value))

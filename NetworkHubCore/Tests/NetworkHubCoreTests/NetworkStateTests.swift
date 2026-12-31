@@ -48,6 +48,17 @@ final class NetworkStateTests: XCTestCase {
         XCTAssertFalse(failed(.disconnected, 10.3))
     }
 
+    func testOnDemandUnknownIsDistinctFromAnExplicitOff() {
+        for state: HubVPNState in [.unsupported, .unreadable, .unknown] {
+            XCTAssertNil(state.confirmedOnDemand(false, unconfirmed: false))
+            XCTAssertNil(state.confirmedOnDemand(true, unconfirmed: false))
+        }
+        XCTAssertNil(HubVPNState.connected.confirmedOnDemand(false, unconfirmed: true))
+        XCTAssertEqual(HubVPNState.reasserting.confirmedOnDemand(true, unconfirmed: false), true)
+        XCTAssertEqual(HubVPNState.disconnected.confirmedOnDemand(false, unconfirmed: false), false)
+        XCTAssertEqual(HubVPNState.notConfigured.confirmedOnDemand(true, unconfirmed: false), false)
+    }
+
     func testVPNStateResolution() {
         // Free/degraded package: unsupported, never "not configured".
         XCTAssertEqual(

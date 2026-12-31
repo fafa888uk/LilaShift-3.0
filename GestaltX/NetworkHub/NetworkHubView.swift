@@ -239,9 +239,7 @@ struct NetworkHubView: View {
             }
             HubFact(hubText("当前网络", "Network path"), model.path)
             if NetworkHubTunnelView.providerIsEmbedded {
-                HubFact(hubText("自动重连", "Auto-reconnect"),
-                        tunnel.autoReconnectEnabled
-                            ? hubText("已开启", "On") : hubText("未开启", "Off"))
+                HubFact(hubText("自动重连", "Auto-reconnect"), tunnel.autoReconnectText)
                 if tunnel.state == .connected, let date = tunnel.connectedAt {
                     HubFact(LilaCopy.localized("连接时间", "Connected since"),
                             date.formatted(date: .abbreviated, time: .shortened))

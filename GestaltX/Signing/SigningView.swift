@@ -51,6 +51,7 @@ struct SigningFilePicker: UIViewControllerRepresentable {
 }
 
 struct SigningView: View {
+    @Environment(\.dynamicTypeSize) private var actionSize
     @ObservedObject private var center = SigningCenter.shared
     @State private var picker: SigningIntake = .identity
     @State private var picking = false
@@ -469,10 +470,19 @@ struct SigningView: View {
                                       "\(overview.profileCount) saved profiles · \(overview.signedApps.count) other app records"))
                             .font(.footnote).foregroundStyle(.secondary)
                     }
-                    ViewThatFits(in: .horizontal) {
-                        HStack { signingLinks(proxy) }
-                        VStack(alignment: .leading) { signingLinks(proxy) }
-                    }.buttonStyle(.bordered).controlSize(.small)
+                    let layout = actionSize >= .xxLarge ? AnyLayout(VStackLayout(spacing: 8))
+                        : AnyLayout(HStackLayout(spacing: 8))
+                    layout {
+                        signingAction(signCopy("证书资料", "Material"), symbol: "doc.badge.gearshape") {
+                            proxy.scrollTo(Destination.material, anchor: .top)
+                        }
+                        signingAction(signCopy("应用签名", "Sign apps"), symbol: "app.badge") {
+                            proxy.scrollTo(Destination.packages, anchor: .top)
+                        }
+                        signingAction(signCopy("续签中心", "Renewal"), symbol: "calendar.badge.clock") {
+                            proxy.scrollTo(Destination.renewal, anchor: .top)
+                        }
+                    }
                 }.padding(.vertical, 5)
                 if center.overviewStale {
                     Button(signCopy("重新检测", "Check again")) {
@@ -495,16 +505,21 @@ struct SigningView: View {
         }
     }
 
-    @ViewBuilder private func signingLinks(_ proxy: ScrollViewProxy) -> some View {
-        Button(signCopy("证书资料", "Material"), systemImage: "doc.badge.gearshape") {
-            proxy.scrollTo(Destination.material, anchor: .top)
+    private func signingAction(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 5) {
+                Image(systemName: symbol).font(.body).accessibilityHidden(true)
+                Text(title).font(.footnote.weight(.medium))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .foregroundStyle(LilaColors.selectedInk)
+            .padding(.vertical, 9)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(LilaColors.brand.opacity(0.09), in: RoundedRectangle(cornerRadius: 15))
+            .contentShape(Rectangle())
         }
-        Button(signCopy("应用签名", "Sign apps"), systemImage: "app.badge") {
-            proxy.scrollTo(Destination.packages, anchor: .top)
-        }
-        Button(signCopy("续签中心", "Renewal"), systemImage: "calendar.badge.clock") {
-            proxy.scrollTo(Destination.renewal, anchor: .top)
-        }
+        .buttonStyle(.plain)
     }
 
     private var signingContent: some View {

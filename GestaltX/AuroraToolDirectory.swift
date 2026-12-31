@@ -308,8 +308,10 @@ struct AuroraToolsView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     AuroraFeatureLink(feature: organizer) {
                         Label(organizer.displayName, systemImage: "slider.horizontal.3")
-                            .frame(minWidth: 44, minHeight: 44)
+                            .labelStyle(.iconOnly)
+                            .frame(width: 44, height: 44)
                     }
+                    .frame(width: 44, height: 44)
                     .accessibilityIdentifier("aurora-tools-organize")
                 }
             }

@@ -483,6 +483,15 @@ final class NetworkHubTunnelController {
                 " Also, rolling back the previous configuration could not be confirmed; an incomplete configuration may remain in the shared container. If later connections misbehave, disconnect once and reconnect.")
     }
 
+    var autoReconnectText: String {
+        if enablingAutoReconnect { return hubText("正在保存", "Saving") }
+        if stopping { return hubText("断开中", "Disconnecting") }
+        guard let enabled = state.confirmedOnDemand(autoReconnectEnabled, unconfirmed: reconnectWarning != nil) else {
+            return LilaCopy.localized("待确认", "Unverified")
+        }
+        return enabled ? hubText("已开启", "On") : hubText("未开启", "Off")
+    }
+
     var statusText: String {
         switch state {
         case .unsupported: hubText("此包不支持 VPN", "VPN unsupported in this package")
@@ -1442,8 +1451,7 @@ struct NetworkHubTunnelView: View {
         let setup = setupAction
         let action = setup.map { setupTitle($0) } ??
             (stoppingIntent ? hubText("断开", "Disconnect") : hubText("连接", "Connect"))
-        let auto = tunnel.enablingAutoReconnect ? hubText("正在保存", "Saving")
-            : (tunnel.autoReconnectEnabled ? hubText("已开启", "On") : hubText("未开启", "Off"))
+        let auto = tunnel.autoReconnectText
         return VStack(spacing: 10) {
             Button {
                 if stoppingIntent {

@@ -316,6 +316,7 @@ enum LilaFeatureRegistry {
         switch id {
         case "page.appGlass": ("应用液态玻璃", "App Liquid Glass")
         case "page.networkProbe": ("网络环境检测", "Network Environment Check")
+        case "page.siriLLM": ("Siri 模型接口检查", "Siri Model Endpoint Check")
         case "page.wallpaperStudio": ("壁纸与视频壁纸", "Wallpapers & Video Wallpaper")
         case "page.batteryPower": ("充电速率", "Charging Rate")
         case "page.personalization": ("整理工具", "Organize Tools")

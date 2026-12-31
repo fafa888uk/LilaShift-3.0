@@ -91,6 +91,16 @@ public enum HubVPNState: String, Equatable, Sendable {
         }
     }
 
+    /// Failed reads and unconfirmed saves must not be displayed as Off.
+    public func confirmedOnDemand(_ enabled: Bool, unconfirmed: Bool) -> Bool? {
+        guard !unconfirmed else { return nil }
+        switch self {
+        case .unknown, .unreadable, .unsupported: return nil
+        case .notConfigured: return false
+        case .connected, .connecting, .reasserting, .disconnected, .disconnecting, .failed: return enabled
+        }
+    }
+
     public var isActiveOrTransitioning: Bool {
         switch self {
         case .connecting, .connected, .reasserting, .disconnecting: true

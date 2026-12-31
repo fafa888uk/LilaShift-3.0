@@ -36,6 +36,15 @@ class BrandNativeIntegrationTests(unittest.TestCase):
         self.assertIn("!tunnel.measurementIsStale", tunnel)
         self.assertIn("LilaVPNOrbit(", tunnel)
 
+    def test_unverified_ui_does_not_claim_reconnect_or_assistant_support(self):
+        for file in ("NetworkHub/NetworkHubTunnelView.swift", "NetworkHub/NetworkHubView.swift"):
+            self.assertIn("tunnel.autoReconnectText", read(file))
+        for file in ("SiriLLMView.swift", "AuroraFeatureRegistry.swift"):
+            self.assertIn("Siri Model Endpoint Check", read(file))
+        self.assertIn("Siri conversations are not connected", read("SiriLLMView.swift"))
+        self.assertIn("scrolledUnderHeader", read("AuroraHomeView.swift"))
+        self.assertIn("signingAction(", read("Signing/SigningView.swift"))
+
     def test_single_watch_session_and_system_handled_watch_faces(self):
         self.assertIn("WatchGestaltView {", read("AuroraClassicPageHost.swift"))
         watch = read("WatchGestalt/WatchGestaltView.swift")

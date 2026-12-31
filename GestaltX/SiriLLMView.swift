@@ -130,7 +130,7 @@ struct SiriLLMView: View {
                                         "The key goes only to the HTTPS endpoint you enter. Enter it again after changing the URL."))
             }
         }
-        .navigationTitle(LilaCopy.localized("Siri 大模型", "Siri LLM"))
+        .navigationTitle(LilaCopy.localized("Siri 模型接口检查", "Siri Model Endpoint Check"))
         .onAppear {
             guard !loaded else { return }
             loaded = true
