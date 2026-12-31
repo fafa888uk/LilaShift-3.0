@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Signing entitlements that give LilaShift the MobileGestalt cache on
+  iOS 27.3+ through the direct SystemGroup route (GXSystemGroupAccess).
+
+  com.apple.private.MobileContainerManager.allowed (or
+  ...otherIdLookup) is what makes containermanagerd issue a scope for
+  a systemgroup container. Verified upstream on a 27.3 (24C65) guest:
+  class 13 + systemgroup.com.apple.mobilegestaltcache + part 3 returns
+  a token for .../Library/Caches, and the cache plist inside is
+  readable and writable through it. `lookup` alone and no entitlement
+  at all both return no token.
+
+  Replace TEAMID with the signing certificate's Team ID. The App
+  Group line mirrors the app target's own group; the SystemGroup
+  route itself does not need it, the worse_query route does.
+
+  Partner-line note: the partner certificates carry every permission
+  and the line's full-signing mode writes entitlements from the
+  certificate profile; this template is the reference for what the
+  final signature must contain, and GestaltX/GestaltX.entitlements
+  declares the same privilege pair app-side.
+-->
+<plist version="1.0">
+<dict>
+	<key>application-identifier</key>
+	<string>TEAMID.com.fafa.lilashift.aurora</string>
+	<key>com.apple.developer.team-identifier</key>
+	<string>TEAMID</string>
+	<key>get-task-allow</key>
+	<true/>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.fafa.lilashift.aurora</string>
+		<string>systemgroup.com.apple.mobilegestaltcache</string>
+	</array>
+	<key>com.apple.private.MobileContainerManager.allowed</key>
+	<true/>
+	<key>com.apple.private.MobileContainerManager.otherIdLookup</key>
+	<true/>
+	<key>com.apple.shortcuts.background-running</key>
+	<true/>
+</dict>
+</plist>

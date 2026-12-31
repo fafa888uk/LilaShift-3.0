@@ -32,7 +32,9 @@
           "com.apple.security.application-groups",
           "com.apple.security.exception.mach-lookup.global-name",
           "com.apple.developer.healthkit",
-          "com.apple.developer.healthkit.background-delivery"
+          "com.apple.developer.healthkit.background-delivery",
+          "com.apple.private.MobileContainerManager.allowed",
+          "com.apple.private.MobileContainerManager.otherIdLookup"
         ],
         "privacy": {
           "NSFaceIDUsageDescription": "解锁紫序网络中心。 Unlock the LilaShift Network Hub.",

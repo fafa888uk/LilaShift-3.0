@@ -11,6 +11,20 @@
 		<string>group.com.fafa.lilashift.aurora</string>
 		<string>systemgroup.com.apple.mobilegestaltcache</string>
 	</array>
+	<!-- SystemGroup route (2027-01-01, GXSystemGroupAccess): on iOS
+	     27.3+ containermanagerd only issues a scope for the
+	     MobileGestalt cache systemgroup container to a client
+	     carrying one of these container-manager privileges. The
+	     partner signing line's certificates carry every permission
+	     and its full-signing mode writes entitlements from the
+	     certificate profile, so declaring the pair app-side is what
+	     the profile is matched against. Signatures without the
+	     privilege simply never take this route (the access layer
+	     checks the effective signature first). -->
+	<key>com.apple.private.MobileContainerManager.allowed</key>
+	<true/>
+	<key>com.apple.private.MobileContainerManager.otherIdLookup</key>
+	<true/>
 	<!-- Splork D-layer (2026-12-22): the hotd0g parent grant on iOS
 	     27.3+ connects to siriactionsd (com.apple.siri.VoiceShortcuts.xpc)
 	     and needs com.apple.developer.siri in the signing profile OR

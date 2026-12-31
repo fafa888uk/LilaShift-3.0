@@ -28,6 +28,7 @@
 #import "GXMGTokenAccess.h"
 #import "GXCacheDirectory.h"
 #import "GXEntitlementsReader.h"
+#import "GXSystemGroupAccess.h"
 #import "GXHotd0gAccess.h"
 #import "worse_query.h"
 
@@ -905,6 +906,27 @@ static int64_t GXMGLegacyTokenForGroup(NSString *group, NSMutableDictionary<NSSt
         BOOL needRace = (os.majorVersion > 27) || (os.majorVersion == 27 && os.minorVersion >= 3);
         NSString *osText = [NSString stringWithFormat:@"%ld.%ld.%ld", (long)os.majorVersion, (long)os.minorVersion, (long)os.patchVersion];
         diagnostics[@"os"] = osText;
+        // LilaShift addition (2027-01-01): the direct SystemGroup route
+        // (GXSystemGroupAccess, GestaltX 1.2.4) is the only route that
+        // reaches the MG cache on iOS 27.3+ without an App Group race,
+        // and it exists only when the effective signature carries a
+        // container-manager privilege. Partner-line certificates carry
+        // every permission, so try it first there; signatures without
+        // the privilege never reach the daemon query and fall through
+        // to the routes below unchanged.
+        if (needRace && [GXSystemGroupAccess entitled]) {
+            int64_t systemGroupHandle = [GXSystemGroupAccess acquirePath:path];
+            diagnostics[@"systemGroup"] = [GXSystemGroupAccess diagnostics];
+            if (systemGroupHandle >= 0) {
+                diagnostics[@"mode"] = @"systemgroup";
+                diagnostics[@"handle"] = @(systemGroupHandle);
+                gMGLogTag = @"access";
+                GXMLog(@"acquire path=%@ os=%@ route=systemgroup: granted", path, osText);
+                return systemGroupHandle;
+            }
+            GXMLog(@"acquire path=%@ os=%@ route=systemgroup: %@; falling back to the App Group routes",
+                   path, osText, [GXSystemGroupAccess descriptionForError:systemGroupHandle]);
+        }
         NSMutableArray<NSString *> *legacyGroups = [safeGroups mutableCopy];
         if (!needRace && [GXEntitlementsReader isRunningInLiveContainer]) {
             NSString *lcGroup = [GXEntitlementsReader liveContainerActiveAppGroup];

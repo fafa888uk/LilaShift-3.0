@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  LilaShift complete entitlements template (for self-signing).
+
+  Placeholders to replace:
+    TEAMID -> your certificate's Team ID (10 characters)
+    group.com.fafa.lilashift.aurora -> an App Group that actually
+      exists in your provisioning profile, if yours differs
+
+  Three blocks:
+    1) Standard signing keys: application-identifier /
+       team-identifier / keychain groups. Without these the app
+       does not install or launch.
+    2) App Groups: the worse_query route needs the app group; the
+       SystemGroup route needs the mobilegestaltcache system group
+       declared alongside it.
+    3) Route privileges: the MobileContainerManager pair unlocks
+       the direct SystemGroup route on iOS 27.3+ (GXSystemGroup
+       Access), and the mach-lookup exceptions let the sandbox
+       look up the VoiceShortcuts / siriactionsd services the
+       hotd0g route connects to.
+
+  Note: block 3 decides whether the routes can be attempted at
+  all. The access layer checks the effective signature at runtime
+  and only tries a route whose privilege is actually present, so
+  a signature without these keys degrades to the remaining routes
+  instead of failing.
+-->
+<plist version="1.0">
+<dict>
+	<!-- 1) Standard signing keys: adjust to your certificate/profile -->
+	<key>application-identifier</key>
+	<string>TEAMID.com.fafa.lilashift.aurora</string>
+	<key>com.apple.developer.team-identifier</key>
+	<string>TEAMID</string>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>TEAMID.com.fafa.lilashift.aurora</string>
+	</array>
+	<key>get-task-allow</key>
+	<true/>
+
+	<!-- 2) App Groups used by the access routes -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.fafa.lilashift.aurora</string>
+		<string>systemgroup.com.apple.mobilegestaltcache</string>
+	</array>
+
+	<!-- 3a) SystemGroup route: container-manager privileges -->
+	<key>com.apple.private.MobileContainerManager.allowed</key>
+	<true/>
+	<key>com.apple.private.MobileContainerManager.otherIdLookup</key>
+	<true/>
+
+	<!-- 3b) hotd0g route: mach-lookup exceptions -->
+	<key>com.apple.security.exception.mach-lookup.global-name</key>
+	<array>
+		<string>com.apple.siri.VoiceShortcuts.xpc</string>
+		<string>com.apple.siriactionsd.xpc</string>
+	</array>
+</dict>
+</plist>
