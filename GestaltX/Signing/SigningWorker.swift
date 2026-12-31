@@ -643,7 +643,7 @@ actor SigningWorker {
     }
 
     func suspendSignedApp(_ bundleID: String, reason: SignedAppSuspension) {
-        try? updateRecord(bundleID) {
+        _ = try? updateRecord(bundleID) {
             $0.suspension = reason
             $0.suspendedAt = Date()
         }

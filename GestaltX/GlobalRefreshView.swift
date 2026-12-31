@@ -585,8 +585,11 @@ final class RefreshRateHint {
 
     private var permitted: Bool {
         let process = ProcessInfo.processInfo
+        let display = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState == .foregroundActive && $0.windows.contains(where: \.isKeyWindow) }?.screen
         return Self.permitsHint(active: UIApplication.shared.applicationState == .active,
-                                maxFPS: UIScreen.main.maximumFramesPerSecond,
+                                maxFPS: display?.maximumFramesPerSecond ?? 0,
                                 lowPower: process.isLowPowerModeEnabled, thermal: process.thermalState)
     }
 
@@ -595,11 +598,11 @@ final class RefreshRateHint {
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: UIApplication.willResignActiveNotification,
                                              object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.release() }
+            Task { @MainActor [weak self] in self?.release() }
         })
         for name in [ProcessInfo.thermalStateDidChangeNotification, Notification.Name.NSProcessInfoPowerStateDidChange] {
             observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                Task { @MainActor in
+                Task { @MainActor [weak self] in
                     guard let self, self.link != nil, !self.permitted else { return }
                     self.release()
                 }

@@ -725,9 +725,10 @@ enum BeautifyProber {
         // verdict stamped every hotd0g/container catalog entry
         // system-blocked on devices where the Facet pages
         // themselves opened and wrote fine.
+        let probePath = FacetModuleModel.defaultProbePath
         let facetAccess = await Task.detached(priority: .utility) { () -> Bool in
             do {
-                try Hotd0g.grant(FacetModuleModel.defaultProbePath)
+                try Hotd0g.grant(probePath)
                 return true
             } catch {
                 return false

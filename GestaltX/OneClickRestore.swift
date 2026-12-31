@@ -85,7 +85,9 @@ enum OneClickRestoreEngine {
         }
     }
 
-    private static var log: (String) -> Void { { FacetLog.shared.append("[one-click-restore] " + $0) } }
+    private static func log(_ text: String) {
+        Task { @MainActor in FacetLog.shared.append("[one-click-restore] " + text) }
+    }
 
     // MARK: - Scan (synchronous stores; device parameters and
     // launch artwork are scanned by the view through their own
@@ -312,9 +314,8 @@ enum OneClickRestoreEngine {
     }
 
     static func scanLaunchArtwork() async -> Pending? {
-        let store = LaunchArtworkStore(
-            storage: AppDirectories.launchImagesStorage,
-            device: UIDevice.current.identifierForVendor?.uuidString ?? "")
+        let device = await MainActor.run { UIDevice.current.identifierForVendor?.uuidString ?? "" }
+        let store = LaunchArtworkStore(storage: AppDirectories.launchImagesStorage, device: device)
         var restorable = 0
         for app in await store.applications() {
             if (try? await store.state(app))?.canRestore == true { restorable += 1 }
@@ -556,9 +557,8 @@ enum OneClickRestoreEngine {
     static func restoreLaunchArtwork() async -> Outcome {
         let id = "launchArtwork"
         let title = title(for: id)
-        let store = LaunchArtworkStore(
-            storage: AppDirectories.launchImagesStorage,
-            device: UIDevice.current.identifierForVendor?.uuidString ?? "")
+        let device = await MainActor.run { UIDevice.current.identifierForVendor?.uuidString ?? "" }
+        let store = LaunchArtworkStore(storage: AppDirectories.launchImagesStorage, device: device)
         var apps = 0
         var files = 0
         var failures: [String] = []
@@ -819,8 +819,12 @@ struct OneClickRestoreView: View {
         pending = []
         scannedGlassIDs.removeAll()
         scanStage = nil
-        await manager.refreshBackupIndex()
-        mgRecord = manager.backups.filter { $0.isOriginalBackup }.min(by: { $0.date < $1.date })
+        mgRecord = nil
+        let indexReady = await manager.refreshBackupIndex()
+        guard !Task.isCancelled else { scanning = false; return }
+        if indexReady {
+            mgRecord = manager.deviceRestoreOriginal
+        }
         // The launch-artwork inventory is independent of the
         // synchronous stores, so it runs CONCURRENTLY with the
         // sync scan instead of queuing behind it (2026-12-26
@@ -887,7 +891,11 @@ struct OneClickRestoreView: View {
             allNotes.append(LilaCopy.localized("有 \(unknown) 项应用玻璃状态未确认，本次不还原；可稍后在应用液态玻璃中复查。",
                                                "\(unknown) glass checks were inconclusive and excluded. Retry in App Liquid Glass."))
         }
-        if mgRecord == nil {
+        if !indexReady {
+            allNotes.append(LilaCopy.localized(
+                "备份列表读取失败，本次已排除设备参数。刷新备份后再试。",
+                "Backup index unavailable. Device parameters excluded; refresh backups and retry."))
+        } else if mgRecord == nil {
             // The device-parameters row is the broadest item on
             // this page (region, unlock, AI keys all live in it)
             // and it used to vanish silently when no first-read
@@ -895,8 +903,8 @@ struct OneClickRestoreView: View {
             // absence instead of letting the page imply a full
             // restore.
             allNotes.append(LilaCopy.localized(
-                "未找到首次原始备份，设备参数本次不还原：一键解锁、地区、AI 等设备参数改动不在本次范围内，请到各自页面处理。",
-                "No first-read original backup was found, so device parameters are NOT restored this time: unlock, region, AI and other device-parameter changes are out of scope for this run — handle them on their own pages."))
+                "未找到本机带校验记录的首次原始备份，设备参数本次不还原：一键解锁、地区、AI 等设备参数改动不在本次范围内，请到各自页面处理。",
+                "No first-read original with a digest was found for this installation, so device parameters are NOT restored this time: unlock, region, AI and other device-parameter changes are out of scope for this run — handle them on their own pages."))
         }
         notes = allNotes
         scanStage = nil

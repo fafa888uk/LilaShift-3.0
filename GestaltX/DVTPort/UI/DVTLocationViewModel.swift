@@ -649,7 +649,7 @@ final class DVTLocationViewModel: ObservableObject {
         display.start(
             onTick: { [weak self] left in self?.pairingSecondsRemaining = left },
             onExpire: {})
-        Task {
+        Task { [self] in
             var timedOut = false
             defer {
                 pairingDisplayCountdown?.cancel()

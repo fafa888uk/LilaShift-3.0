@@ -3,6 +3,8 @@
 // `GestaltX/LocationShared/`; Favorites reuse only the shared
 // `FavoriteLocation` list (UserDefaults key `reloc.favorites`,
 // kept for compatibility with favorites saved by 5.0.0 / 5.1.x).
+import Foundation
+import CoreLocation
 import MapKit
 import SwiftUI
 import UniformTypeIdentifiers

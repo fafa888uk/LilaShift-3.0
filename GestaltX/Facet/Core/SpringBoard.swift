@@ -651,7 +651,7 @@ final class SpringBoardModel: ObservableObject {
         let start = ProcessInfo.processInfo.systemUptime
         defer { reading = false }
         let update: @Sendable (Int, Int) -> Void = { [weak self] done, total in
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 guard let self, self.readID == ticket, self.reading else { return }
                 self.progress = "\(done) / \(total)"
             }

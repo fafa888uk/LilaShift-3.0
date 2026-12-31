@@ -416,7 +416,7 @@ private struct DuoAppRow: View, Equatable {
             }
             .buttonStyle(.plain)
             .accessibilityHint(LilaCopy.localized("查看兼容性详情与原设置", "Review compatibility and original settings"))
-            Text("SDK \(row.app.sdk) · \(row.configuration)")
+            Text(verbatim: "SDK \(row.app.sdk.description) · \(row.configuration)")
                 .font(.subheadline)
                 .foregroundStyle(row.confirmed ? LilaColors.brand : LilaColors.ink)
             if row.restartPending {
@@ -493,7 +493,7 @@ private struct DuoCompatibilityDetails: View {
             if let build = install.buildHint {
                 Text(LilaCopy.localized("本地清单构建号：\(build)（仅供参考）", "Cached build: \(build) (reference only)"))
             }
-            Text("SDK \(row.app.sdk) · \(row.configuration)")
+            Text(verbatim: "SDK \(row.app.sdk.description) · \(row.configuration)")
             if row.outcome == .failed {
                 Text(LilaCopy.localized("读取失败或配置与目标不符，未确认成功。", "Read failed or configuration differs from the requested value."))
             }

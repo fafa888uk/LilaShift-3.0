@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import Combine
+import Foundation
 import CoreImage
 import CoreLocation
 import NetworkExtension

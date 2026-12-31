@@ -3736,6 +3736,14 @@ final class GestaltManager: ObservableObject {
 
     func dismissSandboxReceipt() { lastSandboxRestore = nil }
 
+    /// Same original as the vault; never pick an older foreign or imported
+    /// entry from a mixed backup library during one-click restore.
+    var deviceRestoreOriginal: BackupRecord? {
+        guard let record = GestaltFileStore.vaultSource(in: backups, installation: installationID),
+              record.sha256 != nil else { return nil }
+        return record
+    }
+
     func restoreBlocker(_ record: BackupRecord) -> String? {
         if changeCount != 0 { return L("Save or discard your current changes before opening another plist.") }
         guard record.canVerifyOrigin(installation: installationID) else {

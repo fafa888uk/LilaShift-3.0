@@ -100,7 +100,7 @@ final class AppGlassModel: ObservableObject {
         let token = UUID()
         batchToken = token
         let report: @Sendable (Int) -> Void = { [weak self] count in
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 guard let self, self.batchToken == token, self.batchBusy else { return }
                 self.completed = max(self.completed, count)
             }

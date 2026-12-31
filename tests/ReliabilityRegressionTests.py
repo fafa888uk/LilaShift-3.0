@@ -69,6 +69,29 @@ class ReliabilityTests(unittest.TestCase):
         self.assertIn("systemUptime - started", view)
         self.assertIn("if let liveFactsJob", read("GestaltX/GestaltManager.swift"))
 
+    def test_bulk_restore_requires_current_index_and_local_original_with_digest(self):
+        view = read("GestaltX/OneClickRestore.swift")
+        manager = read("GestaltX/GestaltManager.swift")
+        original = manager.split("var deviceRestoreOriginal:", 1)[1].split("func restoreBlocker", 1)[0]
+        self.assertIn("GestaltFileStore.vaultSource(in: backups, installation: installationID)", original)
+        self.assertIn("record.sha256 != nil", original)
+        scan = view.split("private func scan() async", 1)[1].split("private func runItem", 1)[0]
+        self.assertLess(scan.index("mgRecord = nil"), scan.index("let indexReady = await manager.refreshBackupIndex()"))
+        self.assertRegex(scan, r"if indexReady \{\s*mgRecord = manager.deviceRestoreOriginal")
+        self.assertIn("if !indexReady", scan)
+        self.assertIn("manager.restoreBlocker(record)", view)
+
+    def test_wifi_permission_and_refresh_are_isolated_from_network_passwords(self):
+        view = read("GestaltX/WiFiSharingView.swift")
+        self.assertIn("import Combine", view)
+        self.assertIn("NEHotspotNetwork.fetchCurrent", view)
+        self.assertIn("if grant != false", view)
+        self.assertIn("request == lookup", view)
+        self.assertIn("draft.use(result, replacing: false)", view)
+        self.assertIn("draft.payload?.utf8.elementsEqual(value.utf8)", view)
+        self.assertNotIn("UserDefaults", view)
+        self.assertNotIn("UIPasteboard", view)
+
     def test_import_keeps_errors_and_validates_structure(self):
         archive = read("GestaltX/Signing/SigningArchive.swift")
         worker = read("GestaltX/Signing/SigningWorker.swift")
