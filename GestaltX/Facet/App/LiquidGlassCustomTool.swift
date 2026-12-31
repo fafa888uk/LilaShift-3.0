@@ -680,10 +680,11 @@ struct LiquidGlassCustomView: View {
                     .disabled(model.busy || !model.loaded)
                     .accessibilityIdentifier("glassCustom.toggle.highlight")
                 if model.state.customHighlight {
-                    sliderRow(
+                    GlassSliderRow(
                         title: glassText("浮层高光不透明度",
                                          "Specular highlight opacity"),
-                        value: $model.state.highlightOpacity, step: 0.02)
+                        value: $model.state.highlightOpacity, step: 0.02,
+                        disabled: model.busy || !model.loaded)
                 }
                 Toggle(glassText("自定义未聚焦边框透明度",
                                  "Custom Unfocused Border Opacity"),
@@ -691,10 +692,11 @@ struct LiquidGlassCustomView: View {
                     .disabled(model.busy || !model.loaded)
                     .accessibilityIdentifier("glassCustom.toggle.border")
                 if model.state.customBorder {
-                    sliderRow(
+                    GlassSliderRow(
                         title: glassText("未聚焦边框不透明度",
                                          "Unfocused border opacity"),
-                        value: $model.state.borderOpacity, step: 0.01)
+                        value: $model.state.borderOpacity, step: 0.01,
+                        disabled: model.busy || !model.loaded)
                 }
                 Text(glassText(
                     "关掉自定义即恢复写入前的原值（原本没写过则删键回系统默认）。",
@@ -809,19 +811,40 @@ struct LiquidGlassCustomView: View {
         .accessibilityIdentifier("glassCustom.toggle.\(item.id)")
     }
 
-    @ViewBuilder
-    private func sliderRow(title: String, value: Binding<Double>,
-                           step: Double) -> some View {
+}
+
+/// One fine-tuning slider that commits on release
+/// (PERF-AUDIT P2-4): while dragging, only this row's local
+/// draft moves — the model (and with it the heavy preview card)
+/// is republished once, when the drag ends, instead of on
+/// every tick of the drag.
+private struct GlassSliderRow: View {
+    let title: String
+    @Binding var value: Double
+    let step: Double
+    let disabled: Bool
+    @State private var draft: Double?
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(title).font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                Text(String(format: "%.2f", value.wrappedValue))
+                Text(String(format: "%.2f", draft ?? value))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
-            Slider(value: value, in: 0...1, step: step)
-                .disabled(model.busy || !model.loaded)
+            Slider(value: Binding(
+                get: { draft ?? value },
+                set: { draft = $0 }),
+                   in: 0...1, step: step,
+                   onEditingChanged: { editing in
+                       if !editing, let draft {
+                           value = draft
+                           self.draft = nil
+                       }
+                   })
+                .disabled(disabled)
         }
     }
 }
@@ -958,14 +981,23 @@ private struct GlassCustomPreview: View {
         if fallback {
             shape.fill(Color(uiColor: .systemGray).opacity(0.88))
         } else if disabled || (dock && dockOff) {
-            shape.fill(.ultraThinMaterial)
+            shape.fill(Color.white.opacity(0.18))
                 .overlay(shape.strokeBorder(
                     .white.opacity(borderOpacity), lineWidth: 1))
         } else {
             shape
-                // The dock capsule sits thinner and clearer than
-                // the banner card above it.
-                .fill(.ultraThinMaterial.opacity(dock ? 0.55 : 0.72))
+                // Pre-composited frost: a translucent white
+                // gradient over the card's own gradient backdrop
+                // reads as frosted glass without a live backdrop
+                // blur. This surface used to stack
+                // ultraThinMaterial under its overlays — the
+                // heaviest single card in the app while dragging
+                // its sliders (PERF-AUDIT P2-4). The dock capsule
+                // sits thinner and clearer than the banner card.
+                .fill(LinearGradient(
+                    colors: [.white.opacity(dock ? 0.20 : 0.28),
+                             .white.opacity(dock ? 0.08 : 0.12)],
+                    startPoint: .topLeading, endPoint: .bottomTrailing))
                 // Base sheen: light falling off top-leading to
                 // bottom-trailing.
                 .overlay(shape.fill(LinearGradient(
