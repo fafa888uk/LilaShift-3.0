@@ -165,7 +165,7 @@ struct AppSourceView: View {
                 set: { if !$0 { center.pendingRename = nil } }),
             presenting: center.pendingRename
         ) { rename in
-            ForEach(rename.candidates, id: \.self) { candidate in
+            ForEach(rename.confirmableCandidates, id: \.self) { candidate in
                 Button(LilaCopy.localized("改名为 \(candidate) 并安装",
                                           "Rename to \(candidate) and install")) {
                     Task { await center.confirmRename(rename, target: candidate) }
@@ -175,9 +175,16 @@ struct AppSourceView: View {
                 center.pendingRename = nil
             }
         } message: { rename in
-            Text(LilaCopy.localized(
-                "当前证书绑定的包名与 \(rename.app.name) 的原包名 \(rename.app.bundleIdentifier) 不一致。改名后与原应用是两个应用，数据不互通。",
-                "The saved certificate is bound to a different identifier than \(rename.app.name)'s \(rename.app.bundleIdentifier). A renamed install is a separate app with separate data."))
+            if rename.confirmableCandidates.isEmpty,
+               rename.firstBlockedExtensionCount > 0 {
+                Text(LilaCopy.localized(
+                    "此包有 \(rename.firstBlockedExtensionCount) 个扩展，这份描述文件签不了它们，改名后仍会失败。这份描述文件只够签没有扩展的应用；要签这个包，需要能覆盖主应用和每个扩展的描述文件。",
+                    "This package has \(rename.firstBlockedExtensionCount) extension(s) the saved profile cannot cover, so renaming would still fail. This profile can only sign apps without extensions; signing this package needs profiles covering the app and every extension."))
+            } else {
+                Text(LilaCopy.localized(
+                    "当前证书绑定的包名与 \(rename.app.name) 的原包名 \(rename.app.bundleIdentifier) 不一致。改名后与原应用是两个应用，数据不互通。",
+                    "The saved certificate is bound to a different identifier than \(rename.app.name)'s \(rename.app.bundleIdentifier). A renamed install is a separate app with separate data."))
+            }
         }
     }
 

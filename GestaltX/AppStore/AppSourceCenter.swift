@@ -429,7 +429,41 @@ final class AppSourceCenter: ObservableObject {
         var version: AppSourceVersion
         var pending: PendingImport
         var candidates: [String]
+        /// Pre-flight result per candidate: how many extension
+        /// components would still be blocked by an identifier
+        /// mismatch after renaming to that candidate. A candidate
+        /// absent from this map was not blocked in pre-flight.
+        /// The dialog must not offer a confirmation that is
+        /// already known to fail at the component gate.
+        var blockedExtensions: [String: Int] = [:]
         var id: String { app.bundleIdentifier + "@" + version.version }
+
+        var confirmableCandidates: [String] {
+            candidates.filter { (blockedExtensions[$0] ?? 0) == 0 }
+        }
+
+        /// Extension count blocked under the first candidate,
+        /// for the explanation copy when nothing is confirmable.
+        var firstBlockedExtensionCount: Int {
+            candidates.lazy.map { blockedExtensions[$0] ?? 0 }.first { $0 > 0 } ?? 0
+        }
+    }
+
+    /// Runs the component check with each rename candidate applied,
+    /// so an extension the saved profile cannot cover is reported
+    /// before the user confirms — not after, at the install gate.
+    private func renameExtensionBlock(_ pending: PendingImport,
+                                      candidates: [String]) -> [String: Int] {
+        var blocked: [String: Int] = [:]
+        for candidate in candidates {
+            let checks = SigningCenter.shared.overview.componentChecks(
+                for: pending, renameTarget: candidate)
+            let count = checks.filter {
+                $0.id != pending.bundleID && $0.status == .wrongIdentifier
+            }.count
+            if count > 0 { blocked[candidate] = count }
+        }
+        return blocked
     }
 
     private var autoUpdateRunning = false
@@ -763,7 +797,9 @@ final class AppSourceCenter: ObservableObject {
                 }
                 pendingRename = PendingRename(
                     app: app, sourceURL: sourceURL, version: version,
-                    pending: pending, candidates: candidates)
+                    pending: pending, candidates: candidates,
+                    blockedExtensions: renameExtensionBlock(
+                        pending, candidates: candidates))
                 record(AppSourceIssue.renameNeeded.errorDescription ?? "", failed: true)
                 return false
             }

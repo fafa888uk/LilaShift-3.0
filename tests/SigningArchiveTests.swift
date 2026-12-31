@@ -270,6 +270,43 @@ final class SigningArchiveTests: XCTestCase {
         }
     }
 
+    // The rename dialog's pre-flight: with a single-identifier
+    // profile (the random-ID shape), renaming the main app still
+    // leaves every extension at .wrongIdentifier. The dialog reads
+    // exactly these rows to withhold a confirmation that would
+    // fail at the install gate anyway.
+    func testRenamePreflightFlagsExtensionsASingleIDProfileCannotCover() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func profile(_ id: String) -> SigningComponentCheck.Profile {
+            .init(facts: .init(identifier: id, expiration: now.addingTimeInterval(60),
+                               containsCertificate: true),
+                  deviceCovered: true)
+        }
+        let ids = ["com.example.store", "com.example.store.share", "com.example.store.widget"]
+        let pending = PendingImport(bundleID: ids[0], version: "1", build: "1",
+                                    importedAt: now, componentIDs: ids)
+        let candidate = "app.random1234.target5678"
+        let checks = SigningComponentCheck.evaluate(
+            pending, renameTo: candidate, profiles: [profile(candidate)], now: now)
+        XCTAssertEqual(checks.first?.status, .matched)
+        let blockedExtensions = checks.filter {
+            $0.id != pending.bundleID && $0.status == .wrongIdentifier
+        }
+        XCTAssertEqual(blockedExtensions.map(\.id), Array(ids.dropFirst()))
+        // A wildcard profile covering the renamed subtree leaves
+        // nothing blocked, so the confirmation stays available.
+        let covered = SigningComponentCheck.evaluate(
+            pending, renameTo: candidate,
+            profiles: [profile(candidate), profile(candidate + ".*")], now: now)
+        XCTAssertTrue(covered.allSatisfy { !$0.status.blocks })
+        // No extensions: nothing to block.
+        let solo = PendingImport(bundleID: ids[0], version: "1", build: "1",
+                                 importedAt: now, componentIDs: [ids[0]])
+        let soloChecks = SigningComponentCheck.evaluate(
+            solo, renameTo: candidate, profiles: [profile(candidate)], now: now)
+        XCTAssertTrue(soloChecks.allSatisfy { $0.status == .matched })
+    }
+
     func testSigningPreflightKeepsTeamDeviceAndMemoryWithTheChosenProfile() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         func profile(_ id: String, after: TimeInterval = 120, team: String = "A", device: Bool? = true,
