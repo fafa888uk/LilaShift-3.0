@@ -14,6 +14,14 @@ struct AuroraRootView: View {
     // tab keeps that handoff from resetting the user's navigation.
     @AppStorage("LilaShift.aurora.selectedTab.v1") private var storedTab = LilaCategory.home.rawValue
     @AppStorage("LilaShift.NetworkHub.pendingRestore.v1") private var pendingNetworkRestore = false
+    /// Favorites, decoded once here at the root and handed down
+    /// as a set (PERF-AUDIT P2-2): every feature link used to
+    /// re-decode and re-canonicalize the raw favorites string in
+    /// its own body — a hundred-plus parses per page render.
+    @AppStorage(LilaUsageStore.favoritesKey) private var favoritesRaw = ""
+    private var favoriteIDSet: Set<String> {
+        Set(LilaFeatureRegistry.canonicalIDs(LilaUsageStore.decode(favoritesRaw)))
+    }
     @AppStorage(LilaLanguage.storageKey) private var appLanguage = "system"
     @State private var languageToConfirm: String?
     @State private var bridgeRespringPresented = false
@@ -44,6 +52,7 @@ struct AuroraRootView: View {
 
     var body: some View {
         AuroraProductTabs(navigation: $navigation)
+        .environment(\.lilaFavoriteIDs, favoriteIDSet)
         .modifier(AuroraDocumentIntake(model: document, session: session,
                                         selectHome: { navigation.selectedTab = .home },
                                         selectNetwork: {
@@ -387,6 +396,19 @@ extension EnvironmentValues {
 
 // MARK: - Feature detail
 
+/// The page-level decoded favorites set (PERF-AUDIT P2-2),
+/// provided by `AuroraRootView`; links only test membership.
+private struct LilaFavoriteIDsKey: EnvironmentKey {
+    static let defaultValue: Set<String> = []
+}
+
+extension EnvironmentValues {
+    var lilaFavoriteIDs: Set<String> {
+        get { self[LilaFavoriteIDsKey.self] }
+        set { self[LilaFavoriteIDsKey.self] = newValue }
+    }
+}
+
 /// A feature link that opens the feature page directly (no detail step in
 /// between). Long-press offers favorites and the detail page.
 struct AuroraFeatureLink<Content: View>: View {
@@ -401,10 +423,13 @@ struct AuroraFeatureLink<Content: View>: View {
     @Environment(\.usesAuroraCatalogRoutes) private var usesAuroraRoutes
     @Environment(\.auroraOpenNetworkHub) private var openNetworkHub
     @Environment(\.signingDestination) private var signingDestination
+    @Environment(\.lilaFavoriteIDs) private var favoriteIDs
+    /// Kept for the toggle action only; the displayed state
+    /// reads the page-level set above.
     @AppStorage(LilaUsageStore.favoritesKey) private var favoritesRaw = ""
 
     private var isFavorite: Bool {
-        LilaFeatureRegistry.canonicalIDs(LilaUsageStore.decode(favoritesRaw)).contains(feature.id)
+        favoriteIDs.contains(feature.id)
     }
 
     var body: some View { link }
