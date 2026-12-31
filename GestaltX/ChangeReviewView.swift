@@ -128,11 +128,10 @@ struct ChangeReviewView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 if applying {
-                    GlassApplyProgressCard(
-                        title: applyProgressTitle,
-                        progress: applyProgressFraction,
-                        steps: applyProgressSteps
-                    )
+                    ApplyProgressCard(
+                        store: model.sessionLog,
+                        finishedOK: !model.isBusy && model.changeCount == 0 && applying,
+                        sourceIsDevice: model.sourceIsDevice)
                 } else {
                     Button(L(model.sourceIsDevice ? "Apply to Device" : "Save Local Changes")) { asksApply = true }
                         .buttonStyle(GlassPrimaryButtonStyle())
@@ -140,59 +139,6 @@ struct ChangeReviewView: View {
                 }
             }
         }
-    }
-
-    /// Apply progress derived from the real write flow, observed through
-    /// the session log. `apply()` logs "[apply]" first; the commit then
-    /// emits, in order, "Backup: … saved and verified", "Write: …",
-    /// "Readback: comparing …" and "Readback: verified". No step is
-    /// shown as done before its marker appears, and a failed step is
-    /// shown as failed. Local files have no device write/readback, so
-    /// their write and verify steps complete together when the save
-    /// returns; nothing here invents a percentage.
-    private var applyLogLines: [String] {
-        guard let anchor = model.logs.lastIndex(where: { $0.contains("[apply]") }) else { return [] }
-        return Array(model.logs[anchor...])
-    }
-    private var applyBackupDone: Bool {
-        applyLogLines.contains { $0.contains("Backup: ") && $0.contains("saved and verified") }
-    }
-    private var applyVerifyStarted: Bool { applyLogLines.contains { $0.contains("Readback: comparing") } }
-    private var applyVerifyDone: Bool { applyLogLines.contains { $0.contains("Readback: verified") } }
-    private var applyFailed: Bool {
-        applyLogLines.contains { $0.contains("Write/readback failed") || $0.contains("Recovery: restoring") }
-    }
-    private var applyFinishedOK: Bool { !model.isBusy && model.changeCount == 0 && applying }
-
-    private var applyProgressSteps: [GlassApplyStep] {
-        let backupDone = applyBackupDone
-        let writeDone = applyVerifyStarted || applyVerifyDone || (applyFinishedOK && !model.sourceIsDevice)
-        let verifyDone = applyVerifyDone || (applyFinishedOK && !model.sourceIsDevice)
-        let allDone = applyFinishedOK
-        func state(done: Bool, isCurrent: Bool) -> ApplyStepState {
-            if applyFailed && isCurrent { return .failed }
-            if done { return .done }
-            return isCurrent ? .current : .pending
-        }
-        return [
-            GlassApplyStep(title: L("Back Up"), state: state(done: backupDone, isCurrent: !backupDone)),
-            GlassApplyStep(title: L("Write"), state: state(done: writeDone, isCurrent: backupDone && !writeDone)),
-            GlassApplyStep(title: L("Verify"), state: state(done: verifyDone, isCurrent: writeDone && !verifyDone)),
-            GlassApplyStep(title: L("Done"), state: state(done: allDone, isCurrent: verifyDone && !allDone)),
-        ]
-    }
-
-    private var applyProgressFraction: Double {
-        Double(applyProgressSteps.filter { $0.state == .done }.count) / 4.0
-    }
-
-    private var applyProgressTitle: String {
-        let steps = applyProgressSteps
-        if steps.allSatisfy({ $0.state == .done }) {
-            return String(format: L("Apply Progress (Done %lld/4)"), 4)
-        }
-        let current = (steps.firstIndex { $0.state != .done } ?? 0) + 1
-        return String(format: L("Apply Progress (Writing %lld/4)"), current)
     }
 
     private var backupStatusText: some View {
@@ -440,5 +386,71 @@ struct ChangeReviewView: View {
             Text(value.map { PlistValueKind.detect($0).text(for: $0) } ?? L("Not present"))
                 .font(.system(.caption, design: .monospaced)).lineLimit(6).textSelection(.enabled)
         }
+    }
+}
+
+/// Apply progress derived from the real write flow, observed
+/// through the session log. `apply()` logs "[apply]" first; the
+/// commit then emits, in order, "Backup: … saved and verified",
+/// "Write: …", "Readback: comparing …" and "Readback: verified".
+/// No step is shown as done before its marker appears, and a
+/// failed step is shown as failed. Local files have no device
+/// write/readback, so their write and verify steps complete
+/// together when the save returns; nothing here invents a
+/// percentage.
+///
+/// The card subscribes to the log store alone (PERF-AUDIT
+/// P1-1): log appends during a write refresh this card without
+/// republishing the shared manager.
+private struct ApplyProgressCard: View {
+    @ObservedObject var store: GestaltSessionLog
+    let finishedOK: Bool
+    let sourceIsDevice: Bool
+
+    private var applyLogLines: [String] {
+        guard let anchor = store.lines.lastIndex(where: { $0.contains("[apply]") }) else { return [] }
+        return Array(store.lines[anchor...])
+    }
+    private var applyBackupDone: Bool {
+        applyLogLines.contains { $0.contains("Backup: ") && $0.contains("saved and verified") }
+    }
+    private var applyVerifyStarted: Bool { applyLogLines.contains { $0.contains("Readback: comparing") } }
+    private var applyVerifyDone: Bool { applyLogLines.contains { $0.contains("Readback: verified") } }
+    private var applyFailed: Bool {
+        applyLogLines.contains { $0.contains("Write/readback failed") || $0.contains("Recovery: restoring") }
+    }
+
+    private var steps: [GlassApplyStep] {
+        let backupDone = applyBackupDone
+        let writeDone = applyVerifyStarted || applyVerifyDone || (finishedOK && !sourceIsDevice)
+        let verifyDone = applyVerifyDone || (finishedOK && !sourceIsDevice)
+        let allDone = finishedOK
+        func state(done: Bool, isCurrent: Bool) -> ApplyStepState {
+            if applyFailed && isCurrent { return .failed }
+            if done { return .done }
+            return isCurrent ? .current : .pending
+        }
+        return [
+            GlassApplyStep(title: L("Back Up"), state: state(done: backupDone, isCurrent: !backupDone)),
+            GlassApplyStep(title: L("Write"), state: state(done: writeDone, isCurrent: backupDone && !writeDone)),
+            GlassApplyStep(title: L("Verify"), state: state(done: verifyDone, isCurrent: writeDone && !verifyDone)),
+            GlassApplyStep(title: L("Done"), state: state(done: allDone, isCurrent: verifyDone && !allDone)),
+        ]
+    }
+
+    private var fraction: Double {
+        Double(steps.filter { $0.state == .done }.count) / 4.0
+    }
+
+    private var title: String {
+        if steps.allSatisfy({ $0.state == .done }) {
+            return String(format: L("Apply Progress (Done %lld/4)"), 4)
+        }
+        let current = (steps.firstIndex { $0.state != .done } ?? 0) + 1
+        return String(format: L("Apply Progress (Writing %lld/4)"), current)
+    }
+
+    var body: some View {
+        GlassApplyProgressCard(title: title, progress: fraction, steps: steps)
     }
 }

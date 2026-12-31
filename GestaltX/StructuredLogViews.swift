@@ -16,6 +16,18 @@ import SwiftUI
 struct StructuredLogView: View {
     @EnvironmentObject private var model: GestaltManager
 
+    var body: some View {
+        // Subscribes to the log store so new session lines
+        // refresh the projection while the page is open
+        // (PERF-AUDIT P1-1).
+        StructuredLogContent(store: model.sessionLog)
+    }
+}
+
+private struct StructuredLogContent: View {
+    @EnvironmentObject private var model: GestaltManager
+    @ObservedObject var store: GestaltSessionLog
+
     @State private var recordedEvents: [OperationEvent] = []
     @State private var searchText = ""
     @State private var selectedLevels: Set<StructuredLogLevel> = []
@@ -60,7 +72,7 @@ struct StructuredLogView: View {
 
     var body: some View {
         let request = StructuredLogRequest(
-            snapshot: OperationLogSnapshot(events: recordedEvents, freeTextLines: model.logs), filter: filter)
+            snapshot: OperationLogSnapshot(events: recordedEvents, freeTextLines: store.lines), filter: filter)
         VStack(alignment: .leading, spacing: 12) {
             Text(OperationLogSnapshot.writeAndRestoreNote)
                 .font(.caption)

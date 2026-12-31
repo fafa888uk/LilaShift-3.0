@@ -795,6 +795,26 @@ extension DeviceAccessProvider {
     }
 }
 
+/// Session log storage, deliberately a separate observable
+/// object from `GestaltManager`. The log used to be a
+/// `@Published` property of the manager itself, so every line
+/// appended during a device read republished the shared manager
+/// and invalidated every view observing it — the home page
+/// included, once per log line (PERF-AUDIT P1-1). Appends now
+/// publish only this store, and only the log surfaces (session
+/// log page, diagnostics card, apply-progress derivation)
+/// observe it.
+final class GestaltSessionLog: ObservableObject {
+    @Published private(set) var lines: [String] = []
+
+    func append(_ line: String) {
+        lines.append(line)
+        if lines.count > 1000 { lines.removeFirst(lines.count - 1000) }
+    }
+
+    func clear() { lines = [] }
+}
+
 @MainActor
 final class GestaltManager: ObservableObject {
     typealias WorkspaceBackupPreview = RestoreEngine.SandboxReview
@@ -804,7 +824,9 @@ final class GestaltManager: ObservableObject {
     /// manager-only).
     typealias DuplicatePolicy = RestoreEngine.DuplicatePolicy
 
-    @Published private(set) var snapshot: DocumentSnapshot?
+    @Published private(set) var snapshot: DocumentSnapshot? {
+        didSet { modifiedReportCache = nil }
+    }
     @Published private(set) var working: GestaltDocument? { didSet { persistStagedState() } }
     @Published private(set) var isBusy = false
     /// True only while `connect()` is reading the device. Presentation
@@ -843,7 +865,11 @@ final class GestaltManager: ObservableObject {
     /// Preference backup awaiting explicit user confirmation;
     /// never restored silently on file selection.
     @Published var pendingPreferencePreview: LilaPreferencePreview?
-    @Published private(set) var logs: [String] = []
+    /// The session log store (see `GestaltSessionLog` for why it
+    /// is not a published property of this manager). `logs`
+    /// remains as a read passthrough for non-view callers.
+    let sessionLog = GestaltSessionLog()
+    var logs: [String] { sessionLog.lines }
     /// Structured operation events recorded this session (reads and
     /// backups only — see `OperationEventRecorder`). Observation
     /// only: recording never changes an operation's outcome.
@@ -1279,8 +1305,7 @@ final class GestaltManager: ObservableObject {
 
     private func log(_ text: String) {
         let time = Date.now.formatted(date: .omitted, time: .standard)
-        logs.append("[\(time)] \(text)")
-        if logs.count > 1000 { logs.removeFirst(logs.count - 1000) }
+        sessionLog.append("[\(time)] \(text)")
     }
 
     /// Public session-log append for surfaces that produce
@@ -1537,8 +1562,20 @@ final class GestaltManager: ObservableObject {
     /// document whose current value differs from the recorded original.
     /// Computed on demand from the snapshot; never stages or writes
     /// anything.
+    ///
+    /// Memoized on the snapshot (PERF-AUDIT P1-1): the report is a
+    /// pure function of the snapshot, but the home page used to
+    /// recompute it — full originals traversal plus CacheData slot
+    /// parsing — on every body pass, and the shared manager
+    /// republishes constantly. The cache is dropped by the
+    /// snapshot's `didSet`, which fires on assignment and on
+    /// in-place mutation alike.
+    private var modifiedReportCache: ModifiedValuesReport?
     var modifiedValuesReport: ModifiedValuesReport {
-        ModifiedValues.report(for: snapshot)
+        if let modifiedReportCache { return modifiedReportCache }
+        let report = ModifiedValues.report(for: snapshot)
+        modifiedReportCache = report
+        return report
     }
 
     // MARK: - AI readiness checkup (item 4)
@@ -2680,7 +2717,7 @@ final class GestaltManager: ObservableObject {
             return true
         } catch { failed(error); await reloadBackups(); return false }
     }
-    func clearLog() { logs = [] }
+    func clearLog() { sessionLog.clear() }
 
     // MARK: - Exploit-process logging
 

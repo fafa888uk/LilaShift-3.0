@@ -351,21 +351,9 @@ struct DiagnosticsExpansionCard: View {
                 }
             }
             Divider()
-            Text(L("Session Log"))
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.primary)
-            if model.logs.isEmpty {
-                Text(L("No activity yet."))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            } else {
-                ForEach(Array(model.logs.suffix(50).reversed()), id: \.self) { line in
-                    Text(line)
-                        .font(.system(.caption, design: .monospaced))
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
+            // Observes the log store directly (PERF-AUDIT P1-1):
+            // appends refresh this peek, not the whole manager.
+            SessionLogPeek(store: model.sessionLog)
         }
     }
 
@@ -377,5 +365,30 @@ struct DiagnosticsExpansionCard: View {
         let store = ChangeRecordStore(
             directory: RestoreIntelligence.historyDirectory, deviceID: deviceID)
         records = (try? store.load()) ?? []
+    }
+}
+
+/// The diagnostics card's session-log tail. Subscribes to the
+/// log store alone so appends during a read refresh only this
+/// block (PERF-AUDIT P1-1).
+private struct SessionLogPeek: View {
+    @ObservedObject var store: GestaltSessionLog
+
+    var body: some View {
+        Text(L("Session Log"))
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.primary)
+        if store.lines.isEmpty {
+            Text(L("No activity yet."))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        } else {
+            ForEach(Array(store.lines.suffix(50).reversed()), id: \.self) { line in
+                Text(line)
+                    .font(.system(.caption, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
     }
 }
