@@ -22,6 +22,6 @@ class T(unittest.TestCase):
     def test_resolution_reachable(self):
         # Already wired before this line: catalog + directory + host.
         self.assertIn("page.customResolution", read("GestaltX/FeatureCatalog.swift"))
-        self.assertIn("page.customResolution", read("GestaltX/AuroraToolDirectory.swift"))
-        self.assertIn("case .customResolution: ResolutionView(", read("GestaltX/AuroraClassicPageHost.swift"))
+        self.assertIn("page.customResolution", read("GestaltX/LilaShiftToolDirectory.swift"))
+        self.assertIn("case .customResolution: ResolutionView(", read("GestaltX/LilaShiftClassicPageHost.swift"))
 if __name__ == "__main__": unittest.main()

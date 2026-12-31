@@ -199,7 +199,7 @@ class CloudBackupContractTests(unittest.TestCase):
                    "CloudBackupPackage.apply")
         positions = [body.index(item) for item in markers]
         self.assertEqual(positions, sorted(positions))
-        root = (ROOT / "GestaltX/AuroraRootView.swift").read_text(encoding="utf-8")
+        root = (ROOT / "GestaltX/LilaShiftRootView.swift").read_text(encoding="utf-8")
         self.assertNotIn("try? await CloudBackupService.restore", root)
         self.assertIn("CloudBackupService.restore(version: candidate)", root)
         self.assertIn("CloudBackupView.restoreMessage(report)", root)
@@ -327,7 +327,7 @@ class CloudBackupAutoTests(unittest.TestCase):
         self.assertIn(".scoped(to: token)", function_body(CORE, "static func list()"))
         self.assertIn("copy.bindingID = CloudBackupService.identity(token)", function_body(CORE, "func scoped(to token:"))
         self.assertIn("CloudBackupService.restore(version: version)", VIEW)
-        self.assertIn("CloudBackupService.restore(version: candidate)", read("GestaltX/AuroraRootView.swift"))
+        self.assertIn("CloudBackupService.restore(version: candidate)", read("GestaltX/LilaShiftRootView.swift"))
         self.assertIn("presenting: pendingUnbind", VIEW)
         self.assertLess(VIEW.index("presenting: pendingUnbind"), VIEW.index("CloudBackupService.revoke("))
         self.assertIn("expectedBindingID: expected", VIEW)
@@ -348,7 +348,7 @@ class CloudBackupAutoTests(unittest.TestCase):
     def test_reinstall_restore_offer_requires_empty_library(self):
         body = function_body(CORE, "static func availableRestore()")
         self.assertIn("records.isEmpty", body)
-        root = read("GestaltX/AuroraRootView.swift")
+        root = read("GestaltX/LilaShiftRootView.swift")
         self.assertIn("CloudBackupAuto.availableRestore()", root)
 
 

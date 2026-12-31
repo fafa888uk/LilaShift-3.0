@@ -220,14 +220,14 @@ class Carrier5GWiringTests(unittest.TestCase):
             "local profile can be built", view)
 
     def test_home_and_route_wiring(self):
-        self.assertIn("case carrier5G", read("GestaltX/AuroraDestination.swift"))
+        self.assertIn("case carrier5G", read("GestaltX/LilaShiftDestination.swift"))
         self.assertIn("Carrier5GView()",
-                      read("GestaltX/AuroraClassicPageHost.swift"))
+                      read("GestaltX/LilaShiftClassicPageHost.swift"))
         self.assertIn('page(id: "page.carrier5G"',
                       read("GestaltX/FeatureCatalog.swift"))
         self.assertIn('"page.carrier5G"',
-                      read("GestaltX/AuroraToolDirectory.swift"))
-        registry = read("GestaltX/AuroraFeatureRegistry.swift")
+                      read("GestaltX/LilaShiftToolDirectory.swift"))
+        registry = read("GestaltX/LilaShiftFeatureRegistry.swift")
         self.assertIn('"page.carrier5G"', registry)
         self.assertIn("独立5G", registry)
 

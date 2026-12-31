@@ -240,10 +240,11 @@ class ThirdPartyNoticesTests(unittest.TestCase):
         self.assertFalse((ROOT / "GestaltX" / "NeoSpringView.swift").is_file(),
                          "GestaltX/NeoSpringView.swift must stay deleted")
         for marker in ("startNeoSpring", "NeoSpringWebView", "stopNeoSpring"):
-            for path in sorted((ROOT / "GestaltX").glob("*.swift")):
-                with self.subTest(marker=marker, file=path.name):
-                    self.assertNotIn(marker,
-                                     path.read_text(encoding="utf-8"))
+            for source_dir in (ROOT / "GestaltX", ROOT / "LilaShift"):
+                for path in sorted(source_dir.glob("*.swift")):
+                    with self.subTest(marker=marker, file=path.name):
+                        self.assertNotIn(marker,
+                                         path.read_text(encoding="utf-8"))
         content = (ROOT / "GestaltX" / "ContentView.swift").read_text(
             encoding="utf-8")
         self.assertNotIn("NeoSpringView", content)
@@ -254,7 +255,7 @@ class ThirdPartyNoticesTests(unittest.TestCase):
         self.assertNotIn("needsRespring", manager)
         # The replacement is a manual-restart prompt, not a silent
         # rename: the Tools action must offer a Restart Device button.
-        aurora = (ROOT / "GestaltX" / "AuroraClassicPageHost.swift").read_text(encoding="utf-8")
+        aurora = (ROOT / "GestaltX" / "LilaShiftClassicPageHost.swift").read_text(encoding="utf-8")
         self.assertIn('"Restart Device"', aurora)
         self.assertIn("AuroraMGControlPage(actions: actions)", aurora)
         self.assertNotIn("isRespringing", aurora)

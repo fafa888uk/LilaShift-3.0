@@ -7,7 +7,7 @@ const test = require('node:test');
 const source = path => readFileSync(resolve(__dirname, '..', path), 'utf8');
 
 test('the ownership token is separate from actor-isolated mutable session services', () => {
-  const adapter = source('GestaltX/AuroraIntegrationAdapters.swift');
+  const adapter = source('GestaltX/LilaShiftIntegrationAdapters.swift');
   assert.doesNotMatch(adapter, /@MainActor\s+final class AppDocumentSession:/);
   assert.match(adapter, /final class AppDocumentSession: ObservableObject \{[\s\S]*?let objectWillChange = ObservableObjectPublisher\(\)/);
   assert.match(adapter, /@MainActor\s+private final class State\s*\{/);
@@ -18,8 +18,8 @@ test('the ownership token is separate from actor-isolated mutable session servic
 });
 
 test('Aurora is the only window root and directly observes the one app-owned session', () => {
-  const app = source('GestaltX/GestaltXApp.swift');
-  const root = source('GestaltX/AuroraRootView.swift');
+  const app = source('GestaltX/LilaShiftApp.swift');
+  const root = source('GestaltX/LilaShiftRootView.swift');
   const previous = source('GestaltX/ContentView.swift');
   assert.equal([...app.matchAll(/@StateObject private var documentSession = AppDocumentSession\(\)/g)].length, 1);
   assert.equal([...app.matchAll(/AuroraRootView\(session: documentSession\)/g)].length, 1);
@@ -35,11 +35,11 @@ test('Aurora is the only window root and directly observes the one app-owned ses
 });
 
 test('dashboard snapshots use the Aurora route owner and preserve the advanced suite', () => {
-  const host = source('GestaltX/AuroraClassicPageHost.swift');
+  const host = source('GestaltX/LilaShiftClassicPageHost.swift');
   const tests = source('tests/DashboardV3SnapshotTests.swift');
   // The closure keeps the same All Tools button visible in the snapshot host.
   assert.match(tests, /AuroraHomeView\(snapshotInputs: state, selectCategory: \{ _ in \}\)/);
-  assert.match(source('GestaltX/AuroraRootView.swift'), /if category == \.tools \{ navigation\.openAllTools\(\) \}/);
+  assert.match(source('GestaltX/LilaShiftRootView.swift'), /if category == \.tools \{ navigation\.openAllTools\(\) \}/);
   assert.doesNotMatch(tests, /struct DashboardV3Home|DashboardV3Home \{/);
   assert.match(tests, /NavigationStack \{ AuroraDashboardPage\(destination: section\) \}\s*\.environmentObject\(manager\)/);
   assert.doesNotMatch(tests, /ContentView\.dashboardSnapshot/);
@@ -58,7 +58,7 @@ test('dashboard snapshots use the Aurora route owner and preserve the advanced s
 });
 
 test('Aurora retains consent, same physical inboxes and confirmation before writes', () => {
-  const intake = source('GestaltX/AuroraDocumentIntake.swift');
+  const intake = source('GestaltX/LilaShiftDocumentIntake.swift');
   assert.match(intake, /@AppStorage\("GestaltX\.acceptedWelcome\.v1"\)/);
   // Design plan (first-run rework): the welcome sheet is no longer a
   // forced gate — it has a browse exit. Consent is still granted only
@@ -71,7 +71,7 @@ test('Aurora retains consent, same physical inboxes and confirmation before writ
   assert.match(intake, /Button\(L\("Import"\)\) \{[\s\S]*?await model\.acceptImport\(offer\)/);
   assert.match(intake, /if await checkSharedImport\(\) \|\| model\.hasDocument \|\| Task\.isCancelled \{ return \}/);
   assert.match(intake, /offer\.inbox\.acknowledge\(offer\.entry\)/);
-  const host = source('GestaltX/AuroraClassicPageHost.swift');
+  const host = source('GestaltX/LilaShiftClassicPageHost.swift');
   assert.match(host, /AuroraMGControlPage\(actions: actions\)/);
   assert.match(host, /model\.canRestoreImportedPlist/);
   assert.match(host, /model\.exportDocumentDeidentified\(\)/);
@@ -79,7 +79,7 @@ test('Aurora retains consent, same physical inboxes and confirmation before writ
 });
 
 test('the direct preview loader remains simulator-only; physical imports use the owned inbox', () => {
-  const intake = source('GestaltX/AuroraDocumentIntake.swift');
+  const intake = source('GestaltX/LilaShiftDocumentIntake.swift');
   const manager = source('GestaltX/GestaltManager.swift');
   assert.match(intake, /func openSimulatorFixture\(\) async -> Bool \{\s*#if targetEnvironment\(simulator\)[\s\S]*?await model\.open\([\s\S]*?#else\s*return false\s*#endif/);
   assert.equal([...intake.matchAll(/await model\.open\(/g)].length, 1);
@@ -95,6 +95,6 @@ test('Aurora feature categories link to the preset tools without rendering two s
   assert.match(shell, /func diagnosticLink\(_ section: HomeDiagnosticsSectionID\)[\s\S]*?NavigationLink \{[\s\S]*?HomeDiagnosticsDetailPage\(section: section\)/);
   const details = source('GestaltX/HomeDiagnosticsSection.swift');
   assert.match(details, /case \.presetCatalog: PresetCatalogCard\(\)/);
-  const registry = source('GestaltX/AuroraFeatureRegistry.swift');
+  const registry = source('GestaltX/LilaShiftFeatureRegistry.swift');
   assert.doesNotMatch(registry, /in the classic interface/);
 });

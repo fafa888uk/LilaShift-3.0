@@ -38,7 +38,7 @@ class SharedFileRoutingTests(unittest.TestCase):
         self.assertIn("case .mobileGestaltPlist, .wallpaper:", source)
 
     def test_direct_open_dispatches_and_legacy_queue_is_guarded(self):
-        source = read("GestaltX/AuroraDocumentIntake.swift")
+        source = read("GestaltX/LilaShiftDocumentIntake.swift")
         self.assertIn("switch SharedFileKind.classify(name: url.lastPathComponent)", source)
         self.assertIn("captureRouted(url)", source)
         self.assertIn("guard queuedKind == .mobileGestaltPlist else", source)
@@ -84,7 +84,7 @@ class SharedFileRoutingTests(unittest.TestCase):
         self.assertNotEqual(registered["cer"], registered["p12"])
 
     def test_cold_start_scans_routes_before_reading_and_serializes_sheets(self):
-        src = read("GestaltX/AuroraDocumentIntake.swift")
+        src = read("GestaltX/LilaShiftDocumentIntake.swift")
         launch = src.split("private func autoRead()", 1)[1].split("private var canPresentSharedImport", 1)[0]
         self.assertLess(launch.index("await presentRoutedImports()"), launch.index("readAutomaticallyIfNeeded"))
         self.assertIn("if scanningRouted { rescanRouted = true; return true }", src)
@@ -92,7 +92,7 @@ class SharedFileRoutingTests(unittest.TestCase):
         self.assertEqual(src.count("onDismiss: routedSheetClosed"), 2)
 
     def test_home_keeps_status_rows_readable_on_narrow_devices(self):
-        src = read("GestaltX/AuroraHomeView.swift")
+        src = read("GestaltX/LilaShiftHomeView.swift")
         overview = src.split("private var deviceOverviewCard:", 1)[1].split("private var permissionSummary:", 1)[0]
         self.assertEqual(overview.count('accessibilityIdentifier("home-signing-permissions")'), 1)
         self.assertEqual(overview.count('accessibilityIdentifier("home-device-read")'), 1)
@@ -102,7 +102,7 @@ class SharedFileRoutingTests(unittest.TestCase):
         self.assertIn("deviceMetrics", overview)
 
     def test_home_separates_installed_signing_and_read_results(self):
-        home = read("GestaltX/AuroraHomeView.swift")
+        home = read("GestaltX/LilaShiftHomeView.swift")
         status = read("GestaltX/HomeTokenCertStatus.swift")
         expiry = home.split("private var installedRemaining:", 1)[1].split("private var savedMaterialStatus:", 1)[0]
         self.assertIn("signing.overview.installed?.expiry", expiry)
@@ -138,7 +138,7 @@ class SharedFileRoutingTests(unittest.TestCase):
         self.assertIn("try SharedNetworkInbox.discardAll()", vault)
 
     def test_home_can_recheck_signature_and_is_not_owned_by_a_lazy_child(self):
-        home = read("GestaltX/AuroraHomeView.swift")
+        home = read("GestaltX/LilaShiftHomeView.swift")
         status = read("GestaltX/HomeTokenCertStatus.swift")
         self.assertIn("await certificate.recheckSignature()", home)
         self.assertIn("certificate.start()", home)
@@ -214,7 +214,7 @@ class ProductionWiringAuditTests(unittest.TestCase):
         shared = read("Shared/SharedAppGroups.swift")
         self.assertIn("kCFPreferencesAnyApplication", shared)
         self.assertIn("effectiveCode(stored: code, preferences: systemPreferences)", shared)
-        root = read("GestaltX/AuroraRootView.swift")
+        root = read("GestaltX/LilaShiftRootView.swift")
         self.assertIn("SharedLocalization.migrateLanguage(in: .standard, domain: domain)", root)
         self.assertIn("LilaLanguage.locale(for: appLanguage)", root)
 

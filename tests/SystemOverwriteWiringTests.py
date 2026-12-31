@@ -79,12 +79,12 @@ class ResidueTests(unittest.TestCase):
 
 class WiringTests(unittest.TestCase):
     def test_page_wired_everywhere(self):
-        self.assertIn("case systemOverwrite", read(ROOT / "GestaltX" / "AuroraDestination.swift"))
+        self.assertIn("case systemOverwrite", read(ROOT / "GestaltX" / "LilaShiftDestination.swift"))
         self.assertIn("case .systemOverwrite: SystemOverwriteView()",
-                      read(ROOT / "GestaltX" / "AuroraClassicPageHost.swift"))
+                      read(ROOT / "GestaltX" / "LilaShiftClassicPageHost.swift"))
         self.assertIn('"page.systemOverwrite"', read(ROOT / "GestaltX" / "FeatureCatalog.swift"))
-        self.assertIn('"page.systemOverwrite"', read(ROOT / "GestaltX" / "AuroraToolDirectory.swift"))
-        self.assertIn('"page.systemOverwrite"', read(ROOT / "GestaltX" / "AuroraFeatureRegistry.swift"))
+        self.assertIn('"page.systemOverwrite"', read(ROOT / "GestaltX" / "LilaShiftToolDirectory.swift"))
+        self.assertIn('"page.systemOverwrite"', read(ROOT / "GestaltX" / "LilaShiftFeatureRegistry.swift"))
 
     def test_hidden_icons_tweak_on_global_preferences(self):
         body = read(SPRINGBOARD)

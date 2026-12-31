@@ -75,7 +75,8 @@ class W6PrivateTypeSweepTests(unittest.TestCase):
         w6_files = sorted(app_dir.glob("W6*.swift"))
         self.assertTrue(w6_files, "W6 file sweep must not be vacuous")
         all_swift = {p: p.read_text(encoding="utf-8")
-                     for p in app_dir.rglob("*.swift")}
+                     for source_dir in (app_dir, ROOT / "LilaShift")
+                     for p in source_dir.rglob("*.swift")}
         offenders = []
         for path in w6_files:
             for name in PRIVATE_TYPE_DECL.findall(all_swift[path]):

@@ -19,9 +19,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 VIEW = ROOT / "GestaltX" / "AccessProbeView.swift"
 CATALOG = ROOT / "GestaltX" / "FeatureCatalog.swift"
-DEST = ROOT / "GestaltX" / "AuroraDestination.swift"
-HOST = ROOT / "GestaltX" / "AuroraClassicPageHost.swift"
-DIRECTORY = ROOT / "GestaltX" / "AuroraToolDirectory.swift"
+DEST = ROOT / "GestaltX" / "LilaShiftDestination.swift"
+HOST = ROOT / "GestaltX" / "LilaShiftClassicPageHost.swift"
+DIRECTORY = ROOT / "GestaltX" / "LilaShiftToolDirectory.swift"
 
 
 def read(path):

@@ -15,7 +15,7 @@ class T(unittest.TestCase):
         self.assertIn("TempSpaceRegistry.register(directory)", read("GestaltX/TemporaryExport.swift"))
     def test_reset(self):
         self.assertIn("enum AppDataReset", self.s); self.assertIn("performIfScheduled", self.s)
-        self.assertIn("AppDataReset.performIfScheduled()", read("GestaltX/GestaltXApp.swift"))
+        self.assertIn("AppDataReset.performIfScheduled()", read("GestaltX/LilaShiftApp.swift"))
         self.assertIn("NOT rolled back", self.s)
         self.assertIn("LineI2SettingsSection()", read("GestaltX/SystemSettingsView.swift"))
     def test_auto_respring(self):

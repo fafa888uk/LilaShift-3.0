@@ -142,7 +142,7 @@ class LocalizationTests(unittest.TestCase):
             r'\b(?:(?:L|text|GestaltFailure|CustomizationFailure)\(|SharedPlistError\(key:\s*)'
             r'"([^"\\]*(?:\\.[^"\\]*)*)"'
         )
-        for directory in ("GestaltX", "ShareExtension", "Shared"):
+        for directory in ("GestaltX", "LilaShift", "ShareExtension", "Shared"):
             for path in (ROOT / directory).rglob("*.swift"):
                 for key in pattern.findall(path.read_text(encoding="utf-8")):
                     if "\\(" not in key:
@@ -317,13 +317,14 @@ class LocalizationTests(unittest.TestCase):
         aurora = self._catalog("Aurora")
         hub = self._catalog("NetworkHub")
         al_keys, hub_keys = set(), set()
-        for path in (ROOT / "GestaltX").rglob("*.swift"):
-            source = path.read_text(encoding="utf-8")
-            al_keys.update(re.findall(r'\bAL\("([^"\\]*(?:\\.[^"\\]*)*)"\)', source))
-            for match in re.finditer(
-                    r'hubText\("(?:[^"\\]|\\.)*",\s*"((?:[^"\\]|\\.)*)"'
-                    r'(?:\s*,\s*localizationKey:\s*"((?:[^"\\]|\\.)*)")?', source):
-                hub_keys.add(match.group(2) or match.group(1))
+        for source_dir in (ROOT / "GestaltX", ROOT / "LilaShift"):
+            for path in source_dir.rglob("*.swift"):
+                source = path.read_text(encoding="utf-8")
+                al_keys.update(re.findall(r'\bAL\("([^"\\]*(?:\\.[^"\\]*)*)"\)', source))
+                for match in re.finditer(
+                        r'hubText\("(?:[^"\\]|\\.)*",\s*"((?:[^"\\]|\\.)*)"'
+                        r'(?:\s*,\s*localizationKey:\s*"((?:[^"\\]|\\.)*)")?', source):
+                    hub_keys.add(match.group(2) or match.group(1))
         self.assertTrue(al_keys and hub_keys)
         for key in al_keys:
             if "\\(" in key:
@@ -349,7 +350,7 @@ class LocalizationTests(unittest.TestCase):
             r'navigationTitle|alert|confirmationDialog|accessibilityLabel)'
             r'\(\s*"([^"\\]*(?:\\.[^"\\]*)*)"')
         allowed = {("GestaltX/OTA/OTAUpdateView.swift", "中文")}  # language-name picker tag
-        for directory in ("GestaltX", "ShareExtension"):
+        for directory in ("GestaltX", "LilaShift", "ShareExtension"):
             for path in (ROOT / directory).rglob("*.swift"):
                 relative = path.relative_to(ROOT).as_posix()
                 for literal in ui.findall(path.read_text(encoding="utf-8")):
@@ -363,13 +364,14 @@ class LocalizationTests(unittest.TestCase):
         # manual switch; localized copy must be a computed var or a
         # language-keyed cache.
         pattern = re.compile(r"static let \w+[^=\n]*=\s*(?:L|AL)\(|static let \w+[^=\n]*=\s*LilaCopy\.localized")
-        for path in (ROOT / "GestaltX").rglob("*.swift"):
-            for match in pattern.finditer(path.read_text(encoding="utf-8")):
-                self.fail(f"{path.relative_to(ROOT)}: {match.group(0)!r} caches launch language")
+        for source_dir in (ROOT / "GestaltX", ROOT / "LilaShift"):
+            for path in source_dir.rglob("*.swift"):
+                for match in pattern.finditer(path.read_text(encoding="utf-8")):
+                    self.fail(f"{path.relative_to(ROOT)}: {match.group(0)!r} caches launch language")
         # The tool directory must cache only feature IDs, never the
         # localized LilaFeature values themselves (P2-02): a static
         # [LilaFeature] froze the launch language until restart.
-        directory = (ROOT / "GestaltX/AuroraToolDirectory.swift").read_text(encoding="utf-8")
+        directory = (ROOT / "GestaltX/LilaShiftToolDirectory.swift").read_text(encoding="utf-8")
         self.assertNotRegex(directory, r"static let defaults\s*:\s*\[LilaFeature\]")
         self.assertNotRegex(directory, r"static let ids\s*=\s*Set\(defaults")
         self.assertIn("static var defaults: [LilaFeature]", directory)
@@ -381,7 +383,7 @@ class LocalizationTests(unittest.TestCase):
             r'\(\s*(?:verbatim:\s*)?"([^"\\]*(?:\\.[^"\\]*)*)"')
         prose = re.compile(r"\b[A-Za-z]{2,}\s+[A-Za-z]{2,}\s+[A-Za-z]{2,}\b")
         main = self._catalog("Localizable")
-        for directory in ("GestaltX", "ShareExtension"):
+        for directory in ("GestaltX", "LilaShift", "ShareExtension"):
             for path in (ROOT / directory).rglob("*.swift"):
                 for literal in ui.findall(path.read_text(encoding="utf-8")):
                     if prose.search(literal):
@@ -440,7 +442,7 @@ class LocalizationTests(unittest.TestCase):
         self.assertIn('"LilaShift.language.v2"', shared)
         self.assertIn('"LilaShift.language.v3"', shared)
         self.assertIn("persistentDomain(forName: domain)", shared)
-        root = (ROOT / "GestaltX/AuroraRootView.swift").read_text(encoding="utf-8")
+        root = (ROOT / "GestaltX/LilaShiftRootView.swift").read_text(encoding="utf-8")
         self.assertIn("SharedLocalization.migrateLanguage", root)
         self.assertIn("LilaLanguageMigrationPrompt(", root)
         self.assertIn(".id(appLanguage)", root)
@@ -456,7 +458,7 @@ class LocalizationTests(unittest.TestCase):
         self.assertIn("effectiveCode(stored: code, preferences: systemPreferences)", shared)
         self.assertIn("SharedLocalization.systemPreferences", localization)
         # Registry/catalog caches must key on the selected language.
-        for name in ("GestaltX/AuroraFeatureRegistry.swift", "GestaltX/FeatureCatalog.swift"):
+        for name in ("GestaltX/LilaShiftFeatureRegistry.swift", "GestaltX/FeatureCatalog.swift"):
             source = (ROOT / name).read_text(encoding="utf-8")
             with self.subTest(file=name):
                 self.assertIn("refreshCacheIfNeeded", source)

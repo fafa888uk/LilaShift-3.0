@@ -22,7 +22,7 @@ ENGINE = ROOT / "GestaltX" / "AdLockEngine.swift"
 VIEW = ROOT / "GestaltX" / "AdLockView.swift"
 TABLE = ROOT / "GestaltX" / "W6FileBrowser.swift"
 CATALOG = ROOT / "GestaltX" / "FeatureCatalog.swift"
-HOST = ROOT / "GestaltX" / "AuroraClassicPageHost.swift"
+HOST = ROOT / "GestaltX" / "LilaShiftClassicPageHost.swift"
 NOTICES = ROOT / "GestaltX" / "Licenses" / "ThirdPartyNotices.txt"
 MONITOR = ROOT / "GestaltX" / "MGMonitor.swift"
 

@@ -202,7 +202,7 @@ class ExtensionContentTests(unittest.TestCase):
         self.assertIn("struct WidgetRefreshSpringBoardIntent: AppIntent", intents)
 
     def test_app_consumes_bridge_at_root(self):
-        root_view = read(ROOT / "GestaltX/AuroraRootView.swift")
+        root_view = read(ROOT / "GestaltX/LilaShiftRootView.swift")
         self.assertIn("RespringBridge.consumePending()", root_view)
         self.assertIn("NeoSpringView()", root_view)
         self.assertIn("bridgeRespringPresented", root_view)
@@ -217,9 +217,10 @@ class ExtensionContentTests(unittest.TestCase):
         self.assertLessEqual(provider.count("AppShortcut("), 10)
         # Still exactly one AppShortcutsProvider in the app.
         providers = 0
-        for path in (ROOT / "GestaltX").rglob("*.swift"):
-            providers += path.read_text(encoding="utf-8").count(
-                ": AppShortcutsProvider")
+        for source_dir in (ROOT / "GestaltX", ROOT / "LilaShift"):
+            for path in source_dir.rglob("*.swift"):
+                providers += path.read_text(encoding="utf-8").count(
+                    ": AppShortcutsProvider")
         self.assertEqual(providers, 1)
 
     def test_tools_page_explains_manual_adding(self):

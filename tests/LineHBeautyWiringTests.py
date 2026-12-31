@@ -94,12 +94,12 @@ class LineHControlCenterTests(unittest.TestCase):
         self.assertIn('page(id: "page.controlCenterLayout"',
                       read("GestaltX/FeatureCatalog.swift"))
         self.assertIn("case controlCenterLayout",
-                      read("GestaltX/AuroraDestination.swift"))
-        host = read("GestaltX/AuroraClassicPageHost.swift")
+                      read("GestaltX/LilaShiftDestination.swift"))
+        host = read("GestaltX/LilaShiftClassicPageHost.swift")
         self.assertIn("case .controlCenterLayout:", host)
         self.assertIn("ControlCenterLayoutView()", host)
         self.assertIn('"page.controlCenterLayout"',
-                      read("GestaltX/AuroraToolDirectory.swift"))
+                      read("GestaltX/LilaShiftToolDirectory.swift"))
         self.assertIn('"page.controlCenterLayout"',
                       read("GestaltX/BeautifyCenter.swift"))
 
@@ -166,9 +166,9 @@ class LineHInstalledGalleryTests(unittest.TestCase):
         self.assertIn('page(id: "page.installedWallpapers"',
                       read("GestaltX/FeatureCatalog.swift"))
         self.assertIn("case installedWallpapers",
-                      read("GestaltX/AuroraDestination.swift"))
+                      read("GestaltX/LilaShiftDestination.swift"))
         self.assertIn("InstalledWallpaperGalleryView()",
-                      read("GestaltX/AuroraClassicPageHost.swift"))
+                      read("GestaltX/LilaShiftClassicPageHost.swift"))
 
 
 class LineHPosterDataBackupTests(unittest.TestCase):

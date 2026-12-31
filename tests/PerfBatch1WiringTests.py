@@ -23,8 +23,8 @@ FACET_MODULE = ROOT / "GestaltX" / "Facet" / "App" / "FacetModule.swift"
 WALLET_TOOL = ROOT / "GestaltX" / "Facet" / "App" / "WalletCardTool.swift"
 WALLET_CARD = ROOT / "GestaltX" / "Facet" / "Core" / "WalletCard.swift"
 COORDINATOR = ROOT / "GestaltX" / "ForegroundChecksCoordinator.swift"
-ROOT_VIEW = ROOT / "GestaltX" / "AuroraRootView.swift"
-HOME_VIEW = ROOT / "GestaltX" / "AuroraHomeView.swift"
+ROOT_VIEW = ROOT / "GestaltX" / "LilaShiftRootView.swift"
+HOME_VIEW = ROOT / "GestaltX" / "LilaShiftHomeView.swift"
 SIGNING_CENTER = ROOT / "GestaltX" / "Signing" / "SigningCenter.swift"
 
 

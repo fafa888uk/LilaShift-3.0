@@ -438,11 +438,12 @@ def check_respring_removed():
              "unlicensed respring implementation must stay removed "
              "(see docs/OPEN_SOURCE_REFERENCES.md §4)")
     for marker in ("startNeoSpring", "NeoSpringWebView", "stopNeoSpring"):
-        for path in sorted((ROOT / "GestaltX").glob("*.swift")):
-            if marker in path.read_text(encoding="utf-8"):
-                fail(f"{path.relative_to(ROOT)} still contains "
-                     f"{marker!r}; the respring implementation must stay "
-                     f"removed")
+        for source_dir in (ROOT / "GestaltX", ROOT / "LilaShift"):
+            for path in sorted(source_dir.glob("*.swift")):
+                if marker in path.read_text(encoding="utf-8"):
+                    fail(f"{path.relative_to(ROOT)} still contains "
+                         f"{marker!r}; the respring implementation must stay "
+                         f"removed")
     for path in (ROOT / "GestaltX" / "ContentView.swift",
                  ROOT / "GestaltX" / "GestaltManager.swift"):
         if not path.is_file():

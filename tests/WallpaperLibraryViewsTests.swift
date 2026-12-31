@@ -32,7 +32,7 @@ final class WallpaperLibraryViewsTests: XCTestCase {
         let content = readSource("GestaltX/ContentView.swift")
         XCTAssertTrue(content.contains("WallpaperLibraryView(model: wallpaperLibrary)"),
                       "The retained personalization tool group must navigate to WallpaperLibraryView")
-        let aurora = readSource("GestaltX/AuroraClassicPageHost.swift")
+        let aurora = readSource("GestaltX/LilaShiftClassicPageHost.swift")
         XCTAssertTrue(aurora.contains("ToolGroup.categories"))
         XCTAssertTrue(aurora.contains("ToolGroupView(group: group"))
         XCTAssertTrue(content.contains("Wallpaper Library"),
@@ -77,7 +77,7 @@ final class WallpaperLibraryViewsTests: XCTestCase {
     }
 
     func testCreationTabUsesSharedGalleryAndExistingToolDestinations() {
-        let root = readSource("GestaltX/AuroraRootView.swift")
+        let root = readSource("GestaltX/LilaShiftRootView.swift")
         let view = readSource("GestaltX/WallpaperLibraryViews.swift")
         XCTAssertTrue(root.contains("LilaCreationStudioView()"))
         XCTAssertTrue(view.contains("WallpaperLibraryView(model: library, showsStudioTools: true)"))
@@ -94,7 +94,7 @@ final class WallpaperLibraryViewsTests: XCTestCase {
     }
 
     func testHomeUsesStandardBackgroundAndPreservesLegacySelection() {
-        let dashboard = readSource("GestaltX/AuroraHomeView.swift")
+        let dashboard = readSource("GestaltX/LilaShiftHomeView.swift")
         XCTAssertFalse(dashboard.contains("HomeBackgroundView("))
         XCTAssertFalse(dashboard.contains("homeBackground.reload()"))
         let center = readSource("GestaltX/PersonalizationCenter.swift")

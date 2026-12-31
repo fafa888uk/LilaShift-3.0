@@ -7,7 +7,7 @@ _第一批（任务 20261210-1542）：`AL(...)` → `L(...)` 等价收敛 + 全
 | 出口 | 定义位置 | 目标表 | 定位 |
 | --- | --- | --- | --- |
 | `L()` | `GestaltX/Localization.swift` | Localizable（主目录） | 全 App 用户文案的唯一目标出口，新增文案一律走它 |
-| `AL()` | `GestaltX/AuroraDesignSystem.swift` | Aurora | 存量出口：其键只存在于 Aurora 表的不得直接改调用点（会丢译文），须先走键迁移批次 |
+| `AL()` | `GestaltX/LilaShiftDesignSystem.swift` | Aurora | 存量出口：其键只存在于 Aurora 表的不得直接改调用点（会丢译文），须先走键迁移批次 |
 | `DVTStrings` | `GestaltX/DVTPort/Core/DVTStrings.swift` | 经 `L()` 解析的 `dvt.*` 键 | 引擎键契约，不是文案出口：引擎内零用户文案，键名由该文件固定，只盘点不收敛 |
 
 ## 治理规则
@@ -47,8 +47,8 @@ _第一批（任务 20261210-1542）：`AL(...)` → `L(...)` 等价收敛 + 全
 | 键 | 调用点 | 等价依据 |
 | --- | --- | --- |
 | `Skip` | BrandSplashView.swift ×1 | 两表 en/zh-Hans 值完全一致（跳过），主目录为超集（多 8 种语言译文，只增覆盖不改既有渲染） |
-| `All Categories` | AuroraHomeView.swift ×1 | 同上（全部分类） |
-| `Not Available` | AuroraRootView.swift ×2、AuroraClassicPageHost.swift ×1 | 第一批时两表均无此键；2026-12-12 已按源表流程补入主目录（10 语言），修复 portable 本地化阻塞 |
+| `All Categories` | LilaShiftHomeView.swift ×1 | 同上（全部分类） |
+| `Not Available` | LilaShiftRootView.swift ×2、LilaShiftClassicPageHost.swift ×1 | 第一批时两表均无此键；2026-12-12 已按源表流程补入主目录（10 语言），修复 portable 本地化阻塞 |
 
 保留未收敛（231 个键），分两类：
 

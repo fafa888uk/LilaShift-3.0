@@ -133,7 +133,7 @@ def stage(dest):
           declaration("AuroraIntegrationAdapters", "struct AuroraNetworkShortcutDelivery {"))
     write(src / "SharedLocalization.swift", imports +
           block(ROOT / "Shared/SharedAppGroups.swift", "enum SharedLocalization {"))
-    root = (APP / "AuroraRootView.swift").read_text(encoding="utf-8")
+    root = (APP / "LilaShiftRootView.swift").read_text(encoding="utf-8")
     write(src / "CatalogLinks.swift", imports + root[root.index("struct AuroraCatalogRoute:"):])
     write(src / "PresentationHelpers.swift", imports +
           declaration("ContentView", "struct BrandMark:") +
@@ -165,7 +165,7 @@ def stage(dest):
     write(tests / "PreferenceTests.swift", test_header + "final class BackupRestorePipelineTests: XCTestCase {\n" +
           block(prefs, "private func tempDirectory(", "    ") + "}\n" + p[p.index("extension BackupRestorePipelineTests {"):])
 
-    core = TEST / "AuroraDesignSystemTests.swift"
+    core = TEST / "LilaShiftDesignSystemTests.swift"
     suites = {
         core: ["testInterruptedLaunchNeverGrantsConsentOrLosesTheDecisionPage",
                "testSystemEffectPolicyKeepsNativeGlassForNormalConditions",

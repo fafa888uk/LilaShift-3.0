@@ -78,7 +78,7 @@
 - [界面回归](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/49116474320/job/151087784941)在 `53efc31` 得到 iPhone 243/244，iPad 1/1。偏好备份的恢复预览出现 `Failed to get matching snapshots: Timed out while evaluating UI query.`。当次仓库测试 70/70，Node 20/20，网络核心 56/56，8 个目录共 26,845 条译文通过检查。
 - [编译记录](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/49118276805/job/151093476215)在 `2722ff7` 报 `SelectedFileVault.swift:118:20: error: cannot convert value of type 'statfs' to closure result type 'Int32'`。改为打开保险库目录并用 `fstatfs` 读取卷类型。保留 APFS 校验和真实克隆要求。
 - [首次完整构建](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/49119262555/job/151096564592)在原提交 `220fe53` 复现同一编译错误，未产生安装包。
-- [修复版首次执行](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/49125842560/job/151117287161)通过主测试 1512/1512、50 轮导航所在套件 8/8、常规深色 2/2 和大屏浅色 2/2。大屏深色 1/2，`AuroraNavigationUITests.swift:21` 调用 `app.launch()` 报 `Application 'com.fafa.lilashift.aurora' does not have a process ID`。同台模拟器后续五标签截图测试成功。按原 SHA 重跑失败作业，未改阈值、断言或快照。
+- [修复版首次执行](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/49125842560/job/151117287161)通过主测试 1512/1512、50 轮导航所在套件 8/8、常规深色 2/2 和大屏浅色 2/2。大屏深色 1/2，`LilaShiftNavigationUITests.swift:21` 调用 `app.launch()` 报 `Application 'com.fafa.lilashift.aurora' does not have a process ID`。同台模拟器后续五标签截图测试成功。按原 SHA 重跑失败作业，未改阈值、断言或快照。
 - [第一次复跑](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/49125842560/job/151152393372)排队 15 分钟后取消，未分配执行器，0 个步骤。[第二次复跑](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/49125842560/job/151157996602)使用原提交，主测试和 4 组界面测试均通过。此前的启动失败未在此次复现。
 
 ## 分项提交和文件清单
@@ -115,8 +115,8 @@
 - [Configuration/App-Info.plist](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/Configuration/App-Info.plist)
 - [GestaltX.xcodeproj/project.pbxproj](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX.xcodeproj/project.pbxproj)
 - [GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved)
-- [GestaltX/AuroraRootView.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/AuroraRootView.swift)
-- [GestaltX/GestaltXApp.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/GestaltXApp.swift)
+- [GestaltX/LilaShiftRootView.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/LilaShiftRootView.swift)
+- [GestaltX/LilaShiftApp.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/LilaShiftApp.swift)
 - [GestaltX/Licenses/OpenSSL-Apache-2.0.txt](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/Licenses/OpenSSL-Apache-2.0.txt)
 - [GestaltX/Licenses/ThirdPartyNotices.txt](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/Licenses/ThirdPartyNotices.txt)
 - [GestaltX/Licenses/ZSign-MIT.txt](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/Licenses/ZSign-MIT.txt)
@@ -145,7 +145,7 @@
 - [.github/workflows/next-features.yml](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/.github/workflows/next-features.yml)
 - [GestaltX.xcodeproj/project.pbxproj](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX.xcodeproj/project.pbxproj)
 - [GestaltX/Aurora.xcstrings](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/Aurora.xcstrings)
-- [GestaltX/AuroraRootView.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/AuroraRootView.swift)
+- [GestaltX/LilaShiftRootView.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/LilaShiftRootView.swift)
 - [GestaltX/DVTPort/UI/JoystickView.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/DVTPort/UI/JoystickView.swift)
 - [GestaltX/DVTPort/UI/RoutePlaybackEngine.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/DVTPort/UI/RoutePlaybackEngine.swift)
 - [GestaltX/Licenses/ThirdPartyNotices.txt](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/Licenses/ThirdPartyNotices.txt)
@@ -171,7 +171,7 @@
 
 - [.github/scripts/CheckPublicServices.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/.github/scripts/CheckPublicServices.swift)
 - [.github/workflows/aurora-service-checks.yml](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/.github/workflows/aurora-service-checks.yml)
-- [GestaltX/AuroraRootView.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/AuroraRootView.swift)
+- [GestaltX/LilaShiftRootView.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/LilaShiftRootView.swift)
 - [GestaltX/NetworkCheckView.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/NetworkCheckView.swift)
 - [GestaltX/NetworkDoctorService.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/NetworkDoctorService.swift)
 - [GestaltX/NetworkHub/NetworkHubView.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/NetworkHub/NetworkHubView.swift)
@@ -182,8 +182,8 @@
 
 - [Configuration/App-Info.plist](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/Configuration/App-Info.plist)
 - [GestaltX/Aurora.xcstrings](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/Aurora.xcstrings)
-- [GestaltX/AuroraRootView.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/AuroraRootView.swift)
-- [GestaltX/GestaltXApp.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/GestaltXApp.swift)
+- [GestaltX/LilaShiftRootView.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/LilaShiftRootView.swift)
+- [GestaltX/LilaShiftApp.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/LilaShiftApp.swift)
 - [GestaltX/OTA/OTAUpdateView.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/OTA/OTAUpdateView.swift)
 - [GestaltX/OTA/SideloadCenter.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/OTA/SideloadCenter.swift)
 - [GestaltX/OTA/SideloadHTTPS.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/OTA/SideloadHTTPS.swift)
@@ -214,7 +214,7 @@
 
 - [GestaltX.xcodeproj/project.pbxproj](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX.xcodeproj/project.pbxproj)
 - [GestaltX/Aurora.xcstrings](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/Aurora.xcstrings)
-- [GestaltX/AuroraRootView.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/AuroraRootView.swift)
+- [GestaltX/LilaShiftRootView.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/LilaShiftRootView.swift)
 - [GestaltX/NetworkHub/NetworkHubView.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/NetworkHub/NetworkHubView.swift)
 - [GestaltX/WiFiSharingView.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/WiFiSharingView.swift)
 - [tests/WiFiSharingTests.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/tests/WiFiSharingTests.swift)
@@ -223,7 +223,7 @@
 
 [41ea6f9](https://github.com/fafa888uk/LilaShift-3.0/commit/41ea6f9dfc3589a441e8e17f2a70bd614cb7f915)
 
-- [GestaltX/AuroraClassicPageHost.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/AuroraClassicPageHost.swift)
+- [GestaltX/LilaShiftClassicPageHost.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/LilaShiftClassicPageHost.swift)
 - [GestaltX/NotificationAudio.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/NotificationAudio.swift)
 - [GestaltX/NotificationAudioPage.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/NotificationAudioPage.swift)
 - [GestaltX/OTA/SideloadCenter.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/OTA/SideloadCenter.swift)
@@ -243,9 +243,9 @@
 [98cacf1](https://github.com/fafa888uk/LilaShift-3.0/commit/98cacf13bbccc7c568e97895fef18d2d03b6be44) · [00e7d64](https://github.com/fafa888uk/LilaShift-3.0/commit/00e7d643cbf547a397b0edb43201570315ff134b) · [f4f00b4](https://github.com/fafa888uk/LilaShift-3.0/commit/f4f00b465747a57bfee1f8c7a012e1f165215f9a) · [1c86cf0](https://github.com/fafa888uk/LilaShift-3.0/commit/1c86cf02bddbad1ccea6c4f8350dc6a040ab1682)
 
 - [GestaltX/Aurora.xcstrings](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/Aurora.xcstrings)
-- [GestaltX/AuroraDesignSystem.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/AuroraDesignSystem.swift)
-- [GestaltX/AuroraRootView.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/AuroraRootView.swift)
-- [GestaltX/AuroraToolDirectory.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/AuroraToolDirectory.swift)
+- [GestaltX/LilaShiftDesignSystem.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/LilaShiftDesignSystem.swift)
+- [GestaltX/LilaShiftRootView.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/LilaShiftRootView.swift)
+- [GestaltX/LilaShiftToolDirectory.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/LilaShiftToolDirectory.swift)
 - [GestaltX/DVTPort/UI/DVTLocationViewModel.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/DVTPort/UI/DVTLocationViewModel.swift)
 - [GestaltX/DeviceDiagnostics.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/DeviceDiagnostics.swift)
 - [GestaltX/DeviceDiagnosticsViews.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/DeviceDiagnosticsViews.swift)
@@ -253,7 +253,7 @@
 - [GestaltX/NetworkCheckView.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/NetworkCheckView.swift)
 - [GestaltX/OTA/OTAUpdateCenter.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/OTA/OTAUpdateCenter.swift)
 - [GestaltX/SelectedFileViews.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/GestaltX/SelectedFileViews.swift)
-- [tests/AuroraDesignSystemTests.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/tests/AuroraDesignSystemTests.swift)
+- [tests/LilaShiftDesignSystemTests.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/tests/LilaShiftDesignSystemTests.swift)
 - [tests/DeviceDiagnosticsTests.swift](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/tests/DeviceDiagnosticsTests.swift)
 - [tests/LocalizationTests.py](https://github.com/fafa888uk/LilaShift-3.0/blob/1c20f6e33fbb3e5217e46a2649c1dc01fbd52ee9/tests/LocalizationTests.py)
 

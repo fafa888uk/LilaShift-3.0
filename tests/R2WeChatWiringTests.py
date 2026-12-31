@@ -61,12 +61,12 @@ class DuoSearchReconciliationTests(unittest.TestCase):
 class SideloadUpdatesWiringTests(unittest.TestCase):
     def test_page_registered_in_all_four_steps(self):
         self.assertIn('page(id: "page.sideloadUpdates"', read("GestaltX/FeatureCatalog.swift"))
-        self.assertIn("case sideloadUpdates", read("GestaltX/AuroraDestination.swift"))
-        host = read("GestaltX/AuroraClassicPageHost.swift")
+        self.assertIn("case sideloadUpdates", read("GestaltX/LilaShiftDestination.swift"))
+        host = read("GestaltX/LilaShiftClassicPageHost.swift")
         self.assertIn("case .sideloadUpdates:", host)
         self.assertIn("SideloadUpdateView()", host)
         self.assertIn('"page.sideloadUpdates"',
-                      read("GestaltX/AuroraToolDirectory.swift"))
+                      read("GestaltX/LilaShiftToolDirectory.swift"))
 
     def test_core_files_exist_with_state_machine_rules(self):
         core = read("GestaltX/SideloadUpdateCore.swift")

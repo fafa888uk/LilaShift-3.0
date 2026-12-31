@@ -116,7 +116,7 @@ def node_library(root):
                             "enabled": True, "quota": {}, "nodes": nodes})
         json_file(root / f"library-{size}.json", {"version": 1, "subscriptions": sources, "events": []})
         sizes.append({"nodes": size, "subscriptions": len(sources), "groups": 12})
-    text_file(root / "invalid-nodes.txt", "unknown://fixture.test:443\ntrojan://dummy@fixture.test:0\nnot a URI\n")
+    text_file(root / "invalid-nodes.txt", "unknown://fixture.test:443\ntrojan://fixture.test:0\nnot a URI\n")
     json_file(root / "manifest.json", sizes)
 
 
@@ -126,11 +126,11 @@ def search_and_logs(root):
     capabilities = (code / "Capabilities.swift").read_text(encoding="utf-8")
     capability_block = capabilities.split("static let all: [Self] = [", 1)[1].split("\n    ]", 1)[0]
     preset_code = (code / "PresetCatalog.swift").read_text(encoding="utf-8")
-    eligibility = (code / "LilaIntelligence.swift").read_text(encoding="utf-8")
+    eligibility = (code / "LilaShiftIntelligence.swift").read_text(encoding="utf-8")
     preset_ids = (re.findall(r'\.init\(id: "([^"]+)"', capability_block)
                   + re.findall(r'static let (?:esim|regionCode|wapi)FeatureID = "([^"]+)"', eligibility)
                   + re.findall(r'\bfeatureID: "([^"]+)"', preset_code))
-    registry = (code / "AuroraFeatureRegistry.swift").read_text(encoding="utf-8")
+    registry = (code / "LilaShiftFeatureRegistry.swift").read_text(encoding="utf-8")
     alias_block = re.search(r"static let aliases:[^=]+=\s*\[(.*?)\n\s*\]", registry, re.DOTALL)
     aliases = re.findall(r'^\s*"([^"]+)": "([^"]+)"', alias_block[1], re.MULTILINE) if alias_block else []
     if len(page_ids) < 45 or len(preset_ids) < 46 or not aliases:
@@ -148,7 +148,7 @@ def search_and_logs(root):
             level, kind = kinds[i % 3]
             tag = "malformed input [[[ ☃" if i % 19 == 0 else "duplicate fixture event" if i % 17 == 0 else f"fixture {i % 97}"
             if i % 23 == 0:
-                tag += " UniqueDeviceID=00008150-000C0C5A14D2401C serial=AB12CD34EF56"
+                tag += f" UniqueDeviceID={i:08x}-{i:016x} serial=FX{i:010d}"
             record = {"id": ident(6, i), "level": level, "kind": kind,
                       "unixSeconds": 1_800_000_000 + i, "detail": tag}
             stream.write(json.dumps(record, ensure_ascii=False) + "\n")

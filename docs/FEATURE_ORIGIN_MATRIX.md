@@ -116,7 +116,7 @@
 | 壁纸描述符布局与 PosterBoard 目标（`.tendies`） | **第三方参考成果**：Erosion，**设计参考**（`GestaltX/CustomizationThemes.swift`、`GXCustomizationAccess.m`）；Gester，**设计参考**（描述符提供者、标识符再生、刷新标志） |
 | 壁纸导入/验证/应用/备份/恢复 | **原始代码**（上游 GestaltX）+ **LilaShift 新增实现**（有界压缩包校验、运行时容器身份检查、隔离的壁纸归属记录、已验证写入与原始文件恢复） |
 | ZIP 压缩包读取 | **第三方参考成果**：ZIPFoundation 0.9.21，**直接集成**（MIT，Swift Package 链接，`GestaltX/CustomizationFiles.swift`） |
-| Camlo 创作工坊（上滑变身、裸眼 3D 视差、AI 抠图、粒子流光、视频/Live 动态锁屏、昼夜双生、120Hz 试穿预览、已装锁屏管理、X-Ray 透视/导出） | **第三方参考成果**：Kianuni/Camlo v1.3.4，GPL-3.0，**设计参考**后重新实现（`GestaltX/CamloStudio*.swift`、`CamloTendiesInspector.swift`）；6 条变身曲线、视差深度 25%–100%、8 款粒子、12/18/24 FPS 与 150 帧预算、appearanceAware 双生清单与 .tendies X-Ray 检查均按上游文档参数范围复现，无源码逐字复制；**未移植**：`wallpapers/` 内容、Duo 双屏引擎、直写 PosterBoard（本版只导出静态 PNG 与清单 JSON 到照片/文件，不写锁屏）；120Hz 试穿预览仅为预览效果，不宣称实测帧率 |
+| Camlo 创作工坊（上滑变身、裸眼 3D 视差、AI 抠图、粒子流光、视频/Live 动态锁屏、昼夜双生、120Hz 试穿预览、已装锁屏管理、X-Ray 透视/导出） | **第三方参考成果**：Kianuni/Camlo v1.3.4，GPL-3.0，**设计参考**后重新实现（`GestaltX/CamloStudio*.swift`、`LilaShiftWallpaperPackInspector.swift`）；6 条变身曲线、视差深度 25%–100%、8 款粒子、12/18/24 FPS 与 150 帧预算、appearanceAware 双生清单与 .tendies X-Ray 检查均按上游文档参数范围复现，无源码逐字复制；**未移植**：`wallpapers/` 内容、Duo 双屏引擎、直写 PosterBoard（本版只导出静态 PNG 与清单 JSON 到照片/文件，不写锁屏）；120Hz 试穿预览仅为预览效果，不宣称实测帧率 |
 
 ## 13. Respring
 
@@ -157,7 +157,7 @@
 | `GestaltX/HomeDiagnosticsCache.swift`、`HomeDiagnosticsSection.swift` | **LilaShift 新增实现** | 诊断计算缓存（后台算一次、只发变化值）+ 11 张诊断卡的二级页 |
 | `GestaltX/HomeSorting.swift` | **LilaShift 新增实现** | 排序规则（预设、历史、修改字段）与测试 |
 | `GestaltX/ContentView.swift`（3.0 路由） | **原始代码** + **LilaShift 新增实现** | 上游 ContentView 为基线；3.0 加入首页路由与旧工具页懒加载 |
-| `GestaltX/W10AirCard.swift`、`W10AirCardViews.swift` | **LilaShift 新增实现**（改编自 AirCard-iOS 1.3.2，MIT） | 钱包卡面预览（1536×969 / 1024×646、AID 发卡网络、昵称）、锁屏密码键盘主题预览（海报/圆形裁切、.passthm 导入导出）、配对文件结构校验；仅预览与导出，不写入 Wallet / 锁屏 |
+| `GestaltX/LilaShiftCardPreview.swift`、`LilaShiftCardPreviewViews.swift` | **LilaShift 新增实现**（改编自 AirCard-iOS 1.3.2，MIT） | 钱包卡面预览（1536×969 / 1024×646、AID 发卡网络、昵称）、锁屏密码键盘主题预览（海报/圆形裁切、.passthm 导入导出）、配对文件结构校验；仅预览与导出，不写入 Wallet / 锁屏 |
 | `tests/` 新增的 3.0 测试 | **LilaShift 新增实现** | 首页/目标快照、缓存失效、并发、导航可达、功能目录测试 |
 
 ---

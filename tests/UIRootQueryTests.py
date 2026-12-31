@@ -21,11 +21,11 @@ class UIRootQueryTests(unittest.TestCase):
     """
 
     def test_no_untyped_root_lookup_remains(self):
-        source = read("UITests/AuroraNavigationUITests.swift")
+        source = read("UITests/LilaShiftNavigationUITests.swift")
         self.assertNotIn("descendants(matching: .any)[roots", source)
 
     def test_open_queries_the_scroll_view(self):
-        source = read("UITests/AuroraNavigationUITests.swift")
+        source = read("UITests/LilaShiftNavigationUITests.swift")
         self.assertIn("app.scrollViews[roots[index]].firstMatch", source)
 
     def test_network_root_uses_collection_view_query(self):
@@ -35,7 +35,7 @@ class UIRootQueryTests(unittest.TestCase):
         # the "network-hub" identifier). Scroll-view and table
         # queries for it can never match (CI builds 6b2c165 and
         # 6b2c23f both failed with "Missing root for tab 3").
-        source = read("UITests/AuroraNavigationUITests.swift")
+        source = read("UITests/LilaShiftNavigationUITests.swift")
         self.assertIn("app.collectionViews[roots[2]].firstMatch", source)
         self.assertIn("app.collectionViews[roots[index]].firstMatch", source)
         self.assertNotIn("app.scrollViews[roots[2]]", source)

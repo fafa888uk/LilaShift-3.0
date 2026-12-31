@@ -106,8 +106,8 @@ class Fixes2WiringTests(unittest.TestCase):
         self.assertIn('"24C52"', tests)
 
     def test_recent_use_write_is_deferred_past_transition(self):
-        for path in ("GestaltX/AuroraClassicPageHost.swift",
-                     "GestaltX/AuroraRootView.swift"):
+        for path in ("GestaltX/LilaShiftClassicPageHost.swift",
+                     "GestaltX/LilaShiftRootView.swift"):
             source = read(path)
             self.assertIn("await Task.yield()", source, path)
 

@@ -25,7 +25,7 @@ class UINavigationWaitTests(unittest.TestCase):
     """
 
     def setUp(self):
-        self.source = read("UITests/AuroraNavigationUITests.swift")
+        self.source = read("UITests/LilaShiftNavigationUITests.swift")
 
     def test_capture_details_waits_before_swiping(self):
         self.assertIn("_ = link.wait(for: \\.isHittable, toEqual: true, timeout: 4)",

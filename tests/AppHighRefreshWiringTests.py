@@ -27,10 +27,10 @@ ROOT = Path(__file__).resolve().parents[1]
 APP_PLIST = ROOT / "Configuration" / "App-Info.plist"
 PROJECT = ROOT / "GestaltX.xcodeproj" / "project.pbxproj"
 GLOBAL_REFRESH = ROOT / "GestaltX" / "GlobalRefreshView.swift"
-HOME_VIEW = ROOT / "GestaltX" / "AuroraHomeView.swift"
+HOME_VIEW = ROOT / "GestaltX" / "LilaShiftHomeView.swift"
 BEAUTIFY_CENTER = ROOT / "GestaltX" / "BeautifyCenter.swift"
-TOOLS_VIEW = ROOT / "GestaltX" / "AuroraToolDirectory.swift"
-ROOT_VIEW = ROOT / "GestaltX" / "AuroraRootView.swift"
+TOOLS_VIEW = ROOT / "GestaltX" / "LilaShiftToolDirectory.swift"
+ROOT_VIEW = ROOT / "GestaltX" / "LilaShiftRootView.swift"
 STUDIO_VIEW = ROOT / "GestaltX" / "WallpaperLibraryViews.swift"
 NETWORK_VIEW = ROOT / "GestaltX" / "NetworkHub" / "NetworkHubView.swift"
 
@@ -89,9 +89,10 @@ class RefreshRateHintWiringTests(unittest.TestCase):
         # preferredFramesPerSecond is the pre-iOS 15 way to cap a
         # display link; nothing in the app target may reintroduce
         # it (or any other sub-120 ceiling) behind the hint.
-        for path in (ROOT / "GestaltX").rglob("*.swift"):
-            self.assertNotIn("preferredFramesPerSecond", read(path),
-                             msg=f"{path.name} caps a display link")
+        for source_dir in (ROOT / "GestaltX", ROOT / "LilaShift"):
+            for path in source_dir.rglob("*.swift"):
+                self.assertNotIn("preferredFramesPerSecond", read(path),
+                                 msg=f"{path.name} caps a display link")
 
 
 if __name__ == "__main__":

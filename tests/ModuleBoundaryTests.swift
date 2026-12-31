@@ -161,7 +161,7 @@ final class ModuleBoundaryTests: XCTestCase {
         let center = readSource("GestaltX/PersonalizationCenter.swift")
         XCTAssertTrue(center.contains("homeWallpaperID"),
                       "PersonalizationSettings must carry the home background choice")
-        let dashboard = readSource("GestaltX/AuroraHomeView.swift")
+        let dashboard = readSource("GestaltX/LilaShiftHomeView.swift")
         XCTAssertFalse(dashboard.contains("HomeBackgroundView("),
                        "A persisted legacy image must not override the current home background")
     }

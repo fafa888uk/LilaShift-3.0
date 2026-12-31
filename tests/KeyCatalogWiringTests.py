@@ -26,9 +26,9 @@ VIEW = ROOT / "GestaltX" / "KeyCatalogView.swift"
 SU = ROOT / "GestaltX" / "Facet" / "Core" / "KeyCatalogSU.swift"
 SYS = ROOT / "GestaltX" / "Facet" / "Core" / "KeyCatalogSystem.swift"
 CATALOG = ROOT / "GestaltX" / "FeatureCatalog.swift"
-DEST = ROOT / "GestaltX" / "AuroraDestination.swift"
-HOST = ROOT / "GestaltX" / "AuroraClassicPageHost.swift"
-DIRECTORY = ROOT / "GestaltX" / "AuroraToolDirectory.swift"
+DEST = ROOT / "GestaltX" / "LilaShiftDestination.swift"
+HOST = ROOT / "GestaltX" / "LilaShiftClassicPageHost.swift"
+DIRECTORY = ROOT / "GestaltX" / "LilaShiftToolDirectory.swift"
 PLIST = ROOT / "GestaltX" / "Facet" / "Core" / "PlistStore.swift"
 SPRINGBOARD = ROOT / "GestaltX" / "Facet" / "Core" / "SpringBoard.swift"
 
@@ -199,7 +199,7 @@ class KeyCatalogTargetMembershipTests(unittest.TestCase):
     )
     REFERENCING_FILES = (
         "GestaltX/KeyCatalogView.swift",
-        "GestaltX/AuroraClassicPageHost.swift",
+        "GestaltX/LilaShiftClassicPageHost.swift",
     )
 
     @classmethod

@@ -24,8 +24,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 WIZARD = ROOT / "GestaltX" / "ESIMWizard.swift"
 CATALOG = ROOT / "GestaltX" / "FeatureCatalog.swift"
-DESTINATION = ROOT / "GestaltX" / "AuroraDestination.swift"
-HOST = ROOT / "GestaltX" / "AuroraClassicPageHost.swift"
+DESTINATION = ROOT / "GestaltX" / "LilaShiftDestination.swift"
+HOST = ROOT / "GestaltX" / "LilaShiftClassicPageHost.swift"
 CONTENT = ROOT / "GestaltX" / "ContentView.swift"
 
 

@@ -23,9 +23,9 @@ ROOT = Path(__file__).resolve().parents[1]
 TOOL = ROOT / "GestaltX" / "R2WatchPairing.swift"
 STORE = ROOT / "GestaltX" / "Facet" / "Core" / "PlistStore.swift"
 CATALOG = ROOT / "GestaltX" / "FeatureCatalog.swift"
-DEST = ROOT / "GestaltX" / "AuroraDestination.swift"
-HOST = ROOT / "GestaltX" / "AuroraClassicPageHost.swift"
-DIRECTORY = ROOT / "GestaltX" / "AuroraToolDirectory.swift"
+DEST = ROOT / "GestaltX" / "LilaShiftDestination.swift"
+HOST = ROOT / "GestaltX" / "LilaShiftClassicPageHost.swift"
+DIRECTORY = ROOT / "GestaltX" / "LilaShiftToolDirectory.swift"
 NOTICES_MD = ROOT / "THIRD_PARTY_NOTICES.md"
 NOTICES_TXT = ROOT / "GestaltX" / "Licenses" / "ThirdPartyNotices.txt"
 

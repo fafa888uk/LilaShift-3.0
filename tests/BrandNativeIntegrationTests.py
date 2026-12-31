@@ -11,7 +11,7 @@ class BrandNativeIntegrationTests(unittest.TestCase):
     def test_theme_reaches_native_window_not_just_the_snapshot_host(self):
         info = plistlib.loads((ROOT.parent / "Configuration/App-Info.plist").read_bytes())
         self.assertEqual(info.get("UIUserInterfaceStyle", "Automatic"), "Automatic")
-        source = read("AuroraRootView.swift")
+        source = read("LilaShiftRootView.swift")
         self.assertIn(".preferredColorScheme(theme.mode.preferredScheme)", source)
         self.assertIn('accessibilityIdentifier("aurora-appearance")', source)
         self.assertIn("LilaThemeMode.appearanceChoices", source)
@@ -30,7 +30,7 @@ class BrandNativeIntegrationTests(unittest.TestCase):
         studio = read("WallpaperLibraryViews.swift").split("private var galleryHeading:", 1)[1].split('accessibilityIdentifier("studio-import")', 1)[0]
         self.assertIn(".foregroundStyle(NativeDesign.onTint)", studio)
         self.assertIn(".background(LilaColors.brand", studio)
-        for filename in ("AuroraHomeView.swift", "Signing/SigningView.swift", "CloudBackupView.swift",
+        for filename in ("LilaShiftHomeView.swift", "Signing/SigningView.swift", "CloudBackupView.swift",
                          "NetworkHub/NetworkHubSubscriptionsView.swift", "NetworkHub/NetworkHubProtectionView.swift",
                          "BackupsViews.swift"):
             with self.subTest(file=filename):
@@ -58,7 +58,7 @@ class BrandNativeIntegrationTests(unittest.TestCase):
     def test_version_labels_explicitly_import_the_variant_module(self):
         # Xcode 27 member import visibility: importing SigningCenter transitively
         # is not enough for enum cases declared in the package.
-        for source in ("AuroraRootView.swift", "AuroraHomeView.swift"):
+        for source in ("LilaShiftRootView.swift", "LilaShiftHomeView.swift"):
             body = read(source)
             self.assertIn("import SigningEngine", body.split("struct ", 1)[0])
             self.assertIn("let variant = signing.overview.displayVariant", body)
@@ -78,7 +78,7 @@ class BrandNativeIntegrationTests(unittest.TestCase):
         self.assertIn("let coversComponents = overview.variant != nil && !componentProfiles.isEmpty", worker)
 
     def test_pull_refresh_reads_only_summary_and_never_overwrites_a_document(self):
-        home = read("AuroraHomeView.swift")
+        home = read("LilaShiftHomeView.swift")
         self.assertIn(".refreshable { await refreshSummary() }", home)
         pull = home.split("private func refreshSummary()", 1)[1].split("private func refreshStorageIfNeeded", 1)[0]
         for required in ("refreshStorageIfNeeded(force: true)", "refreshPairingStatus()",
@@ -116,12 +116,12 @@ class BrandNativeIntegrationTests(unittest.TestCase):
         self.assertNotIn("thermalKey: true", tweaks)
         self.assertIn("guard thermalNeedsRestore, let record", tweaks)
         self.assertIn('guard let record = backupRecord("thermal.plist")', tweaks)
-        for name in ("AuroraFeatureRegistry.swift", "FeatureCatalog.swift"):
+        for name in ("LilaShiftFeatureRegistry.swift", "FeatureCatalog.swift"):
             for retired in ("移除温控", "Thermal & Updates"):
                 self.assertNotIn(retired, read(name))
 
     def test_brand_front_door_uses_real_controls_not_preview_data(self):
-        home = read("AuroraHomeView.swift")
+        home = read("LilaShiftHomeView.swift")
         self.assertIn("NavigationLink { CloudBackupView() }", home)
         self.assertIn("confirmedUploadKey", home)
         self.assertIn("LilaBrandCanvas()", home)
@@ -158,16 +158,16 @@ class BrandNativeIntegrationTests(unittest.TestCase):
     def test_unverified_ui_does_not_claim_reconnect_or_assistant_support(self):
         for file in ("NetworkHub/NetworkHubTunnelView.swift", "NetworkHub/NetworkHubView.swift"):
             self.assertIn("tunnel.autoReconnectText", read(file))
-        for file in ("SiriLLMView.swift", "AuroraFeatureRegistry.swift"):
+        for file in ("SiriLLMView.swift", "LilaShiftFeatureRegistry.swift"):
             self.assertIn("Siri Model Endpoint Check", read(file))
         self.assertIn("Siri conversations are not connected", read("SiriLLMView.swift"))
-        self.assertIn("scrolledUnderHeader", read("AuroraHomeView.swift"))
+        self.assertIn("scrolledUnderHeader", read("LilaShiftHomeView.swift"))
         self.assertIn("signingAction(", read("Signing/SigningView.swift"))
 
     def test_scroll_identifier_does_not_overwrite_safe_area_children(self):
         marker = '.accessibilityIdentifier("aurora-screen-home")'
-        self.assertNotIn(marker, read("AuroraRootView.swift"))
-        home = read("AuroraHomeView.swift")
+        self.assertNotIn(marker, read("LilaShiftRootView.swift"))
+        home = read("LilaShiftHomeView.swift")
         self.assertEqual(home.count(marker), 1)
         self.assertLess(home.index(marker), home.index(".safeAreaInset(edge: .top"))
         for label in ("wordmark", "open-search", "settings", "search-field", "search-close"):
@@ -195,7 +195,7 @@ class BrandNativeIntegrationTests(unittest.TestCase):
         self.assertIn("requiresIncreasedMemory: enhancements.increasedMemory", read("Signing/SigningCenter.swift"))
 
     def test_single_watch_session_and_system_handled_watch_faces(self):
-        self.assertIn("WatchGestaltView {", read("AuroraClassicPageHost.swift"))
+        self.assertIn("WatchGestaltView {", read("LilaShiftClassicPageHost.swift"))
         watch = read("WatchGestalt/WatchGestaltView.swift")
         self.assertIn("try await CLKWatchFaceLibrary().addWatchFace(at: url)", watch)
         self.assertNotIn("sendImmediate(", watch)

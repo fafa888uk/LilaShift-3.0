@@ -15,7 +15,7 @@
 
 ### 共享根的精确补丁（由 Muse 应用）
 
-PR 树中没有修改 `AuroraRootView.swift`、`ContentView.swift`、`GestaltXApp.swift`、`BackupsViews.swift`。在合入本 PR 的独立集成工作副本检查并应用：
+PR 树中没有修改 `LilaShiftRootView.swift`、`ContentView.swift`、`LilaShiftApp.swift`、`BackupsViews.swift`。在合入本 PR 的独立集成工作副本检查并应用：
 
 ```sh
 git apply --check docs/AURORA_55_ROOT_HANDOFF.patch
@@ -29,7 +29,7 @@ git apply --reverse docs/AURORA_55_ROOT_HANDOFF.patch
 
 ## 测试与图库 80 张验收
 
-常规 Swift 测试使用已有 Xcode Sources 中的 `AuroraDesignSystemTests.swift`、`DashboardV3NavigationTests.swift`、`WallpaperLibraryTests.swift`，不用修改工程。新 app 源码由现有的同步源文件组收录。鉴权、网络请求以及节点并发/取消继续走完整 `GestaltXTests` 与 `NetworkHubCore` SwiftPM。Windows 的 Swift 语法树与 Python/Node 不是 XCTest 或 iOS 编译结果。
+常规 Swift 测试使用已有 Xcode Sources 中的 `LilaShiftDesignSystemTests.swift`、`DashboardV3NavigationTests.swift`、`WallpaperLibraryTests.swift`，不用修改工程。新 app 源码由现有的同步源文件组收录。鉴权、网络请求以及节点并发/取消继续走完整 `GestaltXTests` 与 `NetworkHubCore` SwiftPM。Windows 的 Swift 语法树与 Python/Node 不是 XCTest 或 iOS 编译结果。
 
 在专用测试模拟器复用 #41 生成的 80 张图片，无需真正照片权限或用真实图库。夹具桥接只写入新的输出目录，保留 64 个正常、8 个缺失、8 个损坏的预览和原图摘要：
 

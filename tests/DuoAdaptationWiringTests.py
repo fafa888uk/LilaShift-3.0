@@ -43,11 +43,11 @@ class DuoAdaptationWiringTests(unittest.TestCase):
         self.assertIn("targetOption.currentVersion(for: app.bundleID)", view)
 
     def test_home_and_route_wiring(self):
-        self.assertIn('"page.duoAdaptation"', read("GestaltX/AuroraHomeView.swift"))
-        self.assertIn("case duoAdaptation", read("GestaltX/AuroraDestination.swift"))
-        self.assertIn("DuoAdaptationView()", read("GestaltX/AuroraClassicPageHost.swift"))
+        self.assertIn('"page.duoAdaptation"', read("GestaltX/LilaShiftHomeView.swift"))
+        self.assertIn("case duoAdaptation", read("GestaltX/LilaShiftDestination.swift"))
+        self.assertIn("DuoAdaptationView()", read("GestaltX/LilaShiftClassicPageHost.swift"))
         self.assertIn('page(id: "page.duoAdaptation"', read("GestaltX/FeatureCatalog.swift"))
-        self.assertIn('"page.duoAdaptation"', read("GestaltX/AuroraFeatureRegistry.swift"))
+        self.assertIn('"page.duoAdaptation"', read("GestaltX/LilaShiftFeatureRegistry.swift"))
         self.assertIn('"page.duoAdaptation"', read("GestaltX/FeatureCardDetail.swift"))
         self.assertIn('#import "GXDuoStoreChecksum.h"',
                       read("GestaltX/GestaltX-Bridging-Header.h"))

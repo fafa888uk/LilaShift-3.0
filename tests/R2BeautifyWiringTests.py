@@ -33,11 +33,11 @@ class R2BeautifyWiringTests(unittest.TestCase):
 
     def test_posterboard_page_registration(self):
         self.assertIn('page(id: "page.posterBoard"', read("GestaltX/FeatureCatalog.swift"))
-        self.assertIn("case posterBoard", read("GestaltX/AuroraDestination.swift"))
-        host = read("GestaltX/AuroraClassicPageHost.swift")
+        self.assertIn("case posterBoard", read("GestaltX/LilaShiftDestination.swift"))
+        host = read("GestaltX/LilaShiftClassicPageHost.swift")
         self.assertIn("case .posterBoard:", host)
         self.assertIn("PosterBoardView()", host)
-        self.assertIn('"page.posterBoard"', read("GestaltX/AuroraToolDirectory.swift"))
+        self.assertIn('"page.posterBoard"', read("GestaltX/LilaShiftToolDirectory.swift"))
 
     def test_statusbar_sim_badge(self):
         config = read("GestaltX/Facet/Core/StatusBarStore.swift")

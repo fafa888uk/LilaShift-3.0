@@ -135,8 +135,8 @@ class SystemOverwriteImporterTests(unittest.TestCase):
 
 class FileImporterShapeSweepTests(unittest.TestCase):
     def test_no_importer_mixes_single_signature_with_array_handling(self):
-        app_dir = ROOT / "GestaltX"
-        all_swift = sorted(app_dir.rglob("*.swift"))
+        all_swift = sorted(path for source_dir in (ROOT / "GestaltX", ROOT / "LilaShift")
+                           for path in source_dir.rglob("*.swift"))
         self.assertTrue(all_swift, "importer sweep must not be vacuous")
         site_count = 0
         offenders = []

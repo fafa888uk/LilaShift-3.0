@@ -27,7 +27,7 @@ ENGINE = ROOT / "GestaltX" / "CacheCleanEngine.swift"
 VIEW = ROOT / "GestaltX" / "CacheCleanView.swift"
 FUNVIEWS = ROOT / "GestaltX" / "FunTools" / "FunToolsViews.swift"
 CATALOG = ROOT / "GestaltX" / "FeatureCatalog.swift"
-HOST = ROOT / "GestaltX" / "AuroraClassicPageHost.swift"
+HOST = ROOT / "GestaltX" / "LilaShiftClassicPageHost.swift"
 NOTICES = ROOT / "GestaltX" / "Licenses" / "ThirdPartyNotices.txt"
 
 

@@ -16,8 +16,8 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| `AuroraDestination.swift`、`AuroraIntegrationAdapters.swift`、`SharedDashboardDestination.swift`；`AuroraClassicPageHost.swift`、`ContentView.swift` 的路由分发 | 规范目的地、复用总览、给 Muse 的会话/外部入口适配器 |
-| `W5SharedEgress.swift`、`W5NetworkProbe.swift`、`W8ResourceMetrics.swift`、`GestaltXApp.swift` 计数器接线、`NetworkCheckView.swift` 查询入口 | 共享网络资源、生命周期、统计 |
+| `LilaShiftDestination.swift`、`LilaShiftIntegrationAdapters.swift`、`SharedDashboardDestination.swift`；`LilaShiftClassicPageHost.swift`、`ContentView.swift` 的路由分发 | 规范目的地、复用总览、给 Muse 的会话/外部入口适配器 |
+| `W5SharedEgress.swift`、`W5NetworkProbe.swift`、`W8ResourceMetrics.swift`、`LilaShiftApp.swift` 计数器接线、`NetworkCheckView.swift` 查询入口 | 共享网络资源、生命周期、统计 |
 | `NetworkHubModel.swift`、`NetworkHubRequests.swift` 和 NetworkHubCore 的 `HubRequestPool`、`HubProbeTargets`、`HubNodeListProjection` | 网络调度、缓存和数据投影 |
 | `FeatureCatalogProjection.swift`、`FeatureCatalog.swift`、`FeatureCatalogViews.swift`、`SearchDebouncer.swift` | 后台数据读取、搜索、排序、取消和失败回退 |
 | `HomeDiagnosticsCache.swift`、`StructuredLogProjection.swift`、`StructuredLog.swift`、`StructuredLogViews.swift` 的数据/导出接线 | 诊断并发、稳定日志身份及资源释放 |

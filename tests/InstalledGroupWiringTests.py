@@ -84,7 +84,7 @@ class InstalledGroupWiringTests(unittest.TestCase):
                          read("GestaltX/Signing/SigningWorker.swift"))
 
     def test_signing_health_and_home_show_the_same_installed_group_measurements(self):
-        home = read("GestaltX/AuroraHomeView.swift")
+        home = read("GestaltX/LilaShiftHomeView.swift")
         health = read("GestaltX/SystemTweaksView.swift").split("struct SigningHealthView:", 1)[1]
         health = health.split("struct PairingChannelHealth:", 1)[0]
         self.assertIn("InstalledGroupReadings(grants: grants)", home)
@@ -97,7 +97,7 @@ class InstalledGroupWiringTests(unittest.TestCase):
             self.assertEqual(home.count(f'accessibilityIdentifier("installed-groups-{role}")'), 1)
 
     def test_dashboard_displays_counts_not_private_group_identifiers(self):
-        home = read("GestaltX/AuroraHomeView.swift")
+        home = read("GestaltX/LilaShiftHomeView.swift")
         for role in ("share", "widget", "tunnel"):
             self.assertIn(f"count: grants.{role}ContainerCount", home)
         self.assertNotIn("InstalledAppGroups.routes", home)

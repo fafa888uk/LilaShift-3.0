@@ -24,10 +24,10 @@ def read(path):
 class FunToolsWiringTests(unittest.TestCase):
     def test_catalog_home_registry_route_wiring(self):
         catalog = read("GestaltX/FeatureCatalog.swift")
-        home = read("GestaltX/AuroraHomeView.swift")
-        registry = read("GestaltX/AuroraFeatureRegistry.swift")
-        dest = read("GestaltX/AuroraDestination.swift")
-        host = read("GestaltX/AuroraClassicPageHost.swift")
+        home = read("GestaltX/LilaShiftHomeView.swift")
+        registry = read("GestaltX/LilaShiftFeatureRegistry.swift")
+        dest = read("GestaltX/LilaShiftDestination.swift")
+        host = read("GestaltX/LilaShiftClassicPageHost.swift")
         for page_id in IDS:
             self.assertIn(f'page(id: "{page_id}"', catalog, page_id)
             self.assertIn(f'"{page_id}"', home, page_id)

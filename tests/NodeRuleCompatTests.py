@@ -23,7 +23,7 @@ def read(path):
 
 
 def swift_sources():
-    for base in (ROOT / "NetworkHubCore" / "Sources", ROOT / "GestaltX"):
+    for base in (ROOT / "NetworkHubCore" / "Sources", ROOT / "GestaltX", ROOT / "LilaShift"):
         yield from base.rglob("*.swift")
 
 

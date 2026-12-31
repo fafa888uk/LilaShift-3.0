@@ -7,16 +7,16 @@ const test = require('node:test');
 const source = file => readFileSync(resolve(__dirname, '..', file), 'utf8');
 
 test('Native glass panels turn opaque in reduce-transparency and lightweight mode via the shared panel', () => {
-  const app = source('GestaltX/GestaltXApp.swift');
+  const app = source('GestaltX/LilaShiftApp.swift');
   assert.equal([...app.matchAll(/\.modifier\(LilaSystemEffects\(\)\)/g)].length, 1);
-  const policy = source('GestaltX/LilaSystemEffects.swift');
+  const policy = source('GestaltX/LilaShiftSystemEffects.swift');
   assert.match(policy, /lowPower \|\| thermalState == \.serious \|\| thermalState == \.critical/);
   assert.match(policy, /NSProcessInfoPowerStateDidChange/);
   // Native: both card systems delegate to the shared frosted-glass
   // panel, which turns opaque under Reduce Transparency / lightweight.
   const legacy = source('GestaltX/LiquidGlass.swift');
   assert.equal([...legacy.matchAll(/\.nativeGlassPanel\(/g)].length, 2);
-  const aurora = source('GestaltX/AuroraDesignSystem.swift');
+  const aurora = source('GestaltX/LilaShiftDesignSystem.swift');
   assert.doesNotMatch(aurora, /\.glassEffect\(/);
   assert.match(aurora, /\.nativeGlassPanel\(/);
   const native = source('GestaltX/NativeDesignTokens.swift');
@@ -57,7 +57,7 @@ test('system language settings are real, have both Chinese localizations, and do
   assert.match(row, /UIApplication\.openSettingsURLString/);
   assert.match(row, /Link\(destination: url\)/);
   assert.doesNotMatch(row, /AppleLanguages|method_exchangeImplementations/);
-  assert.match(source('GestaltX/AuroraRootView.swift'), /LilaAppLanguageSettingsRow\(\)/);
+  assert.match(source('GestaltX/LilaShiftRootView.swift'), /LilaAppLanguageSettingsRow\(\)/);
   assert.match(source('GestaltX/OfficialToolsPage.swift'), /NavigationLink\(value: AuroraCatalogRoute\(featureID: "page\.appearance"\)\)/);
   assert.doesNotMatch(source('GestaltX/OfficialToolsPage.swift'), /LilaAppLanguageSettingsRow\(\)|W11AppearanceSettingsRow\(\)/);
 });

@@ -38,11 +38,11 @@ class AppGlassWiringTests(unittest.TestCase):
             self.assertIn(bundle, catalog)
 
     def test_home_and_route_wiring(self):
-        self.assertIn("page.appGlass", read("GestaltX/AuroraHomeView.swift"))
-        self.assertIn("case appGlass", read("GestaltX/AuroraDestination.swift"))
-        self.assertIn("AppGlassView()", read("GestaltX/AuroraClassicPageHost.swift"))
+        self.assertIn("page.appGlass", read("GestaltX/LilaShiftHomeView.swift"))
+        self.assertIn("case appGlass", read("GestaltX/LilaShiftDestination.swift"))
+        self.assertIn("AppGlassView()", read("GestaltX/LilaShiftClassicPageHost.swift"))
         self.assertIn('page(id: "page.appGlass"', read("GestaltX/FeatureCatalog.swift"))
-        self.assertIn('"page.appGlass"', read("GestaltX/AuroraFeatureRegistry.swift"))
+        self.assertIn('"page.appGlass"', read("GestaltX/LilaShiftFeatureRegistry.swift"))
 
     def test_store_backs_up_locks_and_verifies(self):
         store = (APPGLASS / "AppGlassStore.swift").read_text(encoding="utf-8")

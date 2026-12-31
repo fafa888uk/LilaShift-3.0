@@ -19,7 +19,7 @@ def mapping(s, quoted=False):
     return result
 
 def inventory():
-    reg = source("AuroraFeatureRegistry")
+    reg = source("LilaShiftFeatureRegistry")
     catalog = source("FeatureCatalog")
     aliases = dict(re.findall(r'"([\w.]+)": "([\w.]+)"', reg.split("static let aliases:")[1].split("] = [")[1].split("]")[0]))
     items = reg.split("func category(for item:")[1].split("func risk(")[0]
@@ -34,7 +34,7 @@ def inventory():
     features += [list(row) for row in re.findall(r'features.append\(LilaFeature\(\s*id: "([\w.]+)",.*?category: \.(\w+),.*?routeID: "([\w.:]+)"', reg, re.S)]
     ids = {k for k, _, _ in features}
     assert len(ids) == len(features) and set(aliases.values()) <= ids and set(aliases) <= ids
-    rules = source("AuroraDestination")
+    rules = source("LilaShiftDestination")
     routes = dict(re.findall(r'case "([\w.]+)": return \.(\w+)', rules))
     for part in ["DiagnosticPage", "DocumentPageID", "OfficialPage", "CreativePage"]:
         for k in cases(rules.split("enum Aurora"+part+":")[1].split("}")[0]):
@@ -43,8 +43,8 @@ def inventory():
     visible = ids - aliases.keys()
     assert not visible - routes.keys(), sorted(visible - routes.keys())
     home = [[k, strings(v.replace("signingID", '"home.signing"'))] for k,v in re.findall(
-        r'Section\(id: "(\w+)".*?entryIDs: \[(.*?)\]', source("AuroraHomeView"), re.S)]
-    tools = source("AuroraToolDirectory")
+        r'Section\(id: "(\w+)".*?entryIDs: \[(.*?)\]', source("LilaShiftHomeView"), re.S)]
+    tools = source("LilaShiftToolDirectory")
     groups = dict(re.findall(r'case \.(\w+):\s*return \[(.*?)\]', tools.split("private static let membership")[0], re.S))
     ordered = [[k, strings(groups[k])] for k in cases(tools.split("var id:")[0])]
     beauty = [[k, re.findall(r'BeautifyEntry\(id: "(.*?)", targetID: "(.*?)"', v)] for k,v in re.findall(
@@ -60,7 +60,7 @@ def inventory():
                           for k,c,d in features], catalog=pages, home=home, quick=quick, tools=ordered,
                 defaultOrder=curated+sorted(visible-set(curated)), beauty=beauty,
                 appGlass=re.findall(r'id: "(.*?)", name: ".*?", bundleID: "(.*?)"', glass),
-                guards={k:hashlib.sha256(source(k).encode()).hexdigest() for k in
+                guards={k:hashlib.sha256(source("LilaShiftDestination" if k == "AuroraDestination" else k).encode()).hexdigest() for k in
                         ["PresetCatalog","HomeSorting","AuroraDestination","Facet/AppGlass/AppGlassCatalog"]})
 
 if __name__ == "__main__":

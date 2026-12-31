@@ -49,12 +49,13 @@ class PersistenceFingerprintWiringTests(unittest.TestCase):
         # Feature pages must not record fingerprints themselves;
         # the unified entry is the only caller.
         offenders = []
-        for path in (ROOT / "GestaltX").rglob("*.swift"):
-            if path.name in ("PersistenceFingerprint.swift", "GestaltDocument.swift"):
-                continue
-            text = path.read_text(encoding="utf-8")
-            if "PersistenceFingerprint.recordMGCacheWrite" in text or "PersistenceFingerprint.record(path" in text:
-                offenders.append(path.name)
+        for source_dir in (ROOT / "GestaltX", ROOT / "LilaShift"):
+            for path in source_dir.rglob("*.swift"):
+                if path.name in ("PersistenceFingerprint.swift", "GestaltDocument.swift"):
+                    continue
+                text = path.read_text(encoding="utf-8")
+                if "PersistenceFingerprint.recordMGCacheWrite" in text or "PersistenceFingerprint.record(path" in text:
+                    offenders.append(path.name)
         self.assertEqual(offenders, [])
 
     def test_probe_page_compare_and_log(self):

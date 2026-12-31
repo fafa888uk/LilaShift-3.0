@@ -28,7 +28,7 @@ final class AppArchiveViewsTests: XCTestCase {
         let content = readSource("GestaltX/ContentView.swift")
         XCTAssertTrue(content.contains("AppArchiveView(share: share)"),
                       "The retained tool group must navigate to AppArchiveView")
-        let aurora = readSource("GestaltX/AuroraClassicPageHost.swift")
+        let aurora = readSource("GestaltX/LilaShiftClassicPageHost.swift")
         XCTAssertTrue(aurora.contains("ToolGroupView(group: group"))
         XCTAssertTrue(aurora.contains("groupRow(.advancedDiagnostics)"))
         XCTAssertTrue(content.contains("App Archive & Cache"),

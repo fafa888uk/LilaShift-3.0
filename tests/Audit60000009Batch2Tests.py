@@ -48,7 +48,7 @@ class CoreDispatchTests(unittest.TestCase):
 
     def test_launch_consumes_gx_tokens(self):
         self.assertIn("GXSandboxToken.consumeSavedTokens()",
-                      read("GestaltXApp.swift"))
+                      read("LilaShiftApp.swift"))
         self.assertIn('#import "Splork/GXSandboxToken.h"',
                       read("GestaltX-Bridging-Header.h"))
 
@@ -141,7 +141,7 @@ class FacetGrantTests(unittest.TestCase):
         self.assertIn("probeTool(path:", src)
 
     def test_per_tool_probe_paths_wired(self):
-        host = read("AuroraClassicPageHost.swift")
+        host = read("LilaShiftClassicPageHost.swift")
         self.assertIn('probePath: "/private/var/mobile/Library/FrontBoard"', host)
         self.assertIn('probePath: "/private/var/mobile/Library/Passes"', host)
 
@@ -208,7 +208,7 @@ class UIBaselineTests(unittest.TestCase):
         self.assertIn(".onChange(of: model.sourceEnabled)", src)
 
     def test_home_experiment_note_removed(self):
-        src = read("AuroraHomeView.swift")
+        src = read("LilaShiftHomeView.swift")
         self.assertNotIn("实验性功能，效果因机型与系统版本而异", src)
 
     def test_system_adjust_summary_and_details_removed(self):
