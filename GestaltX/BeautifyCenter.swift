@@ -836,7 +836,19 @@ struct AuroraBeautifyView: View {
             let visible = group.entries.filter {
                 BeautifyEvaluator.matches($0, query: query)
             }
-            next[group.id] = BeautifyEvaluator.sorted(visible, in: probe.environment)
+            // Until the first probe lands, the unchecked environment
+            // classifies every non-local entry as blocked (unknown
+            // build gates fail-closed), so sorting by availability
+            // would sink the whole list and then reshuffle it back
+            // when the measured verdicts arrive — the page first
+            // reads "blocked", then flips to available. Keep the
+            // catalog order while checking; sort only on measured
+            // verdicts, which is what `sorted` promises between
+            // visits as well.
+            next[group.id] = probe.isProbed
+                ? BeautifyEvaluator.sorted(visible, in: probe.environment)
+                : visible.map { (entry: $0,
+                                 availability: BeautifyEvaluator.availability(for: $0, in: probe.environment)) }
         }
         evaluated = next
     }
