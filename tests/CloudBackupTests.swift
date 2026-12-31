@@ -137,6 +137,8 @@ final class CloudBackupTests: XCTestCase {
         try newer.stage(in: defaults)
         XCTAssertThrowsError(try confirm(receipt, body))
         try confirm(newer, body)
+        XCTAssertEqual(defaults.integer(forKey: CloudBackupAuto.confirmedVersionKey), newer.version)
+        XCTAssertFalse(CloudBackupAuto.needsCloudReview(in: defaults))
         XCTAssertEqual(defaults.string(forKey: CloudBackupAuto.digestDefaultsKey), intent.contentDigest)
         XCTAssertNotNil(defaults.object(forKey: CloudBackupAuto.confirmedUploadKey))
         XCTAssertNil(defaults.data(forKey: CloudBackupAuto.pendingUploadKey))
@@ -206,6 +208,39 @@ final class CloudBackupTests: XCTestCase {
         XCTAssertTrue(CloudBackupAuto.clearEvidence(in: defaults))
         XCTAssertNil(defaults.string(forKey: CloudBackupAuto.digestDefaultsKey))
         XCTAssertNil(defaults.object(forKey: CloudBackupAuto.confirmedUploadKey))
+    }
+
+    func testCloudScopeAndReinstallReviewNeverDependOnAutocreatedLocalFiles() throws {
+        let name = "test.cloud.scope." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        XCTAssertTrue(CloudBackupAuto.needsCloudReview(in: defaults))
+        XCTAssertEqual(CloudBackupScope.current(in: defaults), .all)
+        defaults.set(CloudBackupScope.preferences.rawValue | 512, forKey: CloudBackupScope.defaultsKey)
+        XCTAssertEqual(CloudBackupScope.current(in: defaults), .preferences)
+        defaults.set(-1, forKey: CloudBackupScope.defaultsKey)
+        XCTAssertTrue(CloudBackupScope.current(in: defaults).isEmpty)
+        defaults.set("oldDigest", forKey: CloudBackupAuto.digestDefaultsKey)
+        XCTAssertTrue(CloudBackupAuto.needsCloudReview(in: defaults))
+        defaults.set(123.0, forKey: CloudBackupAuto.confirmedUploadKey)
+        defaults.set(3, forKey: CloudBackupAuto.confirmedVersionKey)
+        XCTAssertFalse(CloudBackupAuto.needsCloudReview(in: defaults))
+        XCTAssertTrue(CloudBackupAuto.clearEvidence(in: defaults))
+        XCTAssertNil(defaults.object(forKey: CloudBackupAuto.confirmedVersionKey))
+        XCTAssertTrue(CloudBackupAuto.needsCloudReview(in: defaults))
+    }
+
+    func testQuickRestoreUsesLatestOriginEligibleDeviceCopyNotTheListOrder() {
+        func item(_ time: TimeInterval, device: String = "test", source: DocumentSource = .device,
+                  digest: String? = String(repeating: "a", count: 64)) -> BackupRecord {
+            BackupRecord(id: UUID(), date: Date(timeIntervalSince1970: time), reason: "Manual backup",
+                         source: source, deviceID: device, byteCount: 64, sha256: digest, provenance: .firstRead)
+        }
+        let eligible = item(2)
+        let all = [item(9, device: "another"), item(8, source: .local), item(7, digest: nil),
+                   item(6, digest: "not a digest"), eligible, item(1)]
+        XCTAssertEqual(BackupQuickSelection.latest(all, installation: "test"), eligible)
+        XCTAssertNil(BackupQuickSelection.latest(all, installation: nil))
     }
 
     func testTransferGateSerializesManualAndForegroundOperations() {

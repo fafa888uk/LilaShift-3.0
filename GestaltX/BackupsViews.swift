@@ -79,6 +79,20 @@ enum BackupDeletionProtection {
     }
 }
 
+enum BackupQuickSelection {
+    // A suggestion is not a restore approval: preview rechecks bytes, origin,
+    // current device compatibility, pending edits and the user's confirmation.
+    static func latest(_ records: [BackupRecord], installation: String?) -> BackupRecord? {
+        records.filter { record in
+            guard record.source == .device, record.canVerifyOrigin(installation: installation),
+                  !record.isImportedCard, let digest = record.sha256, digest.utf8.count == 64,
+                  digest.allSatisfy({ $0.isASCII && $0.isHexDigit }),
+                  (1...LocalPlistWorkspace.maxBytes).contains(record.byteCount) else { return false }
+            return true
+        }.max { $0.date < $1.date }
+    }
+}
+
 struct BackupsView: View {
     let share: (TemporaryExport) -> Void
     @EnvironmentObject private var model: GestaltManager
@@ -100,6 +114,13 @@ struct BackupsView: View {
     @State private var sandboxPreviewTask: Task<Void, Never>?
     @State private var choosesBackupExport = false
     @State private var backupIndexReady = false
+    @State private var creating = false
+    @State private var quickMessage: String?
+    @State private var previousInstall = false
+    @State private var previousManifest: [DeviceAnchor.ManifestEntry] = []
+    @AppStorage(CloudBackupPackage.libraryRevisionKey) private var cloudRevision = ""
+    @AppStorage(CloudBackupAuto.confirmedUploadKey) private var lastCloudUpload = 0.0
+    @AppStorage(CloudBackupAuto.confirmedVersionKey) private var cloudVersion = 0
     @Environment(\.homeDiagnosticsCache) private var diagnostics: HomeDiagnosticsCache?
     @State private var query = ""
     @State private var filter: DocumentSource?
@@ -502,6 +523,58 @@ struct BackupsView: View {
         }
     }
 
+    private func updateRecognition() async {
+        let info = await Task.detached(priority: .utility) {
+            (DeviceAnchor.hasPreviousInstall, DeviceAnchor.backupManifest())
+        }.value
+        guard !Task.isCancelled else { return }
+        previousInstall = info.0
+        previousManifest = info.1
+    }
+
+    private func createQuickBackup() async {
+        guard !creating, !model.isBusy, !model.readGatePending, model.changeCount == 0 else { return }
+        creating = true
+        quickMessage = nil
+        defer { creating = false }
+        let localFile = model.hasDocument && !model.sourceIsDevice
+        if !model.hasDocument || (!localFile && model.lastLiveReadError != nil) {
+            await model.connect(showErrorAlert: false)
+            guard model.sourceIsDevice, model.lastLiveReadError == nil else {
+                quickMessage = model.lastLiveReadError ?? LilaCopy.localized("本次未读到设备配置。", "No device configuration was read.")
+                return
+            }
+        }
+        guard !Task.isCancelled, model.changeCount == 0,
+              localFile != model.sourceIsDevice, await model.backup() else {
+            quickMessage = LilaCopy.localized("未完成本次备份，请核对设备状态和待应用的修改。", "Backup incomplete. Check device state and pending edits.")
+            return
+        }
+        await updateRecognition()
+        guard !localFile else {
+            quickMessage = LilaCopy.localized("已保存本地文档副本。", "Local file saved.")
+            return
+        }
+        let local = LilaCopy.localized("本机配置已保存。", "Saved locally. ")
+        quickMessage = local
+        guard !Task.isCancelled else { return }
+        switch await CloudBackupAuto.uploadIfChanged() {
+        case .localOnly: break
+        case .busy:
+            quickMessage = local + LilaCopy.localized("另一项云任务进行中，请稍后核对。", "Another cloud transfer is active. Check later.")
+        case .firstBackup:
+            quickMessage = local + LilaCopy.localized("请在云备份中核对密钥与首次备份。", "Check the key and first upload in Cloud Backup.")
+        case .reviewRemote:
+            quickMessage = local + LilaCopy.localized("发现已有云端版本，已暂停自动上传。请先核对。", "Existing cloud backup found. Automatic upload paused for review.")
+        case .unchanged:
+            quickMessage = local + LilaCopy.localized("与上次已核对的内容一致。", "Matches the last confirmed content.")
+        case .uploaded(let version):
+            quickMessage = local + LilaCopy.localized("云端 v\(version) 已回读核实。", "Cloud v\(version) read back and verified.")
+        case .unconfirmed:
+            quickMessage = local + LilaCopy.localized("云端未确认，请打开云备份检查。", "Cloud unconfirmed. Open Cloud Backup to check.")
+        }
+    }
+
     @ViewBuilder private var backupOverview: some View {
         let status = !backupIndexReady ? LilaCopy.localized("正在读取", "Loading")
             : (model.backupIssue == nil
@@ -515,11 +588,31 @@ struct BackupsView: View {
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
                 .accessibilityIdentifier("local-backup-overview")
-            Button { Task { await model.backup() } } label: {
-                Label(L("Create Backup"), systemImage: "plus.circle.fill")
-                    .frame(minHeight: LilaSpacing.minTapTarget)
+            Button { Task { await createQuickBackup() } } label: {
+                HStack(spacing: 10) {
+                    if creating { ProgressView() }
+                    Label(model.hasDocument && !model.sourceIsDevice
+                          ? LilaCopy.localized("备份当前本地文档", "Back up current local file")
+                          : LilaCopy.localized("一键备份本机配置", "Back up device configuration"),
+                          systemImage: "plus.circle.fill")
+                }.frame(maxWidth: .infinity, minHeight: 36)
             }
-            .disabled(!model.hasDocument || model.isBusy)
+            .buttonStyle(.borderedProminent).tint(NativeDesign.prominentFill)
+            .disabled(creating || model.isBusy || model.readGatePending || model.changeCount > 0)
+            .accessibilityIdentifier("backup-save-current")
+            if let quickMessage { Text(quickMessage).font(.footnote).foregroundStyle(.secondary) }
+            if let suggested = BackupQuickSelection.latest(model.backups, installation: model.changeJournal?.deviceID) {
+                Button { compare(suggested, forRestore: true) } label: {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Label(LilaCopy.localized("预览并恢复最近的本机备份", "Review and restore latest device backup"),
+                              systemImage: "arrow.counterclockwise.circle")
+                        Text(suggested.date.formatted(date: .abbreviated, time: .shortened) + " · " + suggested.cardTitle)
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }.frame(minHeight: LilaSpacing.minTapTarget)
+                }
+                .disabled(creating || model.readGatePending || model.restoreBlocker(suggested) != nil)
+                .accessibilityIdentifier("backup-restore-latest")
+            }
             Button(AL("Choose a configuration backup file"), systemImage: "folder") {
                 choosesBackupExport = true
             }
@@ -540,7 +633,17 @@ struct BackupsView: View {
         }
         Section {
             NavigationLink { CloudBackupView() } label: {
-                Label(L("Cloud Backup"), systemImage: "icloud")
+                VStack(alignment: .leading, spacing: 4) {
+                    Label(L("Cloud Backup"), systemImage: "icloud")
+                    if lastCloudUpload > 0 && cloudVersion > 0 {
+                        Text(LilaCopy.localized("上次回读 v\(cloudVersion) · ", "Last verified v\(cloudVersion) · ") +
+                             Date(timeIntervalSince1970: lastCloudUpload).formatted(date: .abbreviated, time: .shortened))
+                            .font(.footnote).foregroundStyle(.secondary)
+                    } else {
+                        Text(LilaCopy.localized("识别本机绑定 · 查看云端版本与自动备份", "Check device binding, versions and automatic backups"))
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
             }
             .accessibilityIdentifier("local-backup-to-cloud")
             NavigationLink { FullBackupPackageView() } label: {
@@ -558,17 +661,19 @@ struct BackupsView: View {
         let records = matches(info, duplicates: duplicates)
         // One typed read per render feeds every card's deletion
         // protection; the delete action re-reads before acting.
-        let experimentRead = LegacyAIExperimentStore.read()
+        let experimentRead = model.legacyAIExperimentRecordState
         return List {
             if query.isEmpty && !selecting {
                 backupOverview
             }
             reports
-            if model.backups.isEmpty {
+            if !backupIndexReady {
+                ProgressView(LilaCopy.localized("正在核对本机备份…", "Checking local backups…"))
+            } else if model.backups.isEmpty {
                 ContentUnavailableView(L("No Backups"), systemImage: "externaldrive.badge.timemachine", description: Text(L("A backup is created before each write.")))
             }
-            if model.backups.isEmpty && DeviceAnchor.hasPreviousInstall {
-                let manifest = DeviceAnchor.backupManifest()
+            if backupIndexReady && model.backups.isEmpty && previousInstall {
+                let manifest = previousManifest
                 if !manifest.isEmpty {
                     Section {
                         Label(LilaCopy.localized("认出这台设备了：它以前用过紫序", "This device used LilaShift before"), systemImage: "checkmark.seal.fill")
@@ -588,7 +693,7 @@ struct BackupsView: View {
                     } header: { Text(LilaCopy.localized("重装识别", "Reinstall Recognition")) }
                 }
             }
-            if DeviceAnchor.hasPreviousInstall {
+            if previousInstall {
                 Section {
                     Button(LilaCopy.localized("清除重装识别记录", "Clear Reinstall Recognition Record"), role: .destructive) {
                         confirmsClearAnchor = true
@@ -631,9 +736,16 @@ struct BackupsView: View {
             } else {
                 await model.reloadBackups()
             }
+            if cloudRevision != model.indexedCloudRevision { await model.reloadBackups() }
             if !Task.isCancelled { backupIndexReady = true }
+            await updateRecognition()
         }
-        .refreshable { await model.reloadBackups() }
+        .onChange(of: cloudRevision) { _, revision in
+            if revision != model.indexedCloudRevision {
+                Task { await model.reloadBackups(); await updateRecognition() }
+            }
+        }
+        .refreshable { await model.reloadBackups(); await updateRecognition() }
         .sheet(isPresented: $choosesBackupExport) {
             CopyDocumentPicker(onFailure: { _ in model.backupSelectionFailed() }, coordinatedRead: true) { url in
                 sandboxPreviewTask?.cancel()
@@ -845,7 +957,10 @@ struct BackupsView: View {
         }
         .alert(LilaCopy.localized("清除重装识别记录？", "Clear the reinstall recognition record?"), isPresented: $confirmsClearAnchor) {
             Button(L("Cancel"), role: .cancel) { }
-            Button(LilaCopy.localized("清除", "Clear"), role: .destructive) { _ = DeviceAnchor.deleteAll() }
+            Button(LilaCopy.localized("清除", "Clear"), role: .destructive) {
+                if DeviceAnchor.deleteAll() { previousInstall = false; previousManifest = [] }
+                else { deletionNotice = LilaCopy.localized("重装识别记录未清除，请解锁设备后重试。", "Recognition record not removed. Unlock and retry.") }
+            }
         } message: {
             Text(LilaCopy.localized("钥匙串里的安装 ID、备份名单和伪装身份备份镜像都会删除。此操作不可恢复：之后重装紫序将无法认出这台设备。", "The install ID, backup list and spoof identity-backup mirror in the Keychain will be deleted. This cannot be undone: a later reinstall of LilaShift will not recognise this device."))
         }

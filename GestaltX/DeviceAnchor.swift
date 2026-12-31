@@ -24,7 +24,7 @@ import Security
 /// verifiably landed: a caller whose promise is "this record
 /// survives a reinstall" must be able to say when it did not.
 enum DeviceAnchor {
-    struct ManifestEntry: Codable, Equatable {
+    struct ManifestEntry: Codable, Hashable, Sendable {
         var name: String
         var savedAt: Date
     }
@@ -213,7 +213,8 @@ enum DeviceAnchor {
     static func mergedManifest(existing: [ManifestEntry], adding: [ManifestEntry]) -> [ManifestEntry] {
         guard !adding.isEmpty else { return existing }
         var merged = existing
-        for entry in adding where !merged.contains(entry) {
+        var known = Set(existing)
+        for entry in adding where known.insert(entry).inserted {
             merged.append(entry)
         }
         return merged.sorted { $0.savedAt < $1.savedAt }

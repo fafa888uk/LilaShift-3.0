@@ -47,6 +47,8 @@ enum CloudBackupError: Equatable, LocalizedError {
     case notBound
     case unauthorized
     case changedSelection
+    case noContent
+    case scopeChanged
     case bindingChanged
     case bindCodeExpired
     case bindCodeInvalid
@@ -56,6 +58,10 @@ enum CloudBackupError: Equatable, LocalizedError {
         switch self {
         case .keyUnavailable:
             return L("The cloud backup key is not available in this device's Keychain.")
+        case .noContent:
+            return LilaCopy.localized("所选范围暂无内容。请先创建本机配置备份，或勾选紫序偏好。", "Nothing to back up. Save a local configuration or include LilaShift preferences.")
+        case .scopeChanged:
+            return LilaCopy.localized("备份范围已更改，请核对后重新备份。", "Backup scope changed. Review it and try again.")
         case .transferBusy:
             return LilaCopy.localized("正在处理另一项备份操作，请稍后再试。", "Another backup operation is in progress. Try again shortly.")
         case .uploadUnverified:
@@ -304,7 +310,24 @@ enum CloudBackupCrypto {
 
 // MARK: - Payload package (same collection as the local backups)
 
+/// Personal choices stay on this installation. The device backup library is
+/// always included; optional sections apply to future encrypted packages only.
+struct CloudBackupScope: OptionSet, Equatable, Sendable {
+    let rawValue: Int
+    static let preferences = Self(rawValue: 1)
+    static let recovery = Self(rawValue: 2)
+    static let layoutIndex = Self(rawValue: 4)
+    static let all: Self = [.preferences, .recovery, .layoutIndex]
+    static let defaultsKey = "cloudBackup.optionalSections.v1"
+    static func current(in defaults: UserDefaults = .standard) -> Self {
+        guard let stored = defaults.object(forKey: defaultsKey) else { return .all }
+        guard let mask = stored as? Int else { return [] }
+        return mask >= 0 ? Self(rawValue: mask).intersection(.all) : []
+    }
+}
+
 enum CloudBackupPackage {
+    static let libraryRevisionKey = "cloudBackup.libraryRevision"
     static let formatID = "lilashift.cloud-backup-payload"
     static let maxPayloadBytes = 25 * 1024 * 1024
 
@@ -344,6 +367,7 @@ enum CloudBackupPackage {
     /// then verifies the finished archive by re-reading it
     /// (FullBackupPackage discipline).
     static func buildPayload() async throws -> Data {
+        let scope = CloudBackupScope.current()
         var items: [Item] = []
         var payloads: [(path: String, data: Data)] = []
         func add(_ path: String, _ data: Data, _ kind: String) {
@@ -357,15 +381,17 @@ enum CloudBackupPackage {
                 : file.filename.hasSuffix(".json") ? "gestalt-record" : "gestalt-backup"
             add("gestalt/" + file.filename, file.data, kind)
         }
-        let preferences = LilaPreferenceStore.shared
-        let exported = try await preferences.files.export(try preferences.snapshot())
-        add("preferences.json", exported, "preferences")
-        if let identity = R2IdentityBackupStore.load() {
+        if scope.contains(.preferences) {
+            let preferences = LilaPreferenceStore.shared
+            let exported = try await preferences.files.export(try preferences.snapshot())
+            add("preferences.json", exported, "preferences")
+        }
+        if scope.contains(.recovery), let identity = R2IdentityBackupStore.load() {
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.sortedKeys]
             add("identity.json", try encoder.encode(identity), "identity-backup")
         }
-        if let slots = try? HomeLayoutStore.listSlots() {
+        if scope.contains(.layoutIndex), let slots = try? HomeLayoutStore.listSlots(), !slots.isEmpty {
             let index = slots.map { slot in
                 ["id": slot.id.uuidString, "name": slot.manifest.name,
                  "createdAt": ISO8601DateFormatter().string(from: slot.manifest.createdAt)]
@@ -374,6 +400,8 @@ enum CloudBackupPackage {
                 add("layout/index.json", data, "layout-index")
             }
         }
+        try Task.checkCancellation()
+        guard items.contains(where: { $0.kind != "layout-index" }) else { throw CloudBackupError.noContent }
         let manifest = Manifest(format: formatID, formatVersion: 1, createdAt: Date(),
                                 appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,
                                 items: items)
@@ -399,7 +427,11 @@ enum CloudBackupPackage {
             }
         }
         try addEntry("manifest.json", manifestData)
-        for payload in payloads { try addEntry(payload.path, payload.data) }
+        for payload in payloads {
+            try Task.checkCancellation()
+            try addEntry(payload.path, payload.data)
+        }
+        guard scope == CloudBackupScope.current() else { throw CloudBackupError.scopeChanged }
         let data = try Data(contentsOf: staging)
         _ = try verify(data)
         return data
@@ -532,6 +564,9 @@ enum CloudBackupPackage {
                 .filter { $0.hasSuffix(".plist") && $0 != "OriginalValues.plist" }.count
             report.originalValuesInstalled = result.installed.contains("OriginalValues.plist")
             report.skippedLibraryFiles = result.skipped.count
+            if !result.installed.isEmpty {
+                UserDefaults.standard.set(UUID().uuidString, forKey: libraryRevisionKey)
+            }
         }
         if let preferences {
             do {
@@ -561,7 +596,7 @@ enum CloudBackupPackage {
             let entries = records.map { DeviceAnchor.ManifestEntry(name: $0.reason, savedAt: $0.date) }
             if !entries.isEmpty {
                 let stored = DeviceAnchor.updateBackupManifest(entries)
-                let confirmed = DeviceAnchor.backupManifest()
+                let confirmed = Set(DeviceAnchor.backupManifest())
                 report.recognitionUnconfirmed = !stored || !entries.allSatisfy { confirmed.contains($0) }
             }
         } else {
@@ -692,7 +727,9 @@ struct CloudUploadReceipt: Codable, Equatable, Sendable {
         let time = Date().timeIntervalSince1970
         defaults.set(contentDigest, forKey: CloudBackupAuto.digestDefaultsKey)
         defaults.set(time, forKey: CloudBackupAuto.confirmedUploadKey)
-        guard defaults.string(forKey: CloudBackupAuto.digestDefaultsKey) == contentDigest,
+        defaults.set(version, forKey: CloudBackupAuto.confirmedVersionKey)
+        guard defaults.integer(forKey: CloudBackupAuto.confirmedVersionKey) == version,
+              defaults.string(forKey: CloudBackupAuto.digestDefaultsKey) == contentDigest,
               defaults.double(forKey: CloudBackupAuto.confirmedUploadKey) == time else {
             throw CloudBackupError.uploadUnverified
         }
@@ -850,6 +887,8 @@ enum CloudBackupService {
               !decoded.deviceTail.isEmpty, decoded.deviceTail.utf8.count <= 4,
               decoded.deviceTail.allSatisfy({ $0.isHexDigit })
         else { throw CloudBackupError.invalidPackage }
+        // A new binding does not inherit the last account's automatic-upload choice.
+        CloudBackupAuto.isEnabled = false
         guard CloudBackupKeyStore.storeToken(decoded.token, deviceTail: decoded.deviceTail) else {
             throw CloudBackupError.keyUnavailable
         }
@@ -986,6 +1025,7 @@ enum CloudBackupService {
             guard existing.isEmpty else { throw CloudBackupError.keyUnavailable }
         }
         guard let key = CloudBackupKeyStore.ensureKey() else { throw CloudBackupError.keyUnavailable }
+        let selectedScope = CloudBackupScope.current()
         let payload = try await CloudBackupPackage.buildPayload()
         guard let digest = CloudBackupPackage.contentDigest(payload) else { throw CloudBackupError.invalidPackage }
         if !allowNewVersion, let data = UserDefaults.standard.data(forKey: CloudBackupAuto.pendingUploadKey) {
@@ -996,6 +1036,7 @@ enum CloudBackupService {
         try verifyBinding(expectedBindingID, currentToken: CloudBackupKeyStore.loadToken()?.token)
         guard CloudBackupKeyStore.loadKey() == key else { throw CloudBackupError.keyUnavailable }
         let envelope = try CloudBackupCrypto.seal(payload, key: key)
+        guard CloudBackupScope.current() == selectedScope else { throw CloudBackupError.scopeChanged }
         return try await upload(envelope: envelope, contentDigest: digest, token: token, key: key)
     }
 
@@ -1065,17 +1106,18 @@ enum CloudBackupService {
 enum CloudBackupAuto {
     static let digestDefaultsKey = "cloudBackup.lastUploadedDigest"
     static let confirmedUploadKey = "cloudBackup.confirmedUploadTime"
+    static let confirmedVersionKey = "cloudBackup.confirmedVersion"
     static let pendingUploadKey = "cloudBackup.awaitingReadback"
     private static let enabledDefaultsKey = "cloudBackup.autoEnabled"
 
     static func clearEvidence(in defaults: UserDefaults = .standard) -> Bool {
-        let keys = [digestDefaultsKey, confirmedUploadKey, pendingUploadKey]
+        let keys = [digestDefaultsKey, confirmedUploadKey, confirmedVersionKey, pendingUploadKey]
         for key in keys { defaults.removeObject(forKey: key) }
         return keys.allSatisfy { defaults.object(forKey: $0) == nil }
     }
 
-    /// Default on; the page states plainly that uploads are
-    /// encrypted on device before they leave it.
+    /// Existing bindings keep their previous setting. New bindings
+    /// explicitly start off until the owner enables automatic backup.
     static var isEnabled: Bool {
         get { UserDefaults.standard.object(forKey: enabledDefaultsKey) as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: enabledDefaultsKey) }
@@ -1098,42 +1140,61 @@ enum CloudBackupAuto {
     }
     static let uploadGate = UploadGate()
 
-    static func uploadIfChanged() async {
-        guard isEnabled, !Task.isCancelled, let binding = CloudBackupKeyStore.loadToken(),
-              let key = CloudBackupKeyStore.loadKey(), uploadGate.begin() else { return }
-        defer { uploadGate.end() }
-        if let pending = UserDefaults.standard.data(forKey: pendingUploadKey) {
-            do { _ = try await CloudBackupService.confirm(pending: pending, token: binding.token, key: key) }
-            catch { return }
-        }
-        // A reinstall must not rotate a recoverable library out of the
-        // five remote slots before the restore decision or a manual backup.
-        if UserDefaults.standard.string(forKey: digestDefaultsKey) == nil {
-            guard let local = try? await GestaltFileStore.live().backups() else { return }
-            if local.isEmpty {
-                guard let existing = try? await CloudBackupService.list(), existing.isEmpty else { return }
-            }
-        }
-        guard let payload = try? await CloudBackupPackage.buildPayload(),
-              let digest = CloudBackupPackage.contentDigest(payload),
-              digest != UserDefaults.standard.string(forKey: digestDefaultsKey),
-              let envelope = try? CloudBackupCrypto.seal(payload, key: key) else { return }
-        guard isEnabled, !Task.isCancelled, CloudBackupKeyStore.loadToken()?.token == binding.token,
-              CloudBackupKeyStore.loadKey() == key else { return }
-        _ = try? await CloudBackupService.upload(envelope: envelope, contentDigest: digest,
-                                                 token: binding.token, key: key)
+    enum Outcome: Equatable, Sendable {
+        case localOnly, busy, firstBackup, reviewRemote, unchanged, uploaded(Int), unconfirmed
     }
 
-    /// The reinstall case: this install has no local backups but
-    /// the device is still bound and the cloud holds a version —
-    /// the root view offers its restore on first launch.
+    static func needsCloudReview(in defaults: UserDefaults) -> Bool {
+        // A fresh installation can already have a first-read backup. Local
+        // non-emptiness is not evidence that it has seen the cloud library.
+        defaults.string(forKey: digestDefaultsKey)?.isEmpty != false ||
+            defaults.double(forKey: confirmedUploadKey) <= 0
+    }
+
+    @discardableResult
+    static func uploadIfChanged() async -> Outcome {
+        guard isEnabled, !Task.isCancelled, let binding = CloudBackupKeyStore.loadToken() else { return .localOnly }
+        guard uploadGate.begin() else { return .busy }
+        defer { uploadGate.end() }
+        guard let key = CloudBackupKeyStore.loadKey() else { return .firstBackup }
+        if let pending = UserDefaults.standard.data(forKey: pendingUploadKey) {
+            do {
+                _ = try await CloudBackupService.confirm(pending: pending, token: binding.token, key: key)
+            } catch { return .unconfirmed }
+        }
+        do {
+            if needsCloudReview(in: .standard) {
+                let existing = try await CloudBackupService.list()
+                guard existing.isEmpty else { return .reviewRemote }
+            }
+            try Task.checkCancellation()
+            let scope = CloudBackupScope.current()
+            let payload = try await CloudBackupPackage.buildPayload()
+            guard let digest = CloudBackupPackage.contentDigest(payload) else { return .unconfirmed }
+            guard digest != UserDefaults.standard.string(forKey: digestDefaultsKey) else { return .unchanged }
+            let envelope = try CloudBackupCrypto.seal(payload, key: key)
+            guard isEnabled, !Task.isCancelled, CloudBackupKeyStore.loadToken()?.token == binding.token,
+                  CloudBackupKeyStore.loadKey() == key, scope == CloudBackupScope.current() else { return .unconfirmed }
+            let version = try await CloudBackupService.upload(envelope: envelope, contentDigest: digest,
+                                                               token: binding.token, key: key)
+            return .uploaded(version)
+        } catch {
+            return .unconfirmed
+        }
+    }
+
+    /// The root offers a restore only for a truly empty library. The backup
+    /// screen can independently show a newer cloud version alongside local copies.
     static func availableRestore() async -> CloudBackupService.RemoteVersion? {
         guard CloudBackupKeyStore.loadToken() != nil,
               CloudBackupKeyStore.loadKey() != nil,
               let records = try? await GestaltFileStore.live().backups(),
               records.isEmpty,
-              let versions = try? await CloudBackupService.list() else { return nil }
-        return versions.last
+              let versions = try? await CloudBackupService.list(),
+              let active = CloudBackupKeyStore.loadToken(),
+              let latest = versions.last, latest.belongs(to: active.token),
+              !Task.isCancelled else { return nil }
+        return latest
     }
 
     /// "Cloud holds backups but this install cannot read the

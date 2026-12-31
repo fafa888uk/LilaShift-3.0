@@ -90,7 +90,11 @@ class CloudBackupContractTests(unittest.TestCase):
         self.assertIn("BackupEngine.sha256Hex(of: downloaded) == envelopeDigest", CORE)
         auto = function_body(CORE, "static func uploadIfChanged()")
         self.assertLess(auto.index("CloudBackupService.confirm("), auto.index("CloudBackupService.upload("))
-        self.assertIn("catch { return }", auto)
+        # A failed confirmation now reports an explicit outcome to the backup page.
+        check = auto[auto.index("CloudBackupService.confirm("):auto.index("CloudBackupService.upload(")]
+        self.assertIn("catch { return .unconfirmed }", check)
+        self.assertLess(check.index("catch { return .unconfirmed }"), check.index("buildPayload()"))
+        self.assertNotIn("try? await CloudBackupService.confirm", auto)
 
     def test_lost_receipt_is_reconciled_without_an_extra_post(self):
         upload = function_body(CORE, "static func upload(envelope:")
@@ -262,7 +266,17 @@ class CloudBackupAutoTests(unittest.TestCase):
         coordinator = read("GestaltX/ForegroundChecksCoordinator.swift")
         self.assertIn("CloudBackupAuto.uploadIfChanged()", coordinator)
 
-    def test_auto_backup_defaults_on_and_digest_gated(self):
+    def test_new_binding_requires_opt_in_and_unseen_versions_pause_automatic_upload(self):
+        bind = function_body(CORE, "static func bind(code:")
+        self.assertLess(bind.index("CloudBackupAuto.isEnabled = false"), bind.index("CloudBackupKeyStore.storeToken("))
+        auto = function_body(CORE, "static func uploadIfChanged()")
+        review = auto[auto.index("if needsCloudReview"):auto.index("let payload =")]
+        self.assertIn("guard existing.isEmpty else { return .reviewRemote }", review)
+        self.assertNotIn("local.isEmpty", review)
+        self.assertIn("scope == CloudBackupScope.current()", auto)
+        self.assertIn("await CloudBackupAuto.uploadIfChanged()", read("GestaltX/BackupsViews.swift"))
+
+    def test_existing_binding_keeps_legacy_setting_and_digest_gate(self):
         self.assertIn('as? Bool ?? true', CORE)
         body = function_body(CORE, "static func uploadIfChanged()")
         self.assertIn("contentDigest", body)

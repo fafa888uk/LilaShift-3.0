@@ -87,6 +87,9 @@ struct CloudBackupView: View {
     @State private var bindingUnreadable = false
     @State private var bindCode = ""
     @State private var autoEnabled = CloudBackupAuto.isEnabled
+    @AppStorage(CloudBackupScope.defaultsKey) private var selectedMask = CloudBackupScope.all.rawValue
+    @AppStorage(CloudBackupAuto.confirmedVersionKey) private var confirmedVersion = 0
+    @AppStorage(CloudBackupAuto.confirmedUploadKey) private var confirmedAt = 0.0
     @State private var message: String?
     @State private var isWorking = false
     @State private var isBinding = false
@@ -149,6 +152,19 @@ struct CloudBackupView: View {
             } else if let listError {
                 Label(listError, systemImage: "exclamationmark.triangle").foregroundStyle(LilaColors.warning)
                 Button(L("Refresh")) { Task { await refresh() } }.disabled(isWorking)
+            } else if let latest = versions.last, display.permitsRestore, latest.bindingID == bindingID {
+                Button { pendingRestore = latest } label: {
+                    Label(LilaCopy.localized("恢复最近一次备份", "Restore latest backup"), systemImage: "icloud.and.arrow.down")
+                        .frame(maxWidth: .infinity, minHeight: 34)
+                }
+                .buttonStyle(.bordered)
+                .disabled(isWorking)
+                .accessibilityIdentifier("cloud-restore-latest")
+            }
+            if bindingID != nil && confirmedAt > 0 && confirmedVersion > 0 {
+                LabeledContent(LilaCopy.localized("上次上传回读 · v\(confirmedVersion)", "Last upload verified · v\(confirmedVersion)"),
+                               value: Date(timeIntervalSince1970: confirmedAt).formatted(date: .abbreviated, time: .shortened))
+                    .font(.footnote).foregroundStyle(.secondary)
             }
         } footer: {
             Text(LilaCopy.localized("备份在本机加密，请单独保管密钥。恢复会合并记录与偏好，不直接回写系统。桌面布局仅保存目录。",
@@ -167,8 +183,9 @@ struct CloudBackupView: View {
                         CloudBackupAuto.isEnabled = newValue
                         autoEnabled = CloudBackupAuto.isEnabled
                     }
-                Text(L("When on, changes are uploaded (encrypted) the next time you return to the app."))
-                    .font(.subheadline).foregroundStyle(.secondary)
+                Text(LilaCopy.localized("首次请点「立即备份」。开启后，创建本机备份或返回紫序时会检查变化并加密上传。如已有云端记录，先核对最近版本。",
+                                        "Start with Back up now. When enabled, saving a local backup or returning checks for changes and uploads them encrypted. Review existing versions first."))
+                    .font(.footnote).foregroundStyle(.secondary)
                 if pendingReceipt != nil {
                     Label(LilaCopy.localized("上次上传待核实。先检查原版本，避免重复占用空间。",
                                              "Check the last upload before using another backup slot."),
@@ -208,7 +225,7 @@ struct CloudBackupView: View {
                 TextField(L("Binding code"), text: $bindCode)
                     .font(.title3.monospaced().weight(.medium))
                     .frame(minHeight: LilaSpacing.minTapTarget)
-                    .privacySensitive().disabled(isWorking)
+                    .privacySensitive().disabled(isWorking || bindingUnreadable)
                     .accessibilityIdentifier("cloud-binding-code")
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
@@ -256,10 +273,34 @@ struct CloudBackupView: View {
         }
     }
 
+    private func include(_ section: CloudBackupScope) -> Binding<Bool> {
+        Binding(get: { CloudBackupScope(rawValue: selectedMask).contains(section) }, set: { enabled in
+            var selection = CloudBackupScope.current()
+            if enabled { selection.insert(section) } else { selection.remove(section) }
+            selectedMask = selection.rawValue
+        })
+    }
+
+    @ViewBuilder private var scopeSection: some View {
+        Section {
+            Label(LilaCopy.localized("设备配置备份库与原始值", "Configuration library and original values"), systemImage: "checkmark.circle.fill")
+                .foregroundStyle(Color.gestaltAccent)
+            Toggle(LilaCopy.localized("紫序偏好和工具排序", "Preferences and tool order"), isOn: include(.preferences))
+            Toggle(LilaCopy.localized("身份恢复资料（如有）", "Identity recovery data, if available"), isOn: include(.recovery))
+            Toggle(LilaCopy.localized("桌面布局目录（仅索引）", "Home layout index only"), isOn: include(.layoutIndex))
+        } header: {
+            Text(LilaCopy.localized("备份范围", "Backup scope"))
+        } footer: {
+            Text(LilaCopy.localized("适用于新建云备份及导出的加密文件。未勾选的项目不再加入新版本，不删除已有版本。系统配置从本机备份库收集，不是整机镜像。",
+                                    "For new cloud backups and encrypted exports. Excluded sections stay in old versions. Configurations come from the local library, not a full device image."))
+        }.disabled(isWorking)
+    }
+
     @ViewBuilder private var versionSection: some View {
-        if deviceTail != nil && !versions.isEmpty {
+        let rows = display.permitsRestore ? Array(versions.dropLast()) : versions
+        if deviceTail != nil && !rows.isEmpty {
             Section {
-                ForEach(versions.reversed()) { version in
+                ForEach(rows.reversed()) { version in
                     let layout = typeSize >= .xxLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
                         : AnyLayout(HStackLayout(spacing: 12))
                     layout {
@@ -278,7 +319,7 @@ struct CloudBackupView: View {
                     }
                 }
             } header: {
-                Text(listError == nil ? L("Cloud versions") : LilaCopy.localized("上次读取的版本", "Last known versions"))
+                Text(listError == nil ? LilaCopy.localized("更早的版本", "Earlier versions") : LilaCopy.localized("上次读取的版本", "Last known versions"))
             }
         }
     }
@@ -343,6 +384,7 @@ struct CloudBackupView: View {
             }
 
             bindingSection
+            scopeSection
             versionSection
             fileSection
             if let bindingID {
@@ -501,8 +543,8 @@ struct CloudBackupView: View {
             return
         }
         run {
-            try await CloudBackupService.backUpNow(expectedBindingID: expected, allowNewVersion: allowNewVersion)
-            return LilaCopy.localized("云端备份已回读核实。", "Cloud backup verified by readback.")
+            let version = try await CloudBackupService.backUpNow(expectedBindingID: expected, allowNewVersion: allowNewVersion)
+            return LilaCopy.localized("云端备份 v\(version) 已回读核实。", "Cloud backup v\(version) verified by readback.")
         }
     }
 
@@ -560,6 +602,7 @@ struct CloudBackupView: View {
             bindingID = identity
         }
         deviceTail = tail
+        autoEnabled = CloudBackupAuto.isEnabled
         listError = nil
         loadingVersions = tail != nil
         guard tail != nil else { return }

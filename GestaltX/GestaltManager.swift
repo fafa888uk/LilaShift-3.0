@@ -3237,17 +3237,20 @@ final class GestaltManager: ObservableObject {
         } catch { failed(error); await reloadBackups() }
     }
 
-    func backup() async {
-        guard !isBusy, let snapshot else { return }
+    @discardableResult
+    func backup() async -> Bool {
+        guard !isBusy, !readGatePending, let snapshot else { return false }
         isBusy = true; defer { isBusy = false }
         do {
             try await performance.measure(label: "backup") { try await files.backup(snapshot) }
             log(L("Backup saved")); message = L("Backup saved")
             recordOperationEvent(.backupCreated, detail: L("Backup saved"))
             await reloadBackups()
+            return true
         }
-        catch { failed(error) }
+        catch { failed(error); return false }
     }
+    private(set) var indexedCloudRevision = ""
     func reloadBackups() async {
         _ = await refreshBackupIndex()
     }
@@ -3256,7 +3259,9 @@ final class GestaltManager: ObservableObject {
     /// callers keep the existing error message and behavior.
     func refreshBackupIndex() async -> Bool {
         do {
+            let revision = UserDefaults.standard.string(forKey: CloudBackupPackage.libraryRevisionKey) ?? ""
             backups = try await files.backups()
+            indexedCloudRevision = revision
             // Keep the Keychain anchor's manifest in step, so a
             // reinstall can still recognise this device and name
             // the backups it had (the bodies stay in the sandbox).
@@ -3264,9 +3269,10 @@ final class GestaltManager: ObservableObject {
             // list is empty, and overwriting the anchor with it
             // would erase the recognition record on the very
             // first launch that needs it (audit P1-1).
-            DeviceAnchor.updateBackupManifest(backups.map {
-                DeviceAnchor.ManifestEntry(name: $0.reason, savedAt: $0.date)
-            })
+            let entries = backups.map { DeviceAnchor.ManifestEntry(name: $0.reason, savedAt: $0.date) }
+            if !entries.isEmpty {
+                _ = await Task.detached(priority: .utility) { DeviceAnchor.updateBackupManifest(entries) }.value
+            }
             return true
         } catch {
             failed(error)
