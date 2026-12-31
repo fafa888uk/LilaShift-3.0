@@ -49,7 +49,8 @@ class SharedFileRoutingTests(unittest.TestCase):
         self.assertIn("claimRoutedImports()", signing)
         self.assertIn("handlePick(kind: .profiles, urls: [file])", signing)
         self.assertIn("accepted = await center.importIPA(file)", signing)
-        self.assertIn("if accepted { SharedRoutedInbox.discard(entry) }", signing)
+        self.assertIn("if accepted && !SharedRoutedInbox.discard(entry)", signing)
+        self.assertIn("shared copy remains", signing)
         self.assertNotIn("SharedRoutedInbox.claimOldest", signing)
         location = read("GestaltX/DVTPort/UI/DVTLocationPage.swift")
         self.assertIn("claimRoutedGPX()", location)
@@ -96,6 +97,57 @@ class SharedFileRoutingTests(unittest.TestCase):
         self.assertIn("GXEntitlementsReader.effectiveEntitlementValue", status)
         self.assertIn("options: .mappedIfSafe", status)
         self.assertNotIn("SigningWorker().overview()", status)
+
+    def test_network_inbox_never_writes_to_the_legacy_literal_and_retries_preparation(self):
+        inbox = read("Shared/SharedNetworkInbox.swift")
+        stage = inbox.split("static func stage(", 1)[1].split("static func oldest(", 1)[0]
+        publish = inbox.split("static func publish(", 1)[1].split("static func stage(", 1)[0]
+        for code in (publish, stage):
+            self.assertIn("for folder in directories", code)
+            self.assertNotIn("readableDirectories", code)
+        self.assertIn("previous == current", inbox)
+        self.assertIn("guard published else", publish)
+        model = read("GestaltX/NetworkHub/NetworkHubModel.swift")
+        self.assertIn("if sharingUnavailable", model)
+        self.assertNotIn("try? await self.vault.prepareShare()", model)
+        self.assertIn("if model.sharingUnavailable", read("GestaltX/NetworkHub/NetworkHubView.swift"))
+        vault = read("GestaltX/NetworkHub/NetworkHubVault.swift")
+        self.assertIn("SharedRoutedInbox.clearPendingNetworks()", vault)
+        erase = inbox.split("static func discardAll()", 1)[1].split("static func open(", 1)[0]
+        self.assertNotIn("readableDirectories", erase)
+        self.assertIn("scan(folder, strict: true)", erase)
+        self.assertIn("try SharedNetworkInbox.discardAll()", vault)
+
+    def test_home_can_recheck_signature_and_is_not_owned_by_a_lazy_child(self):
+        home = read("GestaltX/AuroraHomeView.swift")
+        status = read("GestaltX/HomeTokenCertStatus.swift")
+        self.assertIn("await certificate.recheckSignature()", home)
+        self.assertIn("certificate.start()", home)
+        self.assertIn("certificate.stop()", home)
+        self.assertNotIn("model.stop()", status)
+        self.assertIn("cachedSigningFacts = nil", status)
+        self.assertIn("if revision == self.signatureRevision", status)
+        self.assertNotIn("static let fixed: FixedSigningFacts", status)
+        self.assertIn("result.append(restoringLegacySuffix(entry))", read("Shared/SharedFileRouting.swift"))
+
+    def test_home_checks_the_actual_embedded_component_names_and_groups(self):
+        project = read("GestaltX.xcodeproj/project.pbxproj")
+        status = read("GestaltX/HomeTokenCertStatus.swift")
+        key = "com.apple.security.application-groups"
+        def groups(path):
+            with (ROOT / path).open("rb") as handle:
+                return {v for v in plistlib.load(handle)[key] if v.startswith("group.")}
+        extensions = [
+            ("GestaltXShare", "ShareExtension/GestaltXShare.entitlements"),
+            ("LilaShiftWidgets", "LilaShiftWidgets/LilaShiftWidgets.entitlements"),
+            ("LilaShiftPacketTunnel", "NetworkHubPacketTunnel/PacketTunnel.entitlements"),
+        ]
+        for free in (False, True):
+            host = groups("GestaltX/GestaltXFree.entitlements" if free else "GestaltX/GestaltX.entitlements")
+            for name, path in extensions[:2 if free else 3]:
+                self.assertIn(f"path = {name}.appex;", project)
+                self.assertIn(f'component("{name}.appex")', status)
+                self.assertTrue(host.intersection(groups(path)), (free, name))
 
     def test_document_types_no_longer_claim_everything(self):
         with open(ROOT / "Configuration/App-Info.plist", "rb") as handle:

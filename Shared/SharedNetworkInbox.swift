@@ -19,19 +19,29 @@ enum SharedNetworkInbox {
     }
 
     static func publish(_ publicKey: Curve25519.KeyAgreement.PublicKey) throws {
+        var published = false
         for folder in directories {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try publicKey.rawRepresentation.write(to: folder.appendingPathComponent(publicKeyFile), options: [.atomic])
+            do {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                guard isDirectory(folder) else { continue }
+                try publicKey.rawRepresentation.write(to: folder.appendingPathComponent(publicKeyFile), options: [.atomic])
+                published = true
+            } catch {
+                // A stale App Group must not block the next valid container.
+                continue
+            }
         }
+        guard published else { throw InboxError.unavailable }
     }
 
     static func stage(_ payload: Data) throws -> Entry {
         guard !payload.isEmpty, payload.count <= maxBytes else { throw InboxError.invalidPayload }
         for folder in directories {
+            guard isDirectory(folder) else { continue }
             let audience = folder.appendingPathComponent(publicKeyFile)
             guard let key = try? SharedPlistInbox.readAttachment(at: audience, limit: 32),
                   let recipient = try? Curve25519.KeyAgreement.PublicKey(rawRepresentation: key) else { continue }
-            let existing = pending(in: folder)
+            let existing = try scan(folder, strict: true)
             guard existing.count < 8 else { throw InboxError.queueFull }
             let envelope = try seal(payload, to: recipient)
             let id = UUID()
@@ -43,15 +53,20 @@ enum SharedNetworkInbox {
     }
 
     static func oldest() -> Entry? {
-        directories.flatMap(pending(in:)).min {
+        directories.flatMap { readableDirectories(for: $0) }.flatMap(pending(in:)).min {
             ($0.url.creationDate ?? .distantFuture) < ($1.url.creationDate ?? .distantFuture)
         }
     }
 
-    static func discardAll() {
+    static func discardAll() throws {
         for folder in directories {
-            for entry in pending(in: folder) { try? entry.remove() }
-            try? FileManager.default.removeItem(at: folder.appendingPathComponent(publicKeyFile))
+            guard isDirectory(folder) else { continue }
+            // An older shared queue can contain items for more than one
+            // host even if its most recent recipient matches. A bulk erase
+            // must not destroy those entries or change its recipient.
+            for entry in try scan(folder, strict: true) { try entry.remove() }
+            do { try FileManager.default.removeItem(at: folder.appendingPathComponent(publicKeyFile)) }
+            catch let error as CocoaError where [.fileNoSuchFile, .fileReadNoSuchFile].contains(error.code) {}
         }
     }
 
@@ -85,26 +100,71 @@ enum SharedNetworkInbox {
     }
 
     private static var directories: [URL] {
-        GXEntitlementsReader.usableAppGroups().compactMap {
-            FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0)?
-                .appendingPathComponent("NetworkHub-(SharedAppGroups.hostBundleIdentifier)", isDirectory: true)
+        let host = SharedAppGroups.hostBundleIdentifier
+        return GXEntitlementsReader.usableAppGroups().compactMap { group in
+            guard let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
+            else { return nil }
+            return directory(in: root, hostIdentifier: host)
         }
     }
 
+    private static let legacyName = "NetworkHub-(SharedAppGroups.hostBundleIdentifier)"
+
+    static func directory(in root: URL, hostIdentifier: String) -> URL? {
+        guard !hostIdentifier.isEmpty, hostIdentifier != ".", hostIdentifier != "..",
+              !hostIdentifier.contains("/"), !hostIdentifier.contains("\0"),
+              "NetworkHub-" + hostIdentifier != legacyName else { return nil }
+        return root.appendingPathComponent("NetworkHub-\(hostIdentifier)", isDirectory: true)
+    }
+
+    private static func isDirectory(_ url: URL) -> Bool {
+        let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+        return (attributes?[.type] as? FileAttributeType) == .typeDirectory
+    }
+
+    /// The old name was a literal, shared by every host in the group. New
+    /// writes are scoped to the host. Only show a legacy queue when both
+    /// recipient markers exist and match; leave its sealed payloads in place.
+    static func readableDirectories(for scoped: URL) -> [URL] {
+        guard isDirectory(scoped) else { return [] }
+        let legacy = scoped.deletingLastPathComponent().appendingPathComponent(legacyName, isDirectory: true)
+        guard legacy != scoped, isDirectory(legacy),
+              let current = try? SharedPlistInbox.readAttachment(
+                at: scoped.appendingPathComponent(publicKeyFile), limit: 32),
+              current.count == 32,
+              let previous = try? SharedPlistInbox.readAttachment(
+                at: legacy.appendingPathComponent(publicKeyFile), limit: 32),
+              previous == current else { return [scoped] }
+        return [scoped, legacy]
+    }
+
     private static func pending(in folder: URL) -> [Entry] {
-        let entries = (try? FileManager.default.contentsOfDirectory(
+        (try? scan(folder, strict: false)) ?? []
+    }
+
+    private static func scan(_ folder: URL, strict: Bool) throws -> [Entry] {
+        let entries = try FileManager.default.contentsOfDirectory(
             at: folder, includingPropertiesForKeys: [.creationDateKey], options: [.skipsHiddenFiles]
-        )) ?? []
+        )
         let cutoff = Date().addingTimeInterval(-24 * 3600)
-        return entries.compactMap { url in
-            guard url.pathExtension == "hub", let id = UUID(uuidString: url.deletingPathExtension().lastPathComponent) else {
+        return try entries.compactMap { url in
+            guard url.pathExtension == "hub", let id = UUID(uuidString: url.deletingPathExtension().lastPathComponent)
+            else { return nil }
+            do {
+                let facts = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+                guard facts.isRegularFile == true, facts.isSymbolicLink != true else { return nil }
+                if let date = url.creationDate, date < cutoff {
+                    if folder.lastPathComponent != legacyName { try FileManager.default.removeItem(at: url) }
+                    return nil
+                }
+                return Entry(id: id, url: url)
+            } catch let error as CocoaError where [.fileNoSuchFile, .fileReadNoSuchFile].contains(error.code) {
+                return nil
+            } catch {
+                // One unavailable item must not hide the rest of a preview.
+                if strict { throw error }
                 return nil
             }
-            if let date = url.creationDate, date < cutoff {
-                try? FileManager.default.removeItem(at: url)
-                return nil
-            }
-            return Entry(id: id, url: url)
         }
     }
 

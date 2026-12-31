@@ -403,6 +403,9 @@ struct AuroraHomeView: View {
         }
         .onAppear {
             guard snapshotInputs == nil else { return }
+            // Both top cards share this model. Recycling a LazyVStack
+            // child must not cancel a permission check in the other one.
+            certificate.start()
             networkProbe.start()
             if !UIDevice.current.isBatteryMonitoringEnabled {
                 UIDevice.current.isBatteryMonitoringEnabled = true
@@ -415,6 +418,7 @@ struct AuroraHomeView: View {
             refreshBattery()
         }
         .onDisappear {
+            certificate.stop()
             networkProbe.stop()
             if ownsBatteryMonitoring {
                 UIDevice.current.isBatteryMonitoringEnabled = false
@@ -624,6 +628,7 @@ struct AuroraHomeView: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button(L("Done")) { showsDeviceAccess = false }
+                    .accessibilityIdentifier("home-access-close")
             }
         }
         .refreshable {
@@ -631,7 +636,7 @@ struct AuroraHomeView: View {
                 await refreshHomeDevice()
             } else if !signing.busy {
                 _ = await signing.readOverview()
-                certificate.refresh()
+                await certificate.recheckSignature()
             }
         }
     }
@@ -641,6 +646,7 @@ struct AuroraHomeView: View {
         let grants = snapshot.grants
         Section {
             LabeledContent(LilaCopy.localized("当前紫序剩余", "Installed validity"), value: installedRemaining)
+                .accessibilityIdentifier("home-installed-validity")
             if !signing.overviewStale, let expiry = signing.overview.installed?.expiry {
                 LabeledContent(LilaCopy.localized("到期时间", "Expires"), value: expiry.formatted())
             }
@@ -659,11 +665,18 @@ struct AuroraHomeView: View {
             grantRow(LilaCopy.localized("隧道扩展 VPN", "Tunnel VPN"), grants.tunnel)
             grantRow(LilaCopy.localized("应用共享组", "App Groups"), grants.sharedGroup)
             grantRow(LilaCopy.localized("健康数据", "HealthKit"), grants.health)
+            LabeledContent(LilaCopy.localized("分享扩展共享组", "Share extension group"), value: grants.shareLink.label)
+            if grants.tunnelLink != .notBundled {
+                LabeledContent(LilaCopy.localized("隧道共享组", "Tunnel group"), value: grants.tunnelLink.label)
+            }
+            if grants.widgetLink != .notBundled {
+                LabeledContent(LilaCopy.localized("小组件共享组", "Widget group"), value: grants.widgetLink.label)
+            }
         } header: {
             Text(LilaCopy.localized("当前安装包", "Installed package"))
         } footer: {
-            Text(LilaCopy.localized("签名声明不代表系统已经授权，也不代表 VPN 已连接。健康数据的用户授权单独核对。",
-                                    "A signature declaration is not a runtime grant or a working VPN. Health data consent is separate."))
+            Text(LilaCopy.localized("组名匹配只表示签名含有共同的共享组，不代表数据已同步。签名声明不代表系统授权或 VPN 已连接。健康数据的用户授权单独核对。",
+                                    "Matching group IDs do not prove syncing. A signature declaration is not a runtime grant or a working VPN. Health data consent is separate."))
         }
     }
 
@@ -676,6 +689,7 @@ struct AuroraHomeView: View {
     private var deviceReadSection: some View {
         Section {
             LabeledContent(AL("Device Read")) { deviceReadStatus }
+                .accessibilityIdentifier("home-read-status")
             if let date = model.lastLiveReadAt {
                 LabeledContent(LilaCopy.localized("上次读取成功", "Last successful read"), value: date.formatted())
             }

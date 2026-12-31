@@ -1418,8 +1418,10 @@ final class DVTLocationViewModel: ObservableObject {
                 // the user has since chosen.
                 guard importToken == nil || importToken == self.gpxImportToken else { return }
                 self.applyGPX(parsed, segments: segments, isPartial: isPartial)
-                if let routedEntry, !parsed.points.isEmpty {
-                    SharedRoutedInbox.discard(routedEntry)
+                if let routedEntry, !parsed.points.isEmpty, !SharedRoutedInbox.discard(routedEntry) {
+                    let warning = LilaCopy.localized("路线已读取，但共享副本未删除。请丢弃副本，无需重复导入。",
+                                                     "Route read, but the shared copy remains. Discard the copy instead of importing it again.")
+                    self.gpxMessage = [self.gpxMessage, warning].compactMap { $0 }.joined(separator: " ")
                 }
             case .success(.exported(let file)):
                 guard generation == self.gpxExportGeneration else {

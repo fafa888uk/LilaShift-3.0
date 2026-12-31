@@ -194,19 +194,37 @@ enum HomeExpirySource: Equatable {
 /// Evidence for the running install. Never infer device access from a
 /// certificate, or a working VPN from a main-app entitlement alone.
 enum HomeGrant: Equatable, Sendable {
-    case effective, declared, missing, unread, notBundled
+    case effective, declared, notDeclared, missing, unread, notBundled
 
     static func assess(effective: Bool?, signed: Bool?, signatureRead: Bool) -> Self {
         if let effective { return effective ? .effective : .missing }
-        if let signed { return signed ? .declared : .missing }
-        return signatureRead ? .missing : .unread
+        if let signed { return signed ? .declared : .notDeclared }
+        return signatureRead ? .notDeclared : .unread
     }
+
+    var absent: Bool { self == .missing || self == .notDeclared }
 
     var label: String {
         switch self {
         case .effective: return LilaCopy.localized("系统已授予", "Granted by system")
         case .declared: return LilaCopy.localized("签名已声明", "Declared in signature")
-        case .missing: return LilaCopy.localized("未授予", "Not granted")
+        case .notDeclared: return LilaCopy.localized("签名未声明", "Not declared in signature")
+        case .missing: return LilaCopy.localized("系统未授予", "Not granted by system")
+        case .unread: return LilaCopy.localized("未读取到", "Unknown")
+        case .notBundled: return LilaCopy.localized("未包含扩展", "Extension not bundled")
+        }
+    }
+}
+
+/// Compare each embedded signature to the host. A matching group name is
+/// evidence about declarations, not proof that a container can be opened.
+enum HomeGroupLink: Equatable, Sendable {
+    case matched, mismatch, unread, notBundled
+
+    var label: String {
+        switch self {
+        case .matched: return LilaCopy.localized("组名匹配", "Group ID matches")
+        case .mismatch: return LilaCopy.localized("无共同组", "No common group")
         case .unread: return LilaCopy.localized("未读取到", "Unknown")
         case .notBundled: return LilaCopy.localized("未包含扩展", "Extension not bundled")
         }
@@ -219,6 +237,23 @@ struct HomeInstalledGrants: Equatable, Sendable {
     var mainVPN: HomeGrant = .unread
     var tunnel: HomeGrant = .unread
     var sharedGroup: HomeGrant = .unread
+    var shareLink: HomeGroupLink = .unread
+    var tunnelLink: HomeGroupLink = .notBundled
+    var widgetLink: HomeGroupLink = .notBundled
+
+    static let groupsKey = "com.apple.security.application-groups"
+
+    static func appGroups(_ values: [String]) -> Set<String> {
+        Set(values.filter { $0.hasPrefix("group.") && $0.count > "group.".count })
+    }
+
+    static func groupLink(host: Set<String>?, embedded: Bool,
+                          signature: [String: Any]?) -> HomeGroupLink {
+        guard embedded else { return .notBundled }
+        guard let host, let signature else { return .unread }
+        let groups = appGroups(signature[groupsKey] as? [String] ?? [])
+        return host.isDisjoint(with: groups) ? .mismatch : .matched
+    }
 
     static let tunnelKey = "com.apple.developer.networking.networkextension"
 
@@ -235,41 +270,52 @@ struct HomeInstalledGrants: Equatable, Sendable {
                     signed: signature?[key] as? Bool, signatureRead: signature != nil)
         }
         let effectiveVPN = GXEntitlementsReader.effectiveEntitlementValue(forKey: tunnelKey) as? [String]
-        let groupsKey = "com.apple.security.application-groups"
-        let effectiveGroups = GXEntitlementsReader.effectiveEntitlementValue(forKey: groupsKey) as? [String]
-        let signedGroups = signature?[groupsKey] as? [String]
-        let embedded = Bundle.main.builtInPlugInsURL?.appendingPathComponent("LilaShiftPacketTunnel.appex")
-        let provider = embedded.flatMap { Bundle(url: $0) }
-        let present = embedded.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
-        var providerSignature: [String: Any]?
-        if let url = provider?.executableURL, let bytes = try? Data(contentsOf: url, options: .mappedIfSafe) {
-            providerSignature = GXEntitlementsReader.entitlements(inMachOData: bytes) as? [String: Any]
+        let effectiveGroups = (GXEntitlementsReader.effectiveEntitlementValue(forKey: groupsKey) as? [String]).map(appGroups)
+        let signedGroups = signature.map { appGroups($0[groupsKey] as? [String] ?? []) }
+        let host = effectiveGroups ?? signedGroups
+        func component(_ name: String) -> (present: Bool, signature: [String: Any]?) {
+            guard let url = Bundle.main.builtInPlugInsURL?.appendingPathComponent(name),
+                  FileManager.default.fileExists(atPath: url.path) else { return (false, nil) }
+            guard let executable = Bundle(url: url)?.executableURL,
+                  let bytes = try? Data(contentsOf: executable, options: .mappedIfSafe) else { return (true, nil) }
+            return (true, GXEntitlementsReader.entitlements(inMachOData: bytes) as? [String: Any])
         }
+        let provider = component("LilaShiftPacketTunnel.appex")
+        let share = component("GestaltXShare.appex")
+        let widget = component("LilaShiftWidgets.appex")
         return Self(
             siri: boolGrant("com.apple.developer.siri"),
             health: boolGrant("com.apple.developer.healthkit"),
             mainVPN: .assess(effective: effectiveVPN?.contains("packet-tunnel-provider"),
                              signed: (signature?[tunnelKey] as? [String])?.contains("packet-tunnel-provider"),
                              signatureRead: signature != nil),
-            tunnel: tunnelGrant(embedded: present, entitlements: providerSignature),
+            tunnel: tunnelGrant(embedded: provider.present, entitlements: provider.signature),
             sharedGroup: .assess(effective: effectiveGroups.map { !$0.isEmpty },
-                                 signed: signedGroups.map { !$0.isEmpty }, signatureRead: signature != nil))
+                                 signed: signedGroups.map { !$0.isEmpty }, signatureRead: signature != nil),
+            shareLink: groupLink(host: host, embedded: share.present, signature: share.signature),
+            tunnelLink: groupLink(host: host, embedded: provider.present, signature: provider.signature),
+            widgetLink: groupLink(host: host, embedded: widget.present, signature: widget.signature))
     }
 
     func summary(matches: Bool?) -> String {
         if matches == false { return LilaCopy.localized("包名不一致", "Bundle ID mismatch") }
-        if siri == .missing { return LilaCopy.localized("缺少 Siri 权限", "Siri entitlement missing") }
-        if tunnel != .notBundled && (mainVPN == .missing || tunnel == .missing) {
+        // Siri is an independent entitlement, not a diagnosis of a failed read.
+        if tunnel != .notBundled && (mainVPN.absent || tunnel.absent) {
             return LilaCopy.localized("VPN 权限不全", "VPN entitlement missing")
         }
-        if sharedGroup == .missing { return LilaCopy.localized("缺少共享组", "Missing App Group") }
-        if matches == nil || siri == .unread || sharedGroup == .unread ||
+        if sharedGroup.absent { return LilaCopy.localized("缺少共享组", "Missing App Group") }
+        if shareLink == .notBundled { return LilaCopy.localized("缺少分享扩展", "Share extension missing") }
+        let links = [shareLink, tunnelLink, widgetLink]
+        if links.contains(.mismatch) {
+            return LilaCopy.localized("共享组不匹配", "App Group mismatch")
+        }
+        if matches == nil || sharedGroup == .unread || links.contains(.unread) ||
             (tunnel != .notBundled && (mainVPN == .unread || tunnel == .unread)) {
             return LilaCopy.localized("部分未读取", "Some checks unavailable")
         }
         return tunnel == .notBundled
             ? LilaCopy.localized("不含隧道", "No tunnel")
-            : LilaCopy.localized("Siri · VPN · 共享组", "Siri · VPN · Groups")
+            : LilaCopy.localized("VPN 与共享组已声明", "VPN & groups declared")
     }
 }
 
@@ -366,6 +412,8 @@ final class HomeTokenCertStatusModel: ObservableObject {
     private var refreshTask: Task<Void, Never>?
     private var defaultsObserver: NSObjectProtocol?
     private var needsRefresh = false
+    private var cachedSigningFacts: FixedSigningFacts?
+    private var signatureRevision: UInt = 0
 
     func start() {
         if defaultsObserver == nil {
@@ -389,30 +437,44 @@ final class HomeTokenCertStatusModel: ObservableObject {
         refreshTask = nil
     }
 
+    /// A manual check retries even an earlier failed executable read. An
+    /// older background pass must not overwrite a newer explicit request.
+    func recheckSignature() async {
+        signatureRevision &+= 1
+        cachedSigningFacts = nil
+        refresh()
+        await refreshTask?.value
+    }
+
     func refresh() {
         guard refreshTask == nil else { needsRefresh = true; return }
         refreshTask = Task { [weak self] in
-            // The parent subscribes to the same centre that signs and renews.
-            // Do not construct another SigningWorker per defaults change.
-            let center = SigningCenter.shared
-            let overview = center.overviewStale ? nil : center.overview
-            let snap = await Task.detached(priority: .userInitiated) {
-                Self.read(expiry: overview?.installed?.expiry,
-                          savedCertificateExpiry: overview?.certificateExpiry,
-                          savedProfileExpiry: overview?.earliestProfileExpiry)
-            }.value
             guard let self, !Task.isCancelled else { return }
-            self.refreshTask = nil
-            if self.snapshot != snap { self.snapshot = snap }
-            if self.needsRefresh {
+            repeat {
                 self.needsRefresh = false
-                self.refresh()
-            }
+                let revision = self.signatureRevision
+                let prior = self.cachedSigningFacts
+                let center = SigningCenter.shared
+                let overview = center.overviewStale ? nil : center.overview
+                let (snap, facts) = await Task.detached(priority: .userInitiated) {
+                    let facts = prior ?? Self.readSigningFacts()
+                    let snap = Self.read(fixed: facts, expiry: overview?.installed?.expiry,
+                                         savedCertificateExpiry: overview?.certificateExpiry,
+                                         savedProfileExpiry: overview?.earliestProfileExpiry)
+                    return (snap, facts)
+                }.value
+                guard !Task.isCancelled else { return }
+                if revision == self.signatureRevision {
+                    self.cachedSigningFacts = facts
+                    if self.snapshot != snap { self.snapshot = snap }
+                }
+            } while self.needsRefresh
+            self.refreshTask = nil
         }
     }
 
-    // Installed code signatures cannot change during this process. Retain
-    // only the typed scalar fields, never the executables or user material.
+    // Reuse typed fields for ordinary defaults/overview notifications, not
+    // the mapped executables, imported credentials or profile dictionaries.
     private struct FixedSigningFacts: Sendable {
         let applicationID: String?
         let development: Bool?
@@ -434,7 +496,7 @@ final class HomeTokenCertStatusModel: ObservableObject {
         }
     }
 
-    private nonisolated static let fixed: FixedSigningFacts = {
+    private nonisolated static func readSigningFacts() -> FixedSigningFacts {
         var values: [String: Any]?
         if let executable = Bundle.main.executableURL,
            let data = try? Data(contentsOf: executable, options: .mappedIfSafe) {
@@ -448,9 +510,10 @@ final class HomeTokenCertStatusModel: ObservableObject {
             network: values?[HomeInstalledGrants.tunnelKey] as? [String],
             health: values?["com.apple.developer.healthkit"] as? Bool,
             grants: HomeInstalledGrants.read(values))
-    }()
+    }
 
-    private nonisolated static func read(expiry: Date?,
+    private nonisolated static func read(fixed: FixedSigningFacts,
+                                         expiry: Date?,
                                          savedCertificateExpiry: Date?,
                                          savedProfileExpiry: Date?) -> HomeTokenCertSnapshot {
         // Certificate first: the token verdict is tiered by the
@@ -570,8 +633,6 @@ struct HomeTokenCertStatusSection: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .onAppear { if !placeholder { model.start() } }
-        .onDisappear { model.stop() }
         .onChange(of: scenePhase) { _, phase in
             // Returning from the helper app after copying a token:
             // re-read so an auto-import (or a stale token) shows

@@ -487,7 +487,9 @@ struct SigningView: View {
                                                  set: { if !$0 { pendingDiscard = nil } }),
                             titleVisibility: .visible, presenting: pendingDiscard) { entry in
             Button(signCopy("丢弃", "Discard"), role: .destructive) {
-                SharedRoutedInbox.discard(entry)
+                if !SharedRoutedInbox.discard(entry) {
+                    problem = signCopy("共享文件未删除，请稍后重试。", "The shared file was not removed. Try again later.")
+                }
                 claimRoutedImports()
             }
         } message: { entry in Text(verbatim: entry.name) }
@@ -964,7 +966,10 @@ struct SigningView: View {
                 case .profile: accepted = handlePick(kind: .profiles, urls: [file])
                 default: throw SharedRoutedInbox.InboxError.unsupported
                 }
-                if accepted { SharedRoutedInbox.discard(entry) }
+                if accepted && !SharedRoutedInbox.discard(entry) {
+                    problem = signCopy("文件已读取，但共享副本未删除。请丢弃副本，无需重复导入。",
+                                       "File read, but the shared copy remains. Discard the copy instead of importing it again.")
+                }
             } catch {
                 if !(error is CancellationError) { problem = signingDescription(error) }
             }

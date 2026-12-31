@@ -21,6 +21,7 @@ struct DVTLocationPage: View {
     @State private var routeSeekDraft: Double?
     @State private var sharedRoutes: [SharedRoutedInbox.Entry] = []
     @State private var routeScanID = UUID()
+    @State private var routeToDiscard: SharedRoutedInbox.Entry?
 
     var body: some View {
         ScrollView {
@@ -106,20 +107,43 @@ struct DVTLocationPage: View {
                         .font(.footnote)
                 }
                 ForEach(sharedRoutes) { entry in
-                    Button {
-                        do {
-                            let file = try SharedRoutedInbox.payload(for: entry)
-                            viewModel.importGPX(from: file, routedEntry: entry)
-                        } catch {
-                            viewModel.gpxMessage = error.localizedDescription
+                    HStack {
+                        Button {
+                            do {
+                                let file = try SharedRoutedInbox.payload(for: entry)
+                                viewModel.importGPX(from: file, routedEntry: entry)
+                            } catch {
+                                viewModel.gpxMessage = error.localizedDescription
+                            }
+                        } label: {
+                            Label(entry.name, systemImage: "square.and.arrow.down")
+                                .lineLimit(2).truncationMode(.middle).frame(minHeight: 44)
                         }
-                    } label: {
-                        Label(entry.name, systemImage: "square.and.arrow.down")
-                            .lineLimit(2).truncationMode(.middle).frame(minHeight: 44)
+                        .disabled(viewModel.sessionPhase.isLive || viewModel.sessionPhase.isBusy || viewModel.gpxBusy)
+                        Spacer(minLength: 0)
+                        Button(role: .destructive) { routeToDiscard = entry } label: {
+                            Image(systemName: "trash").frame(width: 44, height: 44)
+                        }
+                        .accessibilityLabel(LilaCopy.localized("丢弃共享路线", "Discard shared route") + " " + entry.name)
+                        .disabled(viewModel.gpxBusy)
                     }
-                    .disabled(viewModel.sessionPhase.isLive || viewModel.sessionPhase.isBusy || viewModel.gpxBusy)
                 }
             }
+        }
+        .confirmationDialog(LilaCopy.localized("丢弃这份共享路线？", "Discard this shared route?"),
+                            isPresented: Binding(get: { routeToDiscard != nil },
+                                                 set: { if !$0 { routeToDiscard = nil } }),
+                            titleVisibility: .visible, presenting: routeToDiscard) { entry in
+            Button(LilaCopy.localized("丢弃", "Discard"), role: .destructive) {
+                guard !viewModel.gpxBusy else { return }
+                if !SharedRoutedInbox.discard(entry) {
+                    viewModel.gpxMessage = LilaCopy.localized("共享路线未删除，请稍后重试。",
+                                                            "The shared route was not removed. Try again later.")
+                }
+                claimRoutedGPX()
+            }
+        } message: {
+            Text(verbatim: entry.name)
         }
     }
 

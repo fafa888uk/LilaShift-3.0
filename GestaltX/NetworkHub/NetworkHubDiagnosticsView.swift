@@ -458,8 +458,8 @@ struct NetworkHubBackupView: View {
                 model.clearLibrary()
             }
         } message: {
-            Text(LilaCopy.localized("本机网络资料及恢复前的安全副本都会删除。已导出到“文件”的备份将保留。",
-                                    "The on-device network library and its safety copies will be deleted. Backups exported to Files will remain."))
+            Text(LilaCopy.localized("将删除本机网络资料、当前包的待导入网络配置和恢复前的安全副本。旧版共用收件箱和已导出的备份将保留。",
+                                    "The local library, this app’s pending network configurations and safety copies will be deleted. The legacy shared inbox and exported backups will remain."))
         }
         .modifier(HubExportSheet(model: model))
         .modifier(HubFeedback(model: model))

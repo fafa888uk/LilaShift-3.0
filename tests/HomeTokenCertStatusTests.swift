@@ -258,7 +258,9 @@ final class HomeTokenCertStatusTests: XCTestCase {
         XCTAssertEqual(HomeGrant.assess(effective: nil, signed: true, signatureRead: true), .declared)
         XCTAssertEqual(HomeGrant.assess(effective: true, signed: nil, signatureRead: false), .effective)
         XCTAssertEqual(HomeGrant.assess(effective: false, signed: true, signatureRead: true), .missing)
-        XCTAssertEqual(HomeGrant.assess(effective: nil, signed: nil, signatureRead: true), .missing)
+        XCTAssertEqual(HomeGrant.assess(effective: nil, signed: nil, signatureRead: true), .notDeclared)
+        XCTAssertEqual(HomeGrant.assess(effective: nil, signed: false, signatureRead: true), .notDeclared)
+        XCTAssertNotEqual(HomeGrant.notDeclared.label, HomeGrant.missing.label)
     }
 
     func testFullAndFreeAndLegacyTunnelEvidence() {
@@ -266,20 +268,63 @@ final class HomeTokenCertStatusTests: XCTestCase {
         XCTAssertEqual(HomeInstalledGrants.tunnelGrant(embedded: true, entitlements: grant), .declared)
         XCTAssertEqual(HomeInstalledGrants.tunnelGrant(embedded: false, entitlements: grant), .notBundled)
         XCTAssertEqual(HomeInstalledGrants.tunnelGrant(embedded: true, entitlements: nil), .unread)
-        XCTAssertEqual(HomeInstalledGrants.tunnelGrant(embedded: true, entitlements: [:]), .missing)
+        XCTAssertEqual(HomeInstalledGrants.tunnelGrant(embedded: true, entitlements: [:]), .notDeclared)
         XCTAssertEqual(HomeInstalledGrants.tunnelGrant(embedded: true, entitlements: [
             HomeInstalledGrants.tunnelKey: ["app-proxy-provider"]
-        ]), .missing)
+        ]), .notDeclared)
     }
 
     func testMismatchOutranksUnrelatedPermissionAndFreeOmitsVPNRequirement() {
         var grants = HomeInstalledGrants(siri: .missing, health: .unread, mainVPN: .missing,
-                                         tunnel: .notBundled, sharedGroup: .effective)
+                                         tunnel: .notBundled, sharedGroup: .effective, shareLink: .matched)
         XCTAssertEqual(grants.summary(matches: false), LilaCopy.localized("包名不一致", "Bundle ID mismatch"))
-        grants.siri = .effective
         XCTAssertEqual(grants.summary(matches: true), LilaCopy.localized("不含隧道", "No tunnel"))
+        grants.siri = .notDeclared
         grants.tunnel = .declared
         XCTAssertEqual(grants.summary(matches: true), LilaCopy.localized("VPN 权限不全", "VPN entitlement missing"))
+    }
+
+    func testOnlyRealAppGroupsCountAndNamesMustIntersectAfterResigning() {
+        let system = "systemgroup.com.apple.mobilegestaltcache"
+        let key = HomeInstalledGrants.groupsKey
+        let host = HomeInstalledGrants.appGroups([system, "group.", "group.example", "group.example"])
+        XCTAssertEqual(host, Set(["group.example"]))
+        XCTAssertTrue(HomeInstalledGrants.appGroups([system]).isEmpty)
+        XCTAssertEqual(HomeInstalledGrants.groupLink(host: host, embedded: false, signature: nil), .notBundled)
+        XCTAssertEqual(HomeInstalledGrants.groupLink(host: host, embedded: true, signature: nil), .unread)
+        XCTAssertEqual(HomeInstalledGrants.groupLink(host: nil, embedded: true, signature: [:]), .unread)
+        XCTAssertEqual(HomeInstalledGrants.groupLink(host: host, embedded: true, signature: [:]), .mismatch)
+        XCTAssertEqual(HomeInstalledGrants.groupLink(host: host, embedded: true,
+                                                     signature: [key: [system, "group.example2"]]), .mismatch)
+        XCTAssertEqual(HomeInstalledGrants.groupLink(host: host, embedded: true,
+                                                     signature: [key: ["group.other", "group.example"]]), .matched)
+    }
+
+    func testFullFreeAndLegacyExtensionGroupDiagnostics() {
+        var grants = HomeInstalledGrants(siri: .notDeclared, mainVPN: .effective, tunnel: .declared,
+                                         sharedGroup: .declared, shareLink: .matched,
+                                         tunnelLink: .matched, widgetLink: .matched)
+        let full = LilaCopy.localized("VPN 与共享组已声明", "VPN & groups declared")
+        let mismatch = LilaCopy.localized("共享组不匹配", "App Group mismatch")
+        XCTAssertEqual(grants.summary(matches: true), full)
+        grants.widgetLink = .mismatch
+        XCTAssertEqual(grants.summary(matches: true), mismatch)
+        grants.widgetLink = .notBundled // Legacy Full
+        XCTAssertEqual(grants.summary(matches: true), full)
+        grants.tunnelLink = .mismatch
+        XCTAssertEqual(grants.summary(matches: true), mismatch)
+        grants.tunnelLink = .unread
+        XCTAssertEqual(grants.summary(matches: true), LilaCopy.localized("部分未读取", "Some checks unavailable"))
+        grants.tunnelLink = .notBundled
+        grants.tunnel = .notBundled
+        grants.mainVPN = .notDeclared
+        for widget in [HomeGroupLink.matched, .notBundled] { // Free and legacy Free
+            grants.widgetLink = widget
+            grants.shareLink = .matched
+            XCTAssertEqual(grants.summary(matches: true), LilaCopy.localized("不含隧道", "No tunnel"))
+            grants.shareLink = .mismatch
+            XCTAssertEqual(grants.summary(matches: true), mismatch)
+        }
     }
 
     func testPrefixWildcardCannotClaimAnUnrelatedBundle() {

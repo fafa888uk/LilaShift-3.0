@@ -302,6 +302,24 @@ final class AuroraNavigationUITests: XCTestCase {
         }
     }
 
+    func testHomeAccessButtonsOpenTheirOwnDetailsAfterDismissal() {
+        let app = launch()
+        let close = app.buttons["home-access-close"].firstMatch
+        // Open both ways around the shared sheet. No consent prompts,
+        // live device reads, or imported signing credentials are required.
+        for (entry, detail) in [("home-signing-permissions", "home-installed-validity"),
+                                ("home-device-read", "home-read-status"),
+                                ("home-signing-permissions", "home-installed-validity")] {
+            let button = app.buttons[entry].firstMatch
+            XCTAssertTrue(button.wait(for: \.isHittable, toEqual: true, timeout: 8), entry)
+            button.tap()
+            XCTAssertTrue(app.descendants(matching: .any)[detail].firstMatch.waitForExistence(timeout: 8), detail)
+            XCTAssertTrue(close.wait(for: \.isHittable, toEqual: true, timeout: 8))
+            close.tap()
+            XCTAssertTrue(close.waitForNonExistence(timeout: 8))
+        }
+    }
+
     func testCommonShortcutsLeadIntoTheFullDirectory() {
         let app = launch(defaultDirectory: true)
         let elements = app.descendants(matching: .any)

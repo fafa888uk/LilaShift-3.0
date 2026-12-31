@@ -101,6 +101,12 @@ struct NetworkHubView: View {
                         Text(hubText("丢弃后无法恢复，需要回到原软件重新分享一次。", "It cannot be recovered; share it again from the original app."))
                     }
                 }
+                if model.sharingUnavailable {
+                    Label(LilaCopy.localized("分享收件箱暂不可用。请核对主程序和分享扩展的共享组，下拉重试。仍可直接导入文件。",
+                                             "Share inbox unavailable. Check the app and share extension groups and pull to retry. Direct file import still works."),
+                          systemImage: "exclamationmark.triangle")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
                 NavigationLink(value: NetworkHubPage.subscriptions) {
                     label(hubText("我的订阅", "Subscriptions"), icon: "tray.full", count: overview?.subscriptions)
                 }

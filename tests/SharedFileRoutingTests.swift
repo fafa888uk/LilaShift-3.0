@@ -107,6 +107,115 @@ final class SharedFileRoutingTests: XCTestCase {
         XCTAssertEqual(SharedRoutedInbox.displayName("选择文件", kind: .profile), "选择文件.mobileprovision")
     }
 
+    func testTruncatedLegacyDisplayNameRecoversOnlyOneSameKindPayload() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? fm.removeItem(at: root) }
+        for (kind, ext) in [(SharedFileKind.ipa, "ipa"), (.certificate, "cer"),
+                            (.profile, "mobileprovision"), (.network, "yml"), (.gpx, "gpx"), (.teamKey, "p8")] {
+            let id = UUID()
+            let dir = root.appendingPathComponent(kind.rawValue).appendingPathComponent(id.uuidString)
+            try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+            let entry = SharedRoutedInbox.Entry(id: id, kind: kind, name: String(repeating: "a", count: 200),
+                                                 created: Date(), byteCount: 3, directory: dir)
+            let wrong = dir.appendingPathComponent("payload.plist")
+            try Data([1, 2, 3]).write(to: wrong)
+            XCTAssertEqual(SharedRoutedInbox.restoringLegacySuffix(entry).name, entry.name)
+            let file = dir.appendingPathComponent("payload." + ext)
+            try Data([1, 2, 3]).write(to: file)
+            XCTAssertEqual(SharedRoutedInbox.restoringLegacySuffix(entry).name, entry.name)
+            try fm.removeItem(at: wrong)
+            let restored = SharedRoutedInbox.restoringLegacySuffix(entry)
+            XCTAssertEqual(restored.id, id)
+            XCTAssertEqual(restored.created, entry.created)
+            XCTAssertTrue(restored.name.hasSuffix("." + ext))
+            XCTAssertLessThanOrEqual(restored.name.utf8.count, 200)
+            XCTAssertEqual(try SharedRoutedInbox.payload(for: restored).path, file.path)
+            try Data([1]).write(to: file)
+            XCTAssertThrowsError(try SharedRoutedInbox.payload(for: restored))
+        }
+    }
+
+    func testNetworkInboxScopesHostsAndOnlyRecognizesMatchingLegacyRecipient() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? fm.removeItem(at: root) }
+        let full = try XCTUnwrap(SharedNetworkInbox.directory(in: root, hostIdentifier: "com.example.full"))
+        let free = try XCTUnwrap(SharedNetworkInbox.directory(in: root, hostIdentifier: "com.example.free"))
+        let legacy = root.appendingPathComponent("NetworkHub-(SharedAppGroups.hostBundleIdentifier)", isDirectory: true)
+        XCTAssertEqual(full.lastPathComponent, "NetworkHub-com.example.full")
+        XCTAssertNotEqual(full, free)
+        XCTAssertNil(SharedNetworkInbox.directory(in: root, hostIdentifier: "../other"))
+        XCTAssertNil(SharedNetworkInbox.directory(in: root, hostIdentifier: ""))
+        for dir in [full, free, legacy] {
+            try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        }
+        let marker = "recipient-v1.pub"
+        let recipient = Data(repeating: 7, count: 32)
+        try recipient.write(to: full.appendingPathComponent(marker))
+        try Data(repeating: 8, count: 32).write(to: free.appendingPathComponent(marker))
+        XCTAssertEqual(SharedNetworkInbox.readableDirectories(for: full), [full])
+        try Data([7]).write(to: legacy.appendingPathComponent(marker))
+        XCTAssertEqual(SharedNetworkInbox.readableDirectories(for: full), [full])
+        try recipient.write(to: legacy.appendingPathComponent(marker))
+        XCTAssertEqual(SharedNetworkInbox.readableDirectories(for: full).map(\.path), [full.path, legacy.path])
+        XCTAssertEqual(SharedNetworkInbox.readableDirectories(for: free), [free])
+        let link = root.appendingPathComponent("NetworkHub-link", isDirectory: true)
+        try fm.createSymbolicLink(at: link, withDestinationURL: full)
+        XCTAssertTrue(SharedNetworkInbox.readableDirectories(for: link).isEmpty)
+    }
+
+    func testPreviewShowsReadableEntriesButEraseRequiresCompleteNetworkScan() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? fm.removeItem(at: root) }
+        let inbox = root.appendingPathComponent("GestaltX/RoutedInbox")
+            .appendingPathComponent(SharedAppGroups.hostBundleIdentifier).appendingPathComponent("network")
+        let now = Date()
+        let good = SharedRoutedInbox.Entry(id: UUID(), kind: .network, name: "ok.yaml", created: now, byteCount: 3)
+        let goodDir = inbox.appendingPathComponent(good.id.uuidString)
+        let badDir = inbox.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: goodDir, withIntermediateDirectories: true)
+        try fm.createDirectory(at: badDir, withIntermediateDirectories: true)
+        try JSONEncoder().encode(good).write(to: goodDir.appendingPathComponent("entry.json"))
+        try Data([1, 2, 3]).write(to: goodDir.appendingPathComponent("payload.yaml"))
+        try Data(repeating: 0, count: 17 * 1024).write(to: badDir.appendingPathComponent("entry.json"))
+        func scan(_ strict: Bool) throws -> [SharedRoutedInbox.Entry] {
+            try SharedRoutedInbox.scan(in: [root], kinds: [.network], now: now, requireComplete: strict)
+        }
+        XCTAssertEqual(try scan(false).map(\.id), [good.id])
+        XCTAssertThrowsError(try scan(true))
+        XCTAssertTrue(fm.fileExists(atPath: goodDir.path))
+        try fm.removeItem(at: badDir)
+        XCTAssertEqual(try scan(true).map(\.id), [good.id])
+    }
+
+    func testErasingPendingNetworksIsScopedAndReportsRejectedAcknowledgements() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? fm.removeItem(at: root) }
+        func entry(_ kind: SharedFileKind) throws -> SharedRoutedInbox.Entry {
+            let id = UUID()
+            let dir = root.appendingPathComponent(kind.rawValue).appendingPathComponent(id.uuidString)
+            try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+            return SharedRoutedInbox.Entry(id: id, kind: kind, name: "item", created: Date(), byteCount: 1, directory: dir)
+        }
+        let network = try entry(.network)
+        let another = try entry(.network)
+        let route = try entry(.gpx)
+        let ipa = try entry(.ipa)
+        var invalid = network
+        invalid.directory = ipa.directory
+        XCTAssertFalse(SharedRoutedInbox.discardNetworkEntries([invalid, route, network, another, ipa]))
+        for item in [network, another] {
+            XCTAssertFalse(fm.fileExists(atPath: try XCTUnwrap(item.directory).path))
+        }
+        for item in [route, ipa] {
+            XCTAssertTrue(fm.fileExists(atPath: try XCTUnwrap(item.directory).path))
+        }
+        XCTAssertTrue(SharedRoutedInbox.discardNetworkEntries([route, ipa]))
+    }
+
     func testExactPayloadCanBeRetriedWithoutRemovingAnotherFile() throws {
         let fm = FileManager.default
         let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -125,7 +234,8 @@ final class SharedFileRoutingTests: XCTestCase {
             try Data([9]).write(to: url)
             XCTAssertThrowsError(try SharedRoutedInbox.payload(for: entry))
             XCTAssertTrue(fm.fileExists(atPath: url.path))
-            SharedRoutedInbox.discard(entry)
+            XCTAssertTrue(SharedRoutedInbox.discard(entry))
+            XCTAssertTrue(SharedRoutedInbox.discard(entry)) // A concurrent acknowledgement is harmless.
             XCTAssertFalse(fm.fileExists(atPath: directory.path))
         }
     }

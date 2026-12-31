@@ -264,32 +264,82 @@ enum SharedRoutedInbox {
     /// Pending entries of the given kinds, oldest first. Expired
     /// entries are deleted while scanning.
     static func pending(kinds: [SharedFileKind], now: Date = Date()) -> [Entry] {
+        (try? scan(in: roots, kinds: kinds, now: now, requireComplete: false)) ?? []
+    }
+
+    static func clearPendingNetworks() throws {
+        let entries = try scan(in: roots, kinds: [.network], now: Date(), requireComplete: true)
+        guard discardNetworkEntries(entries) else { throw InboxError.unavailable }
+    }
+
+    /// Normal previews can show the other readable items. For explicit
+    /// erasure a failed scan must never be reported as an empty queue.
+    static func scan(in containers: [URL], kinds: [SharedFileKind],
+                     now: Date, requireComplete: Bool) throws -> [Entry] {
         let fm = FileManager.default
         var result: [Entry] = []
-        for root in roots {
+        for root in containers {
             for kind in kinds {
                 let parent = folder(in: root, kind: kind)
-                guard let children = try? fm.contentsOfDirectory(
-                    at: parent, includingPropertiesForKeys: nil,
-                    options: [.skipsHiddenFiles]) else { continue }
+                let children: [URL]
+                do {
+                    let facts = try parent.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+                    guard facts.isDirectory == true, facts.isSymbolicLink != true else { throw InboxError.unsupported }
+                    children = try fm.contentsOfDirectory(
+                        at: parent, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
+                } catch let error as CocoaError where [.fileNoSuchFile, .fileReadNoSuchFile].contains(error.code) {
+                    continue
+                } catch {
+                    if requireComplete { throw error }
+                    continue
+                }
                 for child in children {
-                    guard UUID(uuidString: child.lastPathComponent) != nil,
-                          let data = try? Data(contentsOf: child.appendingPathComponent("entry.json")),
+                    guard UUID(uuidString: child.lastPathComponent) != nil else { continue }
+                    guard let folderInfo = try? child.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]),
+                          folderInfo.isDirectory == true, folderInfo.isSymbolicLink != true,
+                          let data = try? SharedPlistInbox.readAttachment(
+                            at: child.appendingPathComponent("entry.json"), limit: 16 * 1024),
                           var entry = try? JSONDecoder().decode(Entry.self, from: data),
                           entry.kind == kind, entry.id.uuidString == child.lastPathComponent
-                    else { continue }
-                    if now.timeIntervalSince(entry.created) > retention {
+                    else {
+                        if requireComplete { throw InboxError.unsupported }
+                        continue
+                    }
+                    if !requireComplete && now.timeIntervalSince(entry.created) > retention {
                         try? fm.removeItem(at: child)
                         continue
                     }
                     entry.directory = child
-                    result.append(entry)
+                    result.append(restoringLegacySuffix(entry))
                 }
             }
         }
         return result.sorted {
             $0.created == $1.created ? $0.id.uuidString < $1.id.uuidString : $0.created < $1.created
         }
+    }
+
+    /// Older builds kept only the first 200 characters of the display
+    /// name but stored the file under its original suffix. Recover that
+    /// suffix in memory only for an unambiguous, same-kind payload. All
+    /// size, directory and symlink checks still run in payload(for:).
+    static func restoringLegacySuffix(_ entry: Entry) -> Entry {
+        guard entry.name.count == 200, entry.kind.usesRoutedInbox,
+              (entry.name as NSString).lastPathComponent == entry.name,
+              let directory = entry.directory,
+              directory.lastPathComponent == entry.id.uuidString,
+              directory.deletingLastPathComponent().lastPathComponent == entry.kind.rawValue,
+              let items = try? FileManager.default.contentsOfDirectory(atPath: directory.path)
+        else { return entry }
+        let payloads = items.filter { $0 == "payload" || $0.hasPrefix("payload.") }
+        guard payloads.count == 1, let file = payloads.first,
+              SharedFileKind.classify(name: file) == entry.kind else { return entry }
+        let ext = (file as NSString).pathExtension.lowercased()
+        guard file == "payload." + ext, (entry.name as NSString).pathExtension.lowercased() != ext
+        else { return entry }
+        return Entry(id: entry.id, kind: entry.kind,
+                     name: displayName(entry.name + "." + ext, kind: entry.kind),
+                     created: entry.created, byteCount: entry.byteCount, directory: directory)
     }
 
     /// Staged payloads are immutable. Passing their URL directly to the
@@ -312,10 +362,32 @@ enum SharedRoutedInbox {
         return file
     }
 
-    static func discard(_ entry: Entry) {
-        guard let directory = entry.directory, directory.lastPathComponent == entry.id.uuidString,
-              directory.deletingLastPathComponent().lastPathComponent == entry.kind.rawValue else { return }
-        try? FileManager.default.removeItem(at: directory)
+    /// Idempotent acknowledgement. A failed removal is not an import
+    /// failure: callers must keep the entry visible and explain the retry.
+    static func discard(_ entry: Entry) -> Bool {
+        guard entry.kind.usesRoutedInbox, let directory = entry.directory,
+              directory.lastPathComponent == entry.id.uuidString,
+              directory.deletingLastPathComponent().lastPathComponent == entry.kind.rawValue else { return false }
+        do {
+            let facts = try directory.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+            guard facts.isDirectory == true, facts.isSymbolicLink != true else { return false }
+            try FileManager.default.removeItem(at: directory)
+            return true
+        } catch let error as CocoaError where [.fileNoSuchFile, .fileReadNoSuchFile].contains(error.code) {
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    /// Erasing the network library includes all queued network files, not
+    /// only the first visible card. Never touch signing or location entries.
+    static func discardNetworkEntries(_ entries: [Entry]) -> Bool {
+        var removed = true
+        for entry in entries where entry.kind == .network {
+            if !discard(entry) { removed = false }
+        }
+        return removed
     }
 
     /// File providers may omit a suffix or supply hundreds of multibyte

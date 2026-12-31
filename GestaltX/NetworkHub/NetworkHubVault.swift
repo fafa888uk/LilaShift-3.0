@@ -298,10 +298,17 @@ actor NetworkHubVault {
         // An explicit erase must remove these copies before discarding the
         // local key. Leave unrelated files and exported backups untouched.
         for copy in try safetyCopies() { try deleteSafetyCopy(copy) }
+        if discardSharedInbox {
+            // Clean both channels before discarding the local key. A failure
+            // must surface as a storage error, not a successful empty library.
+            do {
+                try SharedRoutedInbox.clearPendingNetworks()
+                try SharedNetworkInbox.discardAll()
+            } catch { throw HubError.storageFailure }
+        }
         do { try FileManager.default.removeItem(at: file) }
         catch let error as CocoaError where [.fileNoSuchFile, .fileReadNoSuchFile].contains(error.code) {}
         let status = SecItemDelete(query as CFDictionary)
-        if discardSharedInbox { SharedNetworkInbox.discardAll() }
         loaded = HubLibrary()
         guard status == errSecSuccess || status == errSecItemNotFound else { throw HubError.storageFailure }
         return HubLibrary()
