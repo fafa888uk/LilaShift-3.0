@@ -620,4 +620,44 @@ final class CloudBackupTests: XCTestCase {
         XCTAssertEqual(CloudBackupDeviceCheck.verdict(boundTail: "000A",
                                                       localUDID: nil), .unknown)
     }
+
+    // Signing-scope classification, pinned against the group sets
+    // measured on production artifacts from both house lines
+    // (2027-01-01). The direct-install line grants only the team
+    // group — the old single-name check missed it and kept cloud
+    // backup off for exactly the customers it serves.
+    func testSigningScopeAcceptsTheDirectInstallTeamGroup() {
+        XCTAssertTrue(CloudBackupSigningScope.isOurs(
+            signedGroups: ["group.com.yifansun.aurora"]))
+    }
+
+    func testSigningScopeAcceptsTheAppDeclaredGroup() {
+        XCTAssertTrue(CloudBackupSigningScope.isOurs(
+            signedGroups: ["group.com.fafa.lilashift.aurora"]))
+    }
+
+    func testSigningScopeAcceptsThePartnerGroupShape() {
+        // One partner-signed build's measured group set: five
+        // slots under one random per-certificate prefix.
+        let measured = (1...5).map { "group.3f16bf4124bff8d5.\($0)" }
+        XCTAssertTrue(CloudBackupSigningScope.isOurs(signedGroups: measured))
+        XCTAssertTrue(CloudBackupSigningScope.matchesPartnerGroupShape(
+            ["group.5250084a880b035b.2", "group.5250084a880b035b.5",
+             "group.5250084a880b035b.3", "group.5250084a880b035b.1"]))
+    }
+
+    func testSigningScopeRejectsForeignAndEmptySignatures() {
+        XCTAssertFalse(CloudBackupSigningScope.isOurs(signedGroups: []))
+        XCTAssertFalse(CloudBackupSigningScope.isOurs(
+            signedGroups: ["group.com.example.someoneelse"]))
+        // A split shape — slots under different prefixes — is not
+        // the partner template and must not classify as ours.
+        XCTAssertFalse(CloudBackupSigningScope.matchesPartnerGroupShape(
+            ["group.3f16bf4124bff8d5.1", "group.5250084a880b035b.2",
+             "group.922369ba56f2eadf.3", "group.11a11a1461419fc2.4"]))
+        // Uppercase or short prefixes are not the measured shape.
+        XCTAssertFalse(CloudBackupSigningScope.matchesPartnerGroupShape(
+            ["group.3F16BF4124BFF8D5.1", "group.3F16BF4124BFF8D5.2",
+             "group.3F16BF4124BFF8D5.3", "group.3F16BF4124BFF8D5.4"]))
+    }
 }

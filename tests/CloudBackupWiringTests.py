@@ -353,6 +353,32 @@ class CloudBackupAutoTests(unittest.TestCase):
         self.assertIn("CloudBackupAuto.availableRestore()", root)
 
 
+class CloudBackupSigningScopeTests(unittest.TestCase):
+    """The scope gate must recognise both house signing lines.
+
+    The direct-install line grants the team group only; the
+    partner line grants five per-certificate random groups that
+    can only be matched by shape. Pin both, plus the two call
+    sites that consume the verdict (page + automatic upload).
+    """
+
+    KEY = read("GestaltX/CloudBackupDeviceKey.swift")
+
+    def test_scope_set_covers_both_named_groups(self):
+        self.assertIn('"group.com.fafa.lilashift.aurora"', self.KEY)
+        self.assertIn('"group.com.yifansun.aurora"', self.KEY)
+        self.assertIn("static let ownGroups", self.KEY)
+
+    def test_scope_matches_partner_shape_not_names(self):
+        self.assertIn("matchesPartnerGroupShape", self.KEY)
+        body = function_body(self.KEY, "static var isOurs")
+        self.assertIn("isOurs(signedGroups:", body)
+
+    def test_both_consumers_use_the_same_scope(self):
+        self.assertIn("CloudBackupSigningScope.isOurs", CORE)
+        self.assertIn("CloudBackupSigningScope.isOurs", VIEW)
+
+
 class CloudBackupPageTests(unittest.TestCase):
     def test_backups_page_links_cloud_backup(self):
         backups = read("GestaltX/BackupsViews.swift")

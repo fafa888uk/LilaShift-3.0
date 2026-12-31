@@ -67,19 +67,63 @@ enum CloudBackupDeviceKey {
 
 /// Whether this install may use cloud backup at all. Cloud backup
 /// serves LilaShift's own certificate-signed customers only
-/// (scope rule, 2027-01-01): the direct-install line and the
-/// partner line both sign with profiles that carry this app's own
-/// App Group, so its presence in the effective signature is the
-/// client-side source classification. Anything else — a foreign
-/// certificate, a free personal-team sign, an unreadable
-/// signature — keeps cloud upload off entirely (local backup is
-/// unaffected), and the server independently refuses bindings for
-/// devices outside its own signed registry, so a modified client
-/// cannot route around this.
+/// (scope rule, 2027-01-01), so the effective signature's App
+/// Groups are the client-side source classification. Anything else
+/// — a foreign certificate, a free personal-team sign, an
+/// unreadable signature — keeps cloud upload off entirely (local
+/// backup is unaffected), and the server independently refuses
+/// bindings for devices outside its own signed registry, so a
+/// modified client cannot route around this.
+///
+/// The two house lines grant different groups, both measured
+/// against production artifacts (2027-01-01):
+/// - The direct-install line grants the team group
+///   `group.com.yifansun.aurora`. The previous check looked only
+///   for the app-declared group below, which that line never
+///   grants, so direct-install customers were wrongly classified
+///   as foreign and cloud backup stayed off for them.
+/// - The partner line grants five groups of the shape
+///   `group.<16 hex>.<1...5>` that share one random prefix per
+///   issued certificate (measured across the partner-signed
+///   builds in the install archive). The prefix differs per
+///   certificate, so those groups cannot be enumerated in a set;
+///   they are matched by shape instead.
 enum CloudBackupSigningScope {
-    static let ownGroup = "group.com.fafa.lilashift.aurora"
+    /// Groups granted by name: the app-declared group and the
+    /// direct-install line's team group.
+    static let ownGroups: Set<String> = [
+        "group.com.fafa.lilashift.aurora",
+        "group.com.yifansun.aurora",
+    ]
 
     static var isOurs: Bool {
-        GXEntitlementsReader.signedAppGroups().contains(ownGroup)
+        isOurs(signedGroups: GXEntitlementsReader.signedAppGroups())
+    }
+
+    static func isOurs(signedGroups: [String]) -> Bool {
+        if signedGroups.contains(where: { ownGroups.contains($0) }) {
+            return true
+        }
+        return matchesPartnerGroupShape(signedGroups)
+    }
+
+    /// Partner-line shape: at least four of the five slots
+    /// `group.<same 16-hex prefix>.<1...5>` present. One shared
+    /// prefix across that many slots does not occur in ordinary
+    /// profiles, which carry the app's declared groups instead.
+    static func matchesPartnerGroupShape(_ signedGroups: [String]) -> Bool {
+        var slotsByPrefix: [String: Set<Int>] = [:]
+        for group in signedGroups {
+            guard group.hasPrefix("group.") else { continue }
+            let body = group.dropFirst("group.".count)
+            let parts = body.split(separator: ".")
+            guard parts.count == 2,
+                  parts[0].count == 16,
+                  parts[0].allSatisfy({ $0.isHexDigit && !$0.isUppercase }),
+                  let slot = Int(parts[1]), (1...5).contains(slot)
+            else { continue }
+            slotsByPrefix[String(parts[0]), default: []].insert(slot)
+        }
+        return slotsByPrefix.values.contains { $0.count >= 4 }
     }
 }
