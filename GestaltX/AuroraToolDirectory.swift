@@ -494,13 +494,17 @@ struct AuroraToolsView: View {
             }
         }
         .padding(.vertical, 2)
-        // The rows sit on the shared 58000050 glass panel, not a
-        // flat system-gray slab: the tools page shares the brand
-        // canvas with Home, and a gray grouped background reads as
-        // a foreign surface on it. nativeGlassPanel is the
-        // pre-composited gradient form (no backdrop blur), so the
-        // swap costs no scroll frames.
-        .nativeGlassPanel(cornerRadius: 22)
+        // The rows sit on the shared 58000050 glass backdrop,
+        // not a flat system-gray slab: the tools page shares the
+        // brand canvas with Home, and a gray grouped background
+        // reads as a foreign surface on it. The backdrop form
+        // (pre-composited gradient fill + rim, no backdrop blur)
+        // carries NO shadow: a group panel can run a thousand
+        // points tall, and its shadow rasterized as one giant
+        // offscreen pass exactly when the group scrolled in —
+        // the "scroll a stretch, hitch once" pattern
+        // (PERF-AUDIT P1-3).
+        .nativeGlassBackdrop(cornerRadius: 22)
     }
 
     private var searching: Bool { !query.isEmpty }

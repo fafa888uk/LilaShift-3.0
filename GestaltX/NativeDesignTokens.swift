@@ -180,9 +180,14 @@ extension View {
 
 /// Floating frosted-glass panel: translucent fill over blur, a
 /// half-point top-lit rim, and the one soft wide shadow.
+/// `shadowed: false` renders the backdrop form — same fill and
+/// rim, no shadow at all — for very tall grouped surfaces whose
+/// shadow would rasterize as one giant offscreen pass when the
+/// group scrolls in (PERF-AUDIT P1-3).
 private struct NativeGlassPanel: ViewModifier {
     @Environment(\.liveStyle) private var live
     let cornerRadius: CGFloat
+    var shadowed: Bool = true
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.lilaLightweightEffects) private var lightweight
     @Environment(\.lilaScrollingCards) private var scrollingCards
@@ -230,8 +235,9 @@ private struct NativeGlassPanel: ViewModifier {
             // the list grade (radius 3, y 1): the depth read
             // survives at a fraction of the offscreen cost
             // (PERF-AUDIT P1-2). Standing panels keep radius 12.
+            // Backdrop-form panels skip the shadow entirely.
             .shadow(color: Color(red: 0x11 / 255, green: 0x11 / 255, blue: 0x13 / 255)
-                        .opacity(opaque ? 0 : 0.07),
+                        .opacity(opaque || !shadowed ? 0 : 0.07),
                     radius: scrollingCards ? 3 : 12, y: scrollingCards ? 1 : 5)
     }
 }
@@ -239,6 +245,14 @@ private struct NativeGlassPanel: ViewModifier {
 extension View {
     func nativeGlassPanel(cornerRadius: CGFloat = NativeDesign.radiusPanel) -> some View {
         modifier(NativeGlassPanel(cornerRadius: cornerRadius))
+    }
+
+    /// The backdrop form of the glass panel: identical fill and
+    /// rim, no shadow. For tall grouped surfaces (tool-directory
+    /// group panels) where a shadow would rasterize as one giant
+    /// offscreen pass at the group boundary (PERF-AUDIT P1-3).
+    func nativeGlassBackdrop(cornerRadius: CGFloat = NativeDesign.radiusPanel) -> some View {
+        modifier(NativeGlassPanel(cornerRadius: cornerRadius, shadowed: false))
     }
 }
 
