@@ -5,8 +5,10 @@ import XCTest
 private struct ProviderFailure: Error {}
 
 private final class ProviderProbe: @unchecked Sendable {
-    let started = DispatchSemaphore(value: 0)
-    let completed = DispatchSemaphore(value: 0)
+    // The main-actor test must yield while the provider starts or finishes.
+    // Only the deliberately blocked provider callbacks use semaphores.
+    let started = XCTestExpectation(description: "Provider started")
+    let completed = XCTestExpectation(description: "Provider continuation resumed")
     let progress = Progress(totalUnitCount: 1)
     private let lock = NSLock()
     private var request: ItemProviderLoad<Int>?
@@ -16,7 +18,7 @@ private final class ProviderProbe: @unchecked Sendable {
         lock.lock()
         self.request = request
         lock.unlock()
-        started.signal()
+        started.fulfill()
         return progress
     }
 
@@ -57,13 +59,12 @@ final class ItemProviderLoadTests: XCTestCase {
         // A cancelled task must complete even when the provider never calls back.
         let pending = ProviderProbe()
         let task = Task.detached {
-            defer { pending.completed.signal() }
+            defer { pending.completed.fulfill() }
             return try await ItemProviderLoad<Int>.load { pending.start($0) }
         }
-        XCTAssert(pending.started.wait(timeout: .now() + 5) == .success)
+        await fulfillment(of: [pending.started], timeout: 5)
         task.cancel()
-        XCTAssert(pending.completed.wait(timeout: .now() + 5) == .success,
-                     "Cancel must resume a stalled provider continuation")
+        await fulfillment(of: [pending.completed], timeout: 5)
         do { _ = try await task.value; preconditionFailure("Expected cancellation") }
         catch is CancellationError {}
         XCTAssert(pending.progress.isCancelled, "Cancel the underlying file-provider operation")
@@ -84,17 +85,17 @@ final class ItemProviderLoadTests: XCTestCase {
         let starting = ProviderProbe()
         let releaseStartup = DispatchSemaphore(value: 0)
         let duringStartup = Task.detached {
-            defer { starting.completed.signal() }
+            defer { starting.completed.fulfill() }
             return try await ItemProviderLoad<Int>.load { request in
                 let progress = starting.start(request)
                 XCTAssert(releaseStartup.wait(timeout: .now() + 5) == .success)
                 return progress
             }
         }
-        XCTAssert(starting.started.wait(timeout: .now() + 5) == .success)
+        await fulfillment(of: [starting.started], timeout: 5)
         duringStartup.cancel()
         releaseStartup.signal()
-        XCTAssert(starting.completed.wait(timeout: .now() + 5) == .success)
+        await fulfillment(of: [starting.completed], timeout: 5)
         do { _ = try await duringStartup.value; preconditionFailure("Expected cancellation during startup") }
         catch is CancellationError {}
         XCTAssert(starting.progress.isCancelled, "Cancel Progress returned after cancellation")
@@ -105,38 +106,40 @@ final class ItemProviderLoadTests: XCTestCase {
         let reentrant = ProviderProbe()
         reentrant.progress.cancellationHandler = { reentrant.respond() }
         let reentrantTask = Task.detached {
-            defer { reentrant.completed.signal() }
+            defer { reentrant.completed.fulfill() }
             return try await ItemProviderLoad<Int>.load { reentrant.start($0) }
         }
-        XCTAssert(reentrant.started.wait(timeout: .now() + 5) == .success)
+        await fulfillment(of: [reentrant.started], timeout: 5)
         reentrantTask.cancel()
-        XCTAssert(reentrant.completed.wait(timeout: .now() + 5) == .success)
+        await fulfillment(of: [reentrant.completed], timeout: 5)
         do { _ = try await reentrantTask.value; preconditionFailure("Expected cancellation") }
         catch is CancellationError {}
         XCTAssert(reentrant.reads == 0, "Cancellation callbacks must not deadlock or resume twice")
         reentrant.progress.cancellationHandler = nil
 
-        let enteredRead = DispatchSemaphore(value: 0), releaseRead = DispatchSemaphore(value: 0)
-        let discarded = DispatchSemaphore(value: 0), callbackDone = DispatchSemaphore(value: 0)
+        let enteredRead = expectation(description: "Read callback entered")
+        let releaseRead = DispatchSemaphore(value: 0)
+        let discarded = expectation(description: "Cancelled receipt discarded")
+        let callbackDone = expectation(description: "Provider callback returned")
         let duringRead = Task.detached {
             try await ItemProviderLoad<Int>.load { request in
                 DispatchQueue.global().async {
-                    request.complete(onDiscard: { _ in discarded.signal() }) {
-                        enteredRead.signal()
+                    request.complete(onDiscard: { _ in discarded.fulfill() }) {
+                        enteredRead.fulfill()
                         XCTAssert(releaseRead.wait(timeout: .now() + 5) == .success)
                         return 99
                     }
-                    callbackDone.signal()
+                    callbackDone.fulfill()
                 }
                 return nil
             }
         }
-        XCTAssert(enteredRead.wait(timeout: .now() + 5) == .success)
+        await fulfillment(of: [enteredRead], timeout: 5)
         duringRead.cancel()
         do { _ = try await duringRead.value; preconditionFailure("Expected cancellation during callback") }
         catch is CancellationError {}
         releaseRead.signal()
-        XCTAssert(discarded.wait(timeout: .now() + 5) == .success, "A receipt published during cancellation must be cleaned up")
-        XCTAssert(callbackDone.wait(timeout: .now() + 5) == .success)
+        // The callback must clean up the discarded receipt before returning.
+        await fulfillment(of: [discarded, callbackDone], timeout: 5, enforceOrder: true)
     }
 }

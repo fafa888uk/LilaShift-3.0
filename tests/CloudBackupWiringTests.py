@@ -218,6 +218,15 @@ class CloudBackupPayloadTests(unittest.TestCase):
         self.assertIn("LilaPreferenceStore.shared", body)
         self.assertIn("R2IdentityBackupStore.load()", body)
 
+    def test_background_upload_takes_preference_snapshot_on_main_before_export(self):
+        body = function_body(CORE, "static func buildPayload()")
+        snapshot = function_body(body, "try await MainActor.run")
+        self.assertIn("LilaPreferenceStore.shared", snapshot)
+        self.assertIn("try preferences.snapshot()", snapshot)
+        self.assertNotIn(".export(", snapshot)
+        self.assertLess(body.index("try preferences.snapshot()"),
+                        body.index("try await preferenceFiles.export(preferenceSnapshot)"))
+
     def test_apply_lands_in_library_not_live_cache(self):
         body = function_body(CORE, "static func apply(_ zipData: Data)")
         self.assertIn("installCloudBackupLibraryFiles", body)

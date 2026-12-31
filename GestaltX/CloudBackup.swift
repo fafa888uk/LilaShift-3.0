@@ -357,8 +357,13 @@ enum CloudBackupPackage {
                 : file.filename.hasSuffix(".json") ? "gestalt-record" : "gestalt-backup"
             add("gestalt/" + file.filename, file.data, kind)
         }
-        let preferences = LilaPreferenceStore.shared
-        let exported = try await preferences.files.export(try preferences.snapshot())
+        // Read the UI-owned store and snapshot together. Pass only Sendable
+        // values out, and keep file export and ZIP work off the main actor.
+        let (preferenceFiles, preferenceSnapshot) = try await MainActor.run {
+            let preferences = LilaPreferenceStore.shared
+            return (preferences.files, try preferences.snapshot())
+        }
+        let exported = try await preferenceFiles.export(preferenceSnapshot)
         add("preferences.json", exported, "preferences")
         if let identity = R2IdentityBackupStore.load() {
             let encoder = JSONEncoder()
