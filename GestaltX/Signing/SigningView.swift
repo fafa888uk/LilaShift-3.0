@@ -1489,6 +1489,9 @@ struct SigningView: View {
                 TextField("https://…", text: $customServer)
                     .keyboardType(.URL)
             }
+            Text(signCopy("anisette 服务器由第三方运营，不是苹果也不是紫序的服务器。登录时，本机的设备身份信息（机器标识与 anisette 请求头）会发给所选服务器，用来向苹果证明这是一台真实设备；你的 Apple ID 密码不会经过它——密码只通过 SRP 直接与苹果验证。自定义服务器会收到同样的数据，只填你信任的地址。",
+                          "The anisette server is run by a third party — not Apple and not LilaShift. At sign-in, this device's machine-identity data (device identifiers and anisette headers) is sent to the selected server so it can vouch for a real device to Apple. Your Apple ID password never passes through it: the password is verified with Apple directly over SRP. A custom server receives the same data, so only enter an address you trust."))
+                .font(.footnote).foregroundStyle(.secondary)
             if !problem.isEmpty {
                 Text(problem).font(.footnote).foregroundStyle(.red)
             }
