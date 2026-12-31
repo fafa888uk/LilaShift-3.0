@@ -330,6 +330,17 @@ final class HomeTokenCertStatusTests: XCTestCase {
         }
     }
 
+    func testAnUnrelatedCommonGroupCannotProveWidgetOrTunnelSupport() {
+        let key = HomeInstalledGrants.groupsKey
+        let both: Set<String> = ["group.host", "group.unrelated"]
+        XCTAssertEqual(HomeInstalledGrants.groupLink(host: both, embedded: true,
+            signature: [key: ["group.unrelated"]], eligible: ["group.host"]), .unsupported)
+        XCTAssertEqual(HomeInstalledGrants.groupLink(host: both, embedded: true,
+            signature: [key: ["group.host"]], eligible: ["group.host"]), .matched)
+        XCTAssertEqual(HomeInstalledGrants.groupLink(host: both, embedded: true,
+            signature: [key: ["group.unknown"]], eligible: ["group.host"]), .mismatch)
+    }
+
     func testUncertainSignatureEvidenceOnlyRetriesUnreadChecks() {
         var grants = HomeInstalledGrants(siri: .notDeclared, health: .declared,
             mainVPN: .effective, tunnel: .declared, sharedGroup: .effective,

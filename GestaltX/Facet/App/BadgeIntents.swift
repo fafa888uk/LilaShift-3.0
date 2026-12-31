@@ -30,11 +30,34 @@ extension Notification.Name {
 }
 
 enum RespringBridge {
-    /// The App Group both the app and its extensions are signed
-    /// with (see GestaltXShare.entitlements / LilaShiftWidgets
-    /// entitlements); the only cross-process channel the respring
-    /// request can take from the widget extension to the app.
+    // Resolve the same host in both processes. No unrelated certificate
+    // groups, and no app-local fallback when the shared container is absent.
     static let appGroupIdentifier = "group.com.fafa.lilashift.aurora"
+
+    static func widgetGroupCandidates(hostIdentifier: String?) -> [String] {
+        guard let hostIdentifier, !hostIdentifier.isEmpty,
+              !hostIdentifier.contains("*") else { return [] }
+        let current = "group." + hostIdentifier
+        return current == appGroupIdentifier ? [current] : [current, appGroupIdentifier]
+    }
+
+    private static var sharedDefaults: UserDefaults? {
+        let current = Bundle.main
+        let host: Bundle?
+        if current.bundleURL.pathExtension == "appex" {
+            let parent = current.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
+            guard parent.pathExtension == "app" else { return nil }
+            host = Bundle(url: parent)
+        } else {
+            host = current
+        }
+        for group in widgetGroupCandidates(hostIdentifier: host?.bundleIdentifier) {
+            guard FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) != nil,
+                  let suite = UserDefaults(suiteName: group) else { continue }
+            return suite
+        }
+        return nil
+    }
     private static let pendingKey = "LilaShift.respringBridge.pending.v1"
     /// A request older than this is stale: the user opened the
     /// app for another reason long after tapping the control, and
@@ -42,8 +65,7 @@ enum RespringBridge {
     static let maxAge: TimeInterval = 120
 
     static func request() {
-        UserDefaults(suiteName: appGroupIdentifier)?
-            .set(Date().timeIntervalSince1970, forKey: pendingKey)
+        sharedDefaults?.set(Date().timeIntervalSince1970, forKey: pendingKey)
         DispatchQueue.main.async {
             NotificationCenter.default.post(name: .facetTriggerRespring, object: nil)
         }
@@ -51,7 +73,7 @@ enum RespringBridge {
 
     /// App-side: returns true exactly once per fresh request.
     static func consumePending(now: Date = Date()) -> Bool {
-        guard let defaults = UserDefaults(suiteName: appGroupIdentifier) else { return false }
+        guard let defaults = sharedDefaults else { return false }
         let stamp = defaults.double(forKey: pendingKey)
         guard stamp > 0 else { return false }
         defaults.removeObject(forKey: pendingKey)

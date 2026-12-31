@@ -175,6 +175,20 @@ class ExtensionContentTests(unittest.TestCase):
                        "WidgetRefreshSpringBoardIntent()"):
             self.assertIn(symbol, widgets)
 
+    def test_widget_uses_verified_host_container_not_an_arbitrary_suite(self):
+        intents = read(ROOT / "GestaltX/Facet/App/BadgeIntents.swift")
+        bridge = intents.split("enum RespringBridge {", 1)[1].split("struct BadgeAppEntity:", 1)[0]
+        self.assertIn('current.bundleURL.pathExtension == "appex"', bridge)
+        self.assertIn('parent.pathExtension == "app"', bridge)
+        self.assertIn('let current = "group." + hostIdentifier', bridge)
+        self.assertIn('widgetGroupCandidates(hostIdentifier: host?.bundleIdentifier)', bridge)
+        self.assertLess(bridge.index('containerURL(forSecurityApplicationGroupIdentifier: group)'),
+                        bridge.index("UserDefaults(suiteName: group)"))
+        self.assertEqual(bridge.count("UserDefaults(suiteName:"), 1)
+        self.assertNotIn("UserDefaults.standard", bridge)
+        self.assertNotIn("usableAppGroups", bridge)
+        self.assertEqual(bridge.count("sharedDefaults"), 3)
+
     def test_intents_reuse_badge_store_and_bridge(self):
         intents = read(ROOT / "GestaltX/Facet/App/BadgeIntents.swift")
         self.assertIn("BadgeStore.shared.clearAllBadges", intents)
