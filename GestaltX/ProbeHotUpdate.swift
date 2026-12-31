@@ -15,10 +15,22 @@ import Foundation
 /// (the probe page's "检查热更新" button) and its failure copy
 /// says plainly that the remote config is not online, instead
 /// of firing an automatic request on every page visit.
+///
+/// Go-live gate (audit R2-01 / R1 P1-1): a fetched config is
+/// applied ONLY after its Ed25519 signature verifies against
+/// the built-in OTA keyring — the same fail-closed rule the OTA
+/// root manifest follows. The signature lives next to the
+/// config at `config.json.sig` (plain-text Base64 over the
+/// exact config bytes, signed with the release chain's key).
+/// Publishing config.json without a valid .sig publishes
+/// nothing: clients keep the built-in fallback.
 enum ProbeRemoteConfig {
     /// Project-owned URL; the config file itself is not
     /// published yet — see the note above.
     static let remoteURL = URL(string: "https://fafa888.uk/probe/config.json")
+    /// Sidecar signature for `remoteURL`, mirroring the OTA
+    /// root manifest's manifest.sig convention.
+    static let remoteSignatureURL = remoteURL?.appendingPathExtension("sig")
 
     struct Group: Codable, Sendable {
         var id: String
@@ -145,10 +157,25 @@ final class ProbeHotUpdateStore: ObservableObject {
             .appendingPathComponent("probe-remote-config.json")
     }
 
+    private var cacheSignatureURL: URL? {
+        cacheURL?.appendingPathExtension("sig")
+    }
+
     init() {
-        if let cacheURL, let data = try? Data(contentsOf: cacheURL),
-           let cached = try? JSONDecoder().decode(ProbeRemoteConfig.Config.self, from: data) {
-            config = ProbeRemoteConfig.merging(remote: cached, over: ProbeRemoteConfig.fallback)
+        // The cache is only ever written after a verified
+        // refresh, and it is re-verified here before use, so a
+        // tampered cache file cannot smuggle an unsigned config
+        // in through the back door.
+        if let cacheURL, let cacheSignatureURL,
+           let data = try? Data(contentsOf: cacheURL),
+           let signatureData = try? Data(contentsOf: cacheSignatureURL) {
+            let signature = String(decoding: signatureData, as: UTF8.self)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if OTASignatureVerifier.verifyRaw(signatureBase64: signature, data: data,
+                                              keys: OTAConfig.signingKeys),
+               let cached = try? JSONDecoder().decode(ProbeRemoteConfig.Config.self, from: data) {
+                config = ProbeRemoteConfig.merging(remote: cached, over: ProbeRemoteConfig.fallback)
+            }
         }
     }
 
@@ -164,6 +191,34 @@ final class ProbeHotUpdateStore: ObservableObject {
                 status = LilaCopy.localized("远程配置未上线，继续使用内置配置", "Remote config is not published yet; keeping the built-in config")
                 return
             }
+            // Fail closed on signature verification (R2-01): a
+            // config whose sidecar signature is missing or does
+            // not verify is never applied, and the status says
+            // exactly that instead of blaming publication.
+            guard let signatureURL = ProbeRemoteConfig.remoteSignatureURL else { return }
+            var signatureRequest = URLRequest(url: signatureURL)
+            signatureRequest.cachePolicy = .reloadIgnoringLocalCacheData
+            signatureRequest.timeoutInterval = 20
+            let signature: String
+            do {
+                let (signatureData, signatureResponse) = try await URLSession.shared.data(for: signatureRequest)
+                guard let sigHTTP = signatureResponse as? HTTPURLResponse, sigHTTP.statusCode == 200 else {
+                    status = LilaCopy.localized("远程配置缺少签名，已忽略", "Remote config has no signature; ignored")
+                    return
+                }
+                signature = String(decoding: signatureData, as: UTF8.self)
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+            } catch {
+                if error is CancellationError { return }
+                status = LilaCopy.localized("远程配置缺少签名，已忽略", "Remote config has no signature; ignored")
+                return
+            }
+            guard !signature.isEmpty,
+                  OTASignatureVerifier.verifyRaw(signatureBase64: signature, data: data,
+                                                 keys: OTAConfig.signingKeys) else {
+                status = LilaCopy.localized("远程配置签名验证失败，已忽略", "Remote config signature check failed; ignored")
+                return
+            }
             let decoded = try JSONDecoder().decode(ProbeRemoteConfig.Config.self, from: data)
             guard decoded.version >= config.version else {
                 status = LilaCopy.localized("已忽略旧版远程配置", "Ignored an older remote config")
@@ -175,8 +230,15 @@ final class ProbeHotUpdateStore: ObservableObject {
             // falls back to the previous config, and the
             // status line must say so (audit P3-9).
             var cached = false
-            if let cacheURL, let encoded = try? JSONEncoder().encode(config) {
-                cached = (try? encoded.write(to: cacheURL)) != nil
+            if let cacheURL {
+                // Cache the RAW fetched bytes, not a re-encoded
+                // merge: the signature covers exactly these
+                // bytes, and init() re-verifies them before
+                // applying the cache on the next launch.
+                cached = (try? data.write(to: cacheURL)) != nil
+                if cached, let cacheSignatureURL {
+                    _ = try? Data(signature.utf8).write(to: cacheSignatureURL)
+                }
             }
             status = cached
                 ? LilaCopy.localized("远程配置 v\(config.version)", "Remote config v\(config.version)")
