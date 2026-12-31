@@ -4108,39 +4108,39 @@
       }
     },
     "Disconnect and restore": {
-          "extractionState": "manual",
-          "localizations": {
-                "zh-Hans": {
-                      "stringUnit": {
-                            "state": "translated",
-                            "value": "断开并恢复"
-                      }
-                },
-                "zh-Hant": {
-                      "stringUnit": {
-                            "state": "translated",
-                            "value": "斷開並恢復"
-                      }
-                },
-                "zh-Hant-TW": {
-                      "stringUnit": {
-                            "state": "translated",
-                            "value": "斷開並恢復"
-                      }
-                },
-                "zh-Hant-HK": {
-                      "stringUnit": {
-                            "state": "translated",
-                            "value": "斷開並恢復"
-                      }
-                },
-                "en": {
-                      "stringUnit": {
-                            "state": "translated",
-                            "value": "Disconnect and restore"
-                      }
-                }
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "断开并恢复"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "斷開並恢復"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "斷開並恢復"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "斷開並恢復"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnect and restore"
+          }
+        }
+      }
     },
     "Disconnected": {
       "extractionState": "manual",
@@ -12814,39 +12814,39 @@
       }
     },
     "The saved VPN configuration comes from the unlock wizard: temporary rules for Apple's model downloads (only Apple's download traffic is proxied), not the everyday configuration you save on this page.": {
-          "extractionState": "manual",
-          "localizations": {
-                "zh-Hans": {
-                      "stringUnit": {
-                            "state": "translated",
-                            "value": "当前保存的 VPN 配置来自解锁向导：是给苹果模型下载用的临时规则（只有苹果的下载流量走代理），不是你在本页保存的日常配置。"
-                      }
-                },
-                "zh-Hant": {
-                      "stringUnit": {
-                            "state": "translated",
-                            "value": "目前儲存的 VPN 配置來自解鎖向導：是給蘋果模型下載用的臨時規則（只有蘋果的下載流量走代理），不是你在本頁儲存的日常配置。"
-                      }
-                },
-                "zh-Hant-TW": {
-                      "stringUnit": {
-                            "state": "translated",
-                            "value": "目前儲存的 VPN 配置來自解鎖向導：是給蘋果模型下載用的臨時規則（只有蘋果的下載流量走代理），不是你在本頁儲存的日常配置。"
-                      }
-                },
-                "zh-Hant-HK": {
-                      "stringUnit": {
-                            "state": "translated",
-                            "value": "目前儲存的 VPN 配置來自解鎖向導：是給蘋果模型下載用的臨時規則（只有蘋果的下載流量走代理），不是你在本頁儲存的日常配置。"
-                      }
-                },
-                "en": {
-                      "stringUnit": {
-                            "state": "translated",
-                            "value": "The saved VPN configuration comes from the unlock wizard: temporary rules for Apple's model downloads (only Apple's download traffic is proxied), not the everyday configuration you save on this page."
-                      }
-                }
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前保存的 VPN 配置来自解锁向导：是给苹果模型下载用的临时规则（只有苹果的下载流量走代理），不是你在本页保存的日常配置。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前儲存的 VPN 配置來自解鎖向導：是給蘋果模型下載用的臨時規則（只有蘋果的下載流量走代理），不是你在本頁儲存的日常配置。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前儲存的 VPN 配置來自解鎖向導：是給蘋果模型下載用的臨時規則（只有蘋果的下載流量走代理），不是你在本頁儲存的日常配置。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前儲存的 VPN 配置來自解鎖向導：是給蘋果模型下載用的臨時規則（只有蘋果的下載流量走代理），不是你在本頁儲存的日常配置。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The saved VPN configuration comes from the unlock wizard: temporary rules for Apple's model downloads (only Apple's download traffic is proxied), not the everyday configuration you save on this page."
+          }
+        }
+      }
     },
     "The subscription format is invalid.": {
       "extractionState": "manual",
@@ -13760,39 +13760,39 @@
       }
     },
     "Unlock wizard's temporary configuration": {
-          "extractionState": "manual",
-          "localizations": {
-                "zh-Hans": {
-                      "stringUnit": {
-                            "state": "translated",
-                            "value": "解锁向导的临时配置"
-                      }
-                },
-                "zh-Hant": {
-                      "stringUnit": {
-                            "state": "translated",
-                            "value": "解鎖向導的臨時配置"
-                      }
-                },
-                "zh-Hant-TW": {
-                      "stringUnit": {
-                            "state": "translated",
-                            "value": "解鎖向導的臨時配置"
-                      }
-                },
-                "zh-Hant-HK": {
-                      "stringUnit": {
-                            "state": "translated",
-                            "value": "解鎖向導的臨時配置"
-                      }
-                },
-                "en": {
-                      "stringUnit": {
-                            "state": "translated",
-                            "value": "Unlock wizard's temporary configuration"
-                      }
-                }
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解锁向导的临时配置"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解鎖向導的臨時配置"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解鎖向導的臨時配置"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解鎖向導的臨時配置"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock wizard's temporary configuration"
+          }
+        }
+      }
     },
     "Unreachable": {
       "extractionState": "manual",
@@ -16562,39 +16562,39 @@
       }
     },
     " Also, rolling back the previous configuration could not be confirmed; an incomplete configuration may remain in the shared container. If later connections misbehave, disconnect once and reconnect.": {
-          "extractionState": "manual",
-          "localizations": {
-                "zh-Hans": {
-                      "stringUnit": {
-                            "state": "translated",
-                            "value": "另外，旧配置的回滚未确认，共享容器中可能留有未完成的配置；如后续连接异常，请先断开一次再重连。"
-                      }
-                },
-                "zh-Hant": {
-                      "stringUnit": {
-                            "state": "translated",
-                            "value": "另外，舊配置的回滾未確認，共享容器中可能留有未完成的配置；如後續連接異常，請先斷開一次再重連。"
-                      }
-                },
-                "zh-Hant-TW": {
-                      "stringUnit": {
-                            "state": "translated",
-                            "value": "另外，舊配置的回滾未確認，共享容器中可能留有未完成的配置；如後續連接異常，請先斷開一次再重連。"
-                      }
-                },
-                "zh-Hant-HK": {
-                      "stringUnit": {
-                            "state": "translated",
-                            "value": "另外，舊配置的回滾未確認，共享容器中可能留有未完成的配置；如後續連接異常，請先斷開一次再重連。"
-                      }
-                },
-                "en": {
-                      "stringUnit": {
-                            "state": "translated",
-                            "value": " Also, rolling back the previous configuration could not be confirmed; an incomplete configuration may remain in the shared container. If later connections misbehave, disconnect once and reconnect."
-                      }
-                }
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另外，旧配置的回滚未确认，共享容器中可能留有未完成的配置；如后续连接异常，请先断开一次再重连。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另外，舊配置的回滾未確認，共享容器中可能留有未完成的配置；如後續連接異常，請先斷開一次再重連。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另外，舊配置的回滾未確認，共享容器中可能留有未完成的配置；如後續連接異常，請先斷開一次再重連。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另外，舊配置的回滾未確認，共享容器中可能留有未完成的配置；如後續連接異常，請先斷開一次再重連。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Also, rolling back the previous configuration could not be confirmed; an incomplete configuration may remain in the shared container. If later connections misbehave, disconnect once and reconnect."
+          }
+        }
+      }
     },
     " Also, saving auto-reconnect off failed and the system may still try to reconnect; turn off on-demand for this VPN in system settings.": {
       "extractionState": "manual",
@@ -18447,6 +18447,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "尚未核對系統 VPN 設定，請重新讀取後再連線。"
+          }
+        }
+      }
+    },
+    "That is the bundled default rule set itself; it cannot be edited or exported here. Connections use it automatically. Import your own configuration file, or type different rules, to customise.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That is the bundled default rule set itself; it cannot be edited or exported here. Connections use it automatically. Import your own configuration file, or type different rules, to customise."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这是内置默认规则本身，不能在此编辑或导出；连接时会自动使用它。要定制请导入自己的配置文件，或输入不同的规则。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這是內置預設規則本身，不能在此編輯或匯出；連線時會自動使用它。要自訂請匯入自己的設定檔，或輸入不同的規則。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這是內置預設規則本身，不能在此編輯或匯出；連線時會自動使用它。要自訂請匯入自己的設定檔，或輸入不同的規則。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這是內置預設規則本身，不能在此編輯或匯出；連線時會自動使用它。要自訂請匯入自己的設定檔，或輸入不同的規則。"
+          }
+        }
+      }
+    },
+    "No custom rules are set; connections use the built-in default split-routing rules (China direct, overseas via proxy, with the China address set and a global fallback). Importing or typing your own rules replaces them. The China GEOIP set “cn” is built in and works offline.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No custom rules are set; connections use the built-in default split-routing rules (China direct, overseas via proxy, with the China address set and a global fallback). Importing or typing your own rules replaces them. The China GEOIP set “cn” is built in and works offline."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前未设置自定义规则，连接时将使用内置默认分流规则（国内直连、海外分流，含中国地址集与全局兜底）；导入或输入自己的规则后以自己的为准。GEOIP 的 cn 中国地址集已内置，离线可用。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前未設定自訂規則，連線時將使用內置預設分流規則（國內直連、海外分流，含中國地址集與全域兜底）；匯入或輸入自己的規則後以自己的為準。GEOIP 的 cn 中國地址集已內置，離線可用。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前未設定自訂規則，連線時將使用內置預設分流規則（國內直連、海外分流，含中國地址集與全域兜底）；匯入或輸入自己的規則後以自己的為準。GEOIP 的 cn 中國地址集已內置，離線可用。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前未設定自訂規則，連線時將使用內置預設分流規則（國內直連、海外分流，含中國地址集與全域兜底）；匯入或輸入自己的規則後以自己的為準。GEOIP 的 cn 中國地址集已內置，離線可用。"
           }
         }
       }

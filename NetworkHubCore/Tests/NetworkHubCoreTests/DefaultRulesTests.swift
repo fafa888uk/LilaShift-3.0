@@ -4,8 +4,8 @@ import XCTest
 @testable import NetworkHubCore
 
 /// The bundled factory-default rules (converted from the maintained
-/// Shadowrocket split-routing configuration v4; see
-/// docs/default-rules-v4-conversion.md) and the bundled China GEOIP
+/// Shadowrocket split-routing configuration v9; see
+/// docs/default-rules-v9-conversion.md) and the bundled China GEOIP
 /// snapshot they depend on.
 final class DefaultRulesTests: XCTestCase {
     /// The default rule text must be fully consumable by the rule
@@ -14,7 +14,7 @@ final class DefaultRulesTests: XCTestCase {
     func testDefaultRulesParseCompletely() throws {
         let parsed = try HubTunnelCustomRule.parse(HubDefaultRules.rulesText)
         XCTAssertEqual(parsed.count, HubDefaultRules.ruleCount)
-        XCTAssertEqual(HubDefaultRules.ruleCount, 1_667)
+        XCTAssertEqual(HubDefaultRules.ruleCount, 7_999)
         XCTAssertTrue(HubDefaultRules.rulesText.hasSuffix("FINAL, PROXY"))
         XCTAssertTrue(HubDefaultRules.rulesText.contains("GEOIP, cn, DIRECT"))
         XCTAssertFalse(HubDefaultRules.rulesText.contains("IP-ASN"))

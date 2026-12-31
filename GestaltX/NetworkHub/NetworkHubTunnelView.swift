@@ -2174,16 +2174,33 @@ struct NetworkHubTunnelView: View {
         if form.mode == .rules, canConnect, !tunnel.busy {
             Section(hubText("优先规则", "Priority rules")) {
                 TextEditor(text: Binding(get: { rules }, set: { value in
-                    if rules != value {
+                    if HubDefaultRules.isBundledText(value) {
+                        // The bundled set is a factory asset: it never
+                        // enters the editable store. Collapsing to the
+                        // sentinel keeps the built-in in force without
+                        // persisting a modifiable / exportable copy.
+                        if rules != "" {
+                            previousRules = nil
+                            rules = ""
+                        }
+                        ruleImportMessage = hubText("这是内置默认规则本身，不能在此编辑或导出；连接时会自动使用它。要定制请导入自己的配置文件，或输入不同的规则。",
+                                                    "That is the bundled default rule set itself; it cannot be edited or exported here. Connections use it automatically. Import your own configuration file, or type different rules, to customise.")
+                    } else if rules != value {
                         previousRules = nil
                         rules = value
                     }
                 })).frame(minHeight: 110)
                     .font(.body.monospaced()).textInputAutocapitalization(.never).autocorrectionDisabled()
                     .accessibilityLabel(hubText("自定义规则", "Custom rules"))
+                    .onAppear {
+                        // Legacy stores may hold a copied bundled set
+                        // (older builds copied it on "restore"). Collapse
+                        // it back to the sentinel on sight.
+                        if HubDefaultRules.isBundledText(rules) { rules = "" }
+                    }
                 if rules.isEmpty {
-                    Text(hubText("当前未设置自定义规则，连接时将使用内置默认规则（自用分流规则，含中国直连、广告拦截与全局兜底）；导入或输入自己的规则后以自己的为准。GEOIP 的 cn 中国地址集已内置，离线可用。",
-                                 "No custom rules are set; connections use the built-in default rules (the maintained split-routing set with China direct routing, ad blocking and a proxy fallback). Importing or typing your own rules replaces them. The China GEOIP set “cn” is built in and works offline."))
+                    Text(hubText("当前未设置自定义规则，连接时将使用内置默认分流规则（国内直连、海外分流，含中国地址集与全局兜底）；导入或输入自己的规则后以自己的为准。GEOIP 的 cn 中国地址集已内置，离线可用。",
+                                 "No custom rules are set; connections use the built-in default split-routing rules (China direct, overseas via proxy, with the China address set and a global fallback). Importing or typing your own rules replaces them. The China GEOIP set “cn” is built in and works offline."))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 Button(hubText("导入规则配置文件", "Import rule configuration file"), systemImage: "document") {
@@ -2221,8 +2238,12 @@ struct NetworkHubTunnelView: View {
                 Button(hubText("恢复默认规则", "Restore the default rules"), systemImage: "arrow.counterclockwise") {
                     previousRules = rules
                     lastSkipDetails = []
-                    rules = HubDefaultRules.rulesText
-                    ruleImportMessage = hubText("已恢复为内置默认规则（自用分流规则，共 \(HubDefaultRules.ruleCount) 条）。",
+                    // Sentinel, not a copy: the bundled text never
+                    // enters the editable store (see
+                    // HubDefaultRulesLock), so restoring cannot turn
+                    // the factory set into editable / exportable text.
+                    rules = ""
+                    ruleImportMessage = hubText("已恢复为内置默认规则（共 \(HubDefaultRules.ruleCount) 条）。",
                                                 "Restored the built-in default rules (\(HubDefaultRules.ruleCount) rules).")
                 }
                 Text(LilaCopy.localized(
