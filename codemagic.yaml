@@ -27,7 +27,7 @@ workflows:
           # xctest-dynamic-overlay 两个钉版漂移出已提交锁定；项目为该
           # 工具链保留了经审核的冻结锁（GitHub network-hub 模拟器作业
           # 用同样的先覆盖再校验顺序）。
-          lock='GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved'
+          lock='LilaShift.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved'
           cp .github/locks/xcode-27.2-Package.resolved "$lock"
 
       - name: Build IDevice xcframework
@@ -71,7 +71,7 @@ workflows:
           result="$evidence/GestaltXTests.xcresult"
           test_exit=0
           xcodebuild test \
-            -project GestaltX.xcodeproj \
+            -project LilaShift.xcodeproj \
             -scheme GestaltX \
             -destination 'platform=iOS Simulator,name=iPhone 17' \
             -disableAutomaticPackageResolution \

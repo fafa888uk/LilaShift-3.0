@@ -4,7 +4,7 @@
 // No route playback, no joystick, no freehand drawing — the
 // DVT session moves the simulated location to exactly one
 // coordinate. Reuses GPXCodec + NominatimSearchClient from
-// `GestaltX/LocationShared/`; Favorites reuse only the shared
+// `LilaShift/LocationShared/`; Favorites reuse only the shared
 // `FavoriteLocation` list (UserDefaults key `reloc.favorites`,
 // kept for compatibility with favorites saved by 5.0.0 / 5.1.x).
 import MapKit
@@ -214,7 +214,7 @@ private struct DVTSearchSheet: View {
 
 /// Favorites: the shared `reloc.favorites` list, read and
 /// written through `FavoriteLocationStore().loadFavorites() /
-/// saveFavorites(_:)` (see `GestaltX/LocationShared/`).
+/// saveFavorites(_:)` (see `LilaShift/LocationShared/`).
 private struct DVTFavoritesSheet: View {
     @ObservedObject var viewModel: DVTLocationViewModel
     @Environment(\.dismiss) private var dismiss

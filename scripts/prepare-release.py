@@ -5,7 +5,7 @@
 Validates (and optionally bumps) the version in the Xcode project,
 renders release notes from a PR list, and verifies the IPA artifact
 with its SHA-256. This is the operational twin of
-`GestaltX/ReleaseNotes.swift`: the Swift module is the testable
+`LilaShift/ReleaseNotes.swift`: the Swift module is the testable
 definition, this script is the tool that does the work. Both agree:
 a marketing version is `X.Y.Z` (no leading zeros), a build number
 is a positive integer, and the notes are Markdown grouped
@@ -20,7 +20,7 @@ Usage:
 
 What it does:
   1. Reads MARKETING_VERSION and CURRENT_PROJECT_VERSION from
-     GestaltX.xcodeproj/project.pbxproj. Both must have exactly one
+     LilaShift.xcodeproj/project.pbxproj. Both must have exactly one
      distinct value across all build configurations (the same rule
      `.github/scripts/build-ipa.sh` enforces); otherwise it fails.
   2. Computes the target version: `--bump-build` increments the
@@ -57,7 +57,7 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-PBXPROJ = REPO_ROOT / "GestaltX.xcodeproj" / "project.pbxproj"
+PBXPROJ = REPO_ROOT / "LilaShift.xcodeproj" / "project.pbxproj"
 
 SECTIONS = ("added", "changed", "fixed")
 SECTION_HEADINGS = {
@@ -191,7 +191,7 @@ def parse_prs_file(path):
 
 def render_notes(marketing, build, entries, notes=None):
     """Renders the release notes as Markdown, mirroring
-    `ReleaseNotes.render` in GestaltX/ReleaseNotes.swift exactly:
+    `ReleaseNotes.render` in LilaShift/ReleaseNotes.swift exactly:
     sections in Added/Changed/Fixed order, omitted when empty,
     entries keep their given order, an optional human-editable
     Notes section at the end, one trailing newline."""
@@ -237,7 +237,7 @@ def manual_bump_steps(marketing, build):
     printed when --write-project is not given."""
     return (
         "To bump the version manually (Xcode):\n"
-        "  1. Open GestaltX.xcodeproj, select the GestaltX target.\n"
+        "  1. Open LilaShift.xcodeproj, select the GestaltX target.\n"
         "  2. General > Identity: set Version to "
         f"{marketing} and Build to {build}.\n"
         "  3. Do the same for the GestaltXTests target and the share\n"

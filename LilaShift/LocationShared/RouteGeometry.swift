@@ -2,7 +2,7 @@
 // Route geometry types kept for the DVT virtual-location page
 // (GPX import/export + pin coordinates). Ported verbatim from
 // Reukix/Reloc v1.0.6 (`GestaltX/RelocPort/Core/TrajectoryEngine.swift`);
-// moved to `GestaltX/LocationShared/` when the Reloc MFi route
+// moved to `LilaShift/LocationShared/` when the Reloc MFi route
 // retired (LilaShift 5.1.2 stage 2). The route engine itself
 // (TrajectoryEngine, RoadRoutePlanner, joystick/NMEA tick loop)
 // is deleted with the Reloc route; only these transport-free

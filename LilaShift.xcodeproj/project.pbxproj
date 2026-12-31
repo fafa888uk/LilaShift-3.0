@@ -223,15 +223,15 @@
 		3657C2D9303730E800908AE2 /* GestaltX.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GestaltX.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		46D0711BAB4A7CD14E7A3BEE /* ShareExtension-Bridging-Header.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "ShareExtension-Bridging-Header.h"; sourceTree = "<group>"; };
 		650DA52892F36D0BD4701C9E /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
-		F18EDE3EC4764E0986CBEBE4 /* IDevice.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = GestaltX/DVTPort/FFI/IDevice.xcframework; sourceTree = "<group>"; };
+		F18EDE3EC4764E0986CBEBE4 /* IDevice.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = LilaShift/DVTPort/FFI/IDevice.xcframework; sourceTree = "<group>"; };
 		9EABFACA1DBDA148BE33107B /* GestaltXShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = GestaltXShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1AF8FCEFCC842955E10C577 /* GestaltXShare.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = GestaltXShare.entitlements; sourceTree = "<group>"; };
 		B86A3FA0033C5ECD3A1B95B1 /* SharedPlistInbox.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedPlistInbox.swift; sourceTree = "<group>"; };
-		C4D44512A7F31C4F05AD18C7 /* Localizable.xcstrings */ = {isa = PBXFileReference; includeInIndex = 1; name = Localizable.xcstrings; path = ../GestaltX/Localizable.xcstrings; sourceTree = "<group>"; };
+		C4D44512A7F31C4F05AD18C7 /* Localizable.xcstrings */ = {isa = PBXFileReference; includeInIndex = 1; name = Localizable.xcstrings; path = ../LilaShift/Localizable.xcstrings; sourceTree = "<group>"; };
 		CF236E708DA867CE2ABD1DD3 /* ShareViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
-		D4B26403D3B2CF0AF602120A /* GXEntitlementsReader.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = GXEntitlementsReader.m; path = ../GestaltX/GXEntitlementsReader.m; sourceTree = "<group>"; };
+		D4B26403D3B2CF0AF602120A /* GXEntitlementsReader.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = GXEntitlementsReader.m; path = ../LilaShift/GXEntitlementsReader.m; sourceTree = "<group>"; };
 		D4CE69FA6A4B81D2287B60D1 /* SharedAppGroups.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedAppGroups.swift; sourceTree = "<group>"; };
-		D8F975A2C87AA5E090A58F7F /* GXEntitlementsReader.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = GXEntitlementsReader.h; path = ../GestaltX/GXEntitlementsReader.h; sourceTree = "<group>"; };
+		D8F975A2C87AA5E090A58F7F /* GXEntitlementsReader.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = GXEntitlementsReader.h; path = ../LilaShift/GXEntitlementsReader.h; sourceTree = "<group>"; };
 		E1681AAB87AE6E250D09FCD4 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		581186E75866138A97D667B8 /* GestaltXTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GestaltXTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A692040415136F3F6773FF7B /* AIReadinessTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AIReadinessTests.swift; sourceTree = "<group>"; };
@@ -384,12 +384,7 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		3657C2DB303730E800908AE2 /* GestaltX */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = GestaltX;
-			sourceTree = "<group>";
-		};
-		B04CC984F7644A73838E1BCA /* LilaShift */ = {
+		3657C2DB303730E800908AE2 /* LilaShift */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = LilaShift;
 			sourceTree = "<group>";
@@ -456,8 +451,7 @@
 		3657C2D0303730E800908AE2 = {
 			isa = PBXGroup;
 			children = (
-				3657C2DB303730E800908AE2 /* GestaltX */,
-				B04CC984F7644A73838E1BCA /* LilaShift */,
+				3657C2DB303730E800908AE2 /* LilaShift */,
 				3657C2DA303730E800908AE2 /* Products */,
 				04235207F8C07749339C8AFE /* Frameworks */,
 				114E4B0927714FB5809477BA /* Shared */,
@@ -705,8 +699,7 @@
 				B5200000000000000000000D,
 			);
 			fileSystemSynchronizedGroups = (
-				3657C2DB303730E800908AE2 /* GestaltX */,
-				B04CC984F7644A73838E1BCA /* LilaShift */,
+				3657C2DB303730E800908AE2 /* LilaShift */,
 			);
 			packageProductDependencies = (A11800000000000000000003 /* ZIPFoundation */, A52000000000000000000003 /* NetworkHubCore */, );
 			name = GestaltX;
@@ -770,7 +763,7 @@
 					};
 				};
 			};
-			buildConfigurationList = 3657C2D4303730E800908AE2 /* Build configuration list for PBXProject "GestaltX" */;
+			buildConfigurationList = 3657C2D4303730E800908AE2 /* Build configuration list for PBXProject "LilaShift" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -1237,14 +1230,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_MODULES = YES;
-				CODE_SIGN_ENTITLEMENTS = GestaltX/GestaltX.entitlements;
+				CODE_SIGN_ENTITLEMENTS = LilaShift/GestaltX.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 55000012;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
-					"$(PROJECT_DIR)/GestaltX/DVTPort/FFI",
+					"$(PROJECT_DIR)/LilaShift/DVTPort/FFI",
 				);
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Configuration/App-Info.plist";
@@ -1269,7 +1262,7 @@
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_OBJC_BRIDGING_HEADER = "GestaltX/GestaltX-Bridging-Header.h";
+				SWIFT_OBJC_BRIDGING_HEADER = "LilaShift/GestaltX-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
@@ -1284,14 +1277,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_MODULES = YES;
-				CODE_SIGN_ENTITLEMENTS = GestaltX/GestaltX.entitlements;
+				CODE_SIGN_ENTITLEMENTS = LilaShift/GestaltX.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 55000012;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
-					"$(PROJECT_DIR)/GestaltX/DVTPort/FFI",
+					"$(PROJECT_DIR)/LilaShift/DVTPort/FFI",
 				);
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Configuration/App-Info.plist";
@@ -1316,7 +1309,7 @@
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_OBJC_BRIDGING_HEADER = "GestaltX/GestaltX-Bridging-Header.h";
+				SWIFT_OBJC_BRIDGING_HEADER = "LilaShift/GestaltX-Bridging-Header.h";
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -1443,7 +1436,7 @@
 /* Begin XCConfigurationList section */
 		B4744A96043D22FABB760011 = { isa = XCConfigurationList; buildConfigurations = (B4744A96043D22FABB760012, B4744A96043D22FABB760013, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 		B52000000000000000000010 = {isa = XCConfigurationList; buildConfigurations = (B5200000000000000000000F, B5200000000000000000000E, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
-		3657C2D4303730E800908AE2 /* Build configuration list for PBXProject "GestaltX" */ = {
+		3657C2D4303730E800908AE2 /* Build configuration list for PBXProject "LilaShift" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				3657C2E2303730E900908AE2 /* Debug */,

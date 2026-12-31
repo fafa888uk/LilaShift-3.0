@@ -121,7 +121,7 @@ def node_library(root):
 
 
 def search_and_logs(root):
-    code = Path(__file__).resolve().parents[1] / "GestaltX"
+    code = Path(__file__).resolve().parents[1] / "LilaShift"
     page_ids = re.findall(r'\bpage\(id: "([^"]+)"', (code / "FeatureCatalog.swift").read_text(encoding="utf-8"))
     capabilities = (code / "Capabilities.swift").read_text(encoding="utf-8")
     capability_block = capabilities.split("static let all: [Self] = [", 1)[1].split("\n    ]", 1)[0]
@@ -148,7 +148,7 @@ def search_and_logs(root):
             level, kind = kinds[i % 3]
             tag = "malformed input [[[ ☃" if i % 19 == 0 else "duplicate fixture event" if i % 17 == 0 else f"fixture {i % 97}"
             if i % 23 == 0:
-                tag += " UniqueDeviceID=00008150-000C0C5A14D2401C serial=AB12CD34EF56"
+                tag += f" UniqueDeviceID={i:08x}-{i:016x} serial=FX{i:010d}"
             record = {"id": ident(6, i), "level": level, "kind": kind,
                       "unixSeconds": 1_800_000_000 + i, "detail": tag}
             stream.write(json.dumps(record, ensure_ascii=False) + "\n")

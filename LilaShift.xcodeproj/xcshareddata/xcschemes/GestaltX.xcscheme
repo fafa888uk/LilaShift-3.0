@@ -18,7 +18,7 @@
                BlueprintIdentifier = "3657C2D8303730E800908AE2"
                BuildableName = "GestaltX.app"
                BlueprintName = "GestaltX"
-               ReferencedContainer = "container:GestaltX.xcodeproj">
+               ReferencedContainer = "container:LilaShift.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
          <BuildActionEntry
@@ -32,7 +32,7 @@
                BlueprintIdentifier = "C914A5E979C7D4E0C6FCB22F"
                BuildableName = "GestaltXTests.xctest"
                BlueprintName = "GestaltXTests"
-               ReferencedContainer = "container:GestaltX.xcodeproj">
+               ReferencedContainer = "container:LilaShift.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -52,7 +52,7 @@
                BlueprintIdentifier = "C914A5E979C7D4E0C6FCB22F"
                BuildableName = "GestaltXTests.xctest"
                BlueprintName = "GestaltXTests"
-               ReferencedContainer = "container:GestaltX.xcodeproj">
+               ReferencedContainer = "container:LilaShift.xcodeproj">
             </BuildableReference>
          </TestableReference>
          <TestableReference skipped = "NO" parallelizable = "NO">
@@ -60,7 +60,7 @@
                BlueprintIdentifier = "B4744A96043D22FABB760001"
                BuildableName = "GestaltXUITests.xctest"
                BlueprintName = "GestaltXUITests"
-               ReferencedContainer = "container:GestaltX.xcodeproj">
+               ReferencedContainer = "container:LilaShift.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -82,7 +82,7 @@
             BlueprintIdentifier = "3657C2D8303730E800908AE2"
             BuildableName = "GestaltX.app"
             BlueprintName = "GestaltX"
-            ReferencedContainer = "container:GestaltX.xcodeproj">
+            ReferencedContainer = "container:LilaShift.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -99,7 +99,7 @@
             BlueprintIdentifier = "3657C2D8303730E800908AE2"
             BuildableName = "GestaltX.app"
             BlueprintName = "GestaltX"
-            ReferencedContainer = "container:GestaltX.xcodeproj">
+            ReferencedContainer = "container:LilaShift.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

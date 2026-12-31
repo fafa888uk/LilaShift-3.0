@@ -54,7 +54,7 @@ jobs:
       - name: Restore cached IDevice xcframework
         # The DVT engine does `import IDevice`; the xcframework is a
         # build artifact, not committed (see
-        # GestaltX/DVTPort/FFI/README.md). Without it the build fails
+        # LilaShift/DVTPort/FFI/README.md). Without it the build fails
         # with "Unable to resolve module dependency: 'IDevice'"
         # (Tests #543). Cache key includes the idevice pin, so a pin
         # move invalidates the cache.
@@ -64,7 +64,7 @@ jobs:
         id: idevice_cache
         uses: actions/cache/restore@v4
         with:
-          path: GestaltX/DVTPort/FFI/IDevice.xcframework
+          path: LilaShift/DVTPort/FFI/IDevice.xcframework
           key: idevice-xcframework-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v4
 
       - name: Build IDevice xcframework (if not cached)
@@ -81,7 +81,7 @@ jobs:
         if: steps.idevice_cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
-          path: GestaltX/DVTPort/FFI/IDevice.xcframework
+          path: LilaShift/DVTPort/FFI/IDevice.xcframework
           key: ${{ steps.idevice_cache.outputs.cache-primary-key }}
 
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
@@ -115,7 +115,7 @@ jobs:
         run: |
           set -euo pipefail
           cp .github/locks/xcode-27.2-Package.resolved \
-            GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+            LilaShift.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
           bash .github/scripts/resolve-packages.sh
 
       - name: Boot an iPhone 17 on iOS 27.2
@@ -135,7 +135,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild test \
-            -project GestaltX.xcodeproj \
+            -project LilaShift.xcodeproj \
             -scheme GestaltX \
             -disableAutomaticPackageResolution \
             -destination "platform=iOS Simulator,id=$IOS_SIMULATOR_ID" \
@@ -235,8 +235,8 @@ jobs:
         # back to "not parsed" / "unknown".
         if: always()
         run: |
-          version="$(sed -n 's/^[[:space:]]*MARKETING_VERSION = \(.*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u || true)"
-          build="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION = \(.*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u || true)"
+          version="$(sed -n 's/^[[:space:]]*MARKETING_VERSION = \(.*\);/\1/p' LilaShift.xcodeproj/project.pbxproj | sort -u || true)"
+          build="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION = \(.*\);/\1/p' LilaShift.xcodeproj/project.pbxproj | sort -u || true)"
           [ -n "$version" ] || version="unknown"
           [ -n "$build" ] || build="unknown"
           log="$RUNNER_TEMP/xcodebuild-test.log"

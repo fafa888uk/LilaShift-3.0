@@ -5,8 +5,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 NOTICES = ROOT / "THIRD_PARTY_NOTICES.md"
-LICENSES_DIR = ROOT / "GestaltX" / "Licenses"
-ABOUT_VIEW = ROOT / "GestaltX" / "AboutView.swift"
+LICENSES_DIR = ROOT / "LilaShift" / "Licenses"
+ABOUT_VIEW = ROOT / "LilaShift" / "AboutView.swift"
 REFERENCES = ROOT / "docs" / "OPEN_SOURCE_REFERENCES.md"
 MATRIX = ROOT / "docs" / "FEATURE_ORIGIN_MATRIX.md"
 GENERATE_LOCALIZATION = ROOT / "scripts" / "generate_localization.py"
@@ -68,7 +68,7 @@ REQUIRED_NOTICE_NAMES = (
 
 # Projects the in-app credits must name, matching the completed notices
 # file. Since the D-20 legal-page decision the in-app credits are the
-# bundled notices text itself (GestaltX/Licenses/ThirdPartyNotices.txt,
+# bundled notices text itself (LilaShift/Licenses/ThirdPartyNotices.txt,
 # presented by OpenSourceLegalView), not a per-project data list embedded
 # in AboutView.swift.
 REQUIRED_CREDIT_NAMES = (
@@ -112,7 +112,7 @@ class ThirdPartyNoticesTests(unittest.TestCase):
         for filename in named:
             with self.subTest(file=filename):
                 path = LICENSES_DIR / filename
-                self.assertTrue(path.is_file(), f"{filename} missing from GestaltX/Licenses/")
+                self.assertTrue(path.is_file(), f"{filename} missing from LilaShift/Licenses/")
                 self.assertGreater(path.stat().st_size, 0, f"{filename} is empty")
 
     def test_bundled_gpl_texts_match_root_license(self):
@@ -148,7 +148,7 @@ class ThirdPartyNoticesTests(unittest.TestCase):
         for name in referenced:
             with self.subTest(file=name):
                 path = LICENSES_DIR / f"{name}.txt"
-                self.assertTrue(path.is_file(), f"{name}.txt missing from GestaltX/Licenses/")
+                self.assertTrue(path.is_file(), f"{name}.txt missing from LilaShift/Licenses/")
 
     def test_about_shows_current_repo_url(self):
         text = ABOUT_VIEW.read_text(encoding="utf-8")
@@ -217,28 +217,25 @@ class ThirdPartyNoticesTests(unittest.TestCase):
         # symbols or the file that held them. The About page and docs
         # may still name the projects as suspended; they are covered by
         # the other tests, not by this one.
-        self.assertFalse((ROOT / "GestaltX" / "NeoSpringView.swift").is_file(),
-                         "GestaltX/NeoSpringView.swift must stay deleted")
-        source_files = [
-            *(ROOT / "GestaltX").glob("*.swift"),
-            *(ROOT / "LilaShift").glob("*.swift"),
-        ]
+        self.assertFalse((ROOT / "LilaShift" / "NeoSpringView.swift").is_file(),
+                         "LilaShift/NeoSpringView.swift must stay deleted")
+        source_files = list((ROOT / "LilaShift").glob("*.swift"))
         for marker in ("startNeoSpring", "NeoSpringWebView", "stopNeoSpring"):
             for path in sorted(source_files):
                 with self.subTest(marker=marker, file=path.name):
                     self.assertNotIn(marker,
                                      path.read_text(encoding="utf-8"))
-        content = (ROOT / "GestaltX" / "ContentView.swift").read_text(
+        content = (ROOT / "LilaShift" / "ContentView.swift").read_text(
             encoding="utf-8")
         self.assertNotIn("NeoSpringView", content)
         self.assertNotIn("isRespringing", content)
-        manager = (ROOT / "GestaltX" / "GestaltManager.swift").read_text(
+        manager = (ROOT / "LilaShift" / "GestaltManager.swift").read_text(
             encoding="utf-8")
         self.assertNotIn("isRespringing", manager)
         self.assertNotIn("needsRespring", manager)
         # The replacement is a manual-restart prompt, not a silent
         # rename: the Tools action must offer a Restart Device button.
-        aurora = (ROOT / "GestaltX" / "AuroraClassicPageHost.swift").read_text(encoding="utf-8")
+        aurora = (ROOT / "LilaShift" / "AuroraClassicPageHost.swift").read_text(encoding="utf-8")
         self.assertIn('"Restart Device"', aurora)
         self.assertIn("AuroraMGControlPage(actions: actions)", aurora)
         self.assertNotIn("isRespringing", aurora)

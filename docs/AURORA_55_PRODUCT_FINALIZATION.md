@@ -46,7 +46,7 @@ test -n "$data" && test -d "$data"
 mkdir -p "$data/Documents"
 test ! -e "$data/Documents/Aurora55TestGallery"
 ditto "$QA/Aurora55TestGallery" "$data/Documents/Aurora55TestGallery"
-xcodebuild test -project GestaltX.xcodeproj -scheme GestaltX \
+xcodebuild test -project LilaShift.xcodeproj -scheme GestaltX \
   -destination 'platform=iOS Simulator,name=iPhone 17' -parallel-testing-enabled NO \
   -only-testing:GestaltXTests/Aurora55PersonalGalleryFixtureTests/testExistingAuroraFixtureRepairsAll80PreviewsAndRetainsOriginals \
   'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) AURORA55_PERF_EVIDENCE'

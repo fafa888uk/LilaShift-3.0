@@ -17,14 +17,14 @@
 //   surface when Reduce Transparency is on.
 //
 // All user-visible strings go through the Aurora string table
-// (`AL(...)`, GestaltX/Aurora.xcstrings) — nothing is hard-coded
+// (`AL(...)`, LilaShift/Aurora.xcstrings) — nothing is hard-coded
 // per page.
 import Foundation
 import SwiftUI
 import UIKit
 
 /// Localized string from the Aurora table (en source, zh-Hans and
-/// zh-Hant translations ship in GestaltX/Aurora.xcstrings; other
+/// zh-Hant translations ship in LilaShift/Aurora.xcstrings; other
 /// locales fall back to the English source, the same pattern as the
 /// W11Appearance / W7Report / W9Studio tables).
 func AL(_ key: String) -> String {

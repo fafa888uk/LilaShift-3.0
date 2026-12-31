@@ -714,16 +714,16 @@ struct CapabilityEntry: Sendable {
     }
 
     private static func sources(for capability: Capability) -> [String] {
-        var sources = ["GestaltX/Capabilities.swift"]
+        var sources = ["LilaShift/Capabilities.swift"]
         if ["spatialAudioRecording", "responsiveShutter", "hypertensionNotifications"].contains(capability.id) {
             sources += ["Erosion-CN MGCacheLayout.swift (Kianuni, GPL-3.0)"]
         }
         if ChinaUnlock.aiCapabilityIDs.contains(capability.id) || capability.id == "siriOnDevice" {
-            sources += ["GestaltX/AIReadinessCheckup.swift (AIStagingGuard)",
-                        "GestaltX/DeviceAIEligibility.swift"]
+            sources += ["LilaShift/AIReadinessCheckup.swift (AIStagingGuard)",
+                        "LilaShift/DeviceAIEligibility.swift"]
         }
         if capability.id == "dynamicIsland" {
-            sources += ["GestaltX/ContentView.swift (Dynamic Island layout picker)"]
+            sources += ["LilaShift/ContentView.swift (Dynamic Island layout picker)"]
         }
         return sources
     }
@@ -759,7 +759,7 @@ struct CapabilityEntry: Sendable {
         ],
         restoreSteps: genericRestoreSteps,
         underlyingKeyOrSlot: "green-tea / not-green-tea CacheData slots (resolved from the device layout)",
-        sources: ["GestaltX/DeviceCacheOptions.swift", "GestaltX/MobileGestaltCacheLayout.swift"],
+        sources: ["LilaShift/DeviceCacheOptions.swift", "LilaShift/MobileGestaltCacheLayout.swift"],
         lastVerified: LilaEngine.catalogDate)
 
     /// Virtual entry for region staging (China Unlock stages LL).
@@ -781,8 +781,8 @@ struct CapabilityEntry: Sendable {
         ],
         restoreSteps: genericRestoreSteps,
         underlyingKeyOrSlot: GestaltKeys.regionCode,
-        sources: ["GestaltX/Capabilities.swift (ChinaUnlockRegionMode)",
-                  "GestaltX/GestaltDocument.swift"],
+        sources: ["LilaShift/Capabilities.swift (ChinaUnlockRegionMode)",
+                  "LilaShift/GestaltDocument.swift"],
         lastVerified: LilaEngine.catalogDate)
 }
 

@@ -25,10 +25,10 @@ final class AppArchiveViewsTests: XCTestCase {
     }
 
     func testAuroraToolboxLinksToAppArchiveView() {
-        let content = readSource("GestaltX/ContentView.swift")
+        let content = readSource("LilaShift/ContentView.swift")
         XCTAssertTrue(content.contains("AppArchiveView(share: share)"),
                       "The retained tool group must navigate to AppArchiveView")
-        let aurora = readSource("GestaltX/AuroraClassicPageHost.swift")
+        let aurora = readSource("LilaShift/AuroraClassicPageHost.swift")
         XCTAssertTrue(aurora.contains("ToolGroupView(group: group"))
         XCTAssertTrue(aurora.contains("ToolGroup.advancedDiagnostics"))
         XCTAssertTrue(content.contains("App Archive & Cache"),
@@ -36,7 +36,7 @@ final class AppArchiveViewsTests: XCTestCase {
     }
 
     func testArchiveViewStatesScopeHonestly() {
-        let view = readSource("GestaltX/AppArchiveViews.swift")
+        let view = readSource("LilaShift/AppArchiveViews.swift")
         XCTAssertTrue(view.contains("cannot read or delete another app's private data"),
                       "The view must state on screen that other apps' private data is out of scope")
         XCTAssertTrue(view.contains("only archives this app's own data"),
@@ -44,7 +44,7 @@ final class AppArchiveViewsTests: XCTestCase {
     }
 
     func testArchiveViewNeverTouchesTheSandboxEscape() {
-        let view = readSource("GestaltX/AppArchiveViews.swift")
+        let view = readSource("LilaShift/AppArchiveViews.swift")
         XCTAssertFalse(view.contains("worse_query"),
                        "The archive view must not reference worse_query")
         XCTAssertFalse(view.contains("ContainerAccess"),
@@ -54,7 +54,7 @@ final class AppArchiveViewsTests: XCTestCase {
     }
 
     func testArchiveViewRunsLongWorkCancellableWithProgress() {
-        let view = readSource("GestaltX/AppArchiveViews.swift")
+        let view = readSource("LilaShift/AppArchiveViews.swift")
         XCTAssertTrue(view.contains("Task.detached"),
                       "Long archive/cache work must run in a detached task")
         XCTAssertTrue(view.contains("activeTask?.cancel()"),

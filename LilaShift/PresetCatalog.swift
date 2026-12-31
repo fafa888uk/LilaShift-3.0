@@ -254,7 +254,7 @@ enum PresetSharedContent {
     /// Evidence: the key mapping is cross-checked against MGKeys,
     /// Nugget and mond (see the `Capabilities.swift` header).
     static let keyMappingEvidence = PresetEvidence(
-        text: "键映射对照 MGKeys、Nugget、mond（见 GestaltX/Capabilities.swift）。",
+        text: "键映射对照 MGKeys、Nugget、mond（见 LilaShift/Capabilities.swift）。",
         kind: .code)
     /// Evidence: the region value was rebuilt at boot on 17 Pro Max.
     static let regionRevertedEvidence = PresetEvidence(
@@ -405,7 +405,7 @@ enum PresetCatalog {
             riskLevel: .low,
             riskReason: "只改锁屏底部文字；写入前有备份与原文记录。文字过长或含换行会被拒绝；生效时机未经逐机型验证。",
             restoreMethod: "在「系统设置」页点还原可恢复记录的原文；全局恢复（备份页的全部恢复）不包含此项。",
-            evidence: [PresetEvidence(text: "GestaltX/SystemSettingsStore.swift (upstream v1.0.6, GPL-3.0)", kind: .code)],
+            evidence: [PresetEvidence(text: "LilaShift/SystemSettingsStore.swift (upstream v1.0.6, GPL-3.0)", kind: .code)],
             memberIDs: [],
             keys: ["LockScreenFootnote"],
             underlyingKeyOrSlot: "LockScreenFootnote (String) in SharedDeviceConfiguration.plist",
@@ -429,7 +429,7 @@ enum PresetCatalog {
             riskLevel: .medium,
             riskReason: "只改 WAPI 缓存插槽；不改变 Wi-Fi 硬件，重启后生效情况未经逐一验证。",
             restoreMethod: PresetSharedContent.restoreCapability,
-            evidence: [PresetEvidence(text: "GestaltX/DeviceCacheOptions.swift", kind: .code)],
+            evidence: [PresetEvidence(text: "LilaShift/DeviceCacheOptions.swift", kind: .code)],
             memberIDs: [],
             keys: [DeviceCacheOptions.wapiKey],
             underlyingKeyOrSlot: "WAPI CacheData slot (resolved from the device layout)",
@@ -457,7 +457,7 @@ enum PresetCatalog {
             restoreMethod: "仅通过「恢复原值」还原记录的监管型号；切勿手动填一个未验证的型号。",
             evidence: [PresetSharedContent.faceIDUpstreamEvidence,
                        PresetSharedContent.cacheDiscardHypothesis,
-                       PresetEvidence(text: "GestaltX/USRegulatoryModelMapping.swift", kind: .code)],
+                       PresetEvidence(text: "LilaShift/USRegulatoryModelMapping.swift", kind: .code)],
             memberIDs: [],
             keys: [GestaltKeys.modelNumber],
             underlyingKeyOrSlot: GestaltKeys.modelNumber,
@@ -486,7 +486,7 @@ enum PresetCatalog {
                 evidence: [PresetSharedContent.regionRevertedEvidence,
                            PresetSharedContent.audioSlotEvidence,
                            PresetSharedContent.esimSlotsEvidence,
-                           PresetEvidence(text: "GestaltX/Capabilities.swift（10 项定义）", kind: .code)],
+                           PresetEvidence(text: "LilaShift/Capabilities.swift（10 项定义）", kind: .code)],
                 memberIDs: [FeatureEligibilityEvaluator.esimFeatureID,
                             FeatureEligibilityEvaluator.regionCodeFeatureID]
                     + ChinaUnlock.aiCapabilityIDs,
@@ -508,7 +508,7 @@ enum PresetCatalog {
                 riskReason: "仅改 7 个 AI 能力标记；实际可用还取决于机型、地区与 Apple 服务器；单独使用时须先把地区改为 LL。",
                 restoreMethod: PresetSharedContent.restoreGroup,
                 evidence: [PresetSharedContent.audioSlotEvidence,
-                           PresetEvidence(text: "GestaltX/Capabilities.swift（AI 预设）", kind: .code)],
+                           PresetEvidence(text: "LilaShift/Capabilities.swift（AI 预设）", kind: .code)],
                 memberIDs: ChinaUnlock.aiCapabilityIDs,
                 keys: [],
                 underlyingKeyOrSlot: "7 AI CacheExtra keys",
@@ -528,7 +528,7 @@ enum PresetCatalog {
                 riskReason: "实验性单项：只改 SiriMode 一个标记；资源下载与可用性不保证。原生机型上 Siri AI 已可用，通常不需要；未知机型拒绝暂存。",
                 restoreMethod: PresetSharedContent.restoreGroup,
                 evidence: [PresetSharedContent.siriModeUpstreamEvidence,
-                           PresetEvidence(text: "GestaltX/Capabilities.swift（Siri AI 模式单项预设）", kind: .code)],
+                           PresetEvidence(text: "LilaShift/Capabilities.swift（Siri AI 模式单项预设）", kind: .code)],
                 memberIDs: [ChinaUnlock.siriAIModeID],
                 keys: [],
                 underlyingKeyOrSlot: "SiriMode CacheExtra key (a3n5T9sFtlyQ74NEp9ESxg = 2)",
@@ -549,7 +549,7 @@ enum PresetCatalog {
                 restoreMethod: PresetSharedContent.restoreGroup,
                 evidence: [PresetSharedContent.regionRevertedEvidence,
                            PresetSharedContent.esimSlotsEvidence,
-                           PresetEvidence(text: "GestaltX/Capabilities.swift（eSIM 与地区预设）", kind: .code)],
+                           PresetEvidence(text: "LilaShift/Capabilities.swift（eSIM 与地区预设）", kind: .code)],
                 memberIDs: [FeatureEligibilityEvaluator.esimFeatureID,
                             FeatureEligibilityEvaluator.regionCodeFeatureID],
                 keys: [],
@@ -644,7 +644,7 @@ extension PresetCatalog {
             scopeNote: "原生支持 Apple 智能的机型可直接使用；其他机型须暂存开启，且地区须为 LL。",
             minSystem: .known("iOS 27"),
             riskReason: "与音频智能相同：CacheExtra 键与 CacheData 插槽是两个独立的值；插槽无法解析时守卫会拒绝暂存。",
-            evidence: [PresetEvidence(text: "GestaltX/DeviceAIEligibility.swift（原生 AdvAI 插槽基线）", kind: .code)]),
+            evidence: [PresetEvidence(text: "LilaShift/DeviceAIEligibility.swift（原生 AdvAI 插槽基线）", kind: .code)]),
         "photosCleanUp": PresetContent(
             chineseName: "照片清理",
             chineseDescription: "声明照片清理（Clean Up）能力。需要重新启动设备。Apple 智能还取决于机型与地区。实际效果取决于应用与系统支持。",
@@ -674,7 +674,7 @@ extension PresetCatalog {
             chineseName: "灵动岛",
             chineseDescription: "开启备用灵动岛能力。先执行注销，若未生效则重新启动设备。只改能力标记，不增加灵动岛硬件；设备本身须具备灵动岛布局。",
             riskReason: "只改灵动岛能力标记；设备本身须具备灵动岛布局（ArtworkDeviceSubType 为灵动岛布局值），否则无效果。",
-            evidence: [PresetEvidence(text: "GestaltX/ContentView.swift（灵动岛布局选择器）", kind: .code)]),
+            evidence: [PresetEvidence(text: "LilaShift/ContentView.swift（灵动岛布局选择器）", kind: .code)]),
         "aod": PresetContent(
             chineseName: "常亮显示",
             chineseDescription: "让锁屏在屏幕关闭时保持可见。先执行注销，若未生效则重新启动设备。显示效果取决于屏幕面板，可能增加耗电与烧屏风险。",

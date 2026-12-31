@@ -4,7 +4,7 @@
 // Owns the UI state for the DVT route: the LocalDevVPN gate
 // (M12), the iOS 27+ pairing flow (M7/M8), the DVT session
 // (M6/M9–M13) and the per-mechanism four-state list (M16).
-// The engine files (`GestaltX/DVTPort/Core/`) own the protocol;
+// The engine files (`LilaShift/DVTPort/Core/`) own the protocol;
 // this file only drives them and renders their states — it
 // never invents a state the engine did not report.
 //
@@ -15,7 +15,7 @@
 // view model no longer reads any Reloc state, and the page no
 // longer warns about a Reloc session running. The shared
 // favorites list, GPX codec and place search it reuses live in
-// `GestaltX/LocationShared/` (ported from Reloc, AGPL-3.0-only).
+// `LilaShift/LocationShared/` (ported from Reloc, AGPL-3.0-only).
 //
 // HONESTY GAPS CARRIED FROM THE ENGINE
 // ------------------------------------

@@ -12,7 +12,7 @@
 #      dvt + location_simulation + core_device_proxy +
 #      tunnel_tcp_stack + tcp + ring, plus obfuscate).
 #   3. Regenerates the C header with cbindgen 0.29.0 and diffs it
-#      against the checked-in GestaltX/DVTPort/FFI/IDeviceFFI.h
+#      against the checked-in LilaShift/DVTPort/FFI/IDeviceFFI.h
 #      (subset diff: the generated header is a superset; only the
 #      declarations present in the checked-in copy are compared,
 #      plus a check that no checked-in declaration is missing).
@@ -22,7 +22,7 @@
 #      error level only (see DVTLogger.swift).
 #   5. Assembles IDevice.xcframework (device + simulator slices)
 #      with a plain module map so Swift can `import IDevice`,
-#      and installs it to GestaltX/DVTPort/FFI/IDevice.xcframework.
+#      and installs it to LilaShift/DVTPort/FFI/IDevice.xcframework.
 #
 # RUNS ON: macOS only (needs Xcode + a Rust toolchain with the
 # iOS targets installed). It CANNOT run on the Linux CI/dev VM.
@@ -34,7 +34,7 @@
 # USAGE:
 #   ./build-xcframework.sh [--no-install] [--scratch DIR]
 #   --no-install   build + verify, but do not copy the result
-#                  into GestaltX/DVTPort/FFI/
+#                  into LilaShift/DVTPort/FFI/
 #   --scratch DIR  scratch directory (default: a mktemp dir)
 #
 # EXIT CODES: 0 success; 1 wrong platform / missing tool /
@@ -65,7 +65,7 @@ IPHONEOS_DEPLOYMENT_TARGET="17.0"
 TARGETS="aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios"
 
 REPO_ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
-FFI_DIR="$REPO_ROOT/GestaltX/DVTPort/FFI"
+FFI_DIR="$REPO_ROOT/LilaShift/DVTPort/FFI"
 CHECKED_IN_HEADER="$FFI_DIR/IDeviceFFI.h"
 INSTALL=1
 SCRATCH=""
@@ -115,7 +115,7 @@ echo "== applying LilaShift FFI patches (fix14: preset setup code) =="
 # after the device connects and sends M1, but the user must hold the
 # code BEFORE leaving the app for Settings — so the code is preset
 # through `pairable_host_set_setup_code` (see
-# GestaltX/DVTPort/FFI/patches/idevice-fix14-preset-code.patch and
+# LilaShift/DVTPort/FFI/patches/idevice-fix14-preset-code.patch and
 # FFI/README.md). The patch is applied to the pinned tree only, after
 # the pin check above, and must apply cleanly or the build fails here.
 PATCH_FILE="$FFI_DIR/patches/idevice-fix14-preset-code.patch"

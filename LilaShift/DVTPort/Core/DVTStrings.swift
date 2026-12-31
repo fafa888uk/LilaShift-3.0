@@ -4,7 +4,7 @@
 // The engine never contains user-facing text: every message and
 // recovery hint it can produce is a `dvt.*` key listed here.
 // Implementer two MUST define all of these keys in
-// `localization/*.json` + `GestaltX/Localizable.xcstrings`
+// `localization/*.json` + `LilaShift/Localizable.xcstrings`
 // (via `scripts/generate_localization.py`, twice-run idempotent)
 // before the DVT page ships; the localisation tests fail on a
 // missing key. Key names are fixed by this file: rename a key

@@ -4,7 +4,7 @@
 **严禁将预览称为真正修改已安装微信。** 本分支不修改微信 Bundle、签名、聊天数据、SpringBoard、LaunchServices 或系统图标缓存。
 
 ## 已实现
-- 在现有「启动图」详情页增加隔离的「App Icon & Name · Preview Only」分区（`AppAppearancePreviewView`，独立文件 `GestaltX/AppAppearanceViews.swift`；启动图编辑器本身不再承载预览状态）。
+- 在现有「启动图」详情页增加隔离的「App Icon & Name · Preview Only」分区（`AppAppearancePreviewView`，独立文件 `LilaShift/AppAppearanceViews.swift`；启动图编辑器本身不再承载预览状态）。
 - 从相册导入图片并预览自定义图标，输入并预览自定义桌面名称；预览不持久化到目标 App，也不执行系统写入。
 - 图片校验（`AppAppearanceValidatedImage`）：按 magic bytes 识别 PNG / JPEG / HEIC，拒绝空文件、超过 5 MB 的文件、不支持的格式、无法解码的文件、任一边超过 4096 px 的图片；每次失败都给出具体原因，不静默丢弃。
 - 预览图用 ImageIO 下采样后裁剪（最长边不超过 512 px），不把原图全分辨率解码进内存；HEIC 按原始字节导入，不经过 `.compatible` 转码。

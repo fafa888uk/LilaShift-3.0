@@ -72,7 +72,7 @@ ALL_LOCALE_SCRIPTS = {
 
 class LocalizationTests(unittest.TestCase):
     def test_all_locales_have_complete_valid_translations(self):
-        catalog = json.loads((ROOT / "GestaltX/Localizable.xcstrings").read_text())
+        catalog = json.loads((ROOT / "LilaShift/Localizable.xcstrings").read_text())
         self.assertEqual(catalog["sourceLanguage"], "en")
         placeholders = re.compile(r"%(?:\d+\$)?(?:ll|l)?[diufsg@]")
         for key, entry in catalog["strings"].items():
@@ -101,12 +101,12 @@ class LocalizationTests(unittest.TestCase):
                         self.assertNotEqual(value, key, "Untranslated prose")
 
     def test_directly_used_localization_keys_exist(self):
-        catalog = json.loads((ROOT / "GestaltX/Localizable.xcstrings").read_text())["strings"]
+        catalog = json.loads((ROOT / "LilaShift/Localizable.xcstrings").read_text())["strings"]
         pattern = re.compile(
             r'\b(?:(?:L|text|GestaltFailure|CustomizationFailure)\(|SharedPlistError\(key:\s*)'
             r'"([^"\\]*(?:\\.[^"\\]*)*)"'
         )
-        for directory in ("GestaltX", "ShareExtension", "Shared"):
+        for directory in ("LilaShift", "ShareExtension", "Shared"):
             for path in (ROOT / directory).rglob("*.swift"):
                 for key in pattern.findall(path.read_text()):
                     if "\\(" not in key:
@@ -131,13 +131,13 @@ class LocalizationTests(unittest.TestCase):
         # introKey/footerKey data, not as L("...") literals, so
         # the L()-literal scan above cannot see them. Pin every
         # W12 key against the catalog.
-        source = (ROOT / "GestaltX/W12PairingGuide.swift").read_text()
+        source = (ROOT / "LilaShift/W12PairingGuide.swift").read_text()
         keys = re.findall(
             r'(?:titleKey|bodyKey|introKey|footerKey):\s*"([^"\\]*(?:\\.[^"\\]*)*)"',
             source)
         self.assertTrue(keys, "No W12 guide keys found")
         self.assertEqual(len(keys), len(set(keys)), "Duplicate W12 guide key")
-        catalog = json.loads((ROOT / "GestaltX/Localizable.xcstrings").read_text())["strings"]
+        catalog = json.loads((ROOT / "LilaShift/Localizable.xcstrings").read_text())["strings"]
         for key in keys:
             with self.subTest(key=key):
                 self.assertTrue(key in catalog, f"Missing localization key: {key!r}")
@@ -149,7 +149,7 @@ class LocalizationTests(unittest.TestCase):
         # two coexistence keys and the backup/lock-screen copy)
         # explicitly. The retired Camlo titles must be gone from
         # the catalog entirely, not just unused.
-        catalog = json.loads((ROOT / "GestaltX/Localizable.xcstrings").read_text())["strings"]
+        catalog = json.loads((ROOT / "LilaShift/Localizable.xcstrings").read_text())["strings"]
         for key in (
             "dvt.status.recovering",
             "dvt.coexistence.exclusive",
@@ -172,7 +172,7 @@ class LocalizationTests(unittest.TestCase):
                 self.assertTrue(key not in catalog, f"Retired Camlo title still present: {key!r}")
 
     def test_catalog_matches_translation_sources(self):
-        catalog = json.loads((ROOT / "GestaltX/Localizable.xcstrings").read_text())["strings"]
+        catalog = json.loads((ROOT / "LilaShift/Localizable.xcstrings").read_text())["strings"]
         for path in sorted((ROOT / "localization").glob("*.json")):
             translations = json.loads(path.read_text())
             self.assertEqual(set(translations), set(catalog), path.stem)

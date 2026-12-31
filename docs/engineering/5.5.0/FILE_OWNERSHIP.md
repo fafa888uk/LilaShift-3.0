@@ -6,13 +6,13 @@
 
 ## 页面和发布配置
 
-- `GestaltX/AuroraHomeView.swift`、`AuroraRootView.swift` 的视觉层，`AuroraDesignSystem.swift` 的样式与 `Aurora.xcstrings` 的界面文案。
+- `LilaShift/AuroraHomeView.swift`、`AuroraRootView.swift` 的视觉层，`AuroraDesignSystem.swift` 的样式与 `Aurora.xcstrings` 的界面文案。
 - 个性化、壁纸视觉工具、OTA 更新中心、设置与各中心页面的展示组件。
 - `codemagic.yaml`、版本号、构建号、发布脚本、README 和本目录的工程记录。
 
 ## 架构、性能和数据
 
-- `GestaltX/AuroraFeatureRegistry.swift`、`AuroraClassicPageHost.swift` 的路由逻辑，以及 `ContentView` 的路由分发。
+- `LilaShift/AuroraFeatureRegistry.swift`、`AuroraClassicPageHost.swift` 的路由逻辑，以及 `ContentView` 的路由分发。
 - `NetworkHub*`、`HomeDiagnosticsCache.swift`、`SearchDebouncer.swift`、`W5NetworkProbe.swift`、`WallpaperPreviewSession.swift` 等服务、缓存与状态管理文件。范围以 PR #36、#37 的差异为准。
 
 ## 共用的文件

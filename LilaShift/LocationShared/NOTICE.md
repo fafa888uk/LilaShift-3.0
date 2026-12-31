@@ -6,7 +6,7 @@ The Reloc MFi virtual-location route retired in LilaShift 5.1.2
 the Reloc page and all Reloc-only UI are deleted. DVT developer
 simulation is the only virtual-location route.
 
-What survives here (`GestaltX/LocationShared/`) is only the
+What survives here (`LilaShift/LocationShared/`) is only the
 transport-free pieces the DVT page reuses, ported from **Reloc**
 by **Reukix**:
 
@@ -15,7 +15,7 @@ by **Reukix**:
   `8946413`)
 - Upstream license: **GNU Affero General Public License version 3
   only (AGPL-3.0-only)**. The full text is bundled with this app
-  as `GestaltX/Licenses/Reloc-AGPL-3.0.txt`, byte-identical to the
+  as `LilaShift/Licenses/Reloc-AGPL-3.0.txt`, byte-identical to the
   upstream `LICENSE` (SHA-256
   `0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0`).
 

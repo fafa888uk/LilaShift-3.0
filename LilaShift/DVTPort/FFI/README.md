@@ -95,7 +95,7 @@ The xcframework binary is deliberately NOT committed by this
 implementer. Two options, validator picks one:
 
 1. **CI-built (recommended):** a macOS CI job runs
-   `GestaltX/DVTPort/FFI/build-xcframework.sh --no-install`
+   `LilaShift/DVTPort/FFI/build-xcframework.sh --no-install`
    (or with install into the workspace), then the app target
    links the produced xcframework. Keeps the repo free of a
    multi-MB binary and re-verifies the pin on every build.

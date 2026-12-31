@@ -63,15 +63,15 @@ jobs:
 
       - name: 核对原版 OTA 通道身份
         run: |
-          if grep -Eq '^[[:space:]]*PRODUCT_BUNDLE_IDENTIFIER = com\.fafa\.lilashift\.aurora;' GestaltX.xcodeproj/project.pbxproj; then
+          if grep -Eq '^[[:space:]]*PRODUCT_BUNDLE_IDENTIFIER = com\.fafa\.lilashift\.aurora;' LilaShift.xcodeproj/project.pbxproj; then
             echo 'Aurora 的安装包应在该身份完成验收后发布到专属通道。'
             exit 1
           fi
 
       - name: 校验工程版本号
         run: |
-          v="$(sed -n 's/^[[:space:]]*MARKETING_VERSION = \(.*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u)"
-          b="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION = \(.*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u)"
+          v="$(sed -n 's/^[[:space:]]*MARKETING_VERSION = \(.*\);/\1/p' LilaShift.xcodeproj/project.pbxproj | sort -u)"
+          b="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION = \(.*\);/\1/p' LilaShift.xcodeproj/project.pbxproj | sort -u)"
           echo "工程版本：$v ($b)，目标版本：$VERSION ($BUILD)"
           [ "$v" = "$VERSION" ] && [ "$b" = "$BUILD" ] || { echo "版本号不一致，禁止发布"; exit 1; }
 
@@ -83,7 +83,7 @@ jobs:
       - name: 恢复 IDevice xcframework 缓存
         uses: actions/cache@v4
         with:
-          path: GestaltX/DVTPort/FFI/IDevice.xcframework
+          path: LilaShift/DVTPort/FFI/IDevice.xcframework
           key: idevice-xcframework-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v4
 
       - name: 构建 IDevice xcframework（缓存未命中时）
@@ -93,7 +93,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild test \
-            -project GestaltX.xcodeproj \
+            -project LilaShift.xcodeproj \
             -scheme GestaltX \
             -disableAutomaticPackageResolution \
             -destination 'platform=iOS Simulator,name=iPhone 17' \

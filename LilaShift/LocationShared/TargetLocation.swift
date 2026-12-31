@@ -2,7 +2,7 @@
 // `TargetLocation` kept for the DVT virtual-location page
 // (GPX waypoint export). Ported verbatim from Reukix/Reloc
 // v1.0.6 (`GestaltX/RelocPort/Core/NMEAGenerator.swift`);
-// moved to `GestaltX/LocationShared/` when the Reloc MFi route
+// moved to `LilaShift/LocationShared/` when the Reloc MFi route
 // retired (LilaShift 5.1.2 stage 2). The NMEA sentence
 // generator itself (iAP2 accessory-GPS semantics) is deleted
 // with the Reloc route.

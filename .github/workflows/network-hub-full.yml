@@ -62,7 +62,7 @@ jobs:
         run: sudo xcode-select --switch /Applications/Xcode_26.6.app/Contents/Developer
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: GestaltX/DVTPort/FFI/IDevice.xcframework
+          path: LilaShift/DVTPort/FFI/IDevice.xcframework
           key: idevice-xcframework-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v4
       - name: Prepare existing IDevice dependency
         run: bash .github/scripts/build-idevice-xcframework.sh
@@ -84,7 +84,7 @@ jobs:
       - name: Build embedded Packet Tunnel for iOS
         run: |
           bash .github/scripts/resolve-packages.sh
-          xcodebuild build -project GestaltX.xcodeproj -scheme GestaltX \
+          xcodebuild build -project LilaShift.xcodeproj -scheme GestaltX \
             -configuration Release -destination 'generic/platform=iOS' -disableAutomaticPackageResolution \
             -derivedDataPath "$RUNNER_TEMP/FullNetworkHubDevice" CODE_SIGNING_ALLOWED=NO
           product="$RUNNER_TEMP/FullNetworkHubDevice/Build/Products/Release-iphoneos"
@@ -106,7 +106,7 @@ jobs:
         id: simulator
         run: |
           set -o pipefail
-          xcodebuild test -project GestaltX.xcodeproj -scheme GestaltX \
+          xcodebuild test -project LilaShift.xcodeproj -scheme GestaltX \
             -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' \
             -disableAutomaticPackageResolution \
             -parallel-testing-enabled NO \
@@ -139,13 +139,13 @@ jobs:
           xcodebuild -version
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: GestaltX/DVTPort/FFI/IDevice.xcframework
+          path: LilaShift/DVTPort/FFI/IDevice.xcframework
           key: idevice-xcframework-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v4
       - name: Prepare existing IDevice dependency
         run: bash .github/scripts/build-idevice-xcframework.sh
       - name: Verify the frozen Xcode 27.2 package graph
         run: |
-          lock='GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved'
+          lock='LilaShift.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved'
           cp .github/locks/xcode-27.2-Package.resolved "$lock"
           bash .github/scripts/resolve-packages.sh
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
@@ -171,7 +171,7 @@ jobs:
         id: simulator_build
         run: |
           set -o pipefail
-          xcodebuild build-for-testing -project GestaltX.xcodeproj -scheme GestaltX \
+          xcodebuild build-for-testing -project LilaShift.xcodeproj -scheme GestaltX \
             -disableAutomaticPackageResolution \
             -destination 'platform=iOS Simulator,name=iPhone 17' \
             -derivedDataPath "$RUNNER_TEMP/BetaDerivedData" 2>&1 | tee "$RUNNER_TEMP/tests-build.log"
@@ -179,7 +179,7 @@ jobs:
         id: simulator
         run: |
           set -o pipefail
-          xcodebuild test-without-building -project GestaltX.xcodeproj -scheme GestaltX \
+          xcodebuild test-without-building -project LilaShift.xcodeproj -scheme GestaltX \
             -disableAutomaticPackageResolution \
             -destination 'platform=iOS Simulator,name=iPhone 17' \
             -derivedDataPath "$RUNNER_TEMP/BetaDerivedData" \

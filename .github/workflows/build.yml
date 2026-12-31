@@ -69,7 +69,7 @@ jobs:
       - name: Restore cached IDevice xcframework
         # The DVT engine does `import IDevice`; the xcframework is a
         # build artifact, not committed (see
-        # GestaltX/DVTPort/FFI/README.md). Without it the build fails
+        # LilaShift/DVTPort/FFI/README.md). Without it the build fails
         # with "Unable to resolve module dependency: 'IDevice'"
         # (Tests #543). Cache key includes the idevice pin, so a pin
         # move invalidates the cache.
@@ -78,7 +78,7 @@ jobs:
         # Key generation v4: v3 cached a pre-fix14 xcframework without the split pairable-host declarations and the local set_setup_code symbol (fix16, Tests #573).
         uses: actions/cache@v4
         with:
-          path: GestaltX/DVTPort/FFI/IDevice.xcframework
+          path: LilaShift/DVTPort/FFI/IDevice.xcframework
           key: idevice-xcframework-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v4
 
       - name: Build IDevice xcframework (if not cached)
@@ -102,7 +102,7 @@ jobs:
           key: packet-flow-xcode26.6-go1.26.11-${{ hashFiles('NetworkHubTunnelCore/*.go', 'NetworkHubTunnelCore/go.*', 'NetworkHubTunnelCore/third_party/sing-vmess/**', '.github/scripts/build-network-hub-tunnel.sh') }}
 
       - name: Build the native Packet Flow core
-        # The GestaltX project links HubPacketFlow.xcframework from the
+        # The LilaShift project links HubPacketFlow.xcframework from the
         # LilaShiftPacketTunnel target; without this step every job that
         # builds the project fails with "no XCFramework found at
         # NetworkHubPacketTunnel/HubPacketFlow.xcframework".
@@ -194,9 +194,9 @@ jobs:
         run: |
           version="${VERSION:-}"
           if [ -z "$version" ]; then
-            version="$(sed -n 's/^[[:space:]]*MARKETING_VERSION = \(.*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u || true)"
+            version="$(sed -n 's/^[[:space:]]*MARKETING_VERSION = \(.*\);/\1/p' LilaShift.xcodeproj/project.pbxproj | sort -u || true)"
           fi
-          build="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION = \(.*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u || true)"
+          build="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION = \(.*\);/\1/p' LilaShift.xcodeproj/project.pbxproj | sort -u || true)"
           [ -n "$version" ] || version="unknown"
           [ -n "$build" ] || build="unknown"
           source_commit="${SOURCE_COMMIT:-$(git rev-parse HEAD 2>/dev/null || true)}"

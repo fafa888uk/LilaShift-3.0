@@ -73,7 +73,7 @@ def main(temp):
     if len(prefixes) != 1:
         fail("Profiles do not have a common App ID prefix")
 
-    project = Path("GestaltX.xcodeproj/project.pbxproj")
+    project = Path("LilaShift.xcodeproj/project.pbxproj")
     changed = dict.fromkeys(PROFILES, 0)
     properties = {"CODE_SIGN_STYLE", "CODE_SIGN_IDENTITY", "DEVELOPMENT_TEAM", "PROVISIONING_PROFILE_SPECIFIER"}
 

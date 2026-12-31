@@ -46,7 +46,7 @@ swift test --package-path NetworkHubCore --force-resolved-versions \
   2>&1 | tee "$OUT/hub-perf.log"
 
 bash .github/scripts/resolve-packages.sh
-args=(-project GestaltX.xcodeproj -scheme GestaltX -destination 'platform=iOS Simulator,name=iPhone 17'
+args=(-project LilaShift.xcodeproj -scheme GestaltX -destination 'platform=iOS Simulator,name=iPhone 17'
   -disableAutomaticPackageResolution '-only-testing:GestaltXTests/Aurora55CorePerformanceTests'
   'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) AURORA55_PERF_EVIDENCE')
 xcodebuild test "${args[@]}" -enumerate-tests -test-enumeration-format json \

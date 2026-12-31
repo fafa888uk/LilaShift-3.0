@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // GPX import/export kept for the DVT virtual-location page.
 // Ported from Reukix/Reloc v1.0.6; moved verbatim (except the
-// Reloc brand strings below) to `GestaltX/LocationShared/`
+// Reloc brand strings below) to `LilaShift/LocationShared/`
 // when the Reloc MFi route retired (LilaShift 5.1.2 stage 2).
 import CoreLocation
 import Foundation
