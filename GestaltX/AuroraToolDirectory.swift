@@ -47,7 +47,7 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
             return ["dash.aiOnly", "dash.esimRegion", "page.esimWizard", "page.carrier5G", "dash.unlock",
                     "dash.siriAIMode", "page.lilaIntelligence", "dash.presets"]
         case .backup:
-            return ["page.backups", "page.facetBackups", "page.oneClickRestore", "page.modifiedValues",
+            return ["page.backups", "extra.cloudBackup", "page.facetBackups", "page.oneClickRestore", "page.modifiedValues",
                     "page.restoreIntelligence", "dash.restore"]
         case .signing:
             return ["home.signing", "page.signingHealth", "page.appSourceStore",
@@ -58,7 +58,7 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
         case .device:
             return ["page.deviceDiagnostics", "page.healthCenter", "page.watchPairing", "page.batteryPower",
                     "page.healthScore", "page.deviceFingerprint", "page.resourceMonitor",
-                    "page.intelligenceReport"]
+                    "page.intelligenceReport", "extra.modelSpoof"]
         case .display:
             return ["page.systemAdjust", "page.globalRefresh", "page.customResolution", "page.brightnessWrite",
                     "page.stageManager", "page.duoAdaptation", "page.funSpringBoard", "page.facetRespring"]

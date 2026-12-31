@@ -77,6 +77,43 @@ struct LilaHomeDeviceBackdrop: View {
     }
 }
 
+/// Two static aurora colour pools behind the home content
+/// (6.4.10 visual pass). Pre-composited radial gradients:
+/// nothing moves, nothing blurs at runtime — the soft edge
+/// IS the gradient. Content cards stay on the standard
+/// pre-composited glass surface above this.
+struct LilaHomeAuroraBackdrop: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        ZStack {
+            NativeDesign.canvas
+            GeometryReader { proxy in
+                let width = proxy.size.width
+                Circle()
+                    .fill(RadialGradient(
+                        colors: [Color(red: 0.62, green: 0.50, blue: 0.98)
+                                    .opacity(scheme == .dark ? 0.20 : 0.26),
+                                 .clear],
+                        center: .center, startRadius: 0, endRadius: width * 0.62))
+                    .frame(width: width * 1.24, height: width * 1.24)
+                    .position(x: width * 0.08, y: 30)
+                Circle()
+                    .fill(RadialGradient(
+                        colors: [Color(red: 0.38, green: 0.62, blue: 0.98)
+                                    .opacity(scheme == .dark ? 0.14 : 0.18),
+                                 .clear],
+                        center: .center, startRadius: 0, endRadius: width * 0.58))
+                    .frame(width: width * 1.16, height: width * 1.16)
+                    .position(x: width * 0.96, y: 300)
+            }
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+}
+
 struct LilaHomePanel: View {
     private static let fill = NativeDesign.adaptive(light: 0xFFFFFF, dark: 0x1C1C2A)
     private static let rim = NativeDesign.adaptive(light: 0x403576, dark: 0xE1D9FF, alpha: 0.08)

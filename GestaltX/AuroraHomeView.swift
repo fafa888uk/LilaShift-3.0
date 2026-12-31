@@ -112,18 +112,34 @@ enum AuroraHomeCore {
         }
     }
 
+    /// The two fixed home bands (6.4.10 layout ruling, direction
+    /// A: status hero, then the task band). Band one — the core
+    /// three at the highest weight, directly under the hero:
+    /// eSIM writing, Apple Intelligence, one-tap unlock. Band
+    /// two — the supplement band in usefulness order, model
+    /// spoofing first. Watch settings and the health centre do
+    /// NOT hold static home slots (low frequency / unverified
+    /// surfaces); they live in the tool directory.
     static var sections: [Section] {
         [
+            Section(id: "core",
+                    title: LilaCopy.localized("核心功能", "Core"),
+                    entryIDs: ["page.esimWizard", "dash.aiOnly", "dash.unlock"]),
             Section(id: "common",
-                    title: LilaCopy.localized("主要功能", "Main Features"),
-                    entryIDs: ["dash.aiOnly", "page.esimWizard", "page.dvtLocation",
-                               signingID, "page.beautify"]),
+                    title: LilaCopy.localized("常用工具", "Essentials"),
+                    entryIDs: ["extra.modelSpoof", "extra.networkHub", signingID,
+                               "page.dvtLocation", "page.signingHealth", "page.networkProbe",
+                               "page.beautify", "extra.cloudBackup", "page.backups",
+                               "extra.otaUpdateCenter"]),
         ]
     }
 
-    // The network service already has its own live row; no preference can
-    // add it to the grid a second time. The backup allow-list uses this too.
-    static let essentialIDs = (sections.first?.entryIDs ?? []).filter { $0 != "extra.networkHub" }
+    // The sortable essentials are the supplement band; the
+    // core band is fixed by the layout ruling. (The hero's
+    // status strip also shows a live VPN line — that is a
+    // status readout, while the band row is the feature
+    // entry the layout ruling places second; both stay.)
+    static let essentialIDs = sections.last?.entryIDs ?? []
 
     static func orderedEssentials(_ raw: String) -> [String] {
         let defaults = essentialIDs
@@ -140,7 +156,7 @@ enum AuroraHomeCore {
 
     static let featureIDs = Set(orderedIDs)
     static let commonIDs: Set<String> =
-        Set(sections.first?.entryIDs ?? [])
+        Set(sections.last?.entryIDs ?? [])
     /// Entries already fixed on Home outside the sections
     /// (device card, status rows): quick actions must not
     /// repeat them.
@@ -153,7 +169,7 @@ enum AuroraHomeCore {
     /// instead of repeating down the page. Stored preferences stay intact.
     static func remainingSections(pinned: Set<String>) -> [Section] {
         let shown = Set(pinned.map(LilaFeatureRegistry.canonicalID))
-        return sections.dropFirst().compactMap { section in
+        return sections.dropFirst(2).compactMap { section in
             let ids = section.entryIDs.filter { !shown.contains($0) }
             guard !ids.isEmpty else { return nil }
             return Section(id: section.id, title: section.title, note: section.note, entryIDs: ids)
@@ -194,6 +210,9 @@ enum AuroraHomeCore {
         let quick: [LilaFeature]
         let favorites: [LilaFeature]
         let recent: [LilaFeature]
+        /// The fixed core band (band one) and the supplement
+        /// band (band two), rendered directly under the hero.
+        let core: Section?
         let common: Section?
         let remaining: [Section]
 
@@ -207,7 +226,8 @@ enum AuroraHomeCore {
             recent = Array(LilaFeatureRegistry.features(ids: recentIDs)
                 .filter { !pinned.contains($0.id) && !AuroraHomeCore.featureIDs.contains($0.id) }
                 .prefix(LilaUsageStore.maxRecentCount))
-            common = AuroraHomeCore.sections.first
+            core = AuroraHomeCore.sections.first
+            common = AuroraHomeCore.sections.last
             remaining = AuroraHomeCore.remainingSections(pinned: pinned)
         }
     }
@@ -357,24 +377,28 @@ struct AuroraHomeView: View {
                         gridEnabled: gridEnabled, shortcuts: shortcutIDs,
                         favoriteIDs: snapshotInputs?.favoriteIDs ?? LilaUsageStore.decode(favoritesRaw),
                         recentIDs: snapshotInputs?.recentIDs ?? LilaUsageStore.decode(recentRaw)))
-                    // Model name opens diagnostics. Permission and read
-                    // controls are siblings, not buttons nested in a link.
-                    let top = dashboard.split
-                        ? AnyLayout(HStackLayout(alignment: .top, spacing: 18))
-                        : AnyLayout(VStackLayout(alignment: .leading, spacing: dashboard.gap))
-                    top {
-                        VStack(alignment: .leading, spacing: dashboard.gap) {
-                            deviceOverviewCard
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .lilaEntrance(index: 0, key: "home.deviceOverview", enabled: entranceEnabled)
-                            readRecovery
-                            homeStatusCard
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        if let common = layout.common {
-                            coreCategory(common, entranceIndex: 1)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
+                    // Direction A: the status hero first, then
+                    // the task bands full-width beneath it —
+                    // the core three as large cards, then the
+                    // supplement band. (The pre-6.4.10 layout
+                    // parked the essentials beside the hero on
+                    // wide screens; the bands are the page's
+                    // main act now and take the full width.)
+                    VStack(alignment: .leading, spacing: dashboard.gap) {
+                        deviceOverviewCard
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .lilaEntrance(index: 0, key: "home.deviceOverview", enabled: entranceEnabled)
+                        readRecovery
+                        homeStatusCard
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if let core = layout.core {
+                        coreBand(core)
+                            .lilaEntrance(index: 1, key: "home.coreBand", enabled: entranceEnabled)
+                    }
+                    if let common = layout.common {
+                        commonBand(common)
+                            .lilaEntrance(index: 2, key: "home.commonBand", enabled: entranceEnabled)
                     }
                     installationCard
                     if !layout.quick.isEmpty { quickActionsSection(layout.quick) }
@@ -445,6 +469,7 @@ struct AuroraHomeView: View {
         .navigationTitle(AL("Home"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
+        .background { LilaHomeAuroraBackdrop() }
         .safeAreaInset(edge: .top, spacing: 0) {
             homeHeader
                 .padding(.horizontal, dashboard.margin)
@@ -610,6 +635,7 @@ struct AuroraHomeView: View {
             metricsLayout { deviceMetrics }
                 .padding(.horizontal, 5)
             accessRail
+            heroSuggestionRow
             if let lastSummaryDuration {
                 Label(LilaCopy.localized("本地刷新 · ", "Local refresh · ")
                       + HomeSummaryRefresh.label(for: lastSummaryDuration),
@@ -767,7 +793,71 @@ struct AuroraHomeView: View {
         if let deadline = signing.overview.installed?.expiry ?? signing.overview.hostOnlyExpiry, deadline <= Date() {
             return LilaCopy.localized("当前签名已过期", "Installed signature expired")
         }
+        // A known pending state does not hang on the hero as a
+        // permanent warning line: the rail shows a neutral
+        // marker and the specific state moves into the hero's
+        // suggestion slot below, which disappears once handled.
+        if heroPermissionIssue != nil {
+            return LilaCopy.localized("有待处理项", "Action needed")
+        }
         return snapshot.grants.summary(matches: snapshot.bundleMatches)
+    }
+
+    /// The hero's suggestion slot content: the first
+    /// actionable permission state, in the same priority the
+    /// grants summary uses. Nil when nothing needs handling —
+    /// the slot then renders nothing at all.
+    private var heroPermissionIssue: String? {
+        guard snapshotInputs == nil else { return nil }
+        let snapshot = certificate.snapshot
+        guard snapshot.checked, !signing.overviewStale else { return nil }
+        if snapshot.bundleMatches == false {
+            return LilaCopy.localized("包名不一致", "Bundle ID mismatch")
+        }
+        let grants = snapshot.grants
+        if grants.tunnel != .notBundled, grants.mainVPN.absent || grants.tunnel.absent {
+            return LilaCopy.localized("VPN 权限不全", "VPN permission incomplete")
+        }
+        if grants.sharedGroup.absent {
+            return LilaCopy.localized("缺少共享组", "Shared group missing")
+        }
+        if grants.shareLink == .mismatch || grants.tunnelLink == .mismatch {
+            return LilaCopy.localized("共享组不匹配", "Shared group mismatch")
+        }
+        if grants.widgetLink == .mismatch {
+            return LilaCopy.localized("小组件共享组不匹配", "Widget group mismatch")
+        }
+        return nil
+    }
+
+    /// Suggestion row inside the hero: names the pending
+    /// state and offers the way to handle it; gone the moment
+    /// the state clears.
+    @ViewBuilder private var heroSuggestionRow: some View {
+        if let issue = heroPermissionIssue {
+            NavigationLink {
+                PermissionOverviewView()
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "lightbulb")
+                        .font(.footnote.weight(.semibold))
+                    Text(LilaCopy.localized("建议处理：", "Suggested: ") + issue)
+                        .font(.footnote.weight(.medium))
+                        .multilineTextAlignment(.leading)
+                    Spacer(minLength: 4)
+                    Text(LilaCopy.localized("去处理", "Handle"))
+                        .font(.footnote.weight(.bold))
+                    Image(systemName: "chevron.forward")
+                        .font(.caption2.weight(.bold))
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 11).padding(.vertical, 8)
+                .background(.white.opacity(0.16), in: Capsule())
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("home-hero-suggestion")
+        }
     }
 
     private var installedRemaining: String {
@@ -1093,6 +1183,16 @@ struct AuroraHomeView: View {
     /// destination always come from the same registration as the directory.
     private func homeSubtitle(_ feature: LilaFeature) -> String {
         switch feature.id {
+        case "dash.aiOnly":
+            // Naming ruling (6.4.10): the feature is called
+            // Apple 智能; 国行强开 moves to the subtitle.
+            LilaCopy.localized("国行强开", "China-model unlock")
+        case "page.esimWizard":
+            LilaCopy.localized("把 eSIM 写进国行设备，跟着向导走",
+                               "Write an eSIM into a China-model device, step by step")
+        case "dash.unlock":
+            LilaCopy.localized("资格与功能解锁链，一步步带你开",
+                               "Eligibility and feature unlocks, guided step by step")
         case AuroraHomeCore.signingID:
             LilaCopy.localized("轻松签名，自动续签，到期提前提醒",
                                "Sign easily, renew automatically, get expiry reminders")
@@ -1319,6 +1419,13 @@ struct AuroraHomeView: View {
     private func essentialTitle(_ entry: LilaFeature) -> String {
         switch entry.id {
         case "dash.aiOnly": return LilaCopy.localized("Apple 智能", "Apple Intelligence")
+        case "page.esimWizard": return LilaCopy.localized("eSIM 写卡", "eSIM Writing")
+        case "dash.unlock": return LilaCopy.localized("一键解锁", "One-Tap Unlock")
+        case "extra.modelSpoof": return LilaCopy.localized("伪装机型", "Model Spoofing")
+        case "extra.cloudBackup": return LilaCopy.localized("云备份", "Cloud Backup")
+        case "extra.nodeSubscription": return LilaCopy.localized("节点订阅", "Node Subscriptions")
+        case "extra.otaUpdateCenter": return LilaCopy.localized("软件更新", "Software Update")
+        case "extra.networkHub": return LilaCopy.localized("VPN 连接", "VPN Connection")
         case "dash.esimRegion": return LilaCopy.localized("eSIM 地区", "eSIM & Region")
         case AuroraHomeCore.signingID: return LilaCopy.localized("应用签名", "App Signing")
         case "page.dvtLocation": return LilaCopy.localized("虚拟定位", "Location")
@@ -1343,6 +1450,197 @@ struct AuroraHomeView: View {
         case "page.backups": return Color(red: 0.38, green: 0.40, blue: 0.83)
         default: return Color(red: 0.48, green: 0.30, blue: 0.93)
         }
+    }
+
+    // MARK: Home bands — direction A structure, direction-one
+    // visuals (single ink line icons, no per-item tint or
+    // backplate, no live blur in the content layer; the glass
+    // feel is the pre-composited card surface plus the static
+    // shadow grade from the performance pass). Purple is
+    // reserved for the hero and primary buttons; Apple
+    // Intelligence keeps the one gradient accent in the set.
+
+    /// The refined line symbol per band entry: outline
+    /// variants, one visual weight, chosen for the closest
+    /// semantic fit (eSIM gets the card outline with its
+    /// contact notch, unlock the open-shackle arc, AI the
+    /// sparkles cluster).
+    private func bandSymbol(_ entry: LilaFeature) -> String {
+        switch entry.id {
+        case "page.esimWizard": return "simcard"
+        case "dash.aiOnly": return "sparkles"
+        case "dash.unlock": return "lock.open"
+        case "extra.modelSpoof": return "person.badge.key"
+        case "extra.networkHub": return "network"
+        case AuroraHomeCore.signingID: return "signature"
+        case "page.dvtLocation": return "mappin.and.ellipse"
+        case "page.signingHealth": return "checkmark.shield"
+        case "page.networkProbe": return "waveform.path.ecg"
+        case "page.beautify": return "paintbrush.pointed"
+        case "extra.cloudBackup": return "icloud.and.arrow.up"
+        case "page.backups": return "clock.arrow.circlepath"
+        case "extra.otaUpdateCenter": return "arrow.triangle.2.circlepath"
+        case "extra.nodeSubscription": return "list.bullet.rectangle"
+        default: return entry.systemImage
+        }
+    }
+
+    private static let appleIntelligenceGradient = LinearGradient(
+        colors: [Color(red: 0.60, green: 0.36, blue: 0.96),
+                 Color(red: 0.94, green: 0.40, blue: 0.63),
+                 Color(red: 0.98, green: 0.63, blue: 0.30)],
+        startPoint: .topLeading, endPoint: .bottomTrailing)
+
+    private func bandGlyph(_ entry: LilaFeature, pointSize: CGFloat) -> some View {
+        let symbol = bandSymbol(entry)
+        return Group {
+            if entry.id == "dash.aiOnly" {
+                Image(systemName: symbol)
+                    .font(.system(size: pointSize, weight: .regular))
+                    .foregroundStyle(Self.appleIntelligenceGradient)
+            } else {
+                Image(systemName: symbol)
+                    .font(.system(size: pointSize, weight: .regular))
+                    .foregroundStyle(LilaColors.ink)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    /// Band one: the core three as large cards.
+    private func coreBand(_ section: AuroraHomeCore.Section) -> some View {
+        let entries = LilaFeatureRegistry.features(ids: section.entryIDs)
+        return VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+            LilaSectionHeader(title: section.title)
+            VStack(spacing: LilaSpacing.medium) {
+                ForEach(entries) { entry in
+                    AuroraFeatureLink(feature: entry, pressKind: .card) {
+                        LilaGlassCard {
+                            HStack(spacing: LilaSpacing.large) {
+                                bandGlyph(entry, pointSize: 26)
+                                    .frame(width: 38, alignment: .center)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(essentialTitle(entry))
+                                        .font(.title3.weight(.semibold))
+                                        .foregroundStyle(LilaColors.ink)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Text(homeSubtitle(entry))
+                                        .font(.footnote)
+                                        .foregroundStyle(LilaColors.ink2)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                Spacer(minLength: LilaSpacing.small)
+                                FeatureSupportBadgeView(featureID: entry.id)
+                                Image(systemName: "chevron.forward")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(LilaColors.ink3)
+                                    .accessibilityHidden(true)
+                            }
+                            .frame(minHeight: 74)
+                            .contentShape(Rectangle())
+                        }
+                    }
+                    .accessibilityIdentifier("aurora-home-coreband.\(entry.id)")
+                }
+            }
+        }
+        .lilaScrollingCards()
+    }
+
+    /// Band two: the supplement band as one glass panel of
+    /// monochrome rows, in the user's saved order.
+    private func commonBand(_ section: AuroraHomeCore.Section) -> some View {
+        let ids = AuroraHomeCore.orderedEssentials(snapshotInputs == nil ? essentialsOrder : "")
+        let entries = LilaFeatureRegistry.features(ids: ids)
+        return VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+            HStack(spacing: 5) {
+                Text(section.title)
+                    .font(.headline)
+                    .foregroundStyle(LilaColors.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("aurora-home-section.\(section.id)")
+                Button { editingEssentials = true } label: {
+                    Image(systemName: "arrow.up.arrow.down")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("aurora-essentials-sort")
+                .accessibilityLabel(LilaCopy.localized("常用工具排序", "Reorder essentials"))
+                Group {
+                    if let selectCategory {
+                        Button { selectCategory(.tools) } label: { allToolsLabel }
+                    } else {
+                        NavigationLink { AuroraToolsView() } label: { allToolsLabel }
+                    }
+                }
+                .accessibilityIdentifier("aurora-home-all-tools")
+                .accessibilityLabel(LilaCopy.localized("全部工具", "All Tools"))
+            }
+            .tint(LilaColors.selectedInk)
+            LilaGlassCard(padding: LilaSpacing.small) {
+                LazyVStack(spacing: 0) {
+                    ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                        if index > 0 { Divider().padding(.leading, 52) }
+                        AuroraFeatureLink(feature: entry, pressKind: .row) {
+                            HStack(spacing: LilaSpacing.medium) {
+                                bandGlyph(entry, pointSize: 19)
+                                    .frame(width: 28, alignment: .center)
+                                Text(essentialTitle(entry))
+                                    .font(.body.weight(.medium))
+                                    .foregroundStyle(LilaColors.ink)
+                                    .lineLimit(2)
+                                Spacer(minLength: LilaSpacing.small)
+                                FeatureSupportBadgeView(featureID: entry.id)
+                                Image(systemName: "chevron.forward")
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(LilaColors.ink3)
+                                    .accessibilityHidden(true)
+                            }
+                            .frame(minHeight: 50)
+                            .contentShape(Rectangle())
+                        }
+                        .accessibilityIdentifier("aurora-home-commonband.\(entry.id)")
+                    }
+                    // Node subscriptions close the band as a
+                    // labelled shortcut row: in the registry
+                    // extra.nodeSubscription is an alias of the
+                    // network hub (the hub hosts the
+                    // subscription managers), so it cannot be
+                    // a second feature row — features(ids:)
+                    // canonicalises it away. The row opens the
+                    // same hub, titled for what the user came
+                    // for.
+                    if let hub = LilaFeatureRegistry.feature(id: "extra.networkHub") {
+                        Divider().padding(.leading, 52)
+                        AuroraFeatureLink(feature: hub, pressKind: .row) {
+                            HStack(spacing: LilaSpacing.medium) {
+                                Image(systemName: "list.bullet.rectangle")
+                                    .font(.system(size: 19, weight: .regular))
+                                    .foregroundStyle(LilaColors.ink)
+                                    .frame(width: 28, alignment: .center)
+                                    .accessibilityHidden(true)
+                                Text(LilaCopy.localized("节点订阅", "Node Subscriptions"))
+                                    .font(.body.weight(.medium))
+                                    .foregroundStyle(LilaColors.ink)
+                                    .lineLimit(2)
+                                Spacer(minLength: LilaSpacing.small)
+                                Image(systemName: "chevron.forward")
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(LilaColors.ink3)
+                                    .accessibilityHidden(true)
+                            }
+                            .frame(minHeight: 50)
+                            .contentShape(Rectangle())
+                        }
+                        .accessibilityIdentifier("aurora-home-commonband.extra.nodeSubscription")
+                    }
+                }
+            }
+        }
+        .lilaScrollingCards()
     }
 
     private func coreCategory(_ section: AuroraHomeCore.Section, entranceIndex: Int) -> some View {

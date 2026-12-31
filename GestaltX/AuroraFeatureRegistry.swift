@@ -548,6 +548,29 @@ enum LilaFeatureRegistry {
             category: .profile, systemImage: "arrow.down.circle",
             routeID: "aurora:otaUpdateCenter", status: .available, risk: .low,
             compatibility: nil))
+        // Home-band entries (6.4.10 layout ruling): cloud backup
+        // and model spoofing are home-band items without a
+        // standalone catalog page — cloud backup has its own
+        // view, and the spoof cards live on the Apple
+        // Intelligence page. Registered, like the node
+        // subscription entry above, so search and the home
+        // bands point at the closest REAL page, honestly.
+        features.append(LilaFeature(
+            id: "extra.cloudBackup", nameZH: LilaCopy.localized("云备份", "Cloud Backup"), nameEN: "Cloud Backup",
+            summary: LilaCopy.localized("在本机加密后上传的云端备份，恢复时验本机密钥。",
+                                        "Cloud backups encrypted on-device; restore proves the device key."),
+            keywords: ["cloud", "backup", "icloud"], initials: "ybf",
+            category: .profile, systemImage: "icloud.and.arrow.up",
+            routeID: "aurora:cloudBackup", status: .available, risk: .low,
+            compatibility: nil))
+        features.append(LilaFeature(
+            id: "extra.modelSpoof", nameZH: LilaCopy.localized("伪装机型", "Model Spoofing"), nameEN: "Model Spoofing",
+            summary: LilaCopy.localized("在 Apple 智能页暂存受支持的机型身份，开启前自动备份原始身份。",
+                                        "Stage a supported model identity from the Apple Intelligence page; the original identity is backed up first."),
+            keywords: ["spoof", "model", "identity"], initials: "wzjx",
+            category: .tools, systemImage: "person.badge.key",
+            routeID: "dash:aiOnly", status: .available, risk: .medium,
+            compatibility: nil))
         // Signing & auto-renewal is a first-class registry entry
         // (58000038 P1) so search, favorites, recent use and the
         // home common-8 all point at the same page. It resolves

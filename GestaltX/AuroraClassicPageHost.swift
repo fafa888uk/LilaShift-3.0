@@ -86,6 +86,12 @@ struct AuroraFeatureRouteView: View {
             }
         case .softwareUpdate:
             OTAUpdateView()
+        case .cloudBackup:
+            CloudBackupView()
+        case .modelSpoof:
+            // The spoof cards live on the Apple Intelligence
+            // page; this route opens exactly that page.
+            AuroraDashboardPage(destination: .aiOnly)
         case .settings:
             AuroraSettingsView()
         case .ipaAudit:

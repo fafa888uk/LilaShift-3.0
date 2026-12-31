@@ -180,7 +180,7 @@ enum AuroraDestination: Equatable {
     case document(AuroraDocumentPageID)
     case official(AuroraOfficialPage)
     case creative(AuroraCreativePage)
-    case fields, about, networkHub, softwareUpdate, settings, ipaAudit, dvt, signing, beautify
+    case fields, about, networkHub, softwareUpdate, settings, ipaAudit, dvt, signing, beautify, cloudBackup, modelSpoof
 
     static func resolve(_ id: String) -> Self? {
         let id = LilaFeatureRegistry.canonicalID(id)
@@ -189,6 +189,8 @@ enum AuroraDestination: Equatable {
         case "classic.fields": return .fields
         case "classic.about": return .about
         case "extra.networkHub": return .networkHub
+        case "extra.cloudBackup": return .cloudBackup
+        case "extra.modelSpoof": return .modelSpoof
         case "extra.otaUpdateCenter": return .softwareUpdate
         case "page.appearance": return .settings
         case "page.ipaAudit": return .ipaAudit

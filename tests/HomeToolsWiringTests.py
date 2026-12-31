@@ -85,6 +85,8 @@ DIRECT = {
     "classic.about": ("about", "AboutView"),
     "extra.networkHub": ("networkHub", "NetworkHubProtectedRoot"),
     "extra.otaUpdateCenter": ("softwareUpdate", "OTAUpdateView"),
+    "extra.cloudBackup": ("cloudBackup", "CloudBackupView"),
+    "extra.modelSpoof": ("modelSpoof", "AuroraDashboardPage"),
     "page.appearance": ("settings", "AuroraSettingsView"),
     "page.ipaAudit": ("ipaAudit", "IPAAuditView"),
     "page.dvtLocation": ("dvt", "DVTLocationPage"),
@@ -144,29 +146,34 @@ class HomeToolsWiringTests(unittest.TestCase):
         home = read("GestaltX/AuroraHomeView.swift")
         sections = home.split("static var sections", 1)[1].split(
             "static var orderedIDs", 1)[0]
-        # 2027-01-01 layout ruling: Home carries exactly the five
-        # headline features plus the characteristics panel; every
-        # other feature lives on the Tools page. The old scenario
-        # sections (58000062) are retired.
-        titles = ("主要功能",)
+        # 6.4.10 layout ruling (supersedes the five-tile hero):
+        # Home carries exactly the two bands — the core three
+        # and the supplement band — plus the characteristics
+        # panel; every other feature lives on the Tools page.
+        # The old scenario sections (58000062) stay retired.
+        titles = ("核心功能", "常用工具")
         positions = [sections.index(title) for title in titles]
         self.assertEqual(positions, sorted(positions))
         self.assertNotIn("实验性功能，效果因机型与系统版本而异", sections)
-        hero = ['"dash.aiOnly"', '"page.esimWizard"', '"page.dvtLocation"',
-                "signingID", '"page.beautify"']
-        positions = [sections.index(entry) for entry in hero]
+        core = ['"page.esimWizard"', '"dash.aiOnly"', '"dash.unlock"']
+        positions = [sections.index(entry) for entry in core]
         self.assertEqual(positions, sorted(positions))
-        # Nothing beyond the hero five is curated onto Home.
-        for entry in ("page.networkProbe", "page.wallpaperStudio",
+        # Nothing beyond the two bands is curated onto Home;
+        # watch settings and the health centre in particular
+        # hold no static home slots.
+        for entry in ("page.wallpaperStudio",
                       "page.funCacheClean", "page.funContainers", "page.fileBrowser",
-                      "page.backups", "page.funCallTone",
+                      "page.funCallTone", "page.watchPairing", "page.healthCenter",
                       "page.funHomeLayout", "page.funFontInstaller",
                       "page.funSpringBoard", "page.ipaAudit"):
             self.assertNotIn(f'"{entry}"', sections, entry)
         self.assertNotIn('id: "newFeatures"', sections)
         self.assertNotIn("page.personalization", sections)
         self.assertNotIn("home.moreTools", home)
-        self.assertEqual(home.count("selectCategory(.tools)"), 1)
+        # Two header implementations offer the tools jump (the
+        # supplement band and the remaining-category renderer);
+        # both land on the same tools page.
+        self.assertEqual(home.count("selectCategory(.tools)"), 2)
         self.assertNotIn('"dash.advanced"', home)
         self.assertIn("NavigationLink { AuroraToolsView() }", home)
         # The characteristics panel is part of Home's showcase.
@@ -211,10 +218,14 @@ class HomeToolsWiringTests(unittest.TestCase):
         arrays = re.findall(r'entryIDs: \[([^\]]+)\]', home.split("static var orderedIDs", 1)[0])
         entries = [re.findall(r'"([\w.]+)"', group.replace("signingID", '"home.signing"'))
                    for group in arrays]
-        # 2027-01-01 layout ruling: the hero row is exactly the
-        # five headline features, in the owner's order.
-        self.assertEqual(entries, [["dash.aiOnly", "page.esimWizard", "page.dvtLocation",
-                                    "home.signing", "page.beautify"]])
+        # 6.4.10 layout ruling (supersedes the five-tile hero):
+        # band one is the core three under the hero; band two is
+        # the supplement band in the owner's order.
+        self.assertEqual(entries, [["page.esimWizard", "dash.aiOnly", "dash.unlock"],
+                                   ["extra.modelSpoof", "extra.networkHub", "home.signing",
+                                    "page.dvtLocation", "page.signingHealth", "page.networkProbe",
+                                    "page.beautify", "extra.cloudBackup", "page.backups",
+                                    "extra.otaUpdateCenter"]])
         flat = [name for group in entries for name in group]
         self.assertEqual(len(set(flat)), len(flat))
         self.assertTrue(set(flat) <= expected)
@@ -233,14 +244,21 @@ class HomeToolsWiringTests(unittest.TestCase):
         self.assertIn("page.globalRefresh", groups["display"])
         self.assertIn("page.appSounds", groups["apps"])
         self.assertEqual(groups["signing"][:2], ["home.signing", "page.signingHealth"])
-        # 2027-01-01 layout ruling: Home has a single hero section;
-        # the scenario sections moved to the tool directory, whose
+        # 6.4.10 layout ruling: Home has exactly the two bands;
+        # everything else lives in the tool directory, whose
         # group order and membership are pinned by the directory
-        # assertions above and by the placement table in MERGE-PLAN.
-        self.assertEqual([name for name, _ in sections], ["common"])
-        hero = re.findall(r'"([\w.]+)"', sections[0][1])
-        self.assertEqual(hero, ["dash.aiOnly", "page.esimWizard", "page.dvtLocation",
-                                "home.signing", "page.beautify"])
+        # assertions above and by the placement table in
+        # MERGE-PLAN. The bands are task-ordered across
+        # directory categories by the owner's ruling, so the
+        # invariant kept here is exact membership and order.
+        self.assertEqual([name for name, _ in sections], ["core", "common"])
+        core = re.findall(r'"([\w.]+)"', sections[0][1])
+        self.assertEqual(core, ["page.esimWizard", "dash.aiOnly", "dash.unlock"])
+        band = re.findall(r'"([\w.]+)"', sections[1][1])
+        self.assertEqual(band, ["extra.modelSpoof", "extra.networkHub", "home.signing",
+                                "page.dvtLocation", "page.signingHealth", "page.networkProbe",
+                                "page.beautify", "extra.cloudBackup", "page.backups",
+                                "extra.otaUpdateCenter"])
 
     def test_every_page_routes_to_its_own_renderer_not_just_a_valid_id(self):
         destination = read("GestaltX/AuroraDestination.swift")
@@ -366,9 +384,10 @@ class HomeToolsWiringTests(unittest.TestCase):
         # 2026-12-22 device feedback: device + version/token cards pin
         # to the very top, ahead of common/quick actions.
         self.assertLess(home.index("deviceOverviewCard"), home.index("homeStatusCard"))
-        self.assertLess(home.index("homeStatusCard"), home.index("coreCategory(common,"))
+        self.assertLess(home.index("homeStatusCard"), home.index("coreBand(core)"))
+        self.assertLess(home.index("coreBand(core)"), home.index("commonBand(common)"))
         for later in ("quickActionsSection", "smartStatusSection"):
-            self.assertLess(home.index("coreCategory(common,"), home.index(later))
+            self.assertLess(home.index("commonBand(common)"), home.index(later))
         self.assertIn("aurora-home-all-tools", home)
         # Priorities still resolve through AuroraHomeCore.Layout
         # from the same four preference inputs; since the P1-1 #6
