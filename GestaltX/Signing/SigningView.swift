@@ -94,9 +94,12 @@ struct SigningView: View {
     @State private var usePendingAccountTarget = true
 
     private var eligibleAccountTarget: PendingImport? {
-        guard !center.overviewStale, let pending = center.overview.pendingImport,
-              (try? pending.accountTargets(hostID: Bundle.main.bundleIdentifier)) != nil else { return nil }
-        return pending
+        try? PendingImport.profileRequest(center.overview.pendingImport, preferImport: true,
+                                          stale: center.overviewStale, hostID: Bundle.main.bundleIdentifier)
+    }
+    private var unavailableAccountTarget: Bool {
+        center.overviewStale || (usePendingAccountTarget &&
+            center.overview.pendingImport?.isLilaShiftUpdate == false && eligibleAccountTarget == nil)
     }
     @State private var lastProfileAdded = 0
     @State private var confirmRemoveApp: SignedAppRecord?
@@ -698,6 +701,7 @@ struct SigningView: View {
         .task { await center.readOverview(); refillDeviceIfNeeded() }
         .onChange(of: center.overview.pendingImport) { _, _ in
             usePendingAccountTarget = true
+            applePassword = ""
             installConfirmation = nil
             showsSigningOptions = false
             selectedPluginIDs = []
@@ -1351,6 +1355,11 @@ struct SigningView: View {
                 Button(signCopy("退出并删除本机登录资料", "Sign out and remove saved sign-in"),
                        role: .destructive) { confirmingForgetAppleID = true }
             }
+            if center.overview.appleIDUsername == nil {
+                Text(signCopy("免费账号限制：描述文件 7 天，每台设备最多安装 3 个应用，最多注册 10 个 App ID（7 天有效）。扩展也占用 App ID，实际以 Apple 返回为准。",
+                              "Free accounts: 7-day profiles, up to 3 apps per device and 10 App IDs valid for 7 days. Extensions use IDs too. Apple determines availability."))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
             if let target = eligibleAccountTarget {
                 Toggle(signCopy("只为所选 IPA 申请描述文件", "Request profiles only for the selected IPA"),
                        isOn: $usePendingAccountTarget)
@@ -1362,7 +1371,11 @@ struct SigningView: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
-            if eligibleAccountTarget == nil || !usePendingAccountTarget {
+            if unavailableAccountTarget {
+                Text(signCopy("申请对象待重新核对。请刷新签名资料或重新导入 IPA，不会自动改为给紫序申请。",
+                              "Refresh signing details or import the IPA again. No automatic switch to LilaShift."))
+                    .font(.footnote).foregroundStyle(.orange)
+            } else if eligibleAccountTarget == nil || !usePendingAccountTarget {
                 Text(signCopy("当前申请对象：已安装的紫序及其扩展。如需签其他应用，请先导入该 IPA，再选择仅为该 IPA 申请。",
                               "Target: the installed LilaShift and its extensions. For another app, import its IPA and select it above."))
                     .font(.footnote).foregroundStyle(.secondary)
@@ -1401,7 +1414,15 @@ struct SigningView: View {
                     return
                 }
                 problem = ""
-                let target = usePendingAccountTarget ? eligibleAccountTarget : nil
+                let target: PendingImport?
+                do {
+                    target = try PendingImport.profileRequest(center.overview.pendingImport,
+                        preferImport: usePendingAccountTarget, stale: center.overviewStale,
+                        hostID: Bundle.main.bundleIdentifier)
+                } catch {
+                    problem = signingDescription(error)
+                    return
+                }
                 let password = applePassword
                 applePassword = ""
                 Task {
@@ -1412,7 +1433,8 @@ struct SigningView: View {
                 Label(signCopy("登录并申请证书与描述文件", "Sign in and request certificate & profiles"),
                       systemImage: "person.crop.circle.badge.checkmark")
             }
-            .disabled(trimmed(appleUsername).isEmpty || applePassword.isEmpty || trimmed(device).isEmpty)
+            .disabled(center.busy || unavailableAccountTarget || trimmed(appleUsername).isEmpty ||
+                      applePassword.isEmpty || trimmed(device).isEmpty)
             .accessibilityIdentifier("signing-apple-id-login")
             if center.busy {
                 ProgressView(center.message).font(.footnote)
@@ -1424,8 +1446,8 @@ struct SigningView: View {
         } header: {
             Text(signCopy("使用个人 Apple ID 签名", "Sign with your Apple ID"))
         } footer: {
-            Text(signCopy("请先确认申请对象与团队，按提示完成双重验证。登录资料存入本机钥匙串，外部身份服务可见连接 IP 和时间。个人免费团队有设备、应用和有效期限制，未获网络扩展授权时不支持 Full 自续签。签名与安装是独立步骤，需本机配对并回读确认。",
-                          "Confirm your target and team before two-factor authentication. Credentials are stored in the device Keychain. The external identity service sees the connection IP and time. Personal teams have quotas and expiry limits; Full renewal needs the network extension grant. Installation requires pairing and readback."))
+            Text(signCopy("请先确认申请对象与团队，按提示完成双重验证。登录资料存入本机钥匙串，外部身份服务可见连接 IP 和时间。未获网络扩展授权时不支持 Full 自续签。签名与安装是独立步骤，需本机配对并回读确认。",
+                          "Confirm your target and team before two-factor authentication. Credentials are stored in the device Keychain. The external identity service sees the connection IP and time. Full renewal needs the network extension grant. Installation requires pairing and readback."))
         }
         .textInputAutocapitalization(.never).autocorrectionDisabled()
         .confirmationDialog(signCopy("删除本机保存的 Apple ID 登录资料？证书和描述文件仍保留。",

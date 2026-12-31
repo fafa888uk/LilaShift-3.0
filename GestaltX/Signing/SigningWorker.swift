@@ -197,6 +197,16 @@ struct PendingImport: Codable, Sendable, Equatable {
 
     /// Only the validated inventory of a user-selected app may be registered.
     /// Legacy records without the original inventory require a fresh import.
+    /// A selected other-app IPA that no longer passes preflight is not a
+    /// request for host profiles. Fail before asking the account service.
+    static func profileRequest(_ pending: Self?, preferImport: Bool,
+                               stale: Bool, hostID: String?) throws -> Self? {
+        guard !stale else { throw SigningLocalError.staleTask }
+        guard preferImport, let pending, !pending.isLilaShiftUpdate else { return nil }
+        _ = try pending.accountTargets(hostID: hostID)
+        return pending
+    }
+
     func accountTargets(hostID: String?) throws -> [String] {
         guard !isLilaShiftUpdate, updateSHA256 == nil, let ids = componentIDs,
               ids.first == bundleID, Set(ids).count == ids.count,

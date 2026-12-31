@@ -29,6 +29,22 @@ final class SigningArchiveTests: XCTestCase {
         }
     }
 
+    func testAccountDoesNotTargetHostWhenImportedSelectionBecomesIneligible() throws {
+        for shape in [["Share", "Widget", "Tunnel"], ["Share", "Widget"], ["Share", "Tunnel"], ["Share"]] {
+            let main = "com.example.selected"
+            var selected = PendingImport(bundleID: main, version: "1", build: "1", importedAt: Date(),
+                                         componentIDs: [main] + shape.map { main + "." + $0 })
+            let host = SigningPolicy.aurora
+            XCTAssertEqual(try PendingImport.profileRequest(selected, preferImport: true, stale: false, hostID: host), selected)
+            XCTAssertNil(try PendingImport.profileRequest(selected, preferImport: false, stale: false, hostID: host))
+            XCTAssertThrowsError(try PendingImport.profileRequest(selected, preferImport: true, stale: true, hostID: host))
+            selected.componentIDs = nil
+            XCTAssertThrowsError(try PendingImport.profileRequest(selected, preferImport: true, stale: false, hostID: host))
+        }
+        XCTAssertNil(try PendingImport.profileRequest(nil, preferImport: true, stale: false, hostID: SigningPolicy.aurora))
+        XCTAssertThrowsError(try PendingImport.profileRequest(nil, preferImport: false, stale: true, hostID: nil))
+    }
+
     func testHostOnlyExpiryCannotAuthorizeRenewal() {
         var overview = SigningOverview()
         let initial = overview.expiryHeadline
