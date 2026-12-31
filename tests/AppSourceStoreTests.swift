@@ -690,6 +690,51 @@ final class AppSourceStoreTests: XCTestCase {
             .update(version("2.0.0")))
     }
 
+    /// Regression (6.4.10): the bundled 早早睡软件源 catalog
+    /// (identifier com.feidudu.source) carries entries whose
+    /// bundleIdentifier is an empty string （果多 / GestaltEdit).
+    /// A fixture in that file's real shape — legacy
+    /// single-version entries, string sizes, extra unknown
+    /// fields — must parse as a whole: the two ID-less entries
+    /// stay listed under synthetic IDs instead of failing the
+    /// entire source.
+    func testCodaSourceShapeParsesWithIDLessEntries() throws {
+        let catalog = try parse("""
+        {"name":"早早睡软件源","subtitle":"demo","message":"demo",
+         "sourceicon":"https://example.org/source-icon.jpg",
+         "identifier":"com.feidudu.source","headerURL":"",
+         "website":"https://example.org","sourceURL":"https://example.org/coda-source.json",
+         "apps":[
+          {"name":"Coda","subtitle":"Coda 0.1.7","bundleIdentifier":"wow.caicai.i",
+           "developerName":"Coda","version":"0.1.7","versionDate":"2026-12-14T06:31:00+08:00",
+           "downloadURL":"https://example.org/Coda.ipa","localizedDescription":"music",
+           "versionDescription":"music","iconURL":"https://example.org/coda.png",
+           "size":"11253583","type":"1","lock":"0","isLanZouCloud":"0","tintColor":"007AFF"},
+          {"name":"GestaltEdit","subtitle":"","bundleIdentifier":"",
+           "developerName":"","version":"3.0.4","versionDate":"2026-12-31T06:31:00+08:00",
+           "downloadURL":"https://example.org/GestaltEdit.ipa","localizedDescription":"presets",
+           "versionDescription":"presets","iconURL":"https://example.org/gestalt.png",
+           "size":"6031105","type":"1","lock":"0","isLanZouCloud":"0","tintColor":"007AFF"},
+          {"name":"果多","subtitle":"","bundleIdentifier":"",
+           "developerName":"","version":"2.3","versionDate":"2026-12-31T06:31:00+08:00",
+           "downloadURL":"https://example.org/GuoDuo.ipa","localizedDescription":"video",
+           "versionDescription":"video","iconURL":"https://example.org/guoduo.jpg",
+           "size":"16661124","type":"1","lock":"0","isLanZouCloud":"0","tintColor":"007AFF"}
+        ]}
+        """)
+        XCTAssertEqual(catalog.identifier, "com.feidudu.source")
+        XCTAssertEqual(catalog.apps.count, 3)
+        XCTAssertEqual(catalog.skippedApps, 0)
+        let coda = try XCTUnwrap(catalog.apps.first { $0.name == "Coda" })
+        XCTAssertEqual(coda.bundleIdentifier, "wow.caicai.i")
+        XCTAssertFalse(coda.hasSyntheticBundleID)
+        for name in ["GestaltEdit", "果多"] {
+            let app = try XCTUnwrap(catalog.apps.first { $0.name == name })
+            XCTAssertTrue(app.hasSyntheticBundleID, name)
+            XCTAssertTrue(app.latestVersion?.isInstallable == true, name)
+        }
+    }
+
     func testStoreIsRegisteredOnHomeSigningSection() {
         let signing = AuroraHomeCore.sections.first { $0.id == "signing" }
         // AuroraDesignSystemTests owns the whole-section ordering contract.
