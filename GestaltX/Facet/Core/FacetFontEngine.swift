@@ -95,6 +95,15 @@ enum FacetFontEngine {
         return result
     }
 
+    /// CJK punctuation spacing (Facet 0.4.12): trims the blank to
+    /// the right of full-width punctuation (，。、；：！？．),
+    /// keeping the `keep` fraction of it (1 = unchanged, 0 = none).
+    /// Outlines and other glyphs' widths are untouched; returns
+    /// the input itself when nothing applies.
+    static func tightenCJKPunctuation(font: Data, keep: Double) -> Data {
+        FacetFontTightenCJKPunctuation(font, keep)
+    }
+
     // MARK: - System-font identity patching (FontPatcher)
 
     /// Whether `source` has to be adapted to stand in for `target`.
