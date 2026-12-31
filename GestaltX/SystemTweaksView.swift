@@ -602,6 +602,37 @@ struct SigningHealthView: View {
                     detail: installedAccess.snapshot.grants.summary(matches: installedAccess.snapshot.bundleMatches),
                     symbol: "shield.lefthalf.filled")
                     .accessibilityIdentifier("signing-health-banner")
+                // The full picture — installed grants merged
+                // with the saved material's measured abilities —
+                // lives on the permission overview; both pages
+                // read the same verdict core.
+                NavigationLink {
+                    PermissionOverviewView()
+                } label: {
+                    LilaGlassCard {
+                        HStack(spacing: LilaSpacing.medium) {
+                            Image(systemName: "list.bullet.shield")
+                                .font(.title3)
+                                .foregroundStyle(LilaColors.brand)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(LilaCopy.localized("权限总览", "Permissions overview"))
+                                    .font(LilaTypography.cardTitle)
+                                    .foregroundStyle(LilaColors.ink)
+                                Text(LilaCopy.localized("把本页的安装授予与已导入资料的能力合并成一份判定，逐项说明够不够、影响什么。",
+                                                         "This page's installed grants merged with the saved material's abilities into one verdict, item by item."))
+                                    .font(.footnote)
+                                    .foregroundStyle(LilaColors.muted)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(LilaColors.muted)
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("signing-health-to-overview")
                 // Parent-grant state (60000003): when the D layer's
                 // last attempt recorded canRace == false, the device
                 // read failure is a signing-profile problem. Show

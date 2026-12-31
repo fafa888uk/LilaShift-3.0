@@ -1230,6 +1230,13 @@ struct SigningView: View {
                       systemImage: "checkmark.shield")
             }
             .accessibilityIdentifier("signing-capability")
+            NavigationLink {
+                PermissionOverviewView()
+            } label: {
+                Label(signCopy("权限总览", "Permissions overview"),
+                      systemImage: "list.bullet.shield")
+            }
+            .accessibilityIdentifier("signing-permission-overview")
             // App ID quota lives on the signing centre's home
             // section: the used count is visible here after a
             // live query, and the link opens the full view.
@@ -1947,6 +1954,18 @@ struct SigningCapabilityView: View {
                 } footer: {
                     Text(signCopy("检测基于本机保存的证书、描述文件实际授予项与当前安装包形状，不推测未授予的权限。重新导入资料后返回本页会自动刷新概览。",
                                   "Based on the saved certificate, actual profile grants and the installed package shape. Nothing ungranted is inferred."))
+                }
+                Section {
+                    NavigationLink {
+                        PermissionOverviewView()
+                    } label: {
+                        Label(signCopy("与当前安装权限合并看：权限总览", "See together with installed permissions: overview"),
+                              systemImage: "list.bullet.shield")
+                    }
+                    .accessibilityIdentifier("signing-capability-to-overview")
+                } footer: {
+                    Text(signCopy("本页只看已导入资料；权限总览把当前安装包的真实授予与本页结论合并成一份判定，两边读同一套核心，不会各说各话。",
+                                  "This page covers imported material only. The overview merges the installed package's effective grants with these results into one verdict — both read the same core, so they cannot disagree."))
                 }
             } else {
                 Section {
