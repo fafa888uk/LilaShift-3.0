@@ -217,6 +217,16 @@ struct SigningView: View {
                     .font(.footnote)
             }
             .accessibilityIdentifier("signing-install-pairing")
+        } else if !center.overviewStale && NetworkHubTunnelView.providerIsEmbedded {
+            NavigationLink {
+                ScrollView { PairingChannelCard().padding(LilaSpacing.medium) }
+                    .background(LilaAuroraBackground())
+                    .navigationTitle(signCopy("安装通道", "Install channel")).navigationBarTitleDisplayMode(.inline)
+            } label: {
+                Label(signCopy("检查配对与内置回环", "Check pairing & loopback"), systemImage: "link.circle")
+            }
+            .accessibilityIdentifier("signing-install-loopback")
+            .disabled(center.busy)
         }
         if blocker != nil || needsPairing {
             Button {

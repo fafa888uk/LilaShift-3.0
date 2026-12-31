@@ -30,32 +30,27 @@ struct NetworkHubView: View {
     @State private var showsSharedPreview = false
     @State private var confirmsSharedDiscard = false
     @State private var hasLoadedTunnel = false
+    @ObservedObject private var otaCenter = OTAUpdateCenter.shared
+    @State private var choosingNodes = false
+    @State private var confirmEndLoopback = false
+    @State private var endingLoopback = false
 
     var body: some View {
         let overview = model.overview
         List {
             if NetworkHubTunnelView.providerIsEmbedded {
                 Section {
+                    orbit
+                        .listRowBackground(Color.clear)
                     NavigationLink(value: NetworkHubPage.tunnel) {
-                        VStack(spacing: 9) {
-                            LilaVPNOrbit(connected: tunnel.state == .connected,
-                                         pending: tunnel.state == .reasserting || tunnel.state == .connecting,
-                                         symbol: "arrow.up.right")
-                            Text(vpnStatus).font(.title2.bold()).foregroundStyle(LilaColors.ink)
-                            Label(hubText("VPN 连接", "VPN connection"), systemImage: "lock.shield")
-                                .font(.subheadline.bold()).foregroundStyle(LilaColors.selectedInk)
-                            Text(vpnHint)
-                                .font(.footnote).foregroundStyle(.secondary)
-                                .multilineTextAlignment(.center)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .padding(.leading, 16)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
-                        .accessibilityElement(children: .combine)
+                        Label(hubText("VPN 连接", "VPN connection"), systemImage: "lock.shield")
+                            .font(.subheadline.bold()).foregroundStyle(LilaColors.selectedInk)
                     }
                     .accessibilityIdentifier("network-vpn-controls")
-                    .listRowBackground(Color.clear)
+                    if let error = tunnel.error {
+                        Label(error, systemImage: "exclamationmark.circle")
+                            .font(.footnote).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             } else {
                 // Degraded packages ship without the packet-tunnel
@@ -76,7 +71,8 @@ struct NetworkHubView: View {
                 overviewCard(overview)
                     .listRowBackground(LilaColors.secondarySurface)
                     .accessibilityIdentifier("network-overview")
-                if NetworkHubTunnelView.providerIsEmbedded && tunnel.state.isActiveOrTransitioning {
+                if NetworkHubTunnelView.providerIsEmbedded && tunnel.state != .connected &&
+                    (tunnel.state.isActiveOrTransitioning || tunnel.autoReconnectEnabled) {
                     Button(hubText("断开 VPN", "Disconnect VPN"), systemImage: "stop.circle", role: .destructive) {
                         tunnel.stop()
                     }.disabled(tunnel.state == .disconnecting || tunnel.stopping)
@@ -164,6 +160,25 @@ struct NetworkHubView: View {
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("network-hub")
         .sheet(isPresented: $showsImport) { NetworkHubImportView(model: model) }
+        .sheet(isPresented: $choosingNodes) {
+            HubTunnelNodePicker(nodes: model.nodes, multiple: tunnel.settings.automatic,
+                selected: Binding(get: { tunnel.settings.nodeID }, set: { id in
+                    guard let id, !tunnel.busy, !tunnel.state.isActiveOrTransitioning else { return }
+                    tunnel.remember(tunnel.settings.replacingNode(id))
+                }), candidates: Binding(get: { Set(tunnel.settings.candidateIDs) }, set: { ids in
+                    guard !tunnel.busy, !tunnel.state.isActiveOrTransitioning else { return }
+                    var next = tunnel.settings
+                    next.candidateIDs = ids.sorted { $0.uuidString < $1.uuidString }
+                    tunnel.remember(next)
+                }))
+        }
+        .confirmationDialog(hubText("断开紫序内置回环？", "Disconnect built-in loopback?"),
+                            isPresented: $confirmEndLoopback, titleVisibility: .visible) {
+            Button(hubText("断开回环", "Disconnect loopback"), role: .destructive) { endLoopback() }
+            Button(L("Cancel"), role: .cancel) {}
+        } message: {
+            Text(hubText("这会中断使用本机通道的操作。结束定位与配对后再断开。", "This interrupts local services. Finish location and pairing first."))
+        }
         .sheet(isPresented: $showsSharedPreview) {
             NavigationStack {
                 List {
@@ -292,6 +307,91 @@ struct NetworkHubView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 8)
+    }
+
+    private var orbitAction: HubOrbitAction {
+        HubOrbitAction.resolve(tunnel.state,
+            blocked: !isSelected || scenePhase != .active || endingLoopback || tunnel.busy ||
+                tunnel.stopping || tunnel.enablingAutoReconnect,
+            networkEnabled: otaCenter.remoteFeatureEnabled(OTAFeatureFlagKey.networkHub),
+            ready: model.loaded && !model.busy, localActive: tunnel.localTunnelActive,
+            settings: tunnel.settings, nodes: model.nodes.map(\.id))
+    }
+
+    private func controlTitle(_ action: HubOrbitAction) -> String {
+        switch action {
+        case .connect: return hubText("轻点星标连接", "Tap the star to connect")
+        case .disconnect: return hubText("轻点星标断开", "Tap the star to disconnect")
+        case .refresh: return hubText("轻点重新读取系统 VPN", "Tap to refresh system VPN")
+        case .importNodes: return hubText("导入节点或订阅", "Import nodes or subscriptions")
+        case .chooseNodes: return hubText("选择节点", "Choose nodes")
+        case .closeLoopback: return hubText("内置回环使用中 · 轻点管理", "Loopback active · Tap to manage")
+        case .wait: return hubText("正在更新…", "Updating…")
+        case .unavailable: return hubText("当前连接功能不可用", "Connection unavailable")
+        }
+    }
+
+    private var orbit: some View {
+        let action = orbitAction
+        return VStack(spacing: 8) {
+            Button { perform(action) } label: {
+                LilaVPNOrbit(connected: tunnel.state == .connected, pending: action == .wait,
+                    symbol: action == .disconnect ? "stop.fill" : (action == .connect ? "power" : "chevron.right"))
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .disabled(action == .wait || action == .unavailable)
+            .accessibilityLabel(controlTitle(action))
+            .accessibilityValue(vpnStatus)
+            .accessibilityIdentifier("network-vpn-power")
+            Text(vpnStatus).font(.title2.bold()).foregroundStyle(LilaColors.ink)
+            Text(controlTitle(action)).font(.subheadline.bold()).foregroundStyle(LilaColors.selectedInk)
+            if action == .connect, tunnel.settings.mode == .direct {
+                Text(hubText("全局直连 · 不经代理节点", "Direct mode · no proxy node")).font(.footnote)
+            } else if action == .connect || action == .disconnect {
+                if let node = model.nodes.first(where: { $0.id == (tunnel.activeSettings ?? tunnel.settings).nodeID }),
+                   !(tunnel.activeSettings ?? tunnel.settings).automatic {
+                    Text(node.displayName).lineLimit(2).font(.footnote).foregroundStyle(.secondary).privacySensitive()
+                }
+            } else if action != .closeLoopback {
+                Text(vpnHint).font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity).padding(.vertical, 8)
+    }
+
+    private func perform(_ command: HubOrbitAction) {
+        guard command == orbitAction else { return }
+        switch command {
+        case .connect:
+            let defaults = UserDefaults.standard
+            tunnel.launchLibrary(tunnel.settings, model: model,
+                rules: defaults.string(forKey: NetworkHubLocalSettings.rules) ?? "",
+                filter: HubDNSFilter(enabled: defaults.bool(forKey: NetworkHubLocalSettings.dnsFilterEnabled),
+                    allowedDomains: defaults.string(forKey: NetworkHubLocalSettings.dnsFilterAllow) ?? "",
+                    blockedDomains: defaults.string(forKey: NetworkHubLocalSettings.dnsFilterDeny) ?? ""),
+                allowLockedRestart: defaults.bool(forKey: NetworkHubLocalSettings.allowLockedRestart))
+        case .disconnect: tunnel.stop()
+        case .refresh: Task { await tunnel.refreshFromSystem() }
+        case .importNodes: showsImport = true
+        case .chooseNodes: choosingNodes = true
+        case .closeLoopback: confirmEndLoopback = true
+        case .wait, .unavailable: break
+        }
+    }
+
+    private func endLoopback() {
+        guard orbitAction == .closeLoopback else { return }
+        endingLoopback = true
+        Task {
+            defer { endingLoopback = false }
+            do {
+                try await DVTLocationViewModel.BuiltInLoopback.disconnect()
+                tunnel.error = nil
+            } catch { tunnel.error = DVTLocationViewModel.BuiltInLoopback.describe(error) }
+            await tunnel.refreshFromSystem()
+        }
     }
 
     private var vpnHint: String {

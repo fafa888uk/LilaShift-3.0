@@ -92,6 +92,21 @@ final class AuroraDesignSystemTests: XCTestCase {
         XCTAssertNil(health.lastFailure)
     }
 
+    func testLoopbackResponseWinsOverLateInterfaceAndReplacementInvalidatesOldProbe() {
+        var health = PairingChannelHealth()
+        let check = health.begin()
+        health.finish(id: check, reading: .readable, interface: false, response: true, probeRequested: true)
+        XCTAssertEqual(health.serviceAnswered, true)
+        XCTAssertNil(health.lastFailure)
+        let old = health.begin()
+        health.noteSave()
+        health.finish(id: old, reading: .absent, interface: true, response: true, probeRequested: true)
+        XCTAssertNil(health.serviceAnswered)
+        XCTAssertNil(health.lastCheck)
+        XCTAssertEqual(health.saved, true)
+        XCTAssertEqual(health.reading, .unknown)
+    }
+
     func testPassivePairingReadIsNotAConnectionVerdict() {
         var health = PairingChannelHealth()
         let read = health.begin()

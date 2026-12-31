@@ -85,10 +85,7 @@ final class DVTLocationViewModel: ObservableObject {
     /// extension at packaging time, so its presence is the
     /// package-type signal — the same probe startBuiltInLoopback
     /// uses before it will start the tunnel.
-    static var packageHasTunnelExtension: Bool {
-        guard let plugins = Bundle.main.builtInPlugInsURL else { return false }
-        return Bundle(url: plugins.appending(path: "LilaShiftPacketTunnel.appex")) != nil
-    }
+    static var packageHasTunnelExtension: Bool { NetworkHubTunnelController.providerIdentifier != nil }
     var tunnelApp: DVTTunnelApp {
         DVTTunnelApp.resolve(
             storedRawValue: UserDefaults.standard.string(forKey: DVTTunnelApp.defaultsKey),
@@ -96,6 +93,8 @@ final class DVTLocationViewModel: ObservableObject {
     }
     @Published private(set) var tunnelMessage: String?
     @Published private(set) var loopbackStarting = false
+    @Published private(set) var localTunnelActive = false
+    @Published private(set) var pairingConfirmedAt: Date?
     @Published private(set) var lastTunnelCheck: Date?
     /// EMP responder state line (Shadowrocket/WireGuard route).
     @Published private(set) var empMessage: String?
@@ -247,6 +246,7 @@ final class DVTLocationViewModel: ObservableObject {
     }
 
     func refreshPairingState() {
+        pairingConfirmedAt = nil
         do {
             guard try pairingStore.hasPairingFile() else {
                 pairingState = .none
@@ -290,9 +290,31 @@ final class DVTLocationViewModel: ObservableObject {
             empMessage = nil
         }
         vpnChecking = true
+        pairingConfirmedAt = nil
         vpnState = .checking
         defer { vpnChecking = false }
         let provider = tunnelApp
+        if provider == .builtIn {
+            // Do not call another app's working local route our own.
+            do {
+                let state = try await BuiltInLoopback.status()
+                guard !Task.isCancelled, tunnelApp == provider else { vpnState = .unknown; return }
+                localTunnelActive = HubVPNProfiles.running(state)
+                if state != .connected {
+                    lastTunnelCheck = Date()
+                    vpnState = .notConnected(.noInterface)
+                    tunnelMessage = localTunnelActive
+                        ? LilaCopy.localized("内置回环正在切换，请稍后检测。", "Loopback is changing state. Check again shortly.")
+                        : LilaCopy.localized("内置回环尚未启动。", "Built-in loopback is off.")
+                    return
+                }
+            } catch {
+                localTunnelActive = false
+                vpnState = .unknown
+                tunnelMessage = BuiltInLoopback.describe(error)
+                return
+            }
+        }
         let result = await DVTVPNProbe.probeCombined()
         guard !Task.isCancelled, provider == tunnelApp else {
             vpnState = .unknown
@@ -309,6 +331,10 @@ final class DVTLocationViewModel: ObservableObject {
                 recoveryKey: "dvt.mechanism.vpn_ok", underlying: nil))
             await verifyPairingGate()
         case let failure:
+            if provider == .builtIn {
+                tunnelMessage = LilaCopy.localized("系统已启动回环，但本机服务尚未响应。请先解锁设备、核对配对记录，再检测通道。",
+                                                   "Loopback started but the local service did not respond. Unlock, check pairing, then retry.")
+            }
             vpnState = .notConnected(failure)
             setMechanism(DVTMechanismStatus(
                 mechanism: .m12VPNReturnRecheck, outcome: .failed,
@@ -326,11 +352,13 @@ final class DVTLocationViewModel: ObservableObject {
         let session = ensureSession()
         do {
             _ = try await session.verifyPairing()
+            guard !Task.isCancelled else { return }
             setMechanism(DVTMechanismStatus(
                 mechanism: .m6PairVerify, outcome: .success,
                 messageKey: "dvt.mechanism.pair_verify_ok",
                 recoveryKey: "dvt.mechanism.pair_verify_ok", underlying: nil))
             refreshPairingState()
+            if case .paired = pairingState { pairingConfirmedAt = Date() }
         } catch let error as DVTError {
             lastError = error
             setMechanism(error.status())
@@ -431,92 +459,152 @@ final class DVTLocationViewModel: ObservableObject {
         loopbackStarting = true
         tunnelMessage = nil
         defer { loopbackStarting = false }
-        guard let plugins = Bundle.main.builtInPlugInsURL,
-              let identifier = Bundle(url: plugins.appending(path: "LilaShiftPacketTunnel.appex"))?.bundleIdentifier else {
-            tunnelMessage = LilaCopy.localized(
-                "当前包不含隧道扩展，内置回环不可用：Free 版无 packet-tunnel 权限，请用 Full 版或改选其他隧道应用。",
-                "This package has no tunnel extension, so built-in loopback is unavailable: Free has no packet-tunnel entitlement. Use Full or pick another tunnel app.")
-            return
-        }
+        vpnState = .checking
+        pairingConfirmedAt = nil
         do {
-            let managers = try await NETunnelProviderManager.loadAllFromPreferences()
-            let proxies = HubVPNProfiles.proxies(managers, identifier: identifier)
-            guard !proxies.contains(where: {
-                $0.isOnDemandEnabled || ![NEVPNStatus.disconnected, .invalid].contains($0.connection.status)
-            }) else {
-                tunnelMessage = LilaCopy.localized(
-                    "紫序 VPN 正在使用或已开启按需连接。请先在网络中心断开，再启动虚拟定位回环。",
-                    "Disconnect the active or on-demand VPN in Network Hub before starting loopback.")
-                return
-            }
-            let manager = managers.first {
-                ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == identifier
-                    && HubVPNProfiles.isLoopback($0)
-            } ?? NETunnelProviderManager()
-            // A second tap should reuse an existing loopback, not
-            // tear down an active developer-services connection.
-            if manager.connection.status == .connected || manager.connection.status == .reasserting {
-                await checkVPN()
-                return
-            }
-            guard manager.connection.status != .disconnecting, manager.connection.status != .connecting else {
-                tunnelMessage = LilaCopy.localized("回环状态正在切换，请稍后重新检测。", "Loopback is changing state. Recheck shortly.")
-                return
-            }
-            let proto = NETunnelProviderProtocol()
-            proto.providerBundleIdentifier = identifier
-            proto.serverAddress = HubVPNProfiles.loopbackName
-            proto.providerConfiguration = [
-                "LilaShift.configuration": Data("lilashift-loopback-v1".utf8) as NSData
-            ]
-            // Same contract as the hub profile: sleep must not
-            // tear the loopback tunnel down. disconnectOnSleep
-            // lives on this protocol configuration (NEVPNProtocol),
-            // app side — the extension's network settings have no
-            // such member.
-            proto.disconnectOnSleep = false
-            manager.protocolConfiguration = proto
-            manager.localizedDescription = "LilaShift Loopback"
-            manager.isEnabled = true
-            manager.isOnDemandEnabled = false
-            try await manager.saveToPreferences()
-            try await manager.loadFromPreferences()
-            guard let session = manager.connection as? NETunnelProviderSession else {
-                throw CancellationError()
-            }
-            guard manager.isEnabled, HubVPNProfiles.isLoopback(manager), tunnelApp == .builtIn,
-                  !Task.isCancelled else { return }
-            if [.disconnected, .invalid].contains(session.status) {
-                try session.startTunnel(options: [
-                    "LilaShift.configuration": Data("lilashift-loopback-v1".utf8) as NSData
-                ])
-            }
-            // iOS accepting the start request does not mean the route
-            // is installed. Wait for the system, then verify the service.
-            for _ in 0..<40 {
-                if session.status == .connected { break }
-                try await Task.sleep(for: .milliseconds(250))
-                guard tunnelApp == .builtIn else { return }
-            }
-            guard session.status == .connected else {
-                vpnState = .notConnected(.noInterface)
-                tunnelMessage = LilaCopy.localized("回环未在 10 秒内就绪。请检查系统 VPN 配置和扩展签名，再重新检测。",
-                                                   "Loopback was not ready after 10 seconds. Check VPN settings and extension signing.")
-                return
-            }
+            try await BuiltInLoopback.activate()
+            guard tunnelApp == .builtIn, !Task.isCancelled else { vpnState = .unknown; return }
+            localTunnelActive = true
             await checkVPN()
-        } catch is CancellationError {
-            return
         } catch {
-            tunnelMessage = LilaCopy.localized(
-                "内置回环启动失败：请确认用带 packet-tunnel 权限的证书签名 Full 版后重试。",
-                "Built-in loopback failed to start: sign the Full package with a packet-tunnel entitlement and retry.")
+            vpnState = .unknown
+            if !Task.isCancelled { tunnelMessage = BuiltInLoopback.describe(error) }
         }
     }
 
-    /// The launch prompt: shown once per app launch, only when
-    /// the switch is on and the tunnel is not already up. The
-    /// prompt only asks — the user still taps to connect.
+    func closeBuiltInLoopback() async {
+        guard !loopbackStarting, !vpnChecking, !sessionPhase.isBusy, !sessionPhase.isLive,
+              tunnelApp == .builtIn else { return }
+        loopbackStarting = true
+        defer { loopbackStarting = false }
+        do {
+            try await BuiltInLoopback.disconnect()
+            pairingConfirmedAt = nil
+            localTunnelActive = false
+            vpnState = .notConnected(.noInterface)
+            tunnelMessage = LilaCopy.localized("内置回环已断开。", "Built-in loopback disconnected.")
+        } catch { tunnelMessage = BuiltInLoopback.describe(error) }
+    }
+
+    /// The same manager lifecycle is used by device pairing, Maps and Network Hub.
+    /// No provider choice is saved or changed here.
+    @MainActor
+    enum BuiltInLoopback {
+        enum Issue: Error { case missingProvider, busy, dailyVPN, invalid, timeout, stillRunning }
+
+        static func describe(_ error: Error) -> String {
+            if let issue = error as? Issue {
+                switch issue {
+                case .missingProvider:
+                    return LilaCopy.localized("当前包没有隧道扩展。Free 版可管理配对文件，使用内置回环需要 Full 版。", "No tunnel extension. Free can manage pairing records; built-in loopback requires Full.")
+                case .busy:
+                    return LilaCopy.localized("连接正在切换，请稍后再试。", "A VPN transition is in progress. Retry shortly.")
+                case .dailyVPN:
+                    return LilaCopy.localized("紫序 VPN 已连接或已开启按需连接。请先到网络中心关闭按需连接并断开 VPN。", "Disconnect VPN and disable On Demand in Network Hub first.")
+                case .invalid:
+                    return LilaCopy.localized("系统未确认紫序回环配置。请在系统 VPN 设置核对后重试。", "Loopback configuration not confirmed. Check VPN settings.")
+                case .timeout:
+                    return LilaCopy.localized("回环未按时就绪。请重新检测系统 VPN 状态和隧道签名。", "Loopback did not become ready. Recheck VPN status and tunnel signing.")
+                case .stillRunning:
+                    return LilaCopy.localized("系统尚未确认断开，请稍后复查。", "Disconnection not yet confirmed. Check again shortly.")
+                }
+            }
+            if let cause = error as? NEVPNError {
+                switch cause.code {
+                case .configurationDisabled, .configurationInvalid, .configurationStale:
+                    return describe(Issue.invalid)
+                default: break
+                }
+            }
+            let code = (error as NSError).code
+            return LilaCopy.localized("系统 VPN 操作未完成（\(code)）。检查系统是否允许添加 VPN，以及主程序和扩展授权。", "VPN request incomplete (\(code)). Check system consent and entitlements for both app and extension.")
+        }
+
+        static func status() async throws -> NEVPNStatus {
+            guard let identifier = NetworkHubTunnelController.providerIdentifier else { throw Issue.missingProvider }
+            let all = try await NETunnelProviderManager.loadAllFromPreferences()
+            return HubVPNProfiles.loopbacks(all, identifier: identifier).first?.connection.status ?? .disconnected
+        }
+
+        static func disconnect() async throws {
+            guard let identifier = NetworkHubTunnelController.providerIdentifier else { throw Issue.missingProvider }
+            guard let token = HubVPNProfiles.reserve() else { throw Issue.busy }
+            defer { HubVPNProfiles.release(token) }
+            let all = try await NETunnelProviderManager.loadAllFromPreferences()
+            try Task.checkCancellation()
+            let active = HubVPNProfiles.loopbacks(all, identifier: identifier)
+                .filter { HubVPNProfiles.running($0.connection.status) }
+            for manager in active where manager.connection.status != .disconnecting {
+                manager.connection.stopVPNTunnel()
+            }
+            for _ in 0..<32 {
+                if !active.contains(where: { HubVPNProfiles.running($0.connection.status) }) { return }
+                try await Task.sleep(for: .milliseconds(250))
+            }
+            if active.contains(where: { HubVPNProfiles.running($0.connection.status) }) { throw Issue.stillRunning }
+        }
+
+        static func activate() async throws {
+            guard let identifier = NetworkHubTunnelController.providerIdentifier else { throw Issue.missingProvider }
+            guard let token = HubVPNProfiles.reserve() else { throw Issue.busy }
+            defer { HubVPNProfiles.release(token) }
+            do {
+                try await startOrJoin(identifier)
+            } catch let cause as NEVPNError where cause.code == .configurationStale {
+                // Re-read both profile families; never save a stale object or re-prompt after a denial.
+                try Task.checkCancellation()
+                try await startOrJoin(identifier)
+            }
+        }
+
+        private static func startOrJoin(_ identifier: String) async throws {
+            let managers = try await NETunnelProviderManager.loadAllFromPreferences()
+            try Task.checkCancellation()
+            let proxies = HubVPNProfiles.proxies(managers, identifier: identifier)
+            guard !proxies.contains(where: {
+                ($0.isEnabled && $0.isOnDemandEnabled) || HubVPNProfiles.running($0.connection.status)
+            }) else { throw Issue.dailyVPN }
+            let manager = HubVPNProfiles.loopbacks(managers, identifier: identifier)
+                .first(where: { HubVPNProfiles.isLoopback($0) }) ?? NETunnelProviderManager()
+            let payload = Data("lilashift-loopback-v1".utf8)
+            if manager.connection.status == .disconnecting { throw Issue.busy }
+            if !HubVPNProfiles.running(manager.connection.status) {
+                let current = manager.protocolConfiguration as? NETunnelProviderProtocol
+                let marker = current?.providerConfiguration?["LilaShift.configuration"] as? Data
+                if !manager.isEnabled || manager.isOnDemandEnabled || marker != payload ||
+                    current?.disconnectOnSleep != false || manager.connection.status == .invalid {
+                    let proto = NETunnelProviderProtocol()
+                    proto.providerBundleIdentifier = identifier
+                    proto.serverAddress = HubVPNProfiles.loopbackName
+                    proto.providerConfiguration = ["LilaShift.configuration": payload as NSData]
+                    proto.disconnectOnSleep = false
+                    manager.protocolConfiguration = proto
+                    manager.localizedDescription = "紫序 · LilaShift Loopback"
+                    manager.isEnabled = true
+                    manager.isOnDemandEnabled = false
+                    manager.onDemandRules = []
+                    try await manager.saveToPreferences()
+                    try await manager.loadFromPreferences()
+                }
+                try Task.checkCancellation()
+                guard manager.isEnabled, !manager.isOnDemandEnabled,
+                      (manager.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == identifier,
+                      HubVPNProfiles.isLoopback(manager),
+                      let session = manager.connection as? NETunnelProviderSession else { throw Issue.invalid }
+                if !HubVPNProfiles.running(session.status) {
+                    try session.startTunnel(options: ["LilaShift.configuration": payload as NSData])
+                }
+            }
+            // Join an in-flight activation; .reasserting is not a completed service check.
+            for _ in 0..<48 {
+                if manager.connection.status == .connected { return }
+                if manager.connection.status == .disconnecting { throw Issue.busy }
+                try await Task.sleep(for: .milliseconds(250))
+            }
+            guard manager.connection.status == .connected else { throw Issue.timeout }
+        }
+    }
+
     func maybeShowLaunchPrompt() {
         guard promptVPNOnLaunch,
               vpnState != .connected,

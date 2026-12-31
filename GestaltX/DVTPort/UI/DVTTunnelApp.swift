@@ -107,8 +107,8 @@ enum DVTTunnelApp: String, CaseIterable, Identifiable, Sendable {
                 "Any proxy/VPN with a correctly configured compatible device tunnel works: turn it on manually, then re-check.")
         case .builtIn:
             LilaCopy.localized(
-                "Full 版用紫序自有 packet-tunnel 反射 10.7.0.1/32，不用装 LocalDevVPN；Free 版无 packet-tunnel 权限不能用。与小火箭等代理 VPN 互斥，iOS 同一时间只能开一个 VPN，开启内置回环会断开代理。",
-                "The Full package reflects 10.7.0.1/32 through LilaShift's own packet tunnel; Free has no packet-tunnel entitlement and cannot use it. Mutually exclusive with proxy VPNs: iOS runs one VPN at a time, starting built-in loopback disconnects the proxy.")
+                "Full 版可直接使用紫序内置回环，仅用于本机服务。开始前先断开日常 VPN；完成后可断开回环再连接上网。",
+                "Full includes local loopback. Disconnect regular VPN before starting, then stop loopback when finished.")
         }
     }
 

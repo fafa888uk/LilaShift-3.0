@@ -39,6 +39,11 @@ struct DVTMapView: View {
     @State private var showFavorites = false
     @State private var showImporter = false
 
+    private func centerMap() {
+        guard let pin = viewModel.selectedCoordinate, CLLocationCoordinate2DIsValid(pin) else { return }
+        position = .region(MKCoordinateRegion(center: pin, latitudinalMeters: 1800, longitudinalMeters: 1800))
+    }
+
     static let defaultRegion = MKCoordinateRegion(
         center: CLLocationCoordinate2D(latitude: 37.3349, longitude: -122.0090),
         span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05))
@@ -81,10 +86,25 @@ struct DVTMapView: View {
                             name: L("dvt.map.dropped_pin"))
                     }
                 }
-                .frame(height: 320)
+                .frame(height: 286)
                 .clipShape(RoundedRectangle(cornerRadius: GlassTokens.cardRadius))
             }
 
+            if let pin = viewModel.selectedCoordinate {
+                Button(action: centerMap) {
+                    HStack {
+                        Image(systemName: "mappin.and.ellipse")
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(viewModel.selectedPlaceName).font(.subheadline.bold()).lineLimit(2)
+                            Text(String(format: "%.6f, %.6f", pin.latitude, pin.longitude))
+                                .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: "scope")
+                    }
+                    .contentShape(Rectangle())
+                }.buttonStyle(.plain)
+            }
             Picker("", selection: $mapStyle) {
                 Text(L("dvt.map.style_standard")).tag(DVTMapStyleChoice.standard)
                 Text(L("dvt.map.style_satellite")).tag(DVTMapStyleChoice.imagery)
@@ -95,8 +115,10 @@ struct DVTMapView: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 108), spacing: 8)], spacing: 8) {
                 Button(L("dvt.map.search")) { showSearch = true }
                     .buttonStyle(GlassSecondaryButtonStyle())
+                    .disabled(viewModel.gpxBusy || viewModel.sessionPhase.isLive || viewModel.sessionPhase.isBusy)
                 Button(L("dvt.map.favorites")) { showFavorites = true }
                     .buttonStyle(GlassSecondaryButtonStyle())
+                    .disabled(viewModel.gpxBusy || viewModel.sessionPhase.isLive || viewModel.sessionPhase.isBusy)
                 Button(L("dvt.map.gpx_import")) { showImporter = true }
                     .buttonStyle(GlassSecondaryButtonStyle())
                 if let file = viewModel.gpxExport {
@@ -152,10 +174,10 @@ struct DVTMapView: View {
         .onChange(of: viewModel.motionMode) { _, _ in viewModel.invalidateGPX() }
         .onChange(of: viewModel.speedPreset) { _, _ in viewModel.invalidateGPX() }
         .sheet(isPresented: $showSearch) {
-            DVTSearchSheet(viewModel: viewModel)
+            DVTSearchSheet(viewModel: viewModel, onSelect: centerMap)
         }
         .sheet(isPresented: $showFavorites) {
-            DVTFavoritesSheet(viewModel: viewModel)
+            DVTFavoritesSheet(viewModel: viewModel, onSelect: centerMap)
         }
         .fileImporter(
             isPresented: $showImporter,
@@ -180,78 +202,174 @@ struct DVTMapView: View {
     }
 }
 
-/// Place search over Nominatim (OpenStreetMap). The query
-/// string goes to a public Nominatim server — no account
-/// data, no device identity — stated on the sheet.
+/// Validate coordinate-shaped input locally, before any place search.
+enum DVTPlaceQuery: Equatable {
+    case empty, invalidCoordinate, tooLong
+    case point(Double, Double)
+    case text(String)
+
+    static func parse(_ raw: String) -> Self {
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return .empty }
+        guard text.utf8.count <= 512 else { return .tooLong }
+        let normalized = text.folding(options: .widthInsensitive, locale: Locale(identifier: "en_US_POSIX"))
+            .replacingOccurrences(of: "，", with: ",")
+            .replacingOccurrences(of: "、", with: ",")
+            .replacingOccurrences(of: "−", with: "-")
+            .replacingOccurrences(of: ";", with: ",")
+        let parts = normalized.contains(",")
+            ? normalized.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            : normalized.split(whereSeparator: \.isWhitespace).map(String.init)
+        let numeric = normalized.allSatisfy { $0.isNumber || $0.isWhitespace || "+-.,eE".contains($0) }
+        if parts.count == 2, let lat = Double(parts[0]), let lon = Double(parts[1]) {
+            guard lat.isFinite, lon.isFinite, (-90...90).contains(lat), (-180...180).contains(lon)
+            else { return .invalidCoordinate }
+            return .point(lat, lon)
+        }
+        if numeric && (normalized.contains(",") || parts.count > 1) { return .invalidCoordinate }
+        return .text(text)
+    }
+}
+
+@MainActor
 private struct DVTSearchSheet: View {
     @ObservedObject var viewModel: DVTLocationViewModel
+    let onSelect: () -> Void
     @Environment(\.dismiss) private var dismiss
+    @FocusState private var focused: Bool
     @State private var query = ""
     @State private var results: [PlaceSearchResult] = []
-    @State private var searching = false
-    @State private var searchTask: Task<Void, Never>?
+    @State private var status: String?
+    @State private var active: MKLocalSearch?
+    @State private var timer: Task<Void, Never>?
+    @State private var ticket = UUID()
+
+    private func cancel() {
+        ticket = UUID()
+        timer?.cancel()
+        timer = nil
+        let prior = active
+        active = nil
+        prior?.cancel()
+    }
+
+    private func submit() {
+        cancel()
+        status = nil
+        results = []
+        switch DVTPlaceQuery.parse(query) {
+        case .empty: return
+        case .tooLong:
+            status = LilaCopy.localized("请缩短地名后重试。", "Enter a shorter place name.")
+        case .invalidCoordinate:
+            status = LilaCopy.localized("请按「纬度, 经度」输入。纬度 ±90°，经度 ±180°。", "Enter latitude (±90°), then longitude (±180°).")
+        case let .point(lat, lon):
+            focused = false
+            results = [PlaceSearchResult(id: "local", name: LilaCopy.localized("使用此坐标", "Use this coordinate"),
+                address: nil, latitude: lat, longitude: lon, isoCountryCode: nil, isPureWGS84: true, isOSMResult: false)]
+        case let .text(text):
+            focused = false
+            let id = ticket
+            let request = MKLocalSearch.Request()
+            request.naturalLanguageQuery = text
+            let search = MKLocalSearch(request: request)
+            active = search
+            timer = Task { @MainActor in
+                do { try await Task.sleep(for: .seconds(10)) } catch { return }
+                guard ticket == id else { return }
+                cancel()
+                status = LilaCopy.localized("地图服务响应超时。检查网络后重试，或直接输入坐标。", "Maps timed out. Retry or enter coordinates.")
+            }
+            search.start { response, error in
+                Task { @MainActor in
+                    guard ticket == id else { return }
+                    timer?.cancel()
+                    timer = nil
+                    active = nil
+                    let places = response?.mapItems ?? []
+                    results = places.prefix(15).enumerated().compactMap { index, item in
+                        let pin = item.location.coordinate
+                        guard CLLocationCoordinate2DIsValid(pin), pin.latitude.isFinite, pin.longitude.isFinite else { return nil }
+                        return PlaceSearchResult(id: "\(id)-\(index)", name: item.name ?? text,
+                            address: item.address?.fullAddress, latitude: pin.latitude, longitude: pin.longitude,
+                            isoCountryCode: nil, isPureWGS84: false, isOSMResult: false)
+                    }
+                    if let error, (error as? MKError)?.code != .placemarkNotFound {
+                        status = LilaCopy.localized("地图服务未返回结果。检查网络后重试，或直接输入坐标。", "Maps did not respond. Retry or use coordinates.")
+                    } else if results.isEmpty {
+                        status = LilaCopy.localized("未找到地点，请加上城市名或在地图上点选。", "No matches. Include a city or tap the map.")
+                    }
+                }
+            }
+        }
+    }
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    Text(L("dvt.map.search_privacy"))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    HStack {
+                        Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                        TextField(L("dvt.map.search_placeholder"), text: $query)
+                            .focused($focused).submitLabel(.search)
+                            .autocorrectionDisabled().onSubmit(submit)
+                            .onChange(of: query) { _, _ in cancel(); results = []; status = nil }
+                            .accessibilityIdentifier("place-search-input")
+                        if active != nil {
+                            Button(L("Cancel")) { cancel() }.buttonStyle(.borderless)
+                        } else {
+                            Button(LilaCopy.localized("搜索", "Search"), action: submit)
+                                .buttonStyle(.borderless).fixedSize()
+                                .disabled(query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                                .accessibilityIdentifier("place-search-submit")
+                        }
+                    }
+                } footer: {
+                    Text(LilaCopy.localized("输入地点名称或「纬度, 经度」（如 31.2304，121.4737）。坐标在本机解析；提交地名时才会请求系统地图。",
+                                            "Enter a place or coordinates, e.g. 31.2304, 121.4737. Coordinates are parsed locally. Only submitted names are sent to Maps."))
                 }
-                Section {
-                    ForEach(results) { result in
-                        Button {
-                            viewModel.setPin(
-                                latitude: result.latitude,
-                                longitude: result.longitude,
-                                name: result.name)
-                            dismiss()
-                        } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(result.name).font(.subheadline)
-                                Text(result.address ?? "")
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
+                if active != nil {
+                    ProgressView(LilaCopy.localized("正在查找地点…", "Finding places…"))
+                } else if let status {
+                    Label(status, systemImage: "info.circle").font(.subheadline)
+                }
+                if !results.isEmpty {
+                    Section(LilaCopy.localized("选择位置并在地图上确认", "Choose a location to preview")) {
+                        ForEach(results) { result in
+                            Button {
+                                viewModel.setPin(latitude: result.latitude, longitude: result.longitude, name: result.name)
+                                onSelect()
+                                dismiss()
+                            } label: {
+                                VStack(alignment: .leading, spacing: 5) {
+                                    Label(result.name, systemImage: "mappin.circle.fill").font(.headline)
+                                    if let address = result.address, !address.isEmpty {
+                                        Text(address).font(.footnote).foregroundStyle(.secondary)
+                                    }
+                                    Text(String(format: "%.6f, %.6f", result.latitude, result.longitude))
+                                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                                }.padding(.vertical, 3)
                             }
                         }
                     }
                 }
             }
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle(L("dvt.map.search"))
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $query, prompt: L("dvt.map.search_placeholder"))
-            .onSubmit(of: .search) {
-                let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
-                guard !text.isEmpty else { return }
-                searching = true
-                searchTask?.cancel()
-                searchTask = Task {
-                    let found = await NominatimSearchClient.search(query: text, region: nil)
-                    guard !Task.isCancelled else { return }
-                    results = found
-                    searching = false
-                }
-            }
-            .overlay {
-                if searching { ProgressView() }
-            }
-            .onDisappear { searchTask?.cancel() }
+            .task { focused = true }
+            .onDisappear { cancel() }
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(L("Done")) { dismiss() }
-                }
+                ToolbarItem(placement: .topBarTrailing) { Button(L("Done")) { dismiss() } }
             }
         }
     }
 }
 
-/// Favorites: the shared `reloc.favorites` list, read and
-/// written through `FavoriteLocationStore().loadFavorites() /
-/// saveFavorites(_:)` (see `GestaltX/LocationShared/`).
 private struct DVTFavoritesSheet: View {
     @ObservedObject var viewModel: DVTLocationViewModel
     @Environment(\.dismiss) private var dismiss
+    let onSelect: () -> Void
     @State private var newName = ""
 
     var body: some View {
@@ -280,6 +398,7 @@ private struct DVTFavoritesSheet: View {
                                 latitude: favorite.latitude,
                                 longitude: favorite.longitude,
                                 name: favorite.name)
+                            onSelect()
                             dismiss()
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {

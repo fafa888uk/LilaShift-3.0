@@ -7,6 +7,48 @@ import XCTest
 @testable import GestaltX
 
 final class NetworkHubPlatformTests: XCTestCase {
+    func testOrbitUsesOnlyCurrentSelectionAndKeepsSetupAndStopAvailable() {
+        let a = UUID(), b = UUID()
+        func command(_ state: HubVPNState = .disconnected, nodes: [UUID]? = nil,
+                     settings: HubTunnelSessionSettings? = nil,
+                     locked: Bool = false, local: Bool = false, enabled: Bool = true) -> HubOrbitAction {
+            HubOrbitAction.resolve(state, blocked: locked, networkEnabled: enabled, ready: true,
+                                   localActive: local, settings: settings ?? .init(nodeID: a), nodes: nodes ?? [a])
+        }
+        XCTAssertEqual(command(), .connect)
+        XCTAssertEqual(command(.connected, enabled: false), .disconnect)
+        XCTAssertEqual(command(.connecting), .wait)
+        XCTAssertEqual(command(.disconnected, locked: true), .wait)
+        XCTAssertEqual(command(.unknown), .refresh)
+        XCTAssertEqual(command(.unreadable), .refresh)
+        XCTAssertEqual(command(.unsupported), .unavailable)
+        XCTAssertEqual(command(.disconnected, local: true), .closeLoopback)
+        XCTAssertEqual(command(.failed, nodes: []), .importNodes)
+        XCTAssertEqual(command(nodes: [b]), .chooseNodes)
+        XCTAssertEqual(command(nodes: [], settings: .init(mode: .direct)), .connect)
+        let auto = HubTunnelSessionSettings(automatic: true, candidateIDs: [a, b])
+        XCTAssertEqual(command(nodes: [a], settings: auto), .importNodes)
+        XCTAssertEqual(command(nodes: [a, UUID()], settings: auto), .chooseNodes)
+        XCTAssertEqual(command(nodes: [a, b], settings: auto), .connect)
+    }
+
+    @MainActor
+    func testProviderIdentityAndTransitionsForFullFreeLegacy() throws {
+        let point = "com.apple.networkextension.packet-tunnel"
+        let share = ("Share.appex", "app.share", "com.apple.share-services")
+        let widget = ("Widgets.appex", "app.widget", "com.apple.widgetkit-extension")
+        let vpn = ("LilaShiftPacketTunnel.appex", "app.test.renamed", point)
+        XCTAssertEqual(NetworkHubTunnelController.packetProvider(in: [share, widget, vpn]), vpn.1)
+        XCTAssertNil(NetworkHubTunnelController.packetProvider(in: [share, widget]))
+        XCTAssertEqual(NetworkHubTunnelController.packetProvider(in: [("Old.appex","app.old",point)]), "app.old")
+        XCTAssertNil(NetworkHubTunnelController.packetProvider(in: [("Old.appex","app.old",point),("Other.appex","app.other",point)]))
+        let ticket = try XCTUnwrap(HubVPNProfiles.reserve())
+        defer { HubVPNProfiles.release(ticket) }
+        XCTAssertNil(HubVPNProfiles.reserve())
+        HubVPNProfiles.release(UUID())
+        XCTAssertNil(HubVPNProfiles.reserve())
+    }
+
     func testVaultEncryptsAndAuthenticatesBackup() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let service = "LilaShift.NetworkHub.tests." + UUID().uuidString

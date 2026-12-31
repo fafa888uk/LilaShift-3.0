@@ -65,7 +65,8 @@ struct DVTLocationPage: View {
             claimRoutedGPX()
             viewModel.refreshAll()
             viewModel.maybeShowLaunchPrompt()
-            if viewModel.vpnState == .unknown {
+            if !viewModel.loopbackStarting, !viewModel.sessionPhase.isBusy,
+               viewModel.vpnState == .unknown || viewModel.tunnelApp == .builtIn {
                 Task { await viewModel.checkVPN() }
             }
         }
@@ -195,11 +196,15 @@ struct DVTLocationPage: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text(L("dvt.vpn.prompt_title"))
                     .font(GlassTokens.cardTitleFont)
-                Text(L("dvt.vpn.prompt_body"))
+                Text(viewModel.tunnelApp == .builtIn
+                     ? LilaCopy.localized("紫序内置回环仅用于本机服务，不代理上网。请先断开日常 VPN。", "Built-in loopback is for local services only. Disconnect regular VPN first.")
+                     : L("dvt.vpn.prompt_body"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 HStack(spacing: 8) {
-                    Button(L("dvt.vpn.open_button")) {
+                    Button(viewModel.tunnelApp == .builtIn
+                           ? LilaCopy.localized("启动内置回环", "Start loopback")
+                           : L("dvt.vpn.open_button")) {
                         viewModel.showVPNPrompt = false
                         // Follow the effective tunnel provider:
                         // built-in starts LilaShift's own loopback,
@@ -235,6 +240,12 @@ struct DVTLocationPage: View {
                         }.font(.caption).foregroundStyle(.secondary)
                     }
                     vpnActionRow.disabled(viewModel.sessionPhase.isLive || viewModel.sessionPhase.isBusy)
+                    if viewModel.tunnelApp == .builtIn && viewModel.localTunnelActive {
+                        Button(LilaCopy.localized("断开内置回环", "Disconnect loopback"), role: .destructive) {
+                            Task { await viewModel.closeBuiltInLoopback() }
+                        }
+                        .disabled(viewModel.sessionPhase.isLive || viewModel.sessionPhase.isBusy || viewModel.vpnChecking)
+                    }
                 }
                 if viewModel.tunnelApp == .builtIn {
                     Label(LilaCopy.localized("回环仅用于本机通信，不代理上网。启动前请先断开日常 VPN。",
@@ -248,14 +259,13 @@ struct DVTLocationPage: View {
                         .foregroundStyle(GlassTokens.warningColor)
                 }
                 Divider()
-                Text(LilaCopy.localized("隧道提供方", "Tunnel provider"))
-                    .font(.subheadline.weight(.semibold))
-                vpnProviderList
-                    .disabled(viewModel.loopbackStarting || viewModel.vpnChecking ||
-                              viewModel.sessionPhase.isLive || viewModel.sessionPhase.isBusy)
-                Text(viewModel.tunnelApp.guidance)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                DisclosureGroup(LilaCopy.localized("更换隧道提供方", "Change tunnel provider")) {
+                    vpnProviderList
+                        .disabled(viewModel.loopbackStarting || viewModel.vpnChecking ||
+                                  viewModel.sessionPhase.isLive || viewModel.sessionPhase.isBusy)
+                    Text(viewModel.tunnelApp.guidance)
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
                 if viewModel.tunnelApp == .shadowrocket {
                     if let emp = viewModel.empMessage {
                         Text(emp)
@@ -305,7 +315,7 @@ struct DVTLocationPage: View {
                         .foregroundStyle(.secondary)
                 }
             case .connected:
-                Label(L("dvt.vpn.connected"), systemImage: "checkmark.circle.fill")
+                Label(LilaCopy.localized("本机服务已响应", "Local service responded"), systemImage: "checkmark.circle.fill")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(GlassTokens.successColor)
             case .notConnected(.noInterface):
@@ -445,9 +455,14 @@ struct DVTLocationPage: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 case .paired:
-                    Label(L("dvt.pairing.success"), systemImage: "checkmark.circle.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(GlassTokens.successColor)
+                    if let time = viewModel.pairingConfirmedAt, viewModel.vpnState == .connected {
+                        Label(LilaCopy.localized("本次配对核对通过 · ", "Pairing verified · ") + time.formatted(date: .omitted, time: .shortened),
+                              systemImage: "checkmark.circle.fill")
+                            .font(.subheadline.weight(.semibold)).foregroundStyle(GlassTokens.successColor)
+                    } else {
+                        Label(LilaCopy.localized("配对记录已保存 · 待连接核对", "Record saved · Verify on connection"),
+                              systemImage: "doc.badge.clock").font(.subheadline.weight(.medium))
+                    }
                     if let peer = viewModel.pairedDeviceDescription {
                         Text(peer)
                             .font(.footnote)

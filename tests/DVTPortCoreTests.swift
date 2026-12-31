@@ -441,6 +441,19 @@ final class DVTPairingEventCollector: @unchecked Sendable {
 // MARK: - Tests
 
 final class DVTPortCoreTests: XCTestCase {
+    func testMapSearchCoordinatesStayLocalAndDoNotBecomePlaceQueries() {
+        XCTAssertEqual(DVTPlaceQuery.parse(" 31.23， 121.47 "), .point(31.23, 121.47))
+        XCTAssertEqual(DVTPlaceQuery.parse("−90  180"), .point(-90, 180))
+        XCTAssertEqual(DVTPlaceQuery.parse("0,0"), .point(0, 0))
+        for text in ["91,0", "1,181", "1,,2", "90,", "NaN,0", "1e400,10"] {
+            XCTAssertEqual(DVTPlaceQuery.parse(text), .invalidCoordinate)
+        }
+        XCTAssertEqual(DVTPlaceQuery.parse("  上海 南站 "), .text("上海 南站"))
+        XCTAssertEqual(DVTPlaceQuery.parse("1 Apple Park Way, Cupertino"), .text("1 Apple Park Way, Cupertino"))
+        XCTAssertEqual(DVTPlaceQuery.parse("\n "), .empty)
+        XCTAssertEqual(DVTPlaceQuery.parse(String(repeating: "a", count: 513)), .tooLong)
+    }
+
     private var store: DVTPairingStore!
 
     override func setUp() {

@@ -14,7 +14,9 @@ struct W12PairingGuideView: View {
     var body: some View {
         List {
             Section {
-                Text(L(guide.introKey))
+                Text(guide.id == "pairing"
+                     ? LilaCopy.localized("在紫序中启动配对，在设置中确认。记录保存在本机钥匙串。Full 版提供内置回环，连接后再验证配对；Free 版没有隧道扩展。", "Start pairing in LilaShift, confirm in Settings and save the record in this device’s Keychain. Full includes built-in loopback; verify after connecting. Free has no tunnel extension.")
+                     : L(guide.introKey))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -36,20 +38,21 @@ struct W12PairingGuideView: View {
     }
 
     private func stepRow(_ number: Int, step: W12GuideStep) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let builtIn = guide.id == "capture" && number == 2 && NetworkHubTunnelView.providerIsEmbedded
+        return VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text("\(number)")
                     .font(.caption.bold().monospacedDigit())
                     .frame(width: 22, height: 22)
                     .background(Circle().fill(Color.accentColor.opacity(0.15)))
                     .foregroundStyle(.tint)
-                Text(L(step.titleKey))
+                Text(builtIn ? LilaCopy.localized("检查紫序内置回环", "Check built-in loopback") : L(step.titleKey))
                     .font(.headline)
             }
-            Text(L(step.bodyKey))
+            Text(builtIn ? LilaCopy.localized("在系统更新与配对中启动内置回环，再确认本机服务有响应。通道就绪不代表采集可用。", "Start built-in loopback under System Updates & Pairing and check the local response. This does not confirm capture support.") : L(step.bodyKey))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-            if step.needsExternalTool {
+            if step.needsExternalTool && !builtIn {
                 Label(L("Needs another app"), systemImage: "arrow.up.forward.app")
                     .font(.caption)
                     .foregroundStyle(.tint)

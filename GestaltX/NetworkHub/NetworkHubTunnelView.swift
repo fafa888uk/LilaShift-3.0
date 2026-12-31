@@ -169,6 +169,37 @@ enum HubConnectionOrigin: String, Sendable {
 @MainActor
 enum HubVPNProfiles {
     static let loopbackName = "LilaShift Loopback"
+    // The two UI flows can be opened in different navigation stacks. Hold this
+    // across awaits so simultaneous starts cannot create competing profiles.
+    private static var transition: UUID?
+    static func reserve() -> UUID? {
+        guard transition == nil else { return nil }
+        let token = UUID()
+        transition = token
+        return token
+    }
+    static func release(_ token: UUID) {
+        if transition == token { transition = nil }
+    }
+
+    static func running(_ state: NEVPNStatus) -> Bool {
+        state != .disconnected && state != .invalid
+    }
+
+    static func loopbacks(_ all: [NETunnelProviderManager], identifier: String) -> [NETunnelProviderManager] {
+        all.filter {
+            ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == identifier
+                && isLoopback($0)
+        }.sorted { rank($0) < rank($1) }
+    }
+
+    private static func rank(_ manager: NETunnelProviderManager) -> Int {
+        switch manager.connection.status {
+        case .connected, .reasserting: return 0
+        case .connecting, .disconnecting: return 1
+        default: return manager.isEnabled ? (manager.isOnDemandEnabled ? 2 : 3) : 4
+        }
+    }
     static let generationKey = "LilaShift.profileGeneration"
 
     static func isLoopback(_ manager: NETunnelProviderManager) -> Bool {
@@ -181,13 +212,6 @@ enum HubVPNProfiles {
         let proxies = all.filter {
             ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == identifier
                 && !isLoopback($0)
-        }
-        func rank(_ manager: NETunnelProviderManager) -> Int {
-            switch manager.connection.status {
-            case .connected, .reasserting: return 0
-            case .connecting, .disconnecting: return 1
-            default: return manager.isEnabled ? (manager.isOnDemandEnabled ? 2 : 3) : 4
-            }
         }
         return proxies.sorted { rank($0) < rank($1) }
     }
@@ -258,6 +282,7 @@ final class NetworkHubTunnelController {
     var saveWarning: String?
     var error: String?
     var busy = false
+    private(set) var localTunnelActive = false
     var measuring = false
     var measurement: HubProxyMeasurement?
     var measurementAt: Date?
@@ -433,11 +458,22 @@ final class NetworkHubTunnelController {
         }
     }
 
-    static var providerIdentifier: String? {
-        guard let plugins = Bundle.main.builtInPlugInsURL else { return nil }
-        let extensionURL = plugins.appending(path: "LilaShiftPacketTunnel.appex")
-        return Bundle(url: extensionURL)?.bundleIdentifier
+    nonisolated static func packetProvider(in components: [(name: String, id: String, point: String)]) -> String? {
+        let providers = components.filter { $0.point == "com.apple.networkextension.packet-tunnel" && !$0.id.isEmpty }
+        if let known = providers.first(where: { $0.name == "LilaShiftPacketTunnel.appex" }) { return known.id }
+        return providers.count == 1 ? providers[0].id : nil
     }
+
+    static let providerIdentifier: String? = {
+        guard let plugins = Bundle.main.builtInPlugInsURL else { return nil }
+        let extensions = (try? FileManager.default.contentsOfDirectory(at: plugins, includingPropertiesForKeys: nil)) ?? []
+        return packetProvider(in: extensions.compactMap { url in
+            guard url.pathExtension == "appex", let bundle = Bundle(url: url), let id = bundle.bundleIdentifier,
+                  let info = bundle.object(forInfoDictionaryKey: "NSExtension") as? [String: Any],
+                  let point = info["NSExtensionPointIdentifier"] as? String else { return nil }
+            return (url.lastPathComponent, id, point)
+        })
+    }()
 
     func load() async {
         guard Self.providerIdentifier != nil else {
@@ -467,6 +503,8 @@ final class NetworkHubTunnelController {
         defer { busy = false }
         do {
             let all = try await NETunnelProviderManager.loadAllFromPreferences()
+            localTunnelActive = HubVPNProfiles.loopbacks(all, identifier: identifier)
+                .contains { HubVPNProfiles.running($0.connection.status) }
             let matches = HubVPNProfiles.proxies(all, identifier: identifier)
             manager = matches.first
             let generation = manager.flatMap { Self.restoredProfileGeneration(from: $0) }
@@ -652,6 +690,11 @@ final class NetworkHubTunnelController {
                             "This package does not contain the LilaShiftPacketTunnel extension, so no VPN connection can start on this device. Nodes and subscriptions can still be imported and managed. Use the complete package with the tunnel extension, signed with a certificate and profiles that grant packet-tunnel-provider (Network Extension). A free Apple ID (Personal Team) has no such entitlement.")
             return
         }
+        guard let transition = HubVPNProfiles.reserve() else {
+            error = hubText("另一个连接操作正在进行，请稍后重试。", "Another VPN operation is in progress. Try again shortly.")
+            return
+        }
+        defer { HubVPNProfiles.release(transition) }
         reconnectWarning = nil
         let token = gate.begin()
         lifecycleEpoch += 1
@@ -660,6 +703,23 @@ final class NetworkHubTunnelController {
         saveWarning = nil
         lastAttemptFailed = false
         defer { busy = false }
+        do {
+            let all = try await NETunnelProviderManager.loadAllFromPreferences()
+            guard gate.isCurrent(token), !Task.isCancelled else { updateStatus(); return }
+            localTunnelActive = HubVPNProfiles.loopbacks(all, identifier: identifier)
+                .contains { HubVPNProfiles.running($0.connection.status) }
+            guard !localTunnelActive else {
+                error = hubText("内置回环正在使用。结束配对或定位后，先断开回环再连接上网 VPN。",
+                                "Loopback is in use. Finish pairing or location, then disconnect loopback before starting VPN.")
+                return
+            }
+        } catch {
+            guard gate.isCurrent(token), !Task.isCancelled else { return }
+            loadFailed = true
+            updateStatus()
+            self.error = hubText("未能核对系统 VPN 配置，请重新读取后再连接。", "VPN settings not confirmed. Refresh before connecting.")
+            return
+        }
         let diagnosticsSession = HubTunnelDiagnostics.newSessionCode()
         activeDiagnosticsSession = diagnosticsSession
         HubTunnelDiagnostics.record(session: diagnosticsSession, event: "userStart")
@@ -1396,6 +1456,60 @@ struct HubLiveReadings: View {
     }
 }
 
+enum HubOrbitAction: Equatable {
+    case wait, refresh, connect, disconnect, importNodes, chooseNodes, closeLoopback, unavailable
+
+    static func resolve(_ state: HubVPNState, blocked: Bool, networkEnabled: Bool, ready: Bool,
+                        localActive: Bool, settings: HubTunnelSessionSettings,
+                        nodes: @autoclosure () -> [UUID]) -> Self {
+        guard state != .unsupported else { return .unavailable }
+        guard !blocked else { return .wait }
+        switch state {
+        case .connected: return .disconnect
+        case .unknown, .unreadable: return .refresh
+        case .connecting, .disconnecting, .reasserting: return .wait
+        case .unsupported: return .unavailable
+        default: break
+        }
+        if localActive { return .closeLoopback }
+        guard networkEnabled else { return .unavailable }
+        guard ready else { return .wait }
+        if settings.mode == .direct { return .connect }
+        let ids = Set(nodes())
+        if settings.automatic {
+            guard ids.count >= 2 else { return .importNodes }
+            if settings.hasValidSelection && ids.intersection(settings.candidateIDs).count >= 2 { return .connect }
+        } else {
+            guard !ids.isEmpty else { return .importNodes }
+            if let id = settings.nodeID, ids.contains(id) { return .connect }
+        }
+        return .chooseNodes
+    }
+}
+
+extension NetworkHubTunnelController {
+    /// Both power controls pass the same rules, filter and enabled node snapshot to start.
+    func launchLibrary(_ requested: HubTunnelSessionSettings, model: NetworkHubModel, rules: String,
+                       filter: HubDNSFilter, allowLockedRestart: Bool) {
+        var settings = requested
+        let nodes = model.nodes
+        let candidates = settings.automatic ? nodes.filter { settings.candidateIDs.contains($0.id) } : []
+        if settings.automatic { settings.candidateIDs = candidates.map(\.id) }
+        let node = nodes.first { $0.id == settings.nodeID }
+        let preset = model.library.presetFreeSubscriptionNodeIDs
+        guard settings.hasValidSelection, settings.mode == .direct || settings.automatic || node != nil else {
+            error = hubText("节点已变化，请重新选择。", "Node list changed. Choose again.")
+            return
+        }
+        Task {
+            await start(settings: settings, node: node, automaticNodes: candidates,
+                        rules: rules.isEmpty ? HubDefaultRules.rulesText : rules, filter: filter,
+                        presetFreeSubscriptionNodeIDs: preset,
+                        allowLockedRestart: allowLockedRestart && settings.mode == .rules)
+        }
+    }
+}
+
 struct NetworkHubTunnelView: View {
     let model: NetworkHubModel
     @Environment(\.scenePhase) private var scenePhase
@@ -1860,19 +1974,9 @@ struct NetworkHubTunnelView: View {
     }
 
     private func startConnection(with requested: HubTunnelSessionSettings) {
-        var settings = requested
         let filter = HubDNSFilter(enabled: filterEnabled, allowedDomains: allow, blockedDomains: deny)
-        let candidates = settings.automatic ? model.nodes.filter { settings.candidateIDs.contains($0.id) } : []
-        // Drop candidates deleted from the library so the persisted and
-        // displayed selection matches what the tunnel actually received.
-        if settings.automatic { settings.candidateIDs = candidates.map(\.id) }
-        let node = model.nodes.first { $0.id == settings.nodeID }
-        Task {
-            await tunnel.start(settings: settings, node: node, automaticNodes: candidates,
-                               rules: effectiveRules, filter: filter,
-                               presetFreeSubscriptionNodeIDs: model.library.presetFreeSubscriptionNodeIDs,
-                               allowLockedRestart: allowLockedRestart && settings.mode == .rules)
-        }
+        tunnel.launchLibrary(requested, model: model, rules: effectiveRules,
+                             filter: filter, allowLockedRestart: allowLockedRestart)
     }
 
     /// The rules a connection actually uses: the user's custom rules
@@ -2264,7 +2368,7 @@ struct NetworkHubTunnelView: View {
 }
 
 
-private struct HubTunnelNodePicker: View {
+struct HubTunnelNodePicker: View {
     let nodes: [HubNode]
     let multiple: Bool
     @Binding var selected: UUID?
