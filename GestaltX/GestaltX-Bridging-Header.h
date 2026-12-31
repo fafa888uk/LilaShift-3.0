@@ -24,7 +24,7 @@
 #import "Facet/AppGlass/Vendor/LilaZstd.h"
 #import "Facet/Access/StatusBar.h"
 
-// Facet transplant (v0.4.6, GPL-3.0): on-device TrueType subsetter with
+// Facet transplant (v0.4.12, GPL-3.0): on-device TrueType subsetter with
 // font-editor transforms (FacetFontSubset) and the system-font identity
 // / metrics patcher (FontPatcher). Pure computation only — the KRW
 // write channel that installs prepared fonts into the system slots is

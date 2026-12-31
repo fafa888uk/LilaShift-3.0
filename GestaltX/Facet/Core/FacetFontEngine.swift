@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //
 //  FacetFontEngine.swift
-//  Swift bridge over the Facet v0.4.6 font computation layer:
+//  Swift bridge over the Facet v0.4.12 font computation layer:
 //  FacetFontSubset.{h,m} (on-device TrueType subsetter + font-editor
 //  transforms) and FontPatcher.{h,m} (system-font identity / metrics
 //  patcher). Both engines are pure computation — font data in, font

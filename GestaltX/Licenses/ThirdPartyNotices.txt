@@ -799,8 +799,8 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   reuse the app's existing write paths instead of a second
   implementation.
 
-- **Facet v0.4.6** (bundled code, GPL-3.0) — Copyright (C) 2026 huami.
-  Source: https://github.com/huami1314/Facet/releases/tag/v0.4.6
+- **Facet v0.4.12** (bundled code, GPL-3.0) — Copyright (C) 2026 huami.
+  Source: https://github.com/huami1314/Facet/releases/tag/v0.4.12
   License: GNU GPL v3; full text:
   GestaltX/Licenses/GestaltX-GPL-3.0.txt (identical to LICENSE).
   Font computation layer only, transplanted into GestaltX/Facet/Core/:

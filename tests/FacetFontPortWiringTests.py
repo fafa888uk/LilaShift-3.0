@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Static wiring checks for the Facet v0.4.6 font computation port.
+"""Static wiring checks for the Facet v0.4.12 font computation port.
 
 Pins:
 - the subsetter (FacetFontSubset), the identity/metrics patcher
@@ -217,7 +217,7 @@ class BridgeTests(unittest.TestCase):
 
     def test_notices_record_the_port(self):
         notices = read(NOTICES)
-        self.assertIn("Facet v0.4.6", notices)
+        self.assertIn("Facet v0.4.12", notices)
         self.assertIn("FacetFontSubset", notices)
         self.assertIn("NOT transplanted", notices)
 
