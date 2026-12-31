@@ -1,10 +1,93 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import SigningEngine
+import Security
 import XCTest
 import ZIPFoundation
 @testable import GestaltX
 
 final class SigningArchiveTests: XCTestCase {
+    func testSigningAccountReadFailureIsNeverAnAbsentRollbackRecord() throws {
+        XCTAssertNil(try SigningStorage.decodeAccount(status: errSecItemNotFound, bytes: nil))
+        XCTAssertThrowsError(try SigningStorage.decodeAccount(status: errSecInteractionNotAllowed, bytes: nil))
+        XCTAssertThrowsError(try SigningStorage.decodeAccount(status: errSecAuthFailed, bytes: Data()))
+        XCTAssertThrowsError(try SigningStorage.decodeAccount(status: errSecSuccess, bytes: nil))
+        XCTAssertThrowsError(try SigningStorage.decodeAccount(status: errSecSuccess, bytes: Data("corrupt".utf8)))
+    }
+
+    func testPreflightUsesCompleteValidatedInventoryIncludingLastExtension() throws {
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let host = dir.appendingPathComponent("Host.app", isDirectory: true)
+        defer { try? fm.removeItem(at: dir) }
+        func component(_ folder: URL, id: String) throws {
+            try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+            let info = ["CFBundleIdentifier": id, "CFBundleExecutable": "fixture",
+                        "CFBundleShortVersionString": "fixture", "CFBundleVersion": "test"]
+            let data = try PropertyListSerialization.data(fromPropertyList: info, format: .binary, options: 0)
+            try data.write(to: folder.appendingPathComponent("Info.plist"))
+            try Data("inventory-only".utf8).write(to: folder.appendingPathComponent("fixture"))
+        }
+        let mainID = "fixture.host"
+        try component(host, id: mainID)
+        let entries = (0..<16).map { "child\($0)" }
+        let plugins = host.appendingPathComponent("PlugIns", isDirectory: true)
+        for entry in entries.reversed() {
+            try component(plugins.appendingPathComponent(entry + ".appex", isDirectory: true),
+                          id: mainID + "." + entry)
+        }
+        let actual = try BundleSigner.componentIdentifiers(in: host)
+        XCTAssertEqual(actual, [mainID] + entries.map { mainID + "." + $0 }.sorted())
+        XCTAssertNil(try BundleSigner.installedComponentIDs(in: host))
+        let extra = plugins.appendingPathComponent("Other.appex", isDirectory: true)
+        try component(extra, id: "other.host.child")
+        XCTAssertThrowsError(try BundleSigner.componentIdentifiers(in: host))
+        try component(extra, id: mainID + "." + entries[0])
+        XCTAssertThrowsError(try BundleSigner.componentIdentifiers(in: host))
+        try fm.removeItem(at: extra.appendingPathComponent("Info.plist"))
+        XCTAssertThrowsError(try BundleSigner.componentIdentifiers(in: host))
+    }
+
+    func testProfileGuidanceDistinguishesEveryComponentFailureFromADeviceCheck() throws {
+        typealias Status = SigningComponentCheck.Status
+        let blockers: [Status] = [.wrongDevice, .unmapped, .missing, .wrongCertificate, .expired, .wrongTeam,
+                                  .wrongIdentifier, .wrongIdentifierAndCertificate]
+        XCTAssertTrue(blockers.allSatisfy { $0.blocks })
+        let steps = try (blockers + [.deviceUnknown]).map { try XCTUnwrap($0.nextStep) }
+        XCTAssertEqual(Set(steps).count, blockers.count + 1)
+        XCTAssertTrue(steps.allSatisfy { !$0.isEmpty })
+        XCTAssertTrue(Status.wrongDevice.nextStep?.contains("UDID") == true)
+        XCTAssertFalse(Status.deviceUnknown.blocks)
+        XCTAssertNil(Status.matched.nextStep)
+    }
+
+    func testFirstComponentRecoveryMatchesTheActualProfileAndCertificate() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        typealias Status = SigningComponentCheck.Status
+        func profile(_ id: String, cert: Bool) -> SigningComponentCheck.Profile {
+            .init(facts: .init(identifier: id, expiration: now.addingTimeInterval(100), containsCertificate: cert),
+                  deviceCovered: true)
+        }
+        let pairs: [([SigningComponentCheck.Profile], Status)] = [
+            ([], .missing),
+            ([profile("unrelated.bundle", cert: true)], .wrongIdentifier),
+            ([profile("fixture.app", cert: false)], .wrongCertificate),
+            ([profile("unrelated.bundle", cert: false)], .wrongIdentifierAndCertificate),
+            ([profile("fixture.app", cert: true)], .matched)
+        ]
+        for roles in [["share", "vpn", "widget"], ["share", "widget"], ["share", "vpn"], ["share"], []] {
+            let ids = ["fixture.app"] + roles.map { "fixture.app." + $0 }
+            let pending = PendingImport(bundleID: ids[0], version: "test", build: "fixture",
+                                        importedAt: now, componentIDs: ids)
+            for (profiles, expected) in pairs {
+                let checks = SigningComponentCheck.evaluate(pending, renameTo: nil, profiles: profiles, now: now)
+                XCTAssertEqual(checks.map(\.id), ids)
+                XCTAssertEqual(checks.first?.status, expected)
+                XCTAssertEqual(checks.first?.target, ids[0])
+                XCTAssertEqual(checks.first?.status.blocks, expected != .matched)
+            }
+        }
+    }
+
     func testComponentPreflightRequiresActualExtensionProfilesBeforeInstall() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         func profile(_ id: String, device: Bool? = true, cert: Bool = true, expires: TimeInterval = 60) -> SigningComponentCheck.Profile {
@@ -116,6 +199,21 @@ final class SigningArchiveTests: XCTestCase {
         overview.pendingProfileChecks = []
         XCTAssertTrue(overview.componentChecks(for: ota, renameTarget: nil).isEmpty)
         XCTAssertNotNil(overview.manualInstallBlocker(for: ota, renameTarget: "fixture.app"))
+    }
+
+    func testInstallPreflightRequiresFileRegardlessOfPeerMetadata() throws {
+        let store = DVTPairingStore(servicePrefix: "test.signing.\(UUID().uuidString)")
+        defer { try? store.deleteAll() }
+
+        // A manually imported file can exist without a peer description.
+        try store.savePairingFile(DVTSecureBytes([1, 2, 3]))
+        XCTAssertNoThrow(try SigningWorker.requireInstallPairing(store))
+
+        try store.savePeerDevice(.init(udid: "device", model: "iPhone", name: "Test", accountID: "account"))
+        try store.deletePairingFile()
+        XCTAssertThrowsError(try SigningWorker.requireInstallPairing(store)) { error in
+            XCTAssertEqual(error as? DVTError, .noPairingRecord)
+        }
     }
 
     func testRenewalUsesActualComponentsWithoutDowngradingOTAShape() {

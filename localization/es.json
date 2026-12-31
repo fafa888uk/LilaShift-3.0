@@ -4336,7 +4336,7 @@
   "Key imported. Cloud and exported backups can now be decrypted on this device.": "Clave importada. Las copias en la nube y los archivos de copia exportados ya se pueden descifrar en este dispositivo.",
   "Key missing on this device": "Falta la clave en este dispositivo",
   "Not now": "Ahora no",
-  "Official install (dedicated ID): full support. With other signing, a reinstall under a different Keychain group can make the key unreadable; this page detects that and points you to the export-file route below.": "Instalación oficial (ID dedicado): soporte completo. Con otras firmas, una reinstalación bajo otro grupo de llavero puede hacer la clave ilegible; esta página lo detecta y te dirige a la ruta de exportar archivo de abajo.",
+  "Reinstalling with a different signing identity or Keychain group can make your old key unavailable. Export the encrypted backup and keep the key file separately before switching.": "Al reinstalar con otra identidad de firma o grupo de acceso al llavero, podrías perder el acceso a tu clave. Exporta la copia cifrada y guarda el archivo de clave por separado antes de cambiar.",
   "Restore cloud backup?": "¿Restaurar la copia en la nube?",
   "Restore now": "Restaurar ahora",
   "Restored %d backups into the backup list. Apply one from the Backups page to write it back to the device.": "Se restauraron %d copias en la lista de copias. Aplica una desde la página de copias para escribirla de nuevo en el dispositivo.",

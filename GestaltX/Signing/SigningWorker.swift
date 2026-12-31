@@ -693,6 +693,16 @@ actor SigningWorker {
         return SigningPolicy.BuildVariant.free.componentIDs.sorted()
     }
 
+    // The peer description may remain when its pairing record is missing.
+    // Check just before install work, even for a background renewal.
+    static func requireInstallPairing(_ store: DVTPairingStore) throws {
+        do {
+            guard try store.hasPairingFile() else { throw DVTError.noPairingRecord }
+        } catch DVTError.underlying(_, let status, _) {
+            throw SigningLocalError.keychain(status)
+        }
+    }
+
     func overview() throws -> SigningOverview {
         if !busy { cacheStore.cleanupStaleTemporaries() }
         var result = SigningOverview()
@@ -1033,7 +1043,7 @@ actor SigningWorker {
         guard !busy, pending() == nil else { throw SigningLocalError.renewalPending }
         busy = true
         defer { busy = false }
-        let existingAccount = SigningStorage.loadAccount()
+        let existingAccount = try SigningStorage.loadAccountIfPresent()
         let prior = try SigningStorage.loadIfPresent()
         let state = existingAccount.flatMap { $0.state.server == server ? $0.state : nil }
             ?? AnisetteState(server: server)
@@ -1103,7 +1113,7 @@ actor SigningWorker {
             // Rollback restores the record as it stands now,
             // including anisette state kept during the attempt,
             // never the new identity.
-            priorAccount: SigningStorage.loadAccount() ?? existingAccount)
+            priorAccount: SigningStorage.loadAccountIfPresent())
         return (result.teamIsFree, result.appGroupGranted)
     }
 
@@ -1169,7 +1179,7 @@ actor SigningWorker {
         // Reject oversize requests before contacting the provisioner.
         // Do not truncate the inventory used to inspect an update.
         guard (1...12).contains(bundleIDs.count) else { throw SigningLocalError.importLimit }
-        guard let account = SigningStorage.loadAccount(), !account.teamID.isEmpty else {
+        guard let account = try SigningStorage.loadAccountIfPresent(), !account.teamID.isEmpty else {
             throw SigningLocalError.missingAccountOrProfiles
         }
         let prior = try SigningStorage.load()
@@ -1214,7 +1224,7 @@ actor SigningWorker {
         saved.state = result.state
         try SigningStorage.commit(material: material, account: saved,
                                   priorMaterial: prior,
-                                  priorAccount: SigningStorage.loadAccount() ?? account)
+                                  priorAccount: SigningStorage.loadAccountIfPresent())
     }
 
     func forget() throws {
@@ -1276,6 +1286,13 @@ actor SigningWorker {
                 try verifyOTAUpdateHandoff(handoff, file: copy, app: app, bundleID: info.bundleID)
             }
         }
+        let inventory = try SigningImportStepError.run(chinese: "核对主程序与扩展", english: "verify component inventory") {
+            // Keep the separate authenticated update and bridge checks intact.
+            if handoff != nil { return Self.componentIDs(in: app, fallback: info.bundleID) }
+            let identifiers = try BundleSigner.componentIdentifiers(in: app)
+            guard identifiers.first == info.bundleID else { throw SigningFailure.invalidPackage }
+            return identifiers
+        }
         // Commit only after the new package is fully staged
         // and validated; any failure keeps the previous
         // pending package and its displayed identity.
@@ -1284,7 +1301,7 @@ actor SigningWorker {
                 staged: copy,
                 identity: PendingImport(bundleID: info.bundleID, version: version,
                                         build: build, importedAt: Date(), updateSHA256: handoff?.sha256,
-                                        componentIDs: Self.componentIDs(in: app, fallback: info.bundleID)))
+                                        componentIDs: inventory))
         }
     }
 
@@ -1613,6 +1630,8 @@ actor SigningWorker {
                         report: @escaping @Sendable (String) -> Void) async throws -> SigningInstallOutcome {
         guard !busy else { throw DVTInstallError.alreadyInProgress }
         guard pending() == nil else { throw SigningLocalError.renewalPending }
+        let store = DVTPairingStore()
+        try Self.requireInstallPairing(store)
         busy = true
         defer { busy = false }
         let staging = try workDirectory()
@@ -1878,7 +1897,6 @@ actor SigningWorker {
         try SigningArchive.package(app, at: output, receipt: receipt, bundleID: effectiveID)
         try Task.checkCancellation()
         report("LocalDevVPN")
-        let store = DVTPairingStore()
         let transport = DVTFFITransport(pairingStore: store)
         do {
             _ = try await transport.verifyPairing()

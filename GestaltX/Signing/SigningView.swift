@@ -490,6 +490,54 @@ struct SigningView: View {
 
     private enum Destination: Hashable { case material, packages, renewal }
 
+    // Keep the detailed explanation beside Install. At the top, show the
+    // actionable component and a direct route, not the same long error twice.
+    @ViewBuilder private func reviewIssue(_ pending: PendingImport, blocker: String,
+                                          proxy: ScrollViewProxy) -> some View {
+        let overview = center.overview
+        let checks = overview.componentChecks(for: pending, renameTarget: confirmedRenameTarget)
+        let issue = checks.first { $0.status.blocks }
+        let validCertificate = !overview.certificateUnreadable && (overview.certificateExpiry ?? .distantPast) > Date()
+        VStack(alignment: .leading, spacing: 9) {
+            if let issue, let step = issue.status.nextStep, validCertificate, overview.profileUnreadableCount == 0 {
+                Label((issue.id == pending.bundleID ? signCopy("主程序", "App") : signCopy("扩展", "Extension"))
+                      + " · " + issue.status.label, systemImage: "exclamationmark.triangle")
+                    .font(.subheadline.bold()).foregroundStyle(LilaColors.warning)
+                Text(step).font(.footnote).fixedSize(horizontal: false, vertical: true)
+                Text(verbatim: issue.target)
+                    .font(.footnote.monospaced()).textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                if issue.status == .unmapped {
+                    Button(signCopy("检查安装包", "Review package")) {
+                        proxy.scrollTo(Destination.packages, anchor: .top)
+                    }
+                    .accessibilityIdentifier("signing-review-package")
+                } else if profiles.isEmpty && [.missing, .wrongIdentifier, .expired].contains(issue.status) {
+                    Button(signCopy("选择匹配的描述文件", "Choose matching profiles")) { pick(.profiles) }
+                        .accessibilityIdentifier("signing-review-profiles")
+                } else {
+                    reviewMaterialLink(proxy)
+                }
+            } else {
+                Label(signCopy("当前 IPA 需处理", "This IPA needs attention"), systemImage: "exclamationmark.triangle")
+                    .font(.subheadline.bold()).foregroundStyle(LilaColors.warning)
+                Text(blocker).font(.footnote).textSelection(.enabled)
+                reviewMaterialLink(proxy)
+            }
+        }
+        .buttonStyle(.borderedProminent)
+        .disabled(center.busy)
+    }
+
+    private func reviewMaterialLink(_ proxy: ScrollViewProxy) -> some View {
+        Button(profiles.isEmpty ? signCopy("核对证书与描述文件", "Review signing material")
+               : signCopy("核对并保存所选资料", "Review and save selection")) {
+            proxy.scrollTo(Destination.material, anchor: .top)
+        }
+        .accessibilityIdentifier("signing-review-material")
+    }
+
+
     /// A certificate alone cannot establish app or device eligibility.
     /// Present the first actionable blocker instead of a green "ready" badge.
     private func signingDashboard(_ proxy: ScrollViewProxy) -> some View {
@@ -546,16 +594,7 @@ struct SigningView: View {
                 } else if let pending = overview.pendingImport,
                           let blocker = overview.manualInstallBlocker(for: pending, renameTarget: confirmedRenameTarget,
                                                                       requiresIncreasedMemory: enhanceDraft.increasedMemory) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Label(signCopy("当前 IPA 需处理", "This IPA needs attention"), systemImage: "exclamationmark.triangle")
-                            .font(.subheadline.bold()).foregroundStyle(LilaColors.warning)
-                        Text(blocker).font(.footnote).textSelection(.enabled)
-                        Button(signCopy("核对证书与描述文件", "Review signing material")) {
-                            proxy.scrollTo(Destination.material, anchor: .top)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("signing-review-material")
-                    }
+                    reviewIssue(pending, blocker: blocker, proxy: proxy)
                 }
             }
         }

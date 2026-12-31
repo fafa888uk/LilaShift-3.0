@@ -229,6 +229,11 @@ enum SharedRoutedInbox {
             let metadata = try JSONEncoder().encode(entry)
             try metadata.write(to: staging.appendingPathComponent("entry.json"),
                                options: [.atomic, .completeFileProtection])
+            let saved = try SharedPlistInbox.readAttachment(at: staging.appendingPathComponent("entry.json"),
+                                                           limit: metadata.count)
+            let facts = try payload.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
+            guard saved == metadata, facts.fileSize == count,
+                  facts.isRegularFile == true, facts.isSymbolicLink != true else { throw InboxError.unavailable }
             try fm.moveItem(at: staging, to: published)
             return entry
         } catch {
@@ -362,6 +367,7 @@ enum SharedRoutedInbox {
 
     /// Idempotent acknowledgement. A failed removal is not an import
     /// failure: callers must keep the entry visible and explain the retry.
+    @discardableResult
     static func discard(_ entry: Entry) -> Bool {
         guard entry.kind.usesRoutedInbox, let directory = entry.directory,
               directory.lastPathComponent == entry.id.uuidString,

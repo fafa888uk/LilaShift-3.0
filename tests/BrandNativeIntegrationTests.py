@@ -18,6 +18,22 @@ class BrandNativeIntegrationTests(unittest.TestCase):
         self.assertIn("@AppStorage(LilaThemeMode.storageKey)", source)
         self.assertNotIn('Text(L("Native"))', source)
 
+    def test_install_checks_record_and_inventory_before_starting_work(self):
+        worker = read("Signing/SigningWorker.swift")
+        install = worker.split("func signAndInstall(task:", 1)[1]
+        self.assertLess(install.index("try Self.requireInstallPairing(store)"), install.index("try workDirectory()"))
+        check = worker.split("static func requireInstallPairing", 1)[1].split("func overview()", 1)[0]
+        self.assertIn("try store.hasPairingFile()", check)
+        self.assertNotIn("loadPeerDevice", check)
+        inventory = worker.split("let inventory = try SigningImportStepError.run(", 1)[1]
+        self.assertLess(inventory.index("try BundleSigner.componentIdentifiers(in: app)"),
+                        inventory.index("try pendingStore.save("))
+        self.assertIn("identifiers.first == info.bundleID", inventory)
+        self.assertIn("componentIDs: inventory", inventory)
+        self.assertIn("if handoff != nil", inventory.split("try pendingStore.save(", 1)[0])
+        self.assertIn("try SigningStorage.loadAccountIfPresent()", worker)
+        self.assertIn("guard try key(create: false) == newKey", read("Signing/SigningStorage.swift"))
+
     def test_version_labels_explicitly_import_the_variant_module(self):
         # Xcode 27 member import visibility: importing SigningCenter transitively
         # is not enough for enum cases declared in the package.

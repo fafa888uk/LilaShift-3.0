@@ -78,9 +78,133 @@ class CloudBackupContractTests(unittest.TestCase):
         self.assertIn("read(account: account, synchronizable: synchronizable) == data",
                       write)
 
+    def test_receipt_requires_exact_remote_readback(self):
+        upload = function_body(CORE, "static func upload(envelope:")
+        self.assertLess(upload.index("receipt.stage(in:"), upload.index("try await confirm(receipt"))
+        self.assertNotIn("confirmedUploadKey", upload)
+        check = function_body(CORE, "static func confirm(_ receipt:")
+        self.assertIn("download(version: receipt.version, expectedToken: token)", check)
+        self.assertIn("CloudBackupKeyStore.loadKey() == key", check)
+        proof = function_body(CORE, "func confirm(_ downloaded:")
+        self.assertLess(proof.index("intent.matches(downloaded, token:"), proof.index("confirmedUploadKey"))
+        self.assertIn("BackupEngine.sha256Hex(of: downloaded) == envelopeDigest", CORE)
+        auto = function_body(CORE, "static func uploadIfChanged()")
+        self.assertLess(auto.index("CloudBackupService.confirm("), auto.index("CloudBackupService.upload("))
+        self.assertIn("catch { return }", auto)
+
+    def test_lost_receipt_is_reconciled_without_an_extra_post(self):
+        upload = function_body(CORE, "static func upload(envelope:")
+        self.assertLess(upload.index("intent.stage(in:"), upload.index('send("api/cloud-backup/upload"'))
+        self.assertIn("CloudUploadIntent.definitelyUnsent(error)", upload)
+        self.assertIn("CloudUploadIntent.undoUnsent", upload)
+        self.assertNotIn("set(Data()", upload)
+        pending = function_body(CORE, "static func confirm(pending:")
+        self.assertNotIn('method: "POST"', pending)
+        self.assertNotIn("upload(envelope:", pending)
+        self.assertIn("row.belongs(to: token)", pending)
+        self.assertIn("budget -= row.size", pending)
+        ordered = ["intent.belongs(to: token)", "try await list()",
+                   "download(version: row.version, expectedToken: token)",
+                   "intent.matches(downloaded, token: token)", "try prior.confirm(downloaded",
+                   "recovering: pending", "CloudBackupKeyStore.loadToken()?.token == token &&"]
+        self.assertEqual([pending.index(s) for s in ordered], sorted(pending.index(s) for s in ordered))
+        self.assertIn("confirm(pending: data", function_body(CORE, "static func backUpNow("))
+        self.assertIn("confirm(pending: pending", function_body(CORE, "static func uploadIfChanged()"))
+
+    def test_both_receipt_paths_authenticate_the_current_readable_backup(self):
+        check = function_body(CORE, "static func confirm(_ receipt:")
+        self.assertLess(check.index("receipt.belongs(to: token)"), check.index("try await download("))
+        self.assertIn("try receipt.confirm(remote, token: token, key: key", check)
+        self.assertIn("CloudBackupKeyStore.loadToken()?.token == token &&", check)
+        pending = function_body(CORE, "static func confirm(pending:")
+        self.assertNotIn("prior.stage(", pending)
+        self.assertIn("try prior.confirm(downloaded, token: token, key: key", pending)
+        proof = function_body(CORE, "func confirm(_ downloaded:")
+        ordered = ["belongs(to: token)", "intent.matches(downloaded, token: token)",
+                   "original == pending", "decode(CloudUploadIntent.self", "decode(Self.self",
+                   "CloudBackupCrypto.open(downloaded", "contentDigest(payload) == intent.contentDigest",
+                   "isCurrent()", "pendingUploadKey) == pending", "defaults.set(contentDigest",
+                   "confirmedUploadKey", "defaults.removeObject(forKey: CloudBackupAuto.pendingUploadKey)"]
+        positions = [proof.index(s) for s in ordered]
+        self.assertEqual(positions, sorted(positions))
+        self.assertNotIn("CloudBackupPackage.apply(", proof)
+
+    def test_clearing_upload_evidence_is_read_back(self):
+        cleanup = function_body(CORE, "static func clearEvidence(")
+        self.assertLess(cleanup.index("removeObject(forKey:"), cleanup.index("object(forKey:"))
+        for fn in ("static func importKey(", "static func storeToken(", "static func clearToken("):
+            self.assertIn("return CloudBackupAuto.clearEvidence()", function_body(CORE, fn))
+
+    def test_key_changes_and_cleanup_are_conditional_and_verified(self):
+        self.assertIn("CloudBackupKeyStore.clearToken(matching: token)", CORE)
+        self.assertIn("== errSecItemNotFound", function_body(CORE, "func confirmedMissing("))
+        self.assertIn("return confirmedMissing(", function_body(CORE, "private static func remove("))
+        key_import = function_body(CORE, "static func importKey(")
+        self.assertIn("expectedDigest == BackupEngine.sha256Hex(of: old)", key_import)
+        self.assertIn("confirmedMissing(account: keyAccount", key_import)
+        self.assertIn("read(account: keyAccount, synchronizable: true) == data", key_import)
+        self.assertIn("replacing: data.previousDigest", VIEW)
+        self.assertNotIn("dedicated ID): full support.", VIEW)
+
+    def test_library_and_export_success_follow_readback(self):
+        doc = read("GestaltX/GestaltDocument.swift")
+        commit = function_body(doc, "func publishCloudLibraryFiles(")
+        self.assertLess(commit.index("contentsOf: temp"), commit.index("try fm.moveItem"))
+        self.assertIn("contentsOf: item.destination", commit)
+        self.assertIn("added.reversed()", commit)
+        export = function_body(VIEW, "func writeVerifiedExport(")
+        self.assertIn("contentsOf: url", export)
+        self.assertIn(".completeFileProtection", export)
+
+    def test_stale_actions_never_follow_a_rebinding(self):
+        for name in ("backUpNow", "revoke"):
+            body = function_body(CORE, "static func " + name + "(expectedBindingID:")
+            self.assertIn("confirmedToken(expectedBindingID, currentToken:", body)
+            self.assertLess(body.index("uploadGate.begin()"), body.index("confirmedToken("))
+            self.assertIn("CloudBackupService." + name + "(expectedBindingID: expected", VIEW)
+        self.assertIn("presenting: pendingUnbind", VIEW)
+        self.assertIn("presenting: pendingNewVersion", VIEW)
+        refresh = function_body(VIEW, "private func refresh()")
+        self.assertIn("pendingUnbind = nil; pendingNewVersion = nil", refresh)
+        insert = function_body(CORE, "private static func write(account:")
+        self.assertIn("SecItemAdd(", insert)
+        self.assertNotIn("SecItemUpdate", insert)
+        self.assertIn("canBindNewToken()", function_body(CORE, "static func bind(code:"))
+        self.assertIn("confirmedMissing(account: tokenAccount", function_body(CORE, "static func storeToken"))
+
+    def test_files_are_scoped_cancelable_and_decrypted_after_confirmation(self):
+        reading = function_body(VIEW, "func read(")
+        self.assertIn("stopAccessingSecurityScopedResource()", reading)
+        self.assertIn("limit: CloudBackupPackage.maxPayloadBytes * 2", reading)
+        self.assertNotIn("CloudBackupCrypto.open(", reading)
+        self.assertIn("pendingFileRestore = envelope", VIEW)
+        self.assertIn("fileTask?.cancel()", VIEW)
+        local = function_body(CORE, "static func restoreLocal(")
+        self.assertLess(local.index("uploadGate.begin()"), local.index("CloudBackupCrypto.open"))
+        self.assertLess(local.index("CloudBackupKeyStore.loadKey() == key"), local.index("CloudBackupPackage.apply"))
+        export = function_body(CORE, "static func localExport(")
+        self.assertIn("CloudBackupKeyStore.loadToken()?.token == start", export)
+        self.assertLess(export.index("CloudBackupCrypto.seal"), export.index("CloudBackupKeyStore.loadKey() == key"))
+        self.assertIn("guard id == transferID, !Task.isCancelled", function_body(VIEW, "private func exportBackup()"))
+
+    def test_restore_rechecks_the_selected_record_and_reports_the_result(self):
+        body = function_body(CORE, "static func restore(version selected: RemoteVersion)")
+        markers = ("selected.belongs(to: token)", "current.contains(selected)",
+                   "download(version: selected.version, expectedToken: token)",
+                   "envelope.count == selected.size", "CloudBackupCrypto.open",
+                   "CloudBackupPackage.apply")
+        positions = [body.index(item) for item in markers]
+        self.assertEqual(positions, sorted(positions))
+        root = (ROOT / "GestaltX/AuroraRootView.swift").read_text(encoding="utf-8")
+        self.assertNotIn("try? await CloudBackupService.restore", root)
+        self.assertIn("CloudBackupService.restore(version: candidate)", root)
+        self.assertIn("CloudBackupView.restoreMessage(report)", root)
+        self.assertIn("cloudRestoreResult = error.localizedDescription", root)
+
     def test_restore_decrypts_before_applying(self):
-        body = function_body(CORE, "static func restore(version:")
-        self.assertLess(body.index("try verifyBinding("), body.index("await download("))
+        body = function_body(CORE, "static func restore(version selected:")
+        self.assertLess(body.index("selected.belongs(to: token)"), body.index("await download("))
+        self.assertIn("bindingID == CloudBackupService.identity(token)", CORE)
         self.assertLess(body.index("await download("), body.index("CloudBackupCrypto.open"))
         self.assertLess(body.index("CloudBackupCrypto.open"),
                         body.index("CloudBackupPackage.apply"))
@@ -115,6 +239,22 @@ class CloudBackupPayloadTests(unittest.TestCase):
     def test_identity_restore_never_overwrites(self):
         body = function_body(CORE, "static func apply(_ zipData: Data)")
         self.assertIn("case .missing = R2IdentityBackupStore.status()", body)
+        self.assertIn("DeviceAnchor.preserveOrInsertMirror(record)", body)
+        self.assertNotIn("DeviceAnchor.mirrorIdentityBackup(record)", body)
+        self.assertIn("R2IdentityBackupStore.load() == record", body)
+        anchor = read("GestaltX/DeviceAnchor.swift")
+        self.assertIn("if current.identityBackup == nil", anchor)
+        self.assertIn("case .unavailable: return false", anchor)
+        self.assertIn("return lookupUnlocked() == .absent", anchor)
+
+    def test_partial_restore_and_manifest_failure_are_reported(self):
+        body = function_body(CORE, "static func apply(_ zipData: Data)")
+        page = read("GestaltX/CloudBackupView.swift")
+        for field in ("preferenceRestoreIncomplete", "identityUnconfirmed", "recognitionUnconfirmed"):
+            self.assertIn("report." + field, body)
+            self.assertIn("if report." + field, page)
+        self.assertIn("DeviceAnchor.backupManifest()", body)
+        self.assertIn("!report.preferenceRestoreIncomplete", body)
 
 
 class CloudBackupAutoTests(unittest.TestCase):
@@ -134,20 +274,34 @@ class CloudBackupAutoTests(unittest.TestCase):
         recheck = "CloudBackupKeyStore.loadToken()?.token == binding.token"
         upload = body.index("await CloudBackupService.upload")
         self.assertLess(body.index(recheck), upload)
-        self.assertGreater(body.rindex(recheck), upload)
-        self.assertGreater(body.index("set(digest"), body.rindex(recheck))
+        # The post-upload check now gates the common readback receipt, not
+        # a second optimistic write by the foreground coordinator.
+        self.assertNotIn("set(digest", body)
+        confirm = function_body(CORE, "static func confirm(_ receipt:")
+        self.assertGreater(confirm.index("CloudBackupKeyStore.loadToken()?.token == token &&"),
+                           confirm.index("try await download("))
+        persist = function_body(CORE, "func confirm(_ downloaded:")
+        self.assertLess(persist.index("isCurrent()"), persist.index("defaults.set(contentDigest"))
 
     def test_changes_of_binding_or_key_abort_manual_transfers(self):
-        for name, step in [("backUpNow(", "await upload("), ("restore(version:", "await CloudBackupPackage.apply(")]:
-            body = function_body(CORE, "static func " + name)
-            self.assertLess(body.index("let binding = CloudBackupKeyStore.loadToken()"), body.index(step))
-            self.assertLess(body.index("CloudBackupKeyStore.loadToken()?.token == binding.token"), body.index(step))
-            self.assertLess(body.index("CloudBackupKeyStore.loadKey() == key"), body.index(step))
+        upload = function_body(CORE, "static func backUpNow(")
+        network = upload.index("await upload(")
+        self.assertLess(upload.index("confirmedToken(expectedBindingID"), upload.index("buildPayload()"))
+        self.assertGreater(upload.index("try verifyBinding(expectedBindingID"), upload.index("buildPayload()"))
+        self.assertLess(upload.index("try verifyBinding(expectedBindingID"), network)
+        self.assertLess(upload.index("CloudBackupKeyStore.loadKey() == key"), network)
+        restore = function_body(CORE, "static func restore(version selected:")
+        mutation = restore.index("await CloudBackupPackage.apply(")
+        self.assertLess(restore.index("let token = CloudBackupKeyStore.loadToken()?.token"), restore.index("await download("))
+        for check in ("CloudBackupKeyStore.loadToken()?.token == token", "CloudBackupKeyStore.loadKey() == key"):
+            self.assertGreater(restore.index(check), restore.index("await download("))
+            self.assertLess(restore.index(check), mutation)
 
     def test_key_export_never_silently_creates_a_new_identity(self):
         export = function_body(VIEW, "private func exportKey()")
         self.assertNotIn("ensureKey()", export)
-        self.assertIn("completeFileProtection", export)
+        self.assertIn("CloudBackupFileIO.writeVerifiedExport(", export)
+        self.assertIn(".completeFileProtection", function_body(VIEW, "func writeVerifiedExport("))
         self.assertIn("UUID().uuidString", export)
         self.assertIn("onDisappear { discardExports() }", VIEW)
 
@@ -156,7 +310,8 @@ class CloudBackupAutoTests(unittest.TestCase):
         wire = request.index("await URLSession.shared.data")
         self.assertLess(request.index("try verifyBinding("), wire)
         self.assertGreater(request.rindex("try verifyBinding("), wire)
-        self.assertIn("scoped.bindingID = requested", function_body(CORE, "static func list()"))
+        self.assertIn(".scoped(to: token)", function_body(CORE, "static func list()"))
+        self.assertIn("copy.bindingID = CloudBackupService.identity(token)", function_body(CORE, "func scoped(to token:"))
         self.assertIn("CloudBackupService.restore(version: version)", VIEW)
         self.assertIn("CloudBackupService.restore(version: candidate)", read("GestaltX/AuroraRootView.swift"))
         self.assertIn("presenting: pendingUnbind", VIEW)
@@ -170,7 +325,8 @@ class CloudBackupAutoTests(unittest.TestCase):
         self.assertIn("FileManager.default.removeItem(at: url)", export)
         self.assertIn("fileTask?.cancel()", function_body(VIEW, "private func discardExports()"))
         self.assertIn("try Task.checkCancellation()", function_body(VIEW, "static func export()"))
-        self.assertIn(".completeFileProtection", function_body(VIEW, "static func export()"))
+        self.assertIn("try writeVerifiedExport(envelope, to: url)", function_body(VIEW, "static func export()"))
+        self.assertIn(".completeFileProtection", function_body(VIEW, "static func writeVerifiedExport("))
         self.assertIn("CloudBackupFileIO.read(file)", VIEW)
         self.assertIn("presenting: pendingFileRestore", VIEW)
         self.assertIn("CloudBackupPackage.maxPayloadBytes * 2", VIEW)
@@ -191,7 +347,7 @@ class CloudBackupPageTests(unittest.TestCase):
     def test_honest_copy_is_on_the_page(self):
         for key in (
             "If the key is lost, cloud backups cannot be decrypted",
-            "Official install (dedicated ID): full support.",
+            "Reinstalling with a different signing identity or Keychain group",
             "Key missing on this device",
             "store it like a password",
         ):

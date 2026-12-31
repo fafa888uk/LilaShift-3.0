@@ -80,6 +80,7 @@ enum InstalledAppGroups {
         let id: String
         let process: Peer?
         let plan: InstalledGroupPlan
+        let cacheable: Bool
     }
 
     private static let lock = NSLock()
@@ -96,7 +97,9 @@ enum InstalledAppGroups {
         defer { lock.unlock() }
         if let cached { return cached }
         let result = load()
-        cached = result
+        // A protected extension executable can be unreadable until unlock.
+        // Keep resolved pairs available now; retry incomplete reads next time.
+        if let result, result.cacheable { cached = result }
         return result
     }
 
@@ -119,13 +122,17 @@ enum InstalledAppGroups {
               let children = try? FileManager.default.contentsOfDirectory(at: directory,
                   includingPropertiesForKeys: [.isSymbolicLinkKey]) else { return nil }
         var found = [Peer: [Bundle]]()
+        var cacheable = true
         var process: Peer?
         for url in children where url.pathExtension == "appex" {
             guard (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) == false,
                   let bundle = Bundle(url: url),
                   let metadata = bundle.object(forInfoDictionaryKey: "NSExtension") as? [String: Any],
-                  let point = metadata["NSExtensionPointIdentifier"] as? String,
-                  let peer = Peer(rawValue: point) else { continue }
+                  let point = metadata["NSExtensionPointIdentifier"] as? String else {
+                cacheable = false
+                continue
+            }
+            guard let peer = Peer(rawValue: point) else { continue }
             found[peer, default: []].append(bundle)
             if isExtension && url.standardizedFileURL == running { process = peer }
         }
@@ -134,12 +141,16 @@ enum InstalledAppGroups {
         for (peer, matches) in found {
             // Ambiguous, foreign and unsigned extensions cannot supply routes.
             guard matches.count == 1, let bundle = matches.first,
-                  bundle.bundleIdentifier?.hasPrefix(hostID + ".") == true,
-                  let other = grants(bundle), other.team == host.team else { continue }
+                  bundle.bundleIdentifier?.hasPrefix(hostID + ".") == true else { continue }
+            guard let other = grants(bundle) else {
+                cacheable = false
+                continue
+            }
+            guard other.team == host.team else { continue }
             peers[peer] = other
         }
         return Installation(id: hostID, process: process,
-                            plan: InstalledGroupPlan(host: host, peers: peers))
+                            plan: InstalledGroupPlan(host: host, peers: peers), cacheable: cacheable)
     }
 
     static func routes(for peer: Peer) -> [Route] {

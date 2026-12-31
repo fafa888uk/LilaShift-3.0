@@ -24,7 +24,11 @@ enum SharedNetworkInbox {
             do {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 guard isDirectory(folder) else { continue }
-                try publicKey.rawRepresentation.write(to: folder.appendingPathComponent(publicKeyFile), options: [.atomic])
+                let recipientURL = folder.appendingPathComponent(publicKeyFile)
+                let recipient = publicKey.rawRepresentation
+                try recipient.write(to: recipientURL, options: [.atomic])
+                let confirmed = try SharedPlistInbox.readAttachment(at: recipientURL, limit: recipient.count)
+                guard confirmed == recipient else { continue }
                 published = true
             } catch {
                 // A stale App Group must not block the next valid container.
@@ -35,21 +39,46 @@ enum SharedNetworkInbox {
     }
 
     static func stage(_ payload: Data) throws -> Entry {
+        try stage(payload, in: directories)
+    }
+
+    // Testable with ephemeral app-owned directories. Production calls only
+    // the wrapper above, which supplies signed, reachable host/extension pairs.
+    static func stage(_ payload: Data, in directories: [URL]) throws -> Entry {
         guard !payload.isEmpty, payload.count <= maxBytes else { throw InboxError.invalidPayload }
+        var firstFailure: Error?
         for folder in directories {
             guard isDirectory(folder) else { continue }
             let audience = folder.appendingPathComponent(publicKeyFile)
             guard let key = try? SharedPlistInbox.readAttachment(at: audience, limit: 32),
                   let recipient = try? Curve25519.KeyAgreement.PublicKey(rawRepresentation: key) else { continue }
-            let existing = try scan(folder, strict: true)
+            let existing: [Entry]
+            do { existing = try scan(folder, strict: true) }
+            catch {
+                if firstFailure == nil { firstFailure = error }
+                continue
+            }
+            // Never use fallback containers to defeat the queue limit.
             guard existing.count < 8 else { throw InboxError.queueFull }
-            let envelope = try seal(payload, to: recipient)
             let id = UUID()
             let url = folder.appendingPathComponent(id.uuidString + ".hub")
-            try envelope.write(to: url, options: [.atomic, .completeFileProtection])
-            return Entry(id: id, url: url)
+            let temp = folder.appendingPathComponent("." + id.uuidString + ".pending")
+            do {
+                let envelope = try seal(payload, to: recipient)
+                try envelope.write(to: temp, options: [.atomic, .completeFileProtection])
+                defer { try? FileManager.default.removeItem(at: temp) }
+                // Never expose an entry while the recipient or bytes are
+                // unconfirmed. A stale first pair may not block a healthy one.
+                let stored = try SharedPlistInbox.readAttachment(at: temp, limit: envelope.count)
+                let current = try SharedPlistInbox.readAttachment(at: audience, limit: key.count)
+                guard stored == envelope, key == current else { throw InboxError.unavailable }
+                try FileManager.default.moveItem(at: temp, to: url)
+                return Entry(id: id, url: url)
+            } catch {
+                if firstFailure == nil { firstFailure = error }
+            }
         }
-        throw InboxError.unavailable
+        throw firstFailure ?? InboxError.unavailable
     }
 
     static func oldest() -> Entry? {

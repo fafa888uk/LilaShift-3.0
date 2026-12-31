@@ -32,8 +32,45 @@ struct SigningComponentCheck: Identifiable, Equatable, Sendable {
 
     enum Status: Equatable, Sendable {
         case matched, deviceUnknown, wrongDevice, unmapped, missing, wrongCertificate, expired, wrongTeam
+        case wrongIdentifier, wrongIdentifierAndCertificate
 
         var blocks: Bool { self != .matched && self != .deviceUnknown }
+
+        // A hint is not a second signing policy. The worker still validates the
+        // original package, the selected profiles and the device on execution.
+        var nextStep: String? {
+            switch self {
+            case .matched: return nil
+            case .deviceUnknown:
+                return signCopy("请先核对本机 UDID。包名匹配不代表这台设备已获授权。",
+                                "Check the device UDID. A matching ID alone does not establish device coverage.")
+            case .wrongDevice:
+                return signCopy("请核对填写的 UDID。若无误，请重新生成包含本机的描述文件，再导入。",
+                                "Check the entered UDID. If correct, obtain a new profile that includes this device.")
+            case .unmapped:
+                return signCopy("检查主程序与扩展的包名层级，重新选择完整的安装包。",
+                                "Check the app and extension identifiers. Select a complete package.")
+            case .missing:
+                return signCopy("选择与下列包名匹配的描述文件。每个扩展都要单独核对。",
+                                "Choose a profile matching this identifier. Check each extension separately.")
+            case .wrongIdentifier:
+                return signCopy("请按下方包名匹配描述文件。仅更换证书不会改变包名授权。",
+                                "Choose a profile for the identifier below. Replacing only the certificate cannot fix an ID mismatch.")
+            case .wrongIdentifierAndCertificate:
+                return signCopy("需同时核对下方包名和签名证书。请选择同一团队的证书和配套描述文件。",
+                                "Check both the target identifier and the certificate. Choose a matching pair from the same team.")
+            case .wrongCertificate:
+                return signCopy("导入与描述文件配套的证书，或选择包含当前证书的描述文件。",
+                                "Use the matching certificate or a profile that includes the current certificate.")
+            case .expired:
+                return signCopy("更换这个组件已过期的描述文件，再核对证书和设备。",
+                                "Replace this component’s expired profile and check certificate and device coverage.")
+            case .wrongTeam:
+                return signCopy("主程序与所有扩展的描述文件必须来自同一开发团队。",
+                                "Use the same development team for the app and every extension.")
+            }
+        }
+
         var label: String {
             switch self {
             case .matched: return signCopy("描述文件匹配", "Profile matches")
@@ -42,6 +79,8 @@ struct SigningComponentCheck: Identifiable, Equatable, Sendable {
             case .unmapped: return signCopy("组件包名无法映射", "Unmapped component")
             case .missing: return signCopy("缺少对应描述文件", "Profile required")
             case .wrongCertificate: return signCopy("描述文件与证书不匹配", "Wrong signing certificate")
+            case .wrongIdentifier: return signCopy("描述文件与包名不匹配", "Bundle ID mismatch")
+            case .wrongIdentifierAndCertificate: return signCopy("包名与证书均不匹配", "Bundle ID and certificate mismatch")
             case .expired: return signCopy("描述文件已过期", "Expired profile")
             case .wrongTeam: return signCopy("签名团队不匹配", "Team mismatch")
             }
@@ -78,8 +117,10 @@ struct SigningComponentCheck: Identifiable, Equatable, Sendable {
                 if let mainTeam, let team = active.team, team != mainTeam { status = .wrongTeam }
                 else if let covered = active.deviceCovered { status = covered ? .matched : .wrongDevice }
                 else { status = .deviceUnknown }
-            case .noProfiles, .identifierMismatch: status = .missing
-            case .certificateMismatch, .identifierAndCertificateMismatch: status = .wrongCertificate
+            case .noProfiles: status = .missing
+            case .identifierMismatch: status = .wrongIdentifier
+            case .certificateMismatch: status = .wrongCertificate
+            case .identifierAndCertificateMismatch: status = .wrongIdentifierAndCertificate
             case .expired: status = .expired
             case .teamMismatch: status = .wrongTeam
             }
@@ -385,8 +426,8 @@ func signingDescription(_ error: Error) -> String {
                                         "Saved signing material failed readback verification; the save is not confirmed. Retry.")
         case .profileTeamMismatch: return signCopy("所选描述文件不属于同一个开发团队，未保存。请只选择同一团队的描述文件。",
                                                    "The selected profiles belong to different teams; nothing was saved. Choose profiles from one team.")
-        case .profileDeviceMismatch: return signCopy("描述文件与当前填写的 UDID 不匹配，未保存。请先核对设备标识，再导入覆盖本机的描述文件。",
-                                                     "The profile does not cover the entered UDID. Nothing was saved. Check the identifier and import a profile for this device.")
+        case .profileDeviceMismatch: return signCopy("未保存：描述文件不包含当前填写的 UDID。请先核对本机配对信息。若 UDID 正确，请在开发者账户中确认设备已登记，重新生成包含本机及当前证书的描述文件，再导入。",
+                                                     "Nothing was saved. Check the paired device UDID. If correct, confirm device registration, then import a new profile that includes this device and certificate.")
         case .profileDeviceUnknown: return signCopy("尚未识别本机 UDID，无法校验描述文件是否包含本机，未保存。请先完成配对识别或填写 UDID 后重试。",
                                                     "This device's UDID is not known yet, so profiles cannot be checked against it; nothing was saved. Pair or enter the UDID first.")
         case .staleTask: return signCopy("列表已更新，刚才选择的应用与当前记录不一致，未执行。请刷新后重新选择。",

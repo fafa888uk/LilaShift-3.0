@@ -4336,7 +4336,7 @@
   "Key imported. Cloud and exported backups can now be decrypted on this device.": "Ключ импортирован. Облачные копии и экспортированные файлы копий теперь можно расшифровать на этом устройстве.",
   "Key missing on this device": "На этом устройстве нет ключа",
   "Not now": "Не сейчас",
-  "Official install (dedicated ID): full support. With other signing, a reinstall under a different Keychain group can make the key unreadable; this page detects that and points you to the export-file route below.": "Официальная установка (выделенный ID): полная поддержка. При других подписях переустановка в другой группе связки ключей может сделать ключ нечитаемым; эта страница обнаружит это и направит вас к экспорту файла ниже.",
+  "Reinstalling with a different signing identity or Keychain group can make your old key unavailable. Export the encrypted backup and keep the key file separately before switching.": "После переустановки с другой подписью или группой доступа к связке ключей старый ключ может оказаться недоступен. Заранее экспортируйте зашифрованную копию и храните файл ключа отдельно.",
   "Restore cloud backup?": "Восстановить облачную копию?",
   "Restore now": "Восстановить сейчас",
   "Restored %d backups into the backup list. Apply one from the Backups page to write it back to the device.": "Восстановлено копий в список: %d. Чтобы записать копию обратно на устройство, примените её на странице копий.",

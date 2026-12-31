@@ -814,9 +814,11 @@ struct PairingManagementView: View {
                 refresh()
                 Task { await center.readOverview() }
             } catch {
-                status = signCopy("配对文件未能保存到钥匙串，请解锁后重试。",
-                                  "The pairing file could not be saved to the Keychain. Unlock and retry.")
+                status = signCopy("配对记录保存或回读未通过。请解锁后核对本机记录。",
+                                  "The pairing record could not be saved or verified. Unlock and check the device record.")
                 failed = true
+                refresh()
+                Task { await center.readOverview() }
             }
         }
     }
@@ -828,8 +830,8 @@ struct PairingManagementView: View {
                               "Pairing record forgotten. Pair again from the pairing entry.")
             failed = false
         } catch {
-            status = signCopy("遗忘配对失败：钥匙串暂时不可用，请解锁后重试。",
-                              "Forgetting the pairing failed: the Keychain is temporarily unavailable. Unlock and retry.")
+            status = signCopy("配对记录清理未核实，请解锁后检查本机状态。",
+                              "Pairing cleanup was not verified. Unlock and check the device record.")
             failed = true
         }
         refresh()

@@ -1275,8 +1275,9 @@ actor GestaltFileStore {
             files.append((record.filename, payload))
             files.append((record.id.uuidString + ".json", sidecar))
         }
-        if FileManager.default.fileExists(atPath: originalsURL.path),
-           let originals = try? LocalPlistWorkspace.readAppBackupFile(originalsURL) {
+        if FileManager.default.fileExists(atPath: originalsURL.path) {
+            // An unreadable snapshot is not a complete backup.
+            let originals = try LocalPlistWorkspace.readAppBackupFile(originalsURL)
             files.append(("OriginalValues.plist", originals))
         }
         return files
@@ -1294,7 +1295,7 @@ actor GestaltFileStore {
     func installCloudBackupLibraryFiles(
         _ files: [(filename: String, data: Data)]
     ) throws -> (installed: [String], skipped: [String]) {
-        var installed: [String] = []
+        var writes: [(destination: URL, contents: Data)] = []
         var skipped: [String] = []
         var sidecars: [UUID: (record: BackupRecord, data: Data)] = [:]
         var payloads: [UUID: Data] = [:]
@@ -1332,10 +1333,8 @@ actor GestaltFileStore {
                 skipped.append(id.uuidString + ".json")
                 continue
             }
-            try payload.write(to: payloadURL, options: [.atomic])
-            try entry.data.write(to: sidecarURL, options: [.atomic])
-            installed.append(record.filename)
-            installed.append(id.uuidString + ".json")
+            writes.append((payloadURL, payload))
+            writes.append((sidecarURL, entry.data))
         }
         for id in payloads.keys where sidecars[id] == nil {
             skipped.append(id.uuidString + ".plist")
@@ -1346,13 +1345,52 @@ actor GestaltFileStore {
                 skipped.append("OriginalValues.plist")
             } else if let plist, plist["version"] as? Int == 1,
                       plist["deviceID"] as? String == deviceID {
-                try originals.write(to: originalsURL, options: [.atomic])
-                installed.append("OriginalValues.plist")
+                writes.append((originalsURL, originals))
             } else {
                 skipped.append("OriginalValues.plist")
             }
         }
-        return (installed, skipped)
+        try Self.publishCloudLibraryFiles(writes)
+        return (writes.map { $0.destination.lastPathComponent }, skipped)
+    }
+
+    /// Stage beside each destination. Verify before and after the move;
+    /// never replace an existing backup or count half a restored pair.
+    /// All destinations above are derived from UUIDs or our own fixed name.
+    static func publishCloudLibraryFiles(_ writes: [(destination: URL, contents: Data)]) throws {
+        let fm = FileManager.default
+        var staged: [URL] = []
+        var added: [URL] = []
+        defer { for file in staged { try? fm.removeItem(at: file) } }
+        do {
+            for (destination, contents) in writes {
+                try Task.checkCancellation()
+                let temp = destination.deletingLastPathComponent()
+                    .appendingPathComponent(".cloud-" + UUID().uuidString + ".tmp")
+                try contents.write(to: temp, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                staged.append(temp)
+                guard try Data(contentsOf: temp, options: .uncached) == contents else {
+                    throw CocoaError(.fileWriteUnknown)
+                }
+            }
+            for (temp, item) in zip(staged, writes) {
+                try Task.checkCancellation()
+                // moveItem fails if a record has appeared since preflight.
+                try fm.moveItem(at: temp, to: item.destination)
+                added.append(item.destination)
+                guard try Data(contentsOf: item.destination, options: .uncached) == item.contents else {
+                    throw CocoaError(.fileWriteUnknown)
+                }
+            }
+        } catch {
+            // Only unwind new files installed during THIS operation.
+            var cleanupFailed = false
+            for file in added.reversed() {
+                do { try fm.removeItem(at: file) } catch { cleanupFailed = true }
+            }
+            if cleanupFailed { throw CocoaError(.fileWriteUnknown) }
+            throw error
+        }
     }
 
     /// Reads an app-owned backup for an offline restore. This path

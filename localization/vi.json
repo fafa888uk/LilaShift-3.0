@@ -4336,7 +4336,7 @@
   "Key imported. Cloud and exported backups can now be decrypted on this device.": "Đã nhập khóa. Giờ có thể giải mã các bản sao lưu đám mây và tệp sao lưu đã xuất trên thiết bị này.",
   "Key missing on this device": "Thiết bị này thiếu khóa",
   "Not now": "Để sau",
-  "Official install (dedicated ID): full support. With other signing, a reinstall under a different Keychain group can make the key unreadable; this page detects that and points you to the export-file route below.": "Cài đặt chính thức (ID chuyên dụng): hỗ trợ đầy đủ. Với các cách ký khác, cài đặt lại dưới một nhóm Keychain khác có thể khiến khóa không đọc được; trang này sẽ phát hiện điều đó và hướng bạn tới cách xuất tệp ở dưới.",
+  "Reinstalling with a different signing identity or Keychain group can make your old key unavailable. Export the encrypted backup and keep the key file separately before switching.": "Nếu cài lại với danh tính ký hoặc nhóm truy cập chuỗi khóa khác, bạn có thể mất quyền đọc khóa cũ. Trước khi chuyển, hãy xuất bản sao lưu đã mã hóa và giữ riêng tệp khóa.",
   "Restore cloud backup?": "Khôi phục bản sao lưu đám mây?",
   "Restore now": "Khôi phục ngay",
   "Restored %d backups into the backup list. Apply one from the Backups page to write it back to the device.": "Đã khôi phục %d bản sao vào danh sách sao lưu. Hãy áp dụng một bản từ trang Sao lưu để ghi lại vào thiết bị.",

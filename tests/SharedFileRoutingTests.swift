@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import XCTest
 @testable import GestaltX
@@ -134,6 +135,36 @@ final class SharedFileRoutingTests: XCTestCase {
             try Data([1]).write(to: file)
             XCTAssertThrowsError(try SharedRoutedInbox.payload(for: restored))
         }
+    }
+
+    func testScopedNetworkInboxSkipsStaleRoutesAndPublishesOnlyVerifiedEntries() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? fm.removeItem(at: root) }
+        let stale = root.appendingPathComponent("stale", isDirectory: true)
+        let live = root.appendingPathComponent("live", isDirectory: true)
+        for folder in [stale, live] { try fm.createDirectory(at: folder, withIntermediateDirectories: true) }
+        let recipient = Curve25519.KeyAgreement.PrivateKey()
+        let name = "recipient-v1.pub"
+        try Data("truncated".utf8).write(to: stale.appendingPathComponent(name))
+        try recipient.publicKey.rawRepresentation.write(to: live.appendingPathComponent(name))
+        let payload = Data("offline configuration".utf8)
+        XCTAssertThrowsError(try SharedNetworkInbox.stage(payload, in: [stale]))
+        XCTAssertThrowsError(try SharedNetworkInbox.stage(Data(), in: [live]))
+        let entry = try SharedNetworkInbox.stage(payload, in: [stale, live])
+        XCTAssertEqual(entry.url.deletingLastPathComponent().standardizedFileURL.path, live.standardizedFileURL.path)
+        XCTAssertEqual(try SharedNetworkInbox.open(entry, with: recipient), payload)
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: stale.path), [name])
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: live.path).sorted(), [name, entry.url.lastPathComponent].sorted())
+        try entry.remove()
+
+        // A real full queue must not be spread across otherwise usable groups.
+        try recipient.publicKey.rawRepresentation.write(to: stale.appendingPathComponent(name))
+        for _ in 0..<8 {
+            try payload.write(to: stale.appendingPathComponent(UUID().uuidString + ".hub"))
+        }
+        XCTAssertThrowsError(try SharedNetworkInbox.stage(payload, in: [stale, live]))
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: live.path), [name])
     }
 
     func testNetworkInboxScopesHostsAndOnlyRecognizesMatchingLegacyRecipient() throws {

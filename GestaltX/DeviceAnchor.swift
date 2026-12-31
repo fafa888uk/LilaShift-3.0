@@ -48,15 +48,26 @@ enum DeviceAnchor {
          kSecUseDataProtectionKeychain: true]
     }
 
+    enum Lookup: Equatable {
+        case absent
+        case unavailable
+        case found(Record)
+    }
+
+    /// A locked, malformed or inaccessible anchor is NOT first use. Only
+    /// the Keychain's explicit not-found status permits an insert.
+    static func interpret(status: OSStatus, data: Data?) -> Lookup {
+        if status == errSecItemNotFound { return .absent }
+        guard status == errSecSuccess, let data,
+              let record = try? JSONDecoder().decode(Record.self, from: data),
+              !record.installID.isEmpty else { return .unavailable }
+        return .found(record)
+    }
+
     static func loadRecord() -> Record? {
         lock.lock(); defer { lock.unlock() }
-        var query = baseQuery
-        query[kSecReturnData] = true
-        query[kSecMatchLimit] = kSecMatchLimitOne
-        var found: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &found) == errSecSuccess,
-              let data = found as? Data else { return nil }
-        return try? JSONDecoder().decode(Record.self, from: data)
+        guard case .found(let record) = lookupUnlocked() else { return nil }
+        return record
     }
 
     /// Writes the record and proves the write landed by reading
@@ -68,18 +79,20 @@ enum DeviceAnchor {
     /// called with `lock` held (it reads back through the
     /// unlocked loader).
     @discardableResult
-    private static func storeRecord(_ record: Record) -> Bool {
+    private static func storeRecord(_ record: Record, inserting: Bool) -> Bool {
         guard let data = try? JSONEncoder().encode(record) else { return false }
-        var add = baseQuery
-        add[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        add[kSecValueData] = data
-        var status = SecItemAdd(add as CFDictionary, nil)
-        if status == errSecDuplicateItem {
+        let status: OSStatus
+        if inserting {
+            var add = baseQuery
+            add[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            add[kSecValueData] = data
+            status = SecItemAdd(add as CFDictionary, nil)
+        } else {
             let update: [CFString: Any] = [kSecValueData: data]
             status = SecItemUpdate(baseQuery as CFDictionary, update as CFDictionary)
         }
         guard status == errSecSuccess else { return false }
-        return loadRecordUnlocked() == record
+        return lookupUnlocked() == .found(record)
     }
 
     /// Applies a change and stores the result, returning whether
@@ -87,20 +100,25 @@ enum DeviceAnchor {
     @discardableResult
     private static func mutate(_ change: (inout Record) -> Void) -> Bool {
         lock.lock(); defer { lock.unlock() }
-        var record = loadRecordUnlocked()
-            ?? Record(installID: UUID().uuidString, createdAt: Date(), identityBackup: nil)
+        let current = lookupUnlocked()
+        var record: Record
+        switch current {
+        case .unavailable: return false
+        case .absent: record = Record(installID: UUID().uuidString, createdAt: Date(), identityBackup: nil)
+        case .found(let saved): record = saved
+        }
         change(&record)
-        return storeRecord(record)
+        if current == .found(record) { return true }
+        return storeRecord(record, inserting: current == .absent)
     }
 
-    private static func loadRecordUnlocked() -> Record? {
+    private static func lookupUnlocked() -> Lookup {
         var query = baseQuery
         query[kSecReturnData] = true
         query[kSecMatchLimit] = kSecMatchLimitOne
         var found: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &found) == errSecSuccess,
-              let data = found as? Data else { return nil }
-        return try? JSONDecoder().decode(Record.self, from: data)
+        let status = SecItemCopyMatching(query as CFDictionary, &found)
+        return interpret(status: status, data: found as? Data)
     }
 
     // MARK: Public API
@@ -130,10 +148,12 @@ enum DeviceAnchor {
     /// record simply is not there to survive a reinstall then.
     static func ensureInstallID(seedingWith seed: String?) -> String {
         lock.lock(); defer { lock.unlock() }
-        if let record = loadRecordUnlocked() { return record.installID }
+        let current = lookupUnlocked()
+        if case .found(let record) = current { return record.installID }
         var record = Record(installID: UUID().uuidString, createdAt: Date(), identityBackup: nil)
         if let seed, !seed.isEmpty { record.installID = seed }
-        _ = storeRecord(record)
+        if current == .absent, !storeRecord(record, inserting: true),
+           case .found(let winner) = lookupUnlocked() { return winner.installID }
         return record.installID
     }
 
@@ -146,6 +166,15 @@ enum DeviceAnchor {
     @discardableResult
     static func mirrorIdentityBackup(_ backup: R2IdentityBackup) -> Bool {
         guard mutate({ $0.identityBackup = backup }) else { return false }
+        return mirroredIdentityBackup() == backup
+    }
+
+    /// Cloud restore can fill an empty mirror, but cannot replace a different
+    /// device's existing local record, even if the sandbox file has gone.
+    static func preserveOrInsertMirror(_ backup: R2IdentityBackup) -> Bool {
+        guard mutate({ current in
+            if current.identityBackup == nil { current.identityBackup = backup }
+        }) else { return false }
         return mirroredIdentityBackup() == backup
     }
 
@@ -205,6 +234,6 @@ enum DeviceAnchor {
         lock.lock(); defer { lock.unlock() }
         let status = SecItemDelete(baseQuery as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else { return false }
-        return loadRecordUnlocked() == nil
+        return lookupUnlocked() == .absent
     }
 }

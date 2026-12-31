@@ -72,6 +72,7 @@ enum SigningStorage {
         let result = SecItemAdd(add as CFDictionary, nil)
         if result == errSecDuplicateItem { return try key(create: false) }
         guard result == errSecSuccess else { throw SigningLocalError.keychain(result) }
+        guard try key(create: false) == newKey else { throw SigningLocalError.readback }
         return newKey
     }
 
@@ -140,7 +141,7 @@ enum SigningStorage {
     }
 
     static func saveAccount(_ account: AppleIDAccount) throws {
-        let prior = loadAccount()
+        let prior = try loadAccountIfPresent()
         do {
             try writeAccount(account)
         } catch {
@@ -172,17 +173,31 @@ enum SigningStorage {
         }
         // Same readback rule as material: only an account
         // that reads back exactly as written counts as saved.
-        guard loadAccount() == account else { throw SigningLocalError.readback }
+        guard try loadAccountIfPresent() == account else { throw SigningLocalError.readback }
     }
 
+    /// Summary screens may use a best-effort read. Commits and rollback
+    /// snapshots may only treat an explicit not-found status as absence.
     static func loadAccount() -> AppleIDAccount? {
+        try? loadAccountIfPresent()
+    }
+
+    static func loadAccountIfPresent() throws -> AppleIDAccount? {
         var query = accountQuery
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var output: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &output) == errSecSuccess,
-              let bytes = output as? Data else { return nil }
-        return try? PropertyListDecoder().decode(AppleIDAccount.self, from: bytes)
+        let status = SecItemCopyMatching(query as CFDictionary, &output)
+        return try decodeAccount(status: status, bytes: output as? Data)
+    }
+
+    static func decodeAccount(status: OSStatus, bytes: Data?) throws -> AppleIDAccount? {
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess else { throw SigningLocalError.keychain(status) }
+        guard let bytes,
+              let account = try? PropertyListDecoder().decode(AppleIDAccount.self, from: bytes)
+        else { throw SigningLocalError.readback }
+        return account
     }
 
     /// Removes only the encrypted material file, keeping the
@@ -221,6 +236,7 @@ enum SigningStorage {
         guard result == errSecSuccess || result == errSecItemNotFound else {
             throw SigningLocalError.keychain(result)
         }
+        guard try loadAccountIfPresent() == nil else { throw SigningLocalError.readback }
     }
 
     static func erase() throws {

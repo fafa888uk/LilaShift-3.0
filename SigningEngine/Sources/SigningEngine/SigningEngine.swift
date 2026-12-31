@@ -1034,6 +1034,15 @@ public enum BundleSigner {
         return result
     }
 
+    /// Read only the IDs already validated by the signer's own inventory.
+    /// In particular, do not silently skip unreadable, foreign or duplicate
+    /// extensions, and never truncate the list for a user-facing preflight.
+    public static func componentIdentifiers(in app: URL) throws -> [String] {
+        let all = try inventory(app)
+        guard let main = all.first else { throw SigningFailure.invalidPackage }
+        return [main.id] + all.dropFirst().map(\.id).sorted()
+    }
+
     /// The variant of the package at `app`, read from its
     /// embedded components. Other apps return nil.
     public static func variant(in app: URL) throws -> SigningPolicy.BuildVariant? {

@@ -4336,7 +4336,7 @@
   "Key imported. Cloud and exported backups can now be decrypted on this device.": "キーをインポートしました。クラウドバックアップと書き出したバックアップファイルをこのデバイスで復号できるようになりました。",
   "Key missing on this device": "このデバイスにキーがありません",
   "Not now": "今はしない",
-  "Official install (dedicated ID): full support. With other signing, a reinstall under a different Keychain group can make the key unreadable; this page detects that and points you to the export-file route below.": "公式インストール（専用ID）：完全対応です。その他の署名では、再インストール後に別のキーチェーングループになり、キーが読めなくなることがあります。このページはそれを検出し、下のファイル書き出しの方法へ案内します。",
+  "Reinstalling with a different signing identity or Keychain group can make your old key unavailable. Export the encrypted backup and keep the key file separately before switching.": "再インストールで署名 ID やキーチェーンのアクセスグループが変わると、以前の鍵が読めなくなることがあります。切り替える前に暗号化バックアップをエクスポートし、鍵ファイルは別に保管してください。",
   "Restore cloud backup?": "クラウドバックアップを復元しますか？",
   "Restore now": "今すぐ復元",
   "Restored %d backups into the backup list. Apply one from the Backups page to write it back to the device.": "%d 件のバックアップをバックアップ一覧に復元しました。デバイスへ書き戻すには、バックアップページで1件を選んで適用してください。",

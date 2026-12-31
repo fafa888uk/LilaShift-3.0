@@ -26,6 +26,22 @@ class InstalledGroupWiringTests(unittest.TestCase):
         self.assertIn("InstalledGroupPlanTests.swift in Sources", pbx)
         self.assertIn("InstalledGroupPlanTests.swift", read("tests/Presentation/stage_portable.py"))
 
+    def test_partial_grants_are_retried_and_files_are_verified_before_publication(self):
+        routes = read("Shared/InstalledAppGroups.swift")
+        self.assertIn("if let result, result.cacheable { cached = result }", routes)
+        scanner = routes.split("private static func load()", 1)[1].split("static func routes(", 1)[0]
+        self.assertIn("cacheable = false", scanner.split("guard let other = grants(bundle)", 1)[1])
+        self.assertIn("cacheable = false", scanner.split("var process: Peer?", 1)[1].split("found[peer", 1)[0])
+        for path, markers in (("Shared/SharedNetworkInbox.swift",
+                               ["let stored = try SharedPlistInbox.readAttachment(at: temp",
+                                "stored == envelope, key == current", "moveItem(at: temp, to: url)"]),
+                              ("Shared/SharedFileRouting.swift",
+                               ["let saved = try SharedPlistInbox.readAttachment(at: staging",
+                                "saved == metadata, facts.fileSize == count", "moveItem(at: staging, to: published)"])):
+            source = read(path)
+            offsets = [source.index(item) for item in markers]
+            self.assertEqual(offsets, sorted(offsets))
+
     def test_role_scoped_use_no_fixed_group_or_raw_first_entitlement(self):
         files = {
             "Shared/SharedAppGroups.swift": ["InstalledAppGroups.shareContainers", "defaults(for: .share)"],
