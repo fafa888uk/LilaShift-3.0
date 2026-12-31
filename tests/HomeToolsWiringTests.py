@@ -146,18 +146,21 @@ class HomeToolsWiringTests(unittest.TestCase):
         home = read("GestaltX/AuroraHomeView.swift")
         sections = home.split("static var sections", 1)[1].split(
             "static var orderedIDs", 1)[0]
-        # 6.4.10 layout ruling (supersedes the five-tile hero):
-        # Home carries exactly the two bands — the core three
-        # and the supplement band — plus the characteristics
+        # 6.4.11 rollback ruling: Home is back to the 6.4.9
+        # compact single section — the five headline features
+        # in the owner's order plus the model-spoofing row that
+        # joined Home in 6.4.10 — plus the characteristics
         # panel; every other feature lives on the Tools page.
         # The old scenario sections (58000062) stay retired.
-        titles = ("核心功能", "常用工具")
+        titles = ("主要功能",)
         positions = [sections.index(title) for title in titles]
         self.assertEqual(positions, sorted(positions))
         self.assertNotIn("实验性功能，效果因机型与系统版本而异", sections)
-        core = ['"page.esimWizard"', '"dash.aiOnly"', '"dash.unlock"']
+        core = ['"dash.aiOnly"', '"page.esimWizard"', '"page.dvtLocation"',
+                '"page.beautify"', '"extra.modelSpoof"']
         positions = [sections.index(entry) for entry in core]
         self.assertEqual(positions, sorted(positions))
+        self.assertNotIn('"dash.unlock"', sections)
         # Nothing beyond the two bands is curated onto Home;
         # watch settings and the health centre in particular
         # hold no static home slots.
@@ -170,10 +173,10 @@ class HomeToolsWiringTests(unittest.TestCase):
         self.assertNotIn('id: "newFeatures"', sections)
         self.assertNotIn("page.personalization", sections)
         self.assertNotIn("home.moreTools", home)
-        # Two header implementations offer the tools jump (the
-        # supplement band and the remaining-category renderer);
-        # both land on the same tools page.
-        self.assertEqual(home.count("selectCategory(.tools)"), 2)
+        # One header implementation offers the tools jump (the
+        # single compact section's header); it lands on the
+        # same tools page.
+        self.assertEqual(home.count("selectCategory(.tools)"), 1)
         self.assertNotIn('"dash.advanced"', home)
         self.assertIn("NavigationLink { AuroraToolsView() }", home)
         # The characteristics panel is part of Home's showcase.
@@ -218,14 +221,11 @@ class HomeToolsWiringTests(unittest.TestCase):
         arrays = re.findall(r'entryIDs: \[([^\]]+)\]', home.split("static var orderedIDs", 1)[0])
         entries = [re.findall(r'"([\w.]+)"', group.replace("signingID", '"home.signing"'))
                    for group in arrays]
-        # 6.4.10 layout ruling (supersedes the five-tile hero):
-        # band one is the core three under the hero; band two is
-        # the supplement band in the owner's order.
-        self.assertEqual(entries, [["page.esimWizard", "dash.aiOnly", "dash.unlock"],
-                                   ["extra.modelSpoof", "extra.networkHub", "home.signing",
-                                    "page.dvtLocation", "page.signingHealth", "page.networkProbe",
-                                    "page.beautify", "extra.cloudBackup", "page.backups",
-                                    "extra.otaUpdateCenter"]])
+        # 6.4.11 rollback ruling: the single compact section
+        # holds the five headline features in the 6.4.9 order,
+        # with model spoofing kept as its last compact row.
+        self.assertEqual(entries, [["dash.aiOnly", "page.esimWizard", "page.dvtLocation",
+                                    "home.signing", "page.beautify", "extra.modelSpoof"]])
         flat = [name for group in entries for name in group]
         self.assertEqual(len(set(flat)), len(flat))
         self.assertTrue(set(flat) <= expected)
@@ -244,21 +244,14 @@ class HomeToolsWiringTests(unittest.TestCase):
         self.assertIn("page.globalRefresh", groups["display"])
         self.assertIn("page.appSounds", groups["apps"])
         self.assertEqual(groups["signing"][:2], ["home.signing", "page.signingHealth"])
-        # 6.4.10 layout ruling: Home has exactly the two bands;
-        # everything else lives in the tool directory, whose
-        # group order and membership are pinned by the directory
-        # assertions above and by the placement table in
-        # MERGE-PLAN. The bands are task-ordered across
-        # directory categories by the owner's ruling, so the
-        # invariant kept here is exact membership and order.
-        self.assertEqual([name for name, _ in sections], ["core", "common"])
-        core = re.findall(r'"([\w.]+)"', sections[0][1])
-        self.assertEqual(core, ["page.esimWizard", "dash.aiOnly", "dash.unlock"])
-        band = re.findall(r'"([\w.]+)"', sections[1][1])
-        self.assertEqual(band, ["extra.modelSpoof", "extra.networkHub", "home.signing",
-                                "page.dvtLocation", "page.signingHealth", "page.networkProbe",
-                                "page.beautify", "extra.cloudBackup", "page.backups",
-                                "extra.otaUpdateCenter"])
+        # 6.4.11 rollback ruling: Home has exactly the one
+        # compact section; everything else lives in the tool
+        # directory, whose group order and membership are
+        # pinned by the directory assertions above.
+        self.assertEqual([name for name, _ in sections], ["common"])
+        band = re.findall(r'"([\w.]+)"', sections[0][1])
+        self.assertEqual(band, ["dash.aiOnly", "page.esimWizard", "page.dvtLocation",
+                                "home.signing", "page.beautify", "extra.modelSpoof"])
 
     def test_every_page_routes_to_its_own_renderer_not_just_a_valid_id(self):
         destination = read("GestaltX/AuroraDestination.swift")
@@ -384,10 +377,9 @@ class HomeToolsWiringTests(unittest.TestCase):
         # 2026-12-22 device feedback: device + version/token cards pin
         # to the very top, ahead of common/quick actions.
         self.assertLess(home.index("deviceOverviewCard"), home.index("homeStatusCard"))
-        self.assertLess(home.index("homeStatusCard"), home.index("coreBand(core)"))
-        self.assertLess(home.index("coreBand(core)"), home.index("commonBand(common)"))
+        self.assertLess(home.index("homeStatusCard"), home.index("coreCategory(common"))
         for later in ("quickActionsSection", "smartStatusSection"):
-            self.assertLess(home.index("commonBand(common)"), home.index(later))
+            self.assertLess(home.index("coreCategory(common"), home.index(later))
         self.assertIn("aurora-home-all-tools", home)
         # Priorities still resolve through AuroraHomeCore.Layout
         # from the same four preference inputs; since the P1-1 #6

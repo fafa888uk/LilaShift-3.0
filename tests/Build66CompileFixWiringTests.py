@@ -50,13 +50,14 @@ class DestinationIdentifierCoverageTests(unittest.TestCase):
 
 
 class HomeBandForEachTests(unittest.TestCase):
-    def test_core_band_uses_the_enumerated_foreach_form(self):
+    def test_core_rows_use_the_enumerated_foreach_form(self):
+        # After the 6.4.11 home rollback the bands are gone;
+        # the compact row list keeps the enumerated form.
         home = read("GestaltX/AuroraHomeView.swift")
-        block = home[home.index("private func coreBand"):
-                     home.index("private func commonBand")]
+        block = home[home.index("private func coreRows"):
+                     home.index("private func coreCard")]
         self.assertIn("ForEach(Array(entries.enumerated()), id: \\.element.id)",
                       block)
-        self.assertNotIn("ForEach(entries)", block)
 
 
 class GlassCardCallShapeTests(unittest.TestCase):

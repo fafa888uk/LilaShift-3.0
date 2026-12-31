@@ -1,19 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Home bands (item 7, 6.4.10): direction-A structure with
-the direction-one visual language.
+"""Home layout rollback (6.4.11): the 6.4.10 direction-A
+bands are reverted to the 6.4.9 compact single section.
 
-Band one (core, fixed, directly under the hero): eSIM
-writing, Apple Intelligence, one-tap unlock — large cards.
-Band two (supplement, user-sortable): model spoofing first,
-then VPN, signing, location, signing health, network probe,
-beautify, cloud backup, local backup, software update, node
-subscriptions. Watch settings and the health centre hold no
-static home slots. Visuals: monochrome line glyphs from one
-refined symbol table, no per-item tint; Apple Intelligence
-keeps the only gradient; the hero gains a suggestion slot
-(pending states are not permanent warning rows); two
-static aurora pools sit behind the content.
+The five headline features return in the 6.4.9 order inside
+one compact glass list rendered by coreCategory/coreRows —
+no large core cards (no 74pt rows, no per-card glass panels
+for the core three), no supplement band, no aurora backdrop
+pools behind the content. Content that landed in 6.4.10
+stays: the Apple 智能 naming (国行强开 as subtitle), model
+spoofing as one compact row in the section, the permission
+overview entry (hero suggestion slot), and the computed
+support badges on the compact rows.
 """
 
 import pathlib
@@ -27,37 +25,35 @@ HOST = (ROOT / "GestaltX" / "AuroraClassicPageHost.swift").read_text(encoding="u
 BRAND = (ROOT / "GestaltX" / "LilaBrandUI.swift").read_text(encoding="utf-8")
 
 
-class HomeBandStructureTests(unittest.TestCase):
-    def test_core_band_is_the_three_highest_weight_features(self):
-        core = HOME.split('Section(id: "core"')[1].split("]),")[0]
-        self.assertIn('"page.esimWizard", "dash.aiOnly", "dash.unlock"', core)
+class HomeRollbackStructureTests(unittest.TestCase):
+    def test_single_compact_section_is_the_649_five_plus_spoof(self):
+        section = HOME.split('Section(id: "common"')[1].split("]),")[0]
+        self.assertIn('"dash.aiOnly", "page.esimWizard", "page.dvtLocation"', section)
+        self.assertIn('"page.beautify", "extra.modelSpoof"', section)
+        self.assertNotIn('Section(id: "core"', HOME)
 
-    def test_supplement_band_matches_the_ruling_order(self):
-        band = HOME.split('Section(id: "common"')[1].split("]),")[0]
-        expected = ["extra.modelSpoof", "extra.networkHub", "page.dvtLocation",
-                    "page.signingHealth", "page.networkProbe", "page.beautify",
-                    "extra.cloudBackup", "page.backups", "extra.otaUpdateCenter"]
-        positions = [band.index('"%s"' % item) for item in expected]
-        self.assertEqual(positions, sorted(positions))
-        self.assertIn("signingID", band)
+    def test_no_supplement_band_entries_remain_on_home(self):
+        sections = HOME.split("static var sections")[1].split("]\n    }")[0]
+        for entry in ("dash.unlock", "page.signingHealth", "page.networkProbe",
+                      "extra.cloudBackup", "page.backups", "extra.otaUpdateCenter"):
+            self.assertNotIn('"%s"' % entry, sections)
 
     def test_watch_and_health_hold_no_static_home_slots(self):
         sections = HOME.split("static var sections")[1].split("]\n    }")[0]
         self.assertNotIn("page.watchPairing", sections)
         self.assertNotIn("page.healthHub", sections)
 
-    def test_bands_render_under_the_hero(self):
-        body = HOME.split("Direction A: the status hero first")[1].split("installationCard")[0]
-        self.assertIn("coreBand(core)", body)
-        self.assertIn("commonBand(common)", body)
+    def test_compact_section_renders_beside_or_under_the_hero(self):
+        body = HOME.split("Model name opens diagnostics")[1].split("installationCard")[0]
+        self.assertIn("coreCategory(common, entranceIndex: 1)", body)
+        self.assertNotIn("coreBand", body)
+        self.assertNotIn("commonBand", body)
 
-    def test_node_subscription_closes_the_band_as_a_labelled_shortcut(self):
-        # extra.nodeSubscription is a registry alias of the
-        # hub, so the band renders it as a titled shortcut row
-        # into the hub instead of a second feature row.
-        band = HOME.split("private func commonBand")[1].split("private func coreCategory")[0]
-        self.assertIn("aurora-home-commonband.extra.nodeSubscription", band)
-        self.assertIn('LilaCopy.localized("节点订阅", "Node Subscriptions")', band)
+    def test_no_large_card_band_renderers_survive(self):
+        self.assertNotIn("private func coreBand", HOME)
+        self.assertNotIn("private func commonBand", HOME)
+        self.assertNotIn("minHeight: 74", HOME)
+        self.assertNotIn("bandGlyph", HOME)
 
     def test_cloud_backup_and_model_spoof_registered_and_routed(self):
         self.assertIn('id: "extra.cloudBackup"', REGISTRY)
@@ -67,22 +63,19 @@ class HomeBandStructureTests(unittest.TestCase):
         self.assertIn("case .cloudBackup:\n            CloudBackupView()", HOST)
 
 
-class HomeBandVisualTests(unittest.TestCase):
-    def test_refined_line_symbols(self):
-        for token in ['case "page.esimWizard": return "simcard"',
-                      'case "dash.aiOnly": return "sparkles"',
-                      'case "dash.unlock": return "lock.open"']:
-            self.assertIn(token, HOME)
+class HomeRollbackVisualTests(unittest.TestCase):
+    def test_compact_rows_use_the_shared_min_tap_target(self):
+        rows = HOME.split("private func coreRows")[1].split("private func coreCard")[0]
+        self.assertIn("LilaGlassCard {", rows)
+        self.assertIn("Divider().padding(.leading, 44)", rows)
 
-    def test_single_ink_with_one_gradient_exception(self):
-        self.assertIn("appleIntelligenceGradient", HOME)
-        glyph = HOME.split("private func bandGlyph")[1].split("/// Band one")[0]
-        self.assertIn("LilaColors.ink", glyph)
-        self.assertIn('entry.id == "dash.aiOnly"', glyph)
+    def test_support_badges_stay_on_the_compact_rows(self):
+        self.assertIn("FeatureSupportBadgeView(featureID: entry.id)", HOME)
 
     def test_band_titles_and_the_ai_subtitle(self):
-        self.assertIn('case "page.esimWizard": return LilaCopy.localized("eSIM 写卡", "eSIM Writing")', HOME)
-        subtitle = HOME.split('case "dash.aiOnly":\n            // Naming ruling')[1].split("case \"page.esimWizard\"")[0]
+        self.assertIn('LilaCopy.localized("主要功能", "Main Features")', HOME)
+        self.assertIn('case "extra.modelSpoof": return LilaCopy.localized("伪装机型", "Model Spoofing")', HOME)
+        subtitle = HOME.split('case "dash.aiOnly":\n            // Naming ruling')[1].split("case AuroraHomeCore.signingID")[0]
         self.assertIn("国行强开", subtitle)
 
     def test_hero_suggestion_slot_replaces_the_warning_row(self):
@@ -90,17 +83,12 @@ class HomeBandVisualTests(unittest.TestCase):
         self.assertIn("heroSuggestionRow", HOME)
         self.assertIn('LilaCopy.localized("有待处理项", "Action needed")', HOME)
         self.assertIn('accessibilityIdentifier("home-hero-suggestion")', HOME)
-        slot = HOME.split("private var heroSuggestionRow")[1].split("private var permissionSummary")[0] \
-            if "private var permissionSummary" in HOME.split("private var heroSuggestionRow")[1] \
-            else HOME.split("private var heroSuggestionRow")[1][:1200]
+        slot = HOME.split("private var heroSuggestionRow")[1][:1200]
         self.assertIn("PermissionOverviewView()", slot)
 
-    def test_static_aurora_pools_behind_the_content(self):
-        self.assertIn("struct LilaHomeAuroraBackdrop", BRAND)
-        backdrop = BRAND.split("struct LilaHomeAuroraBackdrop")[1].split("struct LilaHomePanel")[0]
-        self.assertIn("RadialGradient", backdrop)
-        self.assertNotIn(".blur(", backdrop)
-        self.assertIn(".background { LilaHomeAuroraBackdrop() }", HOME)
+    def test_no_aurora_pools_behind_the_content(self):
+        self.assertNotIn("struct LilaHomeAuroraBackdrop", BRAND)
+        self.assertNotIn("LilaHomeAuroraBackdrop()", HOME)
 
 
 if __name__ == "__main__":
