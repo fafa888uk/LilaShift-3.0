@@ -121,6 +121,7 @@ final class WiringTests: XCTestCase {
         XCTAssertEqual(Section.orderedSections(settings).count, Section.allCases.count)
     }
 
+    @MainActor
     func testHomeDiagnosticsNewSectionsDetailContentConstructs() {
         // Construction is the check: if a view type or its init
         // were wrong, this would not compile. Nothing is rendered.

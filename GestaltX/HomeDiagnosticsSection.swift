@@ -139,6 +139,7 @@ enum HomeDiagnosticsSectionID: String, CaseIterable, Identifiable, Sendable {
 
     /// The full card for this area, hosted on its detail page.
     /// The card itself is unchanged; only where it is hosted moved.
+    @MainActor
     @ViewBuilder
     var detailContent: some View {
         switch self {
