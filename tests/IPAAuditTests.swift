@@ -580,10 +580,25 @@ final class IPAAuditTests: XCTestCase {
     }
 
     func testThreadLocalZerofillSectionBeyondFileParses() throws {
-        // S_THREAD_LOCAL_ZEROFILL (0x11) is the same no-file-bytes
-        // shape.
-        let data = makeMachOWithSection(sectionFlags: 0x11, sectionSize: 1_048_576, sectionOffset: 0)
-        XCTAssertEqual(try IPAAuditMachOParser.parse(data).count, 1)
+        // S_THREAD_LOCAL_ZEROFILL is 0x12 in Apple's mach-o/loader.h.
+        // Attribute bits must not affect the low-byte section type.
+        for flag: UInt32 in [0x12, 0x0c, 0x01, 0x0200_0012] {
+            let data = makeMachOWithSection(sectionFlags: flag, sectionSize: 1_048_576, sectionOffset: 0)
+            XCTAssertEqual(try IPAAuditMachOParser.parse(data).count, 1)
+            XCTAssertTrue(try IPAAuditMachOParser.validateForImport(data))
+        }
+    }
+
+    func testThreadLocalRegularInitializerRequiresFileBackingInBothPaths() throws {
+        for flag: UInt32 in [0x11, 0x0200_0011] {
+            let truncated = makeMachOWithSection(sectionFlags: flag, sectionSize: 1_048_576, sectionOffset: 0)
+            XCTAssertThrowsError(try IPAAuditMachOParser.parse(truncated))
+            XCTAssertThrowsError(try IPAAuditMachOParser.validateForImport(truncated))
+            var backed = makeMachOWithSection(sectionFlags: flag, sectionSize: 8, sectionOffset: 184)
+            backed.append(Data(repeating: 0x42, count: 8))
+            XCTAssertEqual(try IPAAuditMachOParser.parse(backed).count, 1)
+            XCTAssertTrue(try IPAAuditMachOParser.validateForImport(backed))
+        }
     }
 
     func testFileBackedSectionBeyondFileStillThrows() {
@@ -667,6 +682,10 @@ final class IPAAuditTests: XCTestCase {
             try SigningArchive.verifyExecutables(in: app)
             let last = try XCTUnwrap(plugins.last)
             let binary = app.appendingPathComponent("PlugIns/\(last).appex/\(last)")
+            try makeMachOWithSection(sectionFlags: 0x12, sectionSize: 1_048_576, sectionOffset: 0).write(to: binary)
+            try SigningArchive.verifyExecutables(in: app)
+            try makeMachOWithSection(sectionFlags: 0x11, sectionSize: 1_048_576, sectionOffset: 0).write(to: binary)
+            XCTAssertThrowsError(try SigningArchive.verifyExecutables(in: app))
             try invalid.write(to: binary)
             XCTAssertThrowsError(try SigningImportStepError.run(chinese: "检查", english: "check") {
                 try SigningArchive.verifyExecutables(in: app)

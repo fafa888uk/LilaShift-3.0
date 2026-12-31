@@ -332,7 +332,7 @@ enum IPAAuditMachOParser {
                           let sectionFlags = reader.uint32LE(at: flagsOffset) else {
                         throw IPAAuditError(L("A Mach-O section header is truncated."))
                     }
-                    // Zerofill sections (S_ZEROFILL, S_THREAD_LOCAL_ZEROFILL)
+                    // S_ZEROFILL, S_GB_ZEROFILL, S_THREAD_LOCAL_ZEROFILL
                     // occupy no file bytes: their offset/size describe
                     // virtual memory the loader zeroes at launch, so the
                     // file-bounds check does not apply. Legitimate runtime
@@ -340,7 +340,9 @@ enum IPAAuditMachOParser {
                     // multi-megabyte __noptrbss) must not fail the audit
                     // for a section that has no bytes in the file at all.
                     let sectionType = sectionFlags & 0xff
-                    let isZerofill = sectionType == 0x1 || sectionType == 0xc || sectionType == 0x11
+                    // mach-o/loader.h: 0x11 is a file-backed thread-local
+                    // initializer. Only 0x12 is thread-local zero fill.
+                    let isZerofill = sectionType == 0x1 || sectionType == 0xc || sectionType == 0x12
                     guard sectionSizeValue >= 0, fileOffset >= 0,
                           isZerofill || reader.contains(offset: fileOffset, size: sectionSizeValue) else {
                         throw IPAAuditError(L("A Mach-O section lies outside the file."))
