@@ -254,6 +254,31 @@ enum AuroraHomeCore {
     }
 }
 
+/// The three local reads have independent data sources. A slow keychain
+/// query must not hold up disk status or defer the signing check. Each
+/// branch stays on the main actor only to schedule work and apply results.
+/// Network callbacks and an explicit device read are not timed here.
+enum HomeSummaryRefresh {
+    typealias Read = @MainActor @Sendable () async -> Void
+
+    @MainActor
+    static func run(storage: @escaping Read, pairing: @escaping Read, signing: @escaping Read) async -> Duration? {
+        guard !Task.isCancelled else { return nil }
+        let start = ContinuousClock.now
+        async let disk: Void = storage()
+        async let pair: Void = pairing()
+        async let grants: Void = signing()
+        _ = await (disk, pair, grants)
+        return Task.isCancelled ? nil : start.duration(to: .now)
+    }
+
+    static func label(for elapsed: Duration) -> String {
+        guard elapsed >= .milliseconds(1) else { return "<1 ms" }
+        let parts = elapsed.components
+        return "\(parts.seconds * 1_000 + parts.attoseconds / 1_000_000_000_000_000) ms"
+    }
+}
+
 /// Tab re-entry should be cheap; a pull is an explicit request for current
 /// capacity. A slow automatic read may not overwrite a newer manual result.
 struct HomeCapacityReading {
@@ -318,6 +343,7 @@ struct AuroraHomeView: View {
     @State private var searchMatches: [LilaFeature] = []
     @State private var capacity = HomeCapacityReading()
     @State private var refreshingSummary = false
+    @State private var lastSummaryDuration: Duration?
     @State private var pairingRevision: UInt = 0
     @State private var batteryPercent: Int?
     @State private var ownsBatteryMonitoring = false
@@ -823,6 +849,11 @@ struct AuroraHomeView: View {
             if !model.readGatePending, let elapsed = model.lastReadAttemptMilliseconds {
                 LabeledContent(LilaCopy.localized("上次尝试耗时", "Last attempt"), value: "\(elapsed) ms")
             }
+            if let lastSummaryDuration {
+                LabeledContent(LilaCopy.localized("首页本地刷新", "Local home refresh"),
+                               value: HomeSummaryRefresh.label(for: lastSummaryDuration))
+                    .accessibilityIdentifier("home-local-refresh-duration")
+            }
             if let message = model.lastLiveReadError {
                 Text(message).font(.footnote).foregroundStyle(.secondary)
             }
@@ -936,12 +967,24 @@ struct AuroraHomeView: View {
         defer { refreshingSummary = false }
         refreshBattery()
         vpnRevision &+= 1
-        await refreshStorageIfNeeded(force: true)
-        guard !Task.isCancelled, scenePhase == .active else { return }
-        await refreshPairingStatus()
-        guard !Task.isCancelled, scenePhase == .active, !signing.busy else { return }
-        _ = await signing.readOverview()
-        if !Task.isCancelled, scenePhase == .active { await certificate.recheckSignature() }
+        let elapsed = await HomeSummaryRefresh.run(
+            storage: {
+                guard !Task.isCancelled, scenePhase == .active else { return }
+                await refreshStorageIfNeeded(force: true)
+            },
+            pairing: {
+                guard !Task.isCancelled, scenePhase == .active else { return }
+                await refreshPairingStatus()
+            },
+            signing: {
+                guard !Task.isCancelled, scenePhase == .active, !signing.busy else { return }
+                // Recheck the installed signature against this overview, not
+                // the previous pull. Do not queue an install or renewal.
+                _ = await signing.readOverview()
+                if !Task.isCancelled, scenePhase == .active { await certificate.recheckSignature() }
+            })
+        guard let elapsed, !Task.isCancelled, scenePhase == .active else { return }
+        lastSummaryDuration = elapsed
     }
 
     private func refreshStorageIfNeeded(force: Bool = false) async {

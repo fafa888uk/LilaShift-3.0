@@ -329,6 +329,21 @@ final class AuroraNavigationUITests: XCTestCase {
         }
     }
 
+    func testHomePullShowsLocalTimingSeparateFromTheDeviceAttempt() {
+        let app = launch()
+        let home = app.scrollViews["aurora-screen-home"].firstMatch
+        let detail = app.buttons["home-device-read"].firstMatch
+        XCTAssertTrue(home.waitForExistence(timeout: 8))
+        XCTAssertTrue(detail.wait(for: \.isHittable, toEqual: true, timeout: 8))
+        home.swipeDown(velocity: .fast)
+        XCTAssertTrue(detail.wait(for: \.isHittable, toEqual: true, timeout: 8))
+        detail.tap()
+        let receipt = app.descendants(matching: .any)["home-local-refresh-duration"].firstMatch
+        XCTAssertTrue(receipt.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any)["home-read-status"].firstMatch.exists)
+        attachBrandScreen(app, name: "home-local-refresh")
+    }
+
     func testCommonShortcutsLeadIntoTheFullDirectory() {
         let app = launch(defaultDirectory: true)
         let elements = app.descendants(matching: .any)

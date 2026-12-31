@@ -200,6 +200,47 @@ final class AuroraDesignSystemTests: XCTestCase {
         XCTAssertEqual(AuroraHomeView.marketingName(for: "iPhone18,4"), "iPhone Air")
     }
 
+    @MainActor
+    func testLocalSummaryStartsAllIndependentReadsBeforeWaitingForAnyResult() async {
+        // A barrier, not a latency threshold: serialising any pair keeps
+        // the third read from starting until this test releases the gate.
+        let disk = expectation(description: "disk reader started")
+        let pair = expectation(description: "pairing reader started")
+        let grants = expectation(description: "signing reader started")
+        let gate = AsyncStream<Void>.makeStream()
+        let held = Task { for await _ in gate.stream { break } }
+        let refresh = Task {
+            await HomeSummaryRefresh.run(
+                storage: { disk.fulfill(); await held.value },
+                pairing: { pair.fulfill(); await held.value },
+                signing: { grants.fulfill(); await held.value })
+        }
+        await fulfillment(of: [disk, pair, grants], timeout: 5)
+        gate.continuation.finish()
+        let elapsed = await refresh.value
+        XCTAssertNotNil(elapsed)
+        XCTAssertEqual(HomeSummaryRefresh.label(for: .microseconds(990)), "<1 ms")
+        XCTAssertEqual(HomeSummaryRefresh.label(for: .milliseconds(1)), "1 ms")
+        XCTAssertEqual(HomeSummaryRefresh.label(for: .milliseconds(1_125)), "1125 ms")
+    }
+
+    @MainActor
+    func testCancelledSummaryNeverProducesAFreshTimingReceipt() async {
+        let started = expectation(description: "reading local summary")
+        let gate = AsyncStream<Void>.makeStream()
+        let refresh = Task {
+            await HomeSummaryRefresh.run(storage: {
+                started.fulfill()
+                for await _ in gate.stream { break }
+            }, pairing: {}, signing: {})
+        }
+        await fulfillment(of: [started], timeout: 5)
+        refresh.cancel()
+        gate.continuation.finish()
+        let result = await refresh.value
+        XCTAssertNil(result)
+    }
+
     func testManualCapacityRefreshWinsAndFailedReadRetriesEarlier() throws {
         let start = ContinuousClock.now
         var reading = HomeCapacityReading()

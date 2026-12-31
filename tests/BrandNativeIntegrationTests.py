@@ -61,6 +61,10 @@ class BrandNativeIntegrationTests(unittest.TestCase):
             self.assertIn(required, pull)
         for side_effect in ("model.connect(", "checkForUpdates(", "tunnel.start(", "tunnel.stop("):
             self.assertNotIn(side_effect, pull)
+        self.assertIn("HomeSummaryRefresh.run(", pull)
+        self.assertLess(pull.index("await signing.readOverview()"), pull.index("await certificate.recheckSignature()"))
+        self.assertIn("lastSummaryDuration = elapsed", pull)
+        self.assertIn('accessibilityIdentifier("home-local-refresh-duration")', home)
         self.assertIn("certificate.refreshOnForeground()", home)
         self.assertIn("Task.detached", home.split("private func refreshPairingStatus()", 1)[1].split("private func probeSmartStatus()", 1)[0])
 
