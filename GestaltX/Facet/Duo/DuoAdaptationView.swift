@@ -402,44 +402,51 @@ private struct DuoAppRow: View, Equatable {
     }
 
     var body: some View {
-        LilaGlassCard {
-            VStack(alignment: .leading, spacing: LilaSpacing.small) {
-                Button(action: onDetails) {
-                    HStack(alignment: .firstTextBaseline) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(row.app.name).font(.headline)
-                            Text(row.app.bundleID).font(.caption).foregroundStyle(LilaColors.muted)
-                        }
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right").foregroundStyle(LilaColors.muted)
+        VStack(alignment: .leading, spacing: LilaSpacing.small) {
+            Button(action: onDetails) {
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(row.app.name).font(.headline)
+                        Text(row.app.bundleID).font(.caption).foregroundStyle(LilaColors.muted)
                     }
-                    .contentShape(Rectangle())
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").foregroundStyle(LilaColors.muted)
                 }
-                .buttonStyle(.plain)
-                .accessibilityHint(LilaCopy.localized("查看兼容性详情与原设置", "Review compatibility and original settings"))
-                Text(verbatim: "SDK \(row.app.sdk.description) · \(row.configuration)")
-                    .font(.subheadline)
-                    .foregroundStyle(row.confirmed ? LilaColors.brand : LilaColors.ink)
-                if row.restartPending {
-                    Text(LilaCopy.localized("旧版记录 · 待重新启动验证", "Previous setting · restart check pending"))
-                        .font(.footnote)
-                }
-                if row.review.findings != DuoFindings() {
-                    Text(row.review.findings.summary).font(.footnote).foregroundStyle(LilaColors.muted)
-                } else if row.history != nil {
-                    Text(LilaCopy.localized("有历史实测记录，当前版本待复核", "Past observations available; verify this version"))
-                        .font(.footnote).foregroundStyle(LilaColors.muted)
-                }
-                if row.canToggle || isOn {
-                    Toggle(LilaCopy.localized("加入批量全屏", "Include in batch fullscreen"),
-                           isOn: Binding(get: { isOn }, set: onToggle))
-                        .font(.subheadline)
-                        .disabled(!row.canToggle || busy)
-                }
+                .contentShape(Rectangle())
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .buttonStyle(.plain)
+            .accessibilityHint(LilaCopy.localized("查看兼容性详情与原设置", "Review compatibility and original settings"))
+            Text(verbatim: "SDK \(row.app.sdk.description) · \(row.configuration)")
+                .font(.subheadline)
+                .foregroundStyle(row.confirmed ? LilaColors.brand : LilaColors.ink)
+            if row.restartPending {
+                Text(LilaCopy.localized("旧版记录 · 待重新启动验证", "Previous setting · restart check pending"))
+                    .font(.footnote)
+            }
+            if row.review.findings != DuoFindings() {
+                Text(row.review.findings.summary).font(.footnote).foregroundStyle(LilaColors.muted)
+            } else if row.history != nil {
+                Text(LilaCopy.localized("有历史实测记录，当前版本待复核", "Past observations available; verify this version"))
+                    .font(.footnote).foregroundStyle(LilaColors.muted)
+            }
+            if row.canToggle || isOn {
+                Toggle(LilaCopy.localized("加入批量全屏", "Include in batch fullscreen"),
+                       isOn: Binding(get: { isOn }, set: onToggle))
+                    .font(.subheadline)
+                    .disabled(!row.canToggle || busy)
+            }
         }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(NativeDesign.panelPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: LilaSpacing.cardRadius, style: .continuous)
+                .fill(LinearGradient(colors: [NativeDesign.glass, NativeDesign.glassClear],
+                                     startPoint: .top, endPoint: .bottom)))
+        .overlay(
+            RoundedRectangle(cornerRadius: LilaSpacing.cardRadius, style: .continuous)
+                .stroke(NativeDesign.rim, lineWidth: 0.5)
+                .allowsHitTesting(false))
         .accessibilityIdentifier("duo-adaptation.\(row.app.bundleID)")
     }
 }
@@ -657,8 +664,7 @@ struct DuoAdaptationView: View {
     }
 
     private var header: some View {
-        LilaGlassCard {
-            VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 5) {
                     Label(LilaCopy.localized("内屏全屏适配", "Inner display"), systemImage: "rectangle.expand.vertical")
@@ -696,8 +702,9 @@ struct DuoAdaptationView: View {
                                         "A read-back only checks settings. Restart the device, open the app, switch displays and rotate. Check layout and touch targets. Restore needs an original record."))
                     .font(.footnote).foregroundStyle(.secondary).padding(.top, 6)
             }
-            }
-            .disabled(model.busy)
         }
+        .disabled(model.busy)
+        .padding(NativeDesign.panelPadding)
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: LilaSpacing.cardRadius, style: .continuous))
     }
 }
