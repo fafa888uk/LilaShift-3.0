@@ -1,4 +1,3 @@
-# 注意：因 GitHub App 缺 workflows 权限，本文件需由账号所有者经网页端推送到 .github/workflows/ota-admin.yml 后才能生效。
 # 用途：OTA 管理操作：发布公告、撤回版本、设置灰度比例、暂停通道。
 # 安全要点：凡修改通道清单的操作都会用 OTA_SIGNING_PRIVATE_KEY 重新签名并递增
 # sequence，否则客户端会因签名失效拒绝清单；撤销条目按客户端
@@ -19,6 +18,7 @@ on:
           - set-rollout
           - pause-channel
           - revoke-key
+          - sign-revocation-list
       version:
         description: "目标版本（revoke-version / set-rollout / pause-channel 使用）"
         required: false
@@ -48,17 +48,20 @@ jobs:
       ROLLOUT: ${{ inputs.rollout }}
       ANNOUNCEMENT_JSON: ${{ inputs.announcement_json }}
       KEY_ID: ${{ inputs.key_id }}
-      OTA_SIGNING_PRIVATE_KEY: ${{ secrets.OTA_SIGNING_PRIVATE_KEY }}
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
         with:
           ref: main
 
-      - name: 执行管理操作并重新签名
+      - name: 准备签名依赖
         run: |
           python3 -m venv "$RUNNER_TEMP/otavenv"
           "$RUNNER_TEMP/otavenv/bin/pip" install --quiet cryptography
+      - name: 执行管理操作并核验签名
+        env:
+          OTA_SIGNING_PRIVATE_KEY: ${{ secrets.OTA_SIGNING_PRIVATE_KEY }}
+        run: |
           "$RUNNER_TEMP/otavenv/bin/python" - <<'PY'
           import base64, json, os
           from datetime import datetime, timezone
@@ -82,7 +85,7 @@ jobs:
                         "fileSize", "sha256", "signature", "keyID", "changelog",
                         "rolloutPercentage", "revoked", "resourceManifestURL"]
 
-          def resign(manifest):
+          def load_key():
               raw = os.environ["OTA_SIGNING_PRIVATE_KEY"].strip()
               if not raw:
                   raise SystemExit("缺少 OTA_SIGNING_PRIVATE_KEY，拒绝在未签名状态下修改通道清单")
@@ -90,6 +93,16 @@ jobs:
                   key = load_pem_private_key(raw.encode(), password=None)
               except Exception:
                   key = Ed25519PrivateKey.from_private_bytes(base64.b64decode(raw))
+              if not isinstance(key, Ed25519PrivateKey):
+                  raise SystemExit("OTA signing key type mismatch")
+              from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+              trusted = base64.b64decode("r3APiSouABrWWxJoFm/8iaspEdbgn7HQ/+pEEF94fWI=")
+              if key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw) != trusted:
+                  raise SystemExit("OTA signing identity differs from the installed client")
+              return key
+
+          def resign(manifest):
+              key = load_key()
               manifest["sequence"] = int(manifest.get("sequence", 0)) + 1
               subset = {k: manifest[k] for k in MODEL_KEYS}
               subset["signature"] = ""
@@ -104,7 +117,10 @@ jobs:
                       resign(manifest)
                       save(channel_file, manifest)
 
-          if action == "publish-announcement":
+          if action == "sign-revocation-list":
+              # No channel, rollout, revocation or version edits.
+              pass
+          elif action == "publish-announcement":
               raw = os.environ.get("ANNOUNCEMENT_JSON", "").strip()
               if not raw:
                   raise SystemExit("publish-announcement 需要提供 announcement_json")
@@ -169,6 +185,19 @@ jobs:
               each_channel(pause)
           else:
               raise SystemExit(f"未知操作：{action}")
+          if action in ("revoke-version", "revoke-key", "sign-revocation-list"):
+              path = Path("ota/security/revoked-versions.json")
+              dest = path.with_name(path.name + ".sig")
+              if path.is_symlink() or dest.is_symlink():
+                  raise SystemExit("Unexpected revocation path")
+              payload = path.read_bytes()
+              obj = json.loads(payload)
+              if obj.get("schemaVersion") != 1 or not isinstance(obj.get("revoked"), list):
+                  raise SystemExit("Invalid revocation document")
+              key = load_key()
+              signature = key.sign(payload)
+              key.public_key().verify(signature, payload)
+              dest.write_bytes(base64.b64encode(signature) + b"\n")
           print(f"管理操作完成：{action}")
           PY
 
@@ -177,5 +206,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add ota/
-          git commit -m "chore(ota): 管理操作 ${{ inputs.action }} ${{ inputs.version }}" || echo "没有变化"
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "chore(ota): $ACTION $VERSION"
           git push origin HEAD:main

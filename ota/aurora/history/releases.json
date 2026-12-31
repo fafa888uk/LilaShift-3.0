@@ -472,6 +472,28 @@
     },
     {
       "version": "5.8.0",
+      "buildNumber": 58000050,
+      "channel": "stable",
+      "variant": "free",
+      "releaseDate": "2026-12-21T15:49:50Z",
+      "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.8.0/LilaShift_Free_5.8.0_58000050_unsigned.ipa",
+      "fileSize": 22951303,
+      "sha256": "70989ea5106418ad1e9257b1b61a99256d3c7dd622a97ac6cfe8c08d826afafd",
+      "changelog": {
+        "zh": [
+          "5.8.0 正式版回退（Build 58000050）",
+          "58000054 问题较多已撤下，正式推荐回退 58000050",
+          "已装 58000054 的用户建议下载本版重新签名安装"
+        ],
+        "en": [
+          "5.8.0 stable rollback (Build 58000050)",
+          "Build 58000054 withdrawn due to issues; 58000050 is the recommended stable",
+          "Users on 58000054 should download this build and re-sign to install"
+        ]
+      }
+    },
+    {
+      "version": "5.8.0",
       "buildNumber": 58000005,
       "channel": "stable",
       "variant": "free",
