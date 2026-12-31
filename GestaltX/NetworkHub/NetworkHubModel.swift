@@ -269,6 +269,16 @@ final class NetworkHubModel {
         try Task.checkCancellation()
         library = snapshot
         loaded = true
+        // One-time provenance migration for the preset TLS
+        // exception (R2-04): libraries written before the stamp
+        // existed get it for the record the old app seeded.
+        if library.subscriptions.contains(where: {
+            $0.source == HubPresetSubscription.source && $0.presetProvenance == nil
+        }) {
+            library = try await vault.update { library in
+                _ = library.stampLegacyPresetProvenance()
+            }
+        }
     }
 
     func open() {
@@ -753,7 +763,11 @@ final class NetworkHubModel {
                 self.refreshSummary = nil
             }
             if let parsed = fetched?.parsed {
-                self.announce(parsed, origin: HubPresetSubscription.isPresetSource(url) ? .presetFreeSubscription : .userProvided)
+                // Origin follows the record's provenance stamp, not
+                // the address just typed: an edited subscription is
+                // user-provided even when it now points at the
+                // built-in source (audit R2-04).
+                self.announce(parsed, origin: (previous.hasPresetProvenance && HubPresetSubscription.isPresetSource(url)) ? .presetFreeSubscription : .userProvided)
             }
         }
     }

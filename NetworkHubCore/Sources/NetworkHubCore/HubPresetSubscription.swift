@@ -20,11 +20,12 @@ public enum HubPresetSubscription {
     public static func makeSubscription() -> HubSubscription {
         var subscription = HubSubscription(name: name, source: source, nodes: [])
         subscription.autoRefreshHours = autoRefreshHours
+        subscription.presetProvenance = true
         return subscription
     }
 
     public static func isPreset(_ subscription: HubSubscription) -> Bool {
-        subscription.source == source
+        subscription.source == source && subscription.hasPresetProvenance
     }
 
     /// The same identity check by address alone, for call sites that
@@ -229,6 +230,25 @@ public extension HubLibrary {
         }
         subscriptions.append(HubPresetSubscription.makeSubscription())
         return true
+    }
+
+    /// One-time provenance migration for libraries written before
+    /// the stamp existed (audit R2-04): the stored library only
+    /// ever lives in the app's own encrypted vault, so a
+    /// source-matching record in it was seeded by an older build
+    /// of the app itself. Subscription import flows construct
+    /// records directly and never pass through here, so an
+    /// imported lookalike never gains the stamp.
+    @discardableResult
+    mutating func stampLegacyPresetProvenance() -> Bool {
+        var changed = false
+        for index in subscriptions.indices
+        where subscriptions[index].source == HubPresetSubscription.source
+            && subscriptions[index].presetProvenance == nil {
+            subscriptions[index].presetProvenance = true
+            changed = true
+        }
+        return changed
     }
 
     /// Ids of the nodes owned by the built-in free subscription.

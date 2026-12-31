@@ -545,4 +545,45 @@ final class SubscriptionTests: XCTestCase {
         XCTAssertEqual(try HubSubscriptionParser.subscriptionURL(HubShareLink.subLink(for: source)).absoluteString,
                        source.absoluteString)
     }
+
+    // MARK: - Preset provenance (R2-04)
+
+    func testPresetIdentityRequiresProvenanceStamp() {
+        let seeded = HubPresetSubscription.makeSubscription()
+        XCTAssertTrue(seeded.hasPresetProvenance)
+        XCTAssertTrue(HubPresetSubscription.isPreset(seeded))
+
+        // Same address, constructed like an import: not the preset.
+        var imported = HubSubscription(name: "Imported", source: HubPresetSubscription.source, nodes: [])
+        XCTAssertNil(imported.presetProvenance)
+        XCTAssertFalse(HubPresetSubscription.isPreset(imported))
+        XCTAssertFalse(imported.isPresetFreeSubscription)
+
+        var library = HubLibrary()
+        library.subscriptions = [imported]
+        XCTAssertTrue(library.presetFreeSubscriptionNodeIDs.isEmpty)
+        imported.presetProvenance = true
+        library.subscriptions = [imported]
+        XCTAssertTrue(library.subscriptions[0].isPresetFreeSubscription)
+    }
+
+    func testLegacyLibraryDecodesWithoutStampAndMigrationStampsIt() throws {
+        // A library JSON written before the stamp existed has no
+        // presetProvenance key; it must still decode, unstamped.
+        let legacy = HubSubscription(name: HubPresetSubscription.name,
+                                     source: HubPresetSubscription.source, nodes: [])
+        let encoded = try JSONEncoder().encode(legacy)
+        let json = String(decoding: encoded, as: UTF8.self)
+        XCTAssertFalse(json.contains("presetProvenance"))
+        let decoded = try JSONDecoder().decode(HubSubscription.self, from: encoded)
+        XCTAssertNil(decoded.presetProvenance)
+        XCTAssertFalse(HubPresetSubscription.isPreset(decoded))
+
+        var library = HubLibrary()
+        library.subscriptions = [decoded]
+        XCTAssertTrue(library.stampLegacyPresetProvenance())
+        XCTAssertTrue(HubPresetSubscription.isPreset(library.subscriptions[0]))
+        // Idempotent: a second pass changes nothing.
+        XCTAssertFalse(library.stampLegacyPresetProvenance())
+    }
 }

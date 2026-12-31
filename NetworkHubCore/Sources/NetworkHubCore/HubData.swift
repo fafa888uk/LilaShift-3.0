@@ -40,6 +40,16 @@ public struct HubSubscription: Codable, Identifiable, Sendable {
     public var id = UUID()
     public var name: String
     public var source: URL?
+    /// Provenance stamp for the built-in free subscription: set only
+    /// when the app itself seeded the record (or migrated a stored
+    /// library written before the stamp existed). Optional so
+    /// libraries written by older builds still decode; a missing
+    /// stamp means "not proven". The TLS insecure exception keys
+    /// off this stamp, never off the stored source string alone —
+    /// an imported subscription that merely points at the same
+    /// address is user-provided (audit R2-04).
+    public var presetProvenance: Bool?
+    public var hasPresetProvenance: Bool { presetProvenance == true }
     public var userAgent: String?
     public var enabled = true
     public var autoRefreshHours: Int?
