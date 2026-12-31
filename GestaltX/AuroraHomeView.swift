@@ -491,18 +491,16 @@ struct AuroraHomeView: View {
                 .buttonStyle(LilaCardPressStyle())
                 .accessibilityIdentifier("aurora-device-overview")
                 .accessibilityHint(LilaCopy.localized("查看设备详情", "View device details"))
-                let metrics = (textSize.isAccessibilitySize || textSize >= .xxxLarge)
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: LilaSpacing.small))
-                    : AnyLayout(HStackLayout(alignment: .top, spacing: LilaSpacing.small))
-                metrics {
-                    metric(AL("Battery"), value: snapshotInputs?.battery ?? batteryText)
-                    metric(LilaCopy.localized("可用空间", "Free space"),
-                           value: snapshotInputs?.storage ?? storageText)
-                    metric(LilaCopy.localized("签名剩余", "Signing left"),
-                           value: installedRemaining)
+                if textSize >= .xxxLarge {
+                    VStack(alignment: .leading, spacing: LilaSpacing.small) { deviceMetrics }
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .top, spacing: LilaSpacing.small) { deviceMetrics }
+                        VStack(alignment: .leading, spacing: LilaSpacing.small) { deviceMetrics }
+                    }
                 }
                 Divider()
-                metrics {
+                VStack(alignment: .leading, spacing: 0) {
                     Button {
                         readTab = false
                         showsDeviceAccess = true
@@ -512,6 +510,7 @@ struct AuroraHomeView: View {
                         }
                     }
                     .accessibilityIdentifier("home-signing-permissions")
+                    Divider().padding(.leading, 29)
                     Button {
                         readTab = true
                         showsDeviceAccess = true
@@ -552,13 +551,26 @@ struct AuroraHomeView: View {
     private func accessItem<Detail: View>(_ title: String, _ icon: String,
                                           @ViewBuilder detail: () -> Detail) -> some View {
         HStack(spacing: 7) {
-            Image(systemName: icon).foregroundStyle(LilaColors.brand).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.subheadline.weight(.medium))
-                detail().font(.caption).foregroundStyle(LilaColors.muted)
+            Image(systemName: icon)
+                .foregroundStyle(LilaColors.brand)
+                .frame(minWidth: 22)
+                .accessibilityHidden(true)
+            // Keep the title and the status intact on a narrow device or
+            // in a long translation. The whole row remains a single target.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: LilaSpacing.small) {
+                    Text(title).font(.subheadline.weight(.medium)).fixedSize()
+                    Spacer(minLength: 0)
+                    detail().font(.footnote).foregroundStyle(LilaColors.muted).fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.subheadline.weight(.medium))
+                    detail().font(.footnote).foregroundStyle(LilaColors.muted)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 6)
             }
-            .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
             Image(systemName: "chevron.forward")
                 .font(.caption2).foregroundStyle(LilaColors.muted).accessibilityHidden(true)
         }
@@ -748,10 +760,19 @@ struct AuroraHomeView: View {
         }
     }
 
+    @ViewBuilder private var deviceMetrics: some View {
+        metric(AL("Battery"), value: snapshotInputs?.battery ?? batteryText)
+        metric(LilaCopy.localized("可用空间", "Free space"), value: snapshotInputs?.storage ?? storageText)
+        metric(LilaCopy.localized("签名剩余", "Signing left"), value: installedRemaining)
+    }
+
     private func metric(_ label: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(value)
+            // Never squeeze an unread state into a numeric slot. Keep
+            // the complete status for VoiceOver and the details sheet.
+            Text(value == AL("Not Checked") ? "—" : value)
                 .font(.title3.weight(.semibold).monospacedDigit())
+                .minimumScaleFactor(0.82)
                 .foregroundStyle(LilaColors.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Text(label).font(.footnote).foregroundStyle(LilaColors.muted)

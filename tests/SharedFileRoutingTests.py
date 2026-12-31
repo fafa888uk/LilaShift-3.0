@@ -91,6 +91,16 @@ class SharedFileRoutingTests(unittest.TestCase):
         self.assertIn("NotificationCenter.default.post(name: SharedRoutedInbox.notification", src)
         self.assertEqual(src.count("onDismiss: routedSheetClosed"), 2)
 
+    def test_home_keeps_status_rows_readable_on_narrow_devices(self):
+        src = read("GestaltX/AuroraHomeView.swift")
+        overview = src.split("private var deviceOverviewCard:", 1)[1].split("private var permissionSummary:", 1)[0]
+        self.assertEqual(overview.count('accessibilityIdentifier("home-signing-permissions")'), 1)
+        self.assertEqual(overview.count('accessibilityIdentifier("home-device-read")'), 1)
+        self.assertIn("ViewThatFits(in: .horizontal)", overview.split("private func accessItem", 1)[1])
+        metrics = src.split("private func metric(", 1)[1].split("private var deviceReadStatus", 1)[0]
+        self.assertIn(".accessibilityValue(value)", metrics)
+        self.assertIn("deviceMetrics", overview)
+
     def test_home_separates_installed_signing_and_read_results(self):
         home = read("GestaltX/AuroraHomeView.swift")
         status = read("GestaltX/HomeTokenCertStatus.swift")

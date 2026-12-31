@@ -151,10 +151,15 @@ final class FeatureCatalogTests: XCTestCase {
     }
 
     func testFilterByCategoryAndRisk() {
-        XCTAssertEqual(
-            FeatureCatalog.filtered(FeatureCatalog.allItems, category: .screenLock).count, 14)
-        XCTAssertEqual(
-            FeatureCatalog.filtered(FeatureCatalog.allItems, category: .deviceDiagnostics).count, 24)
+        // Derive membership from the page and preset registries, not a
+        // historical count. Compare arrays to catch duplicates as well.
+        let items = FeatureCatalog.allItems
+        for category in FeatureCatalogCategory.allCases {
+            let pages = FeatureCatalog.pageItems.filter { $0.category == category }.map(\.id)
+            let presets = PresetCatalog.all.filter { FeatureCatalog.category(for: $0) == category }.map(\.featureID)
+            let actual = FeatureCatalog.filtered(items, category: category).map(\.id)
+            XCTAssertEqual(actual.sorted(), (pages + presets).sorted(), "Wrong membership: \(category)")
+        }
         // A risk filter excludes page items: they carry no risk.
         let high = FeatureCatalog.filtered(FeatureCatalog.allItems, riskLevel: .high)
         XCTAssertFalse(high.isEmpty)

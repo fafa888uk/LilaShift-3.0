@@ -152,7 +152,9 @@ final class DashboardV3SnapshotTests: XCTestCase {
             versionLabel: "5.5.0 (55000007)",
             model: "iPhone 17", system: "iOS 27.2", architecture: "arm64",
             hardwareID: "iPhone18,3", battery: populated ? "78%" : AL("Not Checked"),
-            storage: populated ? "Free 186 GB / 256 GB" : AL("Not Checked"),
+            // The live card shows available bytes only; its label already
+            // identifies the value. Never fabricate a total disk capacity.
+            storage: populated ? "186 GB" : AL("Not Checked"),
             network: populated ? "Wi-Fi" : AL("Not Checked"),
             networkStatus: populated ? .available : .notChecked,
             pairing: populated ? L("dvt.pairing.success") : AL("Not Checked"),
