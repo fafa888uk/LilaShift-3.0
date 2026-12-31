@@ -546,7 +546,7 @@ struct BackupsView: View {
             NavigationLink { FullBackupPackageView() } label: {
                 Label(L("Full Backup Package"), systemImage: "archivebox")
             }
-            NavigationLink { DualVaultBackupView() } label: {
+            NavigationLink { DualVaultBackupView().environmentObject(model) } label: {
                 Label(L("Dual-Vault Backup"), systemImage: "lock.shield")
             }
         } header: { Text(L("Packages & Vaults")) }

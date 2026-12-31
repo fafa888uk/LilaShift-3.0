@@ -1557,42 +1557,67 @@ actor GestaltFileStore {
         return (vault, readVaultProvenance())
     }
 
-    /// Line I1 / 2-48: read-only status of the system vault for
-    /// the dual-vault page. Reports exactly what verifies: file
-    /// presence, SHA-256 sidecar agreement, the recorded
-    /// provenance and the 4-check gate against the live document.
-    /// A vault that fails any check is reported as failed, never
-    /// as healthy.
-    func systemVaultStatus() -> (exists: Bool, digestOK: Bool,
-                                 provenance: BackupProvenance,
-                                 matchesLive: Bool, byteCount: Int) {
-        guard let data = try? Data(contentsOf: systemVaultPlistURL) else {
-            return (false, false, .unknown, false, 0)
+    struct VaultInspection: Sendable {
+        enum State: Equatable, Sendable {
+            case missing, unreadable, noDigest, invalid, verified
         }
-        let digest = (try? String(contentsOf: systemVaultSHA256URL, encoding: .utf8))?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        let digestOK = digest == Self.sha256Hex(of: data)
-        var matches = false
-        if digestOK, let live = try? loadDevice().document {
-            matches = Self.vaultMatchesLive(vaultData: data, live: live)
-        }
-        return (true, digestOK, readVaultProvenance(), matches, data.count)
+        let state: State
+        var provenance: BackupProvenance = .unknown
+        var bytes: Data? = nil
     }
 
-    /// Line I1 / 2-48: explicitly (re)establish the system-vault
-    /// mirror from the earliest sandbox backup. Delegates to the
-    /// existing no-overwrite sync: a valid earlier vault is kept,
-    /// only a missing/corrupt one is replaced, and the candidate
-    /// must pass the 4-check gate. Returns the post-sync status.
-    func ensureSystemVaultMirror() -> (exists: Bool, digestOK: Bool,
-                                       provenance: BackupProvenance,
-                                       matchesLive: Bool, byteCount: Int) {
-        if let live = try? loadDevice().document,
-           let records = try? backups(),
-           let earliest = records.last,
-           let data = try? readBackupForSandboxRestore(earliest) {
-            syncSystemVault(data: data, live: live, provenance: earliest.provenance)
+    /// Read-only. Do not call loadDevice() here: it can generate first-read
+    /// backups, even though the caller only asked for an inspection.
+    func systemVaultStatus() -> VaultInspection {
+        let files = FileManager.default
+        do {
+            _ = try files.attributesOfItem(atPath: systemVaultPlistURL.path)
+        } catch {
+            let ns = error as NSError
+            let missing = ns.domain == NSCocoaErrorDomain &&
+                (ns.code == NSFileNoSuchFileError || ns.code == NSFileReadNoSuchFileError)
+            return VaultInspection(state: missing ? .missing : .unreadable)
         }
+        guard let data = try? LocalPlistWorkspace.readAppBackupFile(systemVaultPlistURL) else {
+            return VaultInspection(state: .unreadable)
+        }
+        guard let sidecar = try? LocalPlistWorkspace.readAppBackupFile(systemVaultSHA256URL, limit: 256),
+              let digest = String(data: sidecar, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        else { return VaultInspection(state: .noDigest) }
+        guard digest == Self.sha256Hex(of: data), (try? GestaltDocument(data: data)) != nil else {
+            return VaultInspection(state: .invalid)
+        }
+        return VaultInspection(state: .verified, provenance: readVaultProvenance(), bytes: data)
+    }
+
+    /// A mirror must come from this installation's original device backup,
+    /// never from an import, a newer manual copy or an unverified file.
+    static func vaultSource(in records: [BackupRecord], installation: String) -> BackupRecord? {
+        records.filter { $0.isOriginalBackup && $0.canVerifyOrigin(installation: installation) }
+            .min { $0.date < $1.date }
+    }
+
+    func verifiedVaultSource(_ source: BackupRecord) throws -> Data {
+        guard source.isOriginalBackup, source.canVerifyOrigin(installation: deviceID),
+              let digest = source.sha256 else { throw CocoaError(.fileReadCorruptFile) }
+        let data = try readBackupForSandboxRestore(source)
+        guard data.count == source.byteCount, Self.sha256Hex(of: data) == digest,
+              (try? GestaltDocument(data: data)) != nil else { throw CocoaError(.fileReadCorruptFile) }
+        return data
+    }
+
+    /// Explicit action only. Preserve existing, unreadable and damaged copies
+    /// for review, even if a local candidate is available.
+    @discardableResult
+    func ensureSystemVaultMirror() -> VaultInspection {
+        let before = systemVaultStatus()
+        guard before.state == .missing, mirrorsSystemVault, !Task.isCancelled,
+              let records = try? backups(),
+              let earliest = Self.vaultSource(in: records, installation: deviceID),
+              let data = try? verifiedVaultSource(earliest),
+              let live = try? loadDevice(), !live.writeRequiresReview,
+              !Task.isCancelled, systemVaultStatus().state == .missing else { return before }
+        syncSystemVault(data: data, live: live.document, provenance: earliest.provenance)
         return systemVaultStatus()
     }
 
