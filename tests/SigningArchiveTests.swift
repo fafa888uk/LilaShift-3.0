@@ -69,6 +69,50 @@ final class SigningArchiveTests: XCTestCase {
         XCTAssertThrowsError(try SigningProfileSelection.read(urls: Array(repeating: file, count: 25), existing: [], knownUDID: nil))
     }
 
+    private func profileBundleZip(entries: [(String, Data)]) throws -> URL {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString + ".zip")
+        let archive = try Archive(url: url, accessMode: .create)
+        for (path, data) in entries {
+            try archive.addEntry(with: path, type: .file,
+                                 uncompressedSize: Int64(data.count),
+                                 compressionMethod: .deflate) { offset, count in
+                let start = Int(offset)
+                let end = min(start + count, data.count)
+                guard start < end else { return Data() }
+                return data.subdata(in: start..<end)
+            }
+        }
+        return url
+    }
+
+    // A certificate handout arrives as one zip: profiles next to
+    // the .p12. Expansion must surface only the profile entries,
+    // and invalid entries must count as rejected one by one —
+    // never fail the whole bundle or swallow the batch.
+    func testProfileZipExpansionKeepsOnlyProfileEntries() throws {
+        let zip = try profileBundleZip(entries: [
+            ("main.mobileprovision", Data([0x01, 0x02])),
+            ("nested/share.provisionprofile", Data([0x03, 0x04])),
+            ("cert.p12", Data([0x05, 0x06])),
+            ("notes.txt", Data([0x07])),
+        ])
+        defer { try? FileManager.default.removeItem(at: zip) }
+        let datas = try SigningProfileSelection.expandedProfileDatas(from: zip)
+        XCTAssertEqual(datas, [Data([0x01, 0x02]), Data([0x03, 0x04])])
+        let selection = try SigningProfileSelection.read(urls: [zip], existing: [], knownUDID: nil)
+        XCTAssertEqual(selection.acceptedCount, 0)
+        XCTAssertEqual(selection.rejected, 2)
+        XCTAssertTrue(selection.merged.isEmpty)
+    }
+
+    func testProfileZipExpansionIsBounded() throws {
+        let entries = (0..<25).map { ("p\($0).mobileprovision", Data([0x01])) }
+        let zip = try profileBundleZip(entries: entries)
+        defer { try? FileManager.default.removeItem(at: zip) }
+        XCTAssertThrowsError(try SigningProfileSelection.expandedProfileDatas(from: zip))
+    }
+
     func testSelectedAccountTargetKeepsAllComponentsIncludingLegacyShapes() throws {
         let main = "com.example.author"
         for parts in [["Share", "Widget", "Tunnel"], ["Share", "Widget"], ["Share", "Tunnel"], ["Share"], []] {

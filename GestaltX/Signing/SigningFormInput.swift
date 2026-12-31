@@ -9,7 +9,7 @@ enum SigningIntakeAction: String {
     var title: String {
         switch self {
         case .identity: return signCopy("导入我的证书 · .p12 / .pfx", "Import my .p12 / .pfx")
-        case .profiles: return signCopy("导入描述文件 · 可多选", "Add profiles · select one or more")
+        case .profiles: return signCopy("导入描述文件 · 可多选或 zip 包", "Add profiles · multi-select or .zip")
         case .review: return signCopy("核对并保存签名资料", "Review and save")
         case .package: return signCopy("选择要签名的 IPA", "Choose IPA to sign")
         case .sign: return signCopy("检查组件并签名", "Review components and sign")
@@ -52,7 +52,11 @@ enum SigningIntake: Equatable {
         // certificate accepted for viewing only (no private
         // key, cannot sign) and handled separately by the UI.
         case .identity: return ext == "p12" || ext == "pfx" || ext == "cer"
-        case .profiles: return ext == "mobileprovision" || ext == "provisionprofile"
+        // A .zip is a profile bundle: certificate handouts (our
+        // own install site's included) ship the profiles inside
+        // an archive; the selection reader expands it and keeps
+        // only the profile entries.
+        case .profiles: return ext == "mobileprovision" || ext == "provisionprofile" || ext == "zip"
         case .team: return ext == "p8"
         case .app: return ext == "ipa"
         }

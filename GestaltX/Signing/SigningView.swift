@@ -2,6 +2,7 @@
 import SigningEngine
 import SwiftUI
 import UniformTypeIdentifiers
+import ZIPFoundation
 
 /// Document picker for signing material.
 ///
@@ -59,6 +60,42 @@ struct SigningProfileSelection: Sendable {
     var rejected = 0
     var requiresDevice = false
 
+    /// Expands one picked file into candidate profile payloads.
+    /// A plain profile file yields itself. A .zip yields every
+    /// .mobileprovision / .provisionprofile entry and ignores the
+    /// rest — certificate handouts ship as archives, with the
+    /// .p12 sitting next to the profiles it belongs with. Bounds
+    /// match the plain-file path: at most 24 payloads per file,
+    /// each at most 4 MiB.
+    static func expandedProfileDatas(from url: URL) throws -> [Data] {
+        guard url.pathExtension.lowercased() == "zip" else {
+            return [try SigningArchive.read(url)]
+        }
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let archive = try Archive(url: url, accessMode: .read)
+        var datas: [Data] = []
+        for entry in archive {
+            guard entry.type == .file else { continue }
+            let ext = (entry.path as NSString).pathExtension.lowercased()
+            guard ext == "mobileprovision" || ext == "provisionprofile" else { continue }
+            guard entry.uncompressedSize > 0, entry.uncompressedSize <= 4 << 20 else {
+                throw SigningLocalError.importLimit
+            }
+            var data = Data()
+            var overflow = false
+            _ = try archive.extract(entry, bufferSize: 1 << 20, skipCRC32: false) { chunk in
+                guard !overflow else { return }
+                data.append(chunk)
+                if data.count > 4 << 20 { overflow = true }
+            }
+            guard !overflow else { throw SigningLocalError.importLimit }
+            datas.append(data)
+            guard datas.count <= 24 else { throw SigningLocalError.importLimit }
+        }
+        return datas
+    }
+
     static func read(urls: [URL], existing: [Data], knownUDID: String?) throws -> Self {
         guard urls.count <= 24 else { throw SigningLocalError.importLimit }
         var result = Self()
@@ -67,19 +104,24 @@ struct SigningProfileSelection: Sendable {
         var bytes = existing.reduce(0) { $0 + $1.count }
         for url in urls {
             try Task.checkCancellation()
-            guard let data = try? SigningArchive.read(url), let profile = try? SigningProfile(data: data) else {
+            guard let datas = try? expandedProfileDatas(from: url) else {
                 result.rejected += 1; continue
             }
-            guard profile.expiration > Date() else { result.expired += 1; continue }
-            if let knownUDID, !SigningPolicy.coversDevice(profile.scope, deviceUDID: knownUDID) {
-                result.wrongDevice += 1; continue
+            for data in datas {
+                guard let profile = try? SigningProfile(data: data) else {
+                    result.rejected += 1; continue
+                }
+                guard profile.expiration > Date() else { result.expired += 1; continue }
+                if let knownUDID, !SigningPolicy.coversDevice(profile.scope, deviceUDID: knownUDID) {
+                    result.wrongDevice += 1; continue
+                }
+                teams.insert(profile.team)
+                guard teams.count == 1 else { throw SigningLocalError.profileTeamMismatch }
+                bytes += data.count
+                guard bytes <= 24 << 20 else { throw SigningLocalError.importLimit }
+                result.requiresDevice = result.requiresDevice || !profile.provisionsAllDevices
+                accepted.append(data)
             }
-            teams.insert(profile.team)
-            guard teams.count == 1 else { throw SigningLocalError.profileTeamMismatch }
-            bytes += data.count
-            guard bytes <= 24 << 20 else { throw SigningLocalError.importLimit }
-            result.requiresDevice = result.requiresDevice || !profile.provisionsAllDevices
-            accepted.append(data)
         }
         result.acceptedCount = accepted.count
         result.merged = SigningWorker.mergedProfiles(existing: existing, adding: accepted)
