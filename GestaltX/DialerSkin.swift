@@ -528,6 +528,12 @@ enum DialerSkin {
             ? tempURL.standardizedFileURL.path : tempURL.standardizedFileURL.path + "/"
         for entry in archive {
             let entryPath = entry.path
+            // Explicitly refuse symlink entries instead of relying
+            // on the archive library's uncontained-symlink check —
+            // the same rule CustomizationArchive applies (R2-05).
+            if entry.type == .symlink {
+                throw DialerSkinError.invalidTheme("Theme archive contains a symbolic link entry (\(entryPath)); import refused.")
+            }
             if entryPath.hasPrefix("/") || entryPath.split(separator: "/").contains("..")
                 || entryPath.split(separator: "\\").contains("..") {
                 throw DialerSkinError.invalidTheme("Theme archive contains an illegal path entry (\(entryPath)); import refused.")

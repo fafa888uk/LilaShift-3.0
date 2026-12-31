@@ -63,8 +63,21 @@ enum BatterTemplateParser {
         guard let configEntry = archive["config.json"] else {
             throw BatterTemplateError.missingConfig
         }
+        // Same single-entry cap as the migration manifest (R2-06):
+        // the config is parsed before anything else is checked, so
+        // a high-ratio config entry must fail as a bad config
+        // instead of inflating unboundedly in memory.
+        let maxConfigBytes = 2 << 20
+        guard configEntry.uncompressedSize <= UInt64(maxConfigBytes) else {
+            throw BatterTemplateError.badConfig("config.json is too large")
+        }
         var configData = Data()
-        _ = try archive.extract(configEntry) { configData.append($0) }
+        _ = try archive.extract(configEntry) { chunk in
+            guard configData.count + chunk.count <= maxConfigBytes else {
+                throw BatterTemplateError.badConfig("config.json is too large")
+            }
+            configData.append(chunk)
+        }
         guard let root = try? JSONSerialization.jsonObject(with: configData),
               let config = root as? [String: Any] else {
             throw BatterTemplateError.badConfig("config.json is not a JSON object")

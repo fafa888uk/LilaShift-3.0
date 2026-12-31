@@ -1175,8 +1175,22 @@ enum FunMigration {
         guard let manifestEntry = archive["manifest.json"] else {
             throw FunToolsError.zh("迁移包缺少清单。", "Migration archive has no manifest.")
         }
+        // The manifest is decoded before any entry is verified, so
+        // its own extraction gets the same hard cap the install
+        // pipeline puts on single metadata entries (R2-06): a
+        // high-ratio manifest fails as a corrupt package instead
+        // of inflating unboundedly in memory.
+        let maxManifestBytes = 2 << 20
+        guard manifestEntry.uncompressedSize <= UInt64(maxManifestBytes) else {
+            throw FunToolsError.zh("迁移包清单过大。", "Migration manifest is too large.")
+        }
         var manifestData = Data()
-        _ = try archive.extract(manifestEntry) { manifestData.append($0) }
+        _ = try archive.extract(manifestEntry) { chunk in
+            guard manifestData.count + chunk.count <= maxManifestBytes else {
+                throw FunToolsError.zh("迁移包清单过大。", "Migration manifest is too large.")
+            }
+            manifestData.append(chunk)
+        }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         let manifest = try decoder.decode(FunMigrationManifest.self, from: manifestData)
@@ -1237,7 +1251,17 @@ enum FunMigration {
                     throw FunToolsError.zh("迁移包缺少文件。", "Migration archive is missing a file.")
                 }
                 var data = Data()
-                _ = try archive.extract(fileEntry) { data.append($0) }
+                _ = try archive.extract(fileEntry) { chunk in
+                    // Bounded by the verified manifest size: the
+                    // apply pass re-reads entries verify() already
+                    // checked, and must not accumulate past the
+                    // declared size if the archive changed hands.
+                    guard data.count + chunk.count <= entry.size else {
+                        throw FunToolsError.zh("迁移包校验失败：\(entry.relativePath)",
+                                               "Migration archive verification failed: \(entry.relativePath)")
+                    }
+                    data.append(chunk)
+                }
                 let target = container.path + "/" + entry.relativePath
                 let dir = (target as NSString).deletingLastPathComponent
                 try Hotd0g.ensureDirectory(dir)
