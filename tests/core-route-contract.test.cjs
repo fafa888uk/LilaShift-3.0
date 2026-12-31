@@ -13,7 +13,14 @@ test('Aurora exclusively routes catalog leaves and does not redefine shared dash
   const host = swift('AuroraClassicPageHost.swift');
   const dashboard = swift('SharedDashboardDestination.swift');
   assert.match(root, /navigationDestination\(for: AuroraCatalogRoute\.self\)[\s\S]*?AuroraFeatureRouteView\(feature: feature\)/);
-  assert.match(host, /SharedDashboardDestination\(destination: destination, review: actions\.review\)/);
+  // The document session owns the importer; the shared eSIM card must receive both actions.
+  assert.match(host, /openPlist:\s*\{\s*showsFileImporter = true\s*\}/);
+  assert.match(host, /\.fileImporter\(\s*isPresented: \$showsFileImporter,/);
+  assert.match(host,
+    /SharedDashboardDestination\(\s*destination: destination,\s*review: actions\.review,\s*openPlist: actions\.openPlist\s*\)/);
+  assert.match(dashboard, /self\.openPlist = openPlist\b/);
+  assert.match(dashboard,
+    /case \.esimRegion:\s*cards\s*\{\s*ChinaESIMRegionCard\(\s*onReviewChanges: review,\s*openPlist: openPlist\s*\)/);
   assert.match(dashboard, /FeatureCatalogView\(\)\.environment\(\\\.usesAuroraCatalogRoutes, true\)/);
   assert.doesNotMatch(host, /case \.unlock:\s*ScrollView/);
   assert.match(dashboard, /symbol: HomeDiagnosticsSectionID\.ipaAudit\.symbol/);
@@ -37,8 +44,14 @@ test('external routing uses the protected Network Hub destination and keeps the 
   assert.doesNotMatch(root, /stack\(tab: \.network\)/);
   assert.equal((auth.match(/\bNavigationStack\s*[\({]/g) ?? []).length, 1);
   assert.match(auth, /required && !authenticated/);
-  assert.match(auth, /phase == \.background \{ lock\(clearPath: required\) \}/);
-  assert.match(auth, /if clearPath \{ popToRoot\(\) \}/);
+  assert.match(auth, /phase == \.background\s*\{\s*lock\(clearPath: required\)\s*\}/);
+  // A preview can outlive the navigation path. Relocking must clear both.
+  const lock = auth.match(/func lock\(clearPath: Bool\)\s*\{\s*if clearPath\s*\{(?<clear>[^{}]*)\}(?<reset>[^{}]*)\}/);
+  assert.ok(lock, 'lock must distinguish clearing the path from resetting authentication');
+  assert.match(lock.groups.clear, /^\s*popToRoot\(\)\s*model\.discardBackupPreview\(\)\s*$/);
+  assert.match(lock.groups.reset, /authentication\?\.invalidate\(\)\s*authentication = nil\s*authenticated = false/);
+  assert.match(swift('NetworkHub/NetworkHubModel.swift'),
+    /func discardBackupPreview\(\)\s*\{\s*restorePreviewTicket = nil\s*pendingRestore = nil\s*\}/);
   assert.doesNotMatch(hub, /\.alert\(/);
 });
 
