@@ -22,6 +22,9 @@
 //  Vocabulary: the badge states are the CapabilityGate
 //  three states (available / blocked / needsPrerequisite)
 //  plus the kernel-channel class the Terminus line uses.
+//  An experimental annotation keeps its own state too:
+//  experimental features are usable, but the badge never
+//  lets them borrow the plain available label.
 //  The kernel sub-states map onto the same words: channel
 //  not opened yet is the prerequisite side, a live session
 //  is the available side — one vocabulary, not two.
@@ -34,6 +37,11 @@ import SwiftUI
 enum FeatureSupportState: Equatable, Sendable {
     /// Usable on this device now.
     case available
+    /// Usable on this device, but the feature itself is
+    /// experimental (its annotation says so). Kept distinct
+    /// from .available so the badge never presents an
+    /// experimental feature as a settled one.
+    case experimental
     /// The system itself does not support it here; the
     /// requirement names what would be needed (for example
     /// "需 iOS 27.0–27.2.1").
@@ -103,7 +111,13 @@ enum FeatureSupportResolver {
         if let gate {
             switch gate {
             case .available:
-                return .available
+                // A gate pass does not launder an experimental
+                // feature into a plain one: when the annotation
+                // marks it experimental, the badge keeps that
+                // marking. (The gate's vetoes below still
+                // outrank the annotation either way.)
+                return annotation?.availability == .experimental
+                    ? .experimental : .available
             case .blocked(let reason):
                 return .unsupported(requirement: reason)
             case .needsPrerequisite(let action):
@@ -117,9 +131,11 @@ enum FeatureSupportResolver {
             return .available
         case .experimental:
             // Experimental but not kernel-class (for example a
-            // hotd0g-channel module): usable, and the feature
-            // page's own annotation keeps the caution wording.
-            return .available
+            // hotd0g-channel module): usable on this device,
+            // and the badge says what it is — the experimental
+            // state keeps it distinguishable from a plain
+            // available feature instead of borrowing its label.
+            return .experimental
         case .unavailable:
             return .unsupported(requirement: annotation.recommendationReason)
         case .undetermined:
@@ -261,6 +277,8 @@ struct FeatureSupportBadgeView: View {
         switch state {
         case .available:
             return LilaCopy.localized("可用", "Available")
+        case .experimental:
+            return LilaCopy.localized("实验功能", "Experimental")
         case .unsupported:
             return LilaCopy.localized("系统不支持", "Not supported")
         case .actionable:
@@ -277,6 +295,7 @@ struct FeatureSupportBadgeView: View {
     private var dotColor: Color {
         switch state {
         case .available: return LilaColors.success
+        case .experimental: return LilaColors.warning
         case .unsupported: return GlassTokens.dangerColor
         case .actionable: return LilaColors.warning
         case .kernelChannel(let active): return active ? LilaColors.brand : LilaColors.warning

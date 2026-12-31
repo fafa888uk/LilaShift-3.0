@@ -24,11 +24,31 @@ CORE = read("GestaltX/FeatureSupport.swift")
 
 
 class FeatureSupportTests(unittest.TestCase):
-    def test_five_states_exist(self):
-        for token in ("case available", "case unsupported(requirement: String)",
+    def test_six_states_exist(self):
+        for token in ("case available", "case experimental",
+                      "case unsupported(requirement: String)",
                       "case actionable(PrerequisiteAction)",
                       "case kernelChannel(active: Bool)", "case unverified"):
             self.assertIn(token, CORE)
+
+    def test_experimental_annotation_keeps_its_own_state(self):
+        # The annotation path: the .experimental branch (the
+        # one right before .unavailable in the availability
+        # switch) resolves to the experimental state, never
+        # to plain available.
+        self.assertIn("return .experimental\n        case .unavailable:",
+                      CORE)
+        # A gate pass must not launder it either: gate
+        # .available still defers to an experimental
+        # annotation, while the gate vetoes keep outranking.
+        self.assertIn(
+            "annotation?.availability == .experimental\n"
+            "                    ? .experimental : .available",
+            CORE)
+        # Badge copy and dot follow the existing style:
+        # its own label, the caution dot colour.
+        self.assertIn('LilaCopy.localized("实验功能", "Experimental")', CORE)
+        self.assertIn("case .experimental: return LilaColors.warning", CORE)
 
     def test_kernel_registry_comes_from_hard_lines(self):
         self.assertIn("CapabilityHardLines.all.first(where:", CORE)
