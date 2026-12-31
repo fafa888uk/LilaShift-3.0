@@ -757,7 +757,7 @@ struct AuroraHomeView: View {
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 11).padding(.vertical, 5)
-        .background(.black.opacity(0.17), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+        .background(.black.opacity(0.17), in: Capsule())
     }
 
     private var packageLabel: String? {
