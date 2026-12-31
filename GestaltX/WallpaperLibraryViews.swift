@@ -682,7 +682,7 @@ struct WallpaperLibraryView: View {
                         .padding(.horizontal, LilaSpacing.medium)
                         .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget, alignment: .leading)
                         .padding(.vertical, LilaSpacing.xSmall)
-                        .background(Color(uiColor: .secondarySystemGroupedBackground),
+                        .background(LilaColors.surface,
                                     in: RoundedRectangle(cornerRadius: LilaSpacing.tileRadius, style: .continuous))
                         .contentShape(Rectangle())
                     }
@@ -695,7 +695,7 @@ struct WallpaperLibraryView: View {
         .background {
             if useGems {
                 RoundedRectangle(cornerRadius: LilaSpacing.cardRadius, style: .continuous)
-                    .fill(Color(uiColor: .secondarySystemGroupedBackground))
+                    .fill(LilaColors.surface)
             }
         }
     }

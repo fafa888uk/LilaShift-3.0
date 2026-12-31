@@ -698,6 +698,12 @@ struct AuroraProfileView: View {
                 }
             }
         }
+        // Rows take the shared opaque glass surface, like the
+        // sibling list pages one tap away (Preferences Backup uses
+        // the same token); the default system row fill reads as a
+        // foreign gray on the brand canvas. The brand header row
+        // above keeps its explicit clear background.
+        .listRowBackground(LilaColors.surface)
         .lilaContentWidth()
         .lilaRefreshRateHint()
         .scrollContentBackground(.hidden)

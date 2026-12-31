@@ -491,8 +491,13 @@ struct AuroraToolsView: View {
             }
         }
         .padding(.vertical, 2)
-        .background(Color(uiColor: .secondarySystemGroupedBackground),
-                    in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        // The rows sit on the shared 58000050 glass panel, not a
+        // flat system-gray slab: the tools page shares the brand
+        // canvas with Home, and a gray grouped background reads as
+        // a foreign surface on it. nativeGlassPanel is the
+        // pre-composited gradient form (no backdrop blur), so the
+        // swap costs no scroll frames.
+        .nativeGlassPanel(cornerRadius: 22)
     }
 
     private var searching: Bool { !query.isEmpty }
