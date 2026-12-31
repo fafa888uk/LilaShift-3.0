@@ -604,6 +604,10 @@ public enum SigningPolicy {
             // App Group components: stamping packet-tunnel
             // rights onto them would break their install, so
             // they take the share path (shared group only).
+            // This optional capability is for the host Wi-Fi sharing UI only.
+            // Never require it for signing or propagate it to another IPA.
+            let wifi = "com.apple.developer.networking.wifi-info"
+            if id == aurora, allowed[wifi] as? Bool == true { rights[wifi] = true }
             if id == aurora || id == tunnelID {
                 if variant.includesTunnel {
                     let tunnelKey = "com.apple.developer.networking.networkextension"

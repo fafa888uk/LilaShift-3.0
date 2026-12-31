@@ -852,6 +852,7 @@ struct SigningHealthView: View {
         let appID = entitlements?["application-identifier"] as? String
         let team = entitlements?["com.apple.developer.team-identifier"] as? String
         let siri = entitlements?["com.apple.developer.siri"] as? Bool
+        let wifi = WiFiCurrentNetwork.grant(in: entitlements)
         func zh(_ chinese: String, _ english: String) -> String {
             LilaCopy.localized(chinese, english)
         }
@@ -873,6 +874,10 @@ struct SigningHealthView: View {
                  : (siri! ? zh("已包含 com.apple.developer.siri", "com.apple.developer.siri present")
                     : zh("未声明 Siri 权限", "Siri not declared")),
              siri),
+            (zh("读取 Wi-Fi 名称", "Read Wi-Fi name"),
+             wifi == true ? zh("签名包含权限，识别还需系统许可", "Signed; system permission still applies")
+                 : (wifi == false ? zh("未包含，可手动填写", "Not included; manual entry available")
+                    : zh("未读取到", "Not read")), wifi == true ? true : nil),
             (zh("团队标识", "Team identifier"), team ?? zh("未读取到", "Not read"),
              team == nil ? nil : true),
         ]

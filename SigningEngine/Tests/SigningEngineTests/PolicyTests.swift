@@ -54,6 +54,24 @@ final class PolicyTests: XCTestCase {
         values[network] = ["dns-proxy"]
         XCTAssertThrowsError(try SigningPolicy.entitlements(allowed: values, team: team, id: bundle))
     }
+    func testWiFiGrantIsOptionalAndHostOnlyForFullFreeAndOlderShapes() throws {
+        let wifi = "com.apple.developer.networking.wifi-info"
+        for variant in SigningPolicy.BuildVariant.allCases {
+            // Legacy sets have the same host and share/tunnel IDs but no widget.
+            for components in [variant.componentIDs, variant.componentIDs.subtracting([SigningPolicy.widgetsID])] {
+                for id in components.union(["example.app", "example.app.widget"]) {
+                    var source = allowed(id)
+                    for enabled in [nil, false, true] as [Bool?] {
+                        source[wifi] = enabled
+                        let rights = try SigningPolicy.entitlements(allowed: source, team: team, id: id, variant: variant)
+                        if id == bundle && enabled == true { XCTAssertEqual(rights[wifi] as? Bool, true) }
+                        else { XCTAssertNil(rights[wifi]) }
+                    }
+                }
+            }
+        }
+    }
+
     func testNoUnrequestedRightsOnOtherApps() throws {
         // Other apps keep only the App Groups the profile
         // actually grants (so a renamed app and its

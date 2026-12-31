@@ -17780,31 +17780,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use only networks you may share. The QR code contains the entered password. It stays on this screen and clears when the app becomes inactive."
+            "value": "Made locally. The QR code includes the password you type. Leaving clears this page, not copies you share."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仅分享你有权分享的网络。二维码含所填密码，仅在本页显示，离开后自动清空。"
+            "value": "二维码在本机生成，含所填密码。离开会清空本页，已分享的图片仍会保留。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "只分享你有權分享的網路。QR 碼包含所填密碼，只在本頁顯示，離開後自動清空。"
+            "value": "QR 碼在本機產生，包含所填密碼。離開會清空本頁，已分享的圖片仍會保留。"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "只分享你有權分享的網路。QR 碼包含所填密碼，只在本頁顯示，離開後自動清空。"
+            "value": "QR 碼在本機產生，包含所填密碼。離開會清空本頁，已分享的圖片仍會保留。"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "只分享你有權分享的網路。QR 碼包含所填密碼，只在本頁顯示，離開後自動清空。"
+            "value": "QR 碼在本機產生，包含所填密碼。離開會清空本頁，已分享的圖片仍會保留。"
           }
         }
       }
