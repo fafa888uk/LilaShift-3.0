@@ -33,6 +33,11 @@ struct AuroraRootView: View {
     @State private var navigation: AuroraProductNavigation
     @ObservedObject private var document: GestaltManager
     @ObservedObject private var diagnostics: HomeDiagnosticsCache
+    /// Per-feature support badges (item 16): computed once at
+    /// launch from live device readings, recomputed when the
+    /// signing material or channel state changes; every
+    /// surface reads states from here and nowhere else.
+    @StateObject private var supportCenter: FeatureSupportCenter
 
     init(session: AppDocumentSession) {
         let suggestion = Bundle.main.bundleIdentifier.flatMap { domain in
@@ -48,10 +53,13 @@ struct AuroraRootView: View {
             selectedTab: restored == .network ? .network : .home))
         _document = ObservedObject(wrappedValue: session.document)
         _diagnostics = ObservedObject(wrappedValue: session.diagnostics)
+        _supportCenter = StateObject(wrappedValue: FeatureSupportCenter(
+            document: session.document, diagnostics: session.diagnostics))
     }
 
     var body: some View {
         AuroraProductTabs(navigation: $navigation)
+        .environmentObject(supportCenter)
         .environment(\.lilaFavoriteIDs, favoriteIDSet)
         .modifier(AuroraDocumentIntake(model: document, session: session,
                                         selectHome: { navigation.selectedTab = .home },

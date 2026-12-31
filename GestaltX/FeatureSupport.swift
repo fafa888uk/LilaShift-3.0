@@ -1,0 +1,302 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//
+//  FeatureSupport.swift
+//  全功能支持标记：单一事实源。
+//
+//  One source of truth for the per-feature support badge
+//  every surface renders (home cards, the tool directory,
+//  feature page headers). The badge is COMPUTED here from
+//  the same inputs the rest of the app already trusts —
+//  the CapabilityGate verdicts, the capability annotation
+//  resolver (fed by the toggle support table's per-feature
+//  rules), the device report, and the permission overview's
+//  measured signing facts. No page writes its own label.
+//
+//  Everything is read from the device at runtime: model and
+//  OS version/build from the process, channel availability
+//  from the live access verdict, certificate state from the
+//  measured signing snapshot. There is no manual model or
+//  version picker anywhere, and a feature no signal can
+//  judge lands on .unverified — never on .available.
+//
+//  Vocabulary: the badge states are the CapabilityGate
+//  three states (available / blocked / needsPrerequisite)
+//  plus the kernel-channel class the Terminus line uses.
+//  The kernel sub-states map onto the same words: channel
+//  not opened yet is the prerequisite side, a live session
+//  is the available side — one vocabulary, not two.
+//
+
+import Combine
+import Foundation
+import SwiftUI
+
+enum FeatureSupportState: Equatable, Sendable {
+    /// Usable on this device now.
+    case available
+    /// The system itself does not support it here; the
+    /// requirement names what would be needed (for example
+    /// "需 iOS 27.0–27.2.1").
+    case unsupported(requirement: String)
+    /// A condition the user can fix on this device is unmet
+    /// (token, certificate, a channel switch). Tappable:
+    /// surfaces route it to the fix.
+    case actionable(PrerequisiteAction)
+    /// Kernel-channel feature (Terminus class) on a device
+    /// inside the supported range; `active` distinguishes a
+    /// live session from a channel that is not opened yet.
+    case kernelChannel(active: Bool)
+    /// No real signal could judge this feature on this
+    /// device. Grey, honest, never upgraded to available.
+    case unverified
+}
+
+enum FeatureSupportResolver {
+    /// The kernel channel's supported range, stated once
+    /// here and in the hard-line table (CapabilityHardLines'
+    /// system-font-effect-window line): iOS 27.0–27.2.1.
+    static let kernelRangeText = "iOS 27.0–27.2.1"
+
+    /// Feature IDs riding the kernel channel, taken from the
+    /// hard-line table so the registry lives in exactly one
+    /// place: when the font-effect surface registers its
+    /// feature ID on that line, its badge follows with no
+    /// change here.
+    static var kernelFeatureIDs: Set<String> {
+        guard let line = CapabilityHardLines.all.first(where: {
+            $0.id == "system-font-effect-window"
+        }) else { return [] }
+        return Set(line.featureIDs)
+    }
+
+    static func isKernelRange(major: Int, minor: Int, patch: Int) -> Bool {
+        // 27.0.0 ... 27.2.1 inclusive.
+        guard major == 27 else { return false }
+        if minor < 2 { return true }
+        if minor == 2 { return patch <= 1 }
+        return false
+    }
+
+    /// Pure resolution. Inputs are all measured readings;
+    /// every parameter is optional in the same "nil means
+    /// cannot judge" discipline as the annotation resolver.
+    static func resolve(featureID: String,
+                        annotation: FeatureCapabilityAnnotation?,
+                        gate: CapabilityGateState?,
+                        os: (major: Int, minor: Int, patch: Int),
+                        kernelSessionActive: Bool?) -> FeatureSupportState {
+        let id = LilaFeatureRegistry.canonicalID(featureID)
+
+        // Kernel-channel class first: its range check is a
+        // hard system line, and inside the range the channel
+        // state is the whole story.
+        if kernelFeatureIDs.contains(id) {
+            guard isKernelRange(major: os.major, minor: os.minor, patch: os.patch) else {
+                return .unsupported(requirement: LilaCopy.localized(
+                    "需 \(kernelRangeText)", "Requires \(kernelRangeText)"))
+            }
+            return .kernelChannel(active: kernelSessionActive == true)
+        }
+
+        // The gate speaks first where it has a verdict (its
+        // L1 signing veto outranks every softer signal).
+        if let gate {
+            switch gate {
+            case .available:
+                return .available
+            case .blocked(let reason):
+                return .unsupported(requirement: reason)
+            case .needsPrerequisite(let action):
+                return .actionable(action)
+            }
+        }
+
+        guard let annotation else { return .unverified }
+        switch annotation.availability {
+        case .available:
+            return .available
+        case .experimental:
+            // Experimental but not kernel-class (for example a
+            // hotd0g-channel module): usable, and the feature
+            // page's own annotation keeps the caution wording.
+            return .available
+        case .unavailable:
+            return .unsupported(requirement: annotation.recommendationReason)
+        case .undetermined:
+            return .unverified
+        }
+    }
+}
+
+// MARK: - Live centre
+
+/// Computes every catalog feature's badge once at launch
+/// and recomputes when the inputs change: signing material
+/// imported or replaced (SigningCenter overview), token or
+/// channel state flips (UserDefaults-backed), or a fresh
+/// device report lands. Surfaces only read `state(for:)`.
+@MainActor
+final class FeatureSupportCenter: ObservableObject {
+    @Published private(set) var states: [String: FeatureSupportState] = [:]
+
+    private var cancellables: Set<AnyCancellable> = []
+    private let document: GestaltManager
+    private let diagnostics: HomeDiagnosticsCache
+
+    init(document: GestaltManager, diagnostics: HomeDiagnosticsCache) {
+        self.document = document
+        self.diagnostics = diagnostics
+        recompute()
+        SigningCenter.shared.$overview
+            .sink { [weak self] _ in self?.recompute() }
+            .store(in: &cancellables)
+        NotificationCenter.default
+            .publisher(for: UserDefaults.didChangeNotification)
+            .sink { [weak self] _ in self?.recompute() }
+            .store(in: &cancellables)
+        diagnostics.objectWillChange
+            .sink { [weak self] _ in self?.recompute() }
+            .store(in: &cancellables)
+    }
+
+    func state(for featureID: String) -> FeatureSupportState {
+        states[LilaFeatureRegistry.canonicalID(featureID)] ?? .unverified
+    }
+
+    /// The device facts, read from the process itself —
+    /// never from a picker or a user report.
+    static var osVersion: (major: Int, minor: Int, patch: Int) {
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        return (v.majorVersion, v.minorVersion, v.patchVersion)
+    }
+
+    private func recompute() {
+        let signals = FeatureCapabilitySignals.live(
+            report: diagnostics.deviceReport,
+            liveAccessAvailable: document.liveAccessVerdict)
+        // The gate's L1 tunnel verdicts, from the same
+        // entitlement reading the annotation layer uses.
+        // (isFreePackage only changes the gate's reason text,
+        // which badges do not render; the state is unaffected.)
+        var gateByFeature: [String: CapabilityGateState] = [:]
+        for verdict in CapabilitySigningGate.tunnelVerdicts(
+            packetTunnelAvailable: signals.packetTunnelEntitlement == true,
+            isFreePackage: false) {
+            gateByFeature[verdict.featureID] = verdict.state
+        }
+        var next: [String: FeatureSupportState] = [:]
+        for feature in LilaFeatureRegistry.visible {
+            let annotation = FeatureCapabilityAnnotationResolver.annotation(
+                featureID: feature.id, signals: signals,
+                registryStatus: feature.status,
+                staticNote: feature.compatibility ?? feature.summary)
+            next[feature.id] = FeatureSupportResolver.resolve(
+                featureID: feature.id,
+                annotation: annotation,
+                gate: gateByFeature[feature.id],
+                os: Self.osVersion,
+                // No live kernel-session signal exists in the
+                // tree yet (the effect channel is not exposed);
+                // nil keeps the badge on "not opened" instead
+                // of inventing an active session.
+                kernelSessionActive: nil)
+        }
+        if next != states { states = next }
+    }
+}
+
+// MARK: - Badge view
+
+/// The badge itself: a small dot plus words, never a wash of
+/// colour (the direction-one visual rule). Actionable badges
+/// are buttons where the surface allows it — they route to
+/// the permission overview (certificate problems) or the
+/// signing health page (token problems).
+struct FeatureSupportBadgeView: View {
+    let featureID: String
+    @EnvironmentObject private var support: FeatureSupportCenter
+
+    private var state: FeatureSupportState { support.state(for: featureID) }
+
+    var body: some View {
+        switch state {
+        case .actionable(let action):
+            NavigationLink {
+                switch action {
+                case .importToken:
+                    SigningHealthView()
+                case .replaceCertificate:
+                    PermissionOverviewView()
+                case .openSystemSetting, .installTargetApp, .addWalletCard, .makeBackupFirst:
+                    PermissionOverviewView()
+                }
+            } label: {
+                badge
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("support-badge-actionable-\(featureID)")
+        default:
+            badge
+        }
+    }
+
+    private var badge: some View {
+        HStack(spacing: 5) {
+            Circle().fill(dotColor).frame(width: 7, height: 7)
+            Text(label)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(textColor)
+            if case .unsupported(let requirement) = state, !requirement.isEmpty {
+                Text(requirement)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(accessibilityText)
+    }
+
+    private var label: String {
+        switch state {
+        case .available:
+            return LilaCopy.localized("可用", "Available")
+        case .unsupported:
+            return LilaCopy.localized("系统不支持", "Not supported")
+        case .actionable:
+            return LilaCopy.localized("待处理", "Needs a step")
+        case .kernelChannel(let active):
+            return active
+                ? LilaCopy.localized("内核通道 · 已激活", "Kernel channel · active")
+                : LilaCopy.localized("内核通道 · 未开启", "Kernel channel · not opened")
+        case .unverified:
+            return LilaCopy.localized("未验证", "Unverified")
+        }
+    }
+
+    private var dotColor: Color {
+        switch state {
+        case .available: return LilaColors.success
+        case .unsupported: return GlassTokens.dangerColor
+        case .actionable: return LilaColors.warning
+        case .kernelChannel(let active): return active ? LilaColors.brand : LilaColors.warning
+        case .unverified: return LilaColors.muted
+        }
+    }
+
+    private var textColor: Color {
+        switch state {
+        case .unverified: return LilaColors.muted
+        default: return LilaColors.ink2
+        }
+    }
+
+    private var accessibilityText: String {
+        switch state {
+        case .unsupported(let requirement):
+            return LilaCopy.localized("系统不支持", "Not supported") + "：" + requirement
+        default:
+            return label
+        }
+    }
+}

@@ -790,7 +790,10 @@ struct LilaFeatureCard: View {
                     // Icon + name only: the one-line summary no
                     // longer renders on Home cards; it survives as
                     // the VoiceOver hint below.
-                    if !compact { FeatureResultLabel(feature: feature) }
+                    if !compact {
+                        FeatureResultLabel(feature: feature)
+                        FeatureSupportBadgeView(featureID: feature.id)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if !stacked { disclosure }

@@ -1488,6 +1488,7 @@ struct AuroraHomeView: View {
                     .foregroundStyle(LilaColors.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                FeatureSupportBadgeView(featureID: entry.id)
                 coreChevron
             }
             .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget, alignment: .leading)

@@ -317,6 +317,8 @@ struct AuroraToolsView: View {
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var scope: LilaToolScope = .all
+    @State private var availableOnly = false
+    @EnvironmentObject private var support: FeatureSupportCenter
     @State private var filter: LilaToolDirectory.Filter = .all
     @State private var query = ""
     @State private var appliedSearch: LilaSearchRequest?
@@ -338,6 +340,13 @@ struct AuroraToolsView: View {
                     } else {
                         scopePicker.pickerStyle(.segmented)
                     }
+                    Toggle(isOn: $availableOnly) {
+                        Text(LilaCopy.localized("只看可用", "Available only"))
+                            .font(.subheadline)
+                            .foregroundStyle(LilaColors.ink)
+                    }
+                    .tint(LilaColors.brand)
+                    .accessibilityIdentifier("aurora-tools-available-only")
                     switch scope {
                     case .all: allTools
                     case .favorites:
@@ -475,7 +484,25 @@ struct AuroraToolsView: View {
         if features.isEmpty { empty } else { rows(features) }
     }
 
+    @ViewBuilder
     private func rows(_ features: [LilaFeature]) -> some View {
+        // The available-only filter reads the same live
+        // support states the badges render (FeatureSupport
+        // Center) — one source for both.
+        let visible = availableOnly
+            ? features.filter { support.state(for: $0.id) == .available }
+            : features
+        if visible.isEmpty, !features.isEmpty {
+            Text(LilaCopy.localized("当前筛选下没有可用功能。", "No available features under this filter."))
+                .font(.footnote)
+                .foregroundStyle(LilaColors.muted)
+                .padding(.vertical, LilaSpacing.small)
+        } else {
+            rowsGrid(visible)
+        }
+    }
+
+    private func rowsGrid(_ features: [LilaFeature]) -> some View {
         let columns = LilaLayout.rowColumns(horizontalSizeClass, accessibility: textSize.isAccessibilitySize)
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top),
                                         count: columns), spacing: 0) {
@@ -538,6 +565,12 @@ struct AuroraToolsView: View {
                         .foregroundStyle(LilaColors.selectedInk)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                // The live support badge: same computed state
+                // as Home and the feature pages (FeatureSupport
+                // Center), including the grey unverified state —
+                // a row never claims a state the centre did not
+                // compute.
+                FeatureSupportBadgeView(featureID: feature.id)
                 if professional {
                     Text(verbatim: feature.id)
                         .font(.caption.monospaced())

@@ -14,6 +14,19 @@ struct AuroraFeatureRouteView: View {
             AuroraFeatureDetailView(feature: feature)
         } else if let destination = feature.auroraDestination {
             page(destination)
+                // The feature-page header strip: the same
+                // computed support badge the home cards and
+                // the tool directory render, so a feature
+                // reads identically on every surface.
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    HStack {
+                        FeatureSupportBadgeView(featureID: feature.id)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, LilaSpacing.large)
+                    .padding(.vertical, LilaSpacing.xSmall)
+                    .background(.ultraThinMaterial)
+                }
                 .accessibilityIdentifier("aurora-destination.\(destination.identifier)")
                 .onAppear {
                     guard recordedFeatureID != feature.id else { return }
