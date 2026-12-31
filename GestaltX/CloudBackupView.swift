@@ -68,6 +68,9 @@ struct CloudBackupView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @EnvironmentObject private var model: GestaltManager
     @State private var localTail: String?
+    @State private var localUDID: String?
+    @State private var signingScopeOurs = true
+    @State private var autoBindConsent = CloudBackupKeyStore.autoBindConsented
     @State private var bindingForeign = false
     @State private var pendingUnbind: String?
     @State private var transferID: UUID?
@@ -231,7 +234,31 @@ struct CloudBackupView: View {
                 .tint(NativeDesign.prominentFill)
                 .disabled(isWorking || !display.permitsUpload || bindingForeign)
                 .accessibilityIdentifier("cloud-backup-upload")
+            } else if !signingScopeOurs {
+                Label(LilaCopy.localized("此签名来源不在云备份服务范围内。云备份只服务紫序证书签名的安装；本地备份功能照常可用。",
+                                         "This signing source is outside the cloud backup service. Cloud backup serves LilaShift certificate-signed installs only; local backups keep working."),
+                      systemImage: "lock.shield")
+                    .font(.subheadline).foregroundStyle(.secondary)
             } else {
+                Toggle(LilaCopy.localized("自动绑定（证书签名）", "Auto-bind (certificate-signed)"), isOn: $autoBindConsent)
+                    .disabled(isWorking)
+                    .onChange(of: autoBindConsent) { _, newValue in
+                        CloudBackupKeyStore.autoBindConsented = newValue
+                        if newValue { attemptAutoBind() }
+                    }
+                Text(LilaCopy.localized("用紫序证书签名的安装打开后会自动识别本机并绑定，免输绑定码。绑定会把本机设备密钥的公钥登记到服务器，恢复与下载都要用本机密钥证明身份；备份内容仍在本机加密。首次绑定只对已在签名服务登记的设备开放。",
+                                        "Certificate-signed installs identify this device and bind automatically — no code to type. Binding registers this device key's public half with the server; restore and download must prove the key. Contents stay encrypted on-device. First binding is limited to devices registered with the signing service."))
+                    .font(.footnote).foregroundStyle(.secondary)
+                if localUDID == nil {
+                    Text(LilaCopy.localized("本机标识暂时读不到，自动绑定不可用，可用下方绑定码。",
+                                             "This device's identity is not readable right now, so auto-binding is unavailable. Use the binding code below."))
+                        .font(.footnote).foregroundStyle(LilaColors.warning)
+                }
+                if let autoBindError = CloudBackupAuto.lastAutoBindError {
+                    Label(autoBindError, systemImage: "exclamationmark.triangle")
+                        .font(.footnote).foregroundStyle(LilaColors.warning)
+                }
+                Divider()
                 Text(LilaCopy.localized("在安装页获取本机的一次性绑定码，有效期 30 分钟。", "Get a one-time code from this device’s install page. It expires in 30 minutes."))
                     .font(.subheadline).foregroundStyle(.secondary)
                 TextField(L("Binding code"), text: $bindCode)
@@ -420,7 +447,13 @@ struct CloudBackupView: View {
         .scrollDismissesKeyboard(.interactively)
         .background(LilaBrandCanvas())
         .tint(LilaColors.brand)
-        .task { await refresh() }
+        .task {
+            signingScopeOurs = CloudBackupSigningScope.isOurs
+            CloudBackupAuto.identityProvider = { [weak model] in
+                model?.snapshot?.document.extra["UniqueDeviceID"] as? String
+            }
+            await refresh()
+        }
         .onDisappear { discardExports() }
         .refreshable { if !isWorking { await refresh() } }
         .confirmationDialog(LilaCopy.localized("解除本机云备份绑定？", "Unbind this device from cloud backup?"),
@@ -593,6 +626,18 @@ struct CloudBackupView: View {
         CloudBackupService.normalizedBindCode(bindCode)
     }
 
+    private func attemptAutoBind() {
+        guard !isWorking, !isBinding, let udid = localUDID, !udid.isEmpty else { return }
+        isBinding = true
+        run {
+            defer { isBinding = false }
+            guard CloudBackupKeyStore.loadToken() == nil else { throw CloudBackupError.bindingChanged }
+            let tail = try await CloudBackupService.autoBind(udid: udid)
+            CloudBackupAuto.lastAutoBindError = nil
+            return String(format: LilaCopy.localized("已自动绑定本机（…%@）。", "This device was auto-bound (…%@)."), tail)
+        }
+    }
+
     private func bindDevice() {
         guard !isWorking, !isBinding, !bindingUnreadable, CloudBackupService.isValidBindCode(normalizedBindCode) else { return }
         let code = normalizedBindCode
@@ -622,9 +667,10 @@ struct CloudBackupView: View {
         // Auto-identify this device from its own identity document
         // and check the binding against it: a binding restored onto
         // a different device must not receive this device's uploads.
-        let localUDID = model.snapshot?.document.extra["UniqueDeviceID"] as? String
-        localTail = CloudBackupDeviceCheck.tail(ofUDID: localUDID)
-        switch CloudBackupDeviceCheck.verdict(boundTail: tail, localUDID: localUDID) {
+        let localUDIDValue = model.snapshot?.document.extra["UniqueDeviceID"] as? String
+        localUDID = localUDIDValue
+        localTail = CloudBackupDeviceCheck.tail(ofUDID: localUDIDValue)
+        switch CloudBackupDeviceCheck.verdict(boundTail: tail, localUDID: localUDIDValue) {
         case .mismatch:
             bindingForeign = true
             if let identity { CloudBackupDeviceCheck.noteMismatch(forBindingIdentity: identity) }

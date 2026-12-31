@@ -52,6 +52,9 @@ enum CloudBackupError: Equatable, LocalizedError {
     case bindingChanged
     case bindCodeExpired
     case bindCodeInvalid
+    case autoBindUnavailable
+    case bindingKeyConflict
+    case bindingProofRequired
     case server(status: Int)
 
     var errorDescription: String? {
@@ -96,6 +99,15 @@ enum CloudBackupError: Equatable, LocalizedError {
                                       "The binding code is incorrect or has already been used. Check it and try again, or generate a new one on your device page.")
         case .server(let status):
             return String(format: L("The cloud backup server returned an error (%d)."), status)
+        case .autoBindUnavailable:
+            return LilaCopy.localized("本机设备未在紫序签名服务登记，无法自动绑定。证书签名安装的用户会自动完成绑定；其他情况请用安装页的绑定码。",
+                                      "This device is not registered with the LilaShift signing service, so auto-binding is unavailable. Certificate-signed installs bind automatically; otherwise use a binding code from the install page.")
+        case .bindingKeyConflict:
+            return LilaCopy.localized("这台设备的云备份已绑定另一把设备密钥。换机或重装系统后如需恢复，请先在原设备解绑，或用安装页绑定码重新绑定。",
+                                      "This device's cloud backup is bound to a different device key. Unbind on the original device first, or bind again with a code from the install page.")
+        case .bindingProofRequired:
+            return LilaCopy.localized("已有绑定需要先出示现行凭据才能补钉设备密钥，请重新打开本页后再试。",
+                                      "The existing binding must present its current credential before a device key can be pinned. Reopen this page and try again.")
         }
     }
 }
@@ -251,12 +263,35 @@ enum CloudBackupKeyStore {
         return CloudBackupAuto.clearEvidence()
     }
 
+    // MARK: Binding kind (auto-bind proof + consent)
+
+    private static let proofRequiredKey = "cloudBackup.proofRequired"
+    private static let autoBindConsentKey = "cloudBackup.autoBindConsented"
+
+    /// True when the current binding is pinned to the device key
+    /// and every request must carry a device signature. Set by
+    /// auto-bind; cleared when a token is removed.
+    static var proofRequired: Bool {
+        get { UserDefaults.standard.bool(forKey: proofRequiredKey) }
+        set { UserDefaults.standard.set(newValue, forKey: proofRequiredKey) }
+    }
+
+    /// The user's explicit opt-in for automatic binding (the
+    /// backup page's auto-bind switch). Auto-bind never runs
+    /// without it: binding uploads personal data, so the first
+    /// enable is a deliberate act, not a default.
+    static var autoBindConsented: Bool {
+        get { UserDefaults.standard.bool(forKey: autoBindConsentKey) }
+        set { UserDefaults.standard.set(newValue, forKey: autoBindConsentKey) }
+    }
+
     @discardableResult static func clearToken(matching expected: String) -> Bool {
         lock.lock(); defer { lock.unlock() }
         guard let data = read(account: tokenAccount, synchronizable: false),
               let record = try? JSONDecoder().decode(TokenRecord.self, from: data),
               record.token == expected,
               remove(account: tokenAccount, synchronizable: false) else { return false }
+        proofRequired = false
         return CloudBackupAuto.clearEvidence()
     }
 }
@@ -762,6 +797,9 @@ enum CloudBackupService {
         let createdAt: Double
         let size: Int
         let appVersion: String
+        /// SHA-256 of the stored ciphertext envelope, as reported
+        /// by the server; nil for servers that predate the field.
+        let sha256: String?
         // Local-only selection evidence. Never decoded from the server or sent back.
         private(set) var bindingID: String? = nil
 
@@ -779,7 +817,7 @@ enum CloudBackupService {
         var date: Date { Date(timeIntervalSince1970: createdAt) }
 
         enum CodingKeys: String, CodingKey {
-            case version, size
+            case version, size, sha256
             case createdAt = "created_at"
             case appVersion = "app_version"
         }
@@ -789,7 +827,12 @@ enum CloudBackupService {
     private struct BindResponse: Codable { let token: String; let deviceTail: String
         enum CodingKeys: String, CodingKey { case token; case deviceTail = "device_tail" } }
     private struct UploadResponse: Codable { let version: Int; let size: Int
-        enum CodingKeys: String, CodingKey { case version, size } }
+        let id: Int?; let sha256: String?
+        enum CodingKeys: String, CodingKey { case version, size, id, sha256 } }
+    private struct AutoBindResponse: Codable { let token: String; let deviceTail: String
+        let proofRequired: Bool?
+        enum CodingKeys: String, CodingKey { case token; case deviceTail = "device_tail"
+            case proofRequired = "proof_required" } }
 
     static let baseURL = URL(string: "https://install.fafa888.uk")!
 
@@ -809,6 +852,20 @@ enum CloudBackupService {
         let requestBinding = identity(expectedToken)
         try verifyBinding(requestBinding, currentToken: stored.token)
         request.setValue("Bearer \(stored.token)", forHTTPHeaderField: "Authorization")
+        // Key-bound bindings (auto-bind) must prove the device key
+        // on every call: the server rejects a Bearer-only request
+        // for such a binding. The signed string is
+        // "METHOD\nPATH\nTIMESTAMP" with the query included.
+        if CloudBackupKeyStore.proofRequired {
+            let timestamp = Int(Date().timeIntervalSince1970)
+            let path = url.path + (url.query.map { "?\($0)" } ?? "")
+            guard let signature = CloudBackupDeviceKey.proofSignature(
+                method: method, path: path, timestamp: timestamp) else {
+                throw CloudBackupError.keyUnavailable
+            }
+            request.setValue(String(timestamp), forHTTPHeaderField: "X-Device-Timestamp")
+            request.setValue(signature, forHTTPHeaderField: "X-Device-Signature")
+        }
         if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.timeoutInterval = 60
@@ -892,6 +949,65 @@ enum CloudBackupService {
         guard CloudBackupKeyStore.storeToken(decoded.token, deviceTail: decoded.deviceTail) else {
             throw CloudBackupError.keyUnavailable
         }
+        CloudBackupKeyStore.proofRequired = false
+        return decoded.deviceTail
+    }
+
+    private struct AutoBindErrorResponse: Codable { let error: String? }
+
+    /// Auto-binding for certificate-signed installs: the device
+    /// identifies itself with the UDID read through the app's
+    /// device channel and pins its device public key; the server
+    /// only serves devices registered in its own signed registry,
+    /// and afterwards every request must carry the device key's
+    /// signature. When a token already exists (a code binding),
+    /// it is presented so the key can be pinned onto it.
+    @discardableResult
+    static func autoBind(udid: String) async throws -> String {
+        guard CloudBackupAuto.uploadGate.begin() else { throw CloudBackupError.transferBusy }
+        defer { CloudBackupAuto.uploadGate.end() }
+        // Fresh binding needs an empty token store; pinning a key
+        // onto an existing binding presents that binding's token.
+        let existing = CloudBackupKeyStore.loadToken()
+        if existing == nil {
+            guard CloudBackupKeyStore.canBindNewToken() else { throw CloudBackupError.keyUnavailable }
+        }
+        guard let pubkey = CloudBackupDeviceKey.publicKeyBase64() else {
+            throw CloudBackupError.keyUnavailable
+        }
+        try Task.checkCancellation()
+        var request = URLRequest(url: baseURL.appendingPathComponent("api/cloud-backup/auto-bind"))
+        request.httpMethod = "POST"
+        request.timeoutInterval = 20
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if let existing {
+            request.setValue("Bearer \(existing.token)", forHTTPHeaderField: "Authorization")
+        }
+        request.httpBody = try JSONEncoder().encode(["udid": udid, "pubkey": pubkey])
+        let (data, response) = try await URLSession.shared.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard status == 200, let decoded = try? JSONDecoder().decode(AutoBindResponse.self, from: data) else {
+            let code = (try? JSONDecoder().decode(AutoBindErrorResponse.self, from: data))?.error
+            switch code {
+            case "AUTO_BIND_UNAVAILABLE": throw CloudBackupError.autoBindUnavailable
+            case "BINDING_KEY_CONFLICT": throw CloudBackupError.bindingKeyConflict
+            case "BINDING_PROOF_REQUIRED": throw CloudBackupError.bindingProofRequired
+            default: throw CloudBackupError.server(status: status)
+            }
+        }
+        guard !decoded.token.isEmpty, decoded.token.utf8.allSatisfy({ (33...126).contains($0) }),
+              !decoded.deviceTail.isEmpty, decoded.deviceTail.utf8.count <= 4,
+              decoded.deviceTail.allSatisfy({ $0.isHexDigit })
+        else { throw CloudBackupError.invalidPackage }
+        if let existing {
+            // Pinning onto an existing binding: the server rotated
+            // the token, so swap the stored one for the new one.
+            _ = CloudBackupKeyStore.clearToken(matching: existing.token)
+        }
+        guard CloudBackupKeyStore.storeToken(decoded.token, deviceTail: decoded.deviceTail) else {
+            throw CloudBackupError.keyUnavailable
+        }
+        CloudBackupKeyStore.proofRequired = decoded.proofRequired ?? true
         return decoded.deviceTail
     }
 
@@ -926,8 +1042,23 @@ enum CloudBackupService {
             throw CloudBackupError.uploadUnverified
         }
         guard UserDefaults.standard.data(forKey: CloudBackupAuto.pendingUploadKey) == pending,
-              let result = try? JSONDecoder().decode(UploadResponse.self, from: data),
-              let receipt = try? CloudUploadReceipt(version: result.version, size: result.size,
+              let result = try? JSONDecoder().decode(UploadResponse.self, from: data) else {
+            throw CloudBackupError.uploadUnverified
+        }
+        // The receipt must name the bytes the server actually
+        // stored: when it carries the SHA-256, it has to equal the
+        // envelope's own hash before any success is recorded. The
+        // read-back confirmation below remains the second gate.
+        if let receiptHash = result.sha256 {
+            let envelopeHash = SHA256.hash(data: envelope).map {
+                String(format: "%02x", $0)
+            }.joined()
+            guard receiptHash.lowercased() == envelopeHash,
+                  result.id == nil || result.id == result.version else {
+                throw CloudBackupError.uploadUnverified
+            }
+        }
+        guard let receipt = try? CloudUploadReceipt(version: result.version, size: result.size,
                                                     intent: intent) else {
             throw CloudBackupError.uploadUnverified
         }
@@ -1151,9 +1282,43 @@ enum CloudBackupAuto {
             defaults.double(forKey: confirmedUploadKey) <= 0
     }
 
+    /// Set by the backup page, which owns the GestaltManager that
+    /// reads the identity document. Returns the full UDID when
+    /// the device channel can read it, nil otherwise (free-sign
+    /// packages and unreadable channels fall back to the manual
+    /// binding-code flow on the page).
+    static var identityProvider: (@Sendable () -> String?)?
+
+    /// The most recent automatic-binding failure, kept so the
+    /// backup page can state it: an automatic step must never
+    /// fail silently.
+    static var lastAutoBindError: String? {
+        get { UserDefaults.standard.string(forKey: "cloudBackup.lastAutoBindError") }
+        set { UserDefaults.standard.set(newValue, forKey: "cloudBackup.lastAutoBindError") }
+    }
+
     @discardableResult
     static func uploadIfChanged() async -> Outcome {
-        guard isEnabled, !Task.isCancelled, let binding = CloudBackupKeyStore.loadToken() else { return .localOnly }
+        guard isEnabled, !Task.isCancelled else { return .localOnly }
+        // Scope rule (2027-01-01): cloud upload serves only our
+        // own certificate-signed installs; any other signature
+        // keeps everything local, whatever is stored.
+        guard CloudBackupSigningScope.isOurs else { return .localOnly }
+        if CloudBackupKeyStore.loadToken() == nil {
+            // Auto-bind: only with the user's explicit consent,
+            // a readable device identity, and our signing scope.
+            guard CloudBackupKeyStore.autoBindConsented,
+                  let udid = identityProvider?(), !udid.isEmpty else { return .localOnly }
+            do {
+                try await CloudBackupService.autoBind(udid: udid)
+                lastAutoBindError = nil
+            } catch {
+                lastAutoBindError = (error as? LocalizedError)?.errorDescription
+                    ?? error.localizedDescription
+                return .localOnly
+            }
+        }
+        guard let binding = CloudBackupKeyStore.loadToken() else { return .localOnly }
         // A binding the backup page proved belongs to another device
         // must never receive this device's uploads, on any path.
         guard !CloudBackupDeviceCheck.isFlaggedForeign(bindingIdentity: CloudBackupService.identity(binding.token)) else { return .foreignBinding }
