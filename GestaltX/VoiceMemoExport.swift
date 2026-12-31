@@ -44,10 +44,14 @@ enum VoiceMemoExport {
     /// its AppGroup, and the directly readable Media recordings
     /// directory (never granted through worse_query when it is not a
     /// container). Empty on the simulator, where no container exists.
+    /// The container is resolved with the three-level discovery
+    /// (cache, inventory, scan), not the cache-only lookup — a
+    /// cache miss here used to hide every recording on devices
+    /// where nothing had resolved the container before.
     static func discoverRoots() -> [URL] {
         var roots: [URL] = []
         #if os(iOS) && !targetEnvironment(simulator)
-        if let container = GXCustomizationAccess.applicationContainer(for: voiceMemosBundleID, hint: nil),
+        if let container = GXCustomizationAccess.resolveDataContainer(for: voiceMemosBundleID),
            !container.isEmpty {
             let url = URL(fileURLWithPath: container, isDirectory: true)
             roots.append(url)

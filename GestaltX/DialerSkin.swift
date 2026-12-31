@@ -488,18 +488,55 @@ enum DialerSkin {
     }
 
     /// Locates the Phone app container (device-only; `nil` on the
-    /// simulator). Resolution inside `GXCustomizationAccess` already
-    /// proves the path with a lease and an xattr identity check, so
-    /// no further path-shape check applies here — another app's data
-    /// container is never under this app's home or group containers,
-    /// and the old lexical gate therefore refused every device.
+    /// simulator). Resolution goes through the three-level
+    /// discovery (`resolveDataContainer`: verified cache, launch
+    /// inventory, fsgetpath scan) — the same route the glass
+    /// features use. The cache-only lookup this replaced could
+    /// only succeed after some other feature had already
+    /// resolved and cached the Phone container, so on a fresh
+    /// install the dialer page always reported the container
+    /// unreachable. Resolution inside `GXCustomizationAccess`
+    /// already proves the path with a lease and an xattr
+    /// identity check, so no further path-shape check applies
+    /// here.
     static func phoneContainer() -> URL? {
+        phoneContainerDiagnostic().container
+    }
+
+    /// The container plus the last step conclusion the access
+    /// layer logged while resolving it (nil when it succeeded
+    /// or logged nothing). The dialer page shows that one line
+    /// under its failure note, so a failed lookup says where it
+    /// stopped — the same evidence style the access probe uses.
+    /// `GXAccessLog` broadcasts every step on the
+    /// `GestaltX.worse_query.log` notification, synchronously on
+    /// the calling thread, so a scoped observer around the
+    /// lookup captures exactly this attempt's steps.
+    static func phoneContainerDiagnostic() -> (container: URL?, lastStep: String?) {
         #if os(iOS) && !targetEnvironment(simulator)
-        guard let path = GXCustomizationAccess.applicationContainer(for: mobilePhoneBundleID, hint: nil),
-              !path.isEmpty else { return nil }
-        return URL(fileURLWithPath: path, isDirectory: true)
+        final class StepBox: @unchecked Sendable {
+            private let lock = NSLock()
+            private(set) var last: String?
+            func record(_ line: String) {
+                lock.lock()
+                last = line
+                lock.unlock()
+            }
+        }
+        let box = StepBox()
+        let token = NotificationCenter.default.addObserver(
+            forName: Notification.Name("GestaltX.worse_query.log"), object: nil, queue: nil
+        ) { note in
+            guard let message = note.userInfo?["message"] as? String,
+                  message.hasPrefix("resolveDataContainer[") else { return }
+            box.record(message)
+        }
+        defer { NotificationCenter.default.removeObserver(token) }
+        guard let path = GXCustomizationAccess.resolveDataContainer(for: mobilePhoneBundleID),
+              !path.isEmpty else { return (nil, box.last) }
+        return (URL(fileURLWithPath: path, isDirectory: true), box.last)
         #else
-        return nil
+        return (nil, nil)
         #endif
     }
 

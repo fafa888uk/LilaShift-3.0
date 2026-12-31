@@ -51,7 +51,7 @@ actor AppSoundStore {
             #if os(iOS) && !targetEnvironment(simulator)
             let resolved: String?
             if let group { resolved = GXCustomizationAccess.applicationGroupContainers(for: app.id)[group] }
-            else { resolved = GXCustomizationAccess.applicationContainer(for: app.id, hint: nil) }
+            else { resolved = GXCustomizationAccess.resolveDataContainer(for: app.id) }
             guard let path = resolved else {
                 throw CustomizationFailure("The device container could not be located. Read again.")
             }

@@ -481,6 +481,7 @@ struct DialerSkinView: View {
     @State private var libraryKey = DialerSkin.KeypadID.one
     @State private var otherDraft: [DialerSkin.KeypadID: Data] = [:]
     @State private var container: URL?
+    @State private var containerStep: String?
     @State private var current: [DialerSkin.KeypadID: Data] = [:]
     @State private var replacements: [DialerSkin.KeypadID: Data] = [:]
     @State private var circle = false
@@ -499,8 +500,17 @@ struct DialerSkinView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 if container == nil {
-                    Text(L("The Phone app container could not be opened on this device."))
-                        .font(.subheadline).foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(L("The Phone app container could not be opened on this device."))
+                            .font(.subheadline).foregroundStyle(.secondary)
+                        if let containerStep {
+                            // One line of the access layer's own
+                            // step log: where resolution stopped.
+                            Text(containerStep)
+                                .font(.caption.monospaced()).foregroundStyle(.secondary)
+                                .textSelection(.enabled)
+                        }
+                    }
                 } else {
                     Toggle(L("Circular buttons"), isOn: $circle)
                         .accessibilityIdentifier("samae-dialer.circular")
@@ -744,15 +754,18 @@ struct DialerSkinView: View {
         isBusy = true
         let dark = showDarkKeypads
         Task.detached(priority: .userInitiated) {
-            let found = DialerSkin.phoneContainer()
+            let resolved = DialerSkin.phoneContainerDiagnostic()
+            let found = resolved.container
             let keys: [DialerSkin.KeypadID: Data] = found.flatMap { try? DialerSkin.currentKeypads(container: $0, dark: dark) } ?? [:]
             await MainActor.run {
                 container = found
+                containerStep = found == nil ? resolved.lastStep : nil
                 current = keys
                 isBusy = false
-                if found == nil {
-                    message = L("The Phone app container could not be opened on this device.")
-                }
+                // The failure sentence itself is rendered once by
+                // the body (with the step line below it); setting
+                // the same sentence as the banner message here
+                // showed it twice.
             }
         }
     }
