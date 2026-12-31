@@ -1,6 +1,146 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Nodes and subscriptions": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "节点与订阅"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "節點與訂閱"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nodes and subscriptions"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "節點與訂閱"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "節點與訂閱"
+          }
+        }
+      }
+    },
+    "Last measured egress IP": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次测得的出口 IP"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次測得的出口 IP"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last measured egress IP"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次測得的出口 IP"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次測得的出口 IP"
+          }
+        }
+      }
+    },
+    "Import and manage configurations here. This build has no local VPN tunnel.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此包未包含隧道扩展，可导入和管理节点配置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此套件未包含隧道延伸功能，可匯入和管理節點設定。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import and manage configurations here. This build has no local VPN tunnel."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此套件未包含隧道延伸功能，可匯入和管理節點設定。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此套件未包含隧道延伸功能，可匯入和管理節點設定。"
+          }
+        }
+      }
+    },
+    "To connect, use the full package and signing material with the packet-tunnel-provider entitlement. A free Personal Team does not have it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如需连接，请使用完整包及具备 packet-tunnel-provider 权限的证书和描述文件。免费 Apple ID（Personal Team）没有该权限。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如需連線，請使用完整套件及具備 packet-tunnel-provider 權限的憑證和描述檔。免費 Apple ID（Personal Team）沒有該權限。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To connect, use the full package and signing material with the packet-tunnel-provider entitlement. A free Personal Team does not have it."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如需連線，請使用完整套件及具備 packet-tunnel-provider 權限的憑證和描述檔。免費 Apple ID（Personal Team）沒有該權限。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如需連線，請使用完整套件及具備 packet-tunnel-provider 權限的憑證和描述檔。免費 Apple ID（Personal Team）沒有該權限。"
+          }
+        }
+      }
+    },
     "A remote subscription refresh may restore the source node.": {
       "extractionState": "manual",
       "localizations": {

@@ -29,7 +29,8 @@ class SharedFileRoutingTests(unittest.TestCase):
 
     def test_share_extension_dispatches_before_plist_inbox(self):
         source = read("ShareExtension/ShareViewController.swift")
-        self.assertIn("SharedFileKind.classify(name: name", source)
+        self.assertIn("SharedFileKind.resolve(suggestedName: suggestedName", source)
+        self.assertIn("fileName: url.lastPathComponent", source)
         self.assertIn("SharedRoutedInbox.stage(url, kind: kind, name: name)", source)
         self.assertIn("case .unknown:", source)
         self.assertIn("throw SharedRoutedInbox.InboxError.unsupported", source)
@@ -46,13 +47,55 @@ class SharedFileRoutingTests(unittest.TestCase):
     def test_destination_pages_claim_routed_entries(self):
         signing = read("GestaltX/Signing/SigningView.swift")
         self.assertIn("claimRoutedImports()", signing)
-        self.assertIn("handlePick(kind: .profiles, urls: profiles)", signing)
+        self.assertIn("handlePick(kind: .profiles, urls: [file])", signing)
+        self.assertIn("accepted = await center.importIPA(file)", signing)
+        self.assertIn("if accepted { SharedRoutedInbox.discard(entry) }", signing)
+        self.assertNotIn("SharedRoutedInbox.claimOldest", signing)
         location = read("GestaltX/DVTPort/UI/DVTLocationPage.swift")
         self.assertIn("claimRoutedGPX()", location)
-        self.assertIn("viewModel.importGPX(from: claimed.file)", location)
+        self.assertIn("viewModel.importGPX(from: file, routedEntry: entry)", location)
+        vm = read("GestaltX/DVTPort/UI/DVTLocationViewModel.swift")
+        self.assertLess(vm.index("self.applyGPX(parsed"), vm.index("SharedRoutedInbox.discard(routedEntry)"))
         model = read("GestaltX/NetworkHub/NetworkHubModel.swift")
         self.assertIn("sharedRoutedConfiguration", model)
         self.assertIn("acceptRoutedConfiguration(routed)", model)
+        routed = model.split("private func acceptRoutedConfiguration(", 1)[1].split("func runDueRefresh", 1)[0]
+        self.assertIn("SharedRoutedInbox.payload(for: entry)", routed)
+        self.assertNotIn("claimOldest", routed)
+        self.assertLess(routed.index("try await self.importSharedPayload"), routed.index("SharedRoutedInbox.discard(entry)"))
+
+    def test_new_document_suffixes_are_registered_in_the_main_app(self):
+        info = plistlib.loads((ROOT / "Configuration/App-Info.plist").read_bytes())
+        claimed = {k for t in info["CFBundleDocumentTypes"] for k in t["LSItemContentTypes"]}
+        registered = {ext: t["UTTypeIdentifier"] for t in info["UTImportedTypeDeclarations"]
+                      for ext in t["UTTypeTagSpecification"]["public.filename-extension"]}
+        for ext in ("ipa", "cer", "pfx", "p12", "mobileprovision", "provisionprofile", "p8", "gpx", "conf"):
+            self.assertIn(registered[ext], claimed)
+        self.assertNotEqual(registered["cer"], registered["p12"])
+
+    def test_cold_start_scans_routes_before_reading_and_serializes_sheets(self):
+        src = read("GestaltX/AuroraDocumentIntake.swift")
+        launch = src.split("private func autoRead()", 1)[1].split("private var canPresentSharedImport", 1)[0]
+        self.assertLess(launch.index("await presentRoutedImports()"), launch.index("readAutomaticallyIfNeeded"))
+        self.assertIn("if scanningRouted { rescanRouted = true; return true }", src)
+        self.assertIn("NotificationCenter.default.post(name: SharedRoutedInbox.notification", src)
+        self.assertEqual(src.count("onDismiss: routedSheetClosed"), 2)
+
+    def test_home_separates_installed_signing_and_read_results(self):
+        home = read("GestaltX/AuroraHomeView.swift")
+        status = read("GestaltX/HomeTokenCertStatus.swift")
+        expiry = home.split("private var installedRemaining:", 1)[1].split("private var savedMaterialStatus:", 1)[0]
+        self.assertIn("signing.overview.installed?.expiry", expiry)
+        self.assertIn("signing.overviewStale", expiry)
+        self.assertNotIn("certificateExpiry", expiry)
+        self.assertIn("model.lastLiveReadAt", home)
+        self.assertIn("model.readGatePending", home)
+        self.assertIn("model.lastReadAttemptMilliseconds", home)
+        self.assertIn("model.changeCount != 0 || (model.hasDocument && !model.sourceIsDevice)", home)
+        self.assertIn("SigningCapabilityView()", home)
+        self.assertIn("GXEntitlementsReader.effectiveEntitlementValue", status)
+        self.assertIn("options: .mappedIfSafe", status)
+        self.assertNotIn("SigningWorker().overview()", status)
 
     def test_document_types_no_longer_claim_everything(self):
         with open(ROOT / "Configuration/App-Info.plist", "rb") as handle:

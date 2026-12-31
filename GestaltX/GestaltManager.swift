@@ -2821,11 +2821,18 @@ final class GestaltManager: ObservableObject {
         if liveReadBlocked != blocked { liveReadBlocked = blocked }
     }
 
-    private var readGatePending = false
+    @Published private(set) var readGatePending = false
+    @Published private(set) var lastReadAttemptMilliseconds: Int?
     func connect(showErrorAlert: Bool = true) async {
         guard !isBusy, !readGatePending else { return }
         readGatePending = true
-        defer { readGatePending = false }
+        let started = ContinuousClock.now
+        let startedWithoutLocalEdits = changeCount == 0 && (!hasDocument || sourceIsDevice)
+        defer {
+            let elapsed = started.duration(to: .now).components
+            lastReadAttemptMilliseconds = Int(elapsed.seconds * 1_000 + elapsed.attoseconds / 1_000_000_000_000_000)
+            readGatePending = false
+        }
         // Tier C gate: when no live read is possible on this
         // installation, land on the tier A profile and the tier B
         // import route instead of attempting a read that can only
@@ -2840,6 +2847,9 @@ final class GestaltManager: ObservableObject {
         // fallback as before, with the reason recorded.
         let outcome = await DeviceAccessProvider.probeLiveAccess()
         guard !Task.isCancelled, !isBusy else { return }
+        // A local document or new edits can arrive during the asynchronous
+        // preflight. Never replace those with a late foreground read.
+        if startedWithoutLocalEdits && (changeCount != 0 || (hasDocument && !sourceIsDevice)) { return }
         applyLiveProbeOutcome(outcome, access: access)
         guard access.canRead || outcome == .available else {
             lastLiveReadError = deviceAccessNote
@@ -2855,6 +2865,7 @@ final class GestaltManager: ObservableObject {
             try Task.checkCancellation()
             let result = try await files.loadDevice()
             try Task.checkCancellation()
+            if startedWithoutLocalEdits && (changeCount != 0 || (hasDocument && !sourceIsDevice)) { return }
             accept(result, restoringStagedState: true); deviceAccessible = true; status = "Device connected"
             lastReadAt = result.openedAt
             lastLiveReadAt = result.openedAt

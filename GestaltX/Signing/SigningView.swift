@@ -69,6 +69,10 @@ struct SigningView: View {
     }
     @State private var teamKey = ""
     @State private var problem = ""
+    @State private var routedEntries: [SharedRoutedInbox.Entry] = []
+    @State private var routedScanID = UUID()
+    @State private var processingRouted = false
+    @State private var pendingDiscard: SharedRoutedInbox.Entry?
     @State private var confirmingErase = false
     private struct InstallConfirmation {
         let pending: PendingImport
@@ -386,8 +390,11 @@ struct SigningView: View {
         let tint: Color = materialIssue == nil && paired ? LilaColors.brand : .orange
         return Section {
             VStack(alignment: .leading, spacing: 12) {
-                Label(signCopy("签名前检查", "Signing checks"), systemImage: "signature")
-                    .font(.headline).foregroundStyle(tint)
+                HStack(spacing: 8) {
+                    BrandMark(size: 34)
+                    Text(signCopy("签名前检查", "Signing checks"))
+                        .font(.headline).foregroundStyle(tint)
+                }
                 Label(hint, systemImage: materialIssue == nil && paired ? "info.circle" : "exclamationmark.circle")
                     .font(.subheadline).fixedSize(horizontal: false, vertical: true)
                 if !center.overviewStale {
@@ -426,6 +433,7 @@ struct SigningView: View {
         // open.
         ScrollViewReader { proxy in
         Form {
+            routedInboxSection
             signingDashboard(proxy)
             renewalCentre.id(Destination.renewal)
             if center.busy || !center.message.isEmpty || !center.deliveryWarning.isEmpty || !problem.isEmpty {
@@ -456,7 +464,7 @@ struct SigningView: View {
                 Button(signCopy("清除本机签名资料", "Remove signing material"), role: .destructive) { confirmingErase = true }
             }
         }
-        .disabled(center.busy)
+        .disabled(center.busy || processingRouted)
         }
         .lilaPageBackground()
         .tint(LilaColors.brand)
@@ -474,6 +482,15 @@ struct SigningView: View {
             enhanceDraft = SigningEnhanceDraft()
         }
         .onAppear { refillDeviceIfNeeded(); claimRoutedImports() }
+        .confirmationDialog(signCopy("丢弃这份共享文件？", "Discard this shared file?"),
+                            isPresented: Binding(get: { pendingDiscard != nil },
+                                                 set: { if !$0 { pendingDiscard = nil } }),
+                            titleVisibility: .visible, presenting: pendingDiscard) { entry in
+            Button(signCopy("丢弃", "Discard"), role: .destructive) {
+                SharedRoutedInbox.discard(entry)
+                claimRoutedImports()
+            }
+        } message: { entry in Text(verbatim: entry.name) }
         .onReceive(NotificationCenter.default.publisher(for: SharedRoutedInbox.notification)) { _ in
             claimRoutedImports()
         }
@@ -867,44 +884,103 @@ struct SigningView: View {
         }
     }
 
-    /// Files shared or opened into LilaShift (IPA, certificate,
-    /// profile, team key) wait in the routed inbox; claim them into
-    /// the same handlers the file picker uses. Profiles are claimed
-    /// as one batch, matching the multi-select picker.
+    /// File sharing is not permission to replace a pending IPA or a
+    /// certificate. Keep the original entry until the chosen handler succeeds.
     private func claimRoutedImports() {
-        var profiles: [URL] = []
-        var singles: [(SigningIntake, URL)] = []
-        for _ in 0..<24 {
-            let pending = SharedRoutedInbox.pending(
-                kinds: [.ipa, .certificate, .profile, .teamKey])
-            guard let first = pending.first else { break }
-            do {
-                guard let claimed = try SharedRoutedInbox.claimOldest(kind: first.kind) else { break }
-                switch first.kind {
-                case .ipa: singles.append((.app, claimed.file))
-                case .certificate: singles.append((.identity, claimed.file))
-                case .teamKey: singles.append((.team, claimed.file))
-                case .profile: profiles.append(claimed.file)
-                default: break
-                }
-            } catch {
-                problem = signingDescription(error)
-                break
-            }
+        let scan = UUID()
+        routedScanID = scan
+        Task {
+            let entries = await Task.detached(priority: .utility) {
+                SharedRoutedInbox.pending(kinds: [.ipa, .certificate, .profile, .teamKey])
+            }.value
+            guard routedScanID == scan else { return }
+            routedEntries = entries
         }
-        if !profiles.isEmpty { handlePick(kind: .profiles, urls: profiles) }
-        for (kind, url) in singles { handlePick(kind: kind, urls: [url]) }
     }
 
-    private func handlePick(kind: SigningIntake, urls: [URL]) {
+    @ViewBuilder private var routedInboxSection: some View {
+        if !routedEntries.isEmpty {
+            Section {
+                ForEach(routedEntries) { entry in
+                    HStack {
+                        Button { acceptRouted(entry) } label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(verbatim: entry.name).lineLimit(2).truncationMode(.middle)
+                                Text(routedAction(entry))
+                                    .font(.footnote).foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        Button(role: .destructive) { pendingDiscard = entry } label: {
+                            Image(systemName: "trash").frame(width: 44, height: 44)
+                        }
+                        .accessibilityLabel(signCopy("丢弃", "Discard") + " " + entry.name)
+                    }
+                    .buttonStyle(.borderless)
+                }
+                if processingRouted { ProgressView() }
+            } header: {
+                Text(signCopy("共享文件待确认", "Review shared files"))
+            } footer: {
+                Text(signCopy("逐项确认，不会自动安装。未处理文件保留 24 小时。",
+                              "Review each item. No automatic install. Pending files expire after 24 hours."))
+            }
+            .accessibilityIdentifier("signing-routed-inbox")
+        }
+    }
+
+    private func routedAction(_ entry: SharedRoutedInbox.Entry) -> String {
+        switch entry.kind {
+        case .ipa:
+            return center.overview.pendingImport == nil && !center.overviewStale
+                ? signCopy("检查并导入 IPA", "Check and import IPA")
+                : signCopy("检查通过后替换待签 IPA", "Replace pending IPA after successful checks")
+        case .profile: return signCopy("核对描述文件和设备", "Check profile and device")
+        case .teamKey: return signCopy("读取团队密钥", "Read team key")
+        case .certificate:
+            return entry.name.lowercased().hasSuffix(".cer")
+                ? signCopy("查看证书（不含私钥）", "View certificate (no private key)")
+                : signCopy("读取证书包", "Load certificate archive")
+        default: return signCopy("检查文件", "Check file")
+        }
+    }
+
+    private func acceptRouted(_ entry: SharedRoutedInbox.Entry) {
+        guard !processingRouted, !center.busy else { return }
+        processingRouted = true
+        Task {
+            defer { processingRouted = false; claimRoutedImports() }
+            do {
+                let file = try await Task.detached(priority: .userInitiated) {
+                    try SharedRoutedInbox.payload(for: entry)
+                }.value
+                try Task.checkCancellation()
+                let accepted: Bool
+                switch entry.kind {
+                case .ipa: accepted = await center.importIPA(file)
+                case .certificate: accepted = handlePick(kind: .identity, urls: [file])
+                case .teamKey: accepted = handlePick(kind: .team, urls: [file])
+                case .profile: accepted = handlePick(kind: .profiles, urls: [file])
+                default: throw SharedRoutedInbox.InboxError.unsupported
+                }
+                if accepted { SharedRoutedInbox.discard(entry) }
+            } catch {
+                if !(error is CancellationError) { problem = signingDescription(error) }
+            }
+        }
+    }
+
+    @discardableResult
+    private func handlePick(kind: SigningIntake, urls: [URL]) -> Bool {
         do {
             guard let first = urls.first else {
                 problem = signCopy("没有收到文件，请重新选择。", "No file was received. Choose again.")
-                return
+                return false
             }
             guard urls.allSatisfy({ kind.accepts($0) }) else {
                 problem = signCopy("文件类型不符，请按当前导入项重新选择。", "Choose a file matching this import type.")
-                return
+                return false
             }
             switch kind {
             case .identity:
@@ -919,7 +995,7 @@ struct SigningView: View {
                     identityExpiry = nil
                     problem = signCopy("已读取 .cer 证书（仅查看）：它没有私钥，不能用于签名。请导入 .p12/.pfx 证书包。",
                                        "Read the .cer certificate (view only): it has no private key and cannot sign. Import a .p12/.pfx archive instead.")
-                    return
+                    return true
                 }
                 certificateInfo = nil
                 // A choice is only pending input. Full parsing, expiry and
@@ -976,7 +1052,7 @@ struct SigningView: View {
                 let batchTeams = Set(acceptedScopes.map(\.team))
                 if selectedTeams.union(batchTeams).count > 1 {
                     problem = signingDescription(SigningLocalError.profileTeamMismatch)
-                    return
+                    return false
                 }
                 let before = profiles.count
                 profiles = SigningWorker.mergedProfiles(existing: profiles, adding: accepted)
@@ -1001,19 +1077,22 @@ struct SigningView: View {
                                           "Pair or enter this device’s UDID above. Profiles are checked again on save."))
                 }
                 problem = notes.joined(separator: " ")
+                return !accepted.isEmpty
             case .team:
                 let key = try SigningArchive.read(first, limit: 16384)
                 guard let pem = String(data: key, encoding: .utf8),
                       DeveloperTeam.isValidTeamKeyPEM(trimmed(pem)) else {
                     problem = signCopy("所选文件不是有效的团队 API 密钥（.p8），请重新选择。",
                                        "The selected file is not a valid team API key (.p8). Choose again.")
-                    return
+                    return false
                 }
                 teamKey = trimmed(pem)
             case .app: Task { await center.importIPA(first) }
             }
+            return true
         } catch {
             if (error as? CocoaError)?.code != .userCancelled { problem = signingDescription(error) }
+            return false
         }
     }
 
@@ -1388,7 +1467,12 @@ struct SigningCapabilityView: View {
 
     var body: some View {
         Form {
-            if let capabilities = overview.capabilities, let facts = overview.capabilityFacts {
+            if center.overviewStale {
+                Text(signCopy("签名资料读取失败，已暂停显示上次能力结论。请重新检测。",
+                              "Signing material could not be refreshed. Check again to see current capabilities."))
+                Button(signCopy("重新检测", "Check again")) { Task { _ = await center.readOverview() } }
+                    .disabled(center.busy)
+            } else if let capabilities = overview.capabilities, let facts = overview.capabilityFacts {
                 Section {
                     row(signCopy("应用签名", "App signing"), capabilities.appSigning,
                         capabilities.appSigning

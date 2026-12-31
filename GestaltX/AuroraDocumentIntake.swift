@@ -63,6 +63,8 @@ struct AuroraDocumentIntake: ViewModifier {
     @State private var showsRoutedSigning = false
     @State private var showsRoutedLocation = false
     @State private var presentedRoutedIDs: Set<UUID> = []
+    @State private var scanningRouted = false
+    @State private var rescanRouted = false
     @Environment(\.signingDestination) private var signingDestination
     @State private var isCheckingSharedImport = false
     @State private var pendingSharedImport = false
@@ -132,12 +134,12 @@ struct AuroraDocumentIntake: ViewModifier {
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
         }
-        .sheet(isPresented: $showsRoutedSigning) {
+        .sheet(isPresented: $showsRoutedSigning, onDismiss: routedSheetClosed) {
             NavigationStack {
                 if let signingDestination { signingDestination() }
             }
         }
-        .sheet(isPresented: $showsRoutedLocation) {
+        .sheet(isPresented: $showsRoutedLocation, onDismiss: routedSheetClosed) {
             NavigationStack { DVTLocationPage() }
         }
         .sheet(isPresented: $showsPreviewReview) {
@@ -280,10 +282,7 @@ struct AuroraDocumentIntake: ViewModifier {
             DVTLocationViewModel.shared.noteReturnedToForeground()
         case .sharedInbox:
             restoreNavigation()
-            Task {
-                await presentRoutedImports()
-                await resumeSharedImports()
-            }
+            Task { await resumeSharedImports() }
         case .file:
             // Dispatch by kind first: only a MobileGestalt plist may
             // enter the plist queue and its verification. Signing
@@ -340,36 +339,64 @@ struct AuroraDocumentIntake: ViewModifier {
                 } catch { return .failure(error) }
             }.value
             switch result {
-            case .success: await presentRoutedImports()
+            case .success: await resumeSharedImports()
             case .failure(let error): model.message = error.localizedDescription
             }
         }
     }
 
-    /// Present the destination for the oldest waiting routed file.
-    /// Signing material and GPX open their page as a sheet (the page
-    /// claims the entry); network files switch to the Network tab,
-    /// whose model offers the import. Returns true when a routed
-    /// file was presented.
+    private func routedSheetClosed() {
+        Task { await resumeSharedImports() }
+    }
+
+    /// Serialize snapshots and presentation. A share arriving during an
+    /// asynchronous scan schedules another pass, not a competing sheet.
     @discardableResult
     private func presentRoutedImports() async -> Bool {
         guard acceptedWelcome, !isPreviewSession else { return false }
+        if scanningRouted { rescanRouted = true; return true }
+        scanningRouted = true
+        defer {
+            scanningRouted = false
+            if rescanRouted {
+                rescanRouted = false
+                Task { await resumeSharedImports() }
+            }
+        }
         let pending = await Task.detached(priority: .utility) {
             SharedRoutedInbox.pending(kinds: [.ipa, .certificate, .profile, .teamKey, .gpx, .network])
         }.value
-        // Present each entry once per process: a dismissed sheet or
-        // a network prompt the user has not acted on must not yank
-        // navigation on every foreground. The destination page
-        // still claims the entry whenever it is opened manually.
+        guard !Task.isCancelled, scenePhase == .active else { return true }
+        presentedRoutedIDs.formIntersection(pending.map(\.id))
+        if showsRoutedSigning || showsRoutedLocation {
+            let visible = pending.filter {
+                (showsRoutedSigning && $0.kind.isSigningMaterial) || (showsRoutedLocation && $0.kind == .gpx)
+            }
+            if visible.contains(where: { !presentedRoutedIDs.contains($0.id) }) {
+                presentedRoutedIDs.formUnion(visible.map(\.id))
+                NotificationCenter.default.post(name: SharedRoutedInbox.notification, object: nil)
+            }
+            return true
+        }
         guard let first = pending.first(where: { !presentedRoutedIDs.contains($0.id) })
         else { return false }
-        presentedRoutedIDs.insert(first.id)
+        guard canPresentSharedImport, !isCheckingSharedImport else {
+            pendingSharedImport = true
+            return true
+        }
         switch first.kind {
         case .ipa, .certificate, .profile, .teamKey:
-            if !showsRoutedSigning { showsRoutedSigning = true }
+            guard signingDestination != nil else {
+                model.message = LilaCopy.localized("签名页面暂不可用，文件已保留。", "Signing is unavailable. Your file was kept.")
+                return true
+            }
+            presentedRoutedIDs.formUnion(pending.filter { $0.kind.isSigningMaterial }.map(\.id))
+            showsRoutedSigning = true
         case .gpx:
-            if !showsRoutedLocation { showsRoutedLocation = true }
+            presentedRoutedIDs.formUnion(pending.filter { $0.kind == .gpx }.map(\.id))
+            showsRoutedLocation = true
         case .network:
+            presentedRoutedIDs.insert(first.id)
             selectNetwork()
             NotificationCenter.default.post(name: SharedNetworkInbox.notification, object: nil)
         default:
@@ -394,6 +421,7 @@ struct AuroraDocumentIntake: ViewModifier {
     private func autoRead() async {
         guard scenePhase == .active, acceptedWelcome || browseMode, !didAutoRead else { return }
         didAutoRead = true
+        if await presentRoutedImports() { return }
         if await checkSharedImport() || model.hasDocument || Task.isCancelled { return }
         guard scenePhase == .active, !model.isBusy else {
             didAutoRead = false
@@ -416,6 +444,7 @@ struct AuroraDocumentIntake: ViewModifier {
             && importOffer == nil && wallpaperOffer == nil
             && !showsImportConfirmation && !showsWallpaperConfirmation && !showsSharedWallpapers
             && !customizations.busy && !customizations.isPresenting && customizations.message == nil
+            && !showsRoutedSigning && !showsRoutedLocation
             && !showsPreviewReview && !showsShareNotice && model.message == nil
     }
 
@@ -516,7 +545,8 @@ struct AuroraDocumentIntake: ViewModifier {
     }
 
     private func showShareNoticeIfNeeded() {
-        guard !sharedImportNoticeShown, acceptedWelcome, !isPreviewSession,
+        guard !sharedImportNoticeShown, acceptedWelcome, !isPreviewSession, !scanningRouted,
+              !showsRoutedSigning, !showsRoutedLocation, presentedRoutedIDs.isEmpty,
               importOffer == nil, model.message == nil, !pendingSharedImport else { return }
         sharedImportNoticeShown = true
         showsShareNotice = true

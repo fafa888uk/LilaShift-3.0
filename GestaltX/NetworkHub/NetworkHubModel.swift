@@ -378,15 +378,19 @@ final class NetworkHubModel {
     private func acceptRoutedConfiguration(_ entry: SharedRoutedInbox.Entry) {
         perform(hubText("导入共享配置", "Importing shared configuration")) {
             if !self.library.subscriptions.contains(where: { $0.id == entry.id }) {
-                guard let claimed = try SharedRoutedInbox.claimOldest(kind: .network),
-                      claimed.entry.id == entry.id else {
-                    throw HubError.storageFailure
-                }
-                let data = try Data(contentsOf: claimed.file)
+                // Never remove the head of a different queue while confirming
+                // this preview. Parsing, subscription fetch and vault writes
+                // can all fail; retry needs the same source and id.
+                let data = try await Task.detached(priority: .userInitiated) {
+                    let file = try SharedRoutedInbox.payload(for: entry)
+                    let bytes = try Data(contentsOf: file)
+                    guard bytes.count == entry.byteCount else { throw HubError.storageFailure }
+                    return bytes
+                }.value
+                try Task.checkCancellation()
                 try await self.importSharedPayload(data, entryID: entry.id)
-            } else {
-                SharedRoutedInbox.discard(entry)
             }
+            SharedRoutedInbox.discard(entry)
             self.sharedRoutedConfiguration = nil
             self.findSharedConfiguration()
         }

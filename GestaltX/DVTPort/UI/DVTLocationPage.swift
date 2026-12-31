@@ -19,11 +19,14 @@ struct DVTLocationPage: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var showForgetConfirm = false
     @State private var routeSeekDraft: Double?
+    @State private var sharedRoutes: [SharedRoutedInbox.Entry] = []
+    @State private var routeScanID = UUID()
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: GlassTokens.cardSpacing) {
                 honestyCard
+                if !sharedRoutes.isEmpty { routedGPXCard }
                 if viewModel.sessionPhase.isLive { dvtRunningBanner }
                 if viewModel.showVPNPrompt { vpnPromptCard }
                 vpnCard
@@ -68,6 +71,9 @@ struct DVTLocationPage: View {
         .onReceive(NotificationCenter.default.publisher(for: SharedRoutedInbox.notification)) { _ in
             claimRoutedGPX()
         }
+        .onChange(of: viewModel.gpxBusy) { _, busy in
+            if !busy { claimRoutedGPX() }
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { viewModel.endMapPreview() }
             if phase == .background { viewModel.cancelGPXWork() }
@@ -77,26 +83,43 @@ struct DVTLocationPage: View {
         }
     }
 
-    /// A GPX shared or opened into LilaShift waits in the routed
-    /// inbox. Claim it into the same import the file picker uses;
-    /// while a session is live the entry stays queued (never
-    /// silently dropped) and the page says so.
     private func claimRoutedGPX() {
-        guard SharedRoutedInbox.hasPending(kinds: [.gpx]) else { return }
-        guard !viewModel.sessionPhase.isLive, !viewModel.sessionPhase.isBusy, !viewModel.gpxBusy else {
-            viewModel.gpxMessage = LilaCopy.localized(
-                "已收到分享的 GPX 文件，虚拟定位忙碌中未导入；文件已保留，停止定位后重新打开本页即可导入。",
-                "A shared GPX file is waiting. It was not imported while location is busy; stop the session and reopen this page to import it.")
-            return
+        let scan = UUID()
+        routeScanID = scan
+        Task {
+            let entries = await Task.detached(priority: .utility) {
+                SharedRoutedInbox.pending(kinds: [.gpx])
+            }.value
+            guard scan == routeScanID else { return }
+            sharedRoutes = entries
         }
-        do {
-            if let claimed = try SharedRoutedInbox.claimOldest(kind: .gpx) {
-                viewModel.importGPX(from: claimed.file)
+    }
+
+    private var routedGPXCard: some View {
+        GlassCard(cornerRadius: GlassTokens.cardRadius) {
+            VStack(alignment: .leading, spacing: 10) {
+                Label(LilaCopy.localized("共享路线待确认", "Review shared routes"),
+                      systemImage: "map").font(.headline)
+                if viewModel.sessionPhase.isLive || viewModel.sessionPhase.isBusy {
+                    Text(LilaCopy.localized("停止当前定位后再导入，文件已保留。",
+                                            "Stop the current session to import. The file is queued."))
+                        .font(.footnote)
+                }
+                ForEach(sharedRoutes) { entry in
+                    Button {
+                        do {
+                            let file = try SharedRoutedInbox.payload(for: entry)
+                            viewModel.importGPX(from: file, routedEntry: entry)
+                        } catch {
+                            viewModel.gpxMessage = error.localizedDescription
+                        }
+                    } label: {
+                        Label(entry.name, systemImage: "square.and.arrow.down")
+                            .lineLimit(2).truncationMode(.middle).frame(minHeight: 44)
+                    }
+                    .disabled(viewModel.sessionPhase.isLive || viewModel.sessionPhase.isBusy || viewModel.gpxBusy)
+                }
             }
-        } catch {
-            viewModel.gpxMessage = LilaCopy.localized(
-                "分享的 GPX 文件读取失败，请重新分享一次。",
-                "The shared GPX file could not be read. Share it again.")
         }
     }
 

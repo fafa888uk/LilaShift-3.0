@@ -276,7 +276,11 @@ struct AuroraHomeView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @AppStorage(LilaUsageStore.recentKey) private var recentRaw = ""
     @AppStorage(LilaUsageStore.favoritesKey) private var favoritesRaw = ""
-    @State private var certExpiryText: String?
+    @ObservedObject private var signing = SigningCenter.shared
+    @StateObject private var certificate = HomeTokenCertStatusModel()
+    @State private var showsDeviceAccess = false
+    @State private var readTab = false
+    @State private var vpnRevision = 0
     @State private var vpnStatusText: String?
     @Environment(\.scenePhase) private var scenePhase
     @State private var searchText = ""
@@ -302,14 +306,9 @@ struct AuroraHomeView: View {
                         gridEnabled: gridEnabled, shortcuts: shortcutIDs,
                         favoriteIDs: snapshotInputs?.favoriteIDs ?? LilaUsageStore.decode(favoritesRaw),
                         recentIDs: snapshotInputs?.recentIDs ?? LilaUsageStore.decode(recentRaw)))
-                    // The device card is a plain navigation link;
-                    // tutorials live only on the website, reached
-                    // from 我的 → 使用教程 (item 8 removal).
-                    NavigationLink(value: AuroraCatalogRoute(featureID: "page.deviceDiagnostics")) {
-                        deviceOverviewCard
-                    }
-                    .buttonStyle(LilaCardPressStyle())
-                    .accessibilityIdentifier("aurora-device-overview")
+                    // Model name opens diagnostics. Permission and read
+                    // controls are siblings, not buttons nested in a link.
+                    deviceOverviewCard
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .lilaEntrance(index: 0, key: "home.deviceOverview", enabled: entranceEnabled)
                     .lilaScrollFade()
@@ -461,70 +460,304 @@ struct AuroraHomeView: View {
         let system = snapshotInputs?.system ?? identity.systemVersion
         return LilaGlassCard {
             VStack(alignment: .leading, spacing: LilaSpacing.medium) {
-                HStack(spacing: LilaSpacing.medium) {
-                    if !textSize.isAccessibilitySize {
-                        LilaFeatureGlyph(symbol: UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone", size: 48)
-                    }
-                    VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
-                        Text(device)
-                            .font(LilaTypography.brandTitle)
-                            .foregroundStyle(LilaColors.ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(system)
-                            .font(.subheadline)
-                            .foregroundStyle(LilaColors.muted)
-                        if snapshotInputs == nil && identity.isSimulator {
-                            Label(LilaCopy.localized("模拟器", "Simulator"), systemImage: "desktopcomputer")
-                                .font(.footnote)
-                                .foregroundStyle(LilaColors.selectedInk)
+                NavigationLink(value: AuroraCatalogRoute(featureID: "page.deviceDiagnostics")) {
+                    HStack(spacing: LilaSpacing.medium) {
+                        VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
+                            Text(device)
+                                .font(LilaTypography.brandTitle)
+                                .foregroundStyle(LilaColors.ink)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(system + packageSuffix)
+                                .font(.subheadline)
+                                .foregroundStyle(LilaColors.muted)
+                            if snapshotInputs == nil && identity.isSimulator {
+                                Label(LilaCopy.localized("模拟器", "Simulator"), systemImage: "desktopcomputer")
+                                    .font(.footnote)
+                                    .foregroundStyle(LilaColors.selectedInk)
+                            }
                         }
+                        Spacer(minLength: 0)
+                        if !textSize.isAccessibilitySize { BrandMark(size: 64) }
+                        Image(systemName: "chevron.forward")
+                            .foregroundStyle(LilaColors.muted)
+                            .accessibilityHidden(true)
                     }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.forward")
-                        .foregroundStyle(LilaColors.muted)
-                        .accessibilityHidden(true)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(LilaCardPressStyle())
+                .accessibilityIdentifier("aurora-device-overview")
+                .accessibilityHint(LilaCopy.localized("查看设备详情", "View device details"))
                 let metrics = (textSize.isAccessibilitySize || textSize >= .xxxLarge)
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: LilaSpacing.small))
                     : AnyLayout(HStackLayout(alignment: .top, spacing: LilaSpacing.small))
                 metrics {
-                    metric(AL("Battery"), symbol: "battery.75percent", value: snapshotInputs?.battery ?? batteryText)
-                    metric(LilaCopy.localized("可用空间", "Free space"), symbol: "internaldrive",
+                    metric(AL("Battery"), value: snapshotInputs?.battery ?? batteryText)
+                    metric(LilaCopy.localized("可用空间", "Free space"),
                            value: snapshotInputs?.storage ?? storageText)
+                    metric(LilaCopy.localized("签名剩余", "Signing left"),
+                           value: installedRemaining)
                 }
-                LabeledContent(AL("Device Read")) { deviceReadStatus }
-                    .font(.subheadline)
-                    .foregroundStyle(LilaColors.muted)
+                Divider()
+                metrics {
+                    Button {
+                        readTab = false
+                        showsDeviceAccess = true
+                    } label: {
+                        accessItem(LilaCopy.localized("签名权限", "Signing permissions"), "checkmark.shield") {
+                            Text(permissionSummary)
+                        }
+                    }
+                    .accessibilityIdentifier("home-signing-permissions")
+                    Button {
+                        readTab = true
+                        showsDeviceAccess = true
+                    } label: {
+                        accessItem(AL("Device Read"), "waveform.path.ecg") { deviceReadStatus }
+                    }
+                    .accessibilityIdentifier("home-device-read")
+                }
+                .buttonStyle(.plain)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityHint(LilaCopy.localized("查看型号、架构、屏幕和存储详情", "View model, architecture, display and storage details"))
+        .sheet(isPresented: $showsDeviceAccess) {
+            NavigationStack { deviceAccessDetails }
+                .presentationDetents([.large])
+        }
+        .task(id: scenePhase) {
+            guard snapshotInputs == nil, scenePhase == .active else { return }
+            if signing.overviewReadAt == nil || signing.overviewStale {
+                _ = await signing.readOverview()
+            }
+            if !Task.isCancelled { certificate.refresh() }
+        }
+        .onReceive(signing.$overview.dropFirst()) { _ in
+            if snapshotInputs == nil { certificate.refresh() }
+        }
+        .onChange(of: signing.overviewStale) { _, _ in
+            if snapshotInputs == nil { certificate.refresh() }
+        }
     }
 
-    private func metric(_ label: String, symbol: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
-            Label(label, systemImage: symbol)
-                .font(.footnote)
-                .foregroundStyle(LilaColors.muted)
+    private var packageSuffix: String {
+        guard snapshotInputs == nil, !signing.overviewStale,
+              let variant = signing.overview.variant else { return "" }
+        return variant == .full ? " · Full" : " · Free"
+    }
+
+    private func accessItem<Detail: View>(_ title: String, _ icon: String,
+                                          @ViewBuilder detail: () -> Detail) -> some View {
+        HStack(spacing: 7) {
+            Image(systemName: icon).foregroundStyle(LilaColors.brand).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.subheadline.weight(.medium))
+                detail().font(.caption).foregroundStyle(LilaColors.muted)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.forward")
+                .font(.caption2).foregroundStyle(LilaColors.muted).accessibilityHidden(true)
+        }
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    private var permissionSummary: String {
+        let snapshot = certificate.snapshot
+        if snapshotInputs != nil { return AL("Not Checked") }
+        if !snapshot.checked { return LilaCopy.localized("读取中", "Loading") }
+        if signing.overviewStale { return LilaCopy.localized("签名资料读取失败", "Signing data unavailable") }
+        if let deadline = signing.overview.installed?.expiry, deadline <= Date() {
+            return LilaCopy.localized("当前签名已过期", "Installed signature expired")
+        }
+        return snapshot.grants.summary(matches: snapshot.bundleMatches)
+    }
+
+    private var installedRemaining: String {
+        guard snapshotInputs == nil else { return AL("Not Checked") }
+        if signing.overviewStale { return LilaCopy.localized("读取失败", "Read failed") }
+        guard let expiry = signing.overview.installed?.expiry else {
+            return signing.overviewReadAt == nil ? LilaCopy.localized("读取中", "Loading") : AL("Unavailable")
+        }
+        let seconds = expiry.timeIntervalSinceNow
+        if seconds <= 0 { return LilaCopy.localized("已过期", "Expired") }
+        let days = Int(seconds / 86400)
+        if days > 0 { return LilaCopy.localized("\(days) 天", "\(days)d") }
+        return LilaCopy.localized("不足 1 天", "< 1d")
+    }
+
+    private var savedMaterialStatus: String {
+        if snapshotInputs != nil { return AL("Not Checked") }
+        if signing.overviewStale { return LilaCopy.localized("上次更新失败", "Refresh failed") }
+        guard signing.overviewReadAt != nil else { return LilaCopy.localized("读取中", "Loading") }
+        let overview = signing.overview
+        if overview.certificateUnreadable || overview.profileUnreadableCount > 0 {
+            return LilaCopy.localized("部分未读取", "Partly unreadable")
+        }
+        guard overview.materialSaved || overview.profileCount > 0 else {
+            return LilaCopy.localized("未保存", "Not saved")
+        }
+        if let expiry = overview.certificateExpiry, expiry <= Date() {
+            return LilaCopy.localized("证书已过期", "Certificate expired")
+        }
+        return LilaCopy.localized("\(overview.profileCount) 份描述文件", "\(overview.profileCount) profiles")
+    }
+
+    @ViewBuilder private var deviceAccessDetails: some View {
+        Form {
+            Picker(LilaCopy.localized("权限与读取", "Permissions and reads"), selection: $readTab) {
+                Text(LilaCopy.localized("签名权限", "Signing")).tag(false)
+                Text(AL("Device Read")).tag(true)
+            }
+            .pickerStyle(.segmented)
+            if readTab {
+                deviceReadSection
+            } else {
+                installedAccessSection
+                savedAccessSection
+            }
+        }
+        .navigationTitle(LilaCopy.localized("权限与读取", "Permissions and reads"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button(L("Done")) { showsDeviceAccess = false }
+            }
+        }
+        .refreshable {
+            if readTab {
+                await refreshHomeDevice()
+            } else if !signing.busy {
+                _ = await signing.readOverview()
+                certificate.refresh()
+            }
+        }
+    }
+
+    @ViewBuilder private var installedAccessSection: some View {
+        let snapshot = certificate.snapshot
+        let grants = snapshot.grants
+        Section {
+            LabeledContent(LilaCopy.localized("当前紫序剩余", "Installed validity"), value: installedRemaining)
+            if !signing.overviewStale, let expiry = signing.overview.installed?.expiry {
+                LabeledContent(LilaCopy.localized("到期时间", "Expires"), value: expiry.formatted())
+            }
+            if signing.overviewStale {
+                Text(LilaCopy.localized("签名资料读取失败，下拉重新检测。", "Signing material unavailable. Pull down to check again."))
+                    .font(.footnote)
+            } else if let variant = signing.overview.variant {
+                LabeledContent(LilaCopy.localized("安装包类型", "Package"), value: variant == .full ? "Full" : "Free")
+            }
+            LabeledContent(LilaCopy.localized("签名包名", "Signed bundle ID"),
+                           value: snapshot.bundleMatches.map {
+                $0 ? LilaCopy.localized("匹配", "Matches") : LilaCopy.localized("不匹配", "Mismatch")
+            } ?? AL("Not Checked"))
+            grantRow("Siri", grants.siri)
+            grantRow(LilaCopy.localized("主程序 VPN", "App VPN"), grants.mainVPN)
+            grantRow(LilaCopy.localized("隧道扩展 VPN", "Tunnel VPN"), grants.tunnel)
+            grantRow(LilaCopy.localized("应用共享组", "App Groups"), grants.sharedGroup)
+            grantRow(LilaCopy.localized("健康数据", "HealthKit"), grants.health)
+        } header: {
+            Text(LilaCopy.localized("当前安装包", "Installed package"))
+        } footer: {
+            Text(LilaCopy.localized("签名声明不代表系统已经授权，也不代表 VPN 已连接。健康数据的用户授权单独核对。",
+                                    "A signature declaration is not a runtime grant or a working VPN. Health data consent is separate."))
+        }
+    }
+
+    private func refreshHomeDevice() async {
+        guard !model.isBusy, !model.readGatePending, model.changeCount == 0,
+              !model.hasDocument || model.sourceIsDevice else { return }
+        await model.connect(showErrorAlert: false)
+    }
+
+    private var deviceReadSection: some View {
+        Section {
+            LabeledContent(AL("Device Read")) { deviceReadStatus }
+            if let date = model.lastLiveReadAt {
+                LabeledContent(LilaCopy.localized("上次读取成功", "Last successful read"), value: date.formatted())
+            }
+            if !model.readGatePending, let elapsed = model.lastReadAttemptMilliseconds {
+                LabeledContent(LilaCopy.localized("上次尝试耗时", "Last attempt"), value: "\(elapsed) ms")
+            }
+            if let message = model.lastLiveReadError {
+                Text(message).font(.footnote).foregroundStyle(.secondary)
+            }
+            if model.changeCount != 0 || (model.hasDocument && !model.sourceIsDevice) {
+                Text(LilaCopy.localized("请先处理当前更改或关闭本地副本，再读取设备。", "Finish pending changes or close the local copy before reading the device."))
+                    .font(.footnote)
+            } else {
+                Button(AL("Read Again"), systemImage: "arrow.clockwise") {
+                    Task { await refreshHomeDevice() }
+                }
+                .disabled(model.isBusy || model.readGatePending)
+            }
+        } header: {
+            Text(LilaCopy.localized("设备读取", "Device read"))
+        }
+    }
+
+    private var savedAccessSection: some View {
+        Section {
+            LabeledContent(LilaCopy.localized("本机保存资料", "Saved material"), value: savedMaterialStatus)
+            if !signing.overviewStale, let date = signing.overview.certificateExpiry {
+                LabeledContent(LilaCopy.localized("已保存证书到期", "Saved certificate expires"),
+                               value: date.formatted(date: .abbreviated, time: .omitted))
+            }
+            if !signing.overviewStale, signing.overview.materialSaved,
+               let caps = signing.overview.capabilities {
+                capabilityRow(LilaCopy.localized("签署应用", "App signing"), caps.appSigning)
+                capabilityRow(LilaCopy.localized("紫序续签", "Self-renewal"), caps.selfRenewal)
+                capabilityRow(LilaCopy.localized("设备授权", "Device coverage"), caps.deviceAuthorized)
+            }
+            NavigationLink { SigningCapabilityView() } label: {
+                Label(LilaCopy.localized("证书能力检测", "Check signing material"), systemImage: "checkmark.seal")
+            }
+        } header: {
+            Text(LilaCopy.localized("导入证书与描述文件", "Imported certificates and profiles"))
+        } footer: {
+            Text(LilaCopy.localized("导入的证书不改变已安装紫序的权限或到期时间。", "Importing a certificate does not change the installed app’s entitlements or expiry."))
+        }
+    }
+
+    private func capabilityRow(_ title: String, _ value: Bool) -> some View {
+        LabeledContent(title, value: value ? LilaCopy.localized("条件满足", "Requirements met")
+                                           : LilaCopy.localized("待核对", "Check required"))
+    }
+
+    private func grantRow(_ title: String, _ value: HomeGrant) -> some View {
+        LabeledContent(title) {
+            Text(value.label)
+                .foregroundStyle(value == .effective ? LilaColors.success : LilaColors.muted)
+        }
+    }
+
+    private func metric(_ label: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
             Text(value)
-                .font(.headline.monospacedDigit())
+                .font(.title3.weight(.semibold).monospacedDigit())
                 .foregroundStyle(LilaColors.ink)
                 .fixedSize(horizontal: false, vertical: true)
+            Text(label).font(.footnote).foregroundStyle(LilaColors.muted)
         }
-        .padding(LilaSpacing.medium)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .nativeGlassPanel(cornerRadius: NativeDesign.radiusHero)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(value)
     }
 
     @ViewBuilder
     private var deviceReadStatus: some View {
         if snapshotInputs != nil { Text(AL("Not Checked")) }
-        else if model.isReading { Text(AL("Cache Read In Progress")) }
+        else if model.isReading || model.readGatePending { Text(AL("Cache Read In Progress")) }
         else if model.hasDocument && !model.sourceIsDevice { Text(AL("Local configuration copy")) }
         else if model.lastLiveReadError != nil { Text(AL("Read Failed")) }
         else if model.sourceIsDevice, let date = model.lastLiveReadAt {
-            Text(date, format: .dateTime.month().day().hour().minute())
+            let value = date.formatted(date: Calendar.current.isDateInToday(date) ? .omitted : .abbreviated,
+                                       time: .shortened)
+            Text(LilaCopy.localized("成功 · ", "Read · ") + value)
         } else { Text(AL("Not Checked")) }
     }
 
@@ -617,8 +850,8 @@ struct AuroraHomeView: View {
                           alignment: .leading, spacing: LilaSpacing.medium) {
                     statusItem(LilaCopy.localized("版本", "Version"), "app.badge",
                                snapshotInputs?.versionLabel ?? "\(LilaResources.marketingVersion ?? "—") (\(LilaResources.buildNumber ?? "—"))")
-                    statusItem(LilaCopy.localized("当前紫序剩余", "LilaShift signing left"), "signature",
-                               certExpiryText ?? LilaCopy.localized("读取中", "Loading"))
+                    statusItem(LilaCopy.localized("签名资料", "Signing material"), "signature",
+                               savedMaterialStatus)
                     statusItem(LilaCopy.localized("VPN 状态", "VPN"), "lock.shield",
                                vpnStatusText ?? LilaCopy.localized("读取中", "Loading"))
                     statusItem(LilaCopy.localized("更新状态", "Updates"), "arrow.down.circle",
@@ -626,11 +859,17 @@ struct AuroraHomeView: View {
                                    ?? LilaCopy.localized("未检查", "Not checked"))
                 }
                 Divider()
-                HomeTokenCertStatusSection(placeholder: snapshotInputs != nil)
+                HomeTokenCertStatusSection(placeholder: snapshotInputs != nil, model: certificate)
             }
         }
         .accessibilityIdentifier("aurora-home-status-card")
-        .task { await loadHomeStatus() }
+        .task(id: vpnRevision) { await loadHomeStatus() }
+        .onReceive(NotificationCenter.default.publisher(for: .NEVPNStatusDidChange)) { _ in
+            if snapshotInputs == nil && scenePhase == .active { vpnRevision &+= 1 }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { vpnRevision &+= 1 }
+        }
     }
 
     private func statusItem(_ label: String, _ symbol: String, _ value: String) -> some View {
@@ -648,55 +887,12 @@ struct AuroraHomeView: View {
 
     private func loadHomeStatus() async {
         guard snapshotInputs == nil else {
-            certExpiryText = AL("Not Checked")
             vpnStatusText = AL("Not Checked")
             return
         }
-        // Prefer the current package's own receipt expiry.
-        // Externally signed (random-bundle) installs leave no
-        // readable receipt; then fall back to the saved
-        // certificate/profile expiry, labelled as saved
-        // material so it never impersonates the package expiry.
-        //
-        // The overview comes from SigningCenter's cache: the
-        // foreground checks and the Signing page keep it
-        // populated, so this card must not spin up a fresh
-        // SigningWorker read of its own. A refresh is only
-        // triggered when the cache was never populated or
-        // the last read marked it stale.
-        let signing = SigningCenter.shared
-        if signing.overviewReadAt == nil || signing.overviewStale {
-            _ = await signing.readOverview()
-        }
-        let overview = signing.overview
-        if let resolved = HomeExpirySource.resolve(
-            installed: overview.installed?.expiry,
-            savedCertificate: overview.certificateExpiry,
-            savedProfile: overview.earliestProfileExpiry) {
-            let remaining = signingRemainingText(expiry: resolved.date)
-                + LilaCopy.localized(" · 至 ", " · through ")
-                + resolved.date.formatted(date: .abbreviated, time: .omitted)
-            switch resolved.source {
-            case .installedPackage:
-                certExpiryText = remaining
-            case .savedCertificate:
-                certExpiryText = LilaCopy.localized(
-                    "已保存证书 ", "Saved certificate ") + remaining
-            case .savedProfile:
-                certExpiryText = LilaCopy.localized(
-                    "已保存描述文件 ", "Saved profile ") + remaining
-            }
-        } else if signing.overviewStale {
-            certExpiryText = LilaCopy.localized(
-                "读取失败 · 见签名页", "Read failed · see Signing")
-        } else {
-            certExpiryText = LilaCopy.localized(
-                "当前包到期未读取到 · 见签名页",
-                "Package expiry unread · see Signing")
-        }
-        // Same state source as the network hub (our tunnel config),
-        // not NEVPNManager.shared() personal VPN.
-        switch await HubVPNStateReader.current() {
+        let status = await HubVPNStateReader.current()
+        guard !Task.isCancelled else { return }
+        switch status {
         case .unsupported:
             vpnStatusText = LilaCopy.localized("此包不支持 VPN", "VPN unsupported in this package")
         case .notConfigured:

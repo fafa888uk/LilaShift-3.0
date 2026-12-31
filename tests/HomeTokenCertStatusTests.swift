@@ -252,4 +252,41 @@ final class HomeTokenCertStatusTests: XCTestCase {
         XCTAssertNil(snap.expiry)
         XCTAssertNil(snap.expirySource)
     }
+
+    func testRuntimeEvidenceAndSignedDeclarationAreNotInterchangeable() {
+        XCTAssertEqual(HomeGrant.assess(effective: nil, signed: nil, signatureRead: false), .unread)
+        XCTAssertEqual(HomeGrant.assess(effective: nil, signed: true, signatureRead: true), .declared)
+        XCTAssertEqual(HomeGrant.assess(effective: true, signed: nil, signatureRead: false), .effective)
+        XCTAssertEqual(HomeGrant.assess(effective: false, signed: true, signatureRead: true), .missing)
+        XCTAssertEqual(HomeGrant.assess(effective: nil, signed: nil, signatureRead: true), .missing)
+    }
+
+    func testFullAndFreeAndLegacyTunnelEvidence() {
+        let grant = [HomeInstalledGrants.tunnelKey: ["packet-tunnel-provider"]]
+        XCTAssertEqual(HomeInstalledGrants.tunnelGrant(embedded: true, entitlements: grant), .declared)
+        XCTAssertEqual(HomeInstalledGrants.tunnelGrant(embedded: false, entitlements: grant), .notBundled)
+        XCTAssertEqual(HomeInstalledGrants.tunnelGrant(embedded: true, entitlements: nil), .unread)
+        XCTAssertEqual(HomeInstalledGrants.tunnelGrant(embedded: true, entitlements: [:]), .missing)
+        XCTAssertEqual(HomeInstalledGrants.tunnelGrant(embedded: true, entitlements: [
+            HomeInstalledGrants.tunnelKey: ["app-proxy-provider"]
+        ]), .missing)
+    }
+
+    func testMismatchOutranksUnrelatedPermissionAndFreeOmitsVPNRequirement() {
+        var grants = HomeInstalledGrants(siri: .missing, health: .unread, mainVPN: .missing,
+                                         tunnel: .notBundled, sharedGroup: .effective)
+        XCTAssertEqual(grants.summary(matches: false), LilaCopy.localized("包名不一致", "Bundle ID mismatch"))
+        grants.siri = .effective
+        XCTAssertEqual(grants.summary(matches: true), LilaCopy.localized("不含隧道", "No tunnel"))
+        grants.tunnel = .declared
+        XCTAssertEqual(grants.summary(matches: true), LilaCopy.localized("VPN 权限不全", "VPN entitlement missing"))
+    }
+
+    func testPrefixWildcardCannotClaimAnUnrelatedBundle() {
+        let wildcard = entitlements(appID: "TEAM123456.com.example.*")
+        let good = HomeTokenCertSnapshot.classify(entitlements: wildcard, bundleID: "com.example.app", expiry: nil)
+        let wrong = HomeTokenCertSnapshot.classify(entitlements: wildcard, bundleID: "com.example2.app", expiry: nil)
+        XCTAssertEqual(good.bundleMatches, true)
+        XCTAssertEqual(wrong.bundleMatches, false)
+    }
 }

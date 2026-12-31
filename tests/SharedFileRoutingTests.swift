@@ -71,4 +71,62 @@ final class SharedFileRoutingTests: XCTestCase {
         XCTAssertTrue(SharedFileKind.ipa.isSigningMaterial)
         XCTAssertFalse(SharedFileKind.gpx.isSigningMaterial)
     }
+
+    func testSuggestedNameAndFileRepresentationsKeepTheSpecificType() {
+        let cases: [(String?, String, [String], SharedFileKind, String)] = [
+            ("Release", "release.IPA", ["public.zip-archive"], .ipa, "release.ipa"),
+            ("Route", "temporary.xml", ["public.xml", "com.topografix.gpx"], .gpx, "Route.gpx"),
+            ("Package", "tmp.zip", ["public.zip-archive", "com.fafa.lilashift.ipa"], .ipa, "Package.ipa"),
+            (nil, "profile", ["com.apple.mobileprovision"], .profile, "profile.mobileprovision"),
+            ("Public", "data", ["public.x509-certificate"], .certificate, "Public.cer"),
+            ("data", "certificate.pfx", ["public.data"], .certificate, "certificate.pfx"),
+            ("account", "data", ["com.fafa.lilashift.teamkey"], .teamKey, "account.p8")
+        ]
+        for (suggested, file, identifiers, expected, expectedName) in cases {
+            let resolved = SharedFileKind.resolve(suggestedName: suggested, fileName: file, typeIdentifiers: identifiers)
+            XCTAssertEqual(resolved.kind, expected)
+            let safe = SharedRoutedInbox.displayName(resolved.name, kind: expected)
+            XCTAssertEqual(safe, expectedName)
+            XCTAssertEqual(SharedFileKind.classify(name: safe), expected)
+        }
+        XCTAssertEqual(SharedFileKind.classify(name: "data", typeIdentifiers: ["com.fafa.lilashift.network-config"]), .network)
+        XCTAssertEqual(SharedFileKind.classify(name: "data", typeIdentifiers: ["public.zip-archive", "com.apple.itunes.ipa"]), .ipa)
+    }
+
+    func testLongAndExtensionlessRoutedNamesStayUsable() {
+        let long = String(repeating: "紫序", count: 180)
+        for (kind, ext) in [(SharedFileKind.ipa, "ipa"), (.certificate, "cer"), (.profile, "mobileprovision"),
+                            (.network, "conf"), (.teamKey, "p8"), (.gpx, "gpx")] {
+            let safe = SharedRoutedInbox.displayName("../" + long + "." + ext, kind: kind)
+            XCTAssertLessThanOrEqual(safe.utf8.count, 200)
+            XCTAssertFalse(safe.contains("/"))
+            XCTAssertTrue(safe.hasSuffix("." + ext))
+            XCTAssertEqual(SharedFileKind.classify(name: safe), kind)
+        }
+        XCTAssertEqual(SharedRoutedInbox.displayName("..", kind: .ipa), "shared.ipa")
+        XCTAssertEqual(SharedRoutedInbox.displayName("选择文件", kind: .profile), "选择文件.mobileprovision")
+    }
+
+    func testExactPayloadCanBeRetriedWithoutRemovingAnotherFile() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? fm.removeItem(at: root) }
+        for kind in [SharedFileKind.network, .ipa, .gpx] {
+            let id = UUID()
+            let directory = root.appendingPathComponent(kind.rawValue).appendingPathComponent(id.uuidString)
+            try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+            let ext = kind == .network ? "yaml" : kind.rawValue
+            let url = directory.appendingPathComponent("payload." + ext)
+            try Data([1, 2, 3]).write(to: url)
+            let entry = SharedRoutedInbox.Entry(id: id, kind: kind, name: "item." + ext,
+                                                 created: Date(), byteCount: 3, directory: directory)
+            XCTAssertEqual(try SharedRoutedInbox.payload(for: entry).path, url.path)
+            XCTAssertEqual(try SharedRoutedInbox.payload(for: entry).path, url.path)
+            try Data([9]).write(to: url)
+            XCTAssertThrowsError(try SharedRoutedInbox.payload(for: entry))
+            XCTAssertTrue(fm.fileExists(atPath: url.path))
+            SharedRoutedInbox.discard(entry)
+            XCTAssertFalse(fm.fileExists(atPath: directory.path))
+        }
+    }
 }

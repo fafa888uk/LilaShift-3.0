@@ -60,15 +60,11 @@ struct NetworkHubView: View {
                 // extension. Say so in place instead of silently hiding
                 // the VPN entry, and state the signing requirement.
                 Section {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Label(hubText("VPN 连接（此包未包含隧道扩展）", "VPN connection (no tunnel extension in this package)"),
-                              systemImage: "lock.shield")
-                        Text(hubText("导入订阅，一键连接，随时切换", "Import a subscription, connect in one tap, switch anytime"))
-                            .font(.footnote)
-                    }
-                    .foregroundStyle(.secondary)
-                    Text(hubText("当前安装包不含 LilaShiftPacketTunnel 隧道扩展，节点与订阅可以导入和管理，但无法在本机建立 VPN 连接。需要使用带隧道扩展的完整包，并用带 packet-tunnel-provider（Network Extension）权限的证书与描述文件签名；免费 Apple ID（Personal Team）没有该权限，无法启动内置 VPN。",
-                                 "This package does not contain the LilaShiftPacketTunnel extension. Nodes and subscriptions can be imported and managed, but no VPN connection can start on this device. Use the complete package with the tunnel extension, signed with a certificate and profiles that grant packet-tunnel-provider (Network Extension). A free Apple ID (Personal Team) has no such entitlement and cannot start the built-in VPN."))
+                    Label(hubText("节点与订阅", "Nodes and subscriptions"), systemImage: "network")
+                    Text(hubText("此包未包含隧道扩展，可导入和管理节点配置。", "Import and manage configurations here. This build has no local VPN tunnel."))
+                        .font(.subheadline)
+                    Text(hubText("如需连接，请使用完整包及具备 packet-tunnel-provider 权限的证书和描述文件。免费 Apple ID（Personal Team）没有该权限。",
+                                 "To connect, use the full package and signing material with the packet-tunnel-provider entitlement. A free Personal Team does not have it."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -210,11 +206,20 @@ struct NetworkHubView: View {
 
     private func overviewCard(_ overview: HubLibraryOverview?) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label(LilaCopy.localized("网络概览", "Network overview"), systemImage: "network")
-                .font(.headline)
+            HStack(spacing: 8) {
+                BrandMark(size: 36)
+                Text(LilaCopy.localized("紫序网络", "LilaShift Network")).font(.headline)
+                Spacer(minLength: 0)
+                if NetworkHubTunnelView.providerIsEmbedded {
+                    Text(vpnStatus)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(tunnel.state == .connected ? LilaColors.brand : LilaColors.muted)
+                        .multilineTextAlignment(.trailing)
+                        .accessibilityLabel(hubText("系统 VPN", "System VPN") + " · " + vpnStatus)
+                }
+            }
             HubFact(hubText("当前网络", "Network path"), model.path)
             if NetworkHubTunnelView.providerIsEmbedded {
-                HubFact(hubText("系统 VPN", "System VPN"), vpnStatus)
                 HubFact(hubText("自动重连", "Auto-reconnect"),
                         tunnel.autoReconnectEnabled
                             ? hubText("已开启", "On") : hubText("未开启", "Off"))
@@ -228,7 +233,7 @@ struct NetworkHubView: View {
             }
             if let measuredFamilies = model.measuredFamilies {
                 // The address itself is only shown in the IP details screen.
-                HubFact(hubText("已测出口 IP", "Measured egress IP"), measuredFamilies)
+                HubFact(hubText("上次测得的出口 IP", "Last measured egress IP"), measuredFamilies)
             }
             Divider()
             if let overview {
