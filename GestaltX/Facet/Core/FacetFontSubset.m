@@ -70,6 +70,17 @@ static BOOL GetTable(const uint8_t *base, size_t total, uint32_t sfnt,
     return NO;
 }
 
+// Advance and left side bearing of a glyph; glyphs past numberOfHMetrics share
+// the last advance and store only a bearing.
+static void ReadHMetric(Table hmtx, uint16_t numHM, uint32_t g, uint16_t *adv, int16_t *lsb) {
+    *adv = 0; *lsb = 0;
+    if (!numHM) return;
+    size_t a = (size_t)(g < numHM ? g : numHM - 1u) * 4;
+    size_t l = g < numHM ? a + 2 : (size_t)numHM * 4 + (size_t)(g - numHM) * 2;
+    if (a + 2 <= hmtx.len) *adv = R16(hmtx.ptr + a);
+    if (l + 2 <= hmtx.len) *lsb = RS16(hmtx.ptr + l);
+}
+
 // MARK: - cmap lookup (formats 4 and 12)
 
 typedef struct {
@@ -261,12 +272,26 @@ NSData *FacetFontEdit(NSData *font, double glyphScale, double lineGapScale, NSEr
     if (!lo) { if (error) *error = SubErr(@"oom"); return nil; }
     for (uint32_t i = 0; i <= numGlyphs; i++) lo[i] = longLoca ? R32(loca.ptr + i * 4) : (uint32_t)R16(loca.ptr + i * 2) * 2;
 
+    Table hheaT, hmtxT; NSMutableData *newHmtx = nil; uint16_t numHM = 0;
+    if (glyphScale != 1.0 && GetTable(base, total, sfnt, "hhea", &hheaT) && hheaT.len >= 36 &&
+        GetTable(base, total, sfnt, "hmtx", &hmtxT)) {
+        numHM = R16(hheaT.ptr + 34);
+        newHmtx = [NSMutableData dataWithBytes:hmtxT.ptr length:hmtxT.len];
+    }
     NSMutableData *newGlyf = [NSMutableData data], *newLoca = [NSMutableData data];
     A32(newLoca, 0);
     for (uint32_t g = 0; g < numGlyphs; g++) {
         uint32_t s0 = lo[g], e0 = lo[g + 1];
         if (e0 > s0 && e0 <= glyf.len) {
             NSData *scaled = (glyphScale != 1.0) ? ScaleSimpleGlyph(glyf.ptr + s0, e0 - s0, glyphScale) : nil;
+            if (scaled && newHmtx) {   // move the bearing with the outline's left edge
+                size_t l = g < numHM ? (size_t)g * 4 + 2 : (size_t)numHM * 4 + (size_t)(g - numHM) * 2;
+                if (l + 2 <= newHmtx.length) {
+                    uint8_t *m = newHmtx.mutableBytes;
+                    int v = RS16(m + l) + RS16((const uint8_t *)scaled.bytes + 2) - RS16(glyf.ptr + s0 + 2);
+                    m[l] = (uint8_t)(v >> 8); m[l + 1] = (uint8_t)v;
+                }
+            }
             if (scaled) [newGlyf appendData:scaled];
             else [newGlyf appendBytes:glyf.ptr + s0 length:e0 - s0];   // composite/empty: copy
         }
@@ -286,6 +311,7 @@ NSData *FacetFontEdit(NSData *font, double glyphScale, double lineGapScale, NSEr
         NSData *d;
         if (!strcmp(tg, "glyf")) d = newGlyf;
         else if (!strcmp(tg, "loca")) d = newLoca;
+        else if (!strcmp(tg, "hmtx") && newHmtx) d = newHmtx;
         else if (!strcmp(tg, "head")) {
             NSMutableData *h = [NSMutableData dataWithBytes:base + off length:len];
             uint8_t *m = h.mutableBytes; m[8] = m[9] = m[10] = m[11] = 0; m[50] = 0; m[51] = 1; d = h;
@@ -443,6 +469,38 @@ NSData *FacetFontSubsetTTF(NSData *font, uint32_t faceIndex,
         A32(newLoca, (uint32_t)newGlyf.length);
     }
 
+    // Full-width CJK punctuation whose advance should be capped to a half-em.
+    // The system normally compresses these via the GPOS `halt`/`chws` features,
+    // which subsetting drops — so a font with full-em punctuation would leave a
+    // whole empty cell after each mark. Cap to half-em (narrower marks keep
+    // their own width). Mark the kept gids first.
+    uint16_t capUPM = R16(head.ptr + 18);
+    uint8_t *halfWidth = calloc(newCount, 1);
+    if (halfWidth) {
+        for (size_t i = 0; i < mapCount; i++) {
+            uint32_t cp = maps[i].cp;
+            BOOL p = (cp == 0x3001 || cp == 0x3002) ||
+                     (cp >= 0x3008 && cp <= 0x3011) || (cp >= 0x3014 && cp <= 0x301F) ||
+                     (cp >= 0x2018 && cp <= 0x201F) ||
+                     cp == 0xFF01 || cp == 0xFF0C || cp == 0xFF0E || cp == 0xFF1A ||
+                     cp == 0xFF1B || cp == 0xFF1F || cp == 0xFF08 || cp == 0xFF09 ||
+                     cp == 0xFF0D || cp == 0xFF5B || cp == 0xFF5D || cp == 0xFF5E;
+            if (!p) continue;
+            uint32_t gid = maps[i].gid;
+            // Only cap when the glyph's ink actually fits in a half-em, so an
+            // opening bracket/quote (ink on the right) is NOT squeezed into the
+            // next character — that overlap looked like garbled text.
+            uint32_t gs = lo[gid], ge = lo[gid + 1];
+            if (ge > gs && gs + 10 <= glyf.len) {
+                int xMax = RS16(glyf.ptr + gs + 6);
+                if (xMax > 0 && xMax <= (int)(capUPM / 2)) {
+                    int32_t ng = remap[gid];
+                    if (ng >= 0 && ng < (int32_t)newCount) halfWidth[ng] = 1;
+                }
+            }
+        }
+    }
+
     // hmtx (all full metrics) + hhea.numberOfHMetrics = newCount.
     NSMutableData *newHmtx = [NSMutableData data];
     for (uint32_t n = 0; n < newCount; n++) {
@@ -455,6 +513,7 @@ NSData *FacetFontSubsetTTF(NSData *font, uint32_t faceIndex,
             size_t off = (size_t)numHMetrics * 4 + (size_t)(g - numHMetrics) * 2;
             lsb = (off + 2 <= hmtx.len) ? RS16(hmtx.ptr + off) : 0;
         }
+        if (halfWidth && halfWidth[n] && capUPM > 0 && adv > capUPM / 2) adv = capUPM / 2;
         A16(newHmtx, adv); A16(newHmtx, (uint16_t)lsb);
     }
 
@@ -616,7 +675,7 @@ NSData *FacetFontSubsetTTF(NSData *font, uint32_t faceIndex,
         m[headOff + 10] = (uint8_t)(adj >> 8); m[headOff + 11] = (uint8_t)adj;
     }
 
-    free(lo); free(keep); free(stack); free(maps); free(remap); free(order);
+    free(lo); free(keep); free(stack); free(maps); free(remap); free(order); free(halfWidth);
     (void)haveHeadDir; (void)headDirPos;
     return out;
 }
@@ -681,6 +740,335 @@ static uint32_t *ExpandRanges(NSString *script, size_t *count) {
 
 uint32_t *FacetFontScriptCodepoints(NSString *script, size_t *count) {
     return ExpandRanges(script, count);
+}
+
+// Scale a SIMPLE glyph linearly about the origin (so the baseline, y=0, is
+// preserved — unlike ScaleSimpleGlyph which recentres about the ink bbox for the
+// size editor). Drops hinting. Returns nil for composite/empty (caller keeps the
+// base glyph).
+static NSData *CopyGlyphLinear(const uint8_t *g, uint32_t len, double s) {
+    if (len < 10) return nil;
+    int nc = RS16(g);
+    if (nc < 0) return nil;                 // composite
+    uint32_t off = 10 + (uint32_t)nc * 2;
+    if (off + 2 > len) return nil;
+    int numPts = nc ? R16(g + off - 2) + 1 : 0;
+    uint16_t insLen = R16(g + off); off += 2 + insLen;
+    if (off > len || numPts <= 0) return nil;
+    uint8_t *flags = malloc(numPts); if (!flags) return nil;
+    int fi = 0;
+    while (fi < numPts && off < len) {
+        uint8_t f = g[off++]; flags[fi++] = f;
+        if (f & 0x08) { if (off >= len) break; uint8_t r = g[off++]; while (r-- && fi < numPts) flags[fi++] = f; }
+    }
+    if (fi != numPts) { free(flags); return nil; }
+    double *xs = malloc(sizeof(double) * numPts), *ys = malloc(sizeof(double) * numPts);
+    if (!xs || !ys) { free(flags); free(xs); free(ys); return nil; }
+    int x = 0;
+    for (int i = 0; i < numPts; i++) {
+        uint8_t f = flags[i];
+        if (f & 0x02) { if (off >= len) { free(flags); free(xs); free(ys); return nil; } int d = g[off++]; x += (f & 0x10) ? d : -d; }
+        else if (!(f & 0x10)) { if (off + 2 > len) { free(flags); free(xs); free(ys); return nil; } x += RS16(g + off); off += 2; }
+        xs[i] = x;
+    }
+    int y = 0;
+    for (int i = 0; i < numPts; i++) {
+        uint8_t f = flags[i];
+        if (f & 0x04) { if (off >= len) { free(flags); free(xs); free(ys); return nil; } int d = g[off++]; y += (f & 0x20) ? d : -d; }
+        else if (!(f & 0x20)) { if (off + 2 > len) { free(flags); free(xs); free(ys); return nil; } y += RS16(g + off); off += 2; }
+        ys[i] = y;
+    }
+    int *nx = malloc(sizeof(int) * numPts), *ny = malloc(sizeof(int) * numPts);
+    if (!nx || !ny) { free(flags); free(xs); free(ys); free(nx); free(ny); return nil; }
+    int bxmn = INT_MAX, bymn = INT_MAX, bxmx = INT_MIN, bymx = INT_MIN;
+    for (int i = 0; i < numPts; i++) {
+        nx[i] = (int)lround(xs[i] * s);        // linear about origin — baseline preserved
+        ny[i] = (int)lround(ys[i] * s);
+        bxmn = MIN(bxmn, nx[i]); bxmx = MAX(bxmx, nx[i]); bymn = MIN(bymn, ny[i]); bymx = MAX(bymx, ny[i]);
+    }
+    NSMutableData *out = [NSMutableData data];
+    A16(out, (uint16_t)nc);
+    A16(out, (uint16_t)(int16_t)bxmn); A16(out, (uint16_t)(int16_t)bymn);
+    A16(out, (uint16_t)(int16_t)bxmx); A16(out, (uint16_t)(int16_t)bymx);
+    for (int i = 0; i < nc; i++) A16(out, R16(g + 10 + i * 2));   // endPts unchanged
+    A16(out, 0);                                                  // no instructions
+    NSMutableData *fl = [NSMutableData data], *xd = [NSMutableData data], *yd = [NSMutableData data];
+    int px = 0, py = 0;
+    for (int i = 0; i < numPts; i++) {
+        uint8_t f = flags[i] & 0x01; int dx = nx[i] - px, dy = ny[i] - py;
+        if (dx == 0) f |= 0x10; else if (dx >= -255 && dx <= 255) { f |= 0x02; if (dx > 0) f |= 0x10; uint8_t z = (uint8_t)abs(dx); [xd appendBytes:&z length:1]; } else A16(xd, (uint16_t)(int16_t)dx);
+        if (dy == 0) f |= 0x20; else if (dy >= -255 && dy <= 255) { f |= 0x04; if (dy > 0) f |= 0x20; uint8_t z = (uint8_t)abs(dy); [yd appendBytes:&z length:1]; } else A16(yd, (uint16_t)(int16_t)dy);
+        [fl appendBytes:&f length:1]; px = nx[i]; py = ny[i];
+    }
+    [out appendData:fl]; [out appendData:xd]; [out appendData:yd];
+    free(flags); free(xs); free(ys); free(nx); free(ny);
+    return out;
+}
+
+NSData *FacetFontOverlayGlyphs(NSData *baseFont, NSData *overlayFont, NSError **error) {
+    const uint8_t *bb = baseFont.bytes; size_t bt = baseFont.length; uint32_t bsf = 0;
+    const uint8_t *ob = overlayFont.bytes; size_t ot = overlayFont.length; uint32_t osf = 0;
+    if (!FindSfnt(bb, bt, 0, &bsf) || !FindSfnt(ob, ot, 0, &osf)) {
+        if (error) *error = SubErr(@"not a usable sfnt"); return nil;
+    }
+    Table bHead, bMaxp, bLoca, bGlyf, bCmapT, bHhea, bHmtx;
+    Table oHead, oMaxp, oLoca, oGlyf, oCmapT, oHhea, oHmtx;
+    if (!GetTable(bb, bt, bsf, "head", &bHead) || !GetTable(bb, bt, bsf, "maxp", &bMaxp) ||
+        !GetTable(bb, bt, bsf, "loca", &bLoca) || !GetTable(bb, bt, bsf, "glyf", &bGlyf) ||
+        !GetTable(bb, bt, bsf, "cmap", &bCmapT) || !GetTable(bb, bt, bsf, "hhea", &bHhea) ||
+        !GetTable(bb, bt, bsf, "hmtx", &bHmtx) || bHead.len < 54 || bMaxp.len < 6 || bHhea.len < 36) {
+        if (error) *error = SubErr(@"base is not glyf TrueType"); return nil;
+    }
+    if (!GetTable(ob, ot, osf, "head", &oHead) || !GetTable(ob, ot, osf, "maxp", &oMaxp) ||
+        !GetTable(ob, ot, osf, "loca", &oLoca) || !GetTable(ob, ot, osf, "glyf", &oGlyf) ||
+        !GetTable(ob, ot, osf, "cmap", &oCmapT) || !GetTable(ob, ot, osf, "hhea", &oHhea) ||
+        !GetTable(ob, ot, osf, "hmtx", &oHmtx) || oHead.len < 54 || oMaxp.len < 6 || oHhea.len < 36) {
+        if (error) *error = SubErr(@"overlay is not glyf TrueType"); return nil;
+    }
+    Cmap bC, oC;
+    if (!ChooseCmap(bCmapT, &bC) || !ChooseCmap(oCmapT, &oC)) { if (error) *error = SubErr(@"no usable cmap"); return nil; }
+    int bLongLoca = RS16(bHead.ptr + 50); uint16_t bNum = R16(bMaxp.ptr + 4);
+    int oLongLoca = RS16(oHead.ptr + 50); uint16_t oNum = R16(oMaxp.ptr + 4);
+    double bUPM = R16(bHead.ptr + 18), oUPM = R16(oHead.ptr + 18);
+    double s = oUPM ? bUPM / oUPM : 1.0;
+    uint16_t bNumHM = R16(bHhea.ptr + 34), oNumHM = R16(oHhea.ptr + 34);
+    if (bNum == 0) { if (error) *error = SubErr(@"empty base"); return nil; }
+
+    uint32_t *bLo = malloc((size_t)(bNum + 1) * 4);
+    uint32_t *oLo = malloc((size_t)(oNum + 1) * 4);
+    NSMutableDictionary<NSNumber *, NSData *> *repl = [NSMutableDictionary dictionary];
+    NSMutableDictionary<NSNumber *, NSNumber *> *replAdv = [NSMutableDictionary dictionary];
+    NSMutableDictionary<NSNumber *, NSNumber *> *replLsb = [NSMutableDictionary dictionary];
+    if (!bLo || !oLo) { free(bLo); free(oLo); if (error) *error = SubErr(@"oom"); return nil; }
+    for (uint32_t i = 0; i <= bNum; i++) bLo[i] = bLongLoca ? R32(bLoca.ptr + i * 4) : (uint32_t)R16(bLoca.ptr + i * 2) * 2;
+    for (uint32_t i = 0; i <= oNum; i++) oLo[i] = oLongLoca ? R32(oLoca.ptr + i * 4) : (uint32_t)R16(oLoca.ptr + i * 2) * 2;
+    uint16_t maxPtsNew = R16(bMaxp.ptr + 6);      // track max points/contours so a
+    uint16_t maxCntNew = R16(bMaxp.ptr + 8);      // replaced glyph never exceeds maxp
+
+    size_t ncp = 0; uint32_t *cps = FacetFontAllCodepoints(baseFont, &ncp);
+    if (cps) {
+        for (size_t i = 0; i < ncp; i++) {
+            uint32_t cp = cps[i];
+            uint32_t bg = CmapLookup(&bC, cp); if (!bg || bg >= bNum) continue;
+            if (repl[@(bg)]) continue;
+            uint32_t og = CmapLookup(&oC, cp); if (!og || og >= oNum) continue;
+            uint32_t s0 = oLo[og], e0 = oLo[og + 1];
+            if (e0 <= s0 || e0 > oGlyf.len || (e0 - s0) < 10) continue;
+            NSData *sc = CopyGlyphLinear(oGlyf.ptr + s0, e0 - s0, s);
+            if (!sc) continue;                 // composite/empty overlay glyph: keep base
+            repl[@(bg)] = sc;
+            // Give the overlaid glyph the imported font's OWN advance (scaled to
+            // base UPM), so letters/digits/punctuation keep the proportions the
+            // font was drawn with — identical to the wholesale 0.4.6 behaviour,
+            // which rendered correctly (e.g. the time colon stays a normal colon,
+            // not a squeezed full-width one). Glyphs that stay SFUI's keep SFUI's
+            // advance.
+            uint16_t impAdvRaw; int16_t impLsbRaw;
+            ReadHMetric(oHmtx, oNumHM, og, &impAdvRaw, &impLsbRaw);
+            long impLsb = lround((double)impLsbRaw * s);
+            replLsb[@(bg)] = @((int16_t)MAX(INT16_MIN, MIN(INT16_MAX, impLsb)));
+            long impAdv = lround((double)impAdvRaw * s);
+            replAdv[@(bg)] = @(impAdv < 0 ? 0 : (impAdv > 0xFFFF ? 0xFFFF : impAdv));
+            int gnc = RS16(oGlyf.ptr + s0);
+            if (gnc > 0) {
+                uint32_t eo = s0 + 10 + (uint32_t)gnc * 2;
+                if (eo + 2 <= oGlyf.len) {
+                    uint16_t gpts = R16(oGlyf.ptr + eo - 2) + 1;
+                    if (gpts > maxPtsNew) maxPtsNew = gpts;
+                    if ((uint16_t)gnc > maxCntNew) maxCntNew = (uint16_t)gnc;
+                }
+            }
+        }
+        free(cps);
+    }
+
+    NSMutableData *newGlyf = [NSMutableData data], *newLoca = [NSMutableData data];
+    A32(newLoca, 0);
+    for (uint32_t g = 0; g < bNum; g++) {
+        NSData *rg = repl[@(g)];
+        if (rg) {
+            [newGlyf appendData:rg];
+        } else {
+            uint32_t s0 = bLo[g], e0 = bLo[g + 1];
+            if (e0 > s0 && e0 <= bGlyf.len) [newGlyf appendBytes:bGlyf.ptr + s0 length:e0 - s0];
+        }
+        if (newGlyf.length & 1) { uint8_t z = 0; [newGlyf appendBytes:&z length:1]; }
+        A32(newLoca, (uint32_t)newGlyf.length);
+    }
+    // Keep the base metrics, except that each overlaid glyph takes the imported
+    // font's advance AND left side bearing. The renderer places the outline by
+    // its bearing, so a stale base bearing drags the glyph sideways.
+    NSMutableData *newHmtx = [NSMutableData dataWithCapacity:(size_t)bNum * 4];
+    for (uint32_t g = 0; g < bNum; g++) {
+        uint16_t adv; int16_t lsb;
+        ReadHMetric(bHmtx, bNumHM, g, &adv, &lsb);
+        NSNumber *a = replAdv[@(g)], *l = replLsb[@(g)];
+        A16(newHmtx, a ? a.unsignedShortValue : adv);
+        A16(newHmtx, (uint16_t)(l ? l.shortValue : lsb));
+    }
+    free(bLo); free(oLo);
+
+    NSMutableArray<NSDictionary *> *tables = [NSMutableArray array];
+    uint16_t numTables = R16(bb + bsf + 4);
+    for (uint16_t i = 0; i < numTables; i++) {
+        size_t rec = bsf + 12 + (size_t)i * 16;
+        char tg[5] = {0}; memcpy(tg, bb + rec, 4);
+        uint32_t off = R32(bb + rec + 8), len = R32(bb + rec + 12);
+        if ((size_t)off + len > bt) continue;
+        // Drop the base font's OpenType layout tables. The system UI font's GSUB
+        // carries features the clock and other UI turn on by default — notably
+        // 'case', which swaps the plain colon for a cap-height variant glyph
+        // (colon.uc, a composite that shifts the colon up for ALL-CAPS/figure
+        // runs like "14:21"). That variant is drawn for SFUI's own tall narrow
+        // colon; applied to an imported font whose ':' is a different shape (e.g.
+        // a decorative colon) it renders mangled/misplaced. A wholesale font
+        // replacement (pre-overlay behaviour) had no such table, so the imported
+        // ':' showed as the font intended. Keep that: render straight from cmap.
+        // GPOS (kerning) / GDEF reference the base's glyph repertoire too, so drop
+        // them with it. The preserved symbols (①②③ Roman math ★→…) are cmap-
+        // mapped and unaffected.
+        if (!strcmp(tg, "GSUB") || !strcmp(tg, "GPOS") || !strcmp(tg, "GDEF")) continue;
+        NSData *d;
+        if (!strcmp(tg, "glyf")) d = newGlyf;
+        else if (!strcmp(tg, "loca")) d = newLoca;
+        else if (!strcmp(tg, "hmtx")) d = newHmtx;
+        else if (!strcmp(tg, "maxp") && len >= 10) {
+            NSMutableData *mp = [NSMutableData dataWithBytes:bb + off length:len];
+            uint8_t *m = mp.mutableBytes;
+            m[6] = (uint8_t)(maxPtsNew >> 8); m[7] = (uint8_t)maxPtsNew;
+            m[8] = (uint8_t)(maxCntNew >> 8); m[9] = (uint8_t)maxCntNew;
+            d = mp;
+        }
+        else if (!strcmp(tg, "hhea") && len >= 36) {   // hmtx now has one full record per glyph
+            NSMutableData *h = [NSMutableData dataWithBytes:bb + off length:len];
+            uint8_t *m = h.mutableBytes; m[34] = (uint8_t)(bNum >> 8); m[35] = (uint8_t)bNum; d = h;
+        }
+        else if (!strcmp(tg, "head")) {
+            NSMutableData *h = [NSMutableData dataWithBytes:bb + off length:len];
+            uint8_t *m = h.mutableBytes; m[8] = m[9] = m[10] = m[11] = 0; m[50] = 0; m[51] = 1; d = h;
+        } else d = [NSData dataWithBytes:bb + off length:len];
+        [tables addObject:@{@"tag": @(tg), @"data": d}];
+    }
+    [tables sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) { return [a[@"tag"] compare:b[@"tag"]]; }];
+    uint16_t numT = (uint16_t)tables.count, sr = 16, es = 0;
+    while ((uint16_t)(sr * 2) <= numT * 16) { sr *= 2; es++; }
+    NSMutableData *out = [NSMutableData data];
+    A32(out, 0x00010000); A16(out, numT); A16(out, sr); A16(out, es); A16(out, (uint16_t)(numT * 16 - sr));
+    uint32_t offset = 12 + (uint32_t)numT * 16;
+    NSMutableData *dir = [NSMutableData data], *body = [NSMutableData data];
+    size_t headDir = 0; BOOL haveHead = NO;
+    for (NSDictionary *t in tables) {
+        NSData *d = t[@"data"]; uint32_t len = (uint32_t)d.length;
+        NSMutableData *pad = [d mutableCopy]; while (pad.length & 3) { uint8_t z = 0; [pad appendBytes:&z length:1]; }
+        uint32_t sum = 0; const uint8_t *pb = pad.bytes; for (NSUInteger i = 0; i < pad.length; i += 4) sum += R32(pb + i);
+        uint32_t tagv = R32((const uint8_t *)[t[@"tag"] UTF8String]);
+        if (tagv == 0x68656164u) { headDir = dir.length; haveHead = YES; }
+        A32(dir, tagv); A32(dir, sum); A32(dir, offset); A32(dir, len);
+        [body appendData:d]; APad(body); offset += (len + 3) & ~3u;
+    }
+    [out appendData:dir]; [out appendData:body];
+    if (haveHead) {
+        const uint8_t *fb = out.bytes; uint32_t fsum = 0;
+        for (NSUInteger i = 0; i + 4 <= out.length; i += 4) fsum += R32(fb + i);
+        uint32_t adj = 0xB1B0AFBAu - fsum;
+        uint32_t ho = R32((const uint8_t *)out.bytes + 12 + headDir + 8);
+        uint8_t *m = out.mutableBytes;
+        m[ho + 8] = (uint8_t)(adj >> 24); m[ho + 9] = (uint8_t)(adj >> 16); m[ho + 10] = (uint8_t)(adj >> 8); m[ho + 11] = (uint8_t)adj;
+    }
+    return out;
+}
+
+NSData *FacetFontTightenCJKPunctuation(NSData *font, double keep) {
+    if (!isfinite(keep) || keep < 0 || keep >= 1) return font;
+    const uint8_t *b = font.bytes; size_t n = font.length; uint32_t sfnt = 0;
+    Table head, maxp, loca, glyf, cmapT, hhea, hmtx; Cmap cm;
+    if (!FindSfnt(b, n, 0, &sfnt) || !GetTable(b, n, sfnt, "head", &head) || head.len < 54 ||
+        !GetTable(b, n, sfnt, "maxp", &maxp) || maxp.len < 6 || !GetTable(b, n, sfnt, "loca", &loca) ||
+        !GetTable(b, n, sfnt, "glyf", &glyf) || !GetTable(b, n, sfnt, "cmap", &cmapT) ||
+        !GetTable(b, n, sfnt, "hhea", &hhea) || hhea.len < 36 || !GetTable(b, n, sfnt, "hmtx", &hmtx) ||
+        !ChooseCmap(cmapT, &cm)) return font;
+    uint16_t num = R16(maxp.ptr + 4), numHM = R16(hhea.ptr + 34);
+    BOOL longLoca = RS16(head.ptr + 50) != 0;
+    if (loca.len < ((size_t)num + 1) * (longLoca ? 4 : 2)) return font;
+    static const uint32_t marks[] = { 0x3001, 0x3002, 0xFF0C, 0xFF0E, 0xFF1A, 0xFF1B, 0xFF01, 0xFF1F };
+    NSMutableDictionary<NSNumber *, NSNumber *> *advances = [NSMutableDictionary dictionary];
+    for (size_t i = 0; i < sizeof(marks) / sizeof(marks[0]); i++) {
+        uint32_t g = CmapLookup(&cm, marks[i]);
+        if (!g || g >= num) continue;
+        uint32_t s = longLoca ? R32(loca.ptr + g * 4) : (uint32_t)R16(loca.ptr + g * 2) * 2;
+        uint32_t e = longLoca ? R32(loca.ptr + (g + 1) * 4) : (uint32_t)R16(loca.ptr + (g + 1) * 2) * 2;
+        if (e < s || e - s < 10 || e > glyf.len) continue;
+        uint16_t adv; int16_t lsb; ReadHMetric(hmtx, numHM, g, &adv, &lsb);
+        int inkEnd = lsb + RS16(glyf.ptr + s + 6) - RS16(glyf.ptr + s + 2);
+        if (inkEnd <= 0 || inkEnd >= adv) continue;      // no blank on the right to trim
+        advances[@(g)] = @((int)lround(inkEnd + (adv - inkEnd) * keep));
+    }
+    if (!advances.count) return font;
+    // Write one full record per glyph: in many CJK fonts these marks share the
+    // trailing advance with every Han glyph and could not be changed alone.
+    NSMutableData *metrics = [NSMutableData dataWithCapacity:(size_t)num * 4];
+    for (uint32_t g = 0; g < num; g++) {
+        uint16_t adv; int16_t lsb; ReadHMetric(hmtx, numHM, g, &adv, &lsb);
+        NSNumber *a = advances[@(g)];
+        A16(metrics, a ? a.unsignedShortValue : adv); A16(metrics, (uint16_t)lsb);
+    }
+    // Append the new table and repoint its directory record.
+    NSMutableData *out = [font mutableCopy]; APad(out);
+    uint32_t at = (uint32_t)out.length, sum = 0;
+    [out appendData:metrics];
+    const uint8_t *mb = metrics.bytes;
+    for (size_t i = 0; i + 4 <= metrics.length; i += 4) sum += R32(mb + i);
+    uint8_t *m = out.mutableBytes;
+    uint8_t *nhm = m + (hhea.ptr - b) + 34; nhm[0] = (uint8_t)(num >> 8); nhm[1] = (uint8_t)num;
+    uint16_t tables = R16(m + sfnt + 4);
+    for (uint16_t i = 0; i < tables; i++) {
+        uint8_t *rec = m + sfnt + 12 + (size_t)i * 16;
+        uint32_t v[3];
+        if (!memcmp(rec, "hmtx", 4)) { v[0] = sum; v[1] = at; v[2] = (uint32_t)metrics.length; }
+        else if (!memcmp(rec, "hhea", 4)) { v[1] = R32(rec + 8); v[2] = R32(rec + 12);
+            v[0] = 0; for (uint32_t k = 0; k + 4 <= v[2]; k += 4) v[0] += R32(m + v[1] + k); }
+        else continue;
+        for (int k = 0; k < 3; k++) for (int j = 0; j < 4; j++) rec[4 + k * 4 + j] = (uint8_t)(v[k] >> (24 - 8 * j));
+    }
+    return out;
+}
+
+uint32_t *FacetFontAllCodepoints(NSData *font, size_t *count) {
+    *count = 0;
+    const uint8_t *base = font.bytes; size_t total = font.length; uint32_t sfnt = 0;
+    if (!FindSfnt(base, total, 0, &sfnt)) return NULL;
+    Table cmapT; if (!GetTable(base, total, sfnt, "cmap", &cmapT)) return NULL;
+    Cmap c; if (!ChooseCmap(cmapT, &c)) return NULL;
+    __block size_t cap = 4096, n = 0;
+    __block uint32_t *out = malloc(cap * sizeof(uint32_t));
+    if (!out) return NULL;
+    void (^push)(uint32_t) = ^(uint32_t cp) {
+        if (n >= cap) { cap *= 2; uint32_t *t = realloc(out, cap * sizeof(uint32_t)); if (t) out = t; }
+        if (n < cap) out[n++] = cp;
+    };
+    const uint8_t *p = c.sub;
+    if (c.format == 4) {
+        uint16_t segs = R16(p + 6) / 2;
+        const uint8_t *endC = p + 14, *startC = endC + segs * 2 + 2;
+        for (uint16_t s = 0; s < segs; s++) {
+            uint32_t e = R16(endC + s * 2), st = R16(startC + s * 2);
+            if (st == 0xFFFF) continue;
+            for (uint32_t cp = st; cp <= e && cp != 0xFFFF; cp++)
+                if (CmapLookup(&c, cp)) push(cp);
+        }
+    } else if (c.format == 12) {
+        uint32_t ng = R32(p + 12); const uint8_t *g = p + 16;
+        for (uint32_t i = 0; i < ng; i++) {
+            uint32_t sc = R32(g + i * 12), ec = R32(g + i * 12 + 4);
+            if (ec - sc > 0x20000) ec = sc + 0x20000;   // guard against absurd ranges
+            for (uint32_t cp = sc; cp <= ec; cp++) push(cp);
+        }
+    } else if (c.format == 6) {
+        uint16_t first = R16(p + 6), cnt = R16(p + 8);
+        for (uint16_t i = 0; i < cnt; i++) if (R16(p + 10 + i * 2)) push(first + i);
+    }
+    *count = n;
+    return out;
 }
 
 size_t FacetFontScriptCoverage(NSData *font, NSString *script) {

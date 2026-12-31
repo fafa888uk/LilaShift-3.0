@@ -30,6 +30,11 @@ FOUNDATION_EXPORT NSData *_Nullable FacetFontEdit(NSData *font,
                                                   double lineGapScale,
                                                   NSError **error);
 
+/// Trims the blank to the right of full-width CJK punctuation (，。、；：！？．),
+/// keeping the `keep` fraction of it (1 = unchanged, 0 = none). Outlines and all
+/// other glyphs' widths are untouched. Returns `font` itself if nothing applies.
+FOUNDATION_EXPORT NSData *FacetFontTightenCJKPunctuation(NSData *font, double keep);
+
 /// Builds a subsetted single-face TTF containing only the glyphs reachable from
 /// `codepoints`. `faceIndex` selects a face when `font` is a TTC. Returns nil
 /// and sets `error` on a malformed or unsupported (CFF/no-glyf) font.
@@ -38,6 +43,25 @@ FOUNDATION_EXPORT NSData *_Nullable FacetFontSubsetTTF(NSData *font,
                                                        const uint32_t *codepoints,
                                                        size_t count,
                                                        NSError **error);
+
+/// Every Unicode code point the font (face 0) actually maps to a glyph. Used to
+/// keep a big slot's replacement fully covered (so no symbol the font has goes
+/// blank). The returned buffer is malloc'd; `count` receives its length.
+FOUNDATION_EXPORT uint32_t *_Nullable FacetFontAllCodepoints(NSData *font,
+                                                             size_t *count);
+
+/// Overlay `overlay`'s glyphs onto `base` (both glyf TrueType, face 0): keep
+/// EVERY glyph of `base`, and only for the code points `overlay` also covers
+/// swap in `overlay`'s (simple) outline, scaled linearly about the origin to
+/// `base`'s units-per-em so the baseline is preserved (no vertical shift), with
+/// the advance width taken from `overlay`. Used for the SFUI system-font slot:
+/// theme the letters/symbols the imported font provides while preserving the
+/// thousands of symbols only SFUI carries (Roman numerals, math, ★①②○→ …) that
+/// a wholesale replacement blanks. `base`'s cmap, names and axes are kept.
+/// Returns nil (caller falls back) if either font is not usable glyf TrueType.
+FOUNDATION_EXPORT NSData *_Nullable FacetFontOverlayGlyphs(NSData *base,
+                                                           NSData *overlay,
+                                                           NSError **error);
 
 /// Convenience: the code points a writing system needs. `script` is one of
 /// "latin", "han", "japanese", "korean". The returned buffer is malloc'd and
