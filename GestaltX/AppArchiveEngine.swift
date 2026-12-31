@@ -166,16 +166,34 @@ enum AppArchiveEngine {
             else { return nil }
             return ArchiveSource(rootURL: url, kind: kind, sourceApp: bundleID)
         case .appGroup:
-            guard let url = fm.containerURL(forSecurityApplicationGroupIdentifier: GestaltKeys.group) else { return nil }
+            guard let url = grantedAppGroupContainer() else { return nil }
             return ArchiveSource(rootURL: url, kind: kind, sourceApp: bundleID)
         case .sharedInbox:
-            guard let container = fm.containerURL(forSecurityApplicationGroupIdentifier: GestaltKeys.group) else { return nil }
+            guard let container = InstalledAppGroups.shareContainers.first else { return nil }
             let url = container.appendingPathComponent("GestaltX/ShareInbox", isDirectory: true)
             return ArchiveSource(rootURL: url, kind: kind, sourceApp: bundleID)
         case .userFile:
             guard let pickedFile else { return nil }
             return ArchiveSource(rootURL: pickedFile, kind: kind, sourceApp: bundleID)
         }
+    }
+
+    /// The App Group container this installation can actually use,
+    /// resolved through `InstalledAppGroups` — the host ∩ peer
+    /// intersection of the groups the installed components were
+    /// really granted — in fixed peer order. The source-declared
+    /// group name (`GestaltKeys.group`) is never resolved directly:
+    /// neither re-signing line grants it, so its container is nil
+    /// there and the archive root silently vanished. No granted
+    /// route means nil here, and the caller reports the source as
+    /// unresolvable — the failure stays explicit, never faked.
+    private static func grantedAppGroupContainer() -> URL? {
+        for peer in InstalledGroupPlan.Peer.allCases {
+            if let route = InstalledAppGroups.routes(for: peer).first {
+                return route.url
+            }
+        }
+        return nil
     }
 
     /// Validates a relative path. Delegates to

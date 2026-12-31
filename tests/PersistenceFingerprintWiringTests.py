@@ -30,10 +30,23 @@ class PersistenceFingerprintWiringTests(unittest.TestCase):
                       "recordMGCacheWrite",
                       "mismatchesAgainstCurrentCache",
                       "sha256Hex",
-                      "GestaltKeys.group",
+                      "InstalledAppGroups.defaults(for: .share)",
                       "GestaltKeys.devicePath",
                       "recordedAt"):
             self.assertIn(token, src, token)
+
+    def test_no_hardcoded_group_suite(self):
+        # The store must resolve its suite through the really
+        # granted group routes, never the source-declared group
+        # name: neither re-signing line grants GestaltKeys.group,
+        # so a suite named by it silently resolved to nothing.
+        src = read("GestaltX/PersistenceFingerprint.swift")
+        self.assertNotIn("UserDefaults(suiteName: GestaltKeys.group)", src)
+        self.assertNotIn("suiteName: GestaltKeys", src)
+        self.assertNotIn("UserDefaults(suiteName:", src)
+        # The no-route degradation stays the documented standard
+        # defaults fallback, not a fabricated group store.
+        self.assertIn("?? .standard", src)
 
     def test_recording_hook_at_unified_entry(self):
         doc = read("GestaltX/GestaltDocument.swift")

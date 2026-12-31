@@ -19,9 +19,10 @@
 //    differs — or that is gone — is listed as "suspected
 //    reverted by the system" and written to the session log.
 //
-//  Fingerprints live in the App Group defaults (falling back to
-//  standard defaults where the group container is unavailable),
-//  keyed by target path, newest write wins per key. Recording
+//  Fingerprints live in the App Group defaults of a really
+//  granted group route (falling back to standard defaults where
+//  no group route is granted), keyed by target path, newest
+//  write wins per key. Recording
 //  never fails a write: it runs after verification, and every
 //  failure here is swallowed by design — a self-check must not
 //  become a new way to break the write path it watches.
@@ -47,8 +48,18 @@ enum PersistenceFingerprint {
 
     private static let defaultsKey = "Persistence.fingerprints.v1"
 
+    /// The fingerprint store: the App Group defaults of the
+    /// really granted share route, resolved through
+    /// `InstalledAppGroups` (host ∩ share-extension granted-group
+    /// intersection). The source-declared group name
+    /// (`GestaltKeys.group`) is never used as a suite directly:
+    /// neither re-signing line grants it, so that suite silently
+    /// resolved to nothing there. With no granted route the store
+    /// degrades to standard defaults — a real, readable store,
+    /// just not shared — exactly the fallback this file has
+    /// always documented; it never pretends a group write landed.
     private static var defaults: UserDefaults {
-        UserDefaults(suiteName: GestaltKeys.group) ?? .standard
+        InstalledAppGroups.defaults(for: .share).first ?? .standard
     }
 
     static func hashValue(_ value: Any) -> String {
