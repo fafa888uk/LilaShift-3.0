@@ -1513,7 +1513,7 @@ struct AuroraHomeView: View {
         return VStack(alignment: .leading, spacing: LilaSpacing.medium) {
             LilaSectionHeader(title: section.title)
             VStack(spacing: LilaSpacing.medium) {
-                ForEach(entries) { entry in
+                ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                     AuroraFeatureLink(feature: entry, pressKind: .card) {
                         LilaGlassCard {
                             HStack(spacing: LilaSpacing.large) {
@@ -1526,14 +1526,14 @@ struct AuroraHomeView: View {
                                         .fixedSize(horizontal: false, vertical: true)
                                     Text(homeSubtitle(entry))
                                         .font(.footnote)
-                                        .foregroundStyle(LilaColors.ink2)
+                                        .foregroundStyle(LilaColors.muted)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
                                 Spacer(minLength: LilaSpacing.small)
                                 FeatureSupportBadgeView(featureID: entry.id)
                                 Image(systemName: "chevron.forward")
                                     .font(.caption.weight(.semibold))
-                                    .foregroundStyle(LilaColors.ink3)
+                                    .foregroundStyle(NativeDesign.ink3)
                                     .accessibilityHidden(true)
                             }
                             .frame(minHeight: 74)
@@ -1580,7 +1580,7 @@ struct AuroraHomeView: View {
                 .accessibilityLabel(LilaCopy.localized("全部工具", "All Tools"))
             }
             .tint(LilaColors.selectedInk)
-            LilaGlassCard(padding: LilaSpacing.small) {
+            LilaGlassCard {
                 LazyVStack(spacing: 0) {
                     ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                         if index > 0 { Divider().padding(.leading, 52) }
@@ -1596,7 +1596,7 @@ struct AuroraHomeView: View {
                                 FeatureSupportBadgeView(featureID: entry.id)
                                 Image(systemName: "chevron.forward")
                                     .font(.caption2.weight(.semibold))
-                                    .foregroundStyle(LilaColors.ink3)
+                                    .foregroundStyle(NativeDesign.ink3)
                                     .accessibilityHidden(true)
                             }
                             .frame(minHeight: 50)
@@ -1629,7 +1629,7 @@ struct AuroraHomeView: View {
                                 Spacer(minLength: LilaSpacing.small)
                                 Image(systemName: "chevron.forward")
                                     .font(.caption2.weight(.semibold))
-                                    .foregroundStyle(LilaColors.ink3)
+                                    .foregroundStyle(NativeDesign.ink3)
                                     .accessibilityHidden(true)
                             }
                             .frame(minHeight: 50)
@@ -1638,6 +1638,7 @@ struct AuroraHomeView: View {
                         .accessibilityIdentifier("aurora-home-commonband.extra.nodeSubscription")
                     }
                 }
+                .padding(LilaSpacing.small)
             }
         }
         .lilaScrollingCards()

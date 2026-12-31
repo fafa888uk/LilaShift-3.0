@@ -226,6 +226,8 @@ enum AuroraDestination: Equatable {
         case .dvt: "dvt"
         case .signing: "signing"
         case .beautify: "beautify"
+        case .cloudBackup: "cloudBackup"
+        case .modelSpoof: "modelSpoof"
         }
     }
 }

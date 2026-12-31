@@ -306,7 +306,7 @@ struct FeatureSupportBadgeView: View {
     private var textColor: Color {
         switch state {
         case .unverified: return LilaColors.muted
-        default: return LilaColors.ink2
+        default: return LilaColors.muted
         }
     }
 
