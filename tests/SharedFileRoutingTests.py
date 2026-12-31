@@ -44,6 +44,15 @@ class SharedFileRoutingTests(unittest.TestCase):
         self.assertIn("guard queuedKind == .mobileGestaltPlist else", source)
         self.assertIn("presentRoutedImports()", source)
 
+    def test_discard_dialog_messages_bind_the_presented_file(self):
+        for path, presented in (("GestaltX/DVTPort/UI/DVTLocationPage.swift", "routeToDiscard"),
+                                ("GestaltX/Signing/SigningView.swift", "pendingDiscard")):
+            with self.subTest(path=path):
+                dialog = read(path).split("presenting: " + presented + ")", 1)[1]
+                actions, message = dialog.split("} message:", 1)
+                self.assertIn("SharedRoutedInbox.discard(entry)", actions)
+                self.assertRegex(message, r"^\s*\{\s*entry in\s*Text\(verbatim: entry\.name\)")
+
     def test_destination_pages_claim_routed_entries(self):
         signing = read("GestaltX/Signing/SigningView.swift")
         self.assertIn("claimRoutedImports()", signing)

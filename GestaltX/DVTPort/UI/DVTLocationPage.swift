@@ -142,7 +142,7 @@ struct DVTLocationPage: View {
                 }
                 claimRoutedGPX()
             }
-        } message: {
+        } message: { entry in
             Text(verbatim: entry.name)
         }
     }
