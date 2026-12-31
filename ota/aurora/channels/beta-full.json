@@ -1,23 +1,23 @@
 {
   "schemaVersion": 2,
-  "sequence": 10,
-  "version": "6.1.0",
-  "buildNumber": 60000025,
+  "sequence": 11,
+  "version": "6.4.9",
+  "buildNumber": 60000046,
   "channel": "beta",
-  "releaseDate": "2026-12-26T05:02:31Z",
+  "releaseDate": "2026-12-31T20:50:25Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.1.0-60000025/LilaShift_Full_6.1.0_60000025_resign.ipa",
-  "fileSize": 36768846,
-  "sha256": "b7ef52b3823ebec99bffff216e13a5761735d63b750f3df18a4fc54b73a1e981",
-  "signature": "0sQukQKfDSFBeFkE3n4XtKSGmn0Od0UJwgTtFu2Zfoooky+D2CG0NlSWVYOSHOQUizRDM9DVtqiG2nBQTqthDQ==",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v6.4.9-60000046/LilaShift_Full_6.4.9_60000046_resign.ipa",
+  "fileSize": 42984526,
+  "sha256": "be04da70c9dce26e615652f2a39032a0e08bc039b40815f58b2800ddbe5a38e1",
+  "signature": "otPWqeDLpZEY8z7NzxtA6l303stnQFzQ/4n8cssNw7tQAlroo6FZoBd8HJkG5OxH45DZrnyUjYZ2oO7SCMChCQ==",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
-      "6.1.0 测试版 60000025：网络环境检测与端点检查修复（不再无限转圈、上下文变化自动重试）；多任务小窗页改为一键开启/还原的简洁页；主屏幕整理可从工具搜索「桌面」找到；新增「老机型 AI 实验开启」（老机型伪装 iPhone 15 Pro 强开苹果智能，实验功能）；强开苹果智能相关修复（完整美版型号改为独立开关默认关、设备身份页补 iMessage/FaceTime 风险提示、恢复改为按备份还原）；独立 5G 在读不到运营商配置时提前说明并置灰；虚拟定位页 VPN 卡片重排（状态置顶、提供方一屏选择）。仍为测试版，未经真机验证不转正式版。"
+      "6.4.9 测试版 60000046：全量工具集成与全面修复合并版。主页改为五大功能（国行强开 AI、eSIM 写卡、虚拟定位、ID 签名、设备美化）加紫序特点区，其余功能放工具页、15 个分组全部展开；云备份改为自动绑定自动上传（仅限使用紫序证书签名的设备，上传成功以服务器回执为准）；内置默认分流规则开箱即用（内置份不可导出、不可修改，自己导入的配置照常直接使用）；接入 GX SystemGroup 路线；新增 Bark 推送页与主线程卡顿监控；Facet 字体引擎升至 0.4.12。本版已通过源码全面审计与本地回归（Python 1098 项、Node 21 项），Swift 编译由打包构建验证；未经真机验收，仅供测试，不转正式版。"
     ],
     "en": [
-      "6.1.0 beta 60000025: fixed network environment detection and endpoint checks (no more endless spinning, auto-retry on context change); Multitasking Window page simplified to one-tap enable/restore; Home Screen organizer now findable by searching 'desktop' in Tools; new Experimental AI Enable for older models (spoof iPhone 15 Pro to force-enable Apple Intelligence, experimental); related fixes (full US model as a separate switch default off, iMessage/FaceTime risk notice on Device Identity page, restore now from backup); Standalone 5G explains early and is greyed out when carrier config is unreadable; Virtual Location VPN card reordered (status on top, provider selection on one screen). Still a beta, not promoted to stable without real-device verification."
+      "6.4.9 beta 60000046: full tool-integration and fix merge. Home now shows five headline features (China AI unlock, eSIM writing, virtual location, ID signing, device beautification) plus a highlights section; everything else lives on the Tools page in 15 fully expanded groups. Cloud backup now auto-binds and auto-uploads (only for devices signed with LilaShift certificates; success counts only with a server receipt). A built-in default routing ruleset works out of the box (the built-in copy cannot be exported or edited; your own imported configs work as before). GX SystemGroup route integrated; new Bark push page and a main-thread hang watchdog; Facet font engine updated to 0.4.12. Passed full source audit and local regression (Python 1098, Node 21); Swift build verified by the packaging build. Not device-verified yet; beta only, not promoted to stable."
     ]
   },
   "rolloutPercentage": 100,
