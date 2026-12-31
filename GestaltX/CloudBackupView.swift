@@ -254,6 +254,7 @@ struct CloudBackupView: View {
         pendingKey = nil
         if CloudBackupKeyStore.importKey(data: data) {
             UserDefaults.standard.removeObject(forKey: CloudBackupAuto.digestDefaultsKey)
+            UserDefaults.standard.removeObject(forKey: CloudBackupAuto.confirmedUploadKey)
             message = LilaCopy.localized("密钥已保存，恢复时还会验证备份。", "Key saved. Each backup is verified at restore time.")
             Task { await refresh() }
         } else { message = L("That file is not a valid key file.") }

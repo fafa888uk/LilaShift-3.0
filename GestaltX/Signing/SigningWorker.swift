@@ -42,6 +42,9 @@ struct SigningOverview: Sendable {
     /// confirms the rename in the interface; nothing is
     /// renamed without that confirmation.
     var pendingRenameCandidates: [String] = []
+    // Current material only. No profile blobs, certificates or UDIDs are
+    // retained by the component checklist.
+    var pendingProfileChecks: [SigningComponentCheck.Profile]?
     /// Whether the saved profile that would sign the pending
     /// import grants the increased memory limit. Nil when it
     /// cannot be known yet (no material, or an Apple ID
@@ -178,6 +181,8 @@ struct PendingImport: Codable, Sendable, Equatable {
     // Retain only the package digest, never the consumable OTA credential.
     // Older non-OTA pending records still decode with nil.
     var updateSHA256: String? = nil
+    // Missing in legacy records. Nil means unknown, not "no extensions".
+    var componentIDs: [String]? = nil
     var isLilaShiftUpdate: Bool { bundleID == SigningPolicy.aurora }
     var displayText: String { "\(bundleID) · \(version) (\(build))" }
     var identity: SigningTaskIdentity {
@@ -747,24 +752,34 @@ actor SigningWorker {
         if let pending = result.pendingImport, let material,
            result.appleIDUsername == nil,
            let identity = try? material.identity() {
-            let facts = material.profiles.compactMap { data in
-                (try? SigningProfile(data: data)).map {
-                    SigningPolicy.ProfileMatchFacts(
-                        identifier: $0.identifier, expiration: $0.expiration,
-                        containsCertificate: $0.certificates.contains(identity.certificate))
+            let now = Date()
+            let device = [material.deviceUDID, result.appleIDDeviceUDID, material.team?.deviceUDID]
+                .compactMap { $0 }.first { DeveloperTeam.isValidDeviceUDID($0) }
+            let parsed = material.profiles.compactMap { try? SigningProfile(data: $0) }
+            let checks = parsed.map { profile -> SigningComponentCheck.Profile in
+                let covers = profile.provisionsAllDevices ? true : device.map {
+                    SigningPolicy.coversDevice(profile.scope, deviceUDID: $0)
                 }
+                return SigningComponentCheck.Profile(
+                    facts: SigningPolicy.ProfileMatchFacts(
+                        identifier: profile.identifier, expiration: profile.expiration,
+                        containsCertificate: profile.certificates.contains(identity.certificate)),
+                    deviceCovered: covers)
             }
+            let facts = checks.map(\.facts)
+            result.pendingProfileChecks = checks
             let diagnosis = SigningPolicy.diagnoseProfile(
-                componentID: pending.bundleID, profiles: facts, now: Date())
+                componentID: pending.bundleID, profiles: facts, now: now)
             result.pendingDiagnosis = diagnosis == .ok ? nil : diagnosis
-            result.pendingRenameCandidates = SigningPolicy.renameCandidates(
-                mainID: pending.bundleID, profiles: facts, now: Date())
+            let candidates = SigningPolicy.renameCandidates(
+                mainID: pending.bundleID, profiles: facts, now: now)
+            result.pendingRenameCandidates = SigningComponentCheck.prioritize(
+                candidates, pending: pending, profiles: checks, now: now)
             // The profile that would sign the main component
             // (as-is, or renamed to a bound identifier) is
             // the one whose memory grant counts.
             let signableIDs = [pending.bundleID] + result.pendingRenameCandidates
-            let signingProfiles = material.profiles
-                .compactMap { try? SigningProfile(data: $0) }
+            let signingProfiles = parsed
                 .filter { profile in
                     profile.certificates.contains(identity.certificate)
                         && profile.expiration > Date()
@@ -1288,7 +1303,8 @@ actor SigningWorker {
             try pendingStore.save(
                 staged: copy,
                 identity: PendingImport(bundleID: info.bundleID, version: version,
-                                        build: build, importedAt: Date(), updateSHA256: handoff?.sha256))
+                                        build: build, importedAt: Date(), updateSHA256: handoff?.sha256,
+                                        componentIDs: Self.componentIDs(in: app, fallback: info.bundleID)))
         }
     }
 

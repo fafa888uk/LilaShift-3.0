@@ -297,6 +297,20 @@ final class AuroraDesignSystemTests: XCTestCase {
         }
     }
 
+    func testEssentialsOrderMigratesAliasesAndKeepsWatchWithoutDuplicateServices() {
+        let defaults = AuroraHomeCore.orderedEssentials("")
+        let custom = AuroraHomeCore.orderedEssentials("page.watchPairing,classic.backups,extra.networkHub,page.watchPairing,unknown,page.backups")
+        XCTAssertEqual(Array(custom.prefix(2)), ["page.watchPairing", "page.backups"])
+        XCTAssertEqual(Set(custom), Set(defaults))
+        XCTAssertEqual(custom.count, Set(defaults).count)
+        XCTAssertFalse(defaults.contains("extra.networkHub"))
+        XCTAssertEqual(Set(custom).union(["extra.networkHub"]), AuroraHomeCore.commonIDs)
+        for query in ["手表", "手錶", "watchOS"] {
+            XCTAssertTrue(LilaFeatureRegistry.search(query).contains { $0.id == "page.watchPairing" })
+        }
+        XCTAssertFalse(LilaFeatureRegistry.search("移除温控").contains { $0.id == "page.systemTweaks" })
+    }
+
     func testPinnedHomeEntriesDoNotRepeatOrLeaveEmptyHeadings() {
         let pinned: Set<String> = ["page.appSourceStore", "extra.networkHub", "page.dvtLocation"]
         let rest = AuroraHomeCore.remainingSections(pinned: pinned)
@@ -339,15 +353,10 @@ final class AuroraDesignSystemTests: XCTestCase {
                 favoriteIDs: favorites,
                 recentIDs: ["extra.studio", "classic.about", "page.ipaAudit", "missing", "page.appearance",
                             "page.appearance", "extra.nodeSubscription"])
-            // extra.networkHub is fixed on Home by the status
-            // rows, so since 16faed9 it can no longer occupy a
-            // quick-action slot; it stays reachable as a favorite
-            // (the grid-off expectation below already records it
-            // there). The sibling assertion in the tiles test was
-            // updated in 16faed9; this one was missed.
+            // Network and Location are now pinned in Essentials, so a
+            // saved favorite must not create a second entry for either.
             XCTAssertEqual(layout.quick.map(\.id), enabled ? ["page.wallpaperStudio"] : [])
-            XCTAssertEqual(layout.favorites.map(\.id), enabled
-                ? ["extra.networkHub", "page.dvtLocation", "classic.about"] : ["extra.networkHub", "page.dvtLocation", "classic.about"])
+            XCTAssertEqual(layout.favorites.map(\.id), ["classic.about"])
             XCTAssertEqual(layout.recent.map(\.id), ["page.appearance"])
             XCTAssertFalse(layout.remaining.contains { $0.entryIDs.isEmpty })
             XCTAssertEqual(layout.remaining.first { $0.id == "network" }?.entryIDs,

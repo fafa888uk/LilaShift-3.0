@@ -5,6 +5,58 @@ import ZIPFoundation
 @testable import GestaltX
 
 final class SigningArchiveTests: XCTestCase {
+    func testComponentPreflightRequiresActualExtensionProfilesBeforeInstall() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func profile(_ id: String, device: Bool? = true, cert: Bool = true, expires: TimeInterval = 60) -> SigningComponentCheck.Profile {
+            .init(facts: .init(identifier: id, expiration: now.addingTimeInterval(expires), containsCertificate: cert),
+                  deviceCovered: device)
+        }
+        for suffixes in [[".share", ".widget", ".vpn"], [".share", ".widget"], [".share", ".vpn"], [".share"]] {
+            let ids = ["fixture.app"] + suffixes.map { "fixture.app" + $0 }
+            let pending = PendingImport(bundleID: ids[0], version: "1", build: "1", importedAt: now, componentIDs: ids)
+            var value = SigningOverview()
+            value.pendingImport = pending
+            value.certificateExpiry = now.addingTimeInterval(60)
+            value.profileCount = 1
+            value.pendingRenameCandidates = ["fixture.first", "fixture.second"]
+            value.pendingProfileChecks = [profile("fixture.first")]
+            let reason = value.manualInstallBlocker(for: pending, renameTarget: "fixture.first", now: now)
+            XCTAssertTrue(reason?.contains("fixture.first.share") == true)
+            let second = [profile("fixture.first"), profile("fixture.second")] + suffixes.map { profile("fixture.second" + $0) }
+            XCTAssertEqual(SigningComponentCheck.prioritize(value.pendingRenameCandidates, pending: pending,
+                                                           profiles: second, now: now).first, "fixture.second")
+            value.pendingProfileChecks = second
+            XCTAssertNil(value.manualInstallBlocker(for: pending, renameTarget: "fixture.second", now: now))
+            XCTAssertEqual(value.componentChecks(for: pending, renameTarget: "fixture.second", now: now).count, ids.count)
+            for (bad, status) in [(profile("fixture.first.*", device: false), SigningComponentCheck.Status.wrongDevice),
+                                  (profile("fixture.first.*", cert: false), .wrongCertificate),
+                                  (profile("fixture.first.*", expires: 0), .expired)] {
+                value.pendingProfileChecks = [profile("fixture.first"), bad]
+                let checks = value.componentChecks(for: pending, renameTarget: "fixture.first", now: now)
+                XCTAssertEqual(checks.last?.status, status)
+                XCTAssertNotNil(value.manualInstallBlocker(for: pending, renameTarget: "fixture.first", now: now))
+            }
+            value.pendingProfileChecks = [profile("fixture.app"), profile("fixture.app.*", device: nil)]
+            XCTAssertEqual(value.componentChecks(for: pending, renameTarget: nil, now: now).last?.status, .deviceUnknown)
+            value.appleIDUsername = "fixture"
+            XCTAssertTrue(value.componentChecks(for: pending, renameTarget: nil, now: now).isEmpty)
+        }
+    }
+
+    func testPendingComponentInventoryLegacyAndOTAStayDistinct() throws {
+        let pending = PendingImport(bundleID: "fixture.app", version: "1", build: "1", importedAt: Date())
+        let bytes = try PropertyListEncoder().encode(pending)
+        let old = try PropertyListDecoder().decode(PendingImport.self, from: bytes)
+        XCTAssertNil(old.componentIDs)
+        let ota = PendingImport(bundleID: SigningPolicy.aurora, version: "1", build: "1", importedAt: Date(),
+                                componentIDs: Array(SigningPolicy.requiredIDs))
+        var overview = SigningOverview()
+        overview.pendingImport = ota
+        overview.pendingProfileChecks = []
+        XCTAssertTrue(overview.componentChecks(for: ota, renameTarget: nil).isEmpty)
+        XCTAssertNotNil(overview.manualInstallBlocker(for: ota, renameTarget: "fixture.app"))
+    }
+
     func testRenewalUsesActualComponentsWithoutDowngradingOTAShape() {
         let base: Set<String> = [SigningPolicy.aurora, SigningPolicy.shareID]
         for variant in [SigningPolicy.BuildVariant.full, .free] {

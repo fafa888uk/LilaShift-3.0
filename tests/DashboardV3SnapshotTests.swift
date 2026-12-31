@@ -114,12 +114,13 @@ final class DashboardV3SnapshotTests: XCTestCase {
         _ view: V, named name: String,
         width: CGFloat = 390,
         contentSize: UIContentSizeCategory? = nil,
+        appearance: UIUserInterfaceStyle = .light,
         file: StaticString = #filePath,
         testName: String = #function,
         line: UInt = #line
     ) {
         var traits: [UITraitCollection] = [
-            UITraitCollection(userInterfaceStyle: .light),
+            UITraitCollection(userInterfaceStyle: appearance),
             UITraitCollection(displayScale: 2),
         ]
         if let contentSize {
@@ -172,6 +173,21 @@ final class DashboardV3SnapshotTests: XCTestCase {
     }
 
     // MARK: - Gap 1: the home
+
+    func testV3HomeBrandDarkSnapshot() {
+        assertV3Snapshot(home(populated: true).environment(\.colorScheme, .dark),
+                         named: "aurora-home-brand-dark", appearance: .dark)
+    }
+
+    func testV3BrandConnectionAndSigningComponentsSnapshot() {
+        let view = VStack(spacing: 26) {
+            LilaVPNOrbit(connected: false, pending: true, symbol: "power")
+            LilaSignatureBanner(title: "LilaShift", value: "Not verified", detail: "Installed app")
+            LilaSignatureBanner(title: "Apple Watch", value: "Not paired", detail: "", symbol: "applewatch")
+        }.padding(.horizontal, 18).frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(LilaBrandCanvas()).environment(\.colorScheme, .dark)
+        assertV3Snapshot(view, named: "aurora-brand-components", appearance: .dark)
+    }
 
     func testV3HomeUnreadSnapshot() {
         assertV3Snapshot(home(populated: false), named: "aurora-home-unread")

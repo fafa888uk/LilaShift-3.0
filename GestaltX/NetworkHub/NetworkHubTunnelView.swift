@@ -1283,7 +1283,11 @@ struct NetworkHubTunnelView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
+        .scrollContentBackground(.hidden)
+        .background(LilaBrandCanvas())
+        .tint(LilaColors.brand)
         .navigationTitle(hubText("VPN 连接", "VPN connection"))
+        .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $choosingNodes) {
             HubTunnelNodePicker(nodes: model.nodes, multiple: pickerMultiple, selected: $form.nodeID,
                                 candidates: candidateBinding)
@@ -1388,47 +1392,95 @@ struct NetworkHubTunnelView: View {
         }
     }
 
+    // One power action for this whole screen. Re-check on tap so an
+    // asynchronous state change cannot turn an intended start into a stop.
+    private var launchAllowed: Bool {
+        canConnect && !tunnel.busy && !tunnel.stopping && !tunnel.enablingAutoReconnect &&
+        ruleJob == nil && form.hasValidSelection && (form.mode == .direct || selectionExists) &&
+        otaCenter.remoteFeatureEnabled(OTAFeatureFlagKey.networkHub)
+    }
+
+    private var stopAllowed: Bool {
+        tunnel.state.isActiveOrTransitioning && !tunnel.stopping && tunnel.state != .disconnecting
+    }
+
     private var connectionHeader: some View {
-        let connected = tunnel.status == .connected
-        let recovering = tunnel.status == .reasserting
-        let tint: Color = connected ? .green : (recovering ? .orange : .accentColor)
+        let connected = tunnel.state == .connected
+        let recovering = tunnel.state == .reasserting
+        let pending = recovering || tunnel.state == .connecting || tunnel.stopping || tunnel.state == .disconnecting
+        let stoppingIntent = stopAllowed
+        let action = stoppingIntent ? hubText("断开", "Disconnect") : hubText("连接", "Connect")
         let auto = tunnel.enablingAutoReconnect ? hubText("正在保存", "Saving")
             : (tunnel.autoReconnectEnabled ? hubText("已开启", "On") : hubText("未开启", "Off"))
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                Image(systemName: connected ? "checkmark.shield.fill" : (recovering ? "arrow.triangle.2.circlepath" : "shield"))
-                    .font(.title).foregroundStyle(tint).frame(width: 52, height: 52)
-                    .background(tint.opacity(0.13), in: Circle()).accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(hubText("紫序 VPN · LilaShift", "LilaShift VPN")).font(.caption.weight(.medium)).foregroundStyle(.secondary)
-                    Text(tunnel.statusText).font(.title3.bold())
+        return VStack(spacing: 10) {
+            Button {
+                if stoppingIntent {
+                    if stopAllowed { tunnel.stop() }
+                } else if launchAllowed {
+                    startConnection(with: form)
                 }
-                Spacer(minLength: 0)
-                if tunnel.enablingAutoReconnect || tunnel.stopping { ProgressView() }
+            } label: {
+                LilaVPNOrbit(connected: connected, pending: pending,
+                             symbol: stoppingIntent ? "stop.fill" : "power")
+                    .contentShape(Circle())
             }
-            Label(hubText("按需重连", "On Demand") + " · " + auto, systemImage: "arrow.clockwise")
-                .font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
-            if connected, let sample = tunnel.samples.last {
-                HStack {
-                    Label(rate(sample.downloadPerSecond), systemImage: "arrow.down.circle.fill")
-                    Spacer()
-                    Label(rate(sample.uploadPerSecond), systemImage: "arrow.up.circle.fill")
-                }.monospacedDigit().font(.subheadline).foregroundStyle(Color.accentColor)
-            }
+            .buttonStyle(.plain)
+            .disabled(stoppingIntent ? !stopAllowed : !launchAllowed)
+            .accessibilityIdentifier("vpn-power")
+            .accessibilityLabel(action)
+            .accessibilityValue(tunnel.statusText)
+            Text(tunnel.statusText)
+                .font(.title2.bold())
+                .multilineTextAlignment(.center)
+                .accessibilityIdentifier("vpn-connection-state")
             if recovering {
                 Text(hubText("正在等待网络或验证出口，请稍候。", "Waiting for a network or verifying the route."))
                     .font(.footnote).foregroundStyle(.secondary)
+            } else if canConnect && !launchAllowed && form.mode != .direct && !selectionExists {
+                Text(hubText("先在下方选择可用节点", "Select an available node below"))
+                    .font(.footnote).foregroundStyle(.secondary)
             }
+            Label(hubText("按需重连", "On Demand") + " · " + auto, systemImage: "arrow.clockwise")
+                .font(.footnote.weight(.medium)).foregroundStyle(.secondary)
+            trafficStrip
         }
-        .padding(.vertical, 6)
+        .padding(.top, 8)
+        .frame(maxWidth: .infinity)
+        .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 0, trailing: 0))
+        .listRowBackground(Color.clear)
+    }
+
+    @Environment(\.dynamicTypeSize) private var labelSize
+
+    private var trafficStrip: some View {
+        let latest = tunnel.state == .connected ? tunnel.samples.last : nil
+        let latency = tunnel.state == .connected && !tunnel.measurementIsStale
+            ? tunnel.measurement?.milliseconds : nil
+        let layout = labelSize >= .xxxLarge ? AnyLayout(VStackLayout(spacing: 12))
+                                            : AnyLayout(HStackLayout(spacing: 4))
+        return layout {
+            reading(hubText("下载", "Download"), "arrow.down", latest.map { rate($0.downloadPerSecond) })
+            reading(hubText("上传", "Upload"), "arrow.up", latest.map { rate($0.uploadPerSecond) })
+            reading(hubText("上次延迟", "Last latency"), "waveform.path.ecg", latency.map { hubMilliseconds($0) })
+        }
+        .padding(.horizontal, 6).padding(.vertical, 15)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    private func reading(_ title: String, _ symbol: String, _ value: String?) -> some View {
+        VStack(spacing: 8) {
+            Label(title, systemImage: symbol).font(.caption).foregroundStyle(.secondary)
+            Text(value ?? "—").font(.subheadline.bold().monospacedDigit())
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
-        .listRowBackground(LinearGradient(colors: [tint.opacity(0.12), tint.opacity(0.03)],
-                                           startPoint: .topLeading, endPoint: .bottomTrailing))
     }
 
     @ViewBuilder private var connectionSection: some View {
+        Section { connectionHeader }
         Section(hubText("系统 VPN", "System VPN")) {
-            connectionHeader
             if let warning = tunnel.reconnectWarning {
                 Label(warning, systemImage: "exclamationmark.circle").font(.footnote).foregroundStyle(.orange)
             }
@@ -1477,12 +1529,6 @@ struct NetworkHubTunnelView: View {
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
-                Button(hubText("连接", "Connect"), systemImage: "power") {
-                    startConnection(with: form)
-                }
-                .buttonStyle(.borderedProminent).controlSize(.large)
-                .disabled(tunnel.stopping || tunnel.enablingAutoReconnect || ruleJob != nil ||
-                          !form.hasValidSelection || (form.mode != .direct && !selectionExists))
             } else {
                 activeSummary
                 if tunnel.status == .connected {
@@ -1521,9 +1567,6 @@ struct NetworkHubTunnelView: View {
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
-                Button(hubText("断开", "Disconnect"), systemImage: "stop.circle") { tunnel.stop() }
-                    .buttonStyle(.bordered).tint(.red)
-                    .disabled(tunnel.stopping || tunnel.status == .disconnecting)
             }
             if tunnel.busy { ProgressView() }
             if let error = tunnel.error { Text(error).foregroundStyle(.secondary) }

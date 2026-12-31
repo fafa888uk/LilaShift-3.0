@@ -74,7 +74,7 @@ enum OneClickRestoreEngine {
         case "appGlass": return LilaCopy.localized("应用液态玻璃", "App Liquid Glass")
         case "wechatLab": return LilaCopy.localized("微信实验室", "WeChat Lab")
         case "passcodeTheme": return LilaCopy.localized("密码键盘主题", "Passcode Keypad Theme")
-        case "thermal": return LilaCopy.localized("移除温控", "Thermal Throttling Removal")
+        case "thermal": return LilaCopy.localized("旧版保护设置还原", "Restore legacy protection settings")
         case "otaBlock": return LilaCopy.localized("禁止系统升级", "System Update Block")
         case "duo": return LilaCopy.localized("Duo 全屏适配", "Duo Full-Screen Adaptation")
         case "resolution": return LilaCopy.localized("自定义分辨率", "Custom Resolution")
@@ -226,28 +226,10 @@ enum OneClickRestoreEngine {
                                    units: 1))
         }
 
-        // Thermal / OTA (2026-12-26 restore-correctness pass):
-        // these two used to be listed as "delete the keys LilaShift
-        // wrote" and restored exactly that way, discarding the
-        // original values SystemTweaksStore.apply() recorded on
-        // first write (audit item 8). They are now listed — and
-        // restored — by recorded original: listed when the switch
-        // is on OR a recorded original differs from the current
-        // value, and the detail says which path the restore will
-        // take (write back originals, or the no-backup fallback).
-        if SystemTweaksStore.thermalState.0 == nil
-            && !SystemTweaksStore.hasThermalOriginal {
-            notes.append(LilaCopy.localized("温控当前状态读不到，本次未纳入；请到系统调整页确认。",
-                                            "The thermal state could not be read and is not included; check System Adjust."))
-        } else if SystemTweaksStore.thermalNeedsRestore
-                    || (SystemTweaksStore.hasThermalOriginal
-                        && SystemTweaksStore.thermalState.0 == nil) {
+        // Recovery only for a recorded pre-existing change, never a setup option.
+        if SystemTweaksStore.thermalNeedsRestore {
             pending.append(Pending(id: "thermal", title: title(for: "thermal"),
-                                   detail: SystemTweaksStore.hasThermalOriginal
-                                       ? LilaCopy.localized("将写回紫序首次修改前记录的原值（原文件不存在时按记录删除紫序新建的文件）并回读校验。",
-                                                            "Writes back the original recorded before LilaShift's first change (removing a file LilaShift created when the record says it did not exist), verified by read-back.")
-                                       : LilaCopy.localized("没有原值备份记录，将删除紫序写入的键恢复默认（兜底方式，结果会如实标注）。",
-                                                            "No recorded original exists; the key LilaShift wrote is removed instead (fallback, reported as such)."),
+                                   detail: LilaCopy.localized("仅还原旧版紫序记录的系统保护原值。", "Restore only the system protection settings previously saved by this app."),
                                    units: 1))
         }
         if SystemTweaksStore.otaState.0 == nil
@@ -505,16 +487,13 @@ enum OneClickRestoreEngine {
                 return Outcome(id: id, title: title, state: .restored,
                                detail: LilaCopy.localized("密码键盘主题已还原。", "Passcode keypad theme restored."))
             case "thermal":
-                // Write back the recorded original (audit item
-                // 8); key deletion is only the no-backup fallback
-                // and is labelled as such in the outcome.
                 switch try SystemTweaksStore.restoreThermalOriginal() {
                 case .wroteBackOriginals:
                     return Outcome(id: id, title: title, state: .restored,
                                    detail: LilaCopy.localized("已写回首次记录的温控原值并回读确认，重启后生效。", "Wrote back the recorded thermal original and verified by read-back; takes effect after reboot."))
                 case .deletedKeysFallback:
-                    return Outcome(id: id, title: title, state: .restored,
-                                   detail: LilaCopy.localized("没有原值备份记录，已删除紫序写入的温控键（兜底方式），重启后恢复系统默认调度。", "No recorded original existed, so the thermal key LilaShift wrote was removed (fallback); stock scheduling returns after reboot."))
+                    return Outcome(id: id, title: title, state: .skipped,
+                                   detail: LilaCopy.localized("缺少原始记录，未写入。", "No original on file. No changes made."))
                 case .nothingToDo:
                     return Outcome(id: id, title: title, state: .skipped,
                                    detail: LilaCopy.localized("温控当前已是原始状态，未写入。", "Thermal is already at its original state; nothing written."))

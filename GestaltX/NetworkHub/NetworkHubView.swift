@@ -34,26 +34,26 @@ struct NetworkHubView: View {
     var body: some View {
         let overview = model.overview
         List {
-            Section {
-                overviewCard(overview)
-                    .listRowBackground(LilaColors.secondarySurface)
-                    .accessibilityIdentifier("network-overview")
-            }
             if NetworkHubTunnelView.providerIsEmbedded {
                 Section {
                     NavigationLink(value: NetworkHubPage.tunnel) {
-                        VStack(alignment: .leading, spacing: 2) {
+                        VStack(spacing: 9) {
+                            LilaVPNOrbit(connected: tunnel.state == .connected,
+                                         pending: tunnel.state == .reasserting || tunnel.state == .connecting,
+                                         symbol: "arrow.up.right")
+                            Text(vpnStatus).font(.title2.bold()).foregroundStyle(LilaColors.ink)
                             Label(hubText("VPN 连接", "VPN connection"), systemImage: "lock.shield")
+                                .font(.subheadline.bold()).foregroundStyle(LilaColors.selectedInk)
                             Text(hubText("导入订阅，一键连接，随时切换", "Import a subscription, connect in one tap, switch anytime"))
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
+                                .font(.footnote).foregroundStyle(.secondary)
                         }
+                        .padding(.leading, 16)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                        .accessibilityElement(children: .combine)
                     }
-                    if tunnel.state.isActiveOrTransitioning {
-                        Button(hubText("断开 VPN", "Disconnect VPN"), systemImage: "stop.circle", role: .destructive) {
-                            tunnel.stop()
-                        }.disabled(tunnel.state == .disconnecting)
-                    }
+                    .accessibilityIdentifier("network-vpn-controls")
+                    .listRowBackground(Color.clear)
                 }
             } else {
                 // Degraded packages ship without the packet-tunnel
@@ -67,6 +67,16 @@ struct NetworkHubView: View {
                                  "To connect, use the full package and signing material with the packet-tunnel-provider entitlement. A free Personal Team does not have it."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                }
+            }
+            Section {
+                overviewCard(overview)
+                    .listRowBackground(LilaColors.secondarySurface)
+                    .accessibilityIdentifier("network-overview")
+                if NetworkHubTunnelView.providerIsEmbedded && tunnel.state.isActiveOrTransitioning {
+                    Button(hubText("断开 VPN", "Disconnect VPN"), systemImage: "stop.circle", role: .destructive) {
+                        tunnel.stop()
+                    }.disabled(tunnel.state == .disconnecting || tunnel.stopping)
                 }
             }
             Section(hubText("资料库", "Library")) {
@@ -145,8 +155,10 @@ struct NetworkHubView: View {
         .lilaContentWidth()
         .lilaRefreshRateHint()
         .scrollContentBackground(.hidden)
-        .background(LilaAuroraBackground())
+        .background(LilaBrandCanvas())
+        .tint(LilaColors.brand)
         .navigationTitle(hubText("网络中心", "Network Hub"))
+        .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("network-hub")
         .sheet(isPresented: $showsImport) { NetworkHubImportView(model: model) }
         .sheet(isPresented: $showsSharedPreview) {

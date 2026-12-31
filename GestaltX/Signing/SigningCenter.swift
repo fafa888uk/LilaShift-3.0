@@ -11,7 +11,91 @@ private struct InstallChannelPreflightError: Error {
     let reason: String
 }
 
+/// Signer policy, not filename guesses. Component checks are predictive;
+/// archive verification and installation still use the original gates.
+struct SigningComponentCheck: Identifiable, Equatable, Sendable {
+    struct Profile: Sendable {
+        let facts: SigningPolicy.ProfileMatchFacts
+        let deviceCovered: Bool?
+    }
+
+    enum Status: Equatable, Sendable {
+        case matched, deviceUnknown, wrongDevice, unmapped, missing, wrongCertificate, expired, wrongTeam
+
+        var blocks: Bool { self != .matched && self != .deviceUnknown }
+        var label: String {
+            switch self {
+            case .matched: return signCopy("描述文件匹配", "Profile matches")
+            case .deviceUnknown: return signCopy("包名匹配，设备待核对", "ID matches, device unverified")
+            case .wrongDevice: return signCopy("描述文件未包含本机", "Device not covered")
+            case .unmapped: return signCopy("组件包名无法映射", "Unmapped component")
+            case .missing: return signCopy("缺少对应描述文件", "Profile required")
+            case .wrongCertificate: return signCopy("描述文件与证书不匹配", "Wrong signing certificate")
+            case .expired: return signCopy("描述文件已过期", "Expired profile")
+            case .wrongTeam: return signCopy("签名团队不匹配", "Team mismatch")
+            }
+        }
+    }
+
+    let id: String
+    let target: String
+    let status: Status
+
+    static func evaluate(_ pending: PendingImport, renameTo: String?, profiles: [Profile], now: Date) -> [Self] {
+        guard let ids = pending.componentIDs, ids.first == pending.bundleID,
+              Set(ids).count == ids.count else { return [] }
+        let mapping: [String: String]
+        if let renameTo {
+            guard let plan = SigningPolicy.renamePlan(mainID: pending.bundleID,
+                    componentIDs: ids, profileIdentifier: renameTo) else {
+                return [Self(id: pending.bundleID, target: pending.bundleID, status: .unmapped)]
+            }
+            mapping = plan.componentIDs
+        } else {
+            mapping = Dictionary(uniqueKeysWithValues: ids.map { ($0, $0) })
+        }
+        let facts = profiles.map(\.facts)
+        return ids.map { source in
+            let target = mapping[source] ?? source
+            let status: Status
+            switch SigningPolicy.diagnoseProfile(componentID: target, profiles: facts, now: now) {
+            case .ok:
+                let matches = profiles.filter {
+                    $0.facts.containsCertificate && $0.facts.expiration > now &&
+                    SigningPolicy.matches(pattern: $0.facts.identifier, id: target)
+                }
+                if matches.contains(where: { $0.deviceCovered == true }) { status = .matched }
+                else if matches.contains(where: { $0.deviceCovered == nil }) { status = .deviceUnknown }
+                else { status = .wrongDevice }
+            case .noProfiles, .identifierMismatch: status = .missing
+            case .certificateMismatch, .identifierAndCertificateMismatch: status = .wrongCertificate
+            case .expired: status = .expired
+            case .teamMismatch: status = .wrongTeam
+            }
+            return Self(id: source, target: target, status: status)
+        }
+    }
+
+    static func prioritize(_ targets: [String], pending: PendingImport, profiles: [Profile], now: Date) -> [String] {
+        // Do not do a Cartesian product for large libraries on every refresh.
+        guard targets.count > 1, let ids = pending.componentIDs,
+              ids.count <= 64, targets.count <= 64, profiles.count <= 128 else { return targets }
+        let ranked = targets.enumerated().map { index, target -> (String, Int, Int) in
+            let rows = evaluate(pending, renameTo: target, profiles: profiles, now: now)
+            let score = rows.reduce(0) { $0 + ($1.status.blocks ? 100 : ($1.status == .deviceUnknown ? 1 : 0)) }
+            return (target, score, index)
+        }
+        return ranked.sorted { $0.1 == $1.1 ? $0.2 < $1.2 : $0.1 < $1.1 }.map { $0.0 }
+    }
+}
+
 extension SigningOverview {
+    func componentChecks(for pending: PendingImport, renameTarget: String?, now: Date = Date()) -> [SigningComponentCheck] {
+        guard pending == pendingImport, appleIDUsername == nil, !pending.isLilaShiftUpdate,
+              let checks = pendingProfileChecks else { return [] }
+        return SigningComponentCheck.evaluate(pending, renameTo: renameTarget, profiles: checks, now: now)
+    }
+
     var installChannelStatus: String {
         switch installPairingRecordPresent {
         case true?:
@@ -61,6 +145,12 @@ extension SigningOverview {
         } else if let diagnosis = pendingDiagnosis, diagnosis != .ok {
             return signingProfileDiagnosisDescription(
                 SigningProfileError(componentID: pending.bundleID, diagnosis: diagnosis))
+        }
+        if let issue = componentChecks(for: pending, renameTarget: renameTarget, now: now)
+            .first(where: { $0.status.blocks }) {
+            return issue.status.label + " · " + issue.target + "\n" +
+                signCopy("请核对主程序和每个扩展的描述文件，再重新检查。不会自动删除扩展。",
+                         "Check profiles for the app and all extensions, then check again. No extension is removed.")
         }
         return nil
     }

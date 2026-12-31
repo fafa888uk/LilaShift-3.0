@@ -570,6 +570,7 @@ enum CloudBackupService {
             throw CloudBackupError.keyUnavailable
         }
         UserDefaults.standard.removeObject(forKey: CloudBackupAuto.digestDefaultsKey)
+        UserDefaults.standard.removeObject(forKey: CloudBackupAuto.confirmedUploadKey)
         return decoded.deviceTail
     }
 
@@ -585,7 +586,12 @@ enum CloudBackupService {
     static func upload(envelope: Data) async throws -> Int {
         guard CloudBackupKeyStore.loadToken() != nil else { throw CloudBackupError.notBound }
         let (data, _) = try await send("api/cloud-backup/upload", method: "POST", body: envelope)
-        return try JSONDecoder().decode(UploadResponse.self, from: data).version
+        let version = try JSONDecoder().decode(UploadResponse.self, from: data).version
+        // Success of this upload isn't proof it is still available remotely.
+        if version > 0 {
+            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: CloudBackupAuto.confirmedUploadKey)
+        }
+        return version
     }
 
     static func download(version: Int?) async throws -> Data {
@@ -609,6 +615,7 @@ enum CloudBackupService {
         }
         guard CloudBackupKeyStore.clearToken() else { throw CloudBackupError.unbindPending }
         UserDefaults.standard.removeObject(forKey: CloudBackupAuto.digestDefaultsKey)
+        UserDefaults.standard.removeObject(forKey: CloudBackupAuto.confirmedUploadKey)
     }
 
     /// Full round trip used by the page's "Back up now": build,
@@ -646,6 +653,7 @@ enum CloudBackupService {
 
 enum CloudBackupAuto {
     static let digestDefaultsKey = "cloudBackup.lastUploadedDigest"
+    static let confirmedUploadKey = "cloudBackup.confirmedUploadTime"
     private static let enabledDefaultsKey = "cloudBackup.autoEnabled"
 
     /// Default on; the page states plainly that uploads are

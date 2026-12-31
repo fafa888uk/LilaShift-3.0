@@ -3,7 +3,7 @@
 // One source of truth for the mobile interface: warm-white canvas,
 // cool mist + one warm glow at the top, floating frosted-glass
 // panels (24/26/28 continuous corners), the system font, and
-// exactly one soft amber tint. Legacy token names in
+// one adaptive violet tint. Legacy token names in
 // AuroraDesignSystem / LiquidGlass / LilaUnifiedStyles map onto
 // these values so every existing screen adopts Native without
 // changing features, navigation or data.
@@ -32,10 +32,10 @@ enum NativeDesign {
     static let ink2 = adaptive(light: 0x6E6E73, dark: 0x98989F)
     static let ink3 = adaptive(light: 0xB4B4B9, dark: 0x4A4A50)
     /// The one tint: selected tab, the current row, small marks.
-    static let tint = adaptive(light: 0xB4791F, dark: 0xE9B45C)
+    static let tint = adaptive(light: 0x6544CA, dark: 0xBCA7FF)
     /// Tint as light only: glows, area fills, the primary button.
-    static let glow = adaptive(light: 0xF2C97A, dark: 0xF3CB84)
-    static let mist = adaptive(light: 0xDCE5EB, dark: 0x141A20)
+    static let glow = adaptive(light: 0xCFB8FF, dark: 0xBBA0FF)
+    static let mist = adaptive(light: 0xDDDFFF, dark: 0x202247)
     static let glass = adaptive(light: 0xFFFFFF, dark: 0x2C2C30, alpha: 0.72)
     static let glassClear = adaptive(light: 0xFFFFFF, dark: 0x2C2C30, alpha: 0.50)
     /// Opaque stand-in for glass where translucency is unavailable
@@ -50,10 +50,9 @@ enum NativeDesign {
     /// Neutral shade for the backdrop vignette and the glass
     /// panel's lower inner edge — depth without a second hue.
     static let shade = adaptive(light: 0x111113, dark: 0x000000, alpha: 0.05, darkAlpha: 0.32)
-    /// Amber deepened for small text on canvas/glass/well so body
-    /// text keeps AA contrast (5.46:1 / 5.71:1 / 4.99:1 light);
+    /// Violet deepened for small text on canvas/glass/well;
     /// the tint itself stays reserved for marks and icons.
-    static let tintInk = adaptive(light: 0x8A5A12, dark: 0xE9B45C)
+    static let tintInk = adaptive(light: 0x5134B0, dark: 0xC3B3FF)
     static let error = adaptive(light: 0xC2452D, dark: 0xE08A76)
     static let success = adaptive(light: 0x3F7D58, dark: 0x7FBF9A)
     /// Label on a glow fill is ink in both appearances.

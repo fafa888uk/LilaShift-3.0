@@ -8,6 +8,26 @@ import XCTest
 @testable import GestaltX
 
 final class HealthCenterTests: XCTestCase {
+    func testWatchPairingIsUnknownUntilActivationAndSurvivesSwitches() {
+        func invalidRead() -> Bool { XCTFail("inactive pairing was read"); return false }
+        XCTAssertEqual(WatchLinkStatus.read(supported: false, active: false, paired: invalidRead()), .unavailable)
+        XCTAssertNil(WatchLinkStatus.read(supported: true, active: false, paired: invalidRead()).paired)
+        XCTAssertEqual(WatchLinkStatus.read(supported: true, active: true, paired: true).paired, true)
+        XCTAssertNil(WatchLinkStatus.failed.paired)
+        XCTAssertEqual(WatchLinkStatus.read(supported: true, active: true, paired: false).paired, false)
+    }
+
+    func testWatchFaceSelectionRejectsLinksDirectoriesAndWrongTypes() {
+        let file = URL(fileURLWithPath: "/fixture/My.WATCHFACE")
+        XCTAssertTrue(WatchFaceInput.accepted(file, regular: true, symlink: false, bytes: 12))
+        XCTAssertFalse(WatchFaceInput.accepted(file, regular: false, symlink: false, bytes: 12))
+        XCTAssertFalse(WatchFaceInput.accepted(file, regular: true, symlink: true, bytes: 12))
+        XCTAssertFalse(WatchFaceInput.accepted(file.appendingPathExtension("zip"), regular: true, symlink: false, bytes: 12))
+        for bytes in [-1, 0, 64 * 1024 * 1024 + 1] {
+            XCTAssertFalse(WatchFaceInput.accepted(file, regular: true, symlink: false, bytes: bytes))
+        }
+    }
+
 
     private var savedLanguage: String?
 

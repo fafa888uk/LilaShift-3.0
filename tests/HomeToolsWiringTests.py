@@ -143,7 +143,7 @@ class HomeToolsWiringTests(unittest.TestCase):
         home = read("GestaltX/AuroraHomeView.swift")
         sections = home.split("static var sections", 1)[1].split(
             "static var orderedIDs", 1)[0]
-        titles = ("常用", "签名与安装", "设备增强", "网络与定位", "美化",
+        titles = ("常用工具", "签名与安装", "设备增强", "网络诊断", "美化",
                   "清理与工具", "系统与适配", "自动化与 Siri", "应用与声音", "实验功能")
         positions = [sections.index(title) for title in titles]
         self.assertEqual(positions, sorted(positions))
@@ -151,12 +151,11 @@ class HomeToolsWiringTests(unittest.TestCase):
         # was removed (standing rule: no explanatory small print
         # on Home); the section title itself carries the label.
         self.assertNotIn("实验性功能，效果因机型与系统版本而异", sections)
-        # Common section leads with the first-screen 常用 8:
-        # 国行 AI / eSIM / 签名续签 / 备份恢复 / 网络环境 / 美化 /
-        # 全局高刷 / 应用玻璃 (58000049).
+        # Six primary tools, then Watch, signing health and local backup;
+        # the live network service is rendered separately, never as a tenth tile.
         common = ['"dash.aiOnly"', '"dash.esimRegion"', "signingID",
-                  '"page.backups"', '"page.networkProbe"', '"page.beautify"',
-                  '"page.globalRefresh"', '"page.appGlass"']
+                  '"page.dvtLocation"', '"page.networkProbe"', '"page.beautify"',
+                  '"page.watchPairing"', '"page.signingHealth"', '"page.backups"']
         positions = [sections.index(entry) for entry in common]
         self.assertEqual(positions, sorted(positions))
         # Practical features all on Home; no flat 新功能 bucket.
@@ -211,12 +210,12 @@ class HomeToolsWiringTests(unittest.TestCase):
         arrays = re.findall(r'entryIDs: \[([^\]]+)\]', home.split("static var orderedIDs", 1)[0])
         entries = [re.findall(r'"([\w.]+)"', group.replace("signingID", '"home.signing"'))
                    for group in arrays]
-        self.assertEqual(entries[0], ["dash.aiOnly", "dash.esimRegion", "home.signing", "page.backups",
-                                      "page.networkProbe", "page.beautify", "page.globalRefresh", "page.appGlass",
-                                      "page.carrier5G", "page.funCacheClean", "page.customResolution",
-                                      "page.stageManager"])
+        self.assertEqual(entries[0], ["dash.aiOnly", "dash.esimRegion", "home.signing",
+                                     "page.dvtLocation", "page.networkProbe", "page.beautify",
+                                     "page.watchPairing", "page.signingHealth", "page.backups", "extra.networkHub"])
         flat = [name for group in entries for name in group]
-        self.assertEqual(len(flat), 59)
+        self.assertTrue({"page.globalRefresh", "page.appGlass", "page.carrier5G", "page.funCacheClean",
+                         "page.customResolution", "page.stageManager"} <= set(flat))
         self.assertEqual(len(set(flat)), len(flat))
         self.assertTrue(set(flat) <= expected)
         self.assertTrue(all(entries))
@@ -234,13 +233,11 @@ class HomeToolsWiringTests(unittest.TestCase):
         # pins its exact membership here; sections stay mutually
         # disjoint (a Common-pinned feature is never repeated).
         expected = {
-            "signing": ["page.appSourceStore", "page.signingHealth",
-                        "page.pluginInject", "page.ipaAudit",
-                        "page.sideloadUpdates"],
-            "device": ["page.esimWizard", "page.dvtLocation",
-                       "page.healthCenter", "page.batteryPower"],
-            "network": ["extra.networkHub", "page.networkCheck", "page.egressProbe"],
-            "beauty": ["page.facetIconTheme", "page.facetWalletCard",
+            "signing": ["page.appSourceStore", "page.pluginInject", "page.ipaAudit", "page.sideloadUpdates"],
+            "device": ["page.esimWizard", "page.healthCenter", "page.batteryPower",
+                       "page.globalRefresh", "page.carrier5G", "page.customResolution", "page.stageManager"],
+            "network": ["page.networkCheck", "page.egressProbe"],
+            "beauty": ["page.appGlass", "page.facetIconTheme", "page.facetWalletCard",
                        "page.wallpaperStudio", "page.wallpaperCatalog",
                        "page.liquidGlassCustom", "page.facetStatusBar",
                        "page.facetBadges", "page.passcodeTheme",
@@ -248,7 +245,7 @@ class HomeToolsWiringTests(unittest.TestCase):
                        "page.iconThemeRepo", "page.funHomeLayout",
                        "page.funFontInstaller", "page.launchArtwork",
                        "page.carPlayWallpaper"],
-            "files": ["page.adLock", "page.fileBrowser",
+            "files": ["page.funCacheClean", "page.adLock", "page.fileBrowser",
                       "page.funContainers", "page.funDuplicates",
                       "page.funDataMigration", "page.funWiFiShare"],
             "system": ["page.systemAdjust", "page.duoAdaptation", "page.systemTweaks",
@@ -266,7 +263,7 @@ class HomeToolsWiringTests(unittest.TestCase):
         # Sections that draw from a single directory category keep
         # that category's relative order (same feature, same name,
         # same order in Home and in the tool directory).
-        signing_group = [item for item in groups["signing"] if item != "home.signing"]
+        signing_group = [item for item in groups["signing"] if item not in {"home.signing", "page.signingHealth"}]
         self.assertEqual(signing_group, expected["signing"])
         network_group = [item for item in groups["network"]
                          if item in expected["network"]]

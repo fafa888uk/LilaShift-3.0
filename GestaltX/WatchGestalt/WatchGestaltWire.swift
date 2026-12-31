@@ -28,6 +28,7 @@
 import CryptoKit
 import Foundation
 #if canImport(WatchConnectivity)
+import Combine
 import WatchConnectivity
 #endif
 
@@ -168,23 +169,66 @@ enum WatchWireMessage: Equatable {
 }
 
 #if canImport(WatchConnectivity)
-/// iOS-side session adapter. Inert until the watch-side helper
-/// exists and answers; nothing here pretends a write happened.
-final class WatchGestaltTransport: NSObject, WCSessionDelegate {
+/// Publishing a pairing result before activation can report an unpaired
+/// watch during a switch. Health and the Watch page share this owner.
+enum WatchLinkStatus: Equatable {
+    case unavailable, checking, unpaired, paired, failed
+
+    var paired: Bool? {
+        switch self {
+        case .paired: return true
+        case .unpaired: return false
+        case .checking, .failed, .unavailable: return nil
+        }
+    }
+
+    static func read(supported: Bool, active: Bool, paired: @autoclosure () -> Bool) -> Self {
+        guard supported else { return .unavailable }
+        guard active else { return .checking }
+        return paired() ? .paired : .unpaired
+    }
+}
+
+final class WatchGestaltTransport: NSObject, WCSessionDelegate, ObservableObject {
     static let shared = WatchGestaltTransport()
+    @Published private(set) var status: WatchLinkStatus = .checking
+    private var attempt: UUID?
     private(set) var lastWriteOutcome: String?
     private(set) var lastRestartOutcome: Bool?
 
-    func activate() {
-        guard WCSession.isSupported() else { return }
+    @MainActor func activate() {
+        guard WCSession.isSupported() else { status = .unavailable; return }
         let session = WCSession.default
-        session.delegate = self
+        if session.delegate == nil { session.delegate = self }
+        if session.activationState == .activated {
+            updateStatus()
+            return
+        }
+        guard attempt == nil else { return }
+        status = .checking
+        let request = UUID()
+        attempt = request
         session.activate()
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 8_000_000_000)
+            guard let self, self.attempt == request else { return }
+            self.updateStatus()
+            if self.status == .checking { self.status = .failed }
+        }
+    }
+
+    @MainActor private func updateStatus() {
+        attempt = nil
+        guard WCSession.isSupported() else { status = .unavailable; return }
+        let session = WCSession.default
+        status = .read(supported: true, active: session.activationState == .activated,
+                       paired: session.isPaired)
     }
 
     var counterpartReachable: Bool {
-        WCSession.isSupported() && WCSession.default.isPaired
-            && WCSession.default.isWatchAppInstalled && WCSession.default.isReachable
+        WCSession.isSupported() && WCSession.default.activationState == .activated
+            && WCSession.default.isPaired && WCSession.default.isWatchAppInstalled
+            && WCSession.default.isReachable
     }
 
     /// Sends one write-phase message as an immediate message —
@@ -195,8 +239,27 @@ final class WatchGestaltTransport: NSObject, WCSessionDelegate {
                                       errorHandler: { _ in completion(false) })
     }
 
-    func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {}
-    func sessionDidBecomeInactive(_ session: WCSession) {}
-    func sessionDidDeactivate(_ session: WCSession) { session.activate() }
+    func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
+        let failed = error != nil
+        Task { @MainActor in
+            self.updateStatus()
+            if failed && self.status == .checking { self.status = .failed }
+        }
+    }
+
+    func sessionWatchStateDidChange(_ session: WCSession) {
+        Task { @MainActor in self.updateStatus() }
+    }
+
+    func sessionDidBecomeInactive(_ session: WCSession) {
+        Task { @MainActor in self.updateStatus() }
+    }
+
+    func sessionDidDeactivate(_ session: WCSession) {
+        Task { @MainActor in
+            self.attempt = nil
+            self.activate()
+        }
+    }
 }
 #endif

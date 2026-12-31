@@ -243,7 +243,16 @@ struct SigningView: View {
     @ViewBuilder private var otherAppsSection: some View {
         Section {
             Button { pick(.app) } label: {
-                Label(signCopy("导入 IPA", "Import IPA"), systemImage: "square.and.arrow.down")
+                HStack(spacing: 12) {
+                    LilaToolGem(symbol: "square.and.arrow.down", tint: .indigo)
+                    Text(center.overview.pendingImport == nil
+                         ? signCopy("导入 IPA", "Import IPA")
+                         : signCopy("更换 IPA", "Replace IPA")).font(.headline)
+                    Spacer()
+                    Image(systemName: "plus.circle.fill").font(.title3)
+                }
+                .frame(minHeight: 52)
+                .contentShape(Rectangle())
             }
             .accessibilityIdentifier("signing-ipa")
             if let pending = center.overview.pendingImport {
@@ -271,6 +280,9 @@ struct SigningView: View {
                             .textSelection(.enabled)
                             .accessibilityIdentifier("signing-rename-note")
                     }
+                }
+                if !pending.isLilaShiftUpdate && !center.overviewStale {
+                    componentChecklist(pending)
                 }
                 if pending.isLilaShiftUpdate {
                     Text(signCopy("紫序更新仅安装已校验的原包，不应用额外增强或插件。安装后请重新打开核对版本。",
@@ -378,6 +390,48 @@ struct SigningView: View {
         }
     }
 
+    @ViewBuilder private func componentChecklist(_ pending: PendingImport) -> some View {
+        let checks = center.overview.componentChecks(for: pending, renameTarget: confirmedRenameTarget)
+        if !checks.isEmpty {
+            VStack(alignment: .leading, spacing: 9) {
+                Label(signCopy("组件与描述文件", "Components & profiles"), systemImage: "square.stack.3d.up")
+                    .font(.headline)
+                ForEach(checks) { item in
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: item.status.blocks ? "exclamationmark.circle" :
+                                (item.status == .matched ? "checkmark.circle" : "questionmark.circle"))
+                            .foregroundStyle(item.status == .matched ? LilaColors.success : LilaColors.warning)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text((item.id == pending.bundleID ? signCopy("主程序", "App") : signCopy("扩展", "Extension"))
+                                 + " · " + item.status.label).font(.footnote.bold())
+                            Text(verbatim: item.target).font(.caption.monospaced()).textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                Text(signCopy("仅预检包名、证书、有效期和已知设备范围。权限及安装结果以系统校验为准。",
+                              "Checks IDs, certificates, expiry and known device coverage. The system verifies entitlements and installation."))
+                    .font(.caption).foregroundStyle(.secondary)
+                if checks.contains(where: { $0.status.blocks }) {
+                    Button(signCopy("选择描述文件（可多选）", "Choose profiles (multiple allowed)")) { pick(.profiles) }
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("signing-component-profiles")
+                    if !profiles.isEmpty {
+                        Text(signCopy("已选择 \(profiles.count) 份，需在证书资料中验证并保存后才会生效。",
+                                      "\(profiles.count) selected. Validate and save in Material to apply."))
+                            .font(.footnote)
+                    }
+                }
+            }
+            .padding(.vertical, 6)
+            .accessibilityIdentifier("signing-components")
+        } else if pending.componentIDs == nil {
+            Text(signCopy("旧导入记录没有组件清单。如需逐项预检，请重新导入原 IPA。",
+                          "This legacy import has no component inventory. Import the original IPA again to check each component."))
+                .font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+
     private enum Destination: Hashable { case material, packages, renewal }
 
     /// A certificate alone cannot establish app or device eligibility.
@@ -386,29 +440,59 @@ struct SigningView: View {
         let overview = center.overview
         let materialIssue = center.signingMaterialBlockers.first
         let paired = overview.installPairingRecordPresent == true
-        let hint = materialIssue ?? overview.installChannelStatus
-        let tint: Color = materialIssue == nil && paired ? LilaColors.brand : .orange
-        return Section {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 8) {
-                    BrandMark(size: 34)
-                    Text(signCopy("签名前检查", "Signing checks"))
-                        .font(.headline).foregroundStyle(tint)
+        let installed = center.overviewStale ? nil : overview.installed?.expiry
+        let hint = center.overviewStale
+            ? signCopy("资料读取未完成，请重新检测", "Refresh signing material first")
+            : materialIssue ?? overview.installChannelStatus
+        return Group {
+            Section {
+                LilaSignatureBanner(
+                    title: signCopy("紫序 · 当前安装有效期", "LilaShift · Installed app"),
+                    value: installed.map { signingRemainingText(expiry: $0) } ?? signCopy("待确认", "Not verified"),
+                    detail: installed.map { $0.formatted(date: .abbreviated, time: .shortened) }
+                        ?? signCopy("安装包与导入证书分开检查", "Installed and imported signatures are checked separately"))
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .accessibilityIdentifier("signing-installed-banner")
+            }
+            Section {
+                VStack(alignment: .leading, spacing: 12) {
+                    Label(signCopy("签名前检查", "Signing checks"), systemImage: "checkmark.shield")
+                        .font(.headline)
+                    Label(hint, systemImage: !center.overviewStale && materialIssue == nil && paired
+                          ? "info.circle" : "exclamationmark.circle")
+                        .foregroundStyle(!center.overviewStale && materialIssue == nil && paired
+                                         ? LilaColors.muted : LilaColors.warning)
+                        .font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                    if !center.overviewStale {
+                        Text(signCopy("已保存描述文件 \(overview.profileCount) 份 · 其他应用记录 \(overview.signedApps.count) 条",
+                                      "\(overview.profileCount) saved profiles · \(overview.signedApps.count) other app records"))
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    ViewThatFits(in: .horizontal) {
+                        HStack { signingLinks(proxy) }
+                        VStack(alignment: .leading) { signingLinks(proxy) }
+                    }.buttonStyle(.bordered).controlSize(.small)
+                }.padding(.vertical, 5)
+                if center.overviewStale {
+                    Button(signCopy("重新检测", "Check again")) {
+                        Task { await center.readOverview(); refillDeviceIfNeeded() }
+                    }
+                } else if let pending = overview.pendingImport,
+                          let blocker = overview.manualInstallBlocker(for: pending, renameTarget: confirmedRenameTarget) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label(signCopy("当前 IPA 需处理", "This IPA needs attention"), systemImage: "exclamationmark.triangle")
+                            .font(.subheadline.bold()).foregroundStyle(LilaColors.warning)
+                        Text(blocker).font(.footnote).textSelection(.enabled)
+                        Button(signCopy("核对证书与描述文件", "Review signing material")) {
+                            proxy.scrollTo(Destination.material, anchor: .top)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("signing-review-material")
+                    }
                 }
-                Label(hint, systemImage: materialIssue == nil && paired ? "info.circle" : "exclamationmark.circle")
-                    .font(.subheadline).fixedSize(horizontal: false, vertical: true)
-                if !center.overviewStale {
-                    Text(signCopy("已保存描述文件 \(overview.profileCount) 份 · 其他应用记录 \(overview.signedApps.count) 条",
-                                  "\(overview.profileCount) saved profiles · \(overview.signedApps.count) other app records"))
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
-                ViewThatFits(in: .horizontal) {
-                    HStack { signingLinks(proxy) }
-                    VStack(alignment: .leading) { signingLinks(proxy) }
-                }.buttonStyle(.bordered).controlSize(.small)
-            }.padding(.vertical, 6)
-        }.listRowBackground(LinearGradient(colors: [tint.opacity(0.12), tint.opacity(0.03)],
-                                            startPoint: .topLeading, endPoint: .bottomTrailing))
+            }
+        }
     }
 
     @ViewBuilder private func signingLinks(_ proxy: ScrollViewProxy) -> some View {
@@ -435,7 +519,6 @@ struct SigningView: View {
         Form {
             routedInboxSection
             signingDashboard(proxy)
-            renewalCentre.id(Destination.renewal)
             if center.busy || !center.message.isEmpty || !center.deliveryWarning.isEmpty || !problem.isEmpty {
                 Section {
                     if center.busy { ProgressView() }
@@ -457,16 +540,18 @@ struct SigningView: View {
                     }
                 }
             }
-            appleIDSection
-            material.id(Destination.material)
             otherAppsSection.id(Destination.packages)
+            material.id(Destination.material)
+            renewalCentre.id(Destination.renewal)
+            appleIDSection
             if center.overview.materialSaved || center.overview.profileCount > 0 || center.overview.hasTeam || center.overview.appleIDUsername != nil {
                 Button(signCopy("清除本机签名资料", "Remove signing material"), role: .destructive) { confirmingErase = true }
             }
         }
         .disabled(center.busy || processingRouted)
         }
-        .lilaPageBackground()
+        .scrollContentBackground(.hidden)
+        .background(LilaBrandCanvas())
         .tint(LilaColors.brand)
         .navigationTitle(signCopy("应用签名", "App Signing"))
         .navigationBarTitleDisplayMode(.inline)
@@ -1460,11 +1545,16 @@ struct SigningCapabilityView: View {
 
     private func row(_ title: String, _ ok: Bool, _ detail: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: ok ? "checkmark.circle.fill" : "xmark.circle")
-                .foregroundStyle(ok ? Color.green : Color.secondary)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
+            Image(systemName: ok ? "checkmark.shield" : "exclamationmark.circle")
+                .foregroundStyle(ok ? LilaColors.success : LilaColors.warning)
+                .frame(width: 32, height: 32)
+                .background((ok ? LilaColors.success : LilaColors.warning).opacity(0.12),
+                            in: RoundedRectangle(cornerRadius: 11))
+                .accessibilityLabel(ok ? signCopy("条件满足", "Requirements met") : signCopy("需核对", "Check required"))
+            VStack(alignment: .leading, spacing: 5) {
+                Text(title).font(.subheadline.bold())
                 Text(detail).font(.footnote).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .accessibilityElement(children: .combine)
@@ -1478,6 +1568,15 @@ struct SigningCapabilityView: View {
                 Button(signCopy("重新检测", "Check again")) { Task { _ = await center.readOverview() } }
                     .disabled(center.busy)
             } else if let capabilities = overview.capabilities, let facts = overview.capabilityFacts {
+                Section {
+                    LilaSignatureBanner(
+                        title: signCopy("导入的签名资料", "Imported material"),
+                        value: capabilities.appSigning ? signCopy("可签署应用", "App signing available") : signCopy("需核对", "Check required"),
+                        detail: signCopy("描述文件 \(overview.profileCount) 份 · 不代表当前安装权限",
+                                         "\(overview.profileCount) profiles · separate from installed permissions"))
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                }
                 Section {
                     row(signCopy("应用签名", "App signing"), capabilities.appSigning,
                         capabilities.appSigning
@@ -1533,7 +1632,8 @@ struct SigningCapabilityView: View {
                 }
             }
         }
-        .lilaPageBackground()
+        .scrollContentBackground(.hidden)
+        .background(LilaBrandCanvas())
         .tint(LilaColors.brand)
         .navigationTitle(signCopy("证书能力检测", "Capability check"))
         .navigationBarTitleDisplayMode(.inline)

@@ -32,19 +32,6 @@ private final class HealthResumeOnce<Value>: @unchecked Sendable {
     }
 }
 
-/// WCSession delegate: pairing is published only after real
-/// activation, never read beforehand.
-private final class HealthWatchSessionDelegate: NSObject, WCSessionDelegate {
-    var onActivation: ((Bool) -> Void)?
-    func session(_ session: WCSession,
-                 activationDidCompleteWith activationState: WCSessionActivationState,
-                 error: Error?) {
-        if activationState == .activated { onActivation?(session.isPaired) }
-    }
-    func sessionDidBecomeInactive(_ session: WCSession) {}
-    func sessionDidDeactivate(_ session: WCSession) { session.activate() }
-}
-
 @MainActor
 final class HealthCenterModel: ObservableObject {
     @Published private(set) var snapshot: HealthSnapshot?
@@ -68,7 +55,7 @@ final class HealthCenterModel: ObservableObject {
     let healthDataAvailable = HKHealthStore.isHealthDataAvailable()
     private var storeStorage: HKHealthStore?
     private var observerQueries: [HKObserverQuery] = []
-    private let watchDelegate = HealthWatchSessionDelegate()
+    private var watchSubscription: AnyCancellable?
 
     private var canUseStore: Bool {
         HealthAccessGate.canUseStore(
@@ -172,17 +159,13 @@ final class HealthCenterModel: ObservableObject {
     /// `isPaired` before that is undefined. Activate once and let
     /// the delegate publish the real value when it lands.
     private func activateWatchSessionIfNeeded() {
-        guard WCSession.isSupported() else { watchPaired = nil; return }
-        let session = WCSession.default
-        if session.activationState == .activated {
-            watchPaired = session.isPaired
-            return
+        let transport = WatchGestaltTransport.shared
+        if watchSubscription == nil {
+            watchSubscription = transport.$status.sink { [weak self] reading in
+                self?.watchPaired = reading.paired
+            }
         }
-        watchDelegate.onActivation = { [weak self] paired in
-            Task { @MainActor in self?.watchPaired = paired }
-        }
-        if session.delegate == nil { session.delegate = watchDelegate }
-        session.activate()
+        transport.activate()
     }
 
     private nonisolated static func readEntitlements()

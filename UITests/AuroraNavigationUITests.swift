@@ -514,6 +514,8 @@ final class AuroraNavigationUITests: XCTestCase {
         }
         entry.tap()
         let importButton = app.buttons["signing-ipa"].firstMatch
+        XCTAssertTrue(app.descendants(matching: .any)["signing-installed-banner"].firstMatch.waitForExistence(timeout: 8))
+        attachBrandScreen(app, name: "signing-import")
         // The signing page is a long list (four pages in the
         // CI tree dump) and the import button's section sits
         // well below the fold: scroll until it exists, the
@@ -548,6 +550,28 @@ final class AuroraNavigationUITests: XCTestCase {
         let importButton = app.buttons["plugin-inject-import"].firstMatch
         XCTAssertTrue(importButton.waitForExistence(timeout: 4))
         XCTAssertTrue(importButton.isHittable)
+    }
+
+    private func attachBrandScreen(_ app: XCUIApplication, name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "native-" + name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    func testWatchAndSigningHealthOpenFromEssentials() {
+        for (entry, expected) in [("page.watchPairing", "watch-import-face"),
+                                   ("page.signingHealth", "signing-health-banner")] {
+            let app = launch()
+            let any = app.descendants(matching: .any)
+            let tile = any["aurora-home-core." + entry].firstMatch
+            for _ in 0..<4 where !tile.isHittable { app.swipeUp() }
+            XCTAssertTrue(tile.wait(for: \.isHittable, toEqual: true, timeout: 5), entry)
+            tile.tap()
+            XCTAssertTrue(any[expected].firstMatch.waitForExistence(timeout: 8), expected)
+            attachBrandScreen(app, name: entry)
+            app.terminate()
+        }
     }
 
     func testCaptureFiveTabs() {

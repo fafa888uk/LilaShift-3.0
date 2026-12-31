@@ -97665,66 +97665,66 @@
         }
       }
     },
-    "High risk: disable thermal throttling (root-owned file, may not be writable on-device; reboot to apply) and block system updates via the tvOS seed channel. Original keys are backed up and restorable.": {
+    "Manage software update preferences and check the pairing channel.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "High risk: disable thermal throttling (root-owned file, may not be writable on-device; reboot to apply) and block system updates via the tvOS seed channel. Original keys are backed up and restorable."
+            "value": "Manage software update preferences and check the pairing channel."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "高风险：移除温控（文件属 root，本机可能写不进；重启生效）与禁止系统升级（tvOS 种子通道）。原键已备份、可还原。"
+            "value": "管理系统更新偏好，检查配对文件和连接通道。"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Riesgo alto: desactivar la limitación térmica (archivo de root, puede no ser escribible; reiniciar) y bloquear actualizaciones con el canal semilla tvOS. Claves originales respaldadas."
+            "value": "Gestiona las actualizaciones del sistema y comprueba el canal de enlace."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "پرخطر: غیرفعال‌کردن محدودیت حرارتی (فایل متعلق به root، شاید در دستگاه قابل نوشتن نباشد؛ راه‌اندازی مجدد) و مسدودکردن به‌روزرسانی با کانال tvOS. کلیدهای اصلی پشتیبان‌گیری می‌شوند."
+            "value": "تنظیمات به‌روزرسانی سیستم را مدیریت و کانال جفت‌سازی را بررسی کنید."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "高リスク：熱スロットリング無効化（root所有ファイルで端末から書けない場合あり、再起動で有効）とtvOSシードによるアップデート遮断。元のキーはバックアップされ復元可能。"
+            "value": "ソフトウェア更新の設定を管理し、ペアリング経路を確認します。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "고위험: 발열 스로틀링 해제(root 소유 파일이라 기기에서 쓰지 못할 수 있음, 재시동 필요) 및 tvOS 시드 채널로 업데이트 차단. 원래 키는 백업·복원 가능."
+            "value": "소프트웨어 업데이트 설정을 관리하고 페어링 채널을 확인합니다."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Высокий риск: отключение термоконтроля (файл root, может не записываться на устройстве; перезагрузка) и блокировка обновлений через канал tvOS. Исходные ключи сохраняются."
+            "value": "Настройка обновлений ПО и проверка канала сопряжения."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rủi ro cao: tắt giới hạn nhiệt (tệp thuộc root, có thể không ghi được trên máy; khởi động lại) và chặn cập nhật qua kênh tvOS. Khóa gốc được sao lưu, khôi phục được."
+            "value": "Quản lý tuỳ chọn cập nhật và kiểm tra kênh ghép đôi."
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "高風險：移除溫控（檔案屬 root，本機可能寫不進；重啟生效）與禁止系統升級（tvOS 種子通道）。原鍵已備份、可還原。"
+            "value": "管理系統更新偏好，檢查配對檔案和連線通道。"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "高風險：移除溫控（檔案屬 root，本機可能寫不進；重啟生效）與禁止系統升級（tvOS 種子通道）。原鍵已備份、可還原。"
+            "value": "管理系統更新偏好，檢查配對檔案和連線通道。"
           }
         }
       }
@@ -235265,66 +235265,66 @@
         }
       }
     },
-    "Thermal & Updates": {
+    "System Updates & Pairing": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thermal & Updates"
+            "value": "System Updates & Pairing"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "温控与升级"
+            "value": "系统更新与配对"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Térmica y actualizaciones"
+            "value": "Actualizaciones y enlace"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "حرارت و به‌روزرسانی‌ها"
+            "value": "به‌روزرسانی سیستم و جفت‌سازی"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "熱制御とアップデート"
+            "value": "システム更新とペアリング"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "발열 및 업데이트"
+            "value": "시스템 업데이트 및 페어링"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Термоконтроль и обновления"
+            "value": "Обновления и сопряжение"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nhiệt độ & cập nhật"
+            "value": "Cập nhật hệ thống và ghép đôi"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "溫控與升級"
+            "value": "系統更新與配對"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "溫控與升級"
+            "value": "系統更新與配對"
           }
         }
       }

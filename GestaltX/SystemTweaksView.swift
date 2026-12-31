@@ -4,16 +4,10 @@ import SigningEngine
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// 温控与升级 (2026-12-20): two high-risk system switches aligned
-/// with Nugget (leminlimez, AGPL-3.0; key facts cross-checked,
+/// Historical sources: Nugget (leminlimez, AGPL-3.0; key facts cross-checked,
 /// implementation independent — see THIRD_PARTY_NOTICES).
-/// - 移除温控： disabled.plist key for thermalmonitord; the file
-///   is root-owned, so an on-device write may genuinely fail —
-///   that failure is reported plainly, never faked as success.
-/// - 禁止系统升级： MobileAsset preferences pointed at the tvOS
-///   developer seed (7 keys), so Software Update lists nothing.
-/// Both back up original keys first, read back after writing,
-/// and roll back on mismatch. Removing the keys restores stock.
+/// System update preferences. The retired thermal tool is not a
+/// user action; legacy recovery is gated by an existing original.
 enum SystemTweaksStore {
     static let thermalPath = "/private/var/db/com.apple.xpc.launchd/disabled.plist"
     static let thermalPaths = [thermalPath,
@@ -189,33 +183,6 @@ enum SystemTweaksStore {
         return missing ?? unreadable ?? (thermalPath, .missing)
     }
 
-    static var thermalState: (Bool?, String?) {
-        switch thermalRead().result {
-        case .loaded(let plist):
-            return ((plist[thermalKey] as? Bool) == true, nil)
-        case .missing:
-            return (false, LilaCopy.localized("未找到 disabled.plist：当前未移除温控，开启时会新建该文件并回读校验。", "No disabled.plist yet; turning on creates it and verifies by read-back."))
-        case .unreadable(let reason):
-            return (nil, LilaCopy.localized("读取温控配置失败（\(reason)），多半是访问通道未授权：请确认签名包名与证书一致、重新导入令牌后重试。", "Thermal read failed; check signing/token and retry."))
-        }
-    }
-
-    static func setThermalDisabled(_ disabled: Bool) throws {
-        let (path, result) = thermalRead()
-        if case .unreadable(let reason) = result {
-            throw TweakError.zh(
-                "disabled.plist 无法读取（\(reason)），已停止写入以免覆盖原厂配置。请确认签名包名与证书一致、重新导入令牌，或连接 LocalDevVPN 后重试。",
-                "disabled.plist unreadable; nothing written. Check token/signing or connect LocalDevVPN.")
-        }
-        // .missing is an explicit ENOENT: no stock file exists to
-        // preserve, so apply() creates it with just our key and
-        // turning off deletes that key again.
-        try apply(
-            path: path, backupName: "thermal.plist",
-            changes: [thermalKey: disabled ? true : nil],
-            unwritableHint: "disabled.plist 属于 root，本机 App 可能写不进。温控未被修改，不要相信任何“已成功”提示；可改用电脑端工具写入。")
-    }
-
     static var otaState: (Bool?, String?) {
         var complete = true
         for path in otaPaths {
@@ -307,11 +274,16 @@ enum SystemTweaksStore {
     /// may have been deleted on this page after LilaShift wrote
     /// it, which still owes the original value back).
     static var thermalNeedsRestore: Bool {
-        if thermalState.0 == true { return true }
+        // Never probe on a clean installation or change a setting whose
+        // recorded origin disabled system protection.
         guard let record = backupRecord("thermal.plist"),
-              let original = record[thermalKey] as? Bool,
-              let current = thermalState.0 else { return false }
-        return current != original
+              record[thermalKey] == nil || (record[thermalKey] as? Bool) == false
+        else { return false }
+        switch thermalRead().result {
+        case .loaded(let plist): return (plist[thermalKey] as? Bool) == true
+        case .missing: return false
+        case .unreadable: return true // report the read error if the user requests recovery
+        }
     }
 
     static var otaNeedsRestore: Bool {
@@ -335,11 +307,9 @@ enum SystemTweaksStore {
     }
 
     static func restoreThermalOriginal() throws -> OriginalRestore {
-        guard let record = backupRecord("thermal.plist") else {
-            guard thermalState.0 == true else { return .nothingToDo }
-            try setThermalDisabled(false)
-            return .deletedKeysFallback
-        }
+        guard thermalNeedsRestore, let record = backupRecord("thermal.plist"),
+              record[thermalKey] == nil || (record[thermalKey] as? Bool) == false
+        else { return .nothingToDo }
         let (path, result) = thermalRead()
         if case .unreadable(let reason) = result {
             throw TweakError.zh(
@@ -444,8 +414,6 @@ enum SystemTweaksStore {
 }
 
 struct SystemTweaksView: View {
-    @State private var thermal: Bool?
-    @State private var thermalNote: String?
     @State private var ota: Bool?
     @State private var otaNote: String?
     @State private var message: String?
@@ -456,14 +424,6 @@ struct SystemTweaksView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: LilaSpacing.large) {
-                card(
-                    title: LilaCopy.localized("移除温控（高风险）", "Disable Thermal Throttling (High Risk)"),
-                    symbol: "thermometer.sun.fill",
-                    state: thermal, note: thermalNote,
-                    body: LilaCopy.localized(
-                        "只在原 disabled.plist 字典合并 com.apple.thermalmonitord=true，保留全部原厂键，绝不清空文件；重启后生效，重启后请回来复查开关状态，关闭只删该键还原。警告：可能写不进（文件属 root，失败明确报错、绝不假装成功）；长期不降频加速电池与主板老化、可能出现电池未知部件提示、过热关机，A15 及以后机型不保证完全解除限频。另请注意：若系统版本已封堵 worse_query 访问通道（如 iOS 27.3），本页读取与写入均不可用，此时重新导入令牌也无效，请勿反复重导令牌。",
-                        "Disables the thermalmonitord daemon; takes effect after reboot. Turning off removes the key. Warning: sustained no-throttle use accelerates battery and board aging. The file is root-owned and may not be writable from this app; failures are reported, never faked. Note: if your system version blocks the worse_query access channel (as on iOS 27.3), this page can neither read nor write, and re-importing the token will not help; do not keep re-importing it."),
-                    toggle: { setThermal($0) })
                 card(
                     title: LilaCopy.localized("禁止系统升级", "Block System Updates"),
                     symbol: "arrow.down.circle.dotted",
@@ -497,7 +457,7 @@ struct SystemTweaksView: View {
             .lilaContentWidth()
         }
         .background(LilaAuroraBackground())
-        .navigationTitle(LilaCopy.localized("温控与升级", "Thermal & Updates"))
+        .navigationTitle(LilaCopy.localized("系统更新与配对", "System Updates & Pairing"))
         .navigationBarTitleDisplayMode(.inline)
         .task { refresh() }
     }
@@ -533,26 +493,13 @@ struct SystemTweaksView: View {
         let request = UUID()
         statusRequest = request
         Task.detached(priority: .userInitiated) {
-            let thermal = SystemTweaksStore.thermalState
             let ota = SystemTweaksStore.otaState
             await MainActor.run {
                 guard self.statusRequest == request else { return }
                 self.statusRequest = nil
-                self.thermal = thermal.0
-                self.thermalNote = thermal.1
                 self.ota = ota.0
                 self.otaNote = ota.1
             }
-        }
-    }
-
-    private func setThermal(_ value: Bool) {
-        run(success: value
-            ? LilaCopy.localized("移除温控已写入并回读校验通过，重启后生效，请重启后回来复查。",
-                                 "Thermal tweak written and verified; reboot to apply.")
-            : LilaCopy.localized("温控已还原（键已删除）并回读校验通过，重启后生效。",
-                                 "Thermal tweak removed and verified; reboot to apply.")) {
-            try SystemTweaksStore.setThermalDisabled(value)
         }
     }
 
@@ -624,6 +571,8 @@ struct SigningHealthView: View {
     @State private var showTokenImport = false
     @State private var verdict: HomeTokenStatus = .unchecked
     @State private var parentGrantNote: String?
+    @State private var installedExpiry: Date?
+    @State private var expiryRevision = UUID()
     @State private var expiryText: String?
     @State private var expiryResolved = false
     @State private var expiryChecked = false
@@ -632,15 +581,12 @@ struct SigningHealthView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: LilaSpacing.large) {
-                // Overall verdict first (58000062 cleanup): one
-                // line that says whether signing works and what it
-                // affects, before any per-item detail.
-                LilaGlassCard {
-                    Label(verdictText, systemImage: verdictSymbol)
-                        .font(LilaTypography.cardTitle)
-                        .foregroundStyle(verdictColor)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                LilaSignatureBanner(
+                    title: LilaCopy.localized("签名体检 · 当前安装包", "Signing check · Installed copy"),
+                    value: installedExpiry.map { signingRemainingText(expiry: $0) }
+                        ?? (expiryChecked ? LilaCopy.localized("待确认", "Unconfirmed") : AL("Not Checked")),
+                    detail: installedAccess.snapshot.grants.summary(matches: installedAccess.snapshot.bundleMatches))
+                    .accessibilityIdentifier("signing-health-banner")
                 // Parent-grant state (60000003): when the D layer's
                 // last attempt recorded canRace == false, the device
                 // read failure is a signing-profile problem. Show
@@ -675,6 +621,9 @@ struct SigningHealthView: View {
                         Label(LilaCopy.localized("沙盒令牌", "Sandbox Token"),
                               systemImage: "key.horizontal")
                             .font(LilaTypography.cardTitle)
+                        Label(verdictText, systemImage: verdictSymbol)
+                            .font(.subheadline).foregroundStyle(verdictColor)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(tokenStatusText)
                             .font(.subheadline)
                             .foregroundStyle(LilaColors.muted)
@@ -725,13 +674,21 @@ struct SigningHealthView: View {
             .padding(LilaSpacing.large)
             .lilaContentWidth()
         }
-        .background(LilaAuroraBackground())
+        .background(LilaBrandCanvas())
+        .tint(LilaColors.brand)
         .navigationTitle(LilaCopy.localized("签名体检", "Signing Health Check"))
         .navigationBarTitleDisplayMode(.inline)
         .task(id: scenePhase) {
             if scenePhase == .active { installedAccess.refreshOnForeground() }
         }
-        .refreshable { await installedAccess.recheckSignature() }
+        .refreshable {
+            await installedAccess.recheckSignature()
+            guard !Task.isCancelled else { return }
+            rows = Self.check()
+            verdict = Self.currentVerdict()
+            parentGrantNote = Self.parentGrantFailureNote()
+            await loadExpiry()
+        }
         .onDisappear { installedAccess.stop() }
         .task {
             rows = Self.check()
@@ -844,8 +801,15 @@ struct SigningHealthView: View {
     /// material, labelled so saved material never impersonates
     /// the package expiry.
     private func loadExpiry() async {
-        defer { expiryChecked = true }
-        guard let overview = try? await SigningWorker().overview(),
+        let request = UUID()
+        expiryRevision = request
+        let refreshed = try? await SigningWorker().overview()
+        guard request == expiryRevision, !Task.isCancelled else { return }
+        expiryChecked = true
+        installedExpiry = refreshed?.installed?.expiry
+        expiryText = nil
+        expiryResolved = false
+        guard let overview = refreshed,
               let resolved = HomeExpirySource.resolve(
                 installed: overview.installed?.expiry,
                 savedCertificate: overview.certificateExpiry,

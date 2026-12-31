@@ -1,94 +1,122 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//
-//  WatchGestaltView.swift
-//  Checklist 237–259: the watch subsystem catalog page.
-//
-//  Honesty rules for this page: the watch-side helper app
-//  target does not exist yet and the face-patch offset table is
-//  not loaded, so every entry is shown disabled with its state
-//  spelled out. Nothing here may look available before the
-//  helper answers on a real watch, and every entry is
-//  unverified on hardware.
-
+import ClockKit
 import SwiftUI
+import UniformTypeIdentifiers
 
-struct WatchGestaltView: View {
-    @State private var region: String = "LL"
-    @State private var resolution: String = "S7–S9 45mm"
+/// The system handles compatibility and confirmation. The app does not
+/// modify the file, unpack third-party assets or simulate a watch write.
+enum WatchFaceInput {
+    static func accepted(_ url: URL, regular: Bool, symlink: Bool, bytes: Int) -> Bool {
+        url.isFileURL && url.pathExtension.lowercased() == "watchface" && regular && !symlink &&
+            bytes > 0 && bytes <= 64 * 1024 * 1024
+    }
+}
 
-    private var helperReady: Bool {
-        #if canImport(WatchConnectivity)
-        return WatchGestaltTransport.shared.counterpartReachable
-        #else
-        return false
-        #endif
+struct WatchGestaltView<Pairing: View>: View {
+    @ViewBuilder var pairing: () -> Pairing
+    @Environment(\.scenePhase) private var scenePhase
+    @ObservedObject private var session = WatchGestaltTransport.shared
+    @State private var chooseFace = false
+    @State private var adding = false
+    @State private var report: String?
+
+    private var reading: String {
+        switch session.status {
+        case .checking: return LilaCopy.localized("正在检查配对", "Checking pairing")
+        case .unavailable: return LilaCopy.localized("此设备不支持配对", "Pairing unsupported")
+        case .failed: return LilaCopy.localized("状态未确认", "Pairing unconfirmed")
+        case .unpaired: return LilaCopy.localized("未配对", "Not paired")
+        case .paired: return LilaCopy.localized("已配对", "Paired")
+        }
     }
 
     var body: some View {
         List {
             Section {
-                Label(LilaCopy.localized(
-                    "手表端组件未就绪：手表端辅助程序尚未建立，所有条目仅作目录展示，不可写入。",
-                    "The watch-side helper is not ready: the watch helper app has not been built yet, so every entry is shown for reference only and cannot be written."),
-                      systemImage: "applewatch.slash")
-                    .font(.footnote).foregroundStyle(.secondary)
-                if !WatchCacheDataPatch.tableLoaded {
-                    Label(WatchFacePatchError.offsetsNotLoaded.localizedDescription,
-                          systemImage: "tablecells.badge.ellipsis")
-                        .font(.footnote).foregroundStyle(.secondary)
+                LilaSignatureBanner(title: "Apple Watch", value: reading,
+                                    detail: LilaCopy.localized("配对状态不代表手表当前在线。", "Pairing does not confirm a live connection."),
+                                    symbol: "applewatch")
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                    .accessibilityIdentifier("watch-pairing-state")
+                Button { session.activate() } label: {
+                    Label(LilaCopy.localized("重新检测配对", "Check pairing again"), systemImage: "arrow.clockwise")
+                }.disabled(session.status == .checking)
+                NavigationLink { pairing() } label: {
+                    Label(LilaCopy.localized("手表跨版本配对", "Watch Cross-Version Pairing"), systemImage: "applewatch.radiowaves.left.and.right")
                 }
+                .accessibilityIdentifier("watch-pairing-tools")
             }
-
-            ForEach(WatchGestaltGroup.allCases.filter { $0 != .manual }) { group in
-                Section {
-                    ForEach(WatchGestaltCatalog.entries(in: group)) { entry in
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(entry.title).font(.callout)
-                                Text(entry.writes.isEmpty
-                                     ? LilaCopy.localized("经缓存数据补丁写入（第 258 条）", "Written by the cache-data patch (entry 258)")
-                                     : entry.writes.map(\.key).joined(separator: " · "))
-                                    .font(.caption2.monospaced()).foregroundStyle(.secondary).lineLimit(2)
-                            }
-                            Spacer()
-                            Text(LilaCopy.localized("未验证", "Unverified"))
-                                .font(.caption2).foregroundStyle(.secondary)
-                        }
-                        .opacity(0.55)
-                    }
-                } header: {
-                    Text(group.title)
-                }
-            }
-
             Section {
-                Picker(LilaCopy.localized("手表地区", "Watch region"), selection: $region) {
-                    ForEach(WatchRegionResolution.regions) { choice in
-                        Text(LilaCopy.localized(choice.labelZH, choice.labelEN)).tag(choice.code)
-                    }
+                Button { chooseFace = true } label: {
+                    Label(LilaCopy.localized("导入表盘文件", "Add a watch face"), systemImage: "clock.badge.plus")
                 }
-                .disabled(true)
-                Picker(LilaCopy.localized("手表分辨率", "Watch resolution"), selection: $resolution) {
-                    ForEach(WatchRegionResolution.resolutions) { choice in
-                        Text("\(choice.label) · \(choice.width)×\(choice.height)").tag(choice.label)
-                    }
-                }
-                .disabled(true)
-                Text(LilaCopy.localized(
-                    "地区与分辨率是手表侧的独立手动项（销售地区与地区代码分开选择），手表端组件就绪后开放。",
-                    "Region and resolution are separate manual choices on the watch (sales region and region code are picked independently); they open once the watch-side helper is ready."))
-                    .font(.caption2).foregroundStyle(.secondary)
+                .disabled(adding || session.status == .unavailable || session.status == .unpaired)
+                .accessibilityIdentifier("watch-import-face")
+                if adding { ProgressView() }
+                if let report { Text(report).font(.footnote).textSelection(.enabled) }
             } header: {
-                Text(WatchGestaltGroup.manual.title)
+                Text(LilaCopy.localized("表盘", "Watch faces"))
+            } footer: {
+                Text(LilaCopy.localized("选择从手表分享的 .watchface 文件（最多 64 MB）。表款兼容性由系统检查，请在“手表”App 中确认添加。",
+                                        "Select a shared .watchface file (up to 64 MB). The system checks compatibility. Confirm in the Watch app."))
             }
-
             Section {
-                Text(LilaCopy.localized(
-                    "能力标记不会给手表增加缺失的传感器，也不会绕过健康权限。传感器类条目只亮开关不算通过，须以真实动作逐项验证。本页全部条目未经真机验证。",
-                    "Capability flags do not add sensors the watch does not have and do not bypass health permissions. Sensor entries are not proven by a lit switch; each needs a real-action check. Nothing on this page is verified on hardware."))
-                    .font(.caption2).foregroundStyle(.secondary)
+                NavigationLink { HealthCenterView() } label: {
+                    Label(LilaCopy.localized("健康与手表数据", "Health & watch data"), systemImage: "heart")
+                }
+                if let display = URL(string: "https://support.apple.com/guide/watch/apd127ec93ac/watchos") {
+                    Link(destination: display) {
+                        Label(LilaCopy.localized("显示、文字与唤醒设置指南", "Display, text & wake settings guide"), systemImage: "textformat.size")
+                    }
+                }
+                if let access = URL(string: "https://support.apple.com/102253") {
+                    Link(destination: access) {
+                        Label(LilaCopy.localized("辅助功能设置指南", "Accessibility settings guide"), systemImage: "accessibility")
+                    }
+                }
+            } footer: {
+                Text(LilaCopy.localized("系统设置请在 iPhone 的“手表”App → 我的手表，或手表上的“设置”中调整。本页不会代写系统配置。",
+                                        "Use Watch → My Watch on iPhone, or Settings on your watch. This page does not rewrite system settings."))
             }
         }
-        .navigationTitle(LilaCopy.localized("Apple Watch 系统设置", "Apple Watch System Settings"))
+        .navigationTitle(LilaCopy.localized("手表系统设置", "Watch Settings"))
+        .navigationBarTitleDisplayMode(.inline)
+        .scrollContentBackground(.hidden)
+        .background(LilaBrandCanvas())
+        .task(id: scenePhase) { if scenePhase == .active { session.activate() } }
+        .fileImporter(isPresented: $chooseFace, allowedContentTypes: [.item]) { result in
+            switch result {
+            case .success(let file): Task { await addFace(file) }
+            case .failure(let error): report = error.localizedDescription
+            }
+        }
+    }
+
+    @MainActor private func addFace(_ url: URL) async {
+        guard !adding else { return }
+        adding = true
+        report = nil
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer {
+            if scoped { url.stopAccessingSecurityScopedResource() }
+            adding = false
+        }
+        do {
+            let accepted = try await Task.detached(priority: .userInitiated) {
+                let meta = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
+                return WatchFaceInput.accepted(url, regular: meta.isRegularFile == true,
+                                               symlink: meta.isSymbolicLink != false, bytes: meta.fileSize ?? 0)
+            }.value
+            guard accepted else {
+                report = LilaCopy.localized("请选择非空的 .watchface 文件，大小不超过 64 MB。", "Choose a nonempty .watchface file up to 64 MB.")
+                return
+            }
+            try Task.checkCancellation()
+            try await CLKWatchFaceLibrary().addWatchFace(at: url)
+            report = LilaCopy.localized("系统已接收表盘，请在“手表”App 中核对。", "The system accepted the watch face. Check the Watch app.")
+        } catch {
+            report = LilaCopy.localized("添加表盘未完成：", "Watch face not added: ") + error.localizedDescription
+        }
     }
 }
