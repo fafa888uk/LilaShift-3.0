@@ -148,12 +148,17 @@ enum AppGlassCatalog {
         pathSummary: "Library/Application Support/com.youtube.AppScoped.BlobStore/[coldConfigGroup]data")
 
     /// Display order per the 2026-12-26 integration ordering
-    /// (checklist section 10, group 2): WeChat, Douyin, TikTok,
+    /// (checklist section 10, group 2): WeChat, TikTok,
     /// QQ, Taobao, JD, Xiaohongshu, Bilibili, Bilibili Intl,
     /// Weibo, X, WeCom, Dianping, Facebook, Instagram,
-    /// Messenger, YouTube.
+    /// Messenger, YouTube. Douyin left the list on 2027-01-01:
+    /// its tab-bar glass is handed out server-side per account
+    /// and cannot be switched locally (see the Douyin section
+    /// note in AppGlassView), so it no longer appears in the
+    /// beautify list or the batch check. The target and its
+    /// store code stay for the restore paths.
     static let all: [AppGlassTarget] = [
-        wechat, douyin, tiktok, qq, taobao, jd, xhs, bilibili, bilibiliIntl, weibo, x, wecom, dianping, facebook, instagram, messenger, youtube,
+        wechat, tiktok, qq, taobao, jd, xhs, bilibili, bilibiliIntl, weibo, x, wecom, dianping, facebook, instagram, messenger, youtube,
     ]
 
     static func target(id: String) -> AppGlassTarget? {
