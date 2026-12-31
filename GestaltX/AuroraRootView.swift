@@ -106,6 +106,7 @@ struct AuroraRootView: View {
                         candidate.date.formatted(date: .abbreviated, time: .shortened)))
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            SharedLocalization.invalidateSystemLanguage()
             // Any tab returning to the foreground continues
             // an unfinished auto-restore session; the engine
             // coalesces duplicate triggers.
@@ -298,7 +299,7 @@ struct AuroraProductTabs: View {
             navigation.openExternalNetwork(.init(featureID: ExternalNetworkRoute.featureID))
         })
         .environment(\.lilaTheme, theme)
-        .background(LilaAuroraBackground())
+        .background(NativeDesign.canvas)
         .scrollContentBackground(.hidden)
         .tint(theme.accent)
         // Set the window preference (not just a SwiftUI environment value)
@@ -314,13 +315,17 @@ struct AuroraProductTabs: View {
         )
         return NavigationStack(path: path) {
             content()
-                .lilaPageBackground()
+                .background {
+                    // Home and Tools paint their own opaque brand canvas.
+                    if tab != .home && tab != .tools { LilaAuroraBackground() }
+                }
                 .navigationDestination(for: AuroraCatalogRoute.self) { route in
                     destination(for: route)
                         .lilaPageBackground()
                 }
         }
         .contentMargins(.bottom, NativeDesign.panelGap, for: .scrollContent)
+        .scrollEdgeEffectStyle(.hard, for: .bottom)
         .modifier(AuroraTabInsets(selected: navigation.selectedTab == tab))
     }
 

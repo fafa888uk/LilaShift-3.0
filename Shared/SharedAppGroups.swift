@@ -107,22 +107,64 @@ enum SharedLocalization {
         return fallback
     }
 
-    static var systemPreferences: [String] {
+    /// System language resolution used to read three global preference sources
+    /// per label. Cache only the system list, never a user's manual selection.
+    /// An in-flight read cannot repopulate a generation that was invalidated.
+    final class SystemLanguageCache: @unchecked Sendable {
+        private let lock = NSLock()
+        private var generation: UInt = 0
+        private var snapshot: (tags: [String], code: String)?
+        private var observer: NSObjectProtocol?
+
+        init() {
+            observer = NotificationCenter.default.addObserver(
+                forName: NSLocale.currentLocaleDidChangeNotification, object: nil, queue: nil
+            ) { [weak self] _ in self?.invalidate() }
+        }
+
+        deinit {
+            if let observer { NotificationCenter.default.removeObserver(observer) }
+        }
+
+        func invalidate() {
+            lock.lock()
+            generation &+= 1
+            snapshot = nil
+            lock.unlock()
+        }
+
+        func value(read: () -> [String]) -> (tags: [String], code: String) {
+            lock.lock()
+            if let snapshot {
+                lock.unlock()
+                return snapshot
+            }
+            let stamp = generation
+            lock.unlock()
+            let tags = read()
+            let result = (tags, SharedLocalization.resolve(preferences: tags))
+            lock.lock()
+            if stamp == generation { snapshot = result }
+            lock.unlock()
+            return result
+        }
+    }
+
+    private static let systemCache = SystemLanguageCache()
+    static func invalidateSystemLanguage() { systemCache.invalidate() }
+
+    private static func readSystemTags() -> [String] {
         #if canImport(Darwin)
-        // Multi-route read: on iOS the CopyValue global route can
-        // return nil in-sandbox while CopyAppValue returns the
-        // system list; NSGlobalDomain is a third route. First
-        // non-empty list wins; Locale.current breaks ties against
-        // a stale per-app override in the fallback.
-        let routes: [[String]?] = [
-            CFPreferencesCopyAppValue("AppleLanguages" as CFString,
-                                      kCFPreferencesAnyApplication) as? [String],
-            CFPreferencesCopyValue(
+        var global = CFPreferencesCopyAppValue("AppleLanguages" as CFString,
+                                               kCFPreferencesAnyApplication) as? [String]
+        if global?.isEmpty != false {
+            global = CFPreferencesCopyValue(
                 "AppleLanguages" as CFString, kCFPreferencesAnyApplication,
-                kCFPreferencesCurrentUser, kCFPreferencesAnyHost) as? [String],
-            UserDefaults.standard.persistentDomain(forName: "NSGlobalDomain")?["AppleLanguages"] as? [String],
-        ]
-        let global = routes.compactMap { $0 }.first { !$0.isEmpty }
+                kCFPreferencesCurrentUser, kCFPreferencesAnyHost) as? [String]
+        }
+        if global?.isEmpty != false {
+            global = UserDefaults.standard.persistentDomain(forName: "NSGlobalDomain")?["AppleLanguages"] as? [String]
+        }
         return systemPreferences(global: global, fallback: Locale.preferredLanguages,
                                  current: Locale.current.identifier)
         #else
@@ -130,7 +172,9 @@ enum SharedLocalization {
         #endif
     }
 
-    static var systemDefault: String { resolve(preferences: systemPreferences) }
+    static var systemPreferences: [String] { systemCache.value(read: readSystemTags).tags }
+
+    static var systemDefault: String { systemCache.value(read: readSystemTags).code }
 
     /// One-time reset of the iOS per-app language override. iOS
     /// stores a per-app choice as `AppleLanguages` in the app's own
@@ -306,6 +350,7 @@ enum SharedLocalization {
 
     static var selected: String {
         let code = selection(in: .standard, extensionMirrors: isExtension ? groupDefaults : nil)
+        if code == nil || code == "system" { return systemDefault }
         return effectiveCode(stored: code, preferences: systemPreferences)
     }
 
@@ -343,7 +388,7 @@ enum SharedLocalization {
     private static var bundleCache: [String: Bundle] = [:]
 
     private static func lprojBundle(_ code: String, in base: Bundle) -> Bundle? {
-        let cacheKey = base.bundlePath + "|" + code
+        let cacheKey = base === Bundle.main ? code : base.bundlePath + "|" + code
         cacheLock.lock()
         defer { cacheLock.unlock() }
         if let cached = bundleCache[cacheKey] { return cached }

@@ -184,7 +184,7 @@ enum FeatureCapabilityAnnotationResolver {
         staticNote: String? = nil
     ) -> FeatureCapabilityAnnotation {
         let id = LilaFeatureRegistry.canonicalID(featureID)
-        let item = FeatureCatalog.allItems.first { $0.id == id }
+        let item = FeatureCatalog.lookup(id)
         let fallbackNote = staticNote ?? item?.chineseDescription
         let evidence = deviceEvidence(signals)
 

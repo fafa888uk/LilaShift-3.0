@@ -100,7 +100,7 @@ enum LilaFeatureRegistry {
         var visible: [LilaFeature] = []
         var byID: [String: LilaFeature] = [:]
         var byCategory: [LilaCategory: [LilaFeature]] = [:]
-        var searchIndex: [String: SearchEntry] = [:]
+        var searchIndex: [String: SearchEntry]? = nil
     }
     private static let cacheLock = NSLock()
     private static var cache = Cache()
@@ -113,19 +113,8 @@ enum LilaFeatureRegistry {
         let all = catalogFeatures + extraFeatures
         let visible = all.filter { aliases[$0.id] == nil }
         let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
-        let aliasIDsByTarget = Dictionary(grouping: aliases.keys.sorted(), by: canonicalID)
-        cache = Cache(
-            language: language,
-            all: all,
-            visible: visible,
-            byID: byID,
-            byCategory: Dictionary(grouping: visible, by: \.category),
-            searchIndex: Dictionary(uniqueKeysWithValues: visible.map { feature in
-                let aliases = aliasIDsByTarget[feature.id] ?? []
-                let names = [feature.displayName, feature.nameEN, feature.id] + aliases
-                let terms = feature.searchTerms + aliases.compactMap { byID[$0] }.flatMap(\.searchTerms)
-                return (feature.id, SearchEntry(exact: Set(names.map(searchKey)), terms: terms))
-            }))
+        cache = Cache(language: language, all: all, visible: visible, byID: byID,
+                      byCategory: Dictionary(grouping: visible, by: \.category))
     }
 
     static var all: [LilaFeature] {
@@ -165,8 +154,27 @@ enum LilaFeatureRegistry {
     }
     private static var searchIndex: [String: SearchEntry] {
         refreshCacheIfNeeded()
-        cacheLock.lock(); defer { cacheLock.unlock() }
-        return cache.searchIndex
+        cacheLock.lock()
+        if let index = cache.searchIndex { cacheLock.unlock(); return index }
+        let captured = cache
+        cacheLock.unlock()
+
+        // Only search needs folding and synonyms. Never hold the shared
+        // registry lock during indexing or block normal navigation on it.
+        let aliasIDsByTarget = Dictionary(grouping: aliases.keys.sorted(), by: canonicalID)
+        var index = [String: SearchEntry]()
+        index.reserveCapacity(captured.visible.count)
+        for feature in captured.visible {
+            if Task.isCancelled { return [:] }
+            let otherIDs = aliasIDsByTarget[feature.id] ?? []
+            let names = [feature.displayName, feature.nameEN, feature.id] + otherIDs
+            let terms = feature.searchTerms + otherIDs.compactMap { captured.byID[$0] }.flatMap(\.searchTerms)
+            index[feature.id] = SearchEntry(exact: Set(names.map(searchKey)), terms: terms)
+        }
+        cacheLock.lock()
+        if cache.language == captured.language { cache.searchIndex = index }
+        cacheLock.unlock()
+        return index
     }
 
     static func canonicalID(_ id: String) -> String {
@@ -274,9 +282,12 @@ enum LilaFeatureRegistry {
         }
     }
 
+    private static let searchLocale = Locale(identifier: "en_US_POSIX")
+
     static func searchKey(_ query: String) -> String {
-        query.trimmingCharacters(in: .whitespacesAndNewlines)
-            .folding(options: [.diacriticInsensitive, .widthInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+        if query.isEmpty { return "" }
+        return query.trimmingCharacters(in: .whitespacesAndNewlines)
+            .folding(options: [.diacriticInsensitive, .widthInsensitive], locale: searchLocale)
             .lowercased()
     }
 

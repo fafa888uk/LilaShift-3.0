@@ -282,4 +282,9 @@ final class DashboardV3SnapshotTests: XCTestCase {
             named: "aurora-home-populated-accessibility",
             contentSize: .accessibilityExtraLarge)
     }
+
+    func testV3HomeWideSnapshot() {
+        assertV3Snapshot(home(populated: true), named: "aurora-home-wide-1024", width: 1024)
+    }
+
 }

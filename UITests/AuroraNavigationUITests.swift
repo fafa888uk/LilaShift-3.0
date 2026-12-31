@@ -549,6 +549,9 @@ final class AuroraNavigationUITests: XCTestCase {
         entry.tap()
         let importButton = app.buttons["signing-ipa"].firstMatch
         XCTAssertTrue(app.descendants(matching: .any)["signing-installed-banner"].firstMatch.waitForExistence(timeout: 8))
+        let certificate = app.buttons["signing-primary-identity"].firstMatch
+        XCTAssertTrue(certificate.waitForExistence(timeout: 8))
+        XCTAssertTrue(certificate.isHittable)
         attachBrandScreen(app, name: "signing-import")
         // The signing page is a long list (four pages in the
         // CI tree dump) and the import button's section sits
@@ -608,6 +611,19 @@ final class AuroraNavigationUITests: XCTestCase {
         }
     }
 
+    func testDirectoryScrollAndDeceleration() {
+        let app = launch(defaultDirectory: true)
+        open(1, in: app, round: 1)
+        let options = XCTMeasureOptions()
+        options.iterationCount = 3
+        options.invocationOptions = [.manuallyStop]
+        measure(metrics: [XCTOSSignpostMetric.scrollingAndDecelerationMetric], options: options) {
+            app.swipeUp(velocity: .fast)
+            stopMeasuring()
+            app.swipeDown(velocity: .fast)
+        }
+    }
+
     func testHomeHeaderAndNetworkConfigurationRoute() {
         let app = launch()
         // A previous network session is restored by design.
@@ -624,6 +640,16 @@ final class AuroraNavigationUITests: XCTestCase {
         XCTAssertFalse(search.frame.intersects(title.frame))
         XCTAssertFalse(search.frame.intersects(settings.frame))
         XCTAssertEqual(app.buttons.matching(identifier: "aurora-screen-home").count, 0)
+        let vpn = any["aurora-home-core.extra.networkHub"].firstMatch
+        let cloud = any["aurora-home-cloud"].firstMatch
+        XCTAssertTrue(vpn.waitForExistence(timeout: 4))
+        XCTAssertTrue(cloud.waitForExistence(timeout: 4))
+        XCTAssertFalse(vpn.frame.intersects(cloud.frame))
+        for target in [vpn, cloud] {
+            XCTAssertGreaterThanOrEqual(target.frame.height, 44)
+            XCTAssertGreaterThanOrEqual(target.frame.minX, app.frame.minX)
+            XCTAssertLessThanOrEqual(target.frame.maxX, app.frame.maxX)
+        }
         attachBrandScreen(app, name: "home")
         open(2, in: app, round: 1)
         let route = any["network-vpn-controls"].firstMatch

@@ -20,29 +20,72 @@ private struct LilaSilk: Shape {
 
 struct LilaBrandCanvas: View {
     @Environment(\.accessibilityReduceTransparency) private var opaque
-    private let base = NativeDesign.adaptive(light: 0xF3F3FA, dark: 0x11111B)
+    @Environment(\.lilaLightweightEffects) private var lightweight
+
+    private static let base = NativeDesign.adaptive(light: 0xF5F5FC, dark: 0x101019)
+    private static let sky = NativeDesign.adaptive(light: 0xDFE8FF, dark: 0x222844)
+    private static let lilac = NativeDesign.adaptive(light: 0xEDE5FF, dark: 0x231E38)
 
     var body: some View {
         ZStack(alignment: .top) {
-            base
-            ZStack {
-                LinearGradient(colors: [NativeDesign.adaptive(light: 0xC2D4FF, dark: 0x2D4179),
-                                        NativeDesign.adaptive(light: 0xE1D4FF, dark: 0x392462)],
-                               startPoint: .topLeading, endPoint: .trailing)
-                if !opaque {
-                    LilaSilk().stroke(Color.white.opacity(0.17), lineWidth: 0.65)
-                        .padding(.top, 68)
-                }
+            Self.base
+            if !opaque && !lightweight {
+                LinearGradient(colors: [Self.sky, Self.lilac, Self.base],
+                               startPoint: .topLeading, endPoint: .bottom)
+                    .frame(height: 350)
             }
-            .frame(height: 410)
-            .mask(LinearGradient(stops: [.init(color: .black, location: 0.06),
-                                         .init(color: .black.opacity(0.67), location: 0.49),
-                                         .init(color: .clear, location: 1)],
-                                 startPoint: .top, endPoint: .bottom))
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
         .allowsHitTesting(false)
+    }
+}
+
+/// A single, static accent surface. Keep contrast behind the text and concentrate
+/// the fine silk detail behind the brand mark, away from metrics and actions.
+struct LilaHomeDeviceBackdrop: View {
+    @Environment(\.accessibilityReduceTransparency) private var solid
+    @Environment(\.lilaLightweightEffects) private var lightweight
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var typeSize
+    static let corners = RoundedRectangle(cornerRadius: 25, style: .continuous)
+    private static let tones = [
+        NativeDesign.adaptive(light: 0x363677, dark: 0x282A5B),
+        NativeDesign.adaptive(light: 0x52419B, dark: 0x45367E),
+        NativeDesign.adaptive(light: 0x6749BB, dark: 0x594099)
+    ]
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            if solid || contrast == .increased {
+                Color(red: 0.19, green: 0.17, blue: 0.36)
+            } else {
+                LinearGradient(colors: Self.tones, startPoint: .topLeading, endPoint: .bottomTrailing)
+                if !lightweight && typeSize < .xxxLarge {
+                    LilaSilk().stroke(.white.opacity(0.14), lineWidth: 0.6)
+                        .frame(width: 215, height: 92)
+                        .offset(x: 48, y: -15)
+                }
+            }
+        }
+        .clipShape(Self.corners)
+        .overlay(Self.corners.strokeBorder(.white.opacity(0.2), lineWidth: 0.7))
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+}
+
+struct LilaHomePanel: View {
+    private static let fill = NativeDesign.adaptive(light: 0xFFFFFF, dark: 0x1C1C2A)
+    private static let rim = NativeDesign.adaptive(light: 0x403576, dark: 0xE1D9FF, alpha: 0.08)
+    var radius: CGFloat = 21
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        shape.fill(Self.fill)
+            .overlay(shape.strokeBorder(Self.rim, lineWidth: 0.75))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
@@ -96,20 +139,18 @@ struct LilaToolGem: View {
     let tint: Color
 
     var body: some View {
+        let tile = RoundedRectangle(cornerRadius: 14, style: .continuous)
         Image(systemName: symbol)
-            .font(.system(size: 19, weight: .medium))
+            .symbolRenderingMode(.monochrome)
+            .font(.system(size: 20, weight: .semibold))
             .foregroundStyle(.white)
-            .frame(width: 41, height: 41)
+            .frame(width: 44, height: 44)
             .background {
-                ZStack {
-                    tint
-                    LinearGradient(colors: [.white.opacity(0.35), .clear, .black.opacity(0.15)],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing)
-                }
+                tile.fill(tint)
+                    .overlay(tile.fill(LinearGradient(colors: [.white.opacity(0.24), .clear, .black.opacity(0.15)],
+                                                      startPoint: .topLeading, endPoint: .bottomTrailing)))
+                    .overlay(tile.strokeBorder(.white.opacity(0.26), lineWidth: 0.8))
             }
-            .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 13).stroke(.white.opacity(0.3), lineWidth: 0.75))
-            .shadow(color: tint.opacity(0.19), radius: 4, y: 3)
             .accessibilityHidden(true)
     }
 }

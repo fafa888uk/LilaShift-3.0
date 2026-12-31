@@ -12,6 +12,65 @@ import XCTest
 @testable import GestaltX
 
 final class AuroraDesignSystemTests: XCTestCase {
+    func testDashboardUsesActualWidthAndContentSize() {
+        for width: CGFloat in [320, 360, 375, 390, 402, 420, 430, 440, 600, 744, 768, 834, 1024, 1366] {
+            let band = HomeDashboardLayout.Band(width: width)
+            let normal = HomeDashboardLayout(band: band, type: .large)
+            XCTAssertEqual(normal.split, width >= 752)
+            XCTAssertEqual(normal.stackLinks, width < 365)
+            XCTAssertFalse(normal.stackMetrics)
+            XCTAssertEqual(normal.columns, 3)
+            let scaled = HomeDashboardLayout(band: band, type: .xLarge)
+            XCTAssertFalse(scaled.split)
+            XCTAssertTrue(scaled.stackLinks)
+            XCTAssertEqual(scaled.columns, 2)
+            let accessibility = HomeDashboardLayout(band: band, type: .accessibility3)
+            XCTAssertFalse(accessibility.split)
+            XCTAssertTrue(accessibility.stackLinks && accessibility.stackMetrics)
+            XCTAssertEqual(accessibility.columns, 1)
+        }
+    }
+
+    func testHomeTimeLabelsDistinguishExpiredShortAndUnknownDates() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func remaining(_ seconds: TimeInterval) -> String {
+            HomeDashboardLayout.timeLeft(until: now.addingTimeInterval(seconds), now: now)
+        }
+        XCTAssertNotEqual(remaining(0), remaining(1))
+        XCTAssertEqual(remaining(0), remaining(-1))
+        XCTAssertTrue(remaining(30).contains("1"))
+        XCTAssertTrue(remaining(61).contains("2"))
+        XCTAssertTrue(remaining(7_200).contains("2"))
+        XCTAssertTrue(remaining(172_800).contains("2"))
+        XCTAssertNotEqual(remaining(.infinity), remaining(0))
+    }
+
+    func testLanguageLookupIsCachedUntilInvalidationEvenDuringRead() {
+        let cache = SharedLocalization.SystemLanguageCache()
+        var reads = 0
+        for _ in 0..<1000 {
+            let result = cache.value { reads += 1; return ["en-US"] }
+            XCTAssertEqual(result.code, "en")
+        }
+        XCTAssertEqual(reads, 1)
+        cache.invalidate()
+        _ = cache.value { reads += 1; cache.invalidate(); return ["fr-FR"] }
+        XCTAssertEqual(cache.value { reads += 1; return ["ja-JP"] }.code, "ja")
+        XCTAssertEqual(reads, 3)
+    }
+
+    func testCancellableDirectorySearchPreservesOrdering() async {
+        let request = LilaSearchRequest("  VPN  ", order: "")
+        XCTAssertEqual(request.query, "vpn")
+        let expected = LilaToolDirectory.search(request.query, order: "").map(\.id)
+        let found = await request.matches { query, order in LilaToolDirectory.search(query, order: order) }
+        XCTAssertEqual(found?.map(\.id), expected)
+        let cancelled = Task { await request.matches { _, _ in [] } }
+        cancelled.cancel()
+        let value = await cancelled.value
+        XCTAssertNil(value)
+    }
+
     func testPiPWaitAndCallbackUseSeparateBudgetsAndRequireARealStart() throws {
         var state = GlobalRefreshLifecycle()
         let id = try XCTUnwrap(state.begin())

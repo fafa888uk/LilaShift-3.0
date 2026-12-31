@@ -234,15 +234,33 @@ final class LilaToolListingCache: ObservableObject {
     /// view's @AppStorage inputs, exactly as designed.
     nonisolated let objectWillChange = ObservableObjectPublisher()
 
-    private var inputs: (order: String, hidden: String)?
+    private var inputs: (order: String, hidden: String, language: String)?
+    private var noteLanguage: String?
+    private var notes: [String: String] = [:]
+
+    func note(for feature: LilaFeature) -> String? {
+        let language = LilaLanguage.selected
+        if noteLanguage != language {
+            noteLanguage = language
+            notes.removeAll(keepingCapacity: true)
+        }
+        if let line = notes[feature.id] { return line.isEmpty ? nil : line }
+        // These are static directory annotations; live device signals are never cached here.
+        let line = FeatureCapabilityAnnotationResolver.annotation(
+            featureID: feature.id, signals: .empty, registryStatus: feature.status,
+            staticNote: feature.compatibility ?? feature.summary).shortLine
+        notes[feature.id] = line ?? ""
+        return line
+    }
     private var cached: LilaToolDirectory.Listing?
 
     func listing(order: String, hidden: String) -> LilaToolDirectory.Listing {
-        if let inputs, inputs.order == order, inputs.hidden == hidden, let cached {
+        let language = LilaLanguage.selected
+        if let inputs, inputs.order == order, inputs.hidden == hidden, inputs.language == language, let cached {
             return cached
         }
         let built = LilaToolDirectory.Listing(order: order, hidden: hidden)
-        inputs = (order, hidden)
+        inputs = (order, hidden, language)
         cached = built
         return built
     }
@@ -261,6 +279,34 @@ private enum LilaToolScope: String, CaseIterable, Identifiable {
     }
 }
 
+/// A request owns its immutable inputs. Typing, changing language or leaving
+/// the screen cancels both the idle delay and any in-flight indexing.
+struct LilaSearchRequest: Equatable, Sendable {
+    let query: String
+    let order: String
+    let networkOnly: Bool
+    let language: String
+
+    init(_ query: String, order: String, networkOnly: Bool = false) {
+        self.query = LilaFeatureRegistry.searchKey(query)
+        self.order = networkOnly ? "" : order
+        self.networkOnly = networkOnly
+        language = LilaLanguage.selected
+    }
+
+    func matches(_ search: @escaping @Sendable (String, String) -> [LilaFeature]) async -> [LilaFeature]? {
+        guard !query.isEmpty else { return [] }
+        do { try await Task.sleep(nanoseconds: 125_000_000) } catch { return nil }
+        guard !Task.isCancelled else { return nil }
+        let job = Task.detached(priority: .userInitiated) { [self] in
+            guard !Task.isCancelled else { return [LilaFeature]() }
+            return networkOnly ? LilaToolDirectory.networkTools(query) : search(query, order)
+        }
+        let results = await withTaskCancellationHandler(operation: { await job.value }, onCancel: { job.cancel() })
+        return Task.isCancelled || language != LilaLanguage.selected ? nil : results
+    }
+}
+
 struct AuroraToolsView: View {
     var networkOnly = false
     @AppStorage(LilaUsageStore.professionalModeKey) private var professional = false
@@ -273,17 +319,19 @@ struct AuroraToolsView: View {
     @State private var scope: LilaToolScope = .all
     @State private var filter: LilaToolDirectory.Filter = .all
     @State private var query = ""
+    @State private var appliedSearch: LilaSearchRequest?
+    @State private var searchMatches: [LilaFeature] = []
     @StateObject private var listingCache = LilaToolListingCache()
 
-    private var searching: Bool { !LilaFeatureRegistry.searchKey(query).isEmpty }
-
     var body: some View {
+        let request = LilaSearchRequest(query, order: order, networkOnly: networkOnly)
         ScrollView {
             LazyVStack(alignment: .leading, spacing: LilaSpacing.medium) {
-                if networkOnly {
-                    results(LilaToolDirectory.networkTools(query))
-                } else if searching {
-                    results(LilaToolDirectory.search(query, order: order))
+                if !request.query.isEmpty {
+                    if appliedSearch == request { results(searchMatches) }
+                    else { ProgressView().accessibilityLabel(AL("Search Features")) }
+                } else if networkOnly {
+                    results(LilaToolDirectory.networkTools(""))
                 } else {
                     if textSize.isAccessibilitySize || textSize >= .xxxLarge {
                         scopePicker.pickerStyle(.menu)
@@ -308,6 +356,13 @@ struct AuroraToolsView: View {
             .lilaContentWidth()
         }
         .scrollDismissesKeyboard(.interactively)
+        .task(id: request) {
+            guard let matches = await request.matches({ query, order in
+                LilaToolDirectory.search(query, order: order)
+            }), !Task.isCancelled else { return }
+            if searchMatches != matches { searchMatches = matches }
+            appliedSearch = request.query.isEmpty ? nil : request
+        }
         .lilaRefreshRateHint()
         .onChange(of: order) { _, updated in
             guard !networkOnly else { return }
@@ -440,11 +495,11 @@ struct AuroraToolsView: View {
                     in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
+    private var searching: Bool { !query.isEmpty }
+
     private func directoryItem(_ feature: LilaFeature) -> some View {
         let group = LilaToolGroup.group(for: feature)
-        let note = FeatureCapabilityAnnotationResolver.annotation(
-            featureID: feature.id, signals: .empty, registryStatus: feature.status,
-            staticNote: feature.compatibility ?? feature.summary).shortLine
+        let note = listingCache.note(for: feature)
         return HStack(spacing: 11) {
             if !textSize.isAccessibilitySize {
                 Image(systemName: feature.systemImage)

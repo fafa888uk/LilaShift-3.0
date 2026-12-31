@@ -229,6 +229,7 @@ enum FeatureCatalog {
     private static let cacheLock = NSLock()
     private static var cachedLanguage: String?
     private static var cachedAll: [FeatureCatalogItem] = []
+    private static var cachedByID: [String: FeatureCatalogItem] = [:]
     private static var cachedPresets: [FeatureCatalogItem] = []
     private static var cachedPages: [FeatureCatalogItem] = []
 
@@ -240,7 +241,14 @@ enum FeatureCatalog {
         cachedPresets = PresetCatalog.all.map { item(for: $0) }
         cachedPages = buildPageItems()
         cachedAll = cachedPresets + cachedPages
+        cachedByID = Dictionary(cachedAll.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         cachedLanguage = language
+    }
+
+    static func lookup(_ id: String) -> FeatureCatalogItem? {
+        refreshCacheIfNeeded()
+        cacheLock.lock(); defer { cacheLock.unlock() }
+        return cachedByID[id]
     }
 
     static var allItems: [FeatureCatalogItem] {

@@ -237,6 +237,7 @@ enum AuroraHomeCore {
         let quick: [LilaFeature]
         let favorites: [LilaFeature]
         let recent: [LilaFeature]
+        let common: Section?
         let remaining: [Section]
 
         init(gridEnabled: Bool, shortcuts: String, favoriteIDs: [String], recentIDs: [String]) {
@@ -249,6 +250,7 @@ enum AuroraHomeCore {
             recent = Array(LilaFeatureRegistry.features(ids: recentIDs)
                 .filter { !pinned.contains($0.id) && !AuroraHomeCore.featureIDs.contains($0.id) }
                 .prefix(LilaUsageStore.maxRecentCount))
+            common = AuroraHomeCore.sections.first
             remaining = AuroraHomeCore.remainingSections(pinned: pinned)
         }
     }
@@ -301,6 +303,36 @@ struct HomeCapacityReading {
     }
 }
 
+/// Width bands use the current window (including Split View), not the model.
+/// Publishing a band change, not each pixel of a resize, keeps scrolling stable.
+struct HomeDashboardLayout: Equatable {
+    enum Band: Equatable {
+        case narrow, phone, wide
+        init(width: CGFloat) {
+            self = width < 365 ? .narrow : (width >= 752 ? .wide : .phone)
+        }
+    }
+    let band: Band
+    let type: DynamicTypeSize
+    var split: Bool { band == .wide && type < .xLarge }
+    var stackLinks: Bool { band == .narrow || type >= .xLarge }
+    var stackMetrics: Bool { type >= .xxLarge || (band == .narrow && type >= .xLarge) }
+    var margin: CGFloat { band == .narrow ? 14 : (band == .wide ? 24 : 18) }
+    var columns: Int { type >= .xxxLarge ? 1 : (type >= .xLarge ? 2 : 3) }
+    var gap: CGFloat { band == .narrow ? 10 : 12 }
+
+    static func timeLeft(until expiry: Date, now: Date) -> String {
+        let seconds = expiry.timeIntervalSince(now)
+        guard seconds.isFinite else { return LilaCopy.localized("待核对", "Check") }
+        if seconds <= 0 { return LilaCopy.localized("已过期", "Expired") }
+        let hours = Int(min(10_000_000, seconds / 3600))
+        if hours >= 24 { return LilaCopy.localized("\(hours / 24) 天", "\(hours / 24)d") }
+        if hours >= 1 { return LilaCopy.localized("\(hours) 小时", "\(hours)h") }
+        let minutes = max(1, Int((seconds / 60).rounded(.up)))
+        return LilaCopy.localized("\(minutes) 分钟", "\(minutes)m")
+    }
+}
+
 struct AuroraHomeView: View {
     private let snapshotInputs: AuroraHomeSnapshotInputs?
 
@@ -333,13 +365,20 @@ struct AuroraHomeView: View {
     @State private var searchText = ""
     @State private var showingHomeSearch = false
     @State private var scrolledUnderHeader = false
+    @State private var windowBand: HomeDashboardLayout.Band?
+    @Environment(\.accessibilityReduceTransparency) private var solidSurfaces
+    @Environment(\.lilaLightweightEffects) private var lightweightEffects
+
+    private var dashboard: HomeDashboardLayout {
+        HomeDashboardLayout(band: windowBand ?? (horizontalSizeClass == .regular ? .wide : .phone), type: textSize)
+    }
     @FocusState private var homeSearchFocused: Bool
     @AppStorage(LilaUsageStore.essentialsOrderKey) private var essentialsOrder = ""
     @State private var editingEssentials = false
     @AppStorage(CloudBackupAuto.confirmedUploadKey) private var lastCloudUpload = 0.0
     @State private var layoutCache = AuroraHomeCore.LayoutCache()
-    @StateObject private var searchDebouncer = SearchDebouncer()
-    @State private var appliedSearch = ""
+    @State private var appliedSearch: LilaSearchRequest?
+    private var searchRequest: LilaSearchRequest { LilaSearchRequest(searchText, order: toolOrder) }
     @State private var searchMatches: [LilaFeature] = []
     @State private var capacity = HomeCapacityReading()
     @State private var refreshingSummary = false
@@ -363,15 +402,22 @@ struct AuroraHomeView: View {
                         recentIDs: snapshotInputs?.recentIDs ?? LilaUsageStore.decode(recentRaw)))
                     // Model name opens diagnostics. Permission and read
                     // controls are siblings, not buttons nested in a link.
-                    deviceOverviewCard
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .lilaEntrance(index: 0, key: "home.deviceOverview", enabled: entranceEnabled)
-                    .lilaScrollFade()
-                    readRecovery
-                    homeStatusCard
-                        .lilaEntrance(index: 1, key: "home.statusCard", enabled: entranceEnabled)
-                    if let common = AuroraHomeCore.sections.first {
-                        coreCategory(common, entranceIndex: 2)
+                    let top = dashboard.split
+                        ? AnyLayout(HStackLayout(alignment: .top, spacing: 18))
+                        : AnyLayout(VStackLayout(alignment: .leading, spacing: dashboard.gap))
+                    top {
+                        VStack(alignment: .leading, spacing: dashboard.gap) {
+                            deviceOverviewCard
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .lilaEntrance(index: 0, key: "home.deviceOverview", enabled: entranceEnabled)
+                            readRecovery
+                            homeStatusCard
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        if let common = layout.common {
+                            coreCategory(common, entranceIndex: 1)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
                     }
                     installationCard
                     if !layout.quick.isEmpty { quickActionsSection(layout.quick) }
@@ -387,8 +433,8 @@ struct AuroraHomeView: View {
                     searchResultsSection
                 }
             }
-            .padding(.horizontal, NativeDesign.pageMarginHero)
-            .padding(.top, NativeDesign.panelGap)
+            .padding(.horizontal, dashboard.margin)
+            .padding(.top, 8)
             // The floating search capsule overlays the bottom of
             // the scroll view (58000065 #27 render: it covered the
             // last cards' text), so the content carries capsule
@@ -399,6 +445,10 @@ struct AuroraHomeView: View {
         // Attach to the scroller, not to the composite view. Otherwise
         // SwiftUI propagates the root ID into every safe-area header control.
         .accessibilityIdentifier("aurora-screen-home")
+        .onGeometryChange(for: HomeDashboardLayout.Band.self) { proxy in
+            HomeDashboardLayout.Band(width: proxy.size.width)
+        } action: { windowBand = $0 }
+        .scrollEdgeEffectStyle(.hard, for: .bottom)
         .refreshable { await refreshSummary() }
         .sheet(isPresented: $editingEssentials) {
             NavigationStack {
@@ -440,27 +490,26 @@ struct AuroraHomeView: View {
         .toolbar(.hidden, for: .navigationBar)
         .safeAreaInset(edge: .top, spacing: 0) {
             homeHeader
-                .padding(.horizontal, NativeDesign.pageMarginHero)
+                .padding(.horizontal, dashboard.margin)
                 .padding(.vertical, 3)
                 .lilaContentWidth()
                 .frame(maxWidth: .infinity)
                 .background {
                     if scrolledUnderHeader {
-                        Rectangle().fill(.regularMaterial).ignoresSafeArea(edges: .top)
+                        if solidSurfaces || lightweightEffects {
+                            NativeDesign.canvas.ignoresSafeArea(edges: .top)
+                        } else {
+                            Rectangle().fill(.regularMaterial).ignoresSafeArea(edges: .top)
+                        }
                     }
                 }
         }
-        .onChange(of: searchText) { _, value in
-            searchDebouncer.submit(LilaFeatureRegistry.searchKey(value))
-        }
-        .onReceive(searchDebouncer.$debounced) { query in
-            searchMatches = query.isEmpty ? [] : LilaToolDirectory.search(query, order: toolOrder)
-            appliedSearch = query
-        }
-        .onChange(of: toolOrder) { _, updated in
-            if !appliedSearch.isEmpty {
-                searchMatches = LilaToolDirectory.search(appliedSearch, order: updated)
-            }
+        .task(id: searchRequest) { [request = searchRequest] in
+            guard let matches = await request.matches({ query, order in
+                LilaToolDirectory.search(query, order: order)
+            }), !Task.isCancelled else { return }
+            if searchMatches != matches { searchMatches = matches }
+            appliedSearch = request.query.isEmpty ? nil : request
         }
         .task(id: scenePhase) {
             guard snapshotInputs == nil, scenePhase == .active else { return }
@@ -525,7 +574,7 @@ struct AuroraHomeView: View {
             }
             .padding(.leading, 15)
             .foregroundStyle(LilaColors.ink)
-            .background(.regularMaterial, in: Capsule())
+            .background { LilaHomePanel(radius: 26) }
         } else {
             HStack(spacing: 8) {
                 brandHeader
@@ -551,18 +600,19 @@ struct AuroraHomeView: View {
         Image(systemName: symbol)
             .font(.system(size: 18, weight: .medium))
             .foregroundStyle(LilaColors.ink)
-            .frame(width: 40, height: 40)
-            .background(.regularMaterial, in: Circle())
-            .overlay(Circle().stroke(.white.opacity(0.32), lineWidth: 0.7))
+            .frame(width: 39, height: 39)
+            .background { LilaHomePanel(radius: 20) }
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
     }
 
     private var brandHeader: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 5) {
+        HStack(alignment: .firstTextBaseline, spacing: 7) {
             Text(verbatim: "紫序").font(.title2.bold())
             if textSize < .xxxLarge {
-                Text(verbatim: "LilaShift").font(.subheadline.bold())
+                Text(verbatim: "LilaShift")
+                    .font(.subheadline.weight(.semibold)).fontDesign(.rounded)
+                    .foregroundStyle(LilaColors.selectedInk)
             }
         }
         .foregroundStyle(LilaColors.ink)
@@ -590,76 +640,20 @@ struct AuroraHomeView: View {
     // MARK: Device overview
 
     private var deviceOverviewCard: some View {
-        let identity = LilaDeviceIdentity.current
-        let device = snapshotInputs?.model ?? identity.marketingName
-        let system = snapshotInputs?.system ?? identity.systemVersion
-        return VStack(alignment: .leading, spacing: 10) {
-            VStack(alignment: .leading, spacing: 8) {
-                NavigationLink(value: AuroraCatalogRoute(featureID: "page.deviceDiagnostics")) {
-                    HStack(spacing: LilaSpacing.medium) {
-                        VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
-                            Text(device)
-                                .font(LilaTypography.brandTitle)
-                                .foregroundStyle(LilaColors.ink)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Text(system + packageSuffix)
-                                .font(.subheadline)
-                                .foregroundStyle(LilaColors.muted)
-                            if snapshotInputs == nil && identity.isSimulator {
-                                Label(LilaCopy.localized("模拟器", "Simulator"), systemImage: "desktopcomputer")
-                                    .font(.footnote)
-                                    .foregroundStyle(LilaColors.selectedInk)
-                            }
-                        }
-                        Spacer(minLength: 0)
-                        if textSize < .xxxLarge { BrandMark(size: 84).accessibilityHidden(true) }
-                        Image(systemName: "chevron.forward")
-                            .foregroundStyle(LilaColors.muted)
-                            .accessibilityHidden(true)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(LilaCardPressStyle())
-                .accessibilityIdentifier("aurora-device-overview")
-                .accessibilityHint(LilaCopy.localized("查看设备详情", "View device details"))
-                Divider()
-                if textSize >= .xxxLarge {
-                    VStack(alignment: .leading, spacing: LilaSpacing.small) { deviceMetrics }
-                } else {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .top, spacing: LilaSpacing.small) { deviceMetrics }
-                        VStack(alignment: .leading, spacing: LilaSpacing.small) { deviceMetrics }
-                    }
-                }
-            }.padding(.horizontal, 6)
-            let wideText = textSize >= .xLarge
-            let accessLayout = wideText
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
-                : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
-            accessLayout {
-                Button {
-                    readTab = false
-                    showsDeviceAccess = true
-                } label: {
-                    accessItem(LilaCopy.localized("签名权限", "Permissions"), "checkmark.shield") {
-                        Text(permissionSummary)
-                    }
-                }
-                .accessibilityIdentifier("home-signing-permissions")
-                if wideText { Divider() } else { Divider().frame(height: 35) }
-                Button {
-                    readTab = true
-                    showsDeviceAccess = true
-                } label: {
-                    accessItem(AL("Device Read"), "waveform.path.ecg") { deviceReadStatus }
-                }
-                .accessibilityIdentifier("home-device-read")
-            }
-            .buttonStyle(.plain)
-            .padding(.horizontal, 12).padding(.vertical, 6)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.25), lineWidth: 0.7))
+        VStack(alignment: .leading, spacing: 12) {
+            deviceTitle
+                .padding(.horizontal, 5)
+            let metricsLayout = dashboard.stackMetrics
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 9))
+                : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+            metricsLayout { deviceMetrics }
+                .padding(.horizontal, 5)
+            accessRail
         }
+        .padding(.top, 12)
+        .padding([.horizontal, .bottom], 12)
+        .foregroundStyle(.white)
+        .background { LilaHomeDeviceBackdrop() }
         .sheet(isPresented: $showsDeviceAccess) {
             NavigationStack { deviceAccessDetails }
                 .presentationDetents([.large])
@@ -681,6 +675,84 @@ struct AuroraHomeView: View {
         }
     }
 
+    private var deviceTitle: some View {
+        let identity = LilaDeviceIdentity.current
+        let device = snapshotInputs?.model ?? identity.marketingName
+        let system = snapshotInputs?.system ?? identity.systemVersion
+        return NavigationLink(value: AuroraCatalogRoute(featureID: "page.deviceDiagnostics")) {
+            HStack(spacing: 9) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(device)
+                        .font(.title2.bold()).fontDesign(.rounded)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 7) {
+                        Text(system).font(.subheadline.weight(.medium))
+                            .foregroundStyle(.white.opacity(0.88))
+                            .fixedSize(horizontal: false, vertical: true)
+                        if let packageLabel, textSize < .xxxLarge {
+                            Text(verbatim: packageLabel)
+                                .font(.caption2.bold())
+                                .padding(.horizontal, 7).padding(.vertical, 3)
+                                .background(.white.opacity(0.16), in: Capsule())
+                        }
+                    }
+                    if snapshotInputs == nil && identity.isSimulator {
+                        Label(LilaCopy.localized("模拟器", "Simulator"), systemImage: "desktopcomputer")
+                            .font(.caption)
+                    }
+                }
+                .layoutPriority(1)
+                Spacer(minLength: 0)
+                if textSize < .xxLarge {
+                    BrandMark(size: dashboard.band == .narrow ? 50 : 62)
+                        .accessibilityHidden(true)
+                }
+                Image(systemName: "chevron.forward")
+                    .font(.caption.weight(.bold)).foregroundStyle(.white.opacity(0.8))
+                    .accessibilityHidden(true)
+            }
+            .multilineTextAlignment(.leading)
+            .frame(minHeight: 52)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(LilaCardPressStyle())
+        .accessibilityIdentifier("aurora-device-overview")
+        .accessibilityHint(LilaCopy.localized("查看设备详情", "View device details"))
+    }
+
+    private var accessRail: some View {
+        let stacked = dashboard.stackLinks
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
+        return layout {
+            Button {
+                readTab = false
+                showsDeviceAccess = true
+            } label: {
+                accessItem(LilaCopy.localized("签名权限", "Permissions"), "checkmark.shield") {
+                    Text(permissionSummary)
+                }
+            }
+            .accessibilityIdentifier("home-signing-permissions")
+            if stacked {
+                Rectangle().fill(.white.opacity(0.17)).frame(height: 0.7)
+            } else {
+                Rectangle().fill(.white.opacity(0.2)).frame(width: 0.7, height: 32)
+            }
+            Button {
+                readTab = true
+                showsDeviceAccess = true
+            } label: {
+                accessItem(AL("Device Read"), "waveform.path.ecg") { deviceReadStatus }
+            }
+            .accessibilityIdentifier("home-device-read")
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 11).padding(.vertical, 5)
+        .background(.black.opacity(0.17), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+    }
+
     private var packageLabel: String? {
         guard snapshotInputs == nil, !signing.overviewStale,
               let variant = signing.overview.displayVariant else { return nil }
@@ -691,26 +763,25 @@ struct AuroraHomeView: View {
 
     private func accessItem<Detail: View>(_ title: String, _ icon: String,
                                           @ViewBuilder detail: () -> Detail) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: icon).foregroundStyle(LilaColors.brand).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: 7) {
+            if !textSize.isAccessibilitySize {
+                Image(systemName: icon).font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.92)).accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 3) {
                 ViewThatFits(in: .horizontal) {
-                    Text(title).font(.subheadline.bold()).fixedSize()
-                    if textSize < .xLarge {
-                        Text(title).font(.footnote.bold()).lineLimit(1).minimumScaleFactor(0.78)
-                    } else {
-                        Text(title).font(.footnote.bold()).fixedSize(horizontal: false, vertical: true)
-                    }
+                    Text(title).font(.subheadline.weight(.semibold)).fixedSize()
+                    Text(title).font(.footnote.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
                 }
-                detail().font(.caption).foregroundStyle(.secondary)
+                detail().font(.caption).foregroundStyle(.white.opacity(0.82))
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.forward")
-                .font(.caption2).foregroundStyle(.secondary).accessibilityHidden(true)
+                .font(.caption2.weight(.medium)).foregroundStyle(.white.opacity(0.75)).accessibilityHidden(true)
         }
         .multilineTextAlignment(.leading)
-        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
@@ -720,7 +791,7 @@ struct AuroraHomeView: View {
         if snapshotInputs != nil { return AL("Not Checked") }
         if !snapshot.checked { return LilaCopy.localized("读取中", "Loading") }
         if signing.overviewStale { return LilaCopy.localized("签名资料读取失败", "Signing data unavailable") }
-        if let deadline = signing.overview.installed?.expiry, deadline <= Date() {
+        if let deadline = signing.overview.installed?.expiry ?? signing.overview.hostOnlyExpiry, deadline <= Date() {
             return LilaCopy.localized("当前签名已过期", "Installed signature expired")
         }
         return snapshot.grants.summary(matches: snapshot.bundleMatches)
@@ -729,14 +800,20 @@ struct AuroraHomeView: View {
     private var installedRemaining: String {
         guard snapshotInputs == nil else { return AL("Not Checked") }
         if signing.overviewStale { return LilaCopy.localized("读取失败", "Read failed") }
-        guard let expiry = signing.overview.installed?.expiry else {
-            return signing.overviewReadAt == nil ? LilaCopy.localized("读取中", "Loading") : AL("Unavailable")
+        guard let expiry = signing.overview.installed?.expiry ?? signing.overview.hostOnlyExpiry else {
+            return signing.overviewReadAt == nil
+                ? LilaCopy.localized("读取中", "Loading")
+                : LilaCopy.localized("待核对", "Check")
         }
-        let seconds = expiry.timeIntervalSinceNow
-        if seconds <= 0 { return LilaCopy.localized("已过期", "Expired") }
-        let days = Int(seconds / 86400)
-        if days > 0 { return LilaCopy.localized("\(days) 天", "\(days)d") }
-        return LilaCopy.localized("不足 1 天", "< 1d")
+        return HomeDashboardLayout.timeLeft(until: expiry, now: Date())
+    }
+
+    private var installedScope: String {
+        if snapshotInputs == nil, !signing.overviewStale, signing.overview.installed == nil {
+            if signing.overview.hostOnlyExpiry != nil { return LilaCopy.localized("主程序剩余", "Host expiry") }
+            if signing.overviewReadAt != nil { return LilaCopy.localized("缺到期信息", "Expiry missing") }
+        }
+        return LilaCopy.localized("签名剩余", "Signing left")
     }
 
     private var savedMaterialStatus: String {
@@ -796,12 +873,19 @@ struct AuroraHomeView: View {
         Section {
             LilaSignatureBanner(title: LilaCopy.localized("当前安装包", "Installed package") + packageSuffix,
                                 value: installedRemaining,
-                                detail: LilaCopy.localized("签名剩余", "Signing validity"))
+                                detail: installedScope)
                 .accessibilityIdentifier("home-installed-validity")
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
             if !signing.overviewStale, let expiry = signing.overview.installed?.expiry {
                 LabeledContent(LilaCopy.localized("到期时间", "Expires"), value: expiry.formatted())
+            } else if !signing.overviewStale, signing.overviewReadAt != nil {
+                if let date = signing.overview.hostOnlyExpiry {
+                    LabeledContent(LilaCopy.localized("主程序到期", "Host expires"), value: date.formatted())
+                }
+                Text(signing.overview.expiryExplanation)
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if signing.overviewStale {
                 Text(LilaCopy.localized("签名资料读取失败，下拉重新检测。", "Signing material unavailable. Pull down to check again."))
@@ -913,19 +997,23 @@ struct AuroraHomeView: View {
     @ViewBuilder private var deviceMetrics: some View {
         metric(AL("Battery"), value: snapshotInputs?.battery ?? batteryText)
         metric(LilaCopy.localized("可用空间", "Free space"), value: snapshotInputs?.storage ?? storageText)
-        metric(LilaCopy.localized("签名剩余", "Signing left"), value: installedRemaining)
+        metric(installedScope, value: installedRemaining)
     }
 
     private func metric(_ label: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            // Never squeeze an unread state into a numeric slot. Keep
-            // the complete status for VoiceOver and the details sheet.
+        let layout = dashboard.stackMetrics
+            ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: 3))
+        return layout {
             Text(value == AL("Not Checked") ? "—" : value)
-                .font(.title3.weight(.semibold).monospacedDigit())
-                .minimumScaleFactor(0.82)
-                .foregroundStyle(LilaColors.ink)
+                .font(.title3.weight(.semibold).monospacedDigit()).fontDesign(.rounded)
+                .lineLimit(dashboard.stackMetrics ? nil : 2)
+                .minimumScaleFactor(0.78)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(label).font(.footnote).foregroundStyle(LilaColors.muted)
+            if dashboard.stackMetrics { Spacer(minLength: 0) }
+            Text(label).font(.caption.weight(.medium))
+                .foregroundStyle(.white.opacity(0.82))
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
@@ -1056,52 +1144,73 @@ struct AuroraHomeView: View {
     /// The token/certificate section taps through to 签名体检,
     /// which hosts token import.
     private var installationCard: some View {
-        LilaGlassCard {
-            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
-                LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading),
-                                    GridItem(.flexible(), alignment: .leading)],
+        let version = snapshotInputs?.versionLabel ?? "\(LilaResources.marketingVersion ?? "—") (\(LilaResources.buildNumber ?? "—"))"
+        return VStack(alignment: .leading, spacing: 12) {
+            DisclosureGroup {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading),
+                                         count: dashboard.stackMetrics ? 1 : 2),
                           alignment: .leading, spacing: LilaSpacing.medium) {
-                    statusItem(LilaCopy.localized("版本", "Version"), "app.badge",
-                               snapshotInputs?.versionLabel ?? "\(LilaResources.marketingVersion ?? "—") (\(LilaResources.buildNumber ?? "—"))")
-                    statusItem(LilaCopy.localized("签名资料", "Signing material"), "signature",
-                               savedMaterialStatus)
                     statusItem(LilaCopy.localized("安装包", "Package"), "shippingbox",
                                packageLabel ?? AL("Not Checked"))
                     statusItem(LilaCopy.localized("更新状态", "Updates"), "arrow.down.circle",
-                               softwareUpdateDetail
-                                   ?? LilaCopy.localized("未检查", "Not checked"))
+                               softwareUpdateDetail ?? LilaCopy.localized("未检查", "Not checked"))
                 }
-                Divider()
-                HomeTokenCertStatusSection(placeholder: snapshotInputs != nil, model: certificate)
+                .padding(.vertical, 8)
+            } label: {
+                let layout = dashboard.stackLinks
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5))
+                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10))
+                layout {
+                    Label(LilaCopy.localized("版本", "Version"), systemImage: "app.badge")
+                        .font(.subheadline.weight(.semibold))
+                    if !dashboard.stackLinks { Spacer(minLength: 0) }
+                    Text(version).font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(minHeight: 44)
             }
+            Divider()
+            LabeledContent(LilaCopy.localized("签名资料", "Signing material"), value: savedMaterialStatus)
+                .font(.subheadline)
+            HomeTokenCertStatusSection(placeholder: snapshotInputs != nil, model: certificate)
         }
+        .padding(.horizontal, 16)
+        .padding(.top, 6).padding(.bottom, 16)
+        .background { LilaHomePanel() }
         .accessibilityIdentifier("aurora-home-installation")
     }
 
     private var homeStatusCard: some View {
-        VStack(spacing: 0) {
+        let stacked = dashboard.stackLinks
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
+        return layout {
             if let hub = LilaFeatureRegistry.feature(id: "extra.networkHub") {
                 AuroraFeatureLink(feature: hub, pressKind: .row) {
-                    serviceLine(icon: "checkmark.shield", color: .teal,
+                    serviceLine(icon: "checkmark.shield.fill", color: NativeDesign.adaptive(light: 0x017B77, dark: 0x60E4CD),
                                 title: NetworkHubTunnelView.providerIsEmbedded
                                     ? LilaCopy.localized("VPN 连接", "VPN")
                                     : LilaCopy.localized("节点与订阅", "Nodes"),
                                 status: vpnStatusText ?? AL("Not Checked"))
                 }
                 .accessibilityIdentifier("aurora-home-core.extra.networkHub")
-                Divider().padding(.leading, 48)
+                if stacked {
+                    Divider().padding(.leading, 45)
+                } else {
+                    Divider().frame(height: 34)
+                }
             }
             NavigationLink { CloudBackupView() } label: {
-                serviceLine(icon: "icloud.and.arrow.up", color: .blue,
+                serviceLine(icon: "icloud.and.arrow.up.fill", color: NativeDesign.adaptive(light: 0x345AC4, dark: 0x8BADFF),
                             title: LilaCopy.localized("云备份", "Cloud backup"),
                             status: cloudUploadStatus)
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("aurora-home-cloud")
         }
-        .padding(.horizontal, 14).padding(.vertical, 3)
-        .background(Color(uiColor: .secondarySystemGroupedBackground),
-                    in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .padding(.horizontal, 13).padding(.vertical, 7)
+        .background { LilaHomePanel(radius: 19) }
         .accessibilityElement(children: .contain)
         .task(id: vpnRevision) { await loadHomeStatus() }
         .onReceive(NotificationCenter.default.publisher(for: .NEVPNStatusDidChange)) { _ in
@@ -1118,31 +1227,30 @@ struct AuroraHomeView: View {
             return LilaCopy.localized("备份与恢复", "Back up & restore")
         }
         let date = Date(timeIntervalSince1970: lastCloudUpload)
-        return LilaCopy.localized("上次上传 ", "Uploaded ") + date.formatted(
+        return LilaCopy.localized("已备份 ", "Saved ") + date.formatted(
             date: Calendar.current.isDateInToday(date) ? .omitted : .abbreviated, time: .shortened)
     }
 
     private func serviceLine(icon: String, color: Color, title: String, status: String) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon).foregroundStyle(color)
-                .frame(width: 34, height: 34)
-                .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 11))
-                .accessibilityHidden(true)
-            ViewThatFits(in: .horizontal) {
-                HStack {
-                    Text(title).font(.subheadline.bold()).fixedSize()
-                    Spacer(minLength: 8)
-                    Text(status).font(.footnote).foregroundStyle(.secondary).fixedSize()
-                }
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.subheadline.bold())
-                    Text(status).font(.footnote).foregroundStyle(.secondary)
-                }.fixedSize(horizontal: false, vertical: true)
-            }.frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: "chevron.forward").font(.caption).foregroundStyle(.tertiary)
+        HStack(spacing: 9) {
+            if !textSize.isAccessibilitySize {
+                Image(systemName: icon).font(.body.weight(.medium)).foregroundStyle(color)
+                    .frame(width: 34, height: 34)
+                    .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.subheadline.weight(.semibold))
+                Text(status).font(.caption).foregroundStyle(.secondary)
+            }
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.forward").font(.caption2.weight(.medium))
+                .foregroundStyle(.secondary).accessibilityHidden(true)
         }
         .foregroundStyle(LilaColors.ink)
-        .frame(minHeight: 50)
+        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
         .padding(.vertical, 2)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
@@ -1166,14 +1274,17 @@ struct AuroraHomeView: View {
             vpnStatusText = AL("Not Checked")
             return
         }
+        guard scenePhase == .active else { return }
+        if vpnStatusText != nil {
+            do { try await Task.sleep(for: .milliseconds(200)) } catch { return }
+        }
         let status = await HubVPNStateReader.current()
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, scenePhase == .active else { return }
         switch status {
         case .unsupported:
             vpnStatusText = LilaCopy.localized("此包不支持 VPN", "VPN unsupported in this package")
         case .notConfigured:
-            vpnStatusText = LilaCopy.localized(
-                "未配置 · 点 VPN 连接配置", "Not set up · open VPN Connection")
+            vpnStatusText = LilaCopy.localized("轻点配置", "Tap to set up")
         case .disconnected: vpnStatusText = LilaCopy.localized("未连接", "Not connected")
         case .connecting: vpnStatusText = LilaCopy.localized("连接中", "Connecting")
         case .connected: vpnStatusText = LilaCopy.localized("已连接", "Connected")
@@ -1236,14 +1347,14 @@ struct AuroraHomeView: View {
 
     private func gemColor(_ id: String) -> Color {
         switch id {
-        case "dash.aiOnly": return .orange
-        case "dash.esimRegion": return .indigo
-        case "page.dvtLocation": return .blue
-        case "page.networkProbe": return .teal
-        case "page.beautify": return .pink
-        case "page.watchPairing": return .cyan
-        case "page.signingHealth": return .green
-        case "page.backups": return .indigo
+        case "dash.aiOnly": return Color(red: 0.92, green: 0.46, blue: 0.15)
+        case "dash.esimRegion": return Color(red: 0.32, green: 0.41, blue: 0.88)
+        case "page.dvtLocation": return Color(red: 0.13, green: 0.51, blue: 0.94)
+        case "page.networkProbe": return Color(red: 0.02, green: 0.62, blue: 0.61)
+        case "page.beautify": return Color(red: 0.88, green: 0.25, blue: 0.47)
+        case "page.watchPairing": return Color(red: 0.14, green: 0.57, blue: 0.78)
+        case "page.signingHealth": return Color(red: 0.15, green: 0.62, blue: 0.39)
+        case "page.backups": return Color(red: 0.38, green: 0.40, blue: 0.83)
         default: return Color(red: 0.48, green: 0.30, blue: 0.93)
         }
     }
@@ -1257,14 +1368,23 @@ struct AuroraHomeView: View {
         // stagger individually (coreRows); only the single
         // glass list panel rises as one block.
         let isCardGrid = horizontalSizeClass == .regular && !textSize.isAccessibilitySize
-        return VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+        let common = section.id == "common"
+        return VStack(alignment: .leading, spacing: common ? 4 : LilaSpacing.medium) {
             VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
-                HStack {
-                    LilaSectionHeader(title: section.title)
+                HStack(spacing: 5) {
+                    Text(section.title)
+                        .font(common ? .headline : LilaTypography.sectionTitle)
+                        .foregroundStyle(common ? LilaColors.ink : NativeDesign.ink2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("aurora-home-section.\(section.id)")
-                    if section.id == "common" {
+                    if common {
                         Button { editingEssentials = true } label: {
-                            Image(systemName: "pencil").frame(width: 44, height: 44)
+                            Image(systemName: "arrow.up.arrow.down")
+                                .font(.subheadline.weight(.semibold))
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
                         }
                         .accessibilityIdentifier("aurora-essentials-sort")
                         .accessibilityLabel(LilaCopy.localized("常用工具排序", "Reorder essentials"))
@@ -1276,9 +1396,10 @@ struct AuroraHomeView: View {
                             }
                         }
                         .accessibilityIdentifier("aurora-home-all-tools")
+                        .accessibilityLabel(LilaCopy.localized("全部工具", "All Tools"))
                     }
                 }
-                .tint(LilaColors.brand)
+                .tint(LilaColors.selectedInk)
                 if let note = section.note {
                     Text(note)
                         .font(.footnote)
@@ -1288,16 +1409,14 @@ struct AuroraHomeView: View {
             }
             .lilaEntrance(index: entranceIndex, key: "home.section.\(section.id)",
                           enabled: entranceEnabled && isCardGrid)
-            if section.id == "common" && textSize < .xxxLarge {
-                let columns = textSize >= .xLarge ? 2 : 3
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6, alignment: .top),
-                                         count: columns), spacing: 13) {
+            if common && dashboard.columns > 1 {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top),
+                                         count: dashboard.columns), spacing: 16) {
                     ForEach(entries) { entry in coreCard(entry, style: .compact) }
                 }
-                .padding(.vertical, 14)
-                .padding(.horizontal, 7)
-                .background(Color(uiColor: .secondarySystemGroupedBackground),
-                            in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .padding(.vertical, 17)
+                .padding(.horizontal, 10)
+                .background { LilaHomePanel() }
             } else {
                 coreRows(entries, entranceIndex: entranceIndex)
             }
@@ -1307,10 +1426,18 @@ struct AuroraHomeView: View {
     }
 
     private var allToolsLabel: some View {
-        Label(LilaCopy.localized("全部工具", "All Tools"), systemImage: "square.grid.2x2")
-            .font(.subheadline.weight(.medium))
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(minHeight: LilaSpacing.minTapTarget)
+        HStack(spacing: 5) {
+            Image(systemName: "square.grid.2x2")
+            if textSize < .xxxLarge {
+                Text(LilaCopy.localized("全部工具", "All Tools"))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .font(.footnote.weight(.semibold))
+        .padding(.horizontal, 11).padding(.vertical, 7)
+        .background(LilaColors.brand.opacity(0.13), in: Capsule())
+        .frame(minWidth: 44, minHeight: LilaSpacing.minTapTarget)
+        .contentShape(Rectangle())
     }
 
     @ViewBuilder
@@ -1352,10 +1479,10 @@ struct AuroraHomeView: View {
     private func coreCardContent(_ entry: LilaFeature, style: CoreCardStyle) -> some View {
         switch style {
         case .compact:
-            VStack(spacing: 6) {
+            VStack(spacing: 7) {
                 LilaToolGem(symbol: entry.systemImage, tint: gemColor(entry.id))
                 Text(essentialTitle(entry))
-                    .font(.caption.weight(.medium))
+                    .font(.footnote.weight(.medium))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(LilaColors.ink)
@@ -1682,7 +1809,7 @@ struct AuroraHomeView: View {
     private var searchResultsSection: some View {
         LazyVStack(alignment: .leading, spacing: LilaSpacing.medium) {
             LilaSectionHeader(title: AL("Search Results"))
-            if appliedSearch != LilaFeatureRegistry.searchKey(searchText) {
+            if appliedSearch != searchRequest {
                 ProgressView().accessibilityLabel(AL("Search Features"))
             } else if searchMatches.isEmpty {
                 LilaEmptyState(title: AL("No Results"),
