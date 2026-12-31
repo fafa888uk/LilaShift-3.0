@@ -186,7 +186,7 @@ struct IPAAuditView: View {
         if report.verdict == .highRisk {
             return LilaCopy.localized("发现高风险项。建议暂停安装，先向开发者核对下方风险详情和文件摘要。", "High-risk indicators. Pause installation and verify the findings and digest with the developer.")
         }
-        if report.skippedFairPlayCount > 0 || report.verdict == .caution || !report.findings.isEmpty {
+        if report.skippedFairPlayCount > 0 || !report.skippedEntries.isEmpty || report.verdict == .caution || !report.findings.isEmpty {
             return LilaCopy.localized("有待确认项。请查看检查详情；未覆盖的组件仍有未知风险。", "Review the findings. Uninspected components remain unverified.")
         }
         if report.verdict == .knownTool {
@@ -203,6 +203,17 @@ struct IPAAuditView: View {
             LabeledContent(L("Bundle ID"), value: report.bundleID ?? L("Unknown")).textSelection(.enabled)
             if report.skippedFairPlayCount > 0 {
                 LabeledContent(LilaCopy.localized("已跳过受保护组件", "Protected components skipped"), value: String(report.skippedFairPlayCount))
+            }
+            if !report.skippedEntries.isEmpty {
+                DisclosureGroup(LilaCopy.localized("已跳过条目（\(report.skippedEntries.count)）", "Skipped entries (\(report.skippedEntries.count))")) {
+                    ForEach(report.skippedEntries.indices, id: \.self) { index in
+                        let skipped = report.skippedEntries[index]
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(skipped.path).font(.caption.monospaced()).textSelection(.enabled)
+                            Text(skipped.reason).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
             }
             if report.strippedSymlinkCount > 0 {
                 LabeledContent(LilaCopy.localized("忽略的符号链接", "Ignored symbolic links"), value: String(report.strippedSymlinkCount))

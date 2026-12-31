@@ -14,11 +14,19 @@
 // call `CustomizationArchive.extract` or any other existing
 // LilaShift unpack path: those paths are built for trusted
 // wallpaper/backup archives, and an untrusted IPA must never go
-// through them. Only the numeric size limits are shared with
-// `CustomizationFiles` (256 MB per file, 768 MB total), and the
-// ZIP reading itself uses the already-linked ZIPFoundation 0.9.21
-// (MIT) in read mode — the same library the audit report
-// (§2.3.3) records LilaShift as already using.
+// through them. The ZIP reading itself uses the already-linked
+// ZIPFoundation 0.9.21 (MIT) in read mode — the same library the
+// audit report (§2.3.3) records LilaShift as already using.
+//
+// Entry handling follows the 2 GiB package limits shared with
+// the signing import pipeline: entries up to 2 GiB are indexed and
+// read by streaming chunks, never loaded whole. An entry that
+// exceeds even that, or a component whose Info.plist cannot be
+// read, is skipped and named in the report — one oversized
+// resource file no longer aborts the whole audit. Unsafe paths
+// and decompression-bomb declarations remain hard rejections.
+// Only binaries are ever extracted, under a separate total
+// extraction budget; skipped entries are never extracted.
 //
 // Read-only with respect to the device: the scanner never writes
 // outside its own tmp sandbox, never executes the IPA, and never
@@ -31,10 +39,15 @@ import ZIPFoundation
 /// assembles the audit report.
 enum IPAAuditScanner {
     static let scannerVersion = "LilaShift " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "development") + " · IPA 2"
-    /// Per-file cap, shared with `CustomizationFiles.maximumFile`.
-    static let maxEntrySize = CustomizationFiles.maximumFile
-    /// Total extracted cap, shared with
-    /// `CustomizationFiles.maximumTotal`.
+    /// Per-entry indexing cap: the signing pipeline's 2 GiB
+    /// single-entry limit. Entries up to this size are indexed
+    /// and (for binaries) extracted by streaming; anything
+    /// larger is skipped and named in the report.
+    static let maxIndexedEntrySize: UInt64 = SigningArchive.maxIPAEntryBytes
+    /// Total extracted cap for binaries, shared with
+    /// `CustomizationFiles.maximumTotal`. A binary candidate
+    /// that no longer fits the remaining budget is skipped and
+    /// named, not extracted partially.
     static let maxTotalExtracted = CustomizationFiles.maximumTotal
     static let maxEntries = 40_000
     static let maxArchiveBytes = SigningArchive.maxIPAFileBytes
@@ -139,8 +152,10 @@ enum IPAAuditScanner {
             throw IPAAuditError(L("No Payload/*.app bundle was found in the IPA."))
         }
 
-        let metadata = try bundleMetadata(archive: archive, entries: entries, appDirectory: appDirectory,
-                                          isCancelled: isCancelled)
+        let metadataResult = try bundleMetadata(archive: archive, entries: entries, appDirectory: appDirectory,
+                                                isCancelled: isCancelled)
+        let metadata = metadataResult.metadata
+        var skippedEntries = entries.skipped + metadataResult.skipped
         guard let mainInfo = metadata[appDirectory] else {
             throw IPAAuditError(LilaCopy.localized("没有找到主应用的 Info.plist。请重新导出完整的 IPA。", "Missing main app Info.plist. Export the complete IPA again."))
         }
@@ -169,6 +184,20 @@ enum IPAAuditScanner {
             if isCancelled() { throw IPAAuditError(L("The scan was cancelled.")) }
             progress(0.25 + 0.65 * Double(index) / Double(max(candidates.count, 1)),
                      LilaCopy.localized("检查组件 \(index + 1) / \(candidates.count)", "Checking component \(index + 1) / \(candidates.count)"))
+            // Extraction budget: candidates are ordered with the
+            // main executable first; if it alone no longer fits,
+            // there is nothing to verdict and the audit stops.
+            // Any later component that overflows the remaining
+            // budget is skipped and named instead.
+            if candidate.entry.uncompressedSize > UInt64(maxTotalExtracted) - extractedTotal {
+                guard index > 0 else {
+                    throw IPAAuditError(L("The IPA would extract to more than the size limit."))
+                }
+                skippedEntries.append(IPAAuditSkippedEntry(
+                    path: candidate.path,
+                    reason: LilaCopy.localized("超过提取总量预算，未提取检查。", "Outside the extraction budget; not extracted or scanned.")))
+                continue
+            }
             try autoreleasepool {
                 let extracted = try extractEntry(
                     archive: archive, entry: candidate.entry, into: sandbox,
@@ -220,8 +249,10 @@ enum IPAAuditScanner {
             cveExposure: cveExposure,
             skippedFairPlayCount: skippedFairPlayCount,
             strippedSymlinkCount: strippedSymlinkCount,
+            skippedEntries: skippedEntries,
             coverageNote: coverageNote(
                 skippedFairPlayCount: skippedFairPlayCount,
+                skippedEntryCount: skippedEntries.count,
                 bundleID: bundleID))
     }
 
@@ -251,6 +282,7 @@ enum IPAAuditScanner {
         let all: [IndexedEntry]
         let strippedSymlinkCount: Int
         let escapingSymlinks: [String]
+        let skipped: [IPAAuditSkippedEntry]
     }
 
     private static func validatedEntries(of archive: Archive, isCancelled: () -> Bool) throws -> ValidatedEntries {
@@ -259,6 +291,7 @@ enum IPAAuditScanner {
         var roots = Set<String>()
         var strippedSymlinks = 0
         var escapingSymlinks: [String] = []
+        var skipped: [IPAAuditSkippedEntry] = []
         var expectedTotal: UInt64 = 0
         var count = 0
         for entry in archive {
@@ -267,14 +300,10 @@ enum IPAAuditScanner {
             guard count <= maxEntries else {
                 throw IPAAuditError(L("The IPA contains too many entries."))
             }
-            let logical: IPAEntryPath
-            do {
-                guard let parsed = try IPAEntryPath.parse(entry) else { continue }
-                logical = parsed
-            } catch {
-                throw IPAAuditError(LilaCopy.localized("第 \(count) 项路径格式异常，已停止检查。请使用开发者重新导出的 IPA。",
-                                                      "Invalid path at entry \(count). Request a newly exported IPA."))
-            }
+            // Unsafe paths (zip-slip and friends) stay a hard
+            // rejection: they are an attack signal, not a size or
+            // parse-tolerance case.
+            guard let logical = try IPAEntryPath.parse(entry) else { continue }
             guard seen.insert(logical) else { throw IPAAuditError(L("The IPA contains duplicate entries.")) }
             let path = logical.name
             let parts = path.split(separator: "/")
@@ -285,12 +314,19 @@ enum IPAAuditScanner {
                 }
             }
             if logical.isDirectory { continue }
-            guard entry.uncompressedSize <= UInt64(maxEntrySize) else {
-                throw IPAAuditError(LilaCopy.localized("第 \(count) 项超过单项 256 MiB 的检查上限。", "Entry \(count) exceeds the 256 MiB per-item scan limit."))
+            guard entry.uncompressedSize <= maxIndexedEntrySize else {
+                skipped.append(IPAAuditSkippedEntry(
+                    path: path,
+                    reason: LilaCopy.localized("单项超过 2 GiB 上限，未提取。", "Exceeds the 2 GiB per-entry limit; not extracted.")))
+                continue
             }
+            // A lying declaration (huge uncompressed size over a
+            // tiny stored payload) also stays a hard rejection:
+            // it is the decompression-bomb shape, and honest
+            // large files compress far below this ratio.
             if entry.uncompressedSize > 1_048_576,
                entry.compressedSize == 0 || entry.uncompressedSize / max(1, entry.compressedSize) > maxCompressionRatio {
-                throw IPAAuditError(L("An entry in the IPA looks like a decompression bomb."))
+                throw IPAAuditError(L("An entry in the IPA exceeds the size limit."))
             }
             expectedTotal += entry.uncompressedSize
             guard expectedTotal <= SigningArchive.maxIPATotalBytes else {
@@ -313,7 +349,8 @@ enum IPAAuditScanner {
         }
         return ValidatedEntries(
             appDirectory: roots.first, all: all,
-            strippedSymlinkCount: strippedSymlinks, escapingSymlinks: escapingSymlinks)
+            strippedSymlinkCount: strippedSymlinks, escapingSymlinks: escapingSymlinks,
+            skipped: skipped)
     }
 
     /// A relative path inside the package: no leading slash, no
@@ -351,45 +388,68 @@ enum IPAAuditScanner {
         let executableName: String?
     }
 
+    /// Component metadata from Info.plist files. The main app's
+    /// own plist is load-bearing (identity + declared
+    /// executable), so its failures still stop the audit; a
+    /// broken extension or framework plist only removes that
+    /// component from the scan and is named in the report.
     private static func bundleMetadata(archive: Archive, entries: ValidatedEntries,
-                                       appDirectory: String, isCancelled: () -> Bool) throws -> [String: MainInfo] {
+                                       appDirectory: String, isCancelled: () -> Bool)
+        throws -> (metadata: [String: MainInfo], skipped: [IPAAuditSkippedEntry]) {
         var result = [String: MainInfo]()
+        var skipped: [IPAAuditSkippedEntry] = []
         var readBytes = 0
         for file in entries.all where file.path.hasPrefix(appDirectory + "/") && file.path.hasSuffix("/Info.plist") {
             let parent = String(file.path.dropLast("/Info.plist".count))
             guard [".app", ".appex", ".framework"].contains(where: { parent.hasSuffix($0) }) else { continue }
+            let isMain = parent == appDirectory
             let entry = file.entry
-            guard entry.uncompressedSize <= UInt64(maxPlistBytes), result.count < 512 else {
-                throw IPAAuditError(L("An entry in the IPA exceeds the size limit."))
+            guard result.count < 512 else {
+                throw IPAAuditError(L("The IPA contains too many entries."))
             }
-            var data = Data()
-            let crc = try archive.extract(entry, bufferSize: chunkSize) { chunk in
+            guard entry.uncompressedSize <= UInt64(maxPlistBytes) else {
+                if isMain { throw IPAAuditError(L("An entry in the IPA exceeds the size limit.")) }
+                skipped.append(IPAAuditSkippedEntry(
+                    path: file.path,
+                    reason: LilaCopy.localized("Info.plist 超过检查上限，未读取。", "Info.plist exceeds the scan limit; not read.")))
+                continue
+            }
+            do {
+                var data = Data()
+                let crc = try archive.extract(entry, bufferSize: chunkSize) { chunk in
+                    if isCancelled() { throw IPAAuditError(L("The scan was cancelled.")) }
+                    readBytes += chunk.count
+                    guard readBytes <= 32 << 20, UInt64(data.count + chunk.count) <= entry.uncompressedSize else {
+                        throw IPAAuditError(L("The IPA would extract to more than the size limit."))
+                    }
+                    data.append(chunk)
+                }
+                guard UInt64(data.count) == entry.uncompressedSize, crc == entry.checksum else {
+                    throw IPAAuditError(L("An entry in the IPA failed its checksum."))
+                }
+                guard let raw = try? PropertyListSerialization.propertyList(from: data, format: nil),
+                      let plist = raw as? [String: Any] else {
+                    throw IPAAuditError(LilaCopy.localized("应用或扩展的 Info.plist 格式有误。", "Malformed app or extension Info.plist."))
+                }
+                let executable = plist["CFBundleExecutable"] as? String
+                if let executable {
+                    guard !executable.isEmpty, !executable.contains("/"), !executable.contains("\\"),
+                          !executable.utf8.contains(0), executable != ".", executable != ".." else {
+                        throw IPAAuditError(LilaCopy.localized("组件的可执行文件名异常。", "Invalid component executable name."))
+                    }
+                }
+                result[parent] = MainInfo(bundleID: plist["CFBundleIdentifier"] as? String,
+                    appName: (plist["CFBundleDisplayName"] as? String) ?? (plist["CFBundleName"] as? String),
+                    appVersion: plist["CFBundleShortVersionString"] as? String, executableName: executable)
+            } catch {
                 if isCancelled() { throw IPAAuditError(L("The scan was cancelled.")) }
-                readBytes += chunk.count
-                guard readBytes <= 32 << 20, UInt64(data.count + chunk.count) <= entry.uncompressedSize else {
-                    throw IPAAuditError(L("The IPA would extract to more than the size limit."))
-                }
-                data.append(chunk)
+                if isMain { throw error }
+                skipped.append(IPAAuditSkippedEntry(
+                    path: file.path,
+                    reason: LilaCopy.localized("Info.plist 无法解析，该组件未纳入检查。", "Info.plist could not be read; component not scanned.")))
             }
-            guard UInt64(data.count) == entry.uncompressedSize, crc == entry.checksum else {
-                throw IPAAuditError(L("An entry in the IPA failed its checksum."))
-            }
-            guard let raw = try? PropertyListSerialization.propertyList(from: data, format: nil),
-                  let plist = raw as? [String: Any] else {
-                throw IPAAuditError(LilaCopy.localized("应用或扩展的 Info.plist 格式有误。", "Malformed app or extension Info.plist."))
-            }
-            let executable = plist["CFBundleExecutable"] as? String
-            if let executable {
-                guard !executable.isEmpty, !executable.contains("/"), !executable.contains("\\"),
-                      !executable.utf8.contains(0), executable != ".", executable != ".." else {
-                    throw IPAAuditError(LilaCopy.localized("组件的可执行文件名异常。", "Invalid component executable name."))
-                }
-            }
-            result[parent] = MainInfo(bundleID: plist["CFBundleIdentifier"] as? String,
-                appName: (plist["CFBundleDisplayName"] as? String) ?? (plist["CFBundleName"] as? String),
-                appVersion: plist["CFBundleShortVersionString"] as? String, executableName: executable)
         }
-        return result
+        return (result, skipped)
     }
 
     private static func binaryCandidates(entries: ValidatedEntries, appDirectory: String,
@@ -440,7 +500,7 @@ enum IPAAuditScanner {
             let crc = try archive.extract(entry, bufferSize: chunkSize) { chunk in
                 if isCancelled() { throw IPAAuditError(L("The scan was cancelled.")) }
                 extracted += UInt64(chunk.count)
-                guard extracted <= entry.uncompressedSize, extracted <= UInt64(maxEntrySize),
+                guard extracted <= entry.uncompressedSize, extracted <= maxIndexedEntrySize,
                       extracted + alreadyExtracted <= UInt64(maxTotalExtracted) else {
                     throw IPAAuditError(L("The IPA would extract to more than the size limit."))
                 }
@@ -587,11 +647,16 @@ enum IPAAuditScanner {
     }
 
     private static func coverageNote(
-        skippedFairPlayCount: Int, bundleID: String?
+        skippedFairPlayCount: Int, skippedEntryCount: Int, bundleID: String?
     ) -> String {
         var parts: [String] = []
         if skippedFairPlayCount > 0 {
             parts.append(L("FairPlay-encrypted binaries were skipped, so the verdict does not cover them."))
+        }
+        if skippedEntryCount > 0 {
+            parts.append(LilaCopy.localized(
+                "另有 \(skippedEntryCount) 个条目因超限或无法解析被跳过（见报告的跳过清单），结论不覆盖它们。",
+                "\(skippedEntryCount) entries were skipped as oversized or unreadable (see the skipped list); the verdict does not cover them."))
         }
         if let bundleID, IPAAuditThreatCatalog.trustedBundleIDs.contains(bundleID) {
             parts.append(L("This is a LilaShift build. Rule needles are stored as plain strings in this app, so scanning LilaShift's own IPA can match string rules from the catalog itself; dylib and symbol rules cannot match that way."))

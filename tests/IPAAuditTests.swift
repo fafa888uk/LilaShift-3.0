@@ -1259,6 +1259,64 @@ final class IPAAuditTests: XCTestCase {
             ipaURL: ipa, deviceOSVersion: IPAAuditOSVersion(major: 27, minor: 0, patch: 1)))
     }
 
+    /// Regression (6.4.10): a resource entry above the old
+    /// 256 MiB per-entry cap used to abort the whole audit
+    /// ("entry N exceeds the check limit"). Entries up to the
+    /// shared 2 GiB import limit are now indexed; the audit
+    /// completes and the entry is not reported as skipped.
+    func testEntryAboveOldPerEntryCapIsAudited() throws {
+        let directory = try tempDirectory()
+        let main = makeMachO(symbols: ["_normal_symbol"], cstrings: ["hello"])
+        let ipa = try writeIPA(in: directory, name: "bigresource.ipa", entries: [
+            ZipEntrySpec(path: "Payload/TestApp.app/TestApp", data: main),
+            ZipEntrySpec(path: "Payload/TestApp.app/Info.plist", data: try infoPlist(bundleID: "com.test.bigresource", executable: "TestApp")),
+            ZipEntrySpec(path: "Payload/TestApp.app/Assets.bin", data: Data(count: 257 << 20)),
+        ])
+        let report = try IPAAuditScanner.audit(
+            ipaURL: ipa, deviceOSVersion: IPAAuditOSVersion(major: 27, minor: 0, patch: 1))
+        XCTAssertEqual(report.verdict, .safe)
+        XCTAssertTrue(report.skippedEntries.isEmpty)
+        XCTAssertEqual(report.binaries.count, 1)
+    }
+
+    /// An entry declared above the 2 GiB per-entry limit is
+    /// skipped and named in the report; the rest of the audit
+    /// still completes. (The fixture patches the declared size
+    /// only — the size guard fires before any extraction, so
+    /// the small stored payload is never read.)
+    func testEntryAboveTwoGiBIsSkippedAndNamed() throws {
+        let directory = try tempDirectory()
+        let main = makeMachO(symbols: ["_normal_symbol"], cstrings: ["hello"])
+        let ipa = try writeIPA(in: directory, name: "huge.ipa", entries: [
+            ZipEntrySpec(path: "Payload/TestApp.app/TestApp", data: main),
+            ZipEntrySpec(path: "Payload/TestApp.app/Info.plist", data: try infoPlist(bundleID: "com.test.huge", executable: "TestApp")),
+            ZipEntrySpec(path: "Payload/TestApp.app/Huge.bin", data: Data(count: 16), declaredUncompressedSize: 3_000_000_000),
+        ])
+        let report = try IPAAuditScanner.audit(
+            ipaURL: ipa, deviceOSVersion: IPAAuditOSVersion(major: 27, minor: 0, patch: 1))
+        XCTAssertEqual(report.verdict, .safe)
+        XCTAssertEqual(report.skippedEntries.map(\.path), ["Payload/TestApp.app/Huge.bin"])
+        XCTAssertTrue(report.coverageNote.contains("1"))
+    }
+
+    /// A malformed extension Info.plist removes only that
+    /// component from the scan (named in the report); the main
+    /// app's own plist stays load-bearing.
+    func testBrokenExtensionPlistIsSkippedAndNamed() throws {
+        let directory = try tempDirectory()
+        let main = makeMachO(symbols: ["_normal_symbol"], cstrings: ["hello"])
+        let ipa = try writeIPA(in: directory, name: "brokenext.ipa", entries: [
+            ZipEntrySpec(path: "Payload/TestApp.app/TestApp", data: main),
+            ZipEntrySpec(path: "Payload/TestApp.app/Info.plist", data: try infoPlist(bundleID: "com.test.brokenext", executable: "TestApp")),
+            ZipEntrySpec(path: "Payload/TestApp.app/PlugIns/Widget.appex/Info.plist", data: Data("not a plist".utf8)),
+        ])
+        let report = try IPAAuditScanner.audit(
+            ipaURL: ipa, deviceOSVersion: IPAAuditOSVersion(major: 27, minor: 0, patch: 1))
+        XCTAssertEqual(report.verdict, .safe)
+        XCTAssertEqual(report.skippedEntries.map(\.path),
+                       ["Payload/TestApp.app/PlugIns/Widget.appex/Info.plist"])
+    }
+
     func testEscapingSymlinkIsFlaggedAndStripped() throws {
         let directory = try tempDirectory()
         let main = makeMachO()

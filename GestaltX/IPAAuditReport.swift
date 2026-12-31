@@ -53,6 +53,16 @@ struct IPAAuditCVEExposure: Equatable, Codable, Sendable {
     let fixedVersionNote: String
 }
 
+/// One archive entry the scanner did not examine: oversized,
+/// unreadable, or outside the extraction budget. Skipped
+/// entries are listed in the report so the verdict's coverage
+/// is explicit — the scan completes without them instead of
+/// aborting on the first one.
+struct IPAAuditSkippedEntry: Equatable, Codable, Sendable {
+    let path: String
+    let reason: String
+}
+
 /// The complete audit report for one IPA file.
 struct IPAAuditReport: Equatable, Codable, Sendable {
     let id: String
@@ -70,6 +80,7 @@ struct IPAAuditReport: Equatable, Codable, Sendable {
     let cveExposure: [IPAAuditCVEExposure]
     let skippedFairPlayCount: Int
     let strippedSymlinkCount: Int
+    let skippedEntries: [IPAAuditSkippedEntry]
     let coverageNote: String
 
     var highRiskFindings: [IPAAuditFinding] {
@@ -132,6 +143,14 @@ struct IPAAuditReport: Equatable, Codable, Sendable {
                 lines.append("  - Entitlement [\(entitlement.source)] \(entitlement.key)=\(entitlement.value)")
             }
         }
+        if !skippedEntries.isEmpty {
+            lines.append("")
+            lines.append("## Skipped entries (\(skippedEntries.count))")
+            lines.append("")
+            for skipped in skippedEntries {
+                lines.append("- \(skipped.path) — \(skipped.reason)")
+            }
+        }
         lines.append("")
         lines.append("## CVE Radar (device OS version at audit time)")
         lines.append("")
@@ -181,6 +200,13 @@ struct IPAAuditReport: Equatable, Codable, Sendable {
         for binary in binaries {
             lines.append("  \(binary.relativePath) (\(binary.architectures.joined(separator: ", ")))"
                 + (binary.wasSkipped ? " — FairPlay-encrypted, skipped" : ""))
+        }
+        if !skippedEntries.isEmpty {
+            lines.append("")
+            lines.append("Skipped entries (\(skippedEntries.count)):")
+            for skipped in skippedEntries {
+                lines.append("  \(skipped.path) — \(skipped.reason)")
+            }
         }
         lines.append("")
         lines.append("CVE Radar (verification date \(IPAAuditCVERadar.verificationDate)):")
