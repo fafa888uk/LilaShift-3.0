@@ -290,9 +290,6 @@ enum AITriChannelDiagnostics {
 struct AITriChannelDiagnosticsView: View {
     @State private var summary: AITriSummary?
     @State private var isRunning = false
-    @State private var report: AIReportSummary?
-    @State private var importing = false
-    @State private var importError: String?
 
     var body: some View {
         List {
@@ -340,45 +337,14 @@ struct AITriChannelDiagnosticsView: View {
                 }
             }
             Section {
-                Button(L("Import Apple Intelligence report (JSON)")) { importing = true }
-                if let report {
-                    LabeledContent(L("Requests"), value: "\(report.requests.count)")
-                    LabeledContent(L("On-device"), value: "\(report.onDeviceCount)")
-                    LabeledContent("Apple PCC", value: "\(report.pccCount)")
-                    if let code = report.reportedCountryCode {
-                        LabeledContent(L("Country code in the report"), value: code)
-                    }
-                    ForEach(report.requests.prefix(20)) { request in
-                        HStack {
-                            Text(request.useCase).font(.caption).lineLimit(1)
-                            Spacer()
-                            Text(request.isPCC ? "Apple PCC" : L("On-device"))
-                                .font(.caption2).foregroundStyle(.secondary)
-                        }
-                    }
+                NavigationLink { W7IntelligenceReportView() } label: {
+                    Label(L("Import Apple Intelligence report (JSON)"), systemImage: "doc.text.magnifyingglass")
                 }
-                if let importError {
-                    Text(importError).font(.subheadline).foregroundStyle(.orange)
-                }
-            } header: {
-                Text(L("Offline report import"))
             } footer: {
-                Text(L("The report is parsed on this device only; nothing is uploaded. A country code inside the report is the report's own claim — the live measured code is the baseline channel above."))
+                Text(LilaCopy.localized("查看系统导出步骤、在本机统计请求并导出脱敏摘要。报告不参与上方的在线检测。", "Follow the export guide, count requests locally and save a summary. The report stays separate from the network check above."))
             }
         }
         .navigationTitle(L("AI Tri-Channel Diagnostics"))
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.json, .plainText, .data]) { result in
-            guard case .success(let url) = result else { return }
-            let scoped = url.startAccessingSecurityScopedResource()
-            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            do {
-                report = try AIReportImport.parse(
-                    data: Data(contentsOf: url), fileName: url.lastPathComponent)
-                importError = nil
-            } catch {
-                importError = error.localizedDescription
-            }
-        }
     }
 
     private func run() {

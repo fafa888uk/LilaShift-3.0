@@ -67,6 +67,11 @@ struct W7AppleLensCard: View {
         ) { result in
             switch result {
             case .success(let url):
+                reportSummary = nil
+                reportFileName = nil
+                reportItem = nil
+                reportTranslations = nil
+                reportError = nil
                 reportRequest = ReportOpenRequest(url: url)
             case .failure:
                 reportError = L("Could not read this file.")
@@ -96,6 +101,8 @@ struct W7AppleLensCard: View {
                 reportItem = nil
                 reportTranslations = found
                 reportError = nil
+            case .largeReport:
+                reportError = LilaCopy.localized("通用阅读器限 4 MiB。Apple 智能 JSON 请点上方「智能报告教程与摘要导出」，支持 32 MiB。", "General reader limit: 4 MiB. For Apple Intelligence JSON, use the guide above for files up to 32 MiB.")
             case .failure:
                 reportSummary = nil
                 reportItem = nil
@@ -112,6 +119,12 @@ struct W7AppleLensCard: View {
             Text(L("Transparent report decoder"))
                 .font(.headline)
                 .foregroundStyle(.primary)
+            NavigationLink {
+                W7IntelligenceReportView()
+            } label: {
+                Label(LilaCopy.localized("智能报告教程与摘要导出", "Intelligence report guide and export"), systemImage: "doc.text.magnifyingglass")
+                    .font(.subheadline)
+            }
             Button(L("Choose a file")) { choosingFile = true }
                 .font(.subheadline)
             if reportRequest != nil {
@@ -287,6 +300,7 @@ private enum W7AppleLensFileDecoding {
         case crash(DiagnosticReportItem)
         case log([W7FaultTranslation])
         case failure
+        case largeReport
     }
 
     /// Decodes one user-chosen file by extension: JSON goes to
@@ -298,6 +312,8 @@ private enum W7AppleLensFileDecoding {
         case "json":
             do {
                 return .summary(try W7ReportLens.read(url))
+            } catch W7IntelligenceReport.Failure.tooLarge {
+                return .largeReport
             } catch {
                 return .failure
             }

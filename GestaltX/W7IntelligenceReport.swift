@@ -4,8 +4,10 @@ import Foundation
 /// A narrow, on-device summary of user-selected Apple Intelligence Report JSON.
 /// This is not signature verification and does not retain prompts or other fields.
 struct W7IntelligenceReport: Equatable, Sendable {
-    let privateCloudComputeRequests: Int?
-    let modelRequests: Int?
+    let details: AIReportSummary
+    var privateCloudComputeRequests: Int? { details.metadataCount }
+    var modelRequests: Int? { details.modelCount }
+    var hasActivity: Bool { (modelRequests ?? 0) > 0 || (privateCloudComputeRequests ?? 0) > 0 }
 
     enum Failure: Error, Equatable {
         case unreadable
@@ -13,19 +15,27 @@ struct W7IntelligenceReport: Equatable, Sendable {
         case malformedJSON
         case unrecognized
         case invalidRequestList
+        case tooManyRecords, summaryOnly
     }
 
-    static let maximumBytes = 4 * 1_024 * 1_024
+    static let maximumBytes = AIReportImport.maximumBytes
+    static let exportFormat = "LilaShift.IntelligenceCounts.v1"
 
     static func read(_ url: URL) throws -> Self {
+        guard url.isFileURL else { throw Failure.unreadable }
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
 
         do {
+            try Task.checkCancellation()
+            let properties = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+            guard properties.isRegularFile != false else { throw Failure.unreadable }
+            if let size = properties.fileSize, size > maximumBytes { throw Failure.tooLarge }
             let handle = try FileHandle(forReadingFrom: url)
             defer { try? handle.close() }
             var buffer = Data()
             while buffer.count <= maximumBytes {
+                try Task.checkCancellation()
                 let count = min(65_536, maximumBytes + 1 - buffer.count)
                 guard let next = try handle.read(upToCount: count), !next.isEmpty else {
                     return try decode(buffer)
@@ -33,7 +43,8 @@ struct W7IntelligenceReport: Equatable, Sendable {
                 buffer.append(next)
             }
             throw Failure.tooLarge
-        } catch let failure as Failure {
+        } catch is CancellationError { throw CancellationError() }
+        catch let failure as Failure {
             throw failure
         } catch {
             throw Failure.unreadable
@@ -41,23 +52,28 @@ struct W7IntelligenceReport: Equatable, Sendable {
     }
 
     static func decode(_ data: Data) throws -> Self {
-        guard data.count <= maximumBytes else { throw Failure.tooLarge }
-        let object: Any
-        do {
-            object = try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
-        } catch {
-            throw Failure.malformedJSON
-        }
-        guard let root = object as? [String: Any] else { throw Failure.unrecognized }
-        let pcc = try requestCount("privateCloudComputeRequests", in: root)
-        let models = try requestCount("modelRequests", in: root)
-        guard pcc != nil || models != nil else { throw Failure.unrecognized }
-        return Self(privateCloudComputeRequests: pcc, modelRequests: models)
+        Self(details: try AIReportImport.parse(data: data))
     }
 
-    private static func requestCount(_ key: String, in root: [String: Any]) throws -> Int? {
-        guard let value = root[key] else { return nil }
-        guard let requests = value as? [[String: Any]] else { throw Failure.invalidRequestList }
-        return requests.count
+    /// Never export a source dictionary, path, time, use case or identifier.
+    /// Missing fields remain missing; a present empty section has count zero.
+    func exportedCounts() throws -> Data {
+        struct Counts: Encodable {
+            let format: String
+            let compatibilityInput: Bool
+            let modelRecords: Int?
+            let cloudMetadataRecords: Int?
+            let modelCloud: Int?
+            let modelLocal: Int?
+            let modelUnknown: Int?
+        }
+        let counts = Counts(format: Self.exportFormat, compatibilityInput: details.compatibility,
+                            modelRecords: modelRequests, cloudMetadataRecords: privateCloudComputeRequests,
+                            modelCloud: modelRequests.map { _ in details.pccCount },
+                            modelLocal: modelRequests.map { _ in details.onDeviceCount },
+                            modelUnknown: modelRequests.map { _ in details.unknownCount })
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return try encoder.encode(counts)
     }
 }

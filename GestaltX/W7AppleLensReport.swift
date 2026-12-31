@@ -64,9 +64,11 @@ struct W7ReportLensSummary: Equatable, Sendable {
 }
 
 enum W7ReportLens {
-    /// Reads and decodes one report file. Same 4 MiB cap as
-    /// `W7IntelligenceReport.read`: a larger file is refused
-    /// instead of being read into memory.
+    // The generic lens walks the complete JSON tree. Keep its smaller
+    // budget separate from the field-limited Intelligence report reader.
+    static let maximumBytes = 4 * 1024 * 1024
+    /// Walks all strings only for small files. Large system reports go
+    /// to the dedicated counts reader instead of a full-tree walk.
     static func read(_ url: URL) throws -> W7ReportLensSummary {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
@@ -74,8 +76,8 @@ enum W7ReportLens {
             let handle = try FileHandle(forReadingFrom: url)
             defer { try? handle.close() }
             var buffer = Data()
-            while buffer.count <= W7IntelligenceReport.maximumBytes {
-                let count = min(65_536, W7IntelligenceReport.maximumBytes + 1 - buffer.count)
+            while buffer.count <= maximumBytes {
+                let count = min(65_536, maximumBytes + 1 - buffer.count)
                 guard let next = try handle.read(upToCount: count), !next.isEmpty else {
                     return try decode(buffer)
                 }
@@ -94,6 +96,7 @@ enum W7ReportLens {
     /// report view, so one file cannot be "recognized" here and
     /// "unrecognized" there.
     static func decode(_ data: Data) throws -> W7ReportLensSummary {
+        guard data.count <= maximumBytes else { throw W7IntelligenceReport.Failure.tooLarge }
         let counts = try W7IntelligenceReport.decode(data)
         let object: Any
         do {

@@ -6,131 +6,141 @@
 //
 //  Parser shape follows Erosion-CN v1.0.19's
 //  AppleIntelligenceDiagView report reader (Kianuni, GPL-3.0),
-//  reimplemented for LilaShift: request records are collected
-//  from the `modelRequests` / `requests` / `events` arrays, the
-//  Private Cloud Compute set is collected from
-//  `privateCloudComputeRequests`, and each request is labelled
-//  on-device vs PCC by identifier match or pipeline marker.
-//  Parsing is fully offline and read-only: the file is decoded
-//  in memory, nothing is uploaded, and prompt/response payloads
-//  are counted but never stored or displayed beyond what the
-//  user opens in the source file itself. See
-//  Licenses/ThirdPartyNotices.txt.
-
+//  reimplemented for LilaShift. See Licenses/ThirdPartyNotices.txt.
+//  Read known fields only. Missing execution evidence is unknown, not
+//  on-device. Model rows and PCC metadata describe overlapping activity.
 import Foundation
 
 struct AIReportRequest: Identifiable, Equatable, Sendable {
-    let id: String
-    let useCase: String
-    let isPCC: Bool
-    let modelID: String
-    let clientID: String
-    let pipelineKind: String
-    let timestamp: Date?
+    enum Execution: Equatable, Sendable { case privateCloud, onDevice, unknown }
+    let id: Int
+    let useCase: String?
+    let execution: Execution
+    var isPCC: Bool { execution == .privateCloud }
 }
 
 struct AIReportSummary: Equatable, Sendable {
-    let fileName: String
-    let requests: [AIReportRequest]
-    let assetCount: Int
-    /// A country/region code carried by the report itself, when
-    /// present. This is the report's own claim, shown as such —
-    /// the live measured code comes from the tri-channel check.
-    let reportedCountryCode: String?
-
-    var onDeviceCount: Int { requests.filter { !$0.isPCC }.count }
-    var pccCount: Int { requests.filter { $0.isPCC }.count }
+    var modelCount: Int?
+    var metadataCount: Int?
+    var onDeviceCount = 0
+    var pccCount = 0
+    var unknownCount = 0
+    var reportedCountryCode: String?
+    var preview: [AIReportRequest] = []
+    var compatibility = false
 }
 
 enum AIReportImport {
     static let maximumBytes = 32 * 1024 * 1024
+    static let maximumRows = 100_000
+    private typealias Failure = W7IntelligenceReport.Failure
 
-    static func parse(data: Data, fileName: String) throws -> AIReportSummary {
-        guard data.count <= maximumBytes else {
-            throw NSError(domain: "LilaShift.AIReport", code: 2, userInfo: [
-                NSLocalizedDescriptionKey: L("The report file is too large to parse offline."),
-            ])
-        }
-        let raw = try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
-        var rawRequests: [[String: Any]] = []
-        var topPCC: [[String: Any]] = []
-        var assetCount = 0
-        var country: String?
-
-        if let dict = raw as? [String: Any] {
-            for key in ["modelRequests", "requests", "events"] {
-                if let arr = dict[key] as? [[String: Any]] { rawRequests.append(contentsOf: arr) }
-            }
-            if let arr = dict["privateCloudComputeRequests"] as? [[String: Any]] {
-                topPCC.append(contentsOf: arr)
-            }
-            if let arr = dict["assets"] as? [[String: Any]] { assetCount = arr.count }
-            for key in ["countryCode", "country", "region", "locale"] {
-                if let value = dict[key] as? String, !value.isEmpty {
-                    country = value
-                    break
-                }
-            }
-        } else if let arr = raw as? [[String: Any]] {
-            rawRequests = arr
-        } else {
-            throw NSError(domain: "LilaShift.AIReport", code: 1, userInfo: [
-                NSLocalizedDescriptionKey: L("The selected file is not a valid Apple Intelligence report structure."),
-            ])
-        }
-
-        var pccIDs = Set<String>()
-        for entry in topPCC {
-            for key in ["requestId", "modelRequestIdentifier", "parentRequestId", "identifier"] {
-                if let value = (entry[key] as? String)?
-                    .trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty {
-                    pccIDs.insert(value)
-                }
-            }
-        }
-
-        var parsed: [AIReportRequest] = []
-        for (index, item) in rawRequests.enumerated() {
-            let id = (item["identifier"] as? String)
-                ?? (item["id"] as? String)
-                ?? (item["requestId"] as? String)
-                ?? "req-\(index + 1)"
-            let useCase = (item["useCase"] as? String)
-                ?? (item["useCaseIdentifier"] as? String)
-                ?? (item["feature"] as? String)
-                ?? L("Unknown use case")
-            let modelID = (item["modelIdentifier"] as? String)
-                ?? (item["model"] as? String) ?? ""
-            let clientID = (item["clientIdentifier"] as? String)
-                ?? (item["client"] as? String) ?? ""
-            let pipeline = (item["pipelineKind"] as? String)
-                ?? (item["pipeline"] as? String) ?? ""
-            let isPCC = pccIDs.contains(id)
-                || pipeline.lowercased().contains("privatecloud")
-                || pipeline.lowercased().contains("pcc")
-            parsed.append(AIReportRequest(
-                id: id, useCase: useCase, isPCC: isPCC, modelID: modelID,
-                clientID: clientID, pipelineKind: pipeline,
-                timestamp: parseTimestamp(item["timestamp"] ?? item["date"]
-                    ?? item["createdAt"] ?? item["startTime"])))
-        }
-        return AIReportSummary(fileName: fileName, requests: parsed,
-                               assetCount: assetCount, reportedCountryCode: country)
+    static func parse(data: Data) throws -> AIReportSummary {
+        guard data.count <= maximumBytes else { throw Failure.tooLarge }
+        try Task.checkCancellation()
+        do { return try JSONDecoder().decode(Envelope.self, from: data).result }
+        catch let error as Failure { throw error }
+        catch is CancellationError { throw CancellationError() }
+        catch DecodingError.dataCorrupted { throw Failure.malformedJSON }
+        catch { throw Failure.invalidRequestList }
     }
 
-    private static func parseTimestamp(_ value: Any?) -> Date? {
-        if let number = value as? NSNumber {
-            let seconds = number.doubleValue
-            return Date(timeIntervalSince1970: seconds > 1e12 ? seconds / 1000 : seconds)
+    private enum Section: String, CodingKey {
+        case modelRequests, privateCloudComputeRequests
+        case requests, events, countryCode, region, format
+    }
+
+    private enum Field: String, CodingKey {
+        case requestId, modelRequestIdentifier, parentRequestId, identifier, id
+        case executionEnvironment, pipelineKind, pipeline
+        case useCase, useCaseIdentifier, feature
+    }
+
+    private struct Envelope: Decodable {
+        let result: AIReportSummary
+
+        private static func string(_ fields: KeyedDecodingContainer<Field>, _ keys: [Field]) -> String? {
+            for key in keys {
+                guard let value = try? fields.decode(String.self, forKey: key), value.utf8.count <= 256 else { continue }
+                let clean = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !clean.isEmpty { return clean }
+            }
+            return nil
         }
-        if let text = value as? String {
-            let iso = ISO8601DateFormatter()
-            if let date = iso.date(from: text) { return date }
-            let plain = DateFormatter()
-            plain.locale = Locale(identifier: "en_US_POSIX")
-            plain.dateFormat = "yyyy-MM-dd HH:mm:ss"
-            return plain.date(from: text)
+
+        private static func collect(_ entries: inout UnkeyedDecodingContainer,
+                                    cloudIDs: Set<String>, summary: inout AIReportSummary) throws {
+            var hasEvidence = false
+            while !entries.isAtEnd {
+                guard entries.currentIndex < AIReportImport.maximumRows else { throw Failure.tooManyRecords }
+                try Task.checkCancellation()
+                let fields = try entries.nestedContainer(keyedBy: Field.self)
+                let environment = Self.string(fields, [.executionEnvironment])?.lowercased()
+                let pipeline = Self.string(fields, [.pipelineKind, .pipeline])?.lowercased()
+                let matchedID = [Field.identifier, .id, .requestId, .modelRequestIdentifier].contains { key in
+                    guard let id = Self.string(fields, [key]) else { return false }
+                    return cloudIDs.contains(id)
+                }
+                let cloud = matchedID || environment == "privatecloudcompute"
+                    || pipeline == "privatecloudcompute" || pipeline == "pcc"
+                let local = environment == "ondevice" || environment == "on-device"
+                let execution: AIReportRequest.Execution
+                if cloud == local { execution = .unknown; summary.unknownCount += 1 }
+                else if cloud { execution = .privateCloud; summary.pccCount += 1 }
+                else { execution = .onDevice; summary.onDeviceCount += 1 }
+                if local || cloud { hasEvidence = true }
+                if summary.preview.count < 20 {
+                    let useCase = Self.string(fields, [.useCaseIdentifier, .useCase, .feature])
+                    summary.preview.append(.init(id: entries.currentIndex, useCase: useCase, execution: execution))
+                }
+            }
+            if summary.compatibility && !hasEvidence { throw Failure.unrecognized }
+            summary.modelCount = entries.currentIndex
         }
-        return nil
+
+        init(from decoder: Decoder) throws {
+            var summary = AIReportSummary()
+            var cloudIDs = Set<String>()
+            let models: Section
+            guard let root = try? decoder.container(keyedBy: Section.self) else {
+                guard var entries = try? decoder.unkeyedContainer() else { throw Failure.unrecognized }
+                summary.compatibility = true
+                try Self.collect(&entries, cloudIDs: [], summary: &summary)
+                result = summary
+                return
+            }
+            if (try? root.decode(String.self, forKey: .format)) == W7IntelligenceReport.exportFormat {
+                throw Failure.summaryOnly
+            }
+            if root.contains(.modelRequests) || root.contains(.privateCloudComputeRequests) {
+                models = .modelRequests
+            } else if root.contains(.requests) || root.contains(.events) {
+                summary.compatibility = true
+                models = root.contains(.requests) ? .requests : .events
+            } else { throw Failure.unrecognized }
+            for key in [Section.countryCode, .region] {
+                guard let raw = try? root.decode(String.self, forKey: key), raw.utf8.count == 2,
+                      raw.utf8.allSatisfy({ (65...90).contains($0) || (97...122).contains($0) }) else { continue }
+                summary.reportedCountryCode = raw.uppercased()
+                break
+            }
+            if root.contains(.privateCloudComputeRequests) {
+                var metadata = try root.nestedUnkeyedContainer(forKey: .privateCloudComputeRequests)
+                while !metadata.isAtEnd {
+                    guard metadata.currentIndex < AIReportImport.maximumRows else { throw Failure.tooManyRecords }
+                    try Task.checkCancellation()
+                    let fields = try metadata.nestedContainer(keyedBy: Field.self)
+                    for key in [Field.modelRequestIdentifier, .requestId, .parentRequestId, .identifier] {
+                        if let id = Self.string(fields, [key]) { cloudIDs.insert(id) }
+                    }
+                }
+                summary.metadataCount = metadata.currentIndex
+            }
+            if root.contains(models) {
+                var entries = try root.nestedUnkeyedContainer(forKey: models)
+                try Self.collect(&entries, cloudIDs: cloudIDs, summary: &summary)
+            }
+            result = summary
+        }
     }
 }

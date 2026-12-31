@@ -94,7 +94,7 @@ final class W7AppleLensTests: XCTestCase {
     func testReportLensReadRejectsLargeFile() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: url) }
-        try Data(repeating: 32, count: W7IntelligenceReport.maximumBytes + 1).write(to: url)
+        try Data(repeating: 32, count: W7ReportLens.maximumBytes + 1).write(to: url)
         XCTAssertThrowsError(try W7ReportLens.read(url)) { error in
             XCTAssertEqual(error as? W7IntelligenceReport.Failure, .tooLarge)
         }
