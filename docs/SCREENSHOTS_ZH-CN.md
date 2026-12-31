@@ -5,9 +5,9 @@
 下面三张图取自同一次录屏。点开图片可以查看原图。
 
 <p align="center">
-  <a href="images/home.webp"><img src="images/home.webp" width="30%" alt="首页：设备、存储与连接状态"></a>
-  <a href="images/network.webp"><img src="images/network.webp" width="30%" alt="网络中心：当前网络与连接"></a>
-  <a href="images/backup.webp"><img src="images/backup.webp" width="30%" alt="我的：配置备份与恢复"></a>
+  <a href="images/lilashift-home.webp"><img src="images/lilashift-home.webp" width="30%" alt="首页：设备、存储与连接状态"></a>
+  <a href="images/lilashift-network.webp"><img src="images/lilashift-network.webp" width="30%" alt="网络中心：当前网络与连接"></a>
+  <a href="images/lilashift-backup.webp"><img src="images/lilashift-backup.webp" width="30%" alt="我的：配置备份与恢复"></a>
 </p>
 <p align="center"><sub>从左至右：首页、网络中心、配置备份。iPhone Air · iOS 27.0.1 · 紫序 5.8.0（58000047）</sub></p>
 

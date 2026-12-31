@@ -11,8 +11,8 @@
 ## 安装前的三件事
 
 1. **查系统。** 在「设置 → 通用 → 关于本机」确认系统版本。5.8 系列最低要求为 iOS / iPadOS 26.0。系统配置类功能主要适用于 27.0–27.2.1；27.3 正式版不支持 MobileGestalt 核心配置的新写入。[查兼容性](https://fafa888.uk/compatibility/)
-2. **核对原包。** 从 [官网](https://fafa888.uk/downloads/) 或 [GitHub Releases](https://github.com/fafa888uk/LilaShift-3.0/releases/latest) 下载，签名前按完整文件名对照 `SHA256SUMS`。重签后的文件摘要会改变。原包摘要不一致时先停止安装。
-3. **按包型签名。** 原包为未签名 IPA。按 [安装指南](https://fafa888.uk/help/) 选择电脑或手机上的签名方式，检查主应用、分享扩展及所需权限是否匹配。
+2. **核对原包。** 从 [官网](https://fafa888.uk/downloads/) 或 [GitHub Releases](https://github.com/fafa888uk/LilaShift-3.0/releases/latest) 下载，签名前按完整文件名比对发布附件标注的 SHA-256。重签后的文件摘要会改变。原包摘要不一致时先停止安装。
+3. **按包型签名。** 核对发布页注明的包型与签名要求。按 [安装指南](https://fafa888.uk/help/) 选择电脑或手机上的签名方式，检查主应用、分享扩展及所需权限是否匹配。
 
 ## 初次使用
 

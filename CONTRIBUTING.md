@@ -39,9 +39,15 @@ LilaShift (紫序) is an iPhone and iPad toolbox maintained by `@steam8871`. It 
   forcequitOS/worse_query, Kianuni/Erosion-CN, PoomSmart/MGKeys, and the rest
   listed in `THIRD_PARTY_NOTICES.md`).
 
+## Branch and file names
+
+Use a topic branch such as `fix/lilashift-home-layout`, `feat/lilashift-wallpaper-preview`, `docs/lilashift-install-guide`, or `chore/lilashift-site-assets`. Before retiring a branch, check its open pull requests, workflow references, and whether the target branch or release tag contains its last commit.
+
+Use **紫序** in Chinese and **LilaShift** in English. Project-owned Swift filenames use PascalCase, for example `LilaShiftHomeView.swift`. Web and documentation assets use lowercase names such as `lilashift-mark.webp`. Keep standard filenames such as `README.md` and `LICENSE` discoverable. Preserve third-party attribution, signed manifests, application identifiers and URLs used by existing clients.
+
 ## How to contribute
 
-1. Fork the repository and branch from `main`, unless a maintainer has identified a specific target branch.
+1. Choose the base for the change. Start repository documentation and OTA data work from `main`. For an app fix, start from the affected release tag or the active application development branch. Open the pull request against the corresponding development or maintenance branch.
 2. Make focused changes: one concern per pull request.
 3. Follow the existing code style; SwiftLint runs on every PR to `main`
    (`.swiftlint.yml` — minimal rule set, only rules the current codebase

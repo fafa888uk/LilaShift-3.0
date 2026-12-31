@@ -1,4 +1,4 @@
-<p align="center"><a href="https://fafa888.uk/"><img src="docs/images/lilashift.webp" width="80" alt="LilaShift"></a></p>
+<p align="center"><a href="https://fafa888.uk/"><img src="docs/images/lilashift-mark.webp" width="80" alt="LilaShift"></a></p>
 
 <h1 align="center">LilaShift · 紫序</h1>
 
@@ -13,18 +13,18 @@
 写真から壁紙を作ったり、インストール前に IPA の署名を調べたりできます。Wi-Fi にはつながっているのにページが開かないときは、接続のどの段階で時間がかかっているかを確認できます。
 
 <p align="center">
-  <img src="docs/images/home.webp" width="26%" alt="ホーム：端末とストレージ、接続状況">　<img src="docs/images/network.webp" width="26%" alt="ネットワーク：接続状況">　<img src="docs/images/backup.webp" width="26%" alt="マイページ：設定のバックアップと復元">
+  <img src="docs/images/lilashift-home.webp" width="26%" alt="ホーム：端末とストレージ、接続状況">　<img src="docs/images/lilashift-network.webp" width="26%" alt="ネットワーク：接続状況">　<img src="docs/images/lilashift-backup.webp" width="26%" alt="マイページ：設定のバックアップと復元">
 </p>
 <p align="center"><sub>iPhone Air · 5.8.0 (58000047) / <a href="https://fafa888.uk/experience/">実機動画</a></sub></p>
 
 ## パッケージの選び方
 
-紫序は**未署名の IPA** として配布しています。まず [リリースノート](https://github.com/fafa888uk/LilaShift-3.0/releases/latest) で、ビルド番号、配布中のパッケージ、実機での確認状況をご覧ください。Full と Free が同時に配布されるとは限りません。
+紫序の IPA は利用者が署名してインストールできます。まず [リリースノート](https://github.com/fafa888uk/LilaShift-3.0/releases/latest) で、ビルド番号、配布中のパッケージ、実機での確認状況をご覧ください。Full と Free が同時に配布されるとは限りません。
 
 - **Free**：個人の Apple Account で署名する場合はこちら。共有拡張機能を含み、内蔵 VPN トンネルは含みません。
 - **Full**：内蔵 VPN トンネルを使う場合はこちら。アプリ本体とネットワーク拡張機能の両方に対応し、`packet-tunnel` の権限を持つ署名が必要です。
 
-署名する前に、ダウンロードしたファイルの SHA-256 を `SHA256SUMS` と照合してください。[ダウンロード](https://fafa888.uk/downloads/) と [インストールガイド](https://fafa888.uk/help/) は中国語です。
+署名する前に、ダウンロードしたファイルの SHA-256 をリリースページの配布ファイルに表示された値と照合してください。[ダウンロード](https://fafa888.uk/downloads/) と [インストールガイド](https://fafa888.uk/help/) は中国語です。
 
 **5.8 系の対応環境**：インストールには iOS / iPadOS 26.0 以降が必要です。システム設定の主要なプリセットは主に 27.0〜27.2.1 を対象としています。27.3 正式版では MobileGestalt の主要設定に新たな変更を書き込めません。機能によってはハードウェアやアカウント、通信事業者側の対応も必要です。
 

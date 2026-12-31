@@ -1,30 +1,30 @@
-<p align="center"><a href="https://fafa888.uk/"><img src="docs/images/lilashift.webp" width="80" alt="紫序 LilaShift 官网"></a></p>
+<p align="center"><a href="https://fafa888.uk/"><img src="docs/images/lilashift-mark.webp" width="80" alt="紫序官网"></a></p>
 
-<h1 align="center">紫序 LilaShift</h1>
+<h1 align="center">紫序</h1>
 
 紫序是 iPhone 和 iPad 上的开源工具箱。你可以把照片做成壁纸或 App 启动图，安装前查看 IPA 的签名和扩展，也可以在网络不通时检查 DNS 解析与连接耗时。
 
 **当前正式版：6.4.3（Build 60000040）**
 
-**[下载 IPA](https://fafa888.uk/downloads/)** · [最新正式版发布记录](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v6.0.0-60000014) · [全部版本](https://github.com/fafa888uk/LilaShift-3.0/releases)
+**[下载 IPA](https://fafa888.uk/downloads/)** · [最新正式版发布记录](https://github.com/fafa888uk/LilaShift-3.0/releases/latest) · [全部版本](https://github.com/fafa888uk/LilaShift-3.0/releases)
 
 [安装指南](https://fafa888.uk/help/) · [设备与系统兼容性](https://fafa888.uk/compatibility/) · [中文入门](README_ZH-CN.md) / [English](README_EN.md) / [日本語](README_JA.md)
 
 ## 界面预览
 
 <p align="center">
-  <img src="docs/images/home.webp" width="26%" alt="5.8 实拍：首页的设备、存储与连接状态">
-  <img src="docs/images/network.webp" width="26%" alt="5.8 实拍：网络中心的网络与连接状态">
-  <img src="docs/images/backup.webp" width="26%" alt="5.8 实拍：配置备份与恢复界面">
+  <img src="docs/images/lilashift-home.webp" width="26%" alt="5.8 实拍：首页的设备、存储与连接状态">
+  <img src="docs/images/lilashift-network.webp" width="26%" alt="5.8 实拍：网络中心的网络与连接状态">
+  <img src="docs/images/lilashift-backup.webp" width="26%" alt="5.8 实拍：配置备份与恢复界面">
 </p>
 
 <p align="center"><sub>5.8 实拍 · iPhone Air · 5.8.0（Build 58000047），不是 6.0.0 的截图。<a href="docs/SCREENSHOTS_ZH-CN.md">截图说明</a> · <a href="https://fafa888.uk/experience/">观看真机录屏</a></sub></p>
 
 ## 第一次安装
 
-紫序发布的是未签名 IPA。下载后，先用对应发布页的 `SHA256SUMS` 核对原包，再自行签名安装。
+从对应版本的发布页核对包型和文件名。重签前，先将原包的 SHA-256 与发布附件标注的摘要比对。
 
-- **Full**：Build 60000014 已提供 Full 包。包含内置 VPN 隧道，签名需支持 `packet-tunnel`，并确保主应用与网络扩展的权限匹配。
+- **Full**：正式版 6.4.3（Build 60000040）提供 Full 包。包含内置 VPN 隧道，签名需支持 `packet-tunnel`，并确保主应用与网络扩展的权限匹配。
 - **Free**：适合用个人 Apple 账户签名，保留分享扩展，不含内置 VPN 隧道。Free 不一定与 Full 同步发布，请以[下载页](https://fafa888.uk/downloads/)实际列出的构建为准。
 
 <details>
@@ -65,7 +65,7 @@
 
 紫序基于 [huamidev / GestaltX](https://github.com/huami1314/GestaltX) v1.0.7 (`dfd4a7e`) + PR #126 (`c60519c`)，增强版由 `@steam8871` 维护。
 
-早期版本在上游基础上增加了地区预设、写入前检查和备份，参考了 Erosion-CN 的实现思路。后续版本加入设备概览、兼容性判断、配置历史、诊断、壁纸创作和网络中心。仓库包含修改后的源码。
+早期版本在原项目基础上增加了地区预设、写入前检查和备份，参考了 Erosion-CN 的实现思路。后续版本加入设备概览、兼容性判断、配置历史、诊断、壁纸创作和网络中心。仓库包含修改后的源码。
 
 - **huamidev** —— GestaltX
 - [forcequitOS / Taj C — worse_query](https://github.com/forcequitOS/worse_query)
@@ -94,7 +94,7 @@
 
 ## 免责声明
 
-本项目为非官方修改版本，与 Apple 无关，也未获得上游作者背书。仅用于安全研究与学习目的。请仅在你拥有或已获得授权管理的设备上使用。
+本项目为非官方修改版本，与 Apple 无关，也未获得原项目作者背书。仅用于安全研究与学习目的。请仅在你拥有或已获得授权管理的设备上使用。
 
 修改前请备份你的数据。修改 MobileGestalt 可能导致系统不稳定，或需要恢复设备。能力标志位不保证功能一定可用。你需要对自己应用的更改及由此产生的风险负责。
 

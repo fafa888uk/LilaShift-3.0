@@ -1,4 +1,4 @@
-<p align="center"><a href="https://fafa888.uk/"><img src="docs/images/lilashift.webp" width="80" alt="LilaShift"></a></p>
+<p align="center"><a href="https://fafa888.uk/"><img src="docs/images/lilashift-mark.webp" width="80" alt="LilaShift"></a></p>
 
 <h1 align="center">LilaShift · 紫序</h1>
 
@@ -13,18 +13,18 @@
 Make a wallpaper from a photo, check an IPA before installing it, or find out where a connection stalls when Wi-Fi is up but a page won't load.
 
 <p align="center">
-  <img src="docs/images/home.webp" width="26%" alt="Home: device, storage and connections">　<img src="docs/images/network.webp" width="26%" alt="Network: connection status">　<img src="docs/images/backup.webp" width="26%" alt="Profile: backups and restoration">
+  <img src="docs/images/lilashift-home.webp" width="26%" alt="Home: device, storage and connections">　<img src="docs/images/lilashift-network.webp" width="26%" alt="Network: connection status">　<img src="docs/images/lilashift-backup.webp" width="26%" alt="Profile: backups and restoration">
 </p>
 <p align="center"><sub>iPhone Air · 5.8.0 (58000047) / <a href="https://fafa888.uk/experience/">Watch the recording</a></sub></p>
 
 ## Choosing a build
 
-LilaShift ships as an **unsigned IPA**. Check the [release notes](https://github.com/fafa888uk/LilaShift-3.0/releases/latest) for the build number, available packages and device testing status. Full and Free builds may ship separately.
+LilaShift publishes IPA files for local signing. Check the [release notes](https://github.com/fafa888uk/LilaShift-3.0/releases/latest) for the build number, available packages and device testing status. Full and Free builds may ship separately.
 
 - **Free** is for personal signing with an Apple Account. It includes the share extension but omits the built-in VPN tunnel.
 - **Full** includes the VPN tunnel. Signing must cover both the app and the network extension, including the `packet-tunnel` entitlement.
 
-Verify the original file against `SHA256SUMS` **before** signing it. The [download page](https://fafa888.uk/downloads/) and [installation guide](https://fafa888.uk/help/) are in Chinese.
+Compare the original IPA’s SHA-256 with the digest on its release page **before** signing it. The [download page](https://fafa888.uk/downloads/) and [installation guide](https://fafa888.uk/help/) are in Chinese.
 
 **Compatibility for 5.8:** installation requires iOS or iPadOS 26.0 or later. Core system presets primarily target 27.0–27.2.1. The public 27.3 release does not support new writes to core MobileGestalt settings. Hardware, account eligibility and carrier support still matter.
 
