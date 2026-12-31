@@ -29,6 +29,24 @@ final class BeautifyCenterTests: XCTestCase {
 
     // MARK: Catalog integrity
 
+    func testGlassNotReportedBlockedBeforeProbeCompletes() {
+        var probe = BeautifyProbe()
+        let glass = entry("beauty.appGlass")
+        XCTAssertFalse(probe.showsVerdict(for: glass))
+        probe.modelName = "Test"
+        XCTAssertTrue(probe.showsVerdict(for: glass))
+    }
+
+    func testFrameRateHintStopsForSystemPressureOrInactiveUI() {
+        XCTAssertTrue(RefreshRateHint.permitsHint(active: true, maxFPS: 120, lowPower: false, thermal: .nominal))
+        XCTAssertFalse(RefreshRateHint.permitsHint(active: true, maxFPS: 60, lowPower: false, thermal: .nominal))
+        XCTAssertFalse(RefreshRateHint.permitsHint(active: false, maxFPS: 120, lowPower: false, thermal: .fair))
+        XCTAssertFalse(RefreshRateHint.permitsHint(active: true, maxFPS: 120, lowPower: true, thermal: .fair))
+        for level in [ProcessInfo.ThermalState.serious, .critical] {
+            XCTAssertFalse(RefreshRateHint.permitsHint(active: true, maxFPS: 120, lowPower: false, thermal: level))
+        }
+    }
+
     func testSixGroupsInFixedOrder() {
         XCTAssertEqual(BeautifyCatalog.groups.map(\.id),
                        ["oneTap", "statusBarHome", "lockScreen",

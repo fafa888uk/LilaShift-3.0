@@ -9,6 +9,34 @@ import XCTest
 @testable import GestaltX
 
 final class FeatureCatalogTests: XCTestCase {
+    @MainActor
+    func testIndexedCategoryProjectionAndCacheRespectFilters() throws {
+        let index = CatalogGroupIndex(FeatureCatalog.allItems)
+        let cache = FeatureCatalogRequestCache()
+        let settings = FeatureCatalogSettings.defaults
+        for group in FeatureCategoryGroup.allCases {
+            let original = group.items()
+            XCTAssertEqual(index.source(group), original)
+            XCTAssertEqual(index.count(group), group == .aboutHelp ? HelpEntry.all.count : original.count)
+            let favorites = Set(original.suffix(2).map(\.id))
+            let request = FeatureCatalogProjectionRequest(
+                query: "", category: nil, riskLevel: nil, group: group, settings: settings,
+                sort: .byName, favoritesFirst: true, favoriteIDs: favorites)
+            let projected = try FeatureCatalogProjection.build(request, index: index)
+            let expected = FeatureCatalog.apply(original, query: "", category: nil, riskLevel: nil,
+                settings: settings, catalogSort: .byName, favoritesFirst: true, favoriteIDs: favorites)
+            XCTAssertEqual(projected.items, group == .aboutHelp ? [] : expected)
+            cache.remember(projected)
+            XCTAssertEqual(cache.stored(request)?.items, projected.items)
+            let changed = FeatureCatalogProjectionRequest(
+                query: "", category: nil, riskLevel: nil, group: group, settings: settings,
+                sort: .byName, favoritesFirst: false, favoriteIDs: favorites)
+            XCTAssertNil(cache.stored(changed))
+            cache.invalidateProjections()
+            XCTAssertNil(cache.stored(request))
+        }
+    }
+
     func testBackgroundProjectionUsesCatalogFiltersAndGrouping() throws {
         let query = "wallpaper"
         let settings = FeatureCatalogSettings.defaults

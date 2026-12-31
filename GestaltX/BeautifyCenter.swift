@@ -647,6 +647,12 @@ struct BeautifyProbe: Equatable, Sendable {
     var watchPaired: Bool?
 
     var isProbed: Bool { !modelName.isEmpty }
+
+    /// No verdict from the default placeholder. In particular, an unknown
+    /// build before the first measurement is not a measured OS restriction.
+    func showsVerdict(for entry: BeautifyEntry) -> Bool {
+        isProbed || (entry.channel == .local && entry.hardware == .none)
+    }
 }
 
 enum BeautifyProber {
@@ -676,8 +682,8 @@ enum BeautifyProber {
             width: result.displayWidth, height: result.displayHeight)
         result.weChatInstalled = canOpen("weixin://")
         result.qqInstalled = canOpen("mqq://")
-        result.douyinInstalled = canOpen("snssdk1128://")
-        result.localDevVPNInstalled = canOpen("localdevvpn://")
+        // The only useful signal here is the loopback endpoint itself.
+        async let loopback = DVTLoopbackProbe.probe()
         // isPaired is only valid after activation; the health
         // page activates the session. Before that, unknown —
         // never a guessed false.
@@ -685,9 +691,8 @@ enum BeautifyProber {
             && WCSession.default.activationState == .activated
             ? WCSession.default.isPaired : nil
 
-        let signing = await Task.detached(priority: .utility) {
-            readSigning()
-        }.value
+        let signing = await Task.detached(priority: .utility) { readSigning() }.value
+        guard !Task.isCancelled else { return result }
         result.certificateKind = signing.kind
         result.bundleMatches = signing.bundleMatches
         result.siriEntitlement = signing.siri
@@ -700,7 +705,7 @@ enum BeautifyProber {
             return Hotd0g.connect()
         }.value
         result.channelConnected = channel
-        result.localDevVPNTunnelAnswers = await DVTLoopbackProbe.probe()
+        guard !Task.isCancelled else { return result }
 
         // The actual MobileGestalt lease verdict, probed off the
         // main actor like the other channel checks: on a
@@ -740,6 +745,7 @@ enum BeautifyProber {
                 "/private/var/mobile/Containers/Data/Application").error == nil
         }.value
         result.containerAccessAvailable = containerAccess
+        result.localDevVPNTunnelAnswers = await loopback
         result.environment = BeautifyEnvironment(
             osBuild: result.osBuild,
             dynamicIsland: BeautifyHardwareKnowledge.dynamicIsland(
@@ -781,7 +787,7 @@ enum BeautifyProber {
     private static func readSigning() -> SigningReading {
         var entitlements: [String: Any]?
         if let executable = Bundle.main.executableURL,
-           let data = try? Data(contentsOf: executable) {
+           let data = try? Data(contentsOf: executable, options: .mappedIfSafe) {
             entitlements = GXEntitlementsReader.entitlements(inMachOData: data)
                 as? [String: Any]
         }
@@ -810,6 +816,9 @@ struct AuroraBeautifyView: View {
     @AppStorage(LilaUsageStore.recentKey) private var recentRaw = ""
     @State private var probe = BeautifyProbe()
     @State private var probing = false
+    @State private var lastProbeTime: TimeInterval?
+    @State private var showEvidence = false
+    @State private var probeRequest = UUID()
     @State private var query = ""
     /// Evaluated rows per group, recomputed only when the probe
     /// or the search query changes — never per render or scroll
@@ -863,10 +872,13 @@ struct AuroraBeautifyView: View {
         .searchable(text: $query,
                     prompt: LilaCopy.localized("搜索美化功能", "Search beautify features"))
         .onChange(of: query) { _, _ in reevaluate() }
-        .task {
-            reevaluate()
+        .task(id: probeRequest) {
+            if evaluated.isEmpty { reevaluate() }
+            if let lastProbeTime, probe.isProbed,
+               ProcessInfo.processInfo.systemUptime - lastProbeTime < 20 { return }
             await refreshProbe()
         }
+        .onDisappear { RefreshRateHint.shared.release() }
     }
 
     private func refreshProbe() async {
@@ -876,8 +888,11 @@ struct AuroraBeautifyView: View {
         // snapshot, never the staged preview (which reads LL once
         // an unlock is staged).
         let region = model.snapshot?.document.extra[GestaltKeys.regionCode] as? String
-        probe = await BeautifyProber.probe(salesRegion: region)
+        let measured = await BeautifyProber.probe(salesRegion: region)
         probing = false
+        guard !Task.isCancelled else { return }
+        probe = measured
+        lastProbeTime = ProcessInfo.processInfo.systemUptime
         reevaluate()
     }
 
@@ -892,7 +907,8 @@ struct AuroraBeautifyView: View {
                         ProgressView().controlSize(.small)
                     }
                     Button {
-                        Task { await refreshProbe() }
+                        lastProbeTime = nil
+                        probeRequest = UUID()
                     } label: {
                         Label(LilaCopy.localized("重新检测", "Re-check"),
                               systemImage: "arrow.clockwise")
@@ -900,12 +916,15 @@ struct AuroraBeautifyView: View {
                             .frame(minHeight: LilaSpacing.minTapTarget)
                     }
                     .accessibilityIdentifier("beautify-recheck")
+                    .disabled(probing)
                 }
                 if probe.isProbed {
                     detectionRow(LilaCopy.localized("设备型号", "Model"),
                                  "\(probe.modelName)（\(probe.modelIdentifier ?? "—")）")
                     detectionRow(LilaCopy.localized("系统版本", "iOS"),
                                  "\(probe.systemVersion)（\(probe.osBuild ?? LilaCopy.localized("构建号未读取到", "build unread"))）")
+                    DisclosureGroup(isExpanded: $showEvidence) {
+                        VStack(alignment: .leading, spacing: 10) {
                     detectionRow(LilaCopy.localized("销售地区", "Sales Region"),
                                  probe.salesRegion ?? LilaCopy.localized(
                                     "未读取（先在首页读取设备配置）", "Unread; read the device on Home first"))
@@ -923,9 +942,9 @@ struct AuroraBeautifyView: View {
                                  entitlementSummary)
                     detectionRow(LilaCopy.localized("健康权限（HealthKit）", "HealthKit Entitlement"),
                                  probe.healthKitLabel)
-                    detectionRow(LilaCopy.localized("令牌与通道", "Token & Channel"),
+                    detectionRow(LilaCopy.localized("高级文件访问", "Advanced file access"),
                                  tokenSummary)
-                    detectionRow(LilaCopy.localized("LocalDevVPN 通道", "LocalDevVPN Channel"),
+                    detectionRow(LilaCopy.localized("本机回环", "Local loopback"),
                                  localDevVPNSummary)
                     detectionRow(LilaCopy.localized("已装应用", "Installed Apps"),
                                  installedAppsSummary)
@@ -933,6 +952,11 @@ struct AuroraBeautifyView: View {
                                  yesNoUnknown(probe.watchPaired,
                                               yes: LilaCopy.localized("已配对（健康数据经 HealthKit 读取）", "Paired"),
                                               no: LilaCopy.localized("未配对", "Not paired")))
+                        }.padding(.top, 10)
+                    } label: {
+                        Label(LilaCopy.localized("查看设备与权限明细", "Device and access details"),
+                              systemImage: "list.bullet.rectangle").font(.subheadline.weight(.medium))
+                    }
                     coreWriteBannerView
                 } else {
                     Text(LilaCopy.localized("正在检测设备…", "Checking this device…"))
@@ -1063,14 +1087,7 @@ struct AuroraBeautifyView: View {
         if probe.localDevVPNTunnelAnswers == true {
             return LilaCopy.localized("回环隧道已应答", "Loopback tunnel answering")
         }
-        if probe.localDevVPNInstalled == true {
-            return LilaCopy.localized("已安装，隧道未应答（打开 LocalDevVPN 连接回环隧道）",
-                                      "Installed; tunnel not answering")
-        }
-        if probe.localDevVPNInstalled == false {
-            return LilaCopy.localized("未检测到 LocalDevVPN", "LocalDevVPN not detected")
-        }
-        return LilaCopy.localized("无法确认", "Unknown")
+        return LilaCopy.localized("暂未应答 · 可在配对页检查", "No reply yet. Check Pairing.")
     }
 
     private var installedAppsSummary: String {
@@ -1080,7 +1097,6 @@ struct AuroraBeautifyView: View {
         return [
             mark(LilaCopy.localized("微信", "WeChat"), probe.weChatInstalled),
             mark("QQ", probe.qqInstalled),
-            mark(LilaCopy.localized("抖音", "Douyin"), probe.douyinInstalled),
         ].joined(separator: " · ")
     }
 
@@ -1186,9 +1202,14 @@ struct AuroraBeautifyView: View {
                         .font(LilaTypography.body.weight(.medium))
                         .foregroundStyle(LilaColors.ink)
                         .fixedSize(horizontal: false, vertical: true)
-                    availabilityBadge(availability)
+                    if probe.showsVerdict(for: entry) {
+                        availabilityBadge(availability)
+                    } else {
+                        Text(LilaCopy.localized("检测中", "Checking")).font(.caption)
+                            .foregroundStyle(LilaColors.muted)
+                    }
                 }
-                if let reason = availability.reason {
+                if probe.showsVerdict(for: entry), let reason = availability.reason {
                     Text(reason)
                         .font(.footnote)
                         .foregroundStyle(LilaColors.muted)
@@ -1204,7 +1225,7 @@ struct AuroraBeautifyView: View {
         .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget, alignment: .leading)
         .padding(.vertical, LilaSpacing.small)
         .contentShape(Rectangle())
-        .opacity(availability.isAvailable ? 1 : 0.55)
+        .opacity(!probe.showsVerdict(for: entry) || availability.isAvailable ? 1 : 0.82)
     }
 
     private func availabilityBadge(_ availability: BeautifyAvailability) -> some View {

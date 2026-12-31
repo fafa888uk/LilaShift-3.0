@@ -65,6 +65,22 @@ final class FeatureCatalogRequestCache: ObservableObject {
 
     private var inputs: Inputs?
     private var cached: FeatureCatalogProjectionRequest?
+    // Keep only a handful of non-search projections. The key includes
+    // personalization, hidden rows, favorites, sort, risk and category.
+    private var recent: [FeatureCatalogProjection] = []
+    func invalidateProjections() { recent.removeAll() }
+
+    func stored(_ request: FeatureCatalogProjectionRequest) -> FeatureCatalogProjection? {
+        guard !request.isSearching else { return nil }
+        return recent.first { $0.request == request }
+    }
+
+    func remember(_ value: FeatureCatalogProjection) {
+        guard !value.request.isSearching else { return }
+        recent.removeAll { $0.request == value.request }
+        recent.insert(value, at: 0)
+        if recent.count > 5 { recent.removeLast() }
+    }
 
     func request(query: String, category: FeatureCatalogCategory?,
                  riskLevel: CapabilityRiskLevel?, group: FeatureCategoryGroup?,
@@ -105,17 +121,22 @@ struct FeatureCatalogView: View {
     /// entitlements or token state per row.
     @State private var capabilitySignals = FeatureCapabilitySignals.empty
 
-    private func refreshCapabilitySignals() {
-        let updated = FeatureCapabilitySignals.live(
-            report: diagnostics?.deviceReport,
-            liveAccessAvailable: model.liveAccessVerdict)
+    @State private var signalRevision = UUID()
+    @State private var groupIndex: CatalogGroupIndex?
+    @State private var indexLanguage: String?
+
+    private func refreshCapabilitySignals() async {
+        let revision = signalRevision
+        let report = diagnostics?.deviceReport
+        let verdict = model.liveAccessVerdict
+        let job = Task.detached(priority: .utility) {
+            FeatureCapabilitySignals.live(report: report, liveAccessAvailable: verdict)
+        }
+        let updated = await withTaskCancellationHandler(operation: { await job.value }, onCancel: { job.cancel() })
+        guard !Task.isCancelled, revision == signalRevision else { return }
         if updated != capabilitySignals { capabilitySignals = updated }
     }
 
-    /// The capability annotation for one catalog item, from the
-    /// stored signals. Determined annotations show on the row;
-    /// undetermined ones stay off the row (the expanded card
-    /// explains why nothing could be determined).
     private func capabilityAnnotation(for item: FeatureCatalogItem) -> FeatureCapabilityAnnotation {
         FeatureCapabilityAnnotationResolver.annotation(
             featureID: item.id, signals: capabilitySignals,
@@ -199,11 +220,11 @@ struct FeatureCatalogView: View {
 
     var body: some View {
         let request = projectionRequest
-        let projected = snapshotProjection ?? projectedCatalog
+        let projected = snapshotProjection ?? requestCache.stored(request) ?? projectedCatalog
         let result = projected?.request == request ? projected : nil
         let items = result?.items ?? []
-        return GlassCard(cornerRadius: GlassTokens.cardRadius) {
-            LazyVStack(alignment: GlassTokens.cardAlignment, spacing: GlassTokens.cardSpacing) {
+        let ready = catalogReady && preferencesReady && favoritesReady
+        return LazyVStack(alignment: GlassTokens.cardAlignment, spacing: GlassTokens.cardSpacing) {
                 HStack(spacing: GlassTokens.gridSpacing) {
                     GlassIconPedestal(systemImage: "books.vertical", tint: .gestaltAccent, size: GlassTokens.iconSize)
                     VStack(alignment: .leading, spacing: 2) {
@@ -327,14 +348,31 @@ struct FeatureCatalogView: View {
                 if let catalogSettingsError {
                     Text(catalogSettingsError).font(.caption).foregroundStyle(.red)
                 }
-            }
-            .padding(GlassTokens.cardPadding)
-            .animation(reduceMotion ? nil : LilaMotion.standard, value: isSearching)
         }
-        .disabled(snapshotProjection == nil && (!catalogReady || !preferencesReady || !favoritesReady))
-        .onAppear { refreshCapabilitySignals() }
-        .onChange(of: model.liveAccessVerdict) { _, _ in refreshCapabilitySignals() }
-        .onChange(of: diagnostics?.deviceReport) { _, _ in refreshCapabilitySignals() }
+        .padding(GlassTokens.cardPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // Keep the material and shadow on a single shape, not on a
+        // composited layer containing every row of this long catalog.
+        .background { Color.clear.nativeGlassPanel(cornerRadius: GlassTokens.cardRadius) }
+        .disabled(snapshotProjection == nil && !ready)
+        .task(id: signalRevision) {
+            guard snapshotProjection == nil else { return }
+            await refreshCapabilitySignals()
+        }
+        .task(id: LilaLanguage.selected) {
+            let language = LilaLanguage.selected
+            guard snapshotProjection == nil, indexLanguage != language else { return }
+            requestCache.invalidateProjections()
+            groupIndex = nil
+            indexLanguage = nil
+            projectedCatalog = nil
+            let value = await Task.detached(priority: .userInitiated) {
+                CatalogGroupIndex(FeatureCatalog.allItems)
+            }.value
+            if !Task.isCancelled { groupIndex = value; indexLanguage = language }
+        }
+        .onChange(of: model.liveAccessVerdict) { _, _ in signalRevision = UUID() }
+        .onChange(of: diagnostics?.deviceReport) { _, _ in signalRevision = UUID() }
         .onReceive(NotificationCenter.default.publisher(for: .personalizationSettingsDidChange)) { _ in
             preferencesRead = UUID()
         }
@@ -353,12 +391,18 @@ struct FeatureCatalogView: View {
             guard snapshotProjection == nil else { return }
             await reloadFavorites(stamp: favoritesRead)
         }
-        .task(id: request) {
-            guard snapshotProjection == nil else { return }
-            let worker = Task.detached(priority: .userInitiated) { try FeatureCatalogProjection.build(request) }
+        .task(id: ready && indexLanguage == LilaLanguage.selected ? request : nil) {
+            guard snapshotProjection == nil, ready, let groupIndex,
+                  requestCache.stored(request) == nil else { return }
+            let worker = Task.detached(priority: .userInitiated) {
+                try FeatureCatalogProjection.build(request, index: groupIndex)
+            }
             let result = await withTaskCancellationHandler(operation: { try? await worker.value },
                                                           onCancel: { worker.cancel() })
-            if !Task.isCancelled, let result, projectionRequest == request { projectedCatalog = result }
+            if !Task.isCancelled, let result, projectionRequest == request {
+                requestCache.remember(result)
+                projectedCatalog = result
+            }
         }
         .sheet(isPresented: $showingManage) {
             FeatureCatalogManageView(
@@ -438,31 +482,30 @@ struct FeatureCatalogView: View {
     private func groupChip(group: FeatureCategoryGroup?) -> some View {
         let selected = selectedGroup == group
         let title: String
-        let count: Int
-        if let group {
-            title = "\(group.letter) · \(group.title)"
-            count = group == .aboutHelp ? HelpEntry.all.count : group.items().count
-        } else {
-            title = L("All")
-            count = FeatureCatalog.allItems.count
-        }
+        let count = (snapshotProjection?.index ?? groupIndex)?.count(group)
+        if let group { title = "\(group.letter) · \(group.title)" }
+        else { title = L("All") }
         return Button {
-            withAnimation(reduceMotion ? nil : LilaMotion.quick) {
-                selectedGroup = selected ? nil : group
-            }
+            // Animate only the chip. Animating every removed row can force
+            // the full old and new catalog to lay out during a category tap.
+            selectedGroup = selected ? nil : group
+            expandedID = nil
         } label: {
             HStack(spacing: 4) {
                 Text(title)
-                Text("(\(count))")
+                if let count { Text("(\(count))") }
             }
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(selected ? .white : Color.gestaltAccent)
+            .foregroundStyle(selected ? NativeDesign.onTint : Color.gestaltAccent)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
             .background(selected ? Color.gestaltAccent : Color.gestaltAccent.opacity(0.12), in: Capsule())
+            .animation(reduceMotion ? nil : LilaMotion.quick, value: selected)
+            .contentShape(Rectangle().inset(by: -4))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     /// One group-G help row: an icon, the title and the status

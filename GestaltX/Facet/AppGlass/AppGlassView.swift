@@ -30,6 +30,21 @@ final class AppGlassModel: ObservableObject {
     @Published private(set) var completed = 0
     @Published private(set) var builds: [String: String] = [:]
     private var batchToken = UUID()
+    private var scan: Task<Void, Never>?
+    @Published private(set) var scanningName: String?
+    @Published private(set) var failedIDs = Set<String>()
+    @Published private(set) var scanCount = 0
+
+    func cancelScan() {
+        guard let scan else { return } // Never interrupt a restore.
+        batchToken = UUID()
+        scan.cancel()
+        self.scan = nil
+        batchBusy = false
+        scanningName = nil
+        batchReport = LilaCopy.localized("已停止 · 检查了 \(completed)/\(scanCount) 项，未检查的项目保持原状。",
+                                         "Stopped after \(completed)/\(scanCount). Remaining items were untouched.")
+    }
 
     func readCachedBuilds() async {
         let result = await Task.detached(priority: .utility) { () -> [String: String] in
@@ -46,17 +61,41 @@ final class AppGlassModel: ObservableObject {
         if !Task.isCancelled { builds = result }
     }
 
-    /// Batch status over every writable app.
-    func batchCheck() { runBatch(restore: false) }
+    func batchCheck(retryFailures: Bool = false) {
+        guard busyID == nil, !batchBusy else { return }
+        let targets = AppGlassBatch.targets.filter { !retryFailures || failedIDs.contains($0.id) }
+        guard !targets.isEmpty else { return }
+        let token = UUID()
+        batchToken = token
+        completed = 0
+        scanCount = targets.count
+        batchBusy = true
+        batchReport = nil
+        if !retryFailures { failedIDs.removeAll() }
+        scan = Task { [weak self] in
+            var entries: [AppGlassBatchEntry] = []
+            for target in targets {
+                guard !Task.isCancelled, let self, self.batchToken == token else { return }
+                self.scanningName = L(target.name)
+                let entry = await AppGlassBatch.readEntry(target)
+                guard !Task.isCancelled, self.batchToken == token else { return }
+                entries.append(entry)
+                self.statuses[target.id] = entry.status
+                if entry.failed { self.failedIDs.insert(target.id) }
+                else { self.failedIDs.remove(target.id) }
+                self.completed = entries.count
+            }
+            guard !Task.isCancelled, let self, self.batchToken == token else { return }
+            self.scan = nil
+            self.finishBatch(entries, restore: false)
+        }
+    }
 
-    /// Batch restore: only apps with a backup are restored;
-    /// the rest are reported as skipped, per app.
-    func batchRestoreAll() { runBatch(restore: true) }
-
-    private func runBatch(restore: Bool) {
+    func batchRestoreAll() {
         guard busyID == nil, !batchBusy else { return }
         batchBusy = true
         completed = 0
+        scanCount = AppGlassBatch.targets.count
         batchReport = nil
         let token = UUID()
         batchToken = token
@@ -67,36 +106,34 @@ final class AppGlassModel: ObservableObject {
             }
         }
         Task {
-            // Deadline (60000017): a batch pass over every app
-            // was nine full container walks before the shared
-            // inventory; it still gets an overall deadline so a
-            // stalled channel cannot park the page's buttons.
-            let entriesResult = await WorkDeadline.run(
-                stage: LilaCopy.localized("批量检查应用液态玻璃", "Batch-checking App Liquid Glass"),
-                seconds: 90) {
-                restore ? AppGlassBatch.restoreAll(progress: report) : AppGlassBatch.checkAll(progress: report)
+            let result = await WorkDeadline.run(
+                stage: LilaCopy.localized("批量还原", "Batch restore"), seconds: 90) {
+                try AppGlassBatch.withExclusiveAccess { AppGlassBatch.restoreAll(progress: report) }
             }
-            batchBusy = false
-            guard case .success(let entries) = entriesResult else {
-                if case .failure(let error) = entriesResult {
-                    batchReport = error.localizedDescription
-                }
-                return
+            guard batchToken == token else { return }
+            switch result {
+            case .success(let entries):
+                for entry in entries { statuses[entry.targetID] = entry.status }
+                finishBatch(entries, restore: true)
+            case .failure(let error):
+                batchBusy = false
+                batchReport = error is WorkDeadline.TimeoutError
+                    ? LilaCopy.localized("还原未按时返回，结果尚未确认。请等操作结束后重新读取。", "Restore has not returned. Check again when it finishes.")
+                    : error.localizedDescription
             }
-            completed = entries.count
-            let result = LilaOperationState.batch(success: entries.filter(\.succeeded).count,
-                                                   failed: entries.filter(\.failed).count, restored: restore)
-            result.record("page.appGlass")
-            for entry in entries {
-                if let status = entry.status { statuses[entry.targetID] = status }
-            }
-            batchReport = AppGlassBatch.summaryLines(entries) { id in
-                AppGlassCatalog.target(id: id).map { L($0.name) } ?? id
-            }.joined(separator: "\n")
-            FacetLog.shared.append(
-                "[app-glass] batch \(restore ? "restore" : "check"): "
-                + "\(entries.filter(\.succeeded).count)/\(entries.count) ok")
         }
+    }
+
+    private func finishBatch(_ entries: [AppGlassBatchEntry], restore: Bool) {
+        scanningName = nil
+        completed = entries.count
+        batchBusy = false
+        let result = LilaOperationState.batch(success: entries.filter(\.succeeded).count,
+                                               failed: entries.filter(\.failed).count, restored: restore)
+        result.record("page.appGlass")
+        batchReport = AppGlassBatch.summaryLines(entries) { id in
+            AppGlassCatalog.target(id: id).map { L($0.name) } ?? id
+        }.joined(separator: "\n")
     }
 
     func status(for target: AppGlassTarget) -> AppGlassStatus? {
@@ -104,27 +141,16 @@ final class AppGlassModel: ObservableObject {
     }
 
     func check(_ target: AppGlassTarget) {
-        run(target) {
-            switch target.id {
-            case AppGlassCatalog.wechat.id: return try AppGlassStore.weChatStatus()
-            case AppGlassCatalog.qq.id: return try AppGlassStore.qqStatus()
-            case AppGlassCatalog.taobao.id: return try AppGlassStore.taobaoStatus()
-            case AppGlassCatalog.xhs.id: return try AppGlassStore.xhsStatus()
-            case AppGlassCatalog.bilibili.id: return try AppGlassStore.bilibiliStatus()
-            case AppGlassCatalog.bilibiliIntl.id: return try AppGlassStore.bilibiliIntlStatus()
-            case AppGlassCatalog.weibo.id: return try AppGlassStore.weiboStatus()
-            case AppGlassCatalog.x.id: return try AppGlassStore.xStatus()
-            case AppGlassCatalog.wecom.id: return try AppGlassStore.weComStatus()
-            case AppGlassCatalog.douyin.id: return try AppGlassStore.douyinStatus()
-            case AppGlassCatalog.tiktok.id: return try AppGlassStore.tiktokStatus()
-            case AppGlassCatalog.dianping.id: return try AppGlassStore.dianpingStatus()
-            case AppGlassCatalog.jd.id: return try AppGlassStore.jdStatus()
-            case AppGlassCatalog.facebook.id: return try AppGlassStore.facebookStatus()
-            case AppGlassCatalog.instagram.id: return try AppGlassStore.instagramStatus()
-            case AppGlassCatalog.messenger.id: return try AppGlassStore.messengerStatus()
-            case AppGlassCatalog.youtube.id: return try AppGlassStore.youtubeStatus()
-            default: return AppGlassStatus(accounts: [])
-            }
+        guard busyID == nil, !batchBusy, target.support == .writable else { return }
+        busyID = target.id
+        Task {
+            let entry = await AppGlassBatch.readEntry(target, seconds: 8)
+            busyID = nil
+            statuses[target.id] = entry.status
+            if let reason = entry.errorMessage {
+                failedIDs.insert(target.id)
+                alertMessage = reason
+            } else { failedIDs.remove(target.id) }
         }
     }
 
@@ -265,12 +291,12 @@ final class AppGlassModel: ObservableObject {
     private func run(_ target: AppGlassTarget,
                      work: @escaping @Sendable () throws -> AppGlassStatus,
                      onSuccess: ((AppGlassStatus) -> Void)? = nil) {
-        guard busyID == nil else { return }
+        guard busyID == nil, !batchBusy else { return }
         busyID = target.id
         Task {
             let result: Result<AppGlassStatus, Error> =
                 await WorkDeadline.run(
-                    stage: L(target.name), seconds: 60, work)
+                    stage: L(target.name), seconds: 60) { try AppGlassBatch.withExclusiveAccess(work) }
             busyID = nil
             switch result {
             case .success(let status):
@@ -288,6 +314,7 @@ final class AppGlassModel: ObservableObject {
 }
 
 struct AppGlassView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var model = AppGlassModel()
     @EnvironmentObject private var module: FacetModuleModel
     @State private var showTokenImport = false
@@ -306,7 +333,7 @@ struct AppGlassView: View {
                 header
                 batchSection
                 xhsProfileSection
-                ForEach(AppGlassCatalog.all) { target in
+                ForEach(AppGlassCatalog.all.filter { $0.support != .unavailable }) { target in
                     card(for: target)
                 }
                 tokenSection
@@ -317,9 +344,10 @@ struct AppGlassView: View {
         .background(LilaAuroraBackground())
         .navigationTitle(LilaCopy.localized("应用液态玻璃", "App Liquid Glass"))
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            if model.status(for: AppGlassCatalog.wechat) == nil { model.check(AppGlassCatalog.wechat) }
-            await model.readCachedBuilds()
+        .task { await model.readCachedBuilds() }
+        .onDisappear { model.cancelScan() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { model.cancelScan() }
         }
         .alert(L("LilaShift"), isPresented: Binding(
             get: { model.alertMessage != nil },
@@ -419,7 +447,7 @@ struct AppGlassView: View {
                             model.insertWeChat()
                         }
                         .buttonStyle(.bordered)
-                        .disabled(model.busyID != nil)
+                        .disabled(model.busyID != nil || model.batchBusy)
                     }
                     if target.id == AppGlassCatalog.qq.id {
                         Text(LilaCopy.localized(
@@ -439,7 +467,7 @@ struct AppGlassView: View {
                     if target.id == AppGlassCatalog.douyin.id {
                         Button(L("Probe Douyin (read-only)")) { model.probeDouyin() }
                             .buttonStyle(.bordered)
-                            .disabled(model.busyID != nil)
+                            .disabled(model.busyID != nil || model.batchBusy)
                         if let report = model.probeReport {
                             Text(report)
                                 .font(.caption.monospaced())
@@ -475,6 +503,8 @@ struct AppGlassView: View {
             Text(L("Catalogued"))
                 .font(.caption.bold())
                 .foregroundStyle(LilaColors.muted)
+        } else if model.failedIDs.contains(target.id) {
+            Text(LilaCopy.localized("需重试", "Retry")).font(.caption.bold()).foregroundStyle(LilaColors.warning)
         } else if let status = model.status(for: target) {
             // A read-back configuration value is not a
             // verified interface effect (60000026): the badge
@@ -528,7 +558,7 @@ struct AppGlassView: View {
     }
 
     private func actionRow(for target: AppGlassTarget) -> some View {
-        let busy = model.busyID != nil
+        let busy = model.busyID != nil || model.batchBusy
         let status = model.status(for: target)
         return HStack(spacing: LilaSpacing.small) {
             Button(L("Check Status")) { model.check(target) }
@@ -612,9 +642,22 @@ struct AppGlassView: View {
                 .font(.subheadline)
                 .disabled(model.busyID != nil || model.batchBusy)
                 if model.batchBusy {
-                    ProgressView(value: Double(model.completed), total: Double(AppGlassBatch.targets.count)) {
-                        Text(verbatim: "\(model.completed) / \(AppGlassBatch.targets.count)")
+                    ProgressView(value: Double(model.completed), total: Double(max(1, model.scanCount))) {
+                        HStack {
+                            Text(model.scanningName ?? LilaCopy.localized("正在还原", "Restoring"))
+                            Spacer()
+                            Text(verbatim: "\(model.completed) / \(model.scanCount)").monospacedDigit()
+                        }
                     }
+                    if model.scanningName != nil {
+                        Button(LilaCopy.localized("停止检查", "Stop checking")) { model.cancelScan() }
+                            .accessibilityIdentifier("glass-stop-scan")
+                    }
+                } else if !model.failedIDs.isEmpty {
+                    Button(LilaCopy.localized("只重试未读到的 \(model.failedIDs.count) 项",
+                                              "Retry \(model.failedIDs.count) unread items")) {
+                        model.batchCheck(retryFailures: true)
+                    }.disabled(model.busyID != nil || model.batchBusy)
                 }
                 if let report = model.batchReport {
                     Text(report)

@@ -81,6 +81,45 @@ final class WeChatLabTests: XCTestCase {
 }
 
 final class AppGlassBatchTests: XCTestCase {
+    func testUnfinishedReadCannotStartDuplicateOrOverlapRestore() {
+        let gate = AppGlassReadSlots()
+        XCTAssertTrue(gate.claim("one"))
+        XCTAssertFalse(gate.claim("one"))
+        XCTAssertFalse(gate.beginExclusive())
+        XCTAssertTrue(gate.claim("two"))
+        XCTAssertTrue(gate.claim("three"))
+        XCTAssertFalse(gate.claim("four"))
+        ["one", "two", "three"].forEach { gate.finish($0) }
+        XCTAssertTrue(gate.beginExclusive())
+        XCTAssertFalse(gate.claim("one"))
+        XCTAssertFalse(gate.beginExclusive())
+        gate.endExclusive()
+        XCTAssertTrue(gate.claim("one"))
+        XCTAssertTrue(AppGlassBatch.restoreAll(allowedIDs: []).isEmpty)
+        XCTAssertFalse(AppGlassBatchEntry(targetID: "one", status: nil, errorMessage: nil).succeeded)
+    }
+
+    func testSixthReadTimeoutDoesNotDiscardNextResult() async throws {
+        let gate = AppGlassReadSlots()
+        let targets = Array(AppGlassBatch.targets.prefix(7))
+        let slow = try XCTUnwrap(targets.dropFirst(5).first)
+        let latch = DispatchSemaphore(value: 0)
+        defer { latch.signal() }
+        var results = [AppGlassBatchEntry]()
+        for target in targets {
+            let reading = await AppGlassBatch.readEntry(target, seconds: target.id == slow.id ? 0.1 : 2,
+                                                        limiter: gate) { app in
+                if app.id == slow.id { _ = latch.wait(timeout: .now() + 5) }
+                return AppGlassStatus(accounts: [])
+            }
+            results.append(reading)
+        }
+        XCTAssertEqual(results.filter(\.failed).map(\.targetID), [slow.id])
+        XCTAssertEqual(results.filter(\.succeeded).count, 6)
+        XCTAssertTrue(try XCTUnwrap(results.last).succeeded)
+        XCTAssertNil(results[5].status)
+    }
+
     func testBatchTargetsExcludeUnavailableDouyin() {
         // Since 60000033 Douyin is .unavailable (its tab-bar glass
         // is assigned per account by Douyin's servers; local writes

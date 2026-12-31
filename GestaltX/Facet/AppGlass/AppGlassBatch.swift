@@ -21,8 +21,8 @@ struct AppGlassBatchEntry: Identifiable, Equatable, Sendable {
     /// error message, so it was counted as a failure.
     var skipped: Bool = false
     var id: String { targetID }
-    var succeeded: Bool { errorMessage == nil && !skipped }
-    var failed: Bool { errorMessage != nil && !skipped }
+    var succeeded: Bool { status != nil && errorMessage == nil && !skipped }
+    var failed: Bool { (status == nil || errorMessage != nil) && !skipped }
 }
 
 /// Display wording for a switch state, shared by the batch
@@ -60,7 +60,77 @@ enum AppGlassStatusPresentation {
     }
 }
 
+/// A timed-out system read may still be unwinding in a worker. Keep its
+/// slot until it actually returns. Never wait for a lock held during I/O.
+final class AppGlassReadSlots: @unchecked Sendable {
+    private let lock = NSLock()
+    private var active = Set<String>()
+    private var exclusive = false
+
+    func claim(_ id: String) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !exclusive, active.count < 3 else { return false }
+        return active.insert(id).inserted
+    }
+
+    func finish(_ id: String) {
+        lock.lock()
+        active.remove(id)
+        lock.unlock()
+    }
+
+    func beginExclusive() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !exclusive, active.isEmpty else { return false }
+        exclusive = true
+        return true
+    }
+
+    func endExclusive() {
+        lock.lock()
+        exclusive = false
+        lock.unlock()
+    }
+}
+
 enum AppGlassBatch {
+    static let slots = AppGlassReadSlots()
+
+    static func withExclusiveAccess<T>(_ action: () throws -> T) throws -> T {
+        guard slots.beginExclusive() else {
+            throw AppGlassError.underlying(LilaCopy.localized("仍有操作在退出，请稍后重试。", "A previous operation is finishing. Please retry shortly."))
+        }
+        defer { slots.endExclusive() }
+        return try action()
+    }
+
+    /// Sequential normally; a slow read can occupy at most one slot and never
+    /// holds up the next row. No writes are scheduled by this method.
+    static func readEntry(_ target: AppGlassTarget, seconds: TimeInterval = 4,
+                          limiter: AppGlassReadSlots = slots,
+                          inspect: @escaping @Sendable (AppGlassTarget) throws -> AppGlassStatus = { try AppGlassBatch.status(for: $0) })
+        async -> AppGlassBatchEntry {
+        let result: Result<AppGlassStatus, Error> = await WorkDeadline.run(stage: L(target.name), seconds: seconds) {
+            guard limiter.claim(target.id) else {
+                throw AppGlassError.underlying(LilaCopy.localized("此前的读取尚未返回，请稍后单项重试。", "Previous reads are still running. Retry this item later."))
+            }
+            defer { limiter.finish(target.id) }
+            try Task.checkCancellation()
+            return try inspect(target)
+        }
+        switch result {
+        case .success(let value):
+            return AppGlassBatchEntry(targetID: target.id, status: value, errorMessage: nil)
+        case .failure(let error):
+            let message = error is WorkDeadline.TimeoutError
+                ? LilaCopy.localized("读取超时，未判定开关状态。可稍后单项重试。", "Read timed out; state unknown. Retry this item later.")
+                : error.localizedDescription
+            return AppGlassBatchEntry(targetID: target.id, status: nil, errorMessage: message)
+        }
+    }
+
     /// Writable targets only; catalog-only apps are excluded
     /// from every batch operation.
     static var targets: [AppGlassTarget] {
@@ -117,29 +187,29 @@ enum AppGlassBatch {
         }
     }
 
-    /// Check every writable app; failures are per-app entries.
-    static func checkAll(progress: @Sendable (Int) -> Void = { _ in }) -> [AppGlassBatchEntry] {
-        targets.enumerated().map { index, target in
-            defer { progress(index + 1) }
-            do {
-                return AppGlassBatchEntry(targetID: target.id,
-                                          status: try status(for: target),
-                                          errorMessage: nil)
-            } catch {
-                return AppGlassBatchEntry(targetID: target.id, status: nil,
-                                          errorMessage: error.localizedDescription)
-            }
+    static func scanForRestore(budget: TimeInterval = 12) async -> [AppGlassBatchEntry] {
+        let end = ProcessInfo.processInfo.systemUptime + budget
+        var results: [AppGlassBatchEntry] = []
+        for target in targets {
+            guard !Task.isCancelled else { break }
+            let remaining = end - ProcessInfo.processInfo.systemUptime
+            guard remaining > 0 else { break }
+            results.append(await readEntry(target, seconds: min(2, remaining)))
         }
+        return results
     }
 
     /// Restore every writable app that has a backup. Apps with
     /// no backup are reported as skipped (not failures, not
     /// successes); other errors are per-app failures.
-    static func restoreAll(progress: @Sendable (Int) -> Void = { _ in }) -> [AppGlassBatchEntry] {
-        targets.enumerated().map { index, target in
+    static func restoreAll(allowedIDs: Set<String>? = nil,
+                           progress: @Sendable (Int) -> Void = { _ in }) -> [AppGlassBatchEntry] {
+        targets.filter { allowedIDs?.contains($0.id) ?? true }.enumerated().map { index, target in
             defer { progress(index + 1) }
             do {
+                try Task.checkCancellation()
                 let before = try status(for: target)
+                try Task.checkCancellation()
                 guard before.accounts.contains(where: { $0.hasBackup }) else {
                     return AppGlassBatchEntry(
                         targetID: target.id, status: before,

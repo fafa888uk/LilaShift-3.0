@@ -179,32 +179,8 @@ enum OneClickRestoreEngine {
         // return what has been inventoried so far rather than
         // starting another heavy section for a dead caller.
         if Task.isCancelled { return (pending, notes) }
-        beginSection(LilaCopy.localized("应用液态玻璃", "App Liquid Glass"))
-        let glassEntries: [AppGlassBatchEntry]
-        if heavySectionExpired() {
-            glassEntries = []
-            notes.append(LilaCopy.localized("应用液态玻璃状态读取超时，本次未纳入；可在应用液态玻璃页逐个还原。",
-                                            "App Liquid Glass status reading timed out and is not included; restore per app on its page."))
-        } else {
-            glassEntries = AppGlassBatch.checkAll()
-        }
-        let glassReady = glassEntries.filter { entry in
-            entry.status?.accounts.contains(where: { $0.hasBackup }) == true
-        }
-        if !glassReady.isEmpty {
-            let names = glassReady.map { entry in
-                AppGlassCatalog.all.first { $0.id == entry.targetID }?.name ?? entry.targetID
-            }
-            pending.append(Pending(id: "appGlass", title: title(for: "appGlass"),
-                                   detail: LilaCopy.localized("\(glassReady.count) 个应用有原值备份：\(names.joined(separator: "、"))。",
-                                                              "\(glassReady.count) apps have backups: \(names.joined(separator: ", "))."),
-                                   units: glassReady.count))
-        } else if glassEntries.allSatisfy({ $0.status == nil }) && !glassEntries.isEmpty {
-            notes.append(LilaCopy.localized("应用液态玻璃状态读取失败，本次未纳入；可在应用液态玻璃页逐个还原。",
-                                            "App Liquid Glass status could not be read and is not included; restore per app on its page."))
-        }
-        endSection("appGlass")
-
+        // Glass discovery has a separate per-item budget in scan(). It
+        // must never invalidate unrelated, already discovered backups.
         beginSection(LilaCopy.localized("微信实验室等其余项目", "WeChat Lab and the remaining items"))
         if let statuses = try? WeChatLabStore.statuses() {
             let backed = statuses.values.filter { $0.hasBackup }.count
@@ -367,7 +343,7 @@ enum OneClickRestoreEngine {
 
     // MARK: - Restore (one synchronous item; never throws)
 
-    static func restoreSync(_ id: String) -> Outcome {
+    static func restoreSync(_ id: String, approvedGlassIDs: Set<String> = []) -> Outcome {
         let title = title(for: id)
         do {
             switch id {
@@ -454,7 +430,11 @@ enum OneClickRestoreEngine {
                 var restored = 0
                 var skippedNoBackup = 0
                 var failures: [String] = []
-                for entry in AppGlassBatch.restoreAll() {
+                let entries = try AppGlassBatch.withExclusiveAccess {
+                    AppGlassBatch.restoreAll(allowedIDs: approvedGlassIDs)
+                }
+                for entry in entries {
+                    if entry.skipped { skippedNoBackup += 1; continue }
                     let name = AppGlassCatalog.all.first { $0.id == entry.targetID }?.name ?? entry.targetID
                     if let message = entry.errorMessage {
                         if message.contains("没有备份") || message.contains("No backup") {
@@ -612,6 +592,7 @@ struct OneClickRestoreView: View {
     /// an unlabelled spinner (2026-12-26 restore-speed pass).
     @State private var scanStage: String?
     @State private var pending: [OneClickRestoreEngine.Pending] = []
+    @State private var scannedGlassIDs = Set<String>()
     @State private var notes: [String] = []
     @State private var mgRecord: BackupRecord?
     @State private var confirming = false
@@ -835,6 +816,8 @@ struct OneClickRestoreView: View {
 
     private func scan() async {
         scanning = true
+        pending = []
+        scannedGlassIDs.removeAll()
         scanStage = nil
         await manager.refreshBackupIndex()
         mgRecord = manager.backups.filter { $0.isOriginalBackup }.min(by: { $0.date < $1.date })
@@ -884,8 +867,26 @@ struct OneClickRestoreView: View {
            let artwork = await artworkScan {
             items.append(artwork)
         }
+        scanStage = OneClickRestoreEngine.title(for: "appGlass")
+        let glass = await AppGlassBatch.scanForRestore()
+        guard !Task.isCancelled else { scanning = false; return }
+        let approved = glass.filter { $0.status?.accounts.contains(where: { $0.hasBackup }) == true }
+        scannedGlassIDs = Set(approved.map(\.targetID))
+        if !approved.isEmpty {
+            let labels = approved.map { entry in
+                AppGlassCatalog.target(id: entry.targetID).map { L($0.name) } ?? entry.targetID
+            }.joined(separator: "、")
+            items.append(Pending(id: "appGlass", title: OneClickRestoreEngine.title(for: "appGlass"),
+                                 detail: LilaCopy.localized("仅还原已确认有备份的应用：", "Only confirmed backups: ") + labels,
+                                 units: approved.count))
+        }
         pending = items
         var allNotes = sync.notes
+        let unknown = AppGlassBatch.targets.count - glass.filter(\.succeeded).count
+        if unknown > 0 {
+            allNotes.append(LilaCopy.localized("有 \(unknown) 项应用玻璃状态未确认，本次不还原；可稍后在应用液态玻璃中复查。",
+                                               "\(unknown) glass checks were inconclusive and excluded. Retry in App Liquid Glass."))
+        }
         if mgRecord == nil {
             // The device-parameters row is the broadest item on
             // this page (region, unlock, AI keys all live in it)
@@ -913,8 +914,9 @@ struct OneClickRestoreView: View {
                            detail: LilaCopy.localized("已取消，本项未执行。",
                                                       "Cancelled; this item was not run."))
         }
+        let approved = scannedGlassIDs
         let result = await WorkDeadline.run(stage: title, seconds: 60) {
-            OneClickRestoreEngine.restoreSync(id)
+            OneClickRestoreEngine.restoreSync(id, approvedGlassIDs: approved)
         }
         switch result {
         case .success(let outcome):

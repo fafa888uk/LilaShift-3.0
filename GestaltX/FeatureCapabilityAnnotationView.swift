@@ -29,10 +29,11 @@ import SwiftUI
 /// file-scope namespace because extensions cannot store
 /// properties.
 private enum FeatureCapabilityEntitlementCache {
+    static let signedGroupCount = GXEntitlementsReader.signedAppGroups().count
     static let snapshot: HomeTokenCertSnapshot = {
         var entitlements: [String: Any]?
         if let executable = Bundle.main.executableURL,
-           let data = try? Data(contentsOf: executable) {
+           let data = try? Data(contentsOf: executable, options: .mappedIfSafe) {
             entitlements = GXEntitlementsReader.entitlements(inMachOData: data)
                 as? [String: Any]
         }
@@ -68,7 +69,7 @@ extension FeatureCapabilitySignals {
             unsandboxed: Hotd0g.isUnsandboxed,
             savedCount: Hotd0g.savedTokenStrings.count,
             activeCount: Hotd0g.activeTokenPaths.count).isHealthy
-        signals.signedAppGroupCount = GXEntitlementsReader.signedAppGroups().count
+        signals.signedAppGroupCount = FeatureCapabilityEntitlementCache.signedGroupCount
         return signals
     }
 }

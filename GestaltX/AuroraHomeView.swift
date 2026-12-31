@@ -487,6 +487,7 @@ struct AuroraHomeView: View {
             refreshBattery()
         }
         .onDisappear {
+            RefreshRateHint.shared.release()
             certificate.stop()
             networkProbe.stop()
             if ownsBatteryMonitoring {

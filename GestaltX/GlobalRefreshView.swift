@@ -578,8 +578,37 @@ final class RefreshRateHint {
     static let shared = RefreshRateHint()
     private var link: CADisplayLink?
 
+    nonisolated static func permitsHint(active: Bool, maxFPS: Int, lowPower: Bool,
+                                        thermal: ProcessInfo.ThermalState) -> Bool {
+        active && maxFPS > 60 && !lowPower && (thermal == .nominal || thermal == .fair)
+    }
+
+    private var permitted: Bool {
+        let process = ProcessInfo.processInfo
+        return Self.permitsHint(active: UIApplication.shared.applicationState == .active,
+                                maxFPS: UIScreen.main.maximumFramesPerSecond,
+                                lowPower: process.isLowPowerModeEnabled, thermal: process.thermalState)
+    }
+
+    private var observers: [NSObjectProtocol] = []
+    private init() {
+        let center = NotificationCenter.default
+        observers.append(center.addObserver(forName: UIApplication.willResignActiveNotification,
+                                             object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.release() }
+        })
+        for name in [ProcessInfo.thermalStateDidChangeNotification, Notification.Name.NSProcessInfoPowerStateDidChange] {
+            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in
+                    guard let self, self.link != nil, !self.permitted else { return }
+                    self.release()
+                }
+            })
+        }
+    }
+
     func activate() {
-        guard link == nil else { return }
+        guard link == nil, permitted else { return }
         let link = CADisplayLink(target: self, selector: #selector(tick))
         link.preferredFrameRateRange = CAFrameRateRange(
             minimum: 80, maximum: 120, preferred: 120)
