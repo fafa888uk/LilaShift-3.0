@@ -599,4 +599,25 @@ final class CloudBackupTests: XCTestCase {
         let targetRecords = try await target.backups()
         XCTAssertTrue(targetRecords.isEmpty)
     }
+
+    // MARK: - Device binding check
+
+    func testDeviceCheckTailReadsLastFourHexCharacters() {
+        XCTAssertEqual(CloudBackupDeviceCheck.tail(ofUDID: "00008110-001A2B3C4D5E000A"), "000A")
+        XCTAssertEqual(CloudBackupDeviceCheck.tail(ofUDID: "00008110001a2b3c4d5e00ff"), "00FF")
+        XCTAssertNil(CloudBackupDeviceCheck.tail(ofUDID: nil))
+        XCTAssertNil(CloudBackupDeviceCheck.tail(ofUDID: ""))
+        XCTAssertNil(CloudBackupDeviceCheck.tail(ofUDID: "abc"))
+    }
+
+    func testDeviceCheckVerdictComparesCaseInsensitively() {
+        XCTAssertEqual(CloudBackupDeviceCheck.verdict(boundTail: "000a",
+                                                      localUDID: "00008110-001A2B3C4D5E000A"), .matches)
+        XCTAssertEqual(CloudBackupDeviceCheck.verdict(boundTail: "00FF",
+                                                      localUDID: "00008110-001A2B3C4D5E000A"), .mismatch)
+        XCTAssertEqual(CloudBackupDeviceCheck.verdict(boundTail: nil,
+                                                      localUDID: "00008110-001A2B3C4D5E000A"), .unknown)
+        XCTAssertEqual(CloudBackupDeviceCheck.verdict(boundTail: "000A",
+                                                      localUDID: nil), .unknown)
+    }
 }

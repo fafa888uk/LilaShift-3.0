@@ -66,6 +66,9 @@ enum CloudBackupFileIO {
 
 struct CloudBackupView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
+    @EnvironmentObject private var model: GestaltManager
+    @State private var localTail: String?
+    @State private var bindingForeign = false
     @State private var pendingUnbind: String?
     @State private var transferID: UUID?
     @State private var fileTask: Task<Void, Never>?
@@ -177,6 +180,15 @@ struct CloudBackupView: View {
             if let deviceTail, let bindingID {
                 LabeledContent(L("Bound device"), value: "…\(deviceTail)")
                     .privacySensitive()
+                LabeledContent(LilaCopy.localized("本机识别", "This device"),
+                               value: localTail.map { "…\($0)" } ?? LilaCopy.localized("未读取", "Not read"))
+                    .privacySensitive()
+                if bindingForeign {
+                    Label(LilaCopy.localized("这份绑定属于另一台设备，已停止上传。解除绑定后，用本机安装页的绑定码重新绑定。",
+                                             "This binding belongs to another device, so uploads are stopped. Unbind, then bind this device with a code from its own install page."),
+                          systemImage: "exclamationmark.triangle")
+                        .font(.footnote).foregroundStyle(LilaColors.warning)
+                }
                 Toggle(L("Automatic backup"), isOn: $autoEnabled)
                     .disabled(isWorking)
                     .onChange(of: autoEnabled) { _, newValue in
@@ -194,7 +206,7 @@ struct CloudBackupView: View {
                     Button(LilaCopy.localized("单独新建一份备份…", "Create a separate backup…")) {
                         pendingNewVersion = bindingID
                     }
-                    .disabled(isWorking || !display.permitsUpload)
+                    .disabled(isWorking || !display.permitsUpload || bindingForeign)
                     .confirmationDialog(
                         LilaCopy.localized("新建备份可能替换最早的云端版本，仍要继续吗？",
                                            "A separate backup may replace the oldest cloud version. Continue?"),
@@ -217,7 +229,7 @@ struct CloudBackupView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(NativeDesign.prominentFill)
-                .disabled(isWorking || !display.permitsUpload)
+                .disabled(isWorking || !display.permitsUpload || bindingForeign)
                 .accessibilityIdentifier("cloud-backup-upload")
             } else {
                 Text(LilaCopy.localized("在安装页获取本机的一次性绑定码，有效期 30 分钟。", "Get a one-time code from this device’s install page. It expires in 30 minutes."))
@@ -538,6 +550,11 @@ struct CloudBackupView: View {
     }
 
     private func backUp(_ expected: String, allowNewVersion: Bool) {
+        guard !bindingForeign else {
+            message = LilaCopy.localized("这份绑定属于另一台设备，已停止上传。解除绑定后，用本机安装页的绑定码重新绑定。",
+                                         "This binding belongs to another device, so uploads are stopped. Unbind, then bind this device with a code from its own install page.")
+            return
+        }
         guard display.permitsUpload, bindingID == expected else {
             message = CloudBackupError.bindingChanged.localizedDescription
             return
@@ -602,6 +619,21 @@ struct CloudBackupView: View {
             bindingID = identity
         }
         deviceTail = tail
+        // Auto-identify this device from its own identity document
+        // and check the binding against it: a binding restored onto
+        // a different device must not receive this device's uploads.
+        let localUDID = model.snapshot?.document.extra["UniqueDeviceID"] as? String
+        localTail = CloudBackupDeviceCheck.tail(ofUDID: localUDID)
+        switch CloudBackupDeviceCheck.verdict(boundTail: tail, localUDID: localUDID) {
+        case .mismatch:
+            bindingForeign = true
+            if let identity { CloudBackupDeviceCheck.noteMismatch(forBindingIdentity: identity) }
+        case .matches:
+            bindingForeign = false
+            CloudBackupDeviceCheck.clearMismatch()
+        case .unknown:
+            bindingForeign = identity.map { CloudBackupDeviceCheck.isFlaggedForeign(bindingIdentity: $0) } ?? false
+        }
         autoEnabled = CloudBackupAuto.isEnabled
         listError = nil
         loadingVersions = tail != nil

@@ -1141,7 +1141,7 @@ enum CloudBackupAuto {
     static let uploadGate = UploadGate()
 
     enum Outcome: Equatable, Sendable {
-        case localOnly, busy, firstBackup, reviewRemote, unchanged, uploaded(Int), unconfirmed
+        case localOnly, busy, firstBackup, reviewRemote, unchanged, uploaded(Int), unconfirmed, foreignBinding
     }
 
     static func needsCloudReview(in defaults: UserDefaults) -> Bool {
@@ -1154,6 +1154,9 @@ enum CloudBackupAuto {
     @discardableResult
     static func uploadIfChanged() async -> Outcome {
         guard isEnabled, !Task.isCancelled, let binding = CloudBackupKeyStore.loadToken() else { return .localOnly }
+        // A binding the backup page proved belongs to another device
+        // must never receive this device's uploads, on any path.
+        guard !CloudBackupDeviceCheck.isFlaggedForeign(bindingIdentity: CloudBackupService.identity(binding.token)) else { return .foreignBinding }
         guard uploadGate.begin() else { return .busy }
         defer { uploadGate.end() }
         guard let key = CloudBackupKeyStore.loadKey() else { return .firstBackup }
@@ -1205,5 +1208,50 @@ enum CloudBackupAuto {
               CloudBackupKeyStore.loadKey() == nil,
               let versions = try? await CloudBackupService.list() else { return false }
         return !versions.isEmpty
+    }
+}
+
+// MARK: - Device binding check
+
+/// Judges whether the stored cloud binding belongs to this device,
+/// comparing the UDID tail the server issued with the token against
+/// the tail of the UDID read from this device's own identity
+/// document. Only the last four hex characters — the same tail the
+/// binding flow already displays — ever take part; the full UDID
+/// is never stored or sent for this check.
+enum CloudBackupDeviceCheck {
+    enum Verdict: Equatable, Sendable {
+        case matches, mismatch, unknown
+    }
+
+    static func tail(ofUDID udid: String?) -> String? {
+        guard let udid else { return nil }
+        let cleaned = udid.filter { $0.isHexDigit }
+        guard cleaned.count >= 4 else { return nil }
+        return String(cleaned.suffix(4)).uppercased()
+    }
+
+    static func verdict(boundTail: String?, localUDID: String?) -> Verdict {
+        guard let boundTail, let local = tail(ofUDID: localUDID) else { return .unknown }
+        return boundTail.uppercased() == local ? .matches : .mismatch
+    }
+
+    // A mismatch found on the backup page is remembered against the
+    // binding identity, so the automatic upload path — which has no
+    // identity document at hand — also refuses to upload this
+    // device's data into another device's library. The flag is keyed
+    // by the binding identity, so rebinding clears it by itself.
+    private static let foreignFlagKey = "cloudBackupForeignBindingIdentity"
+
+    static func noteMismatch(forBindingIdentity identity: String) {
+        UserDefaults.standard.set(identity, forKey: foreignFlagKey)
+    }
+
+    static func clearMismatch() {
+        UserDefaults.standard.removeObject(forKey: foreignFlagKey)
+    }
+
+    static func isFlaggedForeign(bindingIdentity: String) -> Bool {
+        UserDefaults.standard.string(forKey: foreignFlagKey) == bindingIdentity
     }
 }

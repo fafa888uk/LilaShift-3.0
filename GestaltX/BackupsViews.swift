@@ -572,6 +572,8 @@ struct BackupsView: View {
             quickMessage = local + LilaCopy.localized("云端 v\(version) 已回读核实。", "Cloud v\(version) read back and verified.")
         case .unconfirmed:
             quickMessage = local + LilaCopy.localized("云端未确认，请打开云备份检查。", "Cloud unconfirmed. Open Cloud Backup to check.")
+        case .foreignBinding:
+            quickMessage = local + LilaCopy.localized("这份云端绑定属于另一台设备，已停止自动上传。请在云备份中重新绑定本机。", "This cloud binding belongs to another device. Automatic upload stopped. Rebind this device in Cloud Backup.")
         }
     }
 
