@@ -89,8 +89,15 @@ class LegacyAIExperimentWiringTests(unittest.TestCase):
         self.assertIn("UserDefaults.standard.bool(forKey: userDefaultsKey)", capabilities,
                       "bool(forKey:) is false when unset — the switch defaults off")
         manager = read("GestaltX/GestaltManager.swift")
-        gated = "chinaUnlockRegionMode == .fullUS, chinaUnlockIncludesUSModel"
-        self.assertEqual(manager.count(gated), 2,
+        # Both staging paths gate the model on the switch — and,
+        # since the region became a choice (6.4.10), on the staged
+        # region being US: the US model only ever pairs with LL.
+        self.assertIn("chinaUnlockRegionMode == .fullUS, selection.regionCodeID "
+                      "== ChinaUnlock.regionCodeID,\n               chinaUnlockIncludesUSModel", manager)
+        self.assertIn("chinaUnlockRegionMode == .fullUS, ChinaUnlockRegionChoice.stored "
+                      "== ChinaUnlock.regionCodeID,\n           chinaUnlockIncludesUSModel", manager)
+        self.assertEqual(manager.count("chinaUnlockIncludesUSModel, "
+                                       "let usModel = chinaUnlockUSModelPreset"), 2,
                          "Both staging paths (unlock + eSIM/region) gate the model on the switch")
         content = read("GestaltX/ContentView.swift")
         self.assertIn('"china-unlock-us-model"', content)

@@ -98,6 +98,10 @@ struct ChinaUnlockCard: View {
     // not choose.
     @AppStorage("chinaUnlockChecklist.includeESIM.v1") private var includeESIM = true
     @AppStorage("chinaUnlockChecklist.includeRegion.v1") private var includeRegion = true
+    /// The region the region step writes. Same storage key as
+    /// `ChinaUnlockRegionChoice`, so the eSIM+region preset
+    /// follows the same choice. US (LL) unless changed.
+    @AppStorage(ChinaUnlockRegionChoice.userDefaultsKey) private var regionChoiceID = ChinaUnlock.regionCodeID
     @AppStorage("chinaUnlockChecklist.aiSelection.v1") private var aiSelectionStored =
         ChinaUnlock.recommendedAIIDs.sorted().joined(separator: ",")
     /// The wizard's step-three completion, recorded once when
@@ -122,7 +126,13 @@ struct ChinaUnlockCard: View {
         ChinaUnlockSelection(
             includeESIM: includeESIM,
             includeRegionCode: includeRegion || regionForced,
-            aiCapabilityIDs: model.isNativeAppleIntelligence ? [] : aiSelection)
+            aiCapabilityIDs: model.isNativeAppleIntelligence ? [] : aiSelection,
+            regionCodeID: regionChoiceID)
+    }
+
+    private var chosenRegionPreset: RegionPreset {
+        RegionPreset.all.first { $0.id == regionChoiceID }
+            ?? RegionPreset.all.first { $0.id == ChinaUnlock.regionCodeID }!
     }
 
     var body: some View {
@@ -284,10 +294,29 @@ struct ChinaUnlockCard: View {
                 note: regionForced
                     ? LilaCopy.localized("开 AI 必须先改这个，已随 AI 项目自动打开。只改地区码，不改机型，双卡不受影响。",
                                          "AI needs this first, so it turns on automatically with the AI items. Region code only — the model is untouched and dual SIM is unaffected.")
-                    : LilaCopy.localized("把地区码改成 LL。只改地区码，不改机型，双卡不受影响。",
-                                         "Sets the region code to LL. Region code only — the model is untouched and dual SIM is unaffected."),
+                    : LilaCopy.localized("把地区码改成 \(chosenRegionPreset.code)。只改地区码，不改机型，双卡不受影响。",
+                                         "Sets the region code to \(chosenRegionPreset.code). Region code only — the model is untouched and dual SIM is unaffected."),
                 isOn: regionForced ? .constant(true) : $includeRegion,
                 disabled: regionForced)
+
+            if includeRegion || regionForced {
+                // Region choice for the step above: US (LL) is
+                // the default and the one AI/eSIM eligibility
+                // needs; any other preset can be picked here and
+                // is written through the same region path.
+                Picker(LilaCopy.localized("地区", "Region"), selection: $regionChoiceID) {
+                    ForEach(RegionPreset.all.filter { $0.id != "keep" }) { preset in
+                        Text("\(L(preset.title)) · \(preset.code)").tag(preset.id)
+                    }
+                }
+                .pickerStyle(.menu)
+                if regionForced && regionChoiceID != ChinaUnlock.regionCodeID {
+                    Text(LilaCopy.localized("提醒：Apple 智能与 eSIM 资格认的是美国 LL；选了其他地区，地区码照常写入，但 AI 项目不会因此生效。",
+                                            "Note: Apple Intelligence and eSIM eligibility key on US (LL). Another region is written as chosen, but the AI items will not take effect from it."))
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
+            }
 
             if model.isNativeAppleIntelligence {
                 Text(LilaCopy.localized("这台机器原生支持 Apple Intelligence，下面七项不用设置。",

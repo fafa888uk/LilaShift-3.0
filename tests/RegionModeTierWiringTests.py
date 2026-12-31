@@ -69,7 +69,27 @@ ALL_KEYS = (MODE_LABEL_KEY, TIER_ONE_TITLE_KEY, TIER_TWO_TITLE_KEY,
             MODEL_TOGGLE_KEY, MODEL_RISK_KEY, NO_MODEL_NOTE_KEY)
 ALL_LOCALES = {"en", "es", "fa", "ja", "ko", "ru", "vi",
                "zh-Hans", "zh-Hant-HK", "zh-Hant-TW"}
-REGION_ID_TERNARY = 'chinaUnlockRegionMode == .fullUS ? "US" : "keep"'
+# Since 6.4.10 the staged sales region follows the chosen
+# region preset (US by default): the unlock stages the
+# selection's region, the eSIM+region preset the stored choice.
+REGION_ID_TERNARIES = {
+    "func stageChinaUnlock()":
+        'chinaUnlockRegionMode == .fullUS ? selection.regionCodeID : "keep"',
+    "func stageChinaESIMRegion()":
+        'chinaUnlockRegionMode == .fullUS ? ChinaUnlockRegionChoice.stored : "keep"',
+}
+MODEL_GATES = {
+    "func stageChinaUnlock()":
+        "if chinaUnlockRegionMode == .fullUS, "
+        "selection.regionCodeID == ChinaUnlock.regionCodeID,\n"
+        "               chinaUnlockIncludesUSModel, "
+        "let usModel = chinaUnlockUSModelPreset",
+    "func stageChinaESIMRegion()":
+        "if chinaUnlockRegionMode == .fullUS, "
+        "ChinaUnlockRegionChoice.stored == ChinaUnlock.regionCodeID,\n"
+        "           chinaUnlockIncludesUSModel, "
+        "let usModel = chinaUnlockUSModelPreset",
+}
 
 
 def read(path):
@@ -120,17 +140,16 @@ class RegionModeTierWiringTests(unittest.TestCase):
                  "/// Stages a restore of the eSIM+region preset")):
             with self.subTest(start=start):
                 staged = body(manager, start, end)
-                # Full US passes the US sales region so the preview
-                # writes the LL/A suffix; region-only passes keep.
-                self.assertIn("regionID = " + REGION_ID_TERNARY, staged)
+                # Full US passes the chosen region's sales region
+                # so the preview writes its suffix (LL/A for the
+                # default US); region-only passes keep.
+                self.assertIn("regionID = " + REGION_ID_TERNARIES[start], staged)
                 self.assertIn('modelID = "keep"', staged)
                 # The model selection is set only in Full US mode,
-                # only with the separate model-number switch on,
-                # and only from the verified preset.
-                self.assertIn(
-                    "if chinaUnlockRegionMode == .fullUS, "
-                    "chinaUnlockIncludesUSModel, "
-                    "let usModel = chinaUnlockUSModelPreset", staged)
+                # only for the US region, only with the separate
+                # model-number switch on, and only from the
+                # verified preset.
+                self.assertIn(MODEL_GATES[start], staged)
                 self.assertIn("modelID = usModel.id", staged)
                 self.assertLess(staged.index('modelID = "keep"'),
                                 staged.index("modelID = usModel.id"))

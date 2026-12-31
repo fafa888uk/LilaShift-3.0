@@ -219,6 +219,54 @@ final class ChinaUnlockTests: XCTestCase {
     }
 
     @MainActor
+    func testChinaUnlockRegionChoiceStagesTheChosenPreset() throws {
+        ChinaUnlockRegionMode.stored = .regionCodeOnly
+        let original = try Self.fixture()
+        let data = try original.encoded()
+        let snapshot = DocumentSnapshot(data: data, document: original, source: .local, name: "fixture")
+        let manager = GestaltManager()
+        manager.loadSnapshotForTests(snapshot)
+
+        // A non-default region goes through the same staging and
+        // write path: JP writes its code (J) as the single change,
+        // and the derived staged selection round-trips the choice.
+        let jp = ChinaUnlockSelection(
+            includeESIM: false, includeRegionCode: true, aiCapabilityIDs: [], regionCodeID: "JP")
+        XCTAssert(manager.stageChinaUnlock(selection: jp))
+        XCTAssert(manager.changeCount == 1,
+                  "Region-only JP selection stages exactly one change, got \(manager.changeCount)")
+        XCTAssert(manager.preview?.extra[GestaltKeys.regionCode] as? String == "J",
+                  "JP selection writes the J region code")
+        XCTAssert(manager.stagedChinaUnlockSelection == jp,
+                  "Derived staged selection reports the chosen region")
+
+        // The classic one-tap keeps the US default.
+        XCTAssert(ChinaUnlockSelection.full.regionCodeID == ChinaUnlock.regionCodeID)
+        XCTAssert(ChinaUnlock.regionCodeID == "US")
+    }
+
+    func testChinaUnlockRegionChoiceStoredValidation() {
+        let key = ChinaUnlockRegionChoice.userDefaultsKey
+        let saved = UserDefaults.standard.string(forKey: key)
+        defer {
+            if let saved { UserDefaults.standard.set(saved, forKey: key) }
+            else { UserDefaults.standard.removeObject(forKey: key) }
+        }
+        UserDefaults.standard.removeObject(forKey: key)
+        XCTAssert(ChinaUnlockRegionChoice.stored == "US",
+                  "Unset choice defaults to US")
+        ChinaUnlockRegionChoice.stored = "JP"
+        XCTAssert(ChinaUnlockRegionChoice.stored == "JP")
+        XCTAssert(ChinaUnlockRegionChoice.storedPreset.code == "J")
+        ChinaUnlockRegionChoice.stored = "keep"
+        XCTAssert(ChinaUnlockRegionChoice.stored == "US",
+                  "The keep sentinel is not a region choice")
+        ChinaUnlockRegionChoice.stored = "NOPE"
+        XCTAssert(ChinaUnlockRegionChoice.stored == "US",
+                  "An unknown id falls back to US")
+    }
+
+    @MainActor
     func testChinaUnlockNonNative() throws {
         // The region mode is a persisted user setting; pin the default
         // here so this test never inherits another run's opt-in Full US mode.

@@ -1413,15 +1413,16 @@ final class GestaltManager: ObservableObject {
     }
 
     /// True while the full China Unlock is staged (not yet applied):
-    /// eSIM flags enabled, region code US and all seven AI presets
-    /// enabled — or, on hardware that natively supports Apple
-    /// Intelligence, eSIM and region only, with the seven AI presets
-    /// skipped by nativeness instead of staged (see
+    /// eSIM flags enabled, a region code staged (US by default;
+    /// the checklist's chosen preset otherwise) and all seven AI
+    /// presets enabled — or, on hardware that natively supports
+    /// Apple Intelligence, eSIM and region only, with the seven
+    /// AI presets skipped by nativeness instead of staged (see
     /// `stageChinaUnlock`).
     var isChinaUnlockStaged: Bool {
         guard hasDocument else { return false }
         return cacheOptionChoice == .enable
-            && regionCodeID == ChinaUnlock.regionCodeID
+            && regionCodeID != "keep"
             && (isNativeAppleIntelligence
                 || ChinaUnlock.aiCapabilityIDs.allSatisfy { (choices[$0] ?? .keep) == .enable })
     }
@@ -1434,10 +1435,11 @@ final class GestaltManager: ObservableObject {
     var stagedChinaUnlockSelection: ChinaUnlockSelection {
         ChinaUnlockSelection(
             includeESIM: cacheOptionChoice == .enable,
-            includeRegionCode: regionCodeID == ChinaUnlock.regionCodeID,
+            includeRegionCode: regionCodeID != "keep",
             aiCapabilityIDs: Set(ChinaUnlock.aiCapabilityIDs.filter {
                 (choices[$0] ?? .keep) == .enable
-            }))
+            }),
+            regionCodeID: regionCodeID == "keep" ? ChinaUnlock.regionCodeID : regionCodeID)
     }
 
     /// Region code shown by the staged preview (`LL` once unlocked).
@@ -1517,11 +1519,12 @@ final class GestaltManager: ObservableObject {
     }
 
     /// True while the eSIM+region preset is staged: eSIM flags enabled
-    /// and region code US. This is the eSIM+region part of the one-tap
-    /// unlock, staged on its own; the seven AI presets are untouched.
+    /// and a region code staged (the stored choice, US by default).
+    /// This is the eSIM+region part of the one-tap unlock, staged on
+    /// its own; the seven AI presets are untouched.
     var isChinaESIMRegionStaged: Bool {
         guard hasDocument else { return false }
-        return cacheOptionChoice == .enable && regionCodeID == ChinaUnlock.regionCodeID
+        return cacheOptionChoice == .enable && regionCodeID != "keep"
     }
 
     /// True when the preview already shows eSIM enabled and region code
@@ -2210,15 +2213,20 @@ final class GestaltManager: ObservableObject {
             guard stageCacheOption(.enable) else { return false }
         }
         if selection.includeRegionCode {
-            regionCodeID = ChinaUnlock.regionCodeID
-            // Full US stages the sales suffix alongside the region
-            // code; the verified US model is staged only when its own
-            // switch is also on (default off — the model number is a
+            // The selection's region preset (US unless the user
+            // picked another in the checklist) goes through the
+            // same regionCodeID / applyRegion path as always.
+            regionCodeID = selection.regionCodeID
+            // Full US stages the chosen region's sales suffix
+            // alongside its region code; the verified US model is
+            // staged only when the region is US, its own switch
+            // is also on (default off — the model number is a
             // hardware-identity field and AI does not need it).
             // Region-code-only stages neither.
-            regionID = chinaUnlockRegionMode == .fullUS ? "US" : "keep"
+            regionID = chinaUnlockRegionMode == .fullUS ? selection.regionCodeID : "keep"
             modelID = "keep"
-            if chinaUnlockRegionMode == .fullUS, chinaUnlockIncludesUSModel, let usModel = chinaUnlockUSModelPreset {
+            if chinaUnlockRegionMode == .fullUS, selection.regionCodeID == ChinaUnlock.regionCodeID,
+               chinaUnlockIncludesUSModel, let usModel = chinaUnlockUSModelPreset {
                 modelID = usModel.id
             }
         } else {
@@ -2389,13 +2397,17 @@ final class GestaltManager: ObservableObject {
             return false
         }
         guard stageCacheOption(.enable) else { return false }
-        regionCodeID = ChinaUnlock.regionCodeID
-        // Full US stages the sales suffix (and the verified US
-        // model, when this device has one and its own switch is on)
-        // alongside the region code; region-code-only stages neither.
-        regionID = chinaUnlockRegionMode == .fullUS ? "US" : "keep"
+        // Follows the same stored region choice as the unlock
+        // checklist (US unless the user picked another region).
+        regionCodeID = ChinaUnlockRegionChoice.stored
+        // Full US stages the chosen region's sales suffix (and
+        // the verified US model, when the region is US, this
+        // device has one and its own switch is on) alongside the
+        // region code; region-code-only stages neither.
+        regionID = chinaUnlockRegionMode == .fullUS ? ChinaUnlockRegionChoice.stored : "keep"
         modelID = "keep"
-        if chinaUnlockRegionMode == .fullUS, chinaUnlockIncludesUSModel, let usModel = chinaUnlockUSModelPreset {
+        if chinaUnlockRegionMode == .fullUS, ChinaUnlockRegionChoice.stored == ChinaUnlock.regionCodeID,
+           chinaUnlockIncludesUSModel, let usModel = chinaUnlockUSModelPreset {
             modelID = usModel.id
         }
         return true

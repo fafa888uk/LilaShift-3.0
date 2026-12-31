@@ -238,6 +238,33 @@ enum ChinaUnlock {
                                                 "personalTranslator", "photosCleanUp"]
 }
 
+/// The region the one-tap unlock writes when its region step is
+/// included. US (`LL`) is the default — Apple Intelligence and
+/// the eSIM unlock are gated on it — but the region step itself
+/// accepts any preset: the choice is stored once and shared by
+/// the unlock checklist and the eSIM+region preset, and staging
+/// resolves it through the same `RegionPreset` / `applyRegion`
+/// path as the manual region picker. There is no second region
+/// write.
+enum ChinaUnlockRegionChoice {
+    static let userDefaultsKey = "GestaltX.chinaUnlockRegionCodeID"
+    static var stored: String {
+        get {
+            guard let raw = UserDefaults.standard.string(forKey: userDefaultsKey),
+                  raw != "keep",
+                  RegionPreset.all.contains(where: { $0.id == raw })
+            else { return ChinaUnlock.regionCodeID }
+            return raw
+        }
+        set { UserDefaults.standard.set(newValue, forKey: userDefaultsKey) }
+    }
+    /// The preset the stored choice names (US when unset/invalid).
+    static var storedPreset: RegionPreset {
+        RegionPreset.all.first { $0.id == stored }
+            ?? RegionPreset.all.first { $0.id == ChinaUnlock.regionCodeID }!
+    }
+}
+
 /// The subset of the one-tap unlock that gets staged. The classic
 /// one-tap is `.full`; the beginner checklist builds a selection
 /// from its toggles, which start at the recommended positions.
@@ -245,6 +272,10 @@ struct ChinaUnlockSelection: Equatable {
     var includeESIM: Bool
     var includeRegionCode: Bool
     var aiCapabilityIDs: Set<String>
+    /// Region preset id staged when `includeRegionCode` is on.
+    /// Defaults to US, so `.full` / `.recommended` and every
+    /// existing caller keep the historical behavior.
+    var regionCodeID: String = ChinaUnlock.regionCodeID
 
     static let full = ChinaUnlockSelection(
         includeESIM: true, includeRegionCode: true,
