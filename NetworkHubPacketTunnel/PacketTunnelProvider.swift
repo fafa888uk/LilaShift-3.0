@@ -755,17 +755,7 @@ enum SharedTunnelConfiguration {
     /// write + verify, which is not necessarily the first one that
     /// resolves, so revival scans them all.
     private static var candidateContainers: [URL] {
-        let host = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
-        let hostID = Bundle(url: host)?.bundleIdentifier ?? "com.fafa.lilashift.aurora"
-        var seen = Set<String>()
-        var containers: [URL] = []
-        for group in ["group.com.fafa.lilashift.aurora", "group." + hostID] {
-            if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group),
-               seen.insert(container.path).inserted {
-                containers.append(container)
-            }
-        }
-        return containers
+        InstalledAppGroups.tunnelContainers
     }
 
     /// Resolve the configuration for this start, or nil when no
@@ -881,14 +871,8 @@ final class TunnelDiagnosticLog: @unchecked Sendable {
     }
 
     private static var storeDirectory: URL? {
-        let host = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
-        let hostID = Bundle(url: host)?.bundleIdentifier ?? "com.fafa.lilashift.aurora"
-        for group in ["group.com.fafa.lilashift.aurora", "group." + hostID] {
-            if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) {
-                return container
-            }
-        }
-        return FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first
+        InstalledAppGroups.tunnelContainers.first
+            ?? FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first
     }
 
     /// Pure trimming used by both the writer and the tests: drop

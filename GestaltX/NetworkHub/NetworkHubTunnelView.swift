@@ -410,16 +410,7 @@ final class NetworkHubTunnelController {
     /// resolves (a re-signed install), so the record survives
     /// either way; reads take the newest generation across stores.
     private static var intentContainerURLs: [URL] {
-        let hostID = Bundle.main.bundleIdentifier ?? "com.fafa.lilashift.aurora"
-        var seen = Set<String>()
-        var containers: [URL] = []
-        for group in ["group.com.fafa.lilashift.aurora", "group." + hostID] {
-            if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group),
-               seen.insert(container.path).inserted {
-                containers.append(container)
-            }
-        }
-        return containers
+        InstalledAppGroups.tunnelContainers
     }
 
     private func loadConnectionIntent() -> HubConnectionIntent? {
@@ -2112,13 +2103,7 @@ enum HubTunnelDiagnostics {
     }
 
     private static var storeDirectory: URL? {
-        let hostID = Bundle.main.bundleIdentifier ?? "com.fafa.lilashift.aurora"
-        for group in ["group.com.fafa.lilashift.aurora", "group." + hostID] {
-            if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) {
-                return container
-            }
-        }
-        return nil
+        InstalledAppGroups.tunnelContainers.first
     }
 
     /// Pure trimming shared with the tests: drop expired lines, then
@@ -2189,16 +2174,7 @@ enum SharedTunnelConfiguration {
     /// write + verify succeeds, and the extension scans the same
     /// list when reviving.
     private static var candidateContainers: [URL] {
-        let hostID = Bundle.main.bundleIdentifier ?? "com.fafa.lilashift.aurora"
-        var seen = Set<String>()
-        var containers: [URL] = []
-        for group in ["group.com.fafa.lilashift.aurora", "group." + hostID] {
-            if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group),
-               seen.insert(container.path).inserted {
-                containers.append(container)
-            }
-        }
-        return containers
+        InstalledAppGroups.tunnelContainers
     }
 
     static var isContainerAvailable: Bool { !candidateContainers.isEmpty }

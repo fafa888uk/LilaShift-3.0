@@ -7,6 +7,13 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		E10300000000000000000008 /* InstalledGroupPlanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10300000000000000000007; };
+		E10300000000000000000001 /* InstalledAppGroups.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10300000000000000000000; };
+		E10300000000000000000002 /* InstalledAppGroups.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10300000000000000000000; };
+		E10300000000000000000003 /* InstalledAppGroups.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10300000000000000000000; };
+		E10300000000000000000004 /* InstalledAppGroups.swift in Sources */ = {isa = PBXBuildFile; fileRef = E10300000000000000000000; };
+		E10300000000000000000005 /* GXEntitlementsReader.m in Sources */ = {isa = PBXBuildFile; fileRef = D4B26403D3B2CF0AF602120A; };
+		E10300000000000000000006 /* GXEntitlementsReader.m in Sources */ = {isa = PBXBuildFile; fileRef = D4B26403D3B2CF0AF602120A; };
 		A57000000000000000000005 /* SigningArchiveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57000000000000000000004 /* SigningArchiveTests.swift */; };
 		A57000000000000000000009 /* WiFiSharingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57000000000000000000008 /* WiFiSharingTests.swift */; };
 		A57000000000000000000007 /* NextFeaturesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57000000000000000000006 /* NextFeaturesTests.swift */; };
@@ -267,6 +274,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		E10300000000000000000007 /* InstalledGroupPlanTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstalledGroupPlanTests.swift; sourceTree = "<group>"; };
+		E10300000000000000000000 /* InstalledAppGroups.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstalledAppGroups.swift; sourceTree = "<group>"; };
 		A57000000000000000000004 /* SigningArchiveTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SigningArchiveTests.swift; sourceTree = "<group>"; };
 		A57000000000000000000008 /* WiFiSharingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WiFiSharingTests.swift; sourceTree = "<group>"; };
 		A57000000000000000000006 /* NextFeaturesTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NextFeaturesTests.swift; sourceTree = "<group>"; };
@@ -574,6 +583,7 @@
 				B52000000000000000000103,
 				B57000000000000000000103,
 				D4CE69FA6A4B81D2287B60D1 /* SharedAppGroups.swift */,
+				E10300000000000000000000 /* InstalledAppGroups.swift */,
 				D4B26403D3B2CF0AF602120A /* GXEntitlementsReader.m */,
 				D8F975A2C87AA5E090A58F7F /* GXEntitlementsReader.h */,
 				C4D44512A7F31C4F05AD18C7 /* Localizable.xcstrings */,
@@ -651,6 +661,7 @@
 				A58000000000000000000011 /* DVTTunnelAppTests.swift */,
 				A58000000000000000000013 /* EMPResponderTests.swift */,
 				A58000000000000000000015 /* HomeTokenCertStatusTests.swift */,
+				E10300000000000000000007 /* InstalledGroupPlanTests.swift */,
 				A692040415136F3F6773FF7B /* AIReadinessTests.swift */,
 				429700074871D864F14F98E9 /* LegacyAIExperimentTests.swift */,
 				8137FC8C21F01FCDA1076102 /* AIBaselineFixTests.swift */,
@@ -1021,12 +1032,14 @@
 
 /* Begin PBXSourcesBuildPhase section */
 		B4744A96043D22FABB760006 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B4744A96043D22FABB760005, ); runOnlyForDeploymentPostprocessing = 0; };
-		B52000000000000000000009 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B52000000000000000000002, B52000000000000000000030, ); runOnlyForDeploymentPostprocessing = 0; };
+		B52000000000000000000009 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B52000000000000000000002, B52000000000000000000030, E10300000000000000000004 /* InstalledAppGroups.swift in Sources */, E10300000000000000000006 /* GXEntitlementsReader.m in Sources */, ); runOnlyForDeploymentPostprocessing = 0; };
 		C62000000000000000000022 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				C62000000000000000000011 /* LilaShiftWidgets.swift in Sources */,
+				E10300000000000000000003 /* InstalledAppGroups.swift in Sources */,
+				E10300000000000000000005 /* GXEntitlementsReader.m in Sources */,
 				C62000000000000000000012 /* WidgetSupport.swift in Sources */,
 				C62000000000000000000013 /* BadgeIntents.swift in Sources */,
 				C62000000000000000000014 /* BadgeStore.swift in Sources */,
@@ -1043,6 +1056,7 @@
 				B52000000000000000000102,
 				B57000000000000000000101,
 				A0D119FCB3963A4F9C1EAF17 /* SharedAppGroups.swift in Sources */,
+				E10300000000000000000001 /* InstalledAppGroups.swift in Sources */,
 			);
 		};
 		C2F45E1AD284FDDEE3DC0E3F /* Sources */ = {
@@ -1054,6 +1068,7 @@
 				B52000000000000000000101,
 				B57000000000000000000102,
 				C0E60E90A46F41C928987332 /* SharedAppGroups.swift in Sources */,
+				E10300000000000000000002 /* InstalledAppGroups.swift in Sources */,
 				4DD89F9BEC1BCAEA76190943 /* GXEntitlementsReader.m in Sources */,
 				7D7396741BEF3E946DADCBBA /* ShareViewController.swift in Sources */,
 			);
@@ -1069,6 +1084,7 @@
 				A58000000000000000000012 /* DVTTunnelAppTests.swift in Sources */,
 				A58000000000000000000014 /* EMPResponderTests.swift in Sources */,
 				A58000000000000000000016 /* HomeTokenCertStatusTests.swift in Sources */,
+				E10300000000000000000008 /* InstalledGroupPlanTests.swift in Sources */,
 				E1C114AE229D823851B72702 /* AIReadinessTests.swift in Sources */,
 				53D9C263C1EDE0D3252F5437 /* LegacyAIExperimentTests.swift in Sources */,
 				720DB149D09535A8336B643E /* AIBaselineFixTests.swift in Sources */,
@@ -1325,6 +1341,7 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = NetworkHubPacketTunnel/PacketTunnel.entitlements;
+				SWIFT_OBJC_BRIDGING_HEADER = GestaltX/GXEntitlementsReader.h;
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = NetworkHubPacketTunnel/Info.plist;
@@ -1345,6 +1362,7 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = NetworkHubPacketTunnel/PacketTunnel.entitlements;
+				SWIFT_OBJC_BRIDGING_HEADER = GestaltX/GXEntitlementsReader.h;
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = NetworkHubPacketTunnel/Info.plist;

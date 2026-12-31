@@ -731,8 +731,9 @@ actor SigningWorker {
             result.lastRenewalSucceeded = record.succeeded
         }
         result.installPairingRecordPresent = try? DVTPairingStore().hasPairingFile()
-        result.appGroupContainerReachable = fm.containerURL(
-            forSecurityApplicationGroupIdentifier: SigningPolicy.sharedGroup) != nil
+        result.appGroupContainerReachable = InstalledGroupPlan.Peer.allCases.contains {
+            !InstalledAppGroups.routes(for: $0).isEmpty
+        }
         result.capabilityFacts = capabilityFacts(
             material: material, overview: result)
         result.capabilities = result.capabilityFacts.map(SigningPolicy.capabilities)
@@ -834,6 +835,11 @@ actor SigningWorker {
             return (try? profile.checkEntitlements(
                 allowMissingTunnel: false, variant: variant)) != nil
         }
+        // Saved profile evidence is not a permission for the running install.
+        let mainProfile = profile(for: SigningPolicy.aurora)
+        let shareProfile = profile(for: SigningPolicy.shareID)
+        let mainGroups = InstalledGroupPlan.validGroups(mainProfile?.grantedAppGroups ?? [])
+        let shareGroups = InstalledGroupPlan.validGroups(shareProfile?.grantedAppGroups ?? [])
         return SigningPolicy.CapabilityFacts(
             variant: variant,
             identityValid: (identity?.validUntil ?? .distantPast) > now,
@@ -843,10 +849,9 @@ actor SigningWorker {
                 .grantsPacketTunnel ?? false,
             tunnelGrantsPacketTunnel: profile(for: SigningPolicy.tunnelID)?
                 .grantsPacketTunnel ?? false,
-            mainGrantsSharedGroup: profile(for: SigningPolicy.aurora)?
-                .grantedAppGroups.contains(SigningPolicy.sharedGroup) ?? false,
-            shareGrantsSharedGroup: profile(for: SigningPolicy.shareID)?
-                .grantedAppGroups.contains(SigningPolicy.sharedGroup) ?? false,
+            mainGrantsSharedGroup: !mainGroups.isEmpty,
+            shareGrantsSharedGroup: mainProfile?.team == shareProfile?.team &&
+                !mainGroups.isDisjoint(with: shareGroups),
             coversDevice: !usable.isEmpty && usable.allSatisfy { covers($0) },
             componentGrantsSatisfied: grantsSatisfied)
     }

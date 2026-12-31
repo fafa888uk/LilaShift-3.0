@@ -17,6 +17,13 @@ let package = Package(name: "PortableUI", targets: [
     .target(name: "GestaltX"), .testTarget(name: "Portable", dependencies: ["GestaltX"])
 ])
 """, encoding="utf-8")
+    # Run the same deterministic plan as the app without any platform lookups.
+    (sources / "InstalledGroupPlan.swift").write_text(
+        "import Foundation\n" + block(ROOT / "Shared/InstalledAppGroups.swift",
+                                      "struct InstalledGroupPlan:"),
+        encoding="utf-8")
+    (tests / "InstalledGroupPlanTests.swift").write_bytes(
+        (ROOT / "tests/InstalledGroupPlanTests.swift").read_bytes())
     shared = ROOT / "Shared/SharedAppGroups.swift"
     locale = block(shared, "enum SharedLocalization {")
     core = (locale[:locale.index("    private static let isExtension")] +

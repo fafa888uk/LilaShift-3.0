@@ -176,9 +176,7 @@ enum SharedRoutedInbox {
 
     /// Containers scanned for pending entries, most specific first.
     private static var roots: [URL] {
-        var result = GXEntitlementsReader.usableAppGroups().compactMap {
-            FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0)
-        }
+        var result = InstalledAppGroups.shareContainers
         if Bundle.main.bundleURL.pathExtension != "appex",
            let support = FileManager.default.urls(for: .applicationSupportDirectory,
                                                   in: .userDomainMask).first {

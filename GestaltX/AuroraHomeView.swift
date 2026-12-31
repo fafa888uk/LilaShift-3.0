@@ -677,18 +677,18 @@ struct AuroraHomeView: View {
             grantRow(LilaCopy.localized("隧道扩展 VPN", "Tunnel VPN"), grants.tunnel)
             grantRow(LilaCopy.localized("应用共享组", "App Groups"), grants.sharedGroup)
             grantRow(LilaCopy.localized("健康数据", "HealthKit"), grants.health)
-            LabeledContent(LilaCopy.localized("分享扩展共享组", "Share extension group"), value: grants.shareLink.label)
+            LabeledContent(LilaCopy.localized("分享扩展共享组", "Share extension group"), value: grants.routeLabel(grants.shareLink, count: grants.shareContainerCount))
             if grants.tunnelLink != .notBundled {
-                LabeledContent(LilaCopy.localized("隧道共享组", "Tunnel group"), value: grants.tunnelLink.label)
+                LabeledContent(LilaCopy.localized("隧道共享组", "Tunnel group"), value: grants.routeLabel(grants.tunnelLink, count: grants.tunnelContainerCount))
             }
             if grants.widgetLink != .notBundled {
-                LabeledContent(LilaCopy.localized("小组件共享组", "Widget group"), value: grants.widgetLink.label)
+                LabeledContent(LilaCopy.localized("小组件共享组", "Widget group"), value: grants.routeLabel(grants.widgetLink, count: grants.widgetContainerCount))
             }
         } header: {
             Text(LilaCopy.localized("当前安装包", "Installed package"))
         } footer: {
-            Text(LilaCopy.localized("组名匹配只表示签名含有共同的共享组，不代表数据已同步。签名声明不代表系统授权或 VPN 已连接。健康数据的用户授权单独核对。",
-                                    "Matching group IDs do not prove syncing. A signature declaration is not a runtime grant or a working VPN. Health data consent is separate."))
+            Text(LilaCopy.localized("数字是主应用与对应扩展共同声明、且主应用当前可访问的共享组数量。扩展还需在运行时确认访问。签名声明不代表数据已同步或 VPN 已连接。健康数据授权单独核对。",
+                                    "Counts show groups declared by both components and reachable by the app. Extensions check their own access at runtime. This does not prove sync or VPN connectivity. Health consent is separate."))
         }
     }
 

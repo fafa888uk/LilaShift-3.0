@@ -225,7 +225,7 @@ enum HomeGroupLink: Equatable, Sendable {
         switch self {
         case .matched: return LilaCopy.localized("组名匹配", "Group ID matches")
         case .mismatch: return LilaCopy.localized("无共同组", "No common group")
-        case .unsupported: return LilaCopy.localized("共同组不适用", "No supported common group")
+        case .unsupported: return LilaCopy.localized("本机未确认可用容器", "Container access unconfirmed")
         case .unread: return LilaCopy.localized("未读取到", "Unknown")
         case .notBundled: return LilaCopy.localized("未包含扩展", "Extension not bundled")
         }
@@ -241,11 +241,19 @@ struct HomeInstalledGrants: Equatable, Sendable {
     var shareLink: HomeGroupLink = .unread
     var tunnelLink: HomeGroupLink = .notBundled
     var widgetLink: HomeGroupLink = .notBundled
+    var shareContainerCount = 0
+    var tunnelContainerCount = 0
+    var widgetContainerCount = 0
 
     static let groupsKey = "com.apple.security.application-groups"
 
+    func routeLabel(_ link: HomeGroupLink, count: Int) -> String {
+        guard link == .matched, count > 0 else { return link.label }
+        return LilaCopy.localized("本机可达", "Reachable here") + " · \(count)"
+    }
+
     static func appGroups(_ values: [String]) -> Set<String> {
-        Set(values.filter { $0.hasPrefix("group.") && $0.count > "group.".count && !$0.contains("*") })
+        InstalledGroupPlan.validGroups(values)
     }
 
     static func groupLink(host: Set<String>?, embedded: Bool,
@@ -319,9 +327,9 @@ struct HomeInstalledGrants: Equatable, Sendable {
         let provider = component("LilaShiftPacketTunnel.appex")
         let share = component("GestaltXShare.appex")
         let widget = component("LilaShiftWidgets.appex")
-        let eligible = Bundle.main.bundleIdentifier.map { identifier in
-            Set(["group." + identifier, "group.com.fafa.lilashift.aurora"])
-        }
+        let shareRoutes = InstalledAppGroups.ids(for: .share)
+        let tunnelRoutes = InstalledAppGroups.ids(for: .tunnel)
+        let widgetRoutes = InstalledAppGroups.ids(for: .widget)
         return Self(
             siri: boolGrant("com.apple.developer.siri"),
             health: boolGrant("com.apple.developer.healthkit"),
@@ -331,9 +339,15 @@ struct HomeInstalledGrants: Equatable, Sendable {
             tunnel: tunnelGrant(embedded: provider.present, entitlements: provider.signature),
             sharedGroup: .assess(effective: effectiveGroups.map { !$0.isEmpty },
                                  signed: signedGroups.map { !$0.isEmpty }, signatureRead: signature != nil),
-            shareLink: groupLink(host: host, embedded: share.present, signature: share.signature),
-            tunnelLink: groupLink(host: host, embedded: provider.present, signature: provider.signature, eligible: eligible),
-            widgetLink: groupLink(host: host, embedded: widget.present, signature: widget.signature, eligible: eligible))
+            shareLink: groupLink(host: host, embedded: share.present, signature: share.signature,
+                                 eligible: shareRoutes),
+            tunnelLink: groupLink(host: host, embedded: provider.present, signature: provider.signature,
+                                  eligible: tunnelRoutes),
+            widgetLink: groupLink(host: host, embedded: widget.present, signature: widget.signature,
+                                  eligible: widgetRoutes),
+            shareContainerCount: shareRoutes.count,
+            tunnelContainerCount: tunnelRoutes.count,
+            widgetContainerCount: widgetRoutes.count)
     }
 
     func summary(matches: Bool?) -> String {
@@ -350,7 +364,7 @@ struct HomeInstalledGrants: Equatable, Sendable {
             return LilaCopy.localized("小组件共享组不匹配", "Widget App Group mismatch")
         }
         if links.contains(.unsupported) {
-            return LilaCopy.localized("扩展共享组不适用", "Unsupported extension App Group")
+            return LilaCopy.localized("扩展共享容器待确认", "Check extension containers")
         }
         if links.contains(.mismatch) {
             return LilaCopy.localized("共享组不匹配", "App Group mismatch")
@@ -486,6 +500,7 @@ final class HomeTokenCertStatusModel: ObservableObject {
     /// A manual check retries even an earlier failed executable read. An
     /// older background pass must not overwrite a newer explicit request.
     func recheckSignature() async {
+        InstalledAppGroups.invalidate()
         signatureRevision &+= 1
         cachedSigningFacts = nil
         refresh()
@@ -493,7 +508,10 @@ final class HomeTokenCertStatusModel: ObservableObject {
     }
 
     func refreshOnForeground() {
-        if let facts = cachedSigningFacts, !facts.signatureRead || facts.grants.hasUnreadEvidence {
+        if let facts = cachedSigningFacts,
+           !facts.signatureRead || facts.grants.hasUnreadEvidence ||
+           [facts.grants.shareLink, facts.grants.tunnelLink, facts.grants.widgetLink].contains(.unsupported) {
+            InstalledAppGroups.invalidate()
             signatureRevision &+= 1
             cachedSigningFacts = nil
         }

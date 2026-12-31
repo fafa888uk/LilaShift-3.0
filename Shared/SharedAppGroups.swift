@@ -27,8 +27,7 @@ enum SharedAppGroups {
     }
 
     private static func inboxes(kind: SharedPlistInbox.Kind) -> [SharedPlistInbox] {
-        GXEntitlementsReader.usableAppGroups().compactMap { group in
-            guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else { return nil }
+        InstalledAppGroups.shareContainers.compactMap { container in
             return try? SharedPlistInbox(container: container, namespace: hostBundleIdentifier, kind: kind)
         }
     }
@@ -288,8 +287,8 @@ enum SharedLocalization {
     }
 
     private static let isExtension = Bundle.main.bundleURL.pathExtension == "appex"
-    private static let groupDefaults = GXEntitlementsReader.usableAppGroups().compactMap {
-        UserDefaults(suiteName: $0)
+    private static var groupDefaults: [UserDefaults] {
+        InstalledAppGroups.defaults(for: .share)
     }
 
     /// The host owns the setting, never the group mirror. An extension

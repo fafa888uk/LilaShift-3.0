@@ -101,9 +101,7 @@ enum SharedNetworkInbox {
 
     private static var directories: [URL] {
         let host = SharedAppGroups.hostBundleIdentifier
-        return GXEntitlementsReader.usableAppGroups().compactMap { group in
-            guard let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
-            else { return nil }
+        return InstalledAppGroups.shareContainers.compactMap { root in
             return directory(in: root, hostIdentifier: host)
         }
     }
