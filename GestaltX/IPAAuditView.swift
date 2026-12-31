@@ -165,6 +165,7 @@ struct IPAAuditView: View {
                 if session.exporting { ProgressView() }
             }
         }
+        .lilaRefreshRateHint()
         .navigationTitle(L("IPA Security Audit"))
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $showingFileImporter, allowedContentTypes: [.item],

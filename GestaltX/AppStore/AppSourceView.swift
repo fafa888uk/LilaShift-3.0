@@ -134,6 +134,7 @@ struct AppSourceView: View {
         }
         .scrollContentBackground(.hidden)
         .background(LilaAuroraBackground())
+        .lilaRefreshRateHint()
         .navigationTitle(LilaCopy.localized("应用源商店", "App Source Store"))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -630,6 +631,7 @@ struct AppSourceAppDetailView: View {
         }
         .scrollContentBackground(.hidden)
         .background(LilaColors.lightBackground)
+        .lilaRefreshRateHint()
         .navigationTitle(app.name)
         .navigationBarTitleDisplayMode(.inline)
     }

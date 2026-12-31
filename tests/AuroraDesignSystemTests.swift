@@ -12,6 +12,24 @@ import XCTest
 @testable import GestaltX
 
 final class AuroraDesignSystemTests: XCTestCase {
+    @MainActor
+    func testCategoryNotesAreLazyLocalizedAndInvalidatedWithSignals() {
+        let cache = FeatureCatalogRequestCache()
+        var evaluations = 0
+        func lookup(_ id: String, _ text: String?, locale: String = "zh-Hans") -> String? {
+            cache.note(id, language: locale) { evaluations += 1; return text }
+        }
+        for _ in 0..<120 {
+            XCTAssertEqual(lookup("vpn", "待检查"), "待检查")
+            XCTAssertNil(lookup("wifi", nil))
+        }
+        XCTAssertEqual(evaluations, 2)
+        cache.invalidateNotes()
+        XCTAssertEqual(lookup("vpn", "已验证"), "已验证")
+        XCTAssertEqual(lookup("vpn", "Verified", locale: "en"), "Verified")
+        XCTAssertEqual(evaluations, 4)
+    }
+
     func testDashboardUsesActualWidthAndContentSize() {
         for width: CGFloat in [320, 360, 375, 390, 402, 420, 430, 440, 600, 744, 768, 834, 1024, 1366] {
             let band = HomeDashboardLayout.Band(width: width)

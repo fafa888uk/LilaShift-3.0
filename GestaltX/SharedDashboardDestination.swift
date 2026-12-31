@@ -78,6 +78,7 @@ struct SharedDashboardDestination<Advanced: View>: View {
                 .lilaContentWidth()
         }
         .background(GlassBackground())
+        .lilaRefreshRateHint()
         .navigationTitle(destination.pageTitle)
     }
 

@@ -803,6 +803,7 @@ struct SigningView: View {
         .scrollContentBackground(.hidden)
         .background(LilaBrandCanvas())
         .tint(LilaColors.brand)
+        .lilaRefreshRateHint()
         .navigationTitle(signCopy("应用签名", "App Signing"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await center.readOverview(); refillDeviceIfNeeded() }

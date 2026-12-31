@@ -778,14 +778,17 @@ struct AuroraHomeCustomization: View {
     @AppStorage(LilaUsageStore.toolsOrderKey) private var toolOrder = ""
     @AppStorage(LilaUsageStore.recentKey) private var recent = ""
     @State private var query = ""
+    @State private var searchResults: [LilaFeature] = []
+    @State private var completedRequest: LilaSearchRequest?
     @State private var confirmingClear = false
     @State private var confirmingReset = false
 
     private var chosen: [LilaFeature] { LilaUsageStore.shortcuts(raw) }
     private var ids: [String] { chosen.map(\.id) }
-    private var available: [LilaFeature] {
+    private func available(_ request: LilaSearchRequest) -> [LilaFeature] {
         let selected = Set(ids)
-        return LilaToolDirectory.search(query, order: toolOrder).filter {
+        let candidates = request.query.isEmpty ? LilaToolDirectory.ordered(toolOrder) : searchResults
+        return candidates.filter {
             !selected.contains($0.id) && $0.status != .inDevelopment
                 && $0.auroraDestination != nil
                 && !AuroraHomeCore.commonIDs.contains($0.id)
@@ -793,6 +796,7 @@ struct AuroraHomeCustomization: View {
     }
 
     var body: some View {
+        let request = LilaSearchRequest(query, order: toolOrder)
         List {
             Section {
                 Toggle(AL("Use Quick Actions Grid"), isOn: $enabled)
@@ -829,7 +833,10 @@ struct AuroraHomeCustomization: View {
                 }
                 if chosen.count < 4 {
                     Section(AL("All Categories")) {
-                        ForEach(available) { feature in
+                        if !request.query.isEmpty && completedRequest != request {
+                        ProgressView().accessibilityLabel(AL("Search Features"))
+                    }
+                    ForEach(request.query.isEmpty || completedRequest == request ? available(request) : []) { feature in
                             Button {
                                 raw = LilaUsageStore.encode(Array((ids + [feature.id]).prefix(4)))
                             } label: {
@@ -841,6 +848,14 @@ struct AuroraHomeCustomization: View {
             }
         }
         .lilaPageBackground()
+        .lilaRefreshRateHint()
+        .task(id: request) {
+            guard let matches = await request.matches({ query, order in
+                LilaToolDirectory.search(query, order: order)
+            }), !Task.isCancelled else { return }
+            if searchResults != matches { searchResults = matches }
+            completedRequest = request.query.isEmpty ? nil : request
+        }
         .searchable(text: $query, prompt: AL("Search Features"))
         .navigationTitle(AL("Customize Quick Actions"))
         .navigationBarTitleDisplayMode(.inline)

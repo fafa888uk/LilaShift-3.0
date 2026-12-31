@@ -267,6 +267,7 @@ struct AuroraFeatureRouteView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(GlassBackground())
+        .lilaRefreshRateHint()
         .navigationTitle(title ?? feature.displayName)
     }
 }

@@ -70,6 +70,27 @@ final class FeatureCatalogRequestCache: ObservableObject {
     private var recent: [FeatureCatalogProjection] = []
     func invalidateProjections() { recent.removeAll() }
 
+    // Short labels are identical across sorts, category chips, expansion
+    // and favorites. Only cache the visible rows and discard on a signal
+    // or language change. Never share live device annotations across views.
+    private var noteLanguage: String?
+    private var notes: [String: String] = [:]
+
+    func invalidateNotes() {
+        notes.removeAll(keepingCapacity: true)
+    }
+
+    func note(_ id: String, language: String, build: () -> String?) -> String? {
+        if noteLanguage != language {
+            invalidateNotes()
+            noteLanguage = language
+        }
+        if let saved = notes[id] { return saved.isEmpty ? nil : saved }
+        let value = build()
+        notes[id] = value ?? ""
+        return value
+    }
+
     func stored(_ request: FeatureCatalogProjectionRequest) -> FeatureCatalogProjection? {
         guard !request.isSearching else { return nil }
         return recent.first { $0.request == request }
@@ -134,7 +155,10 @@ struct FeatureCatalogView: View {
         }
         let updated = await withTaskCancellationHandler(operation: { await job.value }, onCancel: { job.cancel() })
         guard !Task.isCancelled, revision == signalRevision else { return }
-        if updated != capabilitySignals { capabilitySignals = updated }
+        if updated != capabilitySignals {
+            requestCache.invalidateNotes()
+            capabilitySignals = updated
+        }
     }
 
     private func capabilityAnnotation(for item: FeatureCatalogItem) -> FeatureCapabilityAnnotation {
@@ -605,7 +629,9 @@ struct FeatureCatalogView: View {
                 // (badge + recommendation) on the row itself.
                 // Undetermined annotations show nothing here —
                 // the expanded card explains why.
-                if let shortLine = capabilityAnnotation(for: item).shortLine {
+                if let shortLine = requestCache.note(item.id, language: LilaLanguage.selected, build: {
+                    capabilityAnnotation(for: item).shortLine
+                }) {
                     Text(shortLine)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(Color.gestaltAccent)
