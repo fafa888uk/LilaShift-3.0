@@ -220,8 +220,8 @@ struct ChinaUnlockCard: View {
                 Divider()
                 downloadWizard
             }
-        }
             .padding(GlassTokens.cardPadding)
+        }
         }
     }
 
@@ -580,8 +580,8 @@ struct ChinaAIOnlyCard: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
-        }
             .padding(GlassTokens.cardPadding)
+        }
         }
         .sheet(isPresented: $showsFileImporter) {
             CopyDocumentPicker { url in
@@ -972,8 +972,8 @@ struct ChinaSiriAIModeCard: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
-        }
             .padding(GlassTokens.cardPadding)
+        }
         }
     }
 
@@ -1093,8 +1093,8 @@ struct ChinaESIMRegionCard: View {
                         .accessibilityIdentifier("aurora-esim-import")
                 }
             }
-        }
             .padding(GlassTokens.cardPadding)
+        }
         }
     }
 

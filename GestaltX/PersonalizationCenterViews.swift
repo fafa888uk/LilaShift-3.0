@@ -116,6 +116,7 @@ struct PersonalizationCenterCard: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .padding(GlassTokens.cardPadding)
         }
         .onAppear { reloadHistory(); reloadSettings(); reloadPresets(); reloadFavorites() }
         .onReceive(NotificationCenter.default.publisher(for: .personalizationSettingsDidChange)) { _ in

@@ -649,13 +649,25 @@ struct AuroraHomeView: View {
             metricsLayout { deviceMetrics }
                 .padding(.horizontal, 5)
             accessRail
+            if let lastSummaryDuration {
+                Label(LilaCopy.localized("本地刷新 · ", "Local refresh · ")
+                      + HomeSummaryRefresh.label(for: lastSummaryDuration),
+                      systemImage: "arrow.clockwise")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.white.opacity(0.88))
+                    .padding(.horizontal, 5)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("home-refresh-receipt")
+            }
         }
         .padding(.top, 12)
         .padding([.horizontal, .bottom], 12)
         .foregroundStyle(.white)
         .background { LilaHomeDeviceBackdrop() }
-        .sheet(isPresented: $showsDeviceAccess) {
-            NavigationStack { deviceAccessDetails }
+        .sheet(isPresented: $showsDeviceAccess) { [readTab, lastSummaryDuration] in
+            NavigationStack {
+                deviceAccessDetails(readTab: readTab, elapsed: lastSummaryDuration)
+            }
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(32)
@@ -833,15 +845,15 @@ struct AuroraHomeView: View {
         return LilaCopy.localized("\(overview.profileCount) 份描述文件", "\(overview.profileCount) profiles")
     }
 
-    @ViewBuilder private var deviceAccessDetails: some View {
+    private func deviceAccessDetails(readTab: Bool, elapsed: Duration?) -> some View {
         Form {
-            Picker(LilaCopy.localized("权限与读取", "Permissions and reads"), selection: $readTab) {
+            Picker(LilaCopy.localized("权限与读取", "Permissions and reads"), selection: self.$readTab) {
                 Text(LilaCopy.localized("签名权限", "Signing")).tag(false)
                 Text(AL("Device Read")).tag(true)
             }
             .pickerStyle(.segmented)
             if readTab {
-                deviceReadSection
+                deviceReadSection(lastSummaryDuration: elapsed)
             } else {
                 installedAccessSection
                 savedAccessSection
@@ -916,7 +928,7 @@ struct AuroraHomeView: View {
         await model.connect(showErrorAlert: false)
     }
 
-    private var deviceReadSection: some View {
+    private func deviceReadSection(lastSummaryDuration: Duration?) -> some View {
         Section {
             HStack(spacing: 12) {
                 BrandMark(size: 42)
@@ -927,6 +939,7 @@ struct AuroraHomeView: View {
                 }
             }
             LabeledContent(AL("Device Read")) { deviceReadStatus }
+                .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("home-read-status")
             if let date = model.lastLiveReadAt {
                 LabeledContent(LilaCopy.localized("上次读取成功", "Last successful read"), value: date.formatted())
@@ -937,6 +950,7 @@ struct AuroraHomeView: View {
             if let lastSummaryDuration {
                 LabeledContent(LilaCopy.localized("首页本地刷新", "Local home refresh"),
                                value: HomeSummaryRefresh.label(for: lastSummaryDuration))
+                    .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("home-local-refresh-duration")
             }
             if let message = model.lastLiveReadError {
@@ -1001,19 +1015,30 @@ struct AuroraHomeView: View {
     }
 
     private func metric(_ label: String, value: String) -> some View {
-        let layout = dashboard.stackMetrics
-            ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10))
-            : AnyLayout(VStackLayout(alignment: .leading, spacing: 3))
-        return layout {
-            Text(value == AL("Not Checked") ? "—" : value)
-                .font(.title3.weight(.semibold).monospacedDigit()).fontDesign(.rounded)
-                .lineLimit(dashboard.stackMetrics ? nil : 2)
-                .minimumScaleFactor(0.78)
-                .fixedSize(horizontal: false, vertical: true)
-            if dashboard.stackMetrics { Spacer(minLength: 0) }
-            Text(label).font(.caption.weight(.medium))
-                .foregroundStyle(.white.opacity(0.82))
-                .fixedSize(horizontal: false, vertical: true)
+        let number = Text(value == AL("Not Checked") ? "—" : value)
+            .font(.title3.weight(.semibold).monospacedDigit()).fontDesign(.rounded)
+        let caption = Text(label).font(.caption.weight(.medium))
+            .foregroundStyle(.white.opacity(0.82))
+        return Group {
+            if dashboard.stackMetrics {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 0) {
+                        number.fixedSize()
+                        Spacer(minLength: 10)
+                        caption.fixedSize()
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        caption.fixedSize(horizontal: false, vertical: true)
+                        number.fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 3) {
+                    number.lineLimit(2).minimumScaleFactor(0.78)
+                        .fixedSize(horizontal: false, vertical: true)
+                    caption.fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
@@ -1196,14 +1221,14 @@ struct AuroraHomeView: View {
                 }
                 .accessibilityIdentifier("aurora-home-core.extra.networkHub")
                 if stacked {
-                    Divider().padding(.leading, 45)
+                Divider().padding(.leading, textSize.isAccessibilitySize ? 0 : 45)
                 } else {
                     Divider().frame(height: 34)
                 }
             }
             NavigationLink { CloudBackupView() } label: {
                 serviceLine(icon: "icloud.and.arrow.up.fill", color: NativeDesign.adaptive(light: 0x345AC4, dark: 0x8BADFF),
-                            title: LilaCopy.localized("云备份", "Cloud backup"),
+                            title: LilaCopy.localized("云备份", stacked ? "Cloud backup" : "Cloud"),
                             status: cloudUploadStatus)
             }
             .buttonStyle(.plain)
@@ -1224,7 +1249,7 @@ struct AuroraHomeView: View {
     private var cloudUploadStatus: String {
         guard snapshotInputs == nil, lastCloudUpload.isFinite, lastCloudUpload > 0,
               lastCloudUpload <= Date().timeIntervalSince1970 else {
-            return LilaCopy.localized("备份与恢复", "Back up & restore")
+            return LilaCopy.localized("备份与恢复", dashboard.stackLinks ? "Back up & restore" : "Backups")
         }
         let date = Date(timeIntervalSince1970: lastCloudUpload)
         return LilaCopy.localized("已备份 ", "Saved ") + date.formatted(

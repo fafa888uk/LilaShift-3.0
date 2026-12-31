@@ -80,7 +80,7 @@ enum W12PairingGuide {
     static let pairing = W12Guide(
         id: "pairing",
         titleKey: "Device Pairing Guide",
-        introKey: "Pairing connects this iPhone to LilaShift itself, so LilaShift can open the device services it needs over the LocalDevVPN loopback tunnel. Pairing runs in LilaShift: start it on the DVT Virtual Location page, finish it in Settings, and the record is saved in the Keychain.",
+        introKey: "Pairing connects this iPhone to LilaShift itself, so LilaShift can open the device services it needs over the selected local loopback. Pairing runs in LilaShift: start it on the DVT Virtual Location page, finish it in Settings, and the record is saved in the Keychain.",
         steps: [
             W12GuideStep(
                 id: "pairing-1",
@@ -111,7 +111,7 @@ enum W12PairingGuide {
         footerKey: "Pair once: LilaShift reuses the saved record whenever a device service needs the tunnel, including notification-sound capture. To remove it, use Forget Pairing on the DVT Virtual Location page.")
 
     /// Notification-sound capture, LilaShift's own flow: pair
-    /// first, connect the LocalDevVPN loopback tunnel, open
+    /// first, check the selected local loopback, open
     /// Capture Notification Sounds from the App Audio Library,
     /// start capture, trigger a notification while capturing,
     /// then stop and review the captured sounds. The intro and
@@ -129,9 +129,9 @@ enum W12PairingGuide {
                 needsExternalTool: false),
             W12GuideStep(
                 id: "capture-2",
-                titleKey: "Open LocalDevVPN",
-                bodyKey: "Open LocalDevVPN and wait until the loopback VPN tunnel connects. Capture checks the tunnel's RSD port (49152); an ordinary proxy VPN is not enough, and capture stops if the tunnel does not connect.",
-                needsExternalTool: true),
+                titleKey: "Check the local loopback",
+                bodyKey: "In DVT Virtual Location, start the built-in loopback if available, or connect your selected loopback. Capture checks RSD port 49152; an ordinary proxy VPN is not enough.",
+                needsExternalTool: false),
             W12GuideStep(
                 id: "capture-3",
                 titleKey: "Open Capture Notification Sounds",

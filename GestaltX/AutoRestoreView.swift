@@ -261,13 +261,7 @@ final class AutoRestoreEngine: ObservableObject {
         }
     }
 
-    var bootTime: Int { Self.currentBootTime }
-
-    nonisolated static var currentBootTime: Int {
-        var tv = timeval()
-        var size = MemoryLayout<timeval>.size
-        return sysctlbyname("kern.boottime", &tv, &size, nil, 0) == 0 ? Int(tv.tv_sec) : 0
-    }
+    var bootTime: Int { SystemBootEvidence.seconds }
 
     func log(_ text: String, success: Bool = true) {
         history.insert(AutoRestoreHistory(text: text, success: success), at: 0)

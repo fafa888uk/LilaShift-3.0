@@ -339,7 +339,12 @@ final class AuroraNavigationUITests: XCTestCase {
         let detail = app.buttons["home-device-read"].firstMatch
         XCTAssertTrue(home.waitForExistence(timeout: 8))
         XCTAssertTrue(detail.wait(for: \.isHittable, toEqual: true, timeout: 8))
-        home.swipeDown(velocity: .fast)
+        // Wait for the completed summary instead of racing a refresh in flight.
+        let start = home.coordinate(withNormalizedOffset: CGVector(dx: 0.49, dy: 0.18))
+        let end = home.coordinate(withNormalizedOffset: CGVector(dx: 0.49, dy: 0.78))
+        start.press(forDuration: 0.08, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.25)
+        let refreshed = app.descendants(matching: .any)["home-refresh-receipt"].firstMatch
+        XCTAssertTrue(refreshed.waitForExistence(timeout: 12))
         XCTAssertTrue(detail.wait(for: \.isHittable, toEqual: true, timeout: 8))
         detail.tap()
         let receipt = app.descendants(matching: .any)["home-local-refresh-duration"].firstMatch

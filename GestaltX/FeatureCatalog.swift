@@ -164,6 +164,19 @@ struct FeatureCatalogItem: Equatable, Sendable, Identifiable {
     let symbol: String
     let categorySortRank: Double
 
+    private static let searchLocale = Locale(identifier: "en_US_POSIX")
+
+    static func searchKey(_ query: String) -> String {
+        if query.isEmpty { return "" }
+        return query.trimmingCharacters(in: .whitespacesAndNewlines)
+            .folding(options: [.diacriticInsensitive, .widthInsensitive], locale: searchLocale)
+            .lowercased()
+    }
+
+    var presetSearchTerms: [String] {
+        [id, chineseName, englishTitle].map(FeatureCatalogItem.searchKey)
+    }
+
     /// Shared by directory summaries, detail cards and the preference pages.
     /// Tab placement does not determine whether a tool writes to the device.
     enum PreferencePage: String, CaseIterable, Sendable {
@@ -744,7 +757,7 @@ enum FeatureCatalog {
              destination: .officialTools, symbol: "doc.badge.gearshape"),
         page(id: "page.funFontInstaller", category: .personalization,
              title: "Font Installer",
-             subtitle: "Import and preview fonts and try system-level document font installation. Does not change the system interface font.",
+             subtitle: "Preview TTF, OTF and TTC files. Install individual document fonts through Settings. The system interface font stays unchanged.",
              destination: .officialTools, symbol: "textformat"),
         page(id: "page.duoAdaptation", category: .personalization,
              title: "Duo Full-Screen Adaptation",
@@ -1002,8 +1015,13 @@ enum FeatureCatalog {
     static func search(_ query: String, in items: [FeatureCatalogItem] = allItems) -> [FeatureCatalogItem] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return items }
+        let words = FeatureCatalogItem.searchKey(trimmed).split(whereSeparator: { $0.isWhitespace }).map(String.init)
         return items.filter { item in
-            item.chineseName.range(of: trimmed, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+            if item.kind == .preset, !words.isEmpty {
+                let terms = item.presetSearchTerms
+                if words.allSatisfy({ word in terms.contains { $0.contains(word) } }) { return true }
+            }
+            return item.chineseName.range(of: trimmed, options: [.caseInsensitive, .diacriticInsensitive]) != nil
                 || item.englishTitle.range(of: trimmed, options: [.caseInsensitive, .diacriticInsensitive]) != nil
                 || item.id.range(of: trimmed, options: [.caseInsensitive, .diacriticInsensitive]) != nil
                 || item.chineseDescription.range(of: trimmed, options: [.caseInsensitive, .diacriticInsensitive]) != nil

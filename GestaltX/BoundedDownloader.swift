@@ -79,6 +79,7 @@ actor BoundedDownloader {
     ///   initial URL, to every redirect target (inside the
     ///   delegate) and to the final response URL.
     func download(_ url: URL, maximum: Int64, budget: BoundedDownloadBudget,
+                  accept: String? = nil,
                   validateURL: @escaping @Sendable (URL) -> Bool) async throws -> URL {
         guard validateURL(url) else { throw BoundedDownloadError.unsafeURL }
         let config = URLSessionConfiguration.ephemeral
@@ -89,7 +90,9 @@ actor BoundedDownloader {
         let delegate = SideloadHTTPS(limit: maximum, validateRedirect: validateURL)
         let session = URLSession(configuration: config, delegate: delegate, delegateQueue: nil)
         defer { session.invalidateAndCancel() }
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData,
+                                 timeoutInterval: budget.requestTimeout)
+        if let accept { request.setValue(accept, forHTTPHeaderField: "Accept") }
         request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         let (temp, response) = try await session.download(for: request)
         do {

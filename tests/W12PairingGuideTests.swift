@@ -91,13 +91,15 @@ final class W12PairingGuideTests: XCTestCase {
 
     func testCaptureGuideFollowsLilaShiftFlow() {
         let steps = W12PairingGuide.capture.steps
-        // Capture flow: pair first, then the LocalDevVPN
+        // Capture flow: pair first, then the selected
         // loopback tunnel, then open the capture page from the
         // App Audio Library, start capture, then stop and
         // review.
         XCTAssertEqual(steps[0].titleKey, "Pair this iPhone once")
         XCTAssertTrue(steps[0].bodyKey.contains("pairing record"))
-        XCTAssertEqual(steps[1].titleKey, "Open LocalDevVPN")
+        XCTAssertEqual(steps[1].titleKey, "Check the local loopback")
+        XCTAssertTrue(steps[1].bodyKey.contains("built-in loopback"))
+        XCTAssertFalse(W12PairingGuide.pairing.introKey.contains("LocalDevVPN"))
         XCTAssertTrue(steps[1].bodyKey.contains("loopback"))
         XCTAssertTrue(steps[1].bodyKey.contains("49152"))
         XCTAssertTrue(steps[1].bodyKey.contains("proxy VPN"))
@@ -125,12 +127,9 @@ final class W12PairingGuideTests: XCTestCase {
 
     func testCaptureGuideFlagsExternalToolSteps() {
         let steps = W12PairingGuide.capture.steps
-        // Only LocalDevVPN (step 2) is another app; pairing,
-        // opening the capture page, starting/stopping and
-        // triggering a notification all happen in LilaShift
-        // or by hand.
+        // An external app is optional when using the built-in loopback.
         XCTAssertFalse(steps[0].needsExternalTool)
-        XCTAssertTrue(steps[1].needsExternalTool)
+        XCTAssertFalse(steps[1].needsExternalTool)
         XCTAssertFalse(steps[2].needsExternalTool)
         XCTAssertFalse(steps[3].needsExternalTool)
         XCTAssertFalse(steps[4].needsExternalTool)

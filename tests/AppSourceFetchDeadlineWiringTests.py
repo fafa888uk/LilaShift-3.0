@@ -30,6 +30,8 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CENTER = (ROOT / "GestaltX/AppStore/AppSourceCenter.swift").read_text(encoding="utf-8")
+TRANSFER = (ROOT / "GestaltX/AppStore/AppPackageTransfer.swift").read_text(encoding="utf-8")
+DOWNLOADER = (ROOT / "GestaltX/BoundedDownloader.swift").read_text(encoding="utf-8")
 DEADLINE = (ROOT / "GestaltX/AsyncWorkDeadline.swift").read_text(encoding="utf-8")
 VIEW = (ROOT / "GestaltX/AppStore/AppSourceView.swift").read_text(encoding="utf-8")
 
@@ -51,10 +53,43 @@ class CatalogBudgetTests(unittest.TestCase):
         self.assertIn("resourceTimeout: Self.catalogResourceTimeout", fetch)
 
     def test_ipa_download_keeps_default_budget(self):
-        # fetchIPA must still call download without the catalog
-        # budget (defaults: 25 s stall / size-based resource cap).
+        # Keep the global IPA size and wall-clock limits across attempts.
         ipa = body_of(CENTER, "func fetchIPA", "func discard(_ url: URL)")
-        self.assertIn("download(url, maximum: 1 << 30)", ipa)
+        self.assertIn("transfer.fetch(version, retrying: retrying)", ipa)
+        self.assertIn("static let maximum: Int64 = 1 << 30", TRANSFER)
+        self.assertIn("static let resourceTimeout: TimeInterval = 600", TRANSFER)
+        self.assertEqual(TRANSFER.count("let deadline = now() + Self.resourceTimeout"), 1)
+        self.assertIn("min(deadline - now()", TRANSFER)
+        self.assertIn("requestTimeout: min(stall, remaining)", TRANSFER)
+        self.assertIn("resourceTimeout: remaining", TRANSFER)
+        self.assertIn("timeoutInterval: budget.requestTimeout", DOWNLOADER)
+        self.assertIn("config.timeoutIntervalForResource = budget.resourceTimeout", DOWNLOADER)
+        self.assertNotIn("catalogResourceTimeout", TRANSFER)
+
+    def test_package_retry_is_confined_to_transfer_and_precedes_inspection(self):
+        ipa = body_of(CENTER, "func fetchIPA", "func discard(_ url: URL)")
+        self.assertEqual(TRANSFER.count("await retrying()"), 1)
+        self.assertEqual(TRANSFER.count("try await backoff()"), 1)
+        self.assertIn("BoundedDownloader.shared.download(", TRANSFER)
+        self.assertIn("validateURL: { request.allows($0) }", TRANSFER)
+        self.assertIn("validateRedirect: validateURL", DOWNLOADER)
+        self.assertIn("validateURL(final)", DOWNLOADER)
+        self.assertIn("verifyDigest(file, expected: package.digest)", ipa)
+        self.assertLess(ipa.index("verifyDigest("), ipa.index("DVTIPAPackageInspector.inspect("))
+        self.assertIn("info.isFairPlayEncrypted", ipa)
+        self.assertNotIn("SigningCenter", TRANSFER)
+        install = body_of(CENTER, "func install(app:", "func confirmRename(")
+        self.assertEqual(install.count("SigningCenter.shared.importIPA(file)"), 1)
+        self.assertLess(install.index("downloadPackage("), install.index("importIPA("))
+
+    def test_downloading_is_cancellable_before_signing(self):
+        self.assertIn("center.cancelDownload(app.bundleIdentifier)", VIEW)
+        self.assertIn("packageTask?.cancel()", CENTER)
+        self.assertIn("defer { packageTask = nil }", CENTER)
+        wrapper = body_of(CENTER, "private func downloadPackage(", "func install(app:")
+        self.assertIn("onCancel: { task.cancel() }", wrapper)
+        self.assertIn("guard !task.isCancelled, !Task.isCancelled", wrapper)
+        self.assertIn("await reader.discard(file)", wrapper)
 
 
 class ParseDeadlineRaceTests(unittest.TestCase):

@@ -42,294 +42,36 @@ enum SideloadNotifier {
 // MARK: - Background refresh
 
 enum SideloadBackgroundRefresh {
-    static let identifier = "com.fafa.lilashift.sideload-updates.refresh"
+    static let identifier = LilaBackgroundTaskID.resolve("com.fafa.lilashift.sideload-updates.refresh")
 
-    /// Registration is best-effort: the identifier also has to be
-    /// listed under BGTaskSchedulerPermittedIdentifiers in the app
-    /// Info.plist (generator-owned, wired at merge time); without
-    /// it registration simply fails and foreground checks remain
-    /// the working path.
-    static func registerAndSchedule() {
-        let registered = BGTaskScheduler.shared.register(
-            forTaskWithIdentifier: identifier, using: nil) { task in
-            SideloadUpdateViewModel.runBackgroundCheck(task as? BGAppRefreshTask)
+    // iOS requires registration exactly once, before launch finishes.
+    // Merely reopening the tracker must never register a handler again.
+    private static let registered: Bool = BGTaskScheduler.shared.register(
+        forTaskWithIdentifier: identifier, using: .main) { task in
+            guard let refresh = task as? BGAppRefreshTask else {
+                task.setTaskCompleted(success: false)
+                return
+            }
+            SideloadUpdateViewModel.runBackgroundCheck(refresh)
         }
-        if registered { schedule() }
-    }
+
+    static func register() { _ = registered }
 
     static func schedule() {
+        guard registered else { return }
         let request = BGAppRefreshTaskRequest(identifier: identifier)
         request.earliestBeginDate = Date(timeIntervalSinceNow: 1800)
         try? BGTaskScheduler.shared.submit(request)
     }
 }
 
-// MARK: - View model
-
-@MainActor
-final class SideloadUpdateViewModel: ObservableObject {
-    @Published var library: SideloadUpdateLibrary = SideloadUpdateStorage.load() {
-        didSet { SideloadUpdateStorage.save(library) }
-    }
-    @Published var busy = false
-    @Published var message: String?
-    @Published var tokenDraft: String = SideloadTokenStore.load() ?? ""
-    @Published var shareItem: SideloadShareItem?
-
-    private let fetcher = SideloadReleaseFetcher()
-    private var lastForegroundCheck: Date?
-    private var periodicTask: Task<Void, Never>?
-
-    var badgeCount: Int { SideloadUpdateEvaluator.badgeCount(library) }
-
-    // MARK: Checking
-
-    /// Foreground/launch checks are rate-limited to one per five
-    /// minutes; the page's own timer re-checks about every half
-    /// hour while it stays open.
-    func checkOnForeground() {
-        if let last = lastForegroundCheck, Date().timeIntervalSince(last) < 5 * 60 { return }
-        lastForegroundCheck = Date()
-        Task { await checkAll() }
-    }
-
-    func startPeriodicChecks() {
-        periodicTask?.cancel()
-        periodicTask = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 30 * 60 * 1_000_000_000)
-                guard !Task.isCancelled else { return }
-                await self?.checkAll()
-            }
-        }
-    }
-
-    func stopPeriodicChecks() { periodicTask?.cancel() }
-
-    func checkAll() async {
-        guard !busy else { return }
-        busy = true
-        defer { busy = false }
-        SideloadNotifier.requestAuthorization()
-        let token = SideloadTokenStore.load()
-        for index in library.apps.indices where library.apps[index].monitorUpdates
-            && !library.apps[index].repo.isEmpty {
-            let app = library.apps[index]
-            do {
-                if let release = try await fetcher.latestRelease(
-                    repo: app.repo, channel: app.channel, token: token) {
-                    library.apps[index].latestRelease = release
-                    library.apps[index].lastChecked = Date()
-                    if SideloadUpdateEvaluator.hasUpdate(library.apps[index]),
-                       !library.apps[index].notifiedReleases.contains(release.tag),
-                       library.apps[index].lastNotifiedTag != release.tag {
-                        library.apps[index].notifiedReleases.append(release.tag)
-                        library.apps[index].lastNotifiedTag = release.tag
-                        SideloadNotifier.postUpdate(app: library.apps[index], release: release)
-                    }
-                } else {
-                    library.apps[index].lastChecked = Date()
-                }
-            } catch {
-                library.apps[index].lastChecked = Date()
-                message = LilaCopy.localized("检查失败：", "Check failed: ")
-                    + error.localizedDescription
-            }
-        }
-    }
-
-    static func runBackgroundCheck(_ task: BGAppRefreshTask?) {
-        let work = Task { @MainActor in
-            let model = SideloadUpdateViewModel()
-            await model.checkAll()
-            task?.setTaskCompleted(success: true)
-            SideloadBackgroundRefresh.schedule()
-        }
-        task?.expirationHandler = { work.cancel() }
-    }
-
-    // MARK: Editing
-
-    func addApp(name: String, repo: String, bundleId: String,
-                version: String, build: String, channel: SideloadChannel) {
-        let app = TrackedSideloadApp(
-            name: name.isEmpty ? (bundleId.isEmpty ? repo : bundleId) : name,
-            repo: repo, bundleId: bundleId, installedVersion: version,
-            installedBuild: build.isEmpty ? nil : build, channel: channel,
-            monitorUpdates: !repo.isEmpty)
-        upsert(app)
-    }
-
-    func upsert(_ app: TrackedSideloadApp) {
-        if let index = library.apps.firstIndex(where: { $0.id == app.id }) {
-            var merged = app
-            merged.notifiedReleases = library.apps[index].notifiedReleases
-            merged.lastNotifiedTag = library.apps[index].lastNotifiedTag
-            merged.latestRelease = library.apps[index].latestRelease
-            merged.lastChecked = library.apps[index].lastChecked
-            library.apps[index] = merged
-        } else {
-            library.apps.append(app)
-        }
-    }
-
-    func removeApp(_ app: TrackedSideloadApp) {
-        library.apps.removeAll { $0.id == app.id }
-        library.pendingInstalls.removeAll { $0.appID == app.id }
-    }
-
-    func importManifest(text: String) {
-        do {
-            let apps = try SideloadImporter.importManifest(Data(text.utf8))
-            apps.forEach(upsert)
-            message = LilaCopy.localized("清单已导入。", "Manifest imported.")
-        } catch {
-            message = LilaCopy.localized("清单格式不对，未导入任何内容。",
-                                         "The manifest could not be read; nothing was imported.")
-        }
-    }
-
-    func importSource(text: String) {
-        do {
-            let apps = try SideloadImporter.importSource(Data(text.utf8))
-            apps.forEach(upsert)
-            message = LilaCopy.localized("订阅源已导入，填入仓库地址后即可开始追踪。",
-                                         "Source imported. Add a repository to start tracking each app.")
-        } catch {
-            message = LilaCopy.localized("订阅源格式不对，未导入任何内容。",
-                                         "The source could not be read; nothing was imported.")
-        }
-    }
-
-    func importSourceURL(_ raw: String) {
-        guard let url = URL(string: raw.trimmingCharacters(in: .whitespacesAndNewlines)) else {
-            message = LilaCopy.localized("链接格式不对。", "That link is not valid.")
-            return
-        }
-        Task {
-            do {
-                let (data, _) = try await URLSession.shared.data(from: url)
-                let apps = try SideloadImporter.importSource(data)
-                apps.forEach(upsert)
-                message = LilaCopy.localized("订阅源已导入，填入仓库地址后即可开始追踪。",
-                                             "Source imported. Add a repository to start tracking each app.")
-            } catch {
-                message = LilaCopy.localized("订阅源读取失败，未导入任何内容。",
-                                             "The source could not be fetched; nothing was imported.")
-            }
-        }
-    }
-
-    func importIPA(at url: URL) {
-        do {
-            let info = try SideloadIPAParser.parse(at: url)
-            upsert(TrackedSideloadApp(
-                name: info.name, bundleId: info.bundleId,
-                installedVersion: info.version, installedBuild: info.build,
-                installationConfirmed: true, monitorUpdates: false))
-            message = LilaCopy.localized("已按 IPA 内的真实信息登记。",
-                                         "Recorded from the IPA's own metadata.")
-        } catch {
-            message = LilaCopy.localized("这个 IPA 读不出应用信息，未登记。",
-                                         "No app metadata could be read from that IPA; nothing was recorded.")
-        }
-    }
-
-    // MARK: Handover & confirmed install
-
-    /// Download the release IPA, then hand it over (system share
-    /// sheet: save it or pass it to the signing flow). Handover
-    /// writes a PendingInstall; it does NOT clear the badge.
-    func downloadAndHandOver(_ app: TrackedSideloadApp) {
-        guard let release = app.latestRelease, let asset = release.ipaAsset,
-              let url = URL(string: asset.downloadURL) else {
-            message = LilaCopy.localized("这个版本没有可下载的 IPA 资源。",
-                                         "This release has no downloadable IPA asset.")
-            return
-        }
-        Task {
-            do {
-                let folder = FileManager.default.urls(
-                    for: .documentDirectory, in: .userDomainMask)[0]
-                    .appendingPathComponent("SideloadDownloads", isDirectory: true)
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                let (temp, _) = try await URLSession.shared.download(from: url)
-                let target = folder.appendingPathComponent(asset.name)
-                try? FileManager.default.removeItem(at: target)
-                try FileManager.default.moveItem(at: temp, to: target)
-                if let index = library.apps.firstIndex(where: { $0.id == app.id }) {
-                    library.apps[index].downloadedReleaseTag = release.tag
-                }
-                library.pendingInstalls.removeAll { $0.appID == app.id }
-                library.pendingInstalls.append(PendingSideloadInstall(
-                    appID: app.id,
-                    offeredVersion: SideloadVersion.parse(release.tag).map { _ in
-                        release.tag.hasPrefix("v") || release.tag.hasPrefix("V")
-                            ? String(release.tag.dropFirst()) : release.tag
-                    } ?? release.tag,
-                    offeredBuild: release.build, handedOverAt: Date()))
-                shareItem = SideloadShareItem(url: target)
-            } catch {
-                message = LilaCopy.localized("下载失败：", "Download failed: ")
-                    + error.localizedDescription
-            }
-        }
-    }
-
-    /// The only path that clears an app's update state: the user
-    /// confirms the install AND the offered version checks out
-    /// (version matches the tracked release; a verified package,
-    /// when present, must belong to this app). If the app still
-    /// has a newer update afterwards, its badge and notification
-    /// state stay.
-    func confirmInstalled(_ pending: PendingSideloadInstall) {
-        guard let index = library.apps.firstIndex(where: { $0.id == pending.appID }) else {
-            library.pendingInstalls.removeAll { $0.appID == pending.appID }
-            return
-        }
-        let app = library.apps[index]
-        guard let release = app.latestRelease,
-              SideloadVersion.parse(release.tag) == SideloadVersion.parse(pending.offeredVersion) else {
-            message = LilaCopy.localized("版本号对不上，未确认安装。",
-                                         "The version does not match the tracked release; install not confirmed.")
-            return
-        }
-        if let verified = release.verifiedPackage,
-           verified.bundleId.lowercased() != app.bundleId.lowercased() {
-            message = LilaCopy.localized("安装包与该应用不匹配，未确认安装。",
-                                         "The package does not belong to this app; install not confirmed.")
-            return
-        }
-        library.apps[index].installedVersion = pending.offeredVersion
-        if let build = pending.offeredBuild { library.apps[index].installedBuild = build }
-        library.apps[index].installationConfirmed = true
-        library.apps[index].downloadedReleaseTag = nil
-        library.pendingInstalls.removeAll { $0.appID == pending.appID }
-        message = LilaCopy.localized("已记录安装完成。", "Install recorded.")
-    }
-
-    func dismissPending(_ pending: PendingSideloadInstall) {
-        library.pendingInstalls.removeAll { $0.appID == pending.appID }
-    }
-
-    func saveToken() {
-        if SideloadTokenStore.save(tokenDraft.trimmingCharacters(in: .whitespacesAndNewlines)) {
-            message = LilaCopy.localized("令牌已存入钥匙串。", "Token saved to the Keychain.")
-        } else {
-            message = LilaCopy.localized("令牌保存到钥匙串失败（钥匙串当前不可用），请重试。", "Saving the token to the Keychain failed (Keychain unavailable); please retry.")
-        }
-    }
-}
-
-struct SideloadShareItem: Identifiable {
-    let id = UUID()
-    let url: URL
-}
-
 // MARK: - View
 
 struct SideloadUpdateView: View {
-    @StateObject private var model = SideloadUpdateViewModel()
+    @StateObject private var model = SideloadUpdateViewModel.shared
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var tokenDraft = ""
+    @State private var removingCredential = false
     @Environment(\.scenePhase) private var scenePhase
     @State private var newName = ""
     @State private var newRepo = ""
@@ -344,12 +86,27 @@ struct SideloadUpdateView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: LilaSpacing.large) {
-                header
-                if !model.library.pendingInstalls.isEmpty { pendingSection }
-                appList
-                addSection
-                importSection
-                tokenSection
+                if model.storageProblem {
+                    LilaGlassCard {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(model.ready
+                                ? LilaCopy.localized("最新更改尚未保存。", "Recent changes are not saved yet.")
+                                : LilaCopy.localized("追踪记录暂时读不出，已保留原文件。", "Tracking data is unreadable. The original file was kept."))
+                            Button(LilaCopy.localized("重试", "Retry")) { Task { await model.retryStorage() } }
+                                .buttonStyle(.bordered)
+                        }
+                    }
+                }
+                if model.ready {
+                    header
+                    if !model.library.pendingInstalls.isEmpty { pendingSection }
+                    appList
+                    addSection
+                    importSection.disabled(model.importing)
+                    tokenSection
+                } else if !model.storageProblem {
+                    ProgressView()
+                }
             }
             .padding(LilaSpacing.large)
             .lilaContentWidth()
@@ -357,12 +114,11 @@ struct SideloadUpdateView: View {
         .background(LilaAuroraBackground())
         .navigationTitle(LilaCopy.localized("侧载更新追踪", "Sideload Updates"))
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            SideloadBackgroundRefresh.registerAndSchedule()
-            model.checkOnForeground()
-            model.startPeriodicChecks()
+        .task { await model.appear() }
+        .onDisappear {
+            model.leave()
+            tokenDraft = ""
         }
-        .onDisappear { model.stopPeriodicChecks() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { model.checkOnForeground() }
         }
@@ -371,13 +127,15 @@ struct SideloadUpdateView: View {
             Button(LilaCopy.localized("好", "OK")) { model.message = nil }
         } message: { Text(model.message ?? "") }
         .sheet(item: $model.shareItem) { item in
-            SideloadShareSheet(url: item.url)
+            SideloadShareSheet(item: item) { completed in
+                model.finishShare(item, completed: completed)
+            }
         }
         .fileImporter(isPresented: $showIPAImporter,
                       allowedContentTypes: [UTType(filenameExtension: "ipa") ?? .data],
                       allowsMultipleSelection: false) { result in
             if case .success(let urls) = result, let url = urls.first {
-                model.importIPA(at: url)
+                model.read(.ipa(url))
             }
         }
     }
@@ -413,12 +171,15 @@ struct SideloadUpdateView: View {
                     .font(.headline)
                 ForEach(model.library.pendingInstalls, id: \.appID) { pending in
                     let app = model.library.apps.first { $0.id == pending.appID }
-                    HStack {
+                    VStack(alignment: .leading, spacing: LilaSpacing.small) {
+                        if let identity = pending.verifiedBundleID {
+                            Text(verbatim: identity + (pending.offeredBuild.map { " · " + $0 } ?? ""))
+                                .font(.caption.monospaced()).foregroundStyle(.secondary)
+                        }
                         Text(LilaCopy.localized(
                             "\(app?.name ?? pending.appID) \(pending.offeredVersion) 装好了吗？",
                             "Did \(app?.name ?? pending.appID) \(pending.offeredVersion) finish installing?"))
                             .font(.subheadline)
-                        Spacer()
                         Button(LilaCopy.localized("已安装", "Installed")) {
                             model.confirmInstalled(pending)
                         }
@@ -434,7 +195,7 @@ struct SideloadUpdateView: View {
     }
 
     private var appList: some View {
-        VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+        LazyVStack(alignment: .leading, spacing: LilaSpacing.medium) {
             ForEach(model.library.apps) { app in
                 LilaGlassCard {
                     VStack(alignment: .leading, spacing: LilaSpacing.small) {
@@ -454,27 +215,59 @@ struct SideloadUpdateView: View {
                             Text(app.repo).font(.caption.monospaced())
                                 .foregroundStyle(LilaColors.muted)
                         }
-                        HStack {
+                        let layout = typeSize >= .xLarge
+                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                            : AnyLayout(HStackLayout(spacing: 8))
+                        layout {
                             Button(LilaCopy.localized("检查", "Check")) {
                                 Task { await model.checkAll() }
                             }
                             .buttonStyle(.bordered)
                             .disabled(model.busy)
-                            if SideloadUpdateEvaluator.hasUpdate(app) {
-                                Button(LilaCopy.localized("下载并交给安装器", "Download & Hand Over")) {
-                                    model.downloadAndHandOver(app)
-                                }
-                                .buttonStyle(.bordered)
+                            if SideloadUpdateEvaluator.hasUpdate(app), let release = app.latestRelease {
+                                downloadButton(app, release)
                             }
-                            Spacer()
+                            if typeSize < .xLarge { Spacer(minLength: 0) }
                             Button(LilaCopy.localized("删除", "Remove"), role: .destructive) {
                                 model.removeApp(app)
                             }
                             .buttonStyle(.bordered)
                         }
+                        if model.downloadingID == app.id {
+                            HStack {
+                                ProgressView()
+                                Text(model.downloadStatus).font(.footnote)
+                                Spacer()
+                                Button(LilaCopy.localized("取消", "Cancel")) { model.cancelDownload() }
+                            }
+                        }
                     }
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func downloadButton(_ app: TrackedSideloadApp, _ release: SideloadRelease) -> some View {
+        let assets = release.ipaAssets
+        if let asset = release.ipaAsset {
+            Button(LilaCopy.localized("下载并分享", "Download & Share")) {
+                model.downloadAndHandOver(app, asset: asset)
+            }
+            .buttonStyle(.bordered)
+            .disabled(model.downloadingID != nil)
+        } else if !assets.isEmpty {
+            Menu(LilaCopy.localized("选择 IPA", "Choose IPA")) {
+                ForEach(Array(assets.enumerated()), id: \.offset) { _, asset in
+                    Button {
+                        model.downloadAndHandOver(app, asset: asset)
+                    } label: { Text(verbatim: asset.name) }
+                }
+            }
+            .disabled(model.downloadingID != nil)
+        } else {
+            Text(LilaCopy.localized("暂无 IPA", "No IPA available"))
+                .font(.caption).foregroundStyle(.secondary)
         }
     }
 
@@ -499,8 +292,8 @@ struct SideloadUpdateView: View {
                 }
                 .pickerStyle(.segmented)
                 Button(LilaCopy.localized("添加", "Add")) {
-                    model.addApp(name: newName, repo: newRepo, bundleId: newBundle,
-                                 version: newVersion, build: newBuild, channel: newChannel)
+                    guard model.addApp(name: newName, repo: newRepo, bundleId: newBundle,
+                                       version: newVersion, build: newBuild, channel: newChannel) else { return }
                     newName = ""; newRepo = ""; newBundle = ""; newVersion = ""; newBuild = ""
                 }
                 .buttonStyle(.borderedProminent)
@@ -521,16 +314,17 @@ struct SideloadUpdateView: View {
                     model.importSourceURL(sourceURL)
                 }
                 .buttonStyle(.bordered)
+                if model.importing { ProgressView() }
                 TextEditor(text: $importText)
                     .frame(minHeight: 90)
                     .font(.caption.monospaced())
                 HStack {
                     Button(LilaCopy.localized("按清单导入", "Import as Manifest")) {
-                        model.importManifest(text: importText)
+                        model.read(.manifest(importText))
                     }
                     .buttonStyle(.bordered)
                     Button(LilaCopy.localized("按订阅源导入", "Import as Source")) {
-                        model.importSource(text: importText)
+                        model.read(.source(importText))
                     }
                     .buttonStyle(.bordered)
                     Button(LilaCopy.localized("选 IPA 登记", "Record from IPA")) {
@@ -548,7 +342,7 @@ struct SideloadUpdateView: View {
                 Text(LilaCopy.localized("GitHub 令牌（可选）", "GitHub Token (Optional)"))
                     .font(.headline)
                 SecureField(LilaCopy.localized("令牌只存本机钥匙串", "Stored only in this device's Keychain"),
-                            text: $model.tokenDraft)
+                            text: $tokenDraft)
                     .textFieldStyle(.roundedBorder)
                     .autocorrectionDisabled()
                 Text(LilaCopy.localized(
@@ -556,9 +350,24 @@ struct SideloadUpdateView: View {
                     "Tracking works without one; the anonymous API limit is simply lower."))
                     .font(.footnote)
                     .foregroundStyle(LilaColors.muted)
-                Button(LilaCopy.localized("保存令牌", "Save Token")) { model.saveToken() }
-                    .buttonStyle(.bordered)
+                Button(LilaCopy.localized("保存令牌", "Save Token")) {
+                    let value = tokenDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !value.isEmpty else { return }
+                    Task { if await model.saveToken(value) { tokenDraft = "" } }
+                }
+                .buttonStyle(.bordered)
+                .disabled(tokenDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                Button(LilaCopy.localized("移除令牌", "Remove Token"), role: .destructive) {
+                    removingCredential = true
+                }
+                .confirmationDialog(LilaCopy.localized("移除本机已保存的令牌？", "Remove the saved token from this device?"),
+                                    isPresented: $removingCredential, titleVisibility: .visible) {
+                    Button(LilaCopy.localized("移除", "Remove"), role: .destructive) {
+                        Task { if await model.saveToken("") { tokenDraft = "" } }
+                    }
+                }
             }
+            .disabled(model.savingCredential || model.busy)
         }
     }
 
@@ -582,9 +391,16 @@ struct SideloadUpdateView: View {
 }
 
 struct SideloadShareSheet: UIViewControllerRepresentable {
-    let url: URL
+    let item: SideloadShareItem
+    let completion: @MainActor (Bool) -> Void
+
     func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        let controller = UIActivityViewController(activityItems: [item.url], applicationActivities: nil)
+        controller.completionWithItemsHandler = { [completion] _, completed, _, error in
+            let delivered = completed && error == nil
+            Task { @MainActor in completion(delivered) }
+        }
+        return controller
     }
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }

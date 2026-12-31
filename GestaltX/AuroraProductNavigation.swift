@@ -49,8 +49,9 @@ struct AuroraProductNavigation {
                 guard canonical.starts(with: current) else { return }
                 break
             }
-            let normalized = AuroraCatalogRoute(featureID: feature.id)
-            if let index = canonical.firstIndex(of: normalized) {
+            let normalized = AuroraCatalogRoute(featureID: feature.id,
+                presetQuery: feature.id == "dash.presets" ? route.presetQuery : "")
+            if let index = canonical.firstIndex(where: { $0.featureID == normalized.featureID }) {
                 // Reopening an ancestor (including via an alias) returns
                 // to the existing page instead of stacking a second copy.
                 canonical.removeSubrange((index + 1)..<canonical.endIndex)

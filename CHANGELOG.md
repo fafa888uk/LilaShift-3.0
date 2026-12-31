@@ -2,6 +2,12 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [6.4.8] - Build 60000045 · Development candidate
+
+- Retry a transient IPA download failure once. Eligible public downloads can use the same release asset after verifying its identity, size and digest.
+- Cancel during transfer or inspection. The retry does not repeat signing or installation, and all package checks still apply.
+- Device acceptance pending.
+
 ## [6.4.7] - Build 60000044 · Development candidate
 
 - Signing starts with your certificate and matching provisioning profiles. Exporting a supported build to Files is separate from installing it. A new certificate does not change whether the executable is protected.

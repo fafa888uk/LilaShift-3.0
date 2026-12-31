@@ -959,6 +959,34 @@ final class AuroraDesignSystemTests: XCTestCase {
         }
     }
 
+    func testEachPresetCanBeFoundAndReopenedFromTheDirectory() throws {
+        let presets = FeatureCatalog.presetItems
+        XCTAssertFalse(presets.isEmpty)
+        for preset in presets {
+            for query in [preset.id, preset.chineseName, preset.englishTitle] {
+                let hits = LilaToolDirectory.search(query, order: "").filter { $0.id == "dash.presets" }
+                XCTAssertEqual(hits.count, 1, query)
+                let match = try XCTUnwrap(hits.first?.presetMatch, query)
+                XCTAssertTrue(FeatureCatalog.search(match.query, in: presets).contains { $0.id == preset.id }, query)
+            }
+        }
+        XCTAssertNotNil(LilaFeatureRegistry.search(" ＷＡＰＩ ").first { $0.presetMatch != nil })
+        XCTAssertNil(LilaFeatureRegistry.search("WAPI PWM").first { $0.presetMatch != nil })
+        XCTAssertNil(LilaFeatureRegistry.feature(id: "dash.presets")?.presetMatch)
+        XCTAssertFalse(LilaFeatureRegistry.search("WAPI", category: .network).contains { $0.id == "dash.presets" })
+    }
+
+    func testPresetSearchContextStaysOnItsCatalogTrail() {
+        var navigation = AuroraProductNavigation()
+        let catalog = AuroraCatalogRoute(featureID: "dash.presets", presetQuery: "wapi")
+        let unrelated = AuroraCatalogRoute(featureID: "page.backups", presetQuery: "wapi")
+        navigation.replaceTrail([catalog, unrelated], for: .home)
+        XCTAssertEqual(navigation.trail(for: .home), [catalog, AuroraCatalogRoute(featureID: "page.backups")])
+        navigation.replaceTrail([catalog, unrelated, AuroraCatalogRoute(featureID: "dash.presets")], for: .home)
+        XCTAssertEqual(navigation.trail(for: .home), [catalog])
+        XCTAssertTrue(navigation.trail(for: .tools).isEmpty)
+    }
+
     func testIndexedSearchPreservesCanonicalAliasesAndCategory() {
         XCTAssertEqual(LilaFeatureRegistry.search(" EXTRA.NODESUBSCRIPTION ", category: .network).map(\.id),
                        ["extra.networkHub"])

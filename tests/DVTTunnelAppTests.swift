@@ -6,6 +6,15 @@ import NetworkExtension
 @testable import GestaltX
 
 final class DVTTunnelAppTests: XCTestCase {
+    func testInterruptionUsesOnlyTheSelectedChannel() {
+        for channel in DVTTunnelApp.allCases where channel != .localDevVPN {
+            XCTAssertFalse(channel.serviceInterruption.contains("LocalDevVPN"))
+            if channel != .builtIn {
+                XCTAssertTrue(channel.serviceInterruption.contains(channel.displayName))
+            }
+        }
+    }
+
     func testActiveBuiltInProfileOutranksStalePickerWithoutOverwritingIt() {
         for selected in DVTTunnelApp.allCases {
             XCTAssertEqual(DVTTunnelApp.effective(preferred: selected, loopback: nil), selected)

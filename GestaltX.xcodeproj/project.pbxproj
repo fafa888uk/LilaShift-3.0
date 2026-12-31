@@ -172,6 +172,7 @@
 		0FE87F6511E5E57A90DAA8F3 /* PowerTelemetryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5219CD2F24836A5EA08496E8 /* PowerTelemetryTests.swift */; };
 		B51A00000000000000000001 /* BatteryPowerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B51A00000000000000000002 /* BatteryPowerTests.swift */; };
 		BA5510000000000000000001 /* AppSourceStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA5510000000000000000002 /* AppSourceStoreTests.swift */; };
+		E06486000000000000000001 /* DocumentFontTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E06486000000000000000002 /* DocumentFontTests.swift */; };
 		BA5520000000000000000001 /* LiquidGlassCustomTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA5520000000000000000002 /* LiquidGlassCustomTests.swift */; };
 		BA5530000000000000000001 /* WeChatLabTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA5530000000000000000002 /* WeChatLabTests.swift */; };
 		BA5540000000000000000001 /* PreferenceBackupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA5540000000000000000002 /* PreferenceBackupTests.swift */; };
@@ -438,6 +439,7 @@
 		5219CD2F24836A5EA08496E8 /* PowerTelemetryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PowerTelemetryTests.swift; sourceTree = "<group>"; };
 		B51A00000000000000000002 /* BatteryPowerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BatteryPowerTests.swift; sourceTree = "<group>"; };
 		BA5510000000000000000002 /* AppSourceStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppSourceStoreTests.swift; sourceTree = "<group>"; };
+		E06486000000000000000002 /* DocumentFontTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DocumentFontTests.swift; sourceTree = "<group>"; };
 		BA5520000000000000000002 /* LiquidGlassCustomTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiquidGlassCustomTests.swift; sourceTree = "<group>"; };
 		BA5530000000000000000002 /* WeChatLabTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeChatLabTests.swift; sourceTree = "<group>"; };
 		BA5540000000000000000002 /* PreferenceBackupTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PreferenceBackupTests.swift; sourceTree = "<group>"; };
@@ -767,6 +769,7 @@
 				5219CD2F24836A5EA08496E8 /* PowerTelemetryTests.swift */,
 				B51A00000000000000000002 /* BatteryPowerTests.swift */,
 				BA5510000000000000000002 /* AppSourceStoreTests.swift */,
+				E06486000000000000000002 /* DocumentFontTests.swift */,
 				BA5520000000000000000002 /* LiquidGlassCustomTests.swift */,
 				BA5530000000000000000002 /* WeChatLabTests.swift */,
 				BA5540000000000000000002 /* PreferenceBackupTests.swift */,
@@ -1192,6 +1195,7 @@
 				0FE87F6511E5E57A90DAA8F3 /* PowerTelemetryTests.swift in Sources */,
 				B51A00000000000000000001 /* BatteryPowerTests.swift in Sources */,
 				BA5510000000000000000001 /* AppSourceStoreTests.swift in Sources */,
+				E06486000000000000000001 /* DocumentFontTests.swift in Sources */,
 				BA5520000000000000000001 /* LiquidGlassCustomTests.swift in Sources */,
 				BA5530000000000000000001 /* WeChatLabTests.swift in Sources */,
 				BA5540000000000000000001 /* PreferenceBackupTests.swift in Sources */,
@@ -1468,8 +1472,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				CURRENT_PROJECT_VERSION = 60000044;
-				MARKETING_VERSION = 6.4.7;
+				CURRENT_PROJECT_VERSION = 60000045;
+				MARKETING_VERSION = 6.4.8;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
@@ -1534,8 +1538,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				CURRENT_PROJECT_VERSION = 60000044;
-				MARKETING_VERSION = 6.4.7;
+				CURRENT_PROJECT_VERSION = 60000045;
+				MARKETING_VERSION = 6.4.8;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;

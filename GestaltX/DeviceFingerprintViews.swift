@@ -161,6 +161,7 @@ struct DeviceFingerprintCard: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .padding(GlassTokens.cardPadding)
         }
         .onAppear { loadStored() }
         .onChange(of: model.working != nil) { _, _ in loadStored() }

@@ -4,6 +4,24 @@
 
 import Foundation
 
+/// A re-signed app can keep the original task identifiers or rewrite
+/// their bundle prefix. Always agree with the installed Info.plist; do
+/// not register a second handler or guess from a matching suffix alone.
+enum LilaBackgroundTaskID {
+    static func resolve(_ original: String,
+                        bundleID: String? = Bundle.main.bundleIdentifier,
+                        permitted: [String] = Bundle.main.object(forInfoDictionaryKey:
+                            "BGTaskSchedulerPermittedIdentifiers") as? [String] ?? []) -> String {
+        guard !permitted.contains(original), let bundleID, !bundleID.isEmpty else { return original }
+        for prefix in ["com.fafa.lilashift.aurora", "com.fafa.lilashift"]
+            where original.hasPrefix(prefix + ".") {
+            let candidate = bundleID + String(original.dropFirst(prefix.count))
+            if permitted.contains(candidate) { return candidate }
+        }
+        return original
+    }
+}
+
 // MARK: - 发布通道
 
 /// 发布通道：稳定版、测试版与夜间构建。
@@ -584,7 +602,7 @@ enum OTAConfig {
     static let checkThrottleInterval: TimeInterval = 6 * 3600
 
     /// 后台刷新任务标识。
-    static let backgroundRefreshIdentifier = "com.fafa.lilashift.aurora.ota.refresh"
+    static let backgroundRefreshIdentifier = LilaBackgroundTaskID.resolve("com.fafa.lilashift.aurora.ota.refresh")
 }
 
 // MARK: - 接口健康检测

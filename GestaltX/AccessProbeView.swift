@@ -122,6 +122,7 @@ struct AccessProbeCard: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(GlassTokens.cardPadding)
         }
         .onAppear { refreshPersistence() }
     }

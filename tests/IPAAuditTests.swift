@@ -1106,6 +1106,7 @@ final class IPAAuditTests: XCTestCase {
         XCTAssertEqual(values.last, 1)
         XCTAssertEqual(try Data(contentsOf: ipa), original)
         XCTAssertEqual(try DVTIPAPackageInspector.inspect(ipa).bundleID, report.bundleID)
+        XCTAssertEqual(try SideloadIPAParser.parse(at: ipa).bundleId, report.bundleID)
         let output = try tempDirectory()
         let extracted = try SigningArchive.extract(ipa, in: output)
         XCTAssertEqual(try Data(contentsOf: extracted.appendingPathComponent("Main")), main)
@@ -1129,6 +1130,7 @@ final class IPAAuditTests: XCTestCase {
             let staging = try tempDirectory()
             XCTAssertThrowsError(try SigningArchive.extract(ipa, in: staging), path)
             XCTAssertThrowsError(try DVTIPAPackageInspector.inspect(ipa), path)
+            XCTAssertThrowsError(try SideloadIPAParser.parse(at: ipa), path)
         }
         var index = IPAEntryPath.Index()
         XCTAssertTrue(index.insert(IPAEntryPath(name: "parent/child", isDirectory: false)))
@@ -1143,6 +1145,44 @@ final class IPAAuditTests: XCTestCase {
             ZipEntrySpec(path: "Payload/App.app/PlugIns/Share.appex/Info.plist", data: try infoPlist(bundleID: "test.app.share", executable: "Share"))
         ])
         XCTAssertThrowsError(try IPAAuditScanner.auditPicked(url: source, deviceOSVersion: nil) { _, _ in })
+    }
+
+    func testDownloadedIPAMustMatchBeforeHandoffAndStaysTemporary() async throws {
+        let directory = try tempDirectory()
+        let plist = try PropertyListSerialization.data(fromPropertyList: [
+            "CFBundleIdentifier": "org.example.local", "CFBundleExecutable": "Main",
+            "CFBundleShortVersionString": "2.0", "CFBundleVersion": "7"
+        ], format: .binary, options: 0)
+        let original = try writeIPA(in: directory, name: "demo.ipa", entries: [
+            ZipEntrySpec(path: "./Payload/Local.app/Info.plist", data: plist),
+            ZipEntrySpec(path: "./Payload/Local.app/Main", data: makeMachO())
+        ])
+        let input = directory.appendingPathComponent("input")
+        let expected = try Data(contentsOf: original)
+        var transfer = AppPackageTransfer()
+        transfer.read = { _ in try expected.write(to: input); return input }
+        let asset = SideloadReleaseAsset(name: "App.ipa",
+            downloadURL: "https://github.com/owner/app/releases/download/v2.0/App.ipa", size: Int64(expected.count))
+        let release = SideloadRelease(tag: "v2.0", title: "", url: "", prerelease: false,
+                                      publishedAt: nil, assets: [asset], channel: .stable)
+        var app = TrackedSideloadApp(name: "Local", repo: "owner/app", bundleId: "org.example.other",
+                                    installedVersion: "1.0", latestRelease: release)
+        do {
+            _ = try await SideloadTrackingDownload.prepare(app, asset: asset, transfer: transfer, retrying: {}, verifying: {})
+            XCTFail("A different bundle must not reach the share sheet")
+        } catch SideloadIssue.mismatch {}
+        XCTAssertFalse(FileManager.default.fileExists(atPath: input.path))
+        app.bundleId = "org.example.local"
+        var item: SideloadShareItem? = try await SideloadTrackingDownload.prepare(
+            app, asset: asset, transfer: transfer, retrying: {}, verifying: {})
+        let shared = try XCTUnwrap(item?.url)
+        XCTAssertEqual(try Data(contentsOf: shared), expected)
+        XCTAssertEqual(item?.package.build, "7")
+        XCTAssertEqual(shared.pathExtension, "ipa")
+        XCTAssertNotEqual(shared.lastPathComponent, asset.name)
+        item = nil
+        XCTAssertFalse(FileManager.default.fileExists(atPath: shared.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: original.path))
     }
 
     func testCleanIPAISafe() throws {

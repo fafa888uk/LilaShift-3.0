@@ -112,6 +112,126 @@ final class SideloadUpdateCoreTests: XCTestCase {
         XCTAssertEqual(SideloadUpdateEvaluator.badgeCount(library), 1)
     }
 
+    func testDatedLibrarySurvivesBothEncoderGenerations() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        XCTAssertEqual(try SideloadUpdateStorage.load(from: url), SideloadUpdateLibrary())
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        var row = app(installed: "1", release: release("v2"))
+        row.lastChecked = date
+        row.latestRelease?.publishedAt = date
+        let pending = PendingSideloadInstall(appID: row.id, offeredVersion: "2", offeredBuild: nil, handedOverAt: date)
+        let library = SideloadUpdateLibrary(apps: [row], pendingInstalls: [pending])
+        try SideloadUpdateStorage.save(library, to: url)
+        XCTAssertEqual(try SideloadUpdateStorage.load(from: url), library)
+        try JSONEncoder().encode(library).write(to: url)
+        XCTAssertEqual(try SideloadUpdateStorage.load(from: url), library)
+    }
+
+    func testStoreRefusesToReplaceUnreadableRecordsOrReplayStaleSaves() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let original = Data("incomplete".utf8)
+        try original.write(to: url)
+        let store = SideloadTrackingStore(location: url)
+        do { _ = try await store.load(); XCTFail("Corrupt library treated as empty") } catch {}
+        do { try await store.save(.init(), revision: 1); XCTFail("Overwrote corrupt library") } catch {}
+        XCTAssertEqual(try Data(contentsOf: url), original)
+        let restored = SideloadUpdateLibrary(apps: [app(installed: "1.2", release: nil)])
+        try SideloadUpdateStorage.save(.init(), to: url)
+        _ = try await store.load()
+        try await store.save(restored, revision: 3)
+        try await store.save(.init(), revision: 2)
+        XCTAssertEqual(try SideloadUpdateStorage.load(from: url), restored)
+    }
+
+    func testMergingDirectoryIsNonDestructiveAndLateCheckDoesNotUseOldIndex() throws {
+        let old = app(installed: "1.0", build: "7", release: release("v2"))
+        var library = SideloadUpdateLibrary(apps: [old])
+        let source = TrackedSideloadApp(name: "Name", bundleId: old.bundleId, monitorUpdates: false)
+        try library.merge([source, source])
+        XCTAssertEqual(library.apps.count, 1)
+        XCTAssertEqual(library.apps[0].repo, old.repo)
+        XCTAssertEqual(library.apps[0].installedBuild, "7")
+        XCTAssertEqual(library.apps[0].installedVersion, "1.0")
+        XCTAssertTrue(library.apps[0].monitorUpdates)
+        library.apps.insert(TrackedSideloadApp(name: "Another", repo: "owner/other"), at: 0)
+        XCTAssertEqual(library.currentIndex(for: old), 1)
+        library.apps[1].channel = .beta
+        XCTAssertNil(library.currentIndex(for: old))
+        library.apps.removeLast()
+        XCTAssertNil(library.currentIndex(for: old))
+    }
+
+    func testSelectedAssetMustMatchReleaseAndRepository() throws {
+        var asset = SideloadReleaseAsset(name: "Demo.ipa",
+            downloadURL: "https://github.com/owner/demo/releases/download/v2/Demo.ipa",
+            size: 123, digest: "sha256:" + String(repeating: "A", count: 64))
+        var offered = release("v2")
+        offered.assets = [asset]
+        XCTAssertEqual(offered.ipaAsset, asset)
+        let version = try asset.version(repo: "owner/demo", tag: "v2")
+        XCTAssertEqual(version.sha256, String(repeating: "a", count: 64))
+        XCTAssertEqual(version.size, 123)
+        XCTAssertThrowsError(try asset.version(repo: "owner/other", tag: "v2"))
+        XCTAssertThrowsError(try asset.version(repo: "owner/demo", tag: "v3"))
+        asset.digest = "malformed"
+        XCTAssertThrowsError(try asset.version(repo: "owner/demo", tag: "v2"))
+        asset.digest = nil
+        asset.name = "../Demo.ipa"
+        XCTAssertThrowsError(try asset.version(repo: "owner/demo", tag: "v2"))
+        offered.assets.append(asset)
+        XCTAssertNil(offered.ipaAsset, "Multiple builds require explicit selection")
+    }
+
+    func testOnlyConfirmedMatchingHandoffClearsTheBadge() throws {
+        let asset = SideloadReleaseAsset(name: "Demo.ipa",
+            downloadURL: "https://github.com/owner/demo/releases/download/v2/Demo.ipa", size: 26)
+        var offer = release("v2")
+        offer.assets = [asset]
+        let row = app(installed: "1", release: offer)
+        var library = SideloadUpdateLibrary(apps: [row])
+        var package = SideloadVerifiedPackage(bundleId: "org.other", version: "2.0", build: "7")
+        XCTAssertThrowsError(try library.recordHandoff(app: row, tag: offer.tag, asset: asset, package: package))
+        XCTAssertTrue(library.pendingInstalls.isEmpty)
+        package.bundleId = row.bundleId
+        try library.recordHandoff(app: row, tag: offer.tag, asset: asset, package: package)
+        XCTAssertEqual(SideloadUpdateEvaluator.badgeCount(library), 1)
+        let pending = try XCTUnwrap(library.pendingInstalls.first)
+        var stale = library
+        stale.apps[0].latestRelease?.tag = "v3"
+        XCTAssertThrowsError(try stale.confirm(pending))
+        XCTAssertEqual(stale.apps[0].installedVersion, "1")
+        try library.confirm(pending)
+        XCTAssertEqual(library.apps[0].installedVersion, "2.0")
+        XCTAssertEqual(library.apps[0].installedBuild, "7")
+        XCTAssertEqual(SideloadUpdateEvaluator.badgeCount(library), 0)
+        XCTAssertTrue(library.pendingInstalls.isEmpty)
+        XCTAssertThrowsError(try library.confirm(pending))
+    }
+
+    func testMetadataRedirectAndRepositoryRules() throws {
+        for repo in ["", "/a", "a/", "org/..", "a/b/c", "a//b", "a/b?c", "org/r#x", "a/%2e", "a/../r"] {
+            XCTAssertFalse(SideloadReleaseFetcher.validRepository(repo), repo)
+        }
+        XCTAssertTrue(SideloadReleaseFetcher.validRepository("org/example-ios.v2"))
+        let original = try XCTUnwrap(URL(string: "https://api.github.com/repos/org/app/releases"))
+        let redirected = try XCTUnwrap(URL(string: "https://github.com/org/app/releases"))
+        XCTAssertTrue(SideloadReleaseFetcher.allows(original, from: original, publicRedirect: false))
+        XCTAssertFalse(SideloadReleaseFetcher.allows(redirected, from: original, publicRedirect: false))
+        XCTAssertFalse(SideloadReleaseFetcher.allows(redirected, from: original, publicRedirect: true))
+        let foreign = try XCTUnwrap(URL(string: "https://other.invalid/releases"))
+        XCTAssertFalse(SideloadReleaseFetcher.allows(foreign, from: redirected, publicRedirect: true))
+    }
+
+    func testBackgroundIdentifiersUseExactInstalledDeclarations() {
+        let base = "com.fafa.lilashift.aurora.sideload.refresh"
+        let rewritten = "org.example.demo.sideload.refresh"
+        XCTAssertEqual(LilaBackgroundTaskID.resolve(base, bundleID: "org.example.demo", permitted: [rewritten]), rewritten)
+        XCTAssertEqual(LilaBackgroundTaskID.resolve(base, bundleID: "org.example.demo", permitted: [base, rewritten]), base)
+        XCTAssertEqual(LilaBackgroundTaskID.resolve(base, bundleID: "org.example.other", permitted: [rewritten]), base)
+    }
+
     // MARK: Imports
 
     func testManifestImport() throws {

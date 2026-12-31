@@ -121,7 +121,20 @@ final class FeatureCatalogRequestCache: ObservableObject {
     }
 }
 
+private struct InitialPresetQueryKey: EnvironmentKey {
+    static let defaultValue = ""
+}
+
+extension EnvironmentValues {
+    var initialPresetQuery: String {
+        get { self[InitialPresetQueryKey.self] }
+        set { self[InitialPresetQueryKey.self] = newValue }
+    }
+}
+
 struct FeatureCatalogView: View {
+    @Environment(\.initialPresetQuery) private var initialPresetQuery
+    @State private var appliedInitialQuery = false
     @Environment(\.usesAuroraCatalogRoutes) private var usesAuroraRoutes
     @Environment(\.featureCatalogSnapshotProjection) private var snapshotProjection
 
@@ -267,6 +280,7 @@ struct FeatureCatalogView: View {
 
                 TextField(L("Search features…"), text: $searchText)
                     .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("catalog-preset-search")
                     .onChange(of: searchText) { _, newValue in searchDebouncer.submit(newValue) }
 
                 // Browse by group (task book §4.2): seven chips, one
@@ -379,6 +393,11 @@ struct FeatureCatalogView: View {
         // composited layer containing every row of this long catalog.
         .background { Color.clear.nativeGlassPanel(cornerRadius: GlassTokens.cardRadius) }
         .disabled(snapshotProjection == nil && !ready)
+        .onAppear {
+            guard !appliedInitialQuery, snapshotProjection == nil else { return }
+            appliedInitialQuery = true
+            if !initialPresetQuery.isEmpty { searchText = initialPresetQuery }
+        }
         .task(id: signalRevision) {
             guard snapshotProjection == nil else { return }
             await refreshCapabilitySignals()

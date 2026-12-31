@@ -40,8 +40,17 @@ final class DashboardV3NavigationTests: XCTestCase {
             XCTAssertNotNil(destination, item.id)
             if case .dashboard? = destination { XCTFail("Named tool opens an overview: \(item.id)") }
         }
-        let destinations = FeatureCatalog.pageItems.compactMap { AuroraDestination.resolve($0.id)?.identifier }
-        XCTAssertEqual(Set(destinations).count, destinations.count)
+        let ids = FeatureCatalog.pageItems.map(\.id)
+        XCTAssertEqual(Set(ids).count, ids.count)
+        // The charts shortcut intentionally shares Resource Monitor. Do not
+        // silently allow any other pair of named pages to acquire one leaf.
+        let groups = Dictionary(grouping: ids) { AuroraDestination.resolve($0)?.identifier ?? "" }
+        let shared = groups.values.filter { $0.count > 1 }.map { $0.sorted() }
+        XCTAssertEqual(shared, [["page.liveCharts", "page.resourceMonitor"]])
+        XCTAssertEqual(AuroraDestination.resolve("page.liveCharts"), .official(.resourceMonitor))
+        let canonical = Set(ids.map(LilaFeatureRegistry.canonicalID))
+        XCTAssertEqual(canonical.count, ids.count - 1)
+        XCTAssertEqual(groups.count, canonical.count)
     }
 
     @MainActor

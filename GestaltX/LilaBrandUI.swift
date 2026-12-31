@@ -62,7 +62,9 @@ struct LilaHomeDeviceBackdrop: View {
             } else {
                 LinearGradient(colors: Self.tones, startPoint: .topLeading, endPoint: .bottomTrailing)
                 if !lightweight && typeSize < .xxxLarge {
-                    LilaSilk().stroke(.white.opacity(0.14), lineWidth: 0.6)
+                    LilaSilk().stroke(
+                        LinearGradient(colors: [.white.opacity(0), .white.opacity(0.14), .white.opacity(0.12)],
+                                       startPoint: .leading, endPoint: .trailing), lineWidth: 0.6)
                         .frame(width: 215, height: 92)
                         .offset(x: 48, y: -15)
                 }

@@ -183,7 +183,7 @@ struct PostModificationAcceptanceCard: View {
             return
         }
         let snapshot = model.snapshot
-        let boot = AutoRestoreEngine.currentBootTime
+        let boot = SystemBootEvidence.seconds
         let result: Result<Evidence, Error> = await WorkDeadline.run(stage: L("Post-Modification Acceptance"), seconds: 8) {
             let raw = try? store.load()
             let records = PostModificationAcceptance.latest(raw ?? [], installation: store.deviceID)

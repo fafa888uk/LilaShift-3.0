@@ -61,6 +61,7 @@ struct BatteryTelemetryView: View {
                                     LabeledContent(L("Charging"), value: latest.isCharging == nil ? L("Unknown") : (latest.isCharging! ? L("Yes") : L("No")))
                                     LabeledContent(L("Sampled"), value: latest.timestamp.formatted(date: .abbreviated, time: .shortened))
                                 }
+                                .padding(GlassTokens.cardPadding)
                             }
                         }
                         if !result.thermalEvents.isEmpty {
@@ -77,6 +78,7 @@ struct BatteryTelemetryView: View {
                                         Divider()
                                     }
                                 }
+                                .padding(GlassTokens.cardPadding)
                             }
                         }
                         if result.batterySamples.isEmpty && result.thermalEvents.isEmpty {
@@ -147,6 +149,7 @@ struct CrashDiagnosticsView: View {
                                 LabeledContent(L("System"), value: String(systemCount))
                                 LabeledContent(L("Total Size"), value: ByteCountFormatter.string(fromByteCount: totalBytes, countStyle: .file))
                             }
+                            .padding(GlassTokens.cardPadding)
                         }
                         if report.reports.isEmpty {
                             Text(L("No crash reports were found."))
@@ -165,6 +168,7 @@ struct CrashDiagnosticsView: View {
                                         Divider()
                                     }
                                 }
+                                .padding(GlassTokens.cardPadding)
                             }
                             Button(L("Delete All Reports"), role: .destructive) { asksClean = true }
                                 .buttonStyle(.plain)
@@ -273,6 +277,7 @@ struct SupervisionAuditView: View {
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                         }
+                        .padding(GlassTokens.cardPadding)
                     }
                     if case .fakeResidue = audit {
                         Button(L("Clean Fake Supervision Residue"), role: .destructive) { asksClean = true }
@@ -357,6 +362,7 @@ struct ProxyRulesView: View {
                                 .autocorrectionDisabled()
                         }
                     }
+                    .padding(GlassTokens.cardPadding)
                 }
                 GlassCard(cornerRadius: GlassTokens.cardRadius) {
                     VStack(alignment: .leading, spacing: 8) {
@@ -366,6 +372,7 @@ struct ProxyRulesView: View {
                             .font(.system(.caption, design: .monospaced))
                             .textSelection(.enabled)
                     }
+                    .padding(GlassTokens.cardPadding)
                 }
                 HStack(spacing: GlassTokens.rowSpacing) {
                     Button(L("Copy")) {
@@ -408,6 +415,7 @@ struct ProxyRulesView: View {
                             .buttonStyle(.plain)
                             .disabled(isScanning)
                     }
+                    .padding(GlassTokens.cardPadding)
                 }
                 if let message {
                     Text(message).font(.footnote).foregroundStyle(.secondary)
@@ -519,6 +527,7 @@ struct AppGroupBrowserView: View {
                                 Divider()
                             }
                         }
+                        .padding(GlassTokens.cardPadding)
                     }
                 }
                 if let selected {
@@ -564,6 +573,7 @@ struct AppGroupBrowserView: View {
                                 }
                             }
                         }
+                        .padding(GlassTokens.cardPadding)
                     }
                 }
                 if !bookmarks.isEmpty {
@@ -581,6 +591,7 @@ struct AppGroupBrowserView: View {
                                 Divider()
                             }
                         }
+                        .padding(GlassTokens.cardPadding)
                     }
                 }
                 if let message {

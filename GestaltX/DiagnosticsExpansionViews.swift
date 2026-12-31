@@ -84,6 +84,7 @@ struct DiagnosticsExpansionCard: View {
                 }
                 .font(.subheadline)
             }
+            .padding(GlassTokens.cardPadding)
         }
         .onAppear { refresh() }
         .onDisappear { cacheTask?.cancel() }

@@ -196,6 +196,7 @@ struct AuroraRootView: View {
 
 struct AuroraCatalogRoute: Hashable {
     let featureID: String
+    var presetQuery: String = ""
 }
 
 /// Pass feedback through TabView, then present it INSIDE the selected
@@ -352,6 +353,7 @@ struct AuroraProductTabs: View {
                 }
         } else if let feature = LilaFeatureRegistry.feature(id: route.featureID) {
             AuroraFeatureRouteView(feature: feature)
+                .environment(\.initialPresetQuery, route.presetQuery)
         } else {
             ContentUnavailableView(L("Not Available"), systemImage: "rectangle.slash")
         }
@@ -411,10 +413,15 @@ struct AuroraFeatureLink<Content: View>: View {
             } else if feature.id == AuroraHomeCore.signingID, !usesAuroraRoutes,
                       let signingDestination {
                 NavigationLink { signingDestination() } label: { label() }
+            } else if usesAuroraRoutes, let match = feature.presetMatch {
+                NavigationLink(value: AuroraCatalogRoute(featureID: feature.id, presetQuery: match.query)) { label() }
             } else if usesAuroraRoutes {
                 NavigationLink(value: AuroraCatalogRoute(featureID: feature.id)) { label() }
             } else {
-                NavigationLink { AuroraFeatureRouteView(feature: feature) } label: { label() }
+                NavigationLink {
+                    AuroraFeatureRouteView(feature: feature)
+                        .environment(\.initialPresetQuery, feature.presetMatch?.query ?? "")
+                } label: { label() }
             }
         }
         .lilaPressStyle(pressKind)

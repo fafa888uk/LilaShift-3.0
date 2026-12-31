@@ -136,6 +136,7 @@ struct DVTLocationPage: View {
                     }
                 }
             }
+            .padding(GlassTokens.cardPadding)
         }
         .confirmationDialog(LilaCopy.localized("丢弃这份共享路线？", "Discard this shared route?"),
                             isPresented: Binding(get: { routeToDiscard != nil },
@@ -685,7 +686,7 @@ struct DVTLocationPage: View {
         if viewModel.selectedCoordinate == nil { return L("dvt.session.no_coordinate") }
         if !viewModel.validMotion { return AL("route.invalid") }
         if !viewModel.channelReady {
-            if viewModel.vpnState == .connected, let error = viewModel.lastError {
+            if viewModel.vpnState == .connected, let error = viewModel.lastError, error != .vpnUnreachable {
                 return L(error.recoveryKey)
             }
             return viewModel.recoveryHint
@@ -705,8 +706,8 @@ struct DVTLocationPage: View {
         case .disconnected: return L(DVTStrings.Status.disconnected)
         case .recovering: return L(DVTStrings.Status.recovering)
         case .failed:
-            if viewModel.lastError == .vpnUnreachable && viewModel.tunnelApp == .builtIn {
-                return viewModel.evidence.title
+            if viewModel.lastError == .vpnUnreachable {
+                return viewModel.tunnelApp == .builtIn ? viewModel.evidence.title : viewModel.tunnelApp.serviceInterruption
             }
             if viewModel.channelReady && viewModel.lastError == nil {
                 return LilaCopy.localized("通道已恢复 · 可重建会话", "Channel restored · ready to reconnect")
@@ -832,16 +833,18 @@ struct DVTLocationPage: View {
             Image(systemName: mechanismIcon(status.outcome))
                 .foregroundStyle(mechanismColor(status.outcome))
             VStack(alignment: .leading, spacing: 2) {
-                let local = status.mechanism == .m12VPNReturnRecheck && viewModel.tunnelApp == .builtIn
+                let channelFailure = status.mechanism == .m12VPNReturnRecheck && status.outcome == .failed
                 Text(status.mechanism == .m12VPNReturnRecheck
                      ? LilaCopy.localized("本机服务", "Local service")
                      : status.mechanism == .m6PairVerify
                        ? LilaCopy.localized("配对验证", "Pairing verification") : status.mechanism.rawValue)
                     .font(.subheadline.weight(.semibold))
-                Text(local && status.outcome == .failed ? viewModel.evidence.title : L(status.messageKey))
+                Text(channelFailure
+                        ? (viewModel.tunnelApp == .builtIn ? viewModel.evidence.title : viewModel.tunnelApp.serviceInterruption)
+                        : L(status.messageKey))
                     .font(.footnote).foregroundStyle(.primary)
                 if status.outcome != .success && status.recoveryKey != status.messageKey {
-                    Text(local ? viewModel.recoveryHint : L(status.recoveryKey))
+                    Text(channelFailure ? viewModel.recoveryHint : L(status.recoveryKey))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }

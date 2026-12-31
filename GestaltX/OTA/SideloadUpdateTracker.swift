@@ -41,6 +41,10 @@ public struct AvailableUpdate: Identifiable, Codable, Sendable, Equatable {
     /// chosen unambiguously (distinct from "no IPA at all").
     /// Optional so states persisted before this field decode.
     public var downloadAmbiguous: Bool? = nil
+    /// The optional checks travel with the *selected* asset, not with
+    /// another IPA from a multi-package release. Nil for old records.
+    public var sha256: String? = nil
+    public var exactBytes: Int64? = nil
 }
 
 public enum VersionCompare {
@@ -245,8 +249,10 @@ public struct GitHubRelease: Decodable, Sendable {
     public struct Asset: Decodable, Sendable {
         public var name: String
         public var browserDownloadURL: URL
+        public var digest: String? = nil
+        public var size: Int64? = nil
         enum CodingKeys: String, CodingKey {
-            case name
+            case name, digest, size
             case browserDownloadURL = "browser_download_url"
         }
     }
@@ -299,7 +305,16 @@ public enum SideloadUpdateTracker {
             downloadURL: best.ipa?.browserDownloadURL,
             releaseNotes: best.release.body,
             isPrerelease: best.release.prerelease || prerelease(best.release.tagName),
-            downloadAmbiguous: best.ipa == nil && ipaCount > 1)
+            downloadAmbiguous: best.ipa == nil && ipaCount > 1,
+            sha256: best.ipa?.digest.map(sha256Value),
+            exactBytes: best.ipa?.size)
+    }
+
+    /// Leave a malformed or unsupported digest visible to validation:
+    /// silently converting it to nil would disable verification.
+    static func sha256Value(_ digest: String) -> String {
+        let lower = digest.lowercased()
+        return lower.hasPrefix("sha256:") ? String(lower.dropFirst(7)) : lower
     }
 
     /// The single IPA asset that unambiguously belongs to the app.
@@ -372,10 +387,12 @@ public enum SideloadUpdateTracker {
             public var versions: [Version]?
             public var version: String?       // legacy single-version form
             public var downloadURL: URL?
+            public var sha256: String? = nil
             public struct Version: Decodable, Sendable {
                 public var version: String
                 public var downloadURL: URL?
                 public var localizedDescription: String?
+                public var sha256: String? = nil
             }
         }
     }
@@ -398,7 +415,8 @@ public enum SideloadUpdateTracker {
             return AvailableUpdate(
                 appID: app.id, appName: entry.name, version: best.version,
                 downloadURL: best.downloadURL,
-                releaseNotes: best.localizedDescription, isPrerelease: prerelease(best.version))
+                releaseNotes: best.localizedDescription, isPrerelease: prerelease(best.version),
+                sha256: best.sha256.map(sha256Value))
         }
         guard let v = entry.version, VersionCompare.isValidVersion(v),
               app.channel == .beta || !prerelease(v),
@@ -407,7 +425,7 @@ public enum SideloadUpdateTracker {
         return AvailableUpdate(
             appID: app.id, appName: entry.name, version: v,
             downloadURL: entry.downloadURL,
-            releaseNotes: nil, isPrerelease: prerelease(v))
+            releaseNotes: nil, isPrerelease: prerelease(v), sha256: entry.sha256.map(sha256Value))
     }
 
     /// Local-notification content for a found update. The app layer

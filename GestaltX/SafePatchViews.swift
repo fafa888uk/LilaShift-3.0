@@ -103,6 +103,7 @@ struct SafePatchCard: View {
                     }
                 }
             }
+            .padding(GlassTokens.cardPadding)
         }
     }
 

@@ -745,7 +745,7 @@ private final class SigningNotificationDelegate: NSObject, UNUserNotificationCen
 @MainActor
 final class SigningCenter: ObservableObject {
     static let shared = SigningCenter()
-    static let taskID = "com.fafa.lilashift.aurora.signing.refresh"
+    static let taskID = LilaBackgroundTaskID.resolve("com.fafa.lilashift.aurora.signing.refresh")
     private static let reminderPrefix = "aurora.signing.expiry."
     private static let remindedPrefix = "aurora.signing.reminded."
     private static let failureNotifiedPrefix = "aurora.signing.failureNotified."

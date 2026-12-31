@@ -155,15 +155,39 @@ enum DVTIPAPackageInspector {
         } catch {
             throw DVTInstallError.invalidPackage("not-a-readable-zip")
         }
+        let (info, appPrefix) = try readMetadata(in: archive)
+        guard let bundleID = info["CFBundleIdentifier"] as? String,
+              !bundleID.isEmpty,
+              let executable = info["CFBundleExecutable"] as? String,
+              !executable.isEmpty, executable != ".", executable != "..",
+              !executable.contains("/"), !executable.contains("\\"), !executable.utf8.contains(0) else {
+            throw DVTInstallError.invalidPackage("info-plist-missing-keys")
+        }
+        let reports = try executableReports(archive, appPrefix + "/" + executable)
+        return DVTIPAPackageInfo(
+            bundleID: bundleID,
+            version: info["CFBundleShortVersionString"] as? String,
+            build: info["CFBundleVersion"] as? String,
+            isFairPlayEncrypted: reports.contains { $0.isFairPlayEncrypted })
+    }
+
+    /// Read-only tracking needs the same unique app, canonical ZIP paths,
+    /// checksum and bounded plist as signing, but never runs an executable.
+    static func readMetadata(in archive: Archive) throws -> ([String: Any], String) {
         var mainInfo: Entry?
         var mainPrefix: String?
         var index = IPAEntryPath.Index()
         var applicationFolders = Set<String>()
-        var count = 0
+        var count = 0, total: UInt64 = 0
         for entry in archive {
             try Task.checkCancellation()
             count += 1
             guard count <= 40_000 else { throw DVTInstallError.invalidPackage("too-many-entries") }
+            guard entry.type != .symlink, entry.uncompressedSize <= SigningArchive.maxIPAEntryBytes else {
+                throw DVTInstallError.invalidPackage("invalid-archive-entry")
+            }
+            total += UInt64(entry.uncompressedSize)
+            guard total <= SigningArchive.maxIPATotalBytes else { throw DVTInstallError.invalidPackage("archive-too-large") }
             let logical: IPAEntryPath
             do {
                 guard let item = try IPAEntryPath.parse(entry) else { continue }
@@ -193,20 +217,10 @@ enum DVTIPAPackageInspector {
         } catch {
             throw DVTInstallError.invalidPackage("info-plist-unreadable")
         }
-        guard let info = plistObject as? [String: Any],
-              let bundleID = info["CFBundleIdentifier"] as? String,
-              !bundleID.isEmpty,
-              let executable = info["CFBundleExecutable"] as? String,
-              !executable.isEmpty, executable != ".", executable != "..",
-              !executable.contains("/"), !executable.contains("\\"), !executable.utf8.contains(0) else {
-            throw DVTInstallError.invalidPackage("info-plist-missing-keys")
+        guard let info = plistObject as? [String: Any] else {
+            throw DVTInstallError.invalidPackage("info-plist-unreadable")
         }
-        let reports = try executableReports(archive, appPrefix + "/" + executable)
-        return DVTIPAPackageInfo(
-            bundleID: bundleID,
-            version: info["CFBundleShortVersionString"] as? String,
-            build: info["CFBundleVersion"] as? String,
-            isFairPlayEncrypted: reports.contains { $0.isFairPlayEncrypted })
+        return (info, appPrefix)
     }
 
     /// Hard cap for the one entry read into memory whole

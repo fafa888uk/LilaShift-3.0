@@ -161,6 +161,7 @@ struct SystemHealthScoreCard: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .padding(GlassTokens.cardPadding)
         }
         .onAppear { reloadHistory() }
         .onChange(of: model.working != nil) { _, _ in reloadHistory() }

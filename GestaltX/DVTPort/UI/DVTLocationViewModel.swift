@@ -128,6 +128,14 @@ final class DVTLocationViewModel: ObservableObject {
         }
     }
 
+    /// A route update or stop can fail between two status notifications.
+    /// Never reuse the last ready label or name an unrelated VPN in this case.
+    private func movementHint(for error: DVTError) -> String {
+        guard error == .vpnUnreachable else { return L(error.messageKey) }
+        setMechanism(error.status())
+        return tunnelApp.serviceInterruption
+    }
+
     private func updateLoopbackStatus(_ status: NEVPNStatus?) {
         loopbackStatus = status
         localTunnelActive = status.map { HubVPNProfiles.running($0) } ?? false
@@ -1105,7 +1113,7 @@ final class DVTLocationViewModel: ObservableObject {
                 self.paused = true
                 self.joystick = .zero
                 self.routeEngine?.pause()
-                self.movementError = L((error as? DVTError ?? .sessionLost).messageKey)
+                self.movementError = self.movementHint(for: error as? DVTError ?? .sessionLost)
                 self.report(self.movementError ?? AL("route.pause"))
             }
         }
@@ -1292,7 +1300,7 @@ final class DVTLocationViewModel: ObservableObject {
                     guard !Task.isCancelled, token == self.runID else { return }
                     self.paused = true
                     self.joystick = .zero
-                    self.movementError = L((error as? DVTError ?? .sessionLost).messageKey)
+                    self.movementError = self.movementHint(for: error as? DVTError ?? .sessionLost)
                     self.report(self.movementError ?? AL("route.pause"))
                     await self.syncSessionPhase(session: session)
                 }
@@ -1434,7 +1442,7 @@ final class DVTLocationViewModel: ObservableObject {
         EMPServer.shared.stop()
         empMessage = nil
         let clearError = await session?.stop()
-        movementError = clearError.map { L($0.messageKey) }
+        movementError = clearError.map { movementHint(for: $0) }
         report(movementError ?? AL("route.cleared"))
         let clearedAt = Date()
         if [.authorizedWhenInUse, .authorizedAlways].contains(liveLocation.authorizationStatus) {

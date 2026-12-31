@@ -55,7 +55,7 @@ Check whether the signing identity matches this Bundle ID, whether the certifica
 Manage software update preferences and check the pairing channel.	管理系统更新偏好，检查配对文件和连接通道。
 A tiny transparent Picture in Picture that lets scenes capped near 80 Hz return to the panel adaptive maximum, up to 120 Hz. Does not lock 120 fps and cannot help 60 fps-locked apps.	极小透明画中画，让被限制约 80Hz 的场景恢复屏幕自适应最高刷新率，最高 120Hz。不保证固定 120 帧，锁 60 帧应用无效。
 Font Installer	字体安装
-Import and preview fonts and try system-level document font installation. Does not change the system interface font.	导入预览字体，尝试系统级文档字体安装。不改变系统界面字体。
+Preview TTF, OTF and TTC files. Install individual document fonts through Settings. The system interface font stays unchanged.	预览 TTF、OTF 和 TTC 文件。单个文档字体可通过「设置」安装，系统界面字体保持不变。
 Douyin	抖音
 Lock cache after enabling (not recommended)	启用后锁定缓存（不推荐）
 Off by default: a locked cache can make WeChat ignore the switch. Enable, fully quit WeChat, then reopen it.	默认关：锁定缓存可能让微信忽略开关。启用后杀掉微信后台再重新打开。
@@ -2312,10 +2312,10 @@ Device Pairing & Sound Capture	设备配对与声音捕获
 On this iPhone, go to Settings, then Privacy & Security → Developer Mode.	在这台 iPhone 上，打开“设置”，再进“隐私与安全性 → 开发者模式”。
 Enter the 6-digit code	输入 6 位配对码
 Check the pairing record	核对配对记录
-Open LocalDevVPN and wait until the loopback VPN tunnel connects. Capture checks the tunnel's RSD port (49152); an ordinary proxy VPN is not enough, and capture stops if the tunnel does not connect.	打开 LocalDevVPN，等回路 VPN 隧道接通。采集会检查隧道的 RSD 端口（49152）；普通的代理 VPN 不够用，隧道不通采集就会停止。
+In DVT Virtual Location, start the built-in loopback if available, or connect your selected loopback. Capture checks RSD port 49152; an ordinary proxy VPN is not enough.	在「DVT 虚拟定位」中启动可用的内置回环，或连接你选择的回环。采集会检查 RSD 端口 49152，普通代理 VPN 不能替代回环。
 Privacy & Security → Developer Mode	隐私与安全性 → 开发者模式
 Pair this iPhone once	这台 iPhone 只需配对一次
-Open LocalDevVPN	打开 LocalDevVPN
+Check the local loopback	检查本机回环
 Start Capture	开始采集
 Stop Capture	停止采集
 reloc.favorite.taipei_101.name	台北 101	Taipei 101
@@ -2415,7 +2415,7 @@ dvt.mechanisms.title	匹配机制	Matching Mechanisms
 dvt.mechanism.vpn_ok	本机服务已响应	Local service responded
 dvt.mechanism.pair_verify_ok	配对验证通过	Pairing verified
 dvt.page.title	DVT 虚拟定位	DVT Virtual Location
-dvt.page.subtitle	开发者模拟定位（需配对与 LocalDevVPN）	Developer-simulated location (needs pairing and LocalDevVPN)
+dvt.page.subtitle	开发者模拟定位（需要配对和本机回环）	Developer location simulation (requires pairing and local loopback)
 dvt.catalog.title	虚拟定位	Virtual Location
 dvt.catalog.subtitle	自由选择位置，模拟移动路线	Choose any location and simulate a route
 dvt.pairing.discovery_note	配对开始后，请去“设置 > 隐私与安全性 > 开发者模式 > 与 App 配对”完成配对。	After pairing starts, finish it in Settings > Privacy & Security > Developer Mode > Pair with App.
@@ -2547,7 +2547,7 @@ Opening the device log channel…	正在打开设备日志通道…
 Pair once: LilaShift reuses the saved record whenever a device service needs the tunnel, including notification-sound capture. To remove it, use Forget Pairing on the DVT Virtual Location page.	只需配对一次：每当设备服务需要隧道时，紫序都会复用已保存的记录，通知音采集也不例外。如需移除，请在 DVT 虚拟定位页使用「忘记配对」。
 Pair this iPhone in LilaShift first (see the Device Pairing Guide). Capture reads the saved pairing record, and it cannot start without it.	先在紫序中配对这台 iPhone（见设备配对指引）。采集会读取已保存的配对记录，没有它无法开始。
 Pairing Record	配对记录
-Pairing connects this iPhone to LilaShift itself, so LilaShift can open the device services it needs over the LocalDevVPN loopback tunnel. Pairing runs in LilaShift: start it on the DVT Virtual Location page, finish it in Settings, and the record is saved in the Keychain.	配对是把这台 iPhone 与紫序本身连接起来，让紫序能经 LocalDevVPN 回环隧道打开所需的设备服务。配对在紫序内进行：在 DVT 虚拟定位页开始，在系统设置里完成，配对记录保存在钥匙串中。
+Pairing connects this iPhone to LilaShift itself, so LilaShift can open the device services it needs over the selected local loopback. Pairing runs in LilaShift: start it on the DVT Virtual Location page, finish it in Settings, and the record is saved in the Keychain.	配对后，紫序可通过所选本机回环访问这台 iPhone 的设备服务。在「DVT 虚拟定位」中开始配对，在「设置」中完成，配对记录保存在钥匙串中。
 Pairing runs in LilaShift; capture checks report their result on the capture page.	配对在紫序内运行；采集检测的结果会在采集页上报告。
 Ready.	已就绪。
 Saved	已保存

@@ -560,7 +560,13 @@ struct AppSourceAppDetailView: View {
                         "No installable version in this source (missing HTTPS download link)."))
                         .font(.footnote).foregroundStyle(.orange)
                 }
-                if !center.message.isEmpty {
+                if center.canCancelDownload(app.bundleIdentifier) {
+                    Button(LilaCopy.localized("取消下载", "Cancel download"), role: .cancel) {
+                        center.cancelDownload(app.bundleIdentifier)
+                    }
+                    .accessibilityIdentifier("appSource.cancelDownload")
+                }
+                if center.messageAppID == app.bundleIdentifier, !center.message.isEmpty {
                     Text(center.message)
                         .font(.footnote)
                         .foregroundStyle(center.messageFailed ? .red : .secondary)

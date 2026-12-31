@@ -128,22 +128,35 @@ enum W7EgressProbe {
     static func parseTrace(_ text: String) -> (ip: String?, country: String?) {
         var ip: String?
         var country: String?
+        var invalidIP = false
+        var invalidCountry = false
         for line in text.components(separatedBy: .newlines) {
-            let parts = line.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+            let parts = line.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) }
             guard parts.count == 2 else { continue }
             switch parts[0] {
             case "ip":
-                guard !parts[1].contains("%"), !parts[1].utf8.contains(0), let candidate = W5IPAddress(parts[1]),
-                      ip == nil || ip == candidate.description else { return (nil, nil) }
+                guard !parts[1].contains("%"), !parts[1].utf8.contains(0),
+                      let candidate = W5IPAddress(parts[1]), ip == nil || ip == candidate.description else {
+                    invalidIP = true
+                    continue
+                }
                 ip = candidate.description
             case "loc":
                 let region = parts[1].uppercased()
-                if region.utf8.count == 2, region.utf8.allSatisfy({ (65...90).contains($0) }) { country = region }
+                guard parts[1].utf8.count == 2, parts[1].utf8.allSatisfy({ (65...90).contains($0) || (97...122).contains($0) }),
+                      country == nil || country == region else {
+                    invalidCountry = true
+                    continue
+                }
+                country = region
             default:
                 break
             }
         }
-        return (ip, country)
+        // These are independent fields. A malformed or conflicting field
+        // stays invalid even if a later line looks valid. The live probe
+        // still requires a valid IP before publishing a successful reading.
+        return (invalidIP ? nil : ip, invalidCountry ? nil : country)
     }
 
     static func traceLane(host: String) async -> W7TraceLaneResult {

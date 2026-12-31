@@ -73,7 +73,7 @@ protocol DVTPairingKeepAliveProtocol: Sendable {
 final class DVTPairingKeepAlive: DVTPairingKeepAliveProtocol, @unchecked Sendable {
     /// The BG task identifier (also listed in `App-Info.plist`
     /// under `BGTaskSchedulerPermittedIdentifiers`).
-    static let taskIdentifier = "com.fafa.lilashift.aurora.dvt.pairing-keepalive"
+    static let taskIdentifier = LilaBackgroundTaskID.resolve("com.fafa.lilashift.aurora.dvt.pairing-keepalive")
 
     static let shared = DVTPairingKeepAlive()
 

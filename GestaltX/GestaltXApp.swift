@@ -115,6 +115,7 @@ struct GestaltXApp: App {
         // 检查失败静默处理，不阻塞启动。
         SigningCenter.register()
         SideloadCenter.register()
+        SideloadBackgroundRefresh.register()
         OTAUpdateCenter.registerBackgroundTasks()
         OTAUpdateCenter.handleLaunch()
         LilaTempDirectorySweep.run()

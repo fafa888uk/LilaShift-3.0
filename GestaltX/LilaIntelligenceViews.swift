@@ -87,6 +87,7 @@ struct LilaIntelligenceCard: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .padding(GlassTokens.cardPadding)
         }
         .task { loadRecordCount() }
         .onChange(of: model.working != nil) { _, _ in loadRecordCount() }

@@ -44,14 +44,18 @@ struct W7EndpointDashboard: View {
         .padding(.bottom, 20)
         .onAppear { path.start() }
         .onChange(of: path.pathRevision) { _, _ in
-            guard path.hasChecked, scenePhase == .active else { return }
+            guard path.hasChecked else { return }
             changed = running || snapshot.completed > 0
             FeatureReadings.shared.clear("page.egressProbe")
             reset()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { revealAddresses = false }
-            if phase == .background { reset() }
+            if phase == .background {
+                FeatureReadings.shared.clear("page.egressProbe")
+                changed = false
+                reset()
+            }
         }
         .onDisappear { reset(); path.stop() }
     }

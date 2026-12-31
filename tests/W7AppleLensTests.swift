@@ -267,6 +267,17 @@ final class W7AppleLensTests: XCTestCase {
         XCTAssertNil(empty.country)
     }
 
+    func testInvalidAndConflictingTraceFieldsDoNotOverwriteTheirNeighbors() {
+        let mixed = W7EgressProbe.parseTrace("ip=bad\nloc=gb\nip=192.0.2.5")
+        XCTAssertNil(mixed.ip)
+        XCTAssertEqual(mixed.country, "GB")
+        let regions = W7EgressProbe.parseTrace("loc=us\nip=192.0.2.1\nloc=gb")
+        XCTAssertEqual(regions.ip, "192.0.2.1")
+        XCTAssertNil(regions.country)
+        XCTAssertNil(W7EgressProbe.parseTrace("ip=192.0.2.1\nip=").ip)
+        XCTAssertNil(W7EgressProbe.parseTrace("loc=ß").country)
+    }
+
     func testTraceHostsAndQUICHostsAreDocumented() {
         XCTAssertEqual(W7EgressProbe.traceHosts, ["www.cloudflare.com", "one.one.one.one"])
         XCTAssertEqual(W7EgressProbe.quicHosts, ["cp4.cloudflare.com", "apple-relay.fastly-edge.com"])

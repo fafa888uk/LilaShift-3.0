@@ -55,6 +55,15 @@ enum DVTTunnelApp: String, CaseIterable, Identifiable, Sendable {
     var id: String { rawValue }
     static let defaultsKey = "LilaShift.dvt.tunnelApp"
 
+    var serviceInterruption: String {
+        if self == .builtIn {
+            return LilaCopy.localized("本机服务连接中断。请解锁设备并重新检查内置回环。",
+                                      "Local service interrupted. Unlock the device and recheck the built-in loopback.")
+        }
+        return LilaCopy.localized("本机服务连接中断。请核对所选通道「\(displayName)」后重新检查。",
+                                  "Local service interrupted. Check the selected tunnel (\(displayName)) and retry.")
+    }
+
     var displayName: String {
         switch self {
         case .localDevVPN: "LocalDevVPN"

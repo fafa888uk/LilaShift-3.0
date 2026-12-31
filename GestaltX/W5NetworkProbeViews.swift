@@ -309,10 +309,12 @@ struct NetworkProbeCard: View {
             reachability.stop()
         }
         .onChange(of: reachability.pathRevision) { _, _ in
-            guard reachability.hasChecked, scenePhase == .active else { return }
+            // Inactive is not offline: a real change behind a system sheet
+            // still invalidates old results. Only a visible page may retry.
+            guard reachability.hasChecked else { return }
             let hadPing = pingRunning || !pingSamples.isEmpty || pingError != nil
             let retry = W5PingRetry.allows(target: pingTarget, running: pingRunning,
-                                          alreadyRetried: retriedDefault, permitsRetry: reachability.permitsRetry)
+                                          alreadyRetried: retriedDefault, permitsRetry: scenePhase == .active && reachability.permitsRetry)
             FeatureReadings.shared.clear("page.networkProbe")
             invalidatePathResults()
             if retry {

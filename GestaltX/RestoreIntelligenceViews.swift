@@ -123,6 +123,7 @@ struct RestoreIntelligenceCard: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .padding(GlassTokens.cardPadding)
         }
         .task { reloadHistory() }
         .onChange(of: model.working != nil) { _, _ in reloadHistory() }

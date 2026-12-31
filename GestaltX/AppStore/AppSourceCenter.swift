@@ -122,6 +122,11 @@ enum AppSourceIssue: LocalizedError {
             stage = LilaCopy.localized("网络请求失败", "network request failed")
         }
         if isPackage {
+            if error.code == .timedOut || error.code == .networkConnectionLost {
+                return LilaCopy.localized(
+                    "IPA 下载中断：\(stage)（URLError \(error.code.rawValue)）。请切换网络后再试；已有安装包可在「应用签名」中导入。",
+                    "IPA download interrupted: \(stage) (URLError \(error.code.rawValue)). Try a different connection or import your IPA in App Signing.")
+            }
             return LilaCopy.localized(
                 "IPA 下载失败：\(stage)（URLError \(error.code.rawValue)）。可重试或选择其他版本。",
                 "IPA download failed: \(stage) (URLError \(error.code.rawValue)). Retry or choose another version.")
@@ -136,19 +141,13 @@ enum AppSourceIssue: LocalizedError {
 /// sideload tracker's redirect/size guard; a source never
 /// receives any local inventory or signing material.
 actor AppSourceReader {
-    /// One bounded download through the shared BoundedDownloader
-    /// (P0-6): the transport, redirect/size guards, status check
-    /// and temp-file handling live there now. This wrapper keeps
-    /// the source-specific semantics: the catalog budget is
-    /// passed explicitly by `fetchCatalog`, everything else uses
-    /// the size-based budget, and the downloader's typed failures
-    /// map onto the existing AppSourceIssue codes unchanged.
+    // Catalog lookups have a shorter, independent deadline than package downloads.
     private func download(_ url: URL, maximum: Int64,
-                          requestTimeout: TimeInterval = 25,
-                          resourceTimeout: TimeInterval? = nil,
-                          elapsed: TimeInterval = 0) async throws -> URL {
+                          requestTimeout: TimeInterval,
+                          resourceTimeout: TimeInterval,
+                          elapsed: TimeInterval) async throws -> URL {
         guard AppSourceFormat.isSafeHTTPS(url) else { throw AppSourceIssue.unsafe }
-        let remaining = (resourceTimeout ?? (maximum > 10_000_000 ? 600 : 45)) - elapsed
+        let remaining = resourceTimeout - elapsed
         guard remaining >= 1 else { throw URLError(.timedOut) }
         let budget = BoundedDownloadBudget(requestTimeout: min(requestTimeout, remaining),
                                            resourceTimeout: remaining)
@@ -157,11 +156,15 @@ actor AppSourceReader {
                 url, maximum: maximum, budget: budget,
                 validateURL: { AppSourceFormat.isSafeHTTPS($0) })
         } catch let error as BoundedDownloadError {
-            switch error {
-            case .unsafeURL: throw AppSourceIssue.unsafe
-            case .tooLarge: throw AppSourceIssue.large
-            case .httpStatus(let http): throw AppSourceIssue.httpStatus(http.statusCode)
-            }
+            try Self.report(error)
+        }
+    }
+
+    private static func report(_ error: BoundedDownloadError) throws -> Never {
+        switch error {
+        case .unsafeURL: throw AppSourceIssue.unsafe
+        case .tooLarge: throw AppSourceIssue.large
+        case .httpStatus(let http): throw AppSourceIssue.httpStatus(http.statusCode)
         }
     }
 
@@ -271,35 +274,73 @@ actor AppSourceReader {
         guard actual == expected.lowercased() else { throw AppSourceIssue.badDigest }
     }
 
-    func fetchIPA(app: AppSourceApp, version: AppSourceVersion) async throws -> URL {
-        guard let url = version.downloadURL, version.isInstallable else {
-            throw AppSourceIssue.noDownload
-        }
-        let file = try await download(url, maximum: 1 << 30)
+    func fetchIPA(app: AppSourceApp, version: AppSourceVersion,
+                  transfer: AppPackageTransfer = AppPackageTransfer(),
+                  retrying: @MainActor @Sendable () -> Void = {},
+                  verifying: @MainActor @Sendable () -> Void = {}) async throws -> URL {
+        let (file, info) = try await Self.fetchInspected(version, transfer: transfer,
+                                                        retrying: retrying, verifying: verifying)
         do {
-            let worker = Task.detached(priority: .userInitiated) {
-                try Self.verifyDigest(file, expected: version.sha256)
-                try Task.checkCancellation()
-                return try DVTIPAPackageInspector.inspect(file)
-            }
-            let info = try await withTaskCancellationHandler(operation: { try await worker.value },
-                                                             onCancel: { worker.cancel() })
-            try Task.checkCancellation()
-            guard info.bundleID != OTAConfig.releaseBundleIdentifier else { throw AppSourceIssue.selfUpdate }
             // ESign entries have no source-side bundle ID; the
             // IPA's own ID is authoritative there.
             guard app.hasSyntheticBundleID
                     || info.bundleID == app.bundleIdentifier else {
                 throw AppSourceIssue.mismatch
             }
-            if info.isFairPlayEncrypted { throw AppSourceIssue.encrypted }
-            if let actual = info.version,
-               VersionCompare.isValidVersion(actual),
-               VersionCompare.isValidVersion(version.version),
-               VersionCompare.compare(actual, version.version) != 0 {
+            guard let actual = info.version, !actual.isEmpty else { throw AppSourceIssue.mismatch }
+            if VersionCompare.isValidVersion(version.version) {
+                guard VersionCompare.isValidVersion(actual),
+                      VersionCompare.compare(actual, version.version) == 0 else { throw AppSourceIssue.mismatch }
+            }
+            if let build = version.buildVersion, !build.isEmpty, build != info.build {
                 throw AppSourceIssue.mismatch
             }
             return file
+        } catch {
+            try? FileManager.default.removeItem(at: file)
+            throw error
+        }
+    }
+
+    /// All three download surfaces share the same limits, validation order
+    /// and cancellation. The caller owns the temporary file on success only.
+    nonisolated static func fetchInspected(
+        _ version: AppSourceVersion, exactSize: Int64? = nil,
+        transfer: AppPackageTransfer = AppPackageTransfer(),
+        retrying: @MainActor @Sendable () -> Void = {},
+        verifying: @MainActor @Sendable () -> Void = {}
+    ) async throws -> (URL, DVTIPAPackageInfo) {
+        if let exactSize, !(1...AppPackageTransfer.maximum).contains(exactSize) {
+            throw AppSourceIssue.large
+        }
+        let package: AppPackageTransfer.File
+        do {
+            package = try await transfer.fetch(version, retrying: retrying)
+        } catch let error as BoundedDownloadError {
+            try Self.report(error)
+        }
+        let file = package.url
+        do {
+            try Task.checkCancellation()
+            await verifying()
+            let worker = Task.detached(priority: .userInitiated) {
+                try Task.checkCancellation()
+                if let exactSize {
+                    let actual = try file.resourceValues(forKeys: [.fileSizeKey]).fileSize
+                    guard actual == Int(exactSize) else { throw AppSourceIssue.mismatch }
+                }
+                try Self.verifyDigest(file, expected: package.digest)
+                try Task.checkCancellation()
+                return try DVTIPAPackageInspector.inspect(file)
+            }
+            let info = try await withTaskCancellationHandler(operation: { try await worker.value },
+                                                             onCancel: { worker.cancel() })
+            try Task.checkCancellation()
+            guard info.bundleID.caseInsensitiveCompare(OTAConfig.releaseBundleIdentifier) != .orderedSame,
+                  info.bundleID.caseInsensitiveCompare(Bundle.main.bundleIdentifier ?? "") != .orderedSame
+            else { throw AppSourceIssue.selfUpdate }
+            if info.isFairPlayEncrypted { throw AppSourceIssue.encrypted }
+            return (file, info)
         } catch {
             try? FileManager.default.removeItem(at: file)
             throw error
@@ -363,6 +404,8 @@ final class AppSourceCenter: ObservableObject {
     /// Bundle ID (source-side) of the app currently downloading /
     /// signing / installing, for per-row progress.
     @Published private(set) var busyAppID: String?
+    @Published private var packageTask: Task<URL, Error>?
+    private(set) var messageAppID: String?
     @Published private(set) var message = ""
     @Published private(set) var messageFailed = false
     @Published private(set) var autoUpdateRequested: Bool
@@ -502,6 +545,7 @@ final class AppSourceCenter: ObservableObject {
     }
 
     private func record(_ text: String, failed: Bool = false) {
+        messageAppID = busyAppID
         message = text
         messageFailed = failed
     }
@@ -640,6 +684,39 @@ final class AppSourceCenter: ObservableObject {
 
     // MARK: One-tap install (download -> verify -> sign -> install)
 
+    func canCancelDownload(_ appID: String) -> Bool {
+        busyAppID == appID && packageTask != nil
+    }
+
+    func cancelDownload(_ appID: String) {
+        guard canCancelDownload(appID) else { return }
+        packageTask?.cancel()
+    }
+
+    /// The user may stop transport and inspection; the handle is always
+    /// cleared before handing an IPA to the signing/installation pipeline.
+    private func downloadPackage(app: AppSourceApp, version: AppSourceVersion) async throws -> URL {
+        try Task.checkCancellation()
+        let task = Task { [weak self, reader = self.reader] in
+            try await reader.fetchIPA(app: app, version: version, retrying: { [weak self] in
+                self?.record(LilaCopy.localized("连接暂时中断，正在重试下载（2/2）…",
+                                                "Connection interrupted. Retrying download (2/2)…"))
+            }, verifying: { [weak self] in
+                self?.record(LilaCopy.localized("下载完成，正在核对安装包…", "Download complete. Checking the IPA…"))
+            })
+        }
+        packageTask = task
+        defer { packageTask = nil }
+        let file = try await withTaskCancellationHandler(operation: { try await task.value },
+                                                          onCancel: { task.cancel() })
+        guard !task.isCancelled, !Task.isCancelled else {
+            await reader.discard(file)
+            throw CancellationError()
+        }
+        return file
+    }
+
+
     /// Full closed loop for one source app version. Returns true
     /// only when the signed install completed; a rename
     /// confirmation or any failure returns false with `message`
@@ -661,12 +738,13 @@ final class AppSourceCenter: ObservableObject {
             "正在下载 \(app.name) \(version.version)…",
             "Downloading \(app.name) \(version.version)…"))
         do {
-            let file = try await reader.fetchIPA(app: app, version: version)
+            let file = try await downloadPackage(app: app, version: version)
             guard !Task.isCancelled, !SigningCenter.shared.busy else {
                 await reader.discard(file)
                 try Task.checkCancellation()
                 throw AppSourceIssue.busy
             }
+            record(LilaCopy.localized("正在导入已核对的安装包…", "Importing the checked IPA…"))
             let imported = await SigningCenter.shared.importIPA(file)
             await reader.discard(file)
             guard imported, let pending = SigningCenter.shared.overview.pendingImport,
@@ -693,7 +771,8 @@ final class AppSourceCenter: ObservableObject {
                 app: app, version: version, sourceURL: sourceURL,
                 pending: pending, renameTarget: nil)
         } catch {
-            record(AppSourceIssue.packageMessage(for: error), failed: true)
+            let cancelled = error is CancellationError || (error as? URLError)?.code == .cancelled
+            record(AppSourceIssue.packageMessage(for: error), failed: !cancelled)
             return false
         }
     }

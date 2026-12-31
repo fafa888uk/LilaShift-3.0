@@ -120,7 +120,7 @@ struct SmartFaultDiagnosisCard: View {
         let records = PostModificationAcceptance.latest(effectiveRecords, installation: model.changeJournal?.deviceID ?? "")
         let read = PostModificationAcceptance.readback(snapshot: model.snapshot, successfulRead: model.lastLiveReadAt,
                                                         lastReadFailed: model.lastLiveReadError != nil, records: records)
-        let restarted = PostModificationAcceptance.confirmedBoot(AutoRestoreEngine.currentBootTime,
+        let restarted = PostModificationAcceptance.confirmedBoot(SystemBootEvidence.seconds,
                                                                   before: read?.openedAt, records: records)
         return PostModificationAcceptance.accept(records: records, current: read?.document,
             liveValues: read == nil ? [:] : (diagnostics?.liveValues ?? [:]), restartConfirmed: restarted)
@@ -241,6 +241,7 @@ struct SmartFaultDiagnosisCard: View {
                     }
                 }
             }
+            .padding(GlassTokens.cardPadding)
         }
         .onAppear { reloadHistory(); reloadFingerprint(); reloadRecordedEvents() }
         .onChange(of: model.snapshot?.openedAt) { _, _ in reloadHistory(); reloadFingerprint(); reloadRecordedEvents() }

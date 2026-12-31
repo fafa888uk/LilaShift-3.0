@@ -14,6 +14,8 @@ enum SideloadIssue: String, LocalizedError {
     static func message(for error: Error) -> String {
         switch error {
         case let issue as SideloadIssue: return issue.errorDescription ?? AL("tracker.error.other")
+        case let issue as AppSourceIssue: return AppSourceIssue.packageMessage(for: issue)
+        case is DVTInstallError: return AL("tracker.error.invalid")
         case let device as DVTError: return L(device.messageKey)
         case is CancellationError: return AL("tracker.error.interrupted")
         case is URLError: return AL("tracker.error.network")
@@ -152,12 +154,16 @@ actor SideloadReader {
     }
 
     func fetchUpdate(_ update: AvailableUpdate) async throws -> URL {
-        guard let url = update.downloadURL else { throw SideloadIssue.unsafe }
-        let file = try await download(url, maximum: 1 << 30)
+        guard update.downloadAmbiguous != true, let url = update.downloadURL, SideloadHTTPS.allowed(url)
+        else { throw SideloadIssue.unsafe }
+        let offered = AppSourceVersion(version: update.version, downloadURL: url,
+                                       size: update.exactBytes, sha256: update.sha256)
+        let (file, info) = try await AppSourceReader.fetchInspected(offered, exactSize: update.exactBytes)
         do {
-            let info = try DVTIPAPackageInspector.inspect(file)
-            guard info.bundleID == update.appID, let version = info.version, !info.isFairPlayEncrypted,
-                VersionCompare.compare(version, update.version) == 0 else { throw SideloadIssue.mismatch }
+            try Task.checkCancellation()
+            guard info.bundleID == update.appID, let version = info.version,
+                  VersionCompare.isValidVersion(version), VersionCompare.isValidVersion(update.version),
+                  VersionCompare.compare(version, update.version) == 0 else { throw SideloadIssue.mismatch }
             return file
         } catch {
             try? FileManager.default.removeItem(at: file)
@@ -171,7 +177,7 @@ actor SideloadReader {
 @MainActor
 final class SideloadCenter: ObservableObject {
     static let shared = SideloadCenter()
-    private static let taskID = "com.fafa.lilashift.aurora.sideload.refresh"
+    private static let taskID = LilaBackgroundTaskID.resolve("com.fafa.lilashift.aurora.sideload.refresh")
     private static let storeKey = "aurora.tracked.v1"
     private static let stateKey = "aurora.tracked.state.v2"
     private static let legacyDatesKey = "aurora.tracked.checkedAt.v1"
@@ -503,6 +509,7 @@ final class SideloadCenter: ObservableObject {
         defer { busy = false }
         do {
             let file = try await reader.fetchUpdate(update)
+            guard !Task.isCancelled else { await reader.discard(file); return }
             let ok = await SigningCenter.shared.importIPA(file)
             await reader.discard(file)
             guard ok else { issue = SigningCenter.shared.message; return }

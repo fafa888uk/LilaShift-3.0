@@ -61,6 +61,7 @@ struct AppGroupHubView: View {
                             .buttonStyle(.plain)
                             .disabled(isScanning)
                     }
+                    .padding(GlassTokens.cardPadding)
                 }
                 GlassCard(cornerRadius: GlassTokens.cardRadius) {
                     VStack(alignment: .leading, spacing: GlassTokens.rowSpacing) {
@@ -77,6 +78,7 @@ struct AppGroupHubView: View {
                         Text(String(format: L("%d proxy clients detected."), proxyGroups.count))
                             .font(.caption).foregroundStyle(.secondary)
                     }
+                    .padding(GlassTokens.cardPadding)
                 }
                 GlassCard(cornerRadius: GlassTokens.cardRadius) {
                     VStack(alignment: .leading, spacing: 8) {
@@ -93,6 +95,7 @@ struct AppGroupHubView: View {
                                 .buttonStyle(GlassPrimaryButtonStyle())
                         }
                     }
+                    .padding(GlassTokens.cardPadding)
                 }
                 if let message {
                     Text(message).font(.footnote).foregroundStyle(.secondary)

@@ -75,7 +75,18 @@ struct LilaFeature: Identifiable, Equatable, Sendable {
     /// Short compatibility note (already localized), or nil.
     let compatibility: String?
 
-    var displayName: String { nameZH }
+    /// Search context is transient. Recents, favorites and shortcuts still
+    /// store the single canonical catalog id, never a user's query.
+    struct PresetMatch: Equatable, Sendable {
+        let query: String
+        let title: String
+    }
+    var presetMatch: PresetMatch? = nil
+
+    var displayName: String {
+        guard let presetMatch else { return nameZH }
+        return LilaCopy.localized("预设 · ", "Preset · ") + presetMatch.title
+    }
 
     fileprivate var searchTerms: [String] {
         ([displayName, nameZH, nameEN, id, initials] + keywords + LilaFeatureRegistry.synonyms(for: id))
@@ -92,6 +103,19 @@ enum LilaFeatureRegistry {
     private struct SearchEntry {
         let exact: Set<String>
         let terms: [String]
+        var presets: [PresetSearchEntry] = []
+    }
+
+    /// Keep each preset independent. In particular, two words found in
+    /// two different controls must not produce one fictional search hit.
+    private struct PresetSearchEntry {
+        let title: String
+        let terms: [String]
+
+        init(_ item: FeatureCatalogItem) {
+            title = LilaCopy.localized(item.chineseName, item.englishTitle)
+            terms = item.presetSearchTerms
+        }
     }
 
     private struct Cache {
@@ -169,7 +193,11 @@ enum LilaFeatureRegistry {
             let otherIDs = aliasIDsByTarget[feature.id] ?? []
             let names = [feature.displayName, feature.nameEN, feature.id] + otherIDs
             let terms = feature.searchTerms + otherIDs.compactMap { captured.byID[$0] }.flatMap(\.searchTerms)
-            index[feature.id] = SearchEntry(exact: Set(names.map(searchKey)), terms: terms)
+            var entry = SearchEntry(exact: Set(names.map(searchKey)), terms: terms)
+            if feature.id == "dash.presets" {
+                entry.presets = FeatureCatalog.presetItems.map(PresetSearchEntry.init)
+            }
+            index[feature.id] = entry
         }
         cacheLock.lock()
         if cache.language == captured.language { cache.searchIndex = index }
@@ -282,13 +310,8 @@ enum LilaFeatureRegistry {
         }
     }
 
-    private static let searchLocale = Locale(identifier: "en_US_POSIX")
-
     static func searchKey(_ query: String) -> String {
-        if query.isEmpty { return "" }
-        return query.trimmingCharacters(in: .whitespacesAndNewlines)
-            .folding(options: [.diacriticInsensitive, .widthInsensitive], locale: searchLocale)
-            .lowercased()
+        FeatureCatalogItem.searchKey(query)
     }
 
     /// Pre-normalize names, keywords and alias terms once. Category and
@@ -308,10 +331,16 @@ enum LilaFeatureRegistry {
         var related: [LilaFeature] = []
         for feature in candidates {
             guard let entry = index[feature.id] else { continue }
-            if entry.exact.contains(needle) {
-                exact.append(feature)
-            } else if words.allSatisfy({ word in entry.terms.contains { $0.contains(word) } }) {
-                related.append(feature)
+            let direct = entry.presets.first { $0.terms.contains(needle) }
+            let matched = direct ?? entry.presets.first { preset in
+                words.allSatisfy { word in preset.terms.contains { $0.contains(word) } }
+            }
+            var result = feature
+            result.presetMatch = matched.map { .init(query: needle, title: $0.title) }
+            if entry.exact.contains(needle) || direct != nil {
+                exact.append(result)
+            } else if matched != nil || words.allSatisfy({ word in entry.terms.contains { $0.contains(word) } }) {
+                related.append(result)
             }
         }
         return exact + related

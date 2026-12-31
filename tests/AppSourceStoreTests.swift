@@ -301,6 +301,204 @@ final class AppSourceStoreTests: XCTestCase {
                                         sha256: "not-a-digest").isInstallable)
     }
 
+    private actor PackageStub {
+        enum Reply: Sendable {
+            case file(URL)
+            case failure(URLError.Code)
+        }
+        private var replies: [Reply]
+        private(set) var requests: [AppPackageTransfer.Request] = []
+
+        init(_ replies: [Reply]) { self.replies = replies }
+
+        func next(_ request: AppPackageTransfer.Request) throws -> URL {
+            requests.append(request)
+            guard !replies.isEmpty else { throw URLError(.unknown) }
+            switch replies.removeFirst() {
+            case .file(let url): return url
+            case .failure(let code): throw URLError(code)
+            }
+        }
+
+        nonisolated var transfer: AppPackageTransfer {
+            AppPackageTransfer(backoff: {}, read: { try await self.next($0) })
+        }
+    }
+
+    private func packageFixture(_ data: Data) throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try data.write(to: url)
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        return url
+    }
+
+    private func releaseRecord(_ original: URL, digest: String, size: Int = 3, draft: Bool = false) throws -> URL {
+        let item: [String: Any] = [
+            "id": 42, "state": "uploaded", "size": size, "name": "App.ipa",
+            "browser_download_url": original.absoluteString, "digest": "sha256:" + digest
+        ]
+        return try packageFixture(JSONSerialization.data(withJSONObject: [
+            "draft": draft, "tag_name": "v1", "assets": [item]
+        ]))
+    }
+
+    @MainActor
+    func testPackageTimeoutRetriesOriginalWithoutForwardingQuery() async throws {
+        let origin = try XCTUnwrap(URL(string: "https://github.com/demo/app/releases/download/v1/App.ipa?variant=a"))
+        let version = AppSourceVersion(version: "1", downloadURL: origin)
+        let file = try packageFixture(Data("abc".utf8))
+        let stub = PackageStub([.failure(.timedOut), .file(file)])
+        var retries = 0
+        let result = try await stub.transfer.fetch(version) { retries += 1 }
+        let reads = await stub.requests
+        XCTAssertEqual(result.url, file)
+        XCTAssertEqual(retries, 1)
+        XCTAssertEqual(reads.map(\.url), [origin, origin])
+        XCTAssertTrue(reads.allSatisfy { $0.accept == nil && $0.limit == 1 << 30 })
+        XCTAssertEqual(reads.map(\.budget.requestTimeout), [45, 60])
+        XCTAssertLessThanOrEqual(try XCTUnwrap(reads.last?.budget.resourceTimeout), 600)
+    }
+
+    @MainActor
+    func testPackageTimeoutUsesOnlyTheMatchingReleaseAsset() async throws {
+        let origin = try XCTUnwrap(URL(string: "https://github.com/demo/app/releases/download/v1/App.ipa"))
+        let payload = Data("abc".utf8)
+        let sum = BackupEngine.sha256Hex(of: payload)
+        let metadata = try releaseRecord(origin, digest: sum)
+        let package = try packageFixture(payload)
+        let stub = PackageStub([.failure(.timedOut), .file(metadata), .file(package)])
+        let result = try await stub.transfer.fetch(AppSourceVersion(version: "1", downloadURL: origin)) {}
+        let reads = await stub.requests
+        XCTAssertEqual(reads.map(\.url.absoluteString), [
+            origin.absoluteString, "https://api.github.com/repos/demo/app/releases/tags/v1",
+            "https://api.github.com/repos/demo/app/releases/assets/42"
+        ])
+        XCTAssertEqual(reads.map(\.accept), [nil, "application/vnd.github+json", "application/octet-stream"])
+        XCTAssertEqual(reads.map(\.limit), [1 << 30, 2 << 20, 1 << 30])
+        XCTAssertEqual(result.digest, sum)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: metadata.path))
+        XCTAssertNoThrow(try AppSourceReader.verifyDigest(result.url, expected: result.digest))
+        let asset = try XCTUnwrap(reads.last)
+        XCTAssertTrue(asset.allows(try XCTUnwrap(URL(string: "https://release-assets.githubusercontent.com/a?part=b"))))
+        for text in ["https://example.org/a", "http://release-assets.githubusercontent.com/a",
+                     "https://release-assets.githubusercontent.com.example.org/a",
+                     "https://release-assets.githubusercontent.com:8080/a"] {
+            XCTAssertFalse(asset.allows(try XCTUnwrap(URL(string: text))))
+        }
+    }
+
+    func testPackageOfficialRouteExcludesAmbiguousAndPrivateLinks() throws {
+        let path = "demo/app/releases/download/v1/App.ipa"
+        for text in ["http://github.com/" + path, "https://github.com.example.org/" + path,
+                     "https://github.com:443/" + path, "https://github.com/" + path + "?ref=x",
+                     "https://github.com/" + path + "#x", "https://github.com/demo/app/releases/download/a%2Fb/App.ipa",
+                     "https://github.com/demo/app/releases/download/../App.ipa",
+                     "https://github.com/demo/app/releases/latest/download/App.ipa",
+                     "https://example.org/" + path] {
+            XCTAssertNil(AppPackageTransfer.PublicRelease(try XCTUnwrap(URL(string: text))))
+        }
+    }
+
+    @MainActor
+    func testPackageRetryStopsAtSecondFailureAndRetainsLastError() async throws {
+        let version = AppSourceVersion(version: "1", downloadURL: URL(string: "https://example.org/app.ipa"))
+        let stub = PackageStub([.failure(.networkConnectionLost), .failure(.timedOut)])
+        do {
+            _ = try await stub.transfer.fetch(version) {}
+            XCTFail("a failed transfer may not be imported")
+        } catch let error as URLError {
+            XCTAssertEqual(error.code, .timedOut)
+            XCTAssertTrue(AppSourceIssue.packageMessage(for: error).contains("-1001"))
+        }
+        let requests = await stub.requests
+        XCTAssertEqual(requests.count, 2)
+    }
+
+    func testPackageRejectsUnsafeOrNonTransientRetry() throws {
+        for code in [URLError.Code.cancelled, .serverCertificateUntrusted, .secureConnectionFailed,
+                     .notConnectedToInternet, .badURL, .userAuthenticationRequired] {
+            XCTAssertFalse(AppPackageTransfer.canRetry(URLError(code)))
+        }
+        XCTAssertFalse(AppPackageTransfer.canRetry(BoundedDownloadError.unsafeURL))
+        XCTAssertFalse(AppPackageTransfer.canRetry(BoundedDownloadError.tooLarge))
+        XCTAssertFalse(AppPackageTransfer.canRetry(AppSourceIssue.badDigest))
+        let url = try XCTUnwrap(URL(string: "https://example.org/app.ipa"))
+        for code in [401, 403, 404, 408, 410, 429, 502, 503, 504] {
+            let response = try XCTUnwrap(HTTPURLResponse(url: url, statusCode: code, httpVersion: nil, headerFields: nil))
+            XCTAssertEqual(AppPackageTransfer.canRetry(BoundedDownloadError.httpStatus(response)),
+                           [408, 502, 503, 504].contains(code))
+        }
+        let later = try XCTUnwrap(HTTPURLResponse(url: url, statusCode: 503, httpVersion: nil,
+                                                 headerFields: ["Retry-After": "60"]))
+        XCTAssertFalse(AppPackageTransfer.canRetry(BoundedDownloadError.httpStatus(later)))
+    }
+
+    @MainActor
+    func testPackageRecoveryNeverOverridesCatalogDigest() async throws {
+        let url = try XCTUnwrap(URL(string: "https://github.com/demo/app/releases/download/v1/App.ipa"))
+        let metadata = try releaseRecord(url, digest: String(repeating: "a", count: 64))
+        let stub = PackageStub([.failure(.timedOut), .file(metadata)])
+        let version = AppSourceVersion(version: "1", downloadURL: url, sha256: String(repeating: "b", count: 64))
+        do {
+            _ = try await stub.transfer.fetch(version) {}
+            XCTFail("conflicting identities must stop recovery")
+        } catch AppSourceIssue.badDigest {}
+        XCTAssertFalse(FileManager.default.fileExists(atPath: metadata.path))
+        let requests = await stub.requests
+        XCTAssertEqual(requests.count, 2)
+    }
+
+    @MainActor
+    func testPackageRecoveredBytesMustMatchReleaseBeforeImport() async throws {
+        let url = try XCTUnwrap(URL(string: "https://github.com/demo/app/releases/download/v1/App.ipa"))
+        let sum = BackupEngine.sha256Hex(of: Data("abc".utf8))
+        for payload in ["ab", "def"] {
+            let metadata = try releaseRecord(url, digest: sum)
+            let file = try packageFixture(Data(payload.utf8))
+            let stub = PackageStub([.failure(.timedOut), .file(metadata), .file(file)])
+            let app = AppSourceApp(name: "App", bundleIdentifier: "example.app")
+            do {
+                _ = try await AppSourceReader().fetchIPA(app: app, version: AppSourceVersion(version: "1", downloadURL: url),
+                                                         transfer: stub.transfer)
+                XCTFail("truncated or modified IPA must stop before the inspector")
+            } catch AppSourceIssue.badDigest {}
+            XCTAssertFalse(FileManager.default.fileExists(atPath: metadata.path))
+            XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        }
+    }
+
+    @MainActor
+    func testPackageRetryCancellationAndDeadlineDoNotStartAnotherRequest() async throws {
+        let version = AppSourceVersion(version: "1", downloadURL: URL(string: "https://example.org/app.ipa"))
+        let stub = PackageStub([.failure(.timedOut)])
+        var cancelled = stub.transfer
+        cancelled.backoff = { throw CancellationError() }
+        do {
+            _ = try await cancelled.fetch(version) {}
+            XCTFail("cancelled backoff must finish")
+        } catch is CancellationError {}
+        let requests = await stub.requests
+        XCTAssertEqual(requests.count, 1)
+
+        final class Clock: @unchecked Sendable {
+            private let lock = NSLock()
+            private var value: TimeInterval = 0
+            func read() -> TimeInterval { lock.withLock { value } }
+            func advance() { lock.withLock { value += 601 } }
+        }
+        let clock = Clock()
+        let expired = PackageStub([.failure(.timedOut)])
+        var transfer = expired.transfer
+        transfer.now = { clock.read() }
+        transfer.backoff = { clock.advance() }
+        do {
+            _ = try await transfer.fetch(version) {}
+            XCTFail("a retry must not start a new ten-minute budget")
+        } catch let error as URLError { XCTAssertEqual(error.code, .timedOut) }
+        let expiredRequests = await expired.requests
+        XCTAssertEqual(expiredRequests.count, 1)
+    }
+
     func testValidatedSourceURL() {
         XCTAssertNotNil(AppSourceFormat.validatedSourceURL(
             " https://example.com/apps.json "))

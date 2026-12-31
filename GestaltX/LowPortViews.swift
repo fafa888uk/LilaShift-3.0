@@ -67,6 +67,7 @@ struct VoiceMemoExportView: View {
                                 Divider()
                             }
                         }
+                        .padding(GlassTokens.cardPadding)
                     }
                     HStack {
                         Button(L("Export Selected")) { exportRecordings(selected) }
@@ -150,6 +151,7 @@ struct VoiceMemoExportView: View {
                     Button(L("Discard")) { discardPendingResult() }
                 }
             }
+            .padding(GlassTokens.cardPadding)
         }
     }
 
@@ -288,6 +290,7 @@ struct ModelCacheProbeView: View {
                             LabeledContent(L("Total files"), value: "\(totalFiles)")
                             LabeledContent(L("Total size"), value: ByteCountFormatter.string(fromByteCount: totalBytes, countStyle: .file))
                         }
+                        .padding(GlassTokens.cardPadding)
                     }
                     ForEach(items) { item in
                         GlassCard(cornerRadius: GlassTokens.cardRadius) {
@@ -305,6 +308,7 @@ struct ModelCacheProbeView: View {
                                         .font(.subheadline).foregroundStyle(.secondary)
                                 }
                             }
+                            .padding(GlassTokens.cardPadding)
                         }
                     }
                     Text(L("Only the readable system translation, voice-memo transcription and visual-analysis container caches are counted. The Apple Intelligence core model weights live in the MobileAsset read-only volume managed by protected daemons, so this probe does not and cannot report them."))
@@ -352,6 +356,7 @@ struct AssetTagView: View {
                         Text(current ?? L("Not set"))
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
+                    .padding(GlassTokens.cardPadding)
                 }
                 TextField(L("Asset tag"), text: $draft)
                     .textFieldStyle(.roundedBorder)
@@ -827,6 +832,7 @@ struct SiriHubGuardView: View {
                                 .font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
+                    .padding(GlassTokens.cardPadding)
                 }
                 Text(L("Key: waGD2UTpntjbDXD1r3oALQ. Not present in the 1.1.1 key set."))
                     .font(.footnote)
@@ -930,6 +936,7 @@ struct CompatibilityMatrixView: View {
                             }
                             Text(row.source).font(.caption2).foregroundStyle(.tertiary)
                         }
+                        .padding(GlassTokens.cardPadding)
                     }
                 }
                 Text(L("Device"))
@@ -947,6 +954,7 @@ struct CompatibilityMatrixView: View {
                             Text(row.note).font(.caption)
                             Text(row.source).font(.caption2).foregroundStyle(.tertiary)
                         }
+                        .padding(GlassTokens.cardPadding)
                     }
                 }
                 Text(L("Installation"))
@@ -959,6 +967,7 @@ struct CompatibilityMatrixView: View {
                             Text(row.note).font(.caption).foregroundStyle(.secondary)
                             Text(row.source).font(.caption2).foregroundStyle(.tertiary)
                         }
+                        .padding(GlassTokens.cardPadding)
                     }
                 }
             }

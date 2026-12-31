@@ -147,6 +147,7 @@ struct DependencyAnalyzerCard: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .padding(GlassTokens.cardPadding)
         }
     }
 

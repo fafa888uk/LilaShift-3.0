@@ -42433,6 +42433,70 @@
         }
       }
     },
+    "Check the local loopback": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the local loopback"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查本机回环"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobar la conexión de bucle local"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بررسی حلقهٔ محلی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ローカルループバックを確認"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로컬 루프백 확인"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверьте локальную петлю"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm tra kết nối vòng lặp cục bộ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查本機迴路"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查本機回送連線"
+          }
+        }
+      }
+    },
     "Check the network in one tap and pinpoint connection issues": {
       "localizations": {
         "en": {
@@ -104065,70 +104129,6 @@
         }
       }
     },
-    "Import and preview fonts and try system-level document font installation. Does not change the system interface font.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Import and preview fonts and try system-level document font installation. Does not change the system interface font."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "导入预览字体，尝试系统级文档字体安装。不改变系统界面字体。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Importa y previsualiza fuentes e intenta la instalación de fuentes de documento del sistema. No cambia la fuente de la interfaz."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "فونت‌ها را وارد و پیش‌نمایش کنید و نصب فونت سند سیستمی را امتحان کنید. فونت رابط سیستم را تغییر نمی‌دهد."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "フォントを読み込んでプレビューし、システムレベルのドキュメントフォント導入を試行。システム UI フォントは変わりません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "글꼴을 가져와 미리 보고 시스템 수준 문서 글꼴 설치를 시도합니다. 시스템 인터페이스 글꼴은 바뀌지 않습니다."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Импорт и предпросмотр шрифтов и попытка системной установки документных шрифтов. Шрифт интерфейса системы не меняется."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nhập và xem trước phông chữ, thử cài phông tài liệu cấp hệ thống. Không đổi phông giao diện hệ thống."
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "匯入預覽字體，嘗試系統級文件字體安裝。不改變系統介面字體。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "匯入預覽字體，嘗試系統級文件字體安裝。不改變系統介面字體。"
-          }
-        }
-      }
-    },
     "Import as a subscription address": {
       "localizations": {
         "en": {
@@ -105213,6 +105213,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在輸入⋯"
+          }
+        }
+      }
+    },
+    "In DVT Virtual Location, start the built-in loopback if available, or connect your selected loopback. Capture checks RSD port 49152; an ordinary proxy VPN is not enough.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In DVT Virtual Location, start the built-in loopback if available, or connect your selected loopback. Capture checks RSD port 49152; an ordinary proxy VPN is not enough."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在「DVT 虚拟定位」中启动可用的内置回环，或连接你选择的回环。采集会检查 RSD 端口 49152，普通代理 VPN 不能替代回环。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En Ubicación virtual DVT, inicia el bucle local integrado si está disponible o conecta el que elegiste. La captura comprueba el puerto RSD 49152; una VPN proxy común no basta."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در «موقعیت مجازی DVT»، حلقهٔ داخلی را در صورت دسترسی راه‌اندازی کنید یا حلقهٔ انتخابی خود را متصل کنید. ضبط، درگاه RSD شمارهٔ 49152 را بررسی می‌کند؛ VPN پراکسی معمولی کافی نیست."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「DVT 仮想位置情報」で内蔵ループバックが利用できる場合は起動するか、選択したループバックに接続します。収集時に RSD ポート 49152 を確認します。通常のプロキシ VPN だけでは動作しません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DVT 가상 위치에서 내장 루프백을 사용할 수 있으면 시작하거나 선택한 루프백에 연결하세요. 수집 시 RSD 포트 49152를 확인합니다. 일반 프록시 VPN만으로는 부족합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На экране виртуальной геопозиции DVT запустите встроенную локальную петлю, если она доступна, или подключите выбранную. При захвате проверяется порт RSD 49152. Обычного прокси-VPN недостаточно."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trong Vị trí ảo DVT, khởi động vòng lặp tích hợp nếu có hoặc kết nối vòng lặp bạn đã chọn. Khi thu, ứng dụng kiểm tra cổng RSD 49152; chỉ dùng VPN proxy thông thường là chưa đủ."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在「DVT 虛擬定位」啟動可用的內置迴路，或連接你選擇的迴路。擷取時會檢查 RSD 連接埠 49152，一般代理 VPN 並不足夠。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在「DVT 虛擬定位」啟動可用的內建回送連線，或連接你選擇的回送通道。擷取時會檢查 RSD 連接埠 49152，一般的代理 VPN 並不足夠。"
           }
         }
       }
@@ -146881,134 +146945,6 @@
         }
       }
     },
-    "Open LocalDevVPN": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open LocalDevVPN"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打开 LocalDevVPN"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir LocalDevVPN"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "باز کردن LocalDevVPN"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LocalDevVPN を開く"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LocalDevVPN 열기"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Открыть LocalDevVPN"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mở LocalDevVPN"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "開啟 LocalDevVPN"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "開啟 LocalDevVPN"
-          }
-        }
-      }
-    },
-    "Open LocalDevVPN and wait until the loopback VPN tunnel connects. Capture checks the tunnel's RSD port (49152); an ordinary proxy VPN is not enough, and capture stops if the tunnel does not connect.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open LocalDevVPN and wait until the loopback VPN tunnel connects. Capture checks the tunnel's RSD port (49152); an ordinary proxy VPN is not enough, and capture stops if the tunnel does not connect."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打开 LocalDevVPN，等回路 VPN 隧道接通。采集会检查隧道的 RSD 端口（49152）；普通的代理 VPN 不够用，隧道不通采集就会停止。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abre LocalDevVPN y espera a que se conecte el túnel VPN de bucle local. La captura comprueba el puerto RSD del túnel (49152); una VPN proxy normal no basta, y la captura se detiene si el túnel no se conecta."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LocalDevVPN را باز کنید و صبر کنید تا تونل VPN حلقه‌ای وصل شود. ضبط پورت RSD تونل (49152) را بررسی می‌کند؛ یک VPN پراکسی معمولی کافی نیست و اگر تونل وصل نشود، ضبط متوقف می‌شود."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LocalDevVPN を開き、ループバック VPN トンネルが接続するまで待ちます。キャプチャはトンネルの RSD ポート（49152）を確認します。通常のプロキシ VPN では不十分で、トンネルが接続しなければキャプチャは停止します。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LocalDevVPN을 열고 루프백 VPN 터널이 연결될 때까지 기다리세요. 캡처는 터널의 RSD 포트(49152)를 확인합니다. 일반 프록시 VPN으로는 부족하며 터널이 연결되지 않으면 캡처가 중지됩니다."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Откройте LocalDevVPN и дождитесь подключения туннеля loopback VPN. Захват проверяет RSD-порт туннеля (49152); обычного прокси-VPN недостаточно, и если туннель не подключается, захват останавливается."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mở LocalDevVPN và chờ đường hầm VPN vòng lặp kết nối. Tính năng ghi kiểm tra cổng RSD của đường hầm (49152); một VPN proxy thông thường là không đủ, và quá trình ghi sẽ dừng nếu đường hầm không kết nối."
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "開啟 LocalDevVPN，等回路 VPN 隧道接通。擷取會檢查隧道的 RSD 連接埠（49152）；普通的代理 VPN 不夠用，隧道不通擷取就會停止。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "開啟 LocalDevVPN，等回路 VPN 隧道接通。擷取會檢查隧道的 RSD 連接埠（49152）；普通的代理 VPN 不夠用，隧道不通擷取就會停止。"
-          }
-        }
-      }
-    },
     "Open Plist…": {
       "localizations": {
         "en": {
@@ -153025,66 +152961,66 @@
         }
       }
     },
-    "Pairing connects this iPhone to LilaShift itself, so LilaShift can open the device services it needs over the LocalDevVPN loopback tunnel. Pairing runs in LilaShift: start it on the DVT Virtual Location page, finish it in Settings, and the record is saved in the Keychain.": {
+    "Pairing connects this iPhone to LilaShift itself, so LilaShift can open the device services it needs over the selected local loopback. Pairing runs in LilaShift: start it on the DVT Virtual Location page, finish it in Settings, and the record is saved in the Keychain.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pairing connects this iPhone to LilaShift itself, so LilaShift can open the device services it needs over the LocalDevVPN loopback tunnel. Pairing runs in LilaShift: start it on the DVT Virtual Location page, finish it in Settings, and the record is saved in the Keychain."
+            "value": "Pairing connects this iPhone to LilaShift itself, so LilaShift can open the device services it needs over the selected local loopback. Pairing runs in LilaShift: start it on the DVT Virtual Location page, finish it in Settings, and the record is saved in the Keychain."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "配对是把这台 iPhone 与紫序本身连接起来，让紫序能经 LocalDevVPN 回环隧道打开所需的设备服务。配对在紫序内进行：在 DVT 虚拟定位页开始，在系统设置里完成，配对记录保存在钥匙串中。"
+            "value": "配对后，紫序可通过所选本机回环访问这台 iPhone 的设备服务。在「DVT 虚拟定位」中开始配对，在「设置」中完成，配对记录保存在钥匙串中。"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El emparejamiento conecta este iPhone con el propio LilaShift, para que LilaShift pueda abrir los servicios del dispositivo que necesita a través del túnel de bucle de LocalDevVPN. El emparejamiento se realiza en LilaShift: se inicia en la página de ubicación virtual DVT, se completa en Ajustes y el registro se guarda en el llavero."
+            "value": "El enlace permite a LilaShift acceder a los servicios de este iPhone mediante el bucle local seleccionado. Inicia el enlace en Ubicación virtual DVT y complétalo en Ajustes. El registro se guarda en el llavero."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "جفت‌سازی این آیفون را به خود LilaShift متصل می‌کند تا LilaShift بتواند سرویس‌های دستگاه مورد نیازش را از طریق تونل حلقه‌ای LocalDevVPN باز کند. جفت‌سازی در LilaShift انجام می‌شود: از صفحه مکان مجازی DVT شروع می‌شود، در تنظیمات کامل می‌شود و رکورد آن در Keychain ذخیره می‌شود."
+            "value": "با جفت‌سازی، LilaShift می‌تواند از طریق حلقهٔ محلی انتخابی به خدمات این iPhone دسترسی پیدا کند. جفت‌سازی را در «موقعیت مجازی DVT» شروع و در «تنظیمات» تکمیل کنید. سابقه در دسته‌کلید ذخیره می‌شود."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ペアリングは、この iPhone を LilaShift 自体に接続し、LocalDevVPN のループバックトンネル経由で必要なデバイスサービスを開けるようにします。ペアリングは LilaShift 内で実行されます。DVT 仮想位置情報ページで開始し、設定で完了すると、記録はキーチェーンに保存されます。"
+            "value": "ペアリングすると、選択したローカルループバック経由で LilaShift がこの iPhone のデバイスサービスにアクセスできます。「DVT 仮想位置情報」で開始し、「設定」で完了してください。ペアリング記録はキーチェーンに保存されます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "페어링은 이 iPhone을 LilaShift 자체에 연결하여 LilaShift가 LocalDevVPN 루프백 터널을 통해 필요한 기기 서비스를 열 수 있게 합니다. 페어링은 LilaShift에서 실행됩니다. DVT 가상 위치 페이지에서 시작하고 설정에서 완료하면 기록이 키체인에 저장됩니다."
+            "value": "페어링하면 LilaShift가 선택한 로컬 루프백을 통해 이 iPhone의 기기 서비스에 접근할 수 있습니다. DVT 가상 위치에서 페어링을 시작한 뒤 설정에서 완료하세요. 기록은 키체인에 저장됩니다."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сопряжение подключает этот iPhone к самому LilaShift, чтобы LilaShift мог открывать нужные службы устройства через петлевой туннель LocalDevVPN. Сопряжение выполняется в LilaShift: оно начинается на странице виртуальной геопозиции DVT, завершается в «Настройках», а запись сохраняется в связке ключей."
+            "value": "После создания пары LilaShift сможет обращаться к службам этого iPhone через выбранную локальную петлю. Начните на экране виртуальной геопозиции DVT и завершите в «Настройках». Запись о паре сохранится в связке ключей."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ghép nối kết nối iPhone này với chính LilaShift, để LilaShift có thể mở các dịch vụ thiết bị cần thiết qua đường hầm vòng lặp LocalDevVPN. Việc ghép nối chạy trong LilaShift: bắt đầu tại trang Vị trí ảo DVT, hoàn tất trong Cài đặt, và bản ghi được lưu trong Keychain."
+            "value": "Ghép đôi cho phép LilaShift truy cập dịch vụ của iPhone này qua vòng lặp cục bộ đã chọn. Bắt đầu ghép đôi trong Vị trí ảo DVT và hoàn tất trong Cài đặt. Bản ghi được lưu trong Chuỗi khóa."
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "配對是把這台 iPhone 與紫序本身連接起來，讓紫序能經 LocalDevVPN 回環隧道打開所需的裝置服務。配對在紫序內進行：在 DVT 虛擬定位頁開始，在系統設定裡完成，配對記錄保存在鑰匙串中。"
+            "value": "配對後，紫序可透過所選的本機迴路存取此 iPhone 的裝置服務。在「DVT 虛擬定位」開始配對，然後在「設定」完成。配對記錄會儲存至鑰匙圈。"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "配對是把這台 iPhone 與紫序本身連接起來，讓紫序能經 LocalDevVPN 回環隧道打開所需的裝置服務。配對在紫序內進行：在 DVT 虛擬定位頁開始，在系統設定裡完成，配對記錄保存在鑰匙串中。"
+            "value": "配對後，紫序可透過所選的本機回送通道存取此 iPhone 的裝置服務。請在「DVT 虛擬定位」開始配對，然後在「設定」完成。配對記錄會儲存在鑰匙圈。"
           }
         }
       }
@@ -160189,6 +160125,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "預覽"
+          }
+        }
+      }
+    },
+    "Preview TTF, OTF and TTC files. Install individual document fonts through Settings. The system interface font stays unchanged.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview TTF, OTF and TTC files. Install individual document fonts through Settings. The system interface font stays unchanged."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览 TTF、OTF 和 TTC 文件。单个文档字体可通过「设置」安装，系统界面字体保持不变。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previsualiza archivos TTF, OTF y TTC. Instala fuentes de documentos individuales desde Ajustes. La fuente de la interfaz del sistema no cambia."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیش‌نمایش فایل‌های TTF، OTF و TTC. قلم‌های جداگانهٔ اسناد را از «تنظیمات» نصب کنید. قلم رابط سیستم تغییر نمی‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TTF、OTF、TTC ファイルをプレビューします。書類用の単体フォントは「設定」からインストールできます。システムの表示フォントは変わりません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TTF, OTF 및 TTC 파일을 미리 봅니다. 개별 문서용 서체는 설정에서 설치합니다. 시스템 인터페이스 서체는 바뀌지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Предпросмотр файлов TTF, OTF и TTC. Отдельные шрифты для документов устанавливаются в «Настройках». Шрифт интерфейса системы не меняется."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem trước tệp TTF, OTF và TTC. Cài từng phông chữ tài liệu trong Cài đặt. Phông giao diện hệ thống không thay đổi."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "預覽 TTF、OTF 及 TTC 檔案。你可透過「設定」安裝單一文件字體，系統介面字體維持不變。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "預覽 TTF、OTF 和 TTC 檔案。可透過「設定」安裝單一文件字體，系統介面字體維持不變。"
           }
         }
       }
@@ -264198,61 +264198,61 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Developer-simulated location (needs pairing and LocalDevVPN)"
+            "value": "Developer location simulation (requires pairing and local loopback)"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "开发者模拟定位（需配对与 LocalDevVPN）"
+            "value": "开发者模拟定位（需要配对和本机回环）"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Developer-simulated location (needs pairing and LocalDevVPN)"
+            "value": "Simulación de ubicación para desarrolladores (requiere enlace y bucle local)"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "Developer-simulated location (needs pairing and LocalDevVPN)"
+            "value": "شبیه‌سازی موقعیت برای توسعه‌دهنده (نیازمند جفت‌سازی و حلقهٔ محلی)"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Developer-simulated location (needs pairing and LocalDevVPN)"
+            "value": "開発者向け位置情報シミュレーション（ペアリングとローカルループバックが必要）"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Developer-simulated location (needs pairing and LocalDevVPN)"
+            "value": "개발자용 위치 시뮬레이션(페어링 및 로컬 루프백 필요)"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Developer-simulated location (needs pairing and LocalDevVPN)"
+            "value": "Симуляция геопозиции для разработчиков (нужны пара и локальная петля)"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Developer-simulated location (needs pairing and LocalDevVPN)"
+            "value": "Mô phỏng vị trí cho nhà phát triển (cần ghép đôi và kết nối vòng lặp cục bộ)"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "開發者模擬定位（需配對與 LocalDevVPN）"
+            "value": "開發者模擬定位（需要配對及本機迴路）"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "開發者模擬定位（需配對與 LocalDevVPN）"
+            "value": "開發者模擬定位（需要配對和本機回送連線）"
           }
         }
       }

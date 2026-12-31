@@ -20,7 +20,20 @@
 // acceptance report. It never writes to the MobileGestalt cache.
 // The "mark restart-verified" action only sets a flag on history
 // records, and only for records whose items all accepted.
+import Darwin
 import Foundation
+
+/// Read-only process-wide evidence; zero remains unknown, never proof of a restart.
+/// A reboot ends the process, so repeated view updates need no further sysctl calls.
+enum SystemBootEvidence {
+    static let seconds: Int = {
+        var tv = timeval()
+        var size = MemoryLayout<timeval>.size
+        guard sysctlbyname("kern.boottime", &tv, &size, nil, 0) == 0,
+              size == MemoryLayout<timeval>.size, tv.tv_sec > 0 else { return 0 }
+        return Int(tv.tv_sec)
+    }()
+}
 
 // MARK: - Outcomes
 
