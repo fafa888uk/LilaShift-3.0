@@ -127,9 +127,17 @@ struct FunRingtoneView: View {
             }
             if let exportURL {
                 Section {
+                    // iOS 26 puts a "Use as Ringtone" action in the
+                    // system share sheet for audio files: this one
+                    // tap is the direct route to setting the tone,
+                    // with the Settings path as the stated fallback
+                    // when the action is not offered.
                     ShareLink(item: exportURL) {
-                        Label(ft("分享导出的 .m4r", "Share exported .m4r"), systemImage: "square.and.arrow.up")
+                        Label(ft("设为系统铃声…", "Set as system ringtone…"), systemImage: "bell.and.waves.left.and.right")
                     }
+                    Text(ft("在分享面板里点「用作铃声」就能直接设上。若面板里没有这一项，去设置 > 声音与触感 > 电话铃声，选刚导入的铃声即可；也可以把文件分享到其他工具另行导入。",
+                            "Tap \"Use as Ringtone\" in the share sheet to set it directly. If that action is not offered, go to Settings > Sounds & Haptics > Ringtone and pick the tone you just imported; sharing the file to another tool also works."))
+                        .font(.caption).foregroundStyle(.secondary)
                 }
             }
             FunStatusText(text: runner.status)
@@ -165,8 +173,8 @@ struct FunRingtoneView: View {
                 return (tone, exported)
             }) { pair in
                 exportURL = pair.1
-                runner.status = ft("已写入并校验：\(pair.0.name)（\(FunToolsPaths.bytes(pair.0.size))）。重启后到设置 > 声音与触感查看；若未出现，说明系统媒体库未收录，可用下方导出文件另行导入。",
-                                   "Written and verified: \(pair.0.name) (\(FunToolsPaths.bytes(pair.0.size))). Reboot, then check Settings > Sounds — appearance there is not guaranteed: if absent, the media library did not register it; use the exported file instead.")
+                runner.status = ft("已写入并校验：\(pair.0.name)（\(FunToolsPaths.bytes(pair.0.size))）。点下方「设为系统铃声」可直接设上；若未出现，重启后到设置 > 声音与触感查看，仍没有说明系统媒体库未收录，可用导出文件另行导入。",
+                                   "Written and verified: \(pair.0.name) (\(FunToolsPaths.bytes(pair.0.size))). Use \"Set as system ringtone\" below to set it directly; if it does not appear, reboot and check Settings > Sounds — if still absent, the media library did not register it; use the exported file instead.")
                 refresh()
             }
         }
