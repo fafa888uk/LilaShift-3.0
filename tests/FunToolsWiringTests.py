@@ -24,7 +24,7 @@ def read(path):
 class FunToolsWiringTests(unittest.TestCase):
     def test_catalog_home_registry_route_wiring(self):
         catalog = read("GestaltX/FeatureCatalog.swift")
-        home = read("GestaltX/AuroraHomeView.swift")
+        home = read("GestaltX/AuroraToolDirectory.swift")
         registry = read("GestaltX/AuroraFeatureRegistry.swift")
         dest = read("GestaltX/AuroraDestination.swift")
         host = read("GestaltX/AuroraClassicPageHost.swift")
@@ -36,7 +36,7 @@ class FunToolsWiringTests(unittest.TestCase):
         for view in VIEWS:
             self.assertIn(view + "()", host, view)
         self.assertIn('"page.appGlass"', home)
-        self.assertIn('id: "experimental"', home)
+        self.assertIn('case .experimental:', home)
 
     def test_safety_invariants_present(self):
         core = read("GestaltX/FunTools/FunToolsCore.swift")

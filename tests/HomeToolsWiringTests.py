@@ -144,34 +144,34 @@ class HomeToolsWiringTests(unittest.TestCase):
         home = read("GestaltX/AuroraHomeView.swift")
         sections = home.split("static var sections", 1)[1].split(
             "static var orderedIDs", 1)[0]
-        titles = ("常用工具", "签名与安装", "设备增强", "网络诊断", "美化",
-                  "清理与工具", "系统与适配", "自动化与 Siri", "应用与声音", "实验功能")
+        # 2027-01-01 layout ruling: Home carries exactly the five
+        # headline features plus the characteristics panel; every
+        # other feature lives on the Tools page. The old scenario
+        # sections (58000062) are retired.
+        titles = ("主要功能",)
         positions = [sections.index(title) for title in titles]
         self.assertEqual(positions, sorted(positions))
-        # 60000009: the experimental section's explanatory note
-        # was removed (standing rule: no explanatory small print
-        # on Home); the section title itself carries the label.
         self.assertNotIn("实验性功能，效果因机型与系统版本而异", sections)
-        # Six primary tools, then Watch, signing health and local backup;
-        # the live network service is rendered separately, never as a tenth tile.
-        common = ['"dash.aiOnly"', '"dash.esimRegion"', "signingID",
-                  '"page.dvtLocation"', '"page.networkProbe"', '"page.beautify"',
-                  '"page.watchPairing"', '"page.signingHealth"', '"page.backups"']
-        positions = [sections.index(entry) for entry in common]
+        hero = ['"dash.aiOnly"', '"page.esimWizard"', '"page.dvtLocation"',
+                "signingID", '"page.beautify"']
+        positions = [sections.index(entry) for entry in hero]
         self.assertEqual(positions, sorted(positions))
-        # Practical features all on Home; no flat 新功能 bucket.
+        # Nothing beyond the hero five is curated onto Home.
         for entry in ("page.networkProbe", "page.wallpaperStudio",
                       "page.funCacheClean", "page.funContainers", "page.fileBrowser",
-                      "page.backups", "page.dvtLocation", "page.funCallTone",
+                      "page.backups", "page.funCallTone",
                       "page.funHomeLayout", "page.funFontInstaller",
                       "page.funSpringBoard", "page.ipaAudit"):
-            self.assertIn(f'"{entry}"', sections, entry)
+            self.assertNotIn(f'"{entry}"', sections, entry)
         self.assertNotIn('id: "newFeatures"', sections)
         self.assertNotIn("page.personalization", sections)
         self.assertNotIn("home.moreTools", home)
         self.assertEqual(home.count("selectCategory(.tools)"), 1)
         self.assertNotIn('"dash.advanced"', home)
         self.assertIn("NavigationLink { AuroraToolsView() }", home)
+        # The characteristics panel is part of Home's showcase.
+        self.assertIn("aurora-home-highlights", home)
+        self.assertIn("紫序的特点", home)
         for text in ("Text(entry.displayName)", "AuroraFeatureLink(feature: entry,",
                      "LazyVStack(alignment: .leading, spacing: 0)",
                      "!AuroraHomeCore.featureIDs.contains($0.id)"):
@@ -211,12 +211,11 @@ class HomeToolsWiringTests(unittest.TestCase):
         arrays = re.findall(r'entryIDs: \[([^\]]+)\]', home.split("static var orderedIDs", 1)[0])
         entries = [re.findall(r'"([\w.]+)"', group.replace("signingID", '"home.signing"'))
                    for group in arrays]
-        self.assertEqual(entries[0], ["dash.aiOnly", "dash.esimRegion", "home.signing",
-                                     "page.dvtLocation", "page.networkProbe", "page.beautify",
-                                     "page.watchPairing", "page.signingHealth", "page.backups", "extra.networkHub"])
+        # 2027-01-01 layout ruling: the hero row is exactly the
+        # five headline features, in the owner's order.
+        self.assertEqual(entries, [["dash.aiOnly", "page.esimWizard", "page.dvtLocation",
+                                    "home.signing", "page.beautify"]])
         flat = [name for group in entries for name in group]
-        self.assertTrue({"page.globalRefresh", "page.appGlass", "page.carrier5G", "page.funCacheClean",
-                         "page.customResolution", "page.stageManager"} <= set(flat))
         self.assertEqual(len(set(flat)), len(flat))
         self.assertTrue(set(flat) <= expected)
         self.assertTrue(all(entries))
@@ -234,49 +233,14 @@ class HomeToolsWiringTests(unittest.TestCase):
         self.assertIn("page.globalRefresh", groups["display"])
         self.assertIn("page.appSounds", groups["apps"])
         self.assertEqual(groups["signing"][:2], ["home.signing", "page.signingHealth"])
-        # 58000062: Home is grouped by user scenario, so a section
-        # may draw from several directory categories. Each section
-        # pins its exact membership here; sections stay mutually
-        # disjoint (a Common-pinned feature is never repeated).
-        expected = {
-            "signing": ["page.appSourceStore", "page.pluginInject", "page.ipaAudit", "page.sideloadUpdates"],
-            "device": ["page.esimWizard", "page.healthCenter", "page.batteryPower",
-                       "page.globalRefresh", "page.carrier5G", "page.customResolution", "page.stageManager"],
-            "network": ["page.networkCheck", "page.egressProbe"],
-            "beauty": ["page.appGlass", "page.facetIconTheme", "page.facetWalletCard",
-                       "page.wallpaperStudio", "page.wallpaperCatalog",
-                       "page.liquidGlassCustom", "page.facetStatusBar",
-                       "page.facetBadges", "page.passcodeTheme",
-                       "page.dialerTheme", "page.homePreset",
-                       "page.iconThemeRepo", "page.funHomeLayout",
-                       "page.funFontInstaller", "page.launchArtwork",
-                       "page.carPlayWallpaper"],
-            "files": ["page.funCacheClean", "page.adLock", "page.fileBrowser",
-                      "page.funContainers", "page.funDuplicates",
-                      "page.funDataMigration", "page.funWiFiShare"],
-            "system": ["page.systemAdjust", "page.duoAdaptation", "page.funSpringBoard",
-                       "page.facetRespring", "page.systemTweaks"],
-            "automation": ["page.autoRestore", "page.shortcutsActions"],
-            "enhance": ["page.wechatLab", "page.funCallTone", "page.funRingtone"],
-            "experimental": ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"],
-        }
-        self.assertEqual([name for name, _ in sections],
-                         ["common", "signing", "device", "network", "beauty", "files",
-                          "system", "automation", "enhance", "experimental"])
-        for section, ids in sections[1:]:  # Common is a deliberately mixed shortlist.
-            entries = re.findall(r'"([\w.]+)"', ids)
-            self.assertEqual(entries, expected[section], section)
-        # Sections that draw from a single directory category keep
-        # that category's relative order (same feature, same name,
-        # same order in Home and in the tool directory).
-        signing_group = [item for item in groups["signing"] if item not in {"home.signing", "page.signingHealth"}]
-        self.assertEqual(signing_group, expected["signing"])
-        network_group = [item for item in groups["network"]
-                         if item in expected["network"]]
-        self.assertEqual(network_group, expected["network"])
-        system_group = [item for item in groups["display"] + groups["maintenance"]
-                        if item in expected["system"]]
-        self.assertEqual(system_group, expected["system"])
+        # 2027-01-01 layout ruling: Home has a single hero section;
+        # the scenario sections moved to the tool directory, whose
+        # group order and membership are pinned by the directory
+        # assertions above and by the placement table in MERGE-PLAN.
+        self.assertEqual([name for name, _ in sections], ["common"])
+        hero = re.findall(r'"([\w.]+)"', sections[0][1])
+        self.assertEqual(hero, ["dash.aiOnly", "page.esimWizard", "page.dvtLocation",
+                                "home.signing", "page.beautify"])
 
     def test_every_page_routes_to_its_own_renderer_not_just_a_valid_id(self):
         destination = read("GestaltX/AuroraDestination.swift")

@@ -43,7 +43,7 @@ class DuoAdaptationWiringTests(unittest.TestCase):
         self.assertIn("targetOption.currentVersion(for: app.bundleID)", view)
 
     def test_home_and_route_wiring(self):
-        self.assertIn('"page.duoAdaptation"', read("GestaltX/AuroraHomeView.swift"))
+        self.assertIn('"page.duoAdaptation"', read("GestaltX/AuroraToolDirectory.swift"))
         self.assertIn("case duoAdaptation", read("GestaltX/AuroraDestination.swift"))
         self.assertIn("DuoAdaptationView()", read("GestaltX/AuroraClassicPageHost.swift"))
         self.assertIn('page(id: "page.duoAdaptation"', read("GestaltX/FeatureCatalog.swift"))

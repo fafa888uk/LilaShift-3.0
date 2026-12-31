@@ -89,13 +89,15 @@ enum AuroraStatusRoute: String, CaseIterable {
     case pairing = "page.dvtLocation"
 }
 
-/// Home is a curated subset of the directory. Essentials respect the
-/// saved order; the remaining sections are grouped by
-/// user scenario (58000062 regrouping: signing, device, network,
-/// beautify and cleanup lead; high-frequency features sit at the front
-/// of each group, and the eSIM wizard, splash-ad lock and cache cleaner
-/// join their scenario group near the front). Sections stay mutually
-/// disjoint — a feature pinned in Common is not repeated below it.
+/// Home is the first-screen showcase (2027-01-01 layout ruling):
+/// exactly five headline features, in the owner's order — on-device
+/// AI unlock, eSIM writing, virtual location, ID signing and device
+/// beautify — followed by the "what makes LilaShift" highlights
+/// panel. Everything else lives on the Tools page, grouped and
+/// fully expanded. The device card, status rows, quick actions,
+/// favorites and recents are personal/dynamic surfaces, not part
+/// of this curated inventory. Sections stay mutually disjoint —
+/// a feature pinned in the hero row is not repeated below it.
 /// All Tools belongs to the header, not to the feature inventory.
 enum AuroraHomeCore {
     static let signingID = "home.signing"
@@ -112,55 +114,10 @@ enum AuroraHomeCore {
 
     static var sections: [Section] {
         [
-            // The network entry is rendered as a live service row. The
-            // other nine common entries form three rows at standard sizes.
             Section(id: "common",
-                    title: LilaCopy.localized("常用工具", "Essentials"),
-                    entryIDs: ["dash.aiOnly", "dash.esimRegion", signingID,
-                               "page.dvtLocation", "page.networkProbe", "page.beautify",
-                               "page.watchPairing", "page.signingHealth", "page.backups",
-                               "extra.networkHub"]),
-            Section(id: "signing",
-                    title: LilaCopy.localized("签名与安装", "Signing & Install"),
-                    entryIDs: ["page.appSourceStore", "page.pluginInject", "page.ipaAudit",
-                               "page.sideloadUpdates"]),
-            Section(id: "device",
-                    title: LilaCopy.localized("设备增强", "Device Boost"),
-                    entryIDs: ["page.esimWizard", "page.healthCenter", "page.batteryPower",
-                               "page.globalRefresh", "page.carrier5G", "page.customResolution",
-                               "page.stageManager"]),
-            Section(id: "network",
-                    title: LilaCopy.localized("网络诊断", "Network Diagnostics"),
-                    entryIDs: ["page.networkCheck", "page.egressProbe"]),
-            Section(id: "beauty",
-                    title: LilaCopy.localized("美化", "Beautify"),
-                    entryIDs: ["page.appGlass", "page.facetIconTheme", "page.facetWalletCard",
-                               "page.wallpaperStudio", "page.wallpaperCatalog",
-                               "page.liquidGlassCustom", "page.facetStatusBar",
-                               "page.facetBadges", "page.passcodeTheme",
-                               "page.dialerTheme", "page.homePreset",
-                               "page.iconThemeRepo", "page.funHomeLayout",
-                               "page.funFontInstaller", "page.launchArtwork",
-                               "page.carPlayWallpaper"]),
-            Section(id: "files",
-                    title: LilaCopy.localized("清理与工具", "Cleanup & Tools"),
-                    entryIDs: ["page.funCacheClean", "page.adLock",
-                               "page.fileBrowser", "page.funContainers",
-                               "page.funDuplicates", "page.funDataMigration",
-                               "page.funWiFiShare"]),
-            Section(id: "system",
-                    title: LilaCopy.localized("系统与适配", "System & Adaptation"),
-                    entryIDs: ["page.systemAdjust", "page.duoAdaptation", "page.funSpringBoard",
-                               "page.facetRespring", "page.systemTweaks"]),
-            Section(id: "automation",
-                    title: LilaCopy.localized("自动化与 Siri", "Automation & Siri"),
-                    entryIDs: ["page.autoRestore", "page.shortcutsActions"]),
-            Section(id: "enhance",
-                    title: LilaCopy.localized("应用与声音", "Apps & Sound"),
-                    entryIDs: ["page.wechatLab", "page.funCallTone", "page.funRingtone"]),
-            Section(id: "experimental",
-                    title: LilaCopy.localized("实验功能", "Experimental"),
-                    entryIDs: ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"]),
+                    title: LilaCopy.localized("主要功能", "Main Features"),
+                    entryIDs: ["dash.aiOnly", "page.esimWizard", "page.dvtLocation",
+                               signingID, "page.beautify"]),
         ]
     }
 
@@ -428,6 +385,7 @@ struct AuroraHomeView: View {
                     ForEach(Array(layout.remaining.enumerated()), id: \.element.id) { index, section in
                         coreCategory(section, entranceIndex: index + 3)
                     }
+                    highlightsSection
                     recentModificationsSection
                 } else {
                     searchResultsSection
@@ -1641,6 +1599,55 @@ struct AuroraHomeView: View {
     }
 
     // MARK: Smart status
+
+    /// "What makes LilaShift" — the standing characteristics
+    /// panel on Home (2027-01-01 layout ruling). Pure showcase:
+    /// no navigation, no live state, pre-composited panel surface
+    /// so it costs nothing while scrolling.
+    private var highlightsSection: some View {
+        VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+            LilaSectionHeader(title: LilaCopy.localized("紫序的特点", "Why LilaShift"))
+            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                highlightRow("sparkles",
+                             LilaCopy.localized("免费开源", "Free & open source"),
+                             LilaCopy.localized("全部功能免费开放，不设付费墙。", "Every feature is free. No paywalls."))
+                highlightRow("signature",
+                             LilaCopy.localized("证书签名无需令牌", "Certificate signing, no token"),
+                             LilaCopy.localized("装上即带全功能权限，不用另配令牌助手。", "Full permissions on install. No token helper needed."))
+                highlightRow("iphone",
+                             LilaCopy.localized("支持 iOS 26.0 – 27.4 Beta", "iOS 26.0 – 27.4 Beta"),
+                             LilaCopy.localized("按运行时实测适配，不按小版本封堵。", "Adapted by live measurement, not version gates."))
+                highlightRow("arrow.triangle.branch",
+                             LilaCopy.localized("内置分流规则", "Built-in routing rules"),
+                             LilaCopy.localized("开箱即用：国内直连，海外走所选节点。", "Works out of the box: domestic direct, the rest via your node."))
+                highlightRow("lock.shield",
+                             LilaCopy.localized("备份加密与设备密钥", "Encrypted backup, device key"),
+                             LilaCopy.localized("云备份在本机加密，恢复与下载都要验本机密钥。", "Cloud backups are encrypted on-device; restore proves the device key."))
+                highlightRow("wand.and.stars",
+                             LilaCopy.localized("玻璃美化与系统增强", "Glass beautify & system tuning"),
+                             LilaCopy.localized("应用玻璃、状态栏、字体与桌面个性化一站完成。", "App glass, status bar, fonts and home-screen styling in one place."))
+            }
+            .padding(LilaSpacing.large)
+            .nativeGlassPanel(cornerRadius: 22)
+        }
+        .accessibilityIdentifier("aurora-home-highlights")
+    }
+
+    private func highlightRow(_ symbol: String, _ title: String, _ detail: String) -> some View {
+        HStack(alignment: .top, spacing: LilaSpacing.medium) {
+            Image(systemName: symbol)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(LilaColors.brand)
+                .frame(width: 26, alignment: .center)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(LilaColors.ink)
+                Text(detail).font(.footnote).foregroundStyle(LilaColors.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+    }
 
     private var smartStatusSection: some View {
         LilaGlassCard {

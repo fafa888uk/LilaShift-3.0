@@ -31,7 +31,7 @@ class WeChatLabWiringTests(unittest.TestCase):
             self.assertNotIn("https://", body, name)
 
     def test_home_registry_and_localization(self):
-        self.assertIn('"page.wechatLab"', read("GestaltX/AuroraHomeView.swift"))
+        self.assertIn('"page.wechatLab"', read("GestaltX/AuroraToolDirectory.swift"))
         self.assertIn("case wechatLab", read("GestaltX/AuroraDestination.swift"))
         self.assertIn("WeChatLabView()", read("GestaltX/AuroraClassicPageHost.swift"))
         self.assertIn('"page.wechatLab"', read("GestaltX/FeatureCatalog.swift"))
@@ -69,7 +69,7 @@ class BatteryPowerWiringTests(unittest.TestCase):
         self.assertIn("UsbHvcMenu", body)
         self.assertIn("Apache-2.0", body)
         self.assertTrue((ROOT / "GestaltX/Licenses/MiniWatts-Apache-2.0.txt").exists())
-        self.assertIn('"page.batteryPower"', read("GestaltX/AuroraHomeView.swift"))
+        self.assertIn('"page.batteryPower"', read("GestaltX/AuroraToolDirectory.swift"))
         notices = read("THIRD_PARTY_NOTICES.md")
         self.assertIn("MiniWatts", notices)
         self.assertIn("MiniWatts-Apache-2.0.txt", notices)
@@ -94,7 +94,7 @@ class WallpaperCatalogWiringTests(unittest.TestCase):
         self.assertIn("GPL-3.0", body)
         self.assertIn("bool(forKey: enabledKey)", body)
         self.assertIn("CamloTendiesInspector.inspect", body)
-        self.assertIn('"page.wallpaperCatalog"', read("GestaltX/AuroraHomeView.swift"))
+        self.assertIn('"page.wallpaperCatalog"', read("GestaltX/AuroraToolDirectory.swift"))
         self.assertIn("Placard", read("THIRD_PARTY_NOTICES.md"))
 
 
